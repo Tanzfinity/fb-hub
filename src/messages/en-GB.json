@@ -12861,8 +12861,7 @@
       "featureLinks": {
         "features": "Everything in one place",
         "platform": "The whole platform",
-        "ai": "AI for managers",
-        "functions": "Every function"
+        "ai": "AI for managers"
       },
       "whoLinks": {
         "front-desk": "Front desk and reception",
@@ -13473,344 +13472,6 @@
         "Hotel system link"
       ]
     },
-    "functions": {
-      "kicker": "Every function, area by area",
-      "title": "What Taventra Hub does",
-      "body": "The app is arranged in the areas below. Switch on the modules your venue uses, and each person sees the pages their role allows.",
-      "jump": "Jump to an area",
-      "status": {
-        "early": "Early access",
-        "soon": "Coming soon"
-      },
-      "areas": [
-        {
-          "id": "fn-operations",
-          "title": "Operations",
-          "body": "The day-to-day running of the venue: what needs doing, who is doing it and what is waiting for a decision.",
-          "items": [
-            {
-              "name": "Today and the Action Centre",
-              "body": "One screen for what needs doing at your property now, gathered from every module you use.",
-              "points": [
-                "Take, give or snooze each item",
-                "Overdue checks, open issues and decisions in one list",
-                "Pin the pages you use most and arrange your dashboard"
-              ]
-            },
-            {
-              "name": "Approvals, My work and search",
-              "body": "Everything waiting for your decision, everything waiting on you, and a search across what you can access.",
-              "points": [
-                "Procedures to approve and handovers to acknowledge",
-                "Leave requests, open-shift claims and shift swaps",
-                "Phone notifications you choose"
-              ]
-            },
-            {
-              "name": "Daily checklists",
-              "body": "Opening, closing and service checklists that staff complete on their phones.",
-              "points": [
-                "Tick items and record temperatures as you go",
-                "Managers see what is done and what is still due"
-              ]
-            },
-            {
-              "name": "Tasks and shift handovers",
-              "body": "Give someone a one-off or repeating task, and pass on what the next shift needs to know.",
-              "points": [
-                "Repeating tasks with an owner and a due date",
-                "Handovers the next shift reads and acknowledges"
-              ]
-            },
-            {
-              "name": "Issues and guest complaints",
-              "body": "Staff report a problem in a few seconds, with a photo if it helps, and a manager gives it an owner.",
-              "points": [
-                "Report from a phone, with a photo",
-                "Issues without an owner wait in Approvals",
-                "Log a guest complaint, its cause and what was done to put it right"
-              ]
-            },
-            {
-              "name": "Procedures (SOP library)",
-              "body": "Your standard operating procedures. When one changes, the right people are asked to read and acknowledge it.",
-              "points": [
-                "Published versions are kept; a change makes a new version",
-                "Read and acknowledge from a phone"
-              ]
-            },
-            {
-              "name": "Daily briefings",
-              "body": "Tell your team what matters for today's shift and see who has read it.",
-              "points": [
-                "Covers, VIPs, specials and allergies to watch",
-                "Read on a phone before the shift"
-              ]
-            },
-            {
-              "name": "Manager Assistant",
-              "status": "early",
-              "body": "Ask a question in your own words and get an answer from your business's published procedures.",
-              "points": [
-                "Answers questions about today",
-                "Prepares drafts for a person to check and approve"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "fn-fnb",
-          "title": "Food & Beverage",
-          "body": "Restaurant, kitchen and bar, with allergen records, stock and dish costs.",
-          "items": [
-            {
-              "name": "Restaurant, kitchen and bar",
-              "body": "One page per part of the business, showing today's checks, records and team together.",
-              "points": [
-                "Kitchen prep lists to tick off",
-                "An 86 board for dishes and drinks that are unavailable",
-                "A record of each refused sale of alcohol"
-              ]
-            },
-            {
-              "name": "Allergens and recipe change control",
-              "body": "Build each dish from its ingredients, check the suggested allergens and have an authorised person approve them before guests see them.",
-              "points": [
-                "The 14 allergens, from ingredient to dish",
-                "Allergen charts and menus from approved dishes",
-                "An allergy check to help staff answer guest questions",
-                "Every change makes a new version for approval"
-              ]
-            },
-            {
-              "name": "Stock",
-              "body": "What you hold at each property, what is running low and what it is worth.",
-              "points": [
-                "Book deliveries in and record waste",
-                "See what to reorder",
-                "Stocktakes signed off by a manager"
-              ]
-            },
-            {
-              "name": "Recipe costing",
-              "body": "Work out what a dish costs from your current stock prices and see its expected gross profit.",
-              "points": ["A selling price for each site", "Gross profit against your target"]
-            }
-          ]
-        },
-        {
-          "id": "fn-events",
-          "title": "Events",
-          "body": "Weddings, parties, meetings and private dining, from enquiry to the issued function sheet.",
-          "items": [
-            {
-              "name": "Enquiries and bookings",
-              "body": "Follow each event from enquiry to provisional to confirmed, then confirm the final numbers.",
-              "points": [
-                "Function rooms and event tasks",
-                "Prices and organiser details stay with the events team"
-              ]
-            },
-            {
-              "name": "Function sheets",
-              "body": "Issue the function sheet to the departments involved. Readers see the issued sheet only and cannot change it.",
-              "points": [
-                "Menus and dietary notes shared with the kitchen",
-                "A dietary check before the sheet goes out"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "fn-rooms",
-          "title": "Rooms & Spa",
-          "body": "Housekeeping, lost property and the spa.",
-          "items": [
-            {
-              "name": "Housekeeping",
-              "body": "Set up rooms, assign them, then clean and inspect them from the room board.",
-              "points": [
-                "Assign rooms and say how urgent they are",
-                "Clean and inspect from a phone",
-                "Send a room fault straight to Maintenance"
-              ]
-            },
-            {
-              "name": "Lost property",
-              "body": "Log what guests leave behind, where it is kept and what happened to it.",
-              "points": ["One list for each property", "Where each item is kept"]
-            },
-            {
-              "name": "Spa and wellness",
-              "body": "Set up treatment rooms and treatments, book guests into the diary and see your own day.",
-              "points": [
-                "A spa diary for rooms and therapists",
-                "Each therapist's own day",
-                "Health consultations recorded with extra protection"
-              ]
-            },
-            {
-              "name": "Spa bookings, vouchers and waitlist",
-              "body": "Bookings for several guests, packages, gift vouchers and a waitlist for each day.",
-              "points": [
-                "Couples treatments and thermal sessions",
-                "Gift vouchers with a balance and an expiry date",
-                "A waitlist that flags a freed slot"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "fn-people",
-          "title": "People & Pay",
-          "body": "Rota, time, leave, staff records and pay, with personal details kept private.",
-          "items": [
-            {
-              "name": "Rota",
-              "body": "Add shifts, check your changes against the labour budget, then publish the week to your team.",
-              "points": [
-                "Shifts costed against your budget",
-                "Open shifts, swaps and days off",
-                "Warnings for young workers' hours and minimum wage"
-              ]
-            },
-            {
-              "name": "Time and attendance",
-              "body": "Choose how staff clock in at each property: a QR poster for their own phones, or a shared tablet with PINs and photos.",
-              "points": [
-                "Timesheets checked against the rota",
-                "Approve time for payroll",
-                "Shift reminders on staff phones"
-              ]
-            },
-            {
-              "name": "Leave and requests",
-              "body": "Holiday, sickness and other absence, with requests sent from staff phones.",
-              "points": [
-                "Holiday left in the leave year",
-                "Dates when requests are less likely to be approved",
-                "Decide on several requests at once"
-              ]
-            },
-            {
-              "name": "People and HR",
-              "body": "Each person's work details, contracts, documents, onboarding, certificates and skills in one place.",
-              "points": [
-                "Certificate reminders 30 days before expiry",
-                "Courses and qualifications to complete",
-                "A new starter's first 90 days, with a buddy and check-ins"
-              ]
-            },
-            {
-              "name": "Pay and payroll checks",
-              "body": "Pay details and checks before payroll, behind two-step sign-in.",
-              "points": ["Payroll checks against approved time", "A CSV file for your payroll"]
-            }
-          ]
-        },
-        {
-          "id": "fn-safety",
-          "title": "Safety & Compliance",
-          "body": "Food safety records, audits, maintenance and the rules that apply to your business.",
-          "items": [
-            {
-              "name": "Food safety",
-              "body": "Log fridge and freezer readings, sign off cleaning and check in deliveries.",
-              "points": [
-                "Temperatures, cleaning and deliveries",
-                "Your fridges, freezers and other equipment set up once",
-                "Records for any dates on one printable page for an inspection"
-              ]
-            },
-            {
-              "name": "HACCP and suppliers",
-              "body": "Write and review your food safety plan, and keep a list of approved suppliers with their checks and documents.",
-              "points": ["Review dates for your plan", "Supplier documents in one place"]
-            },
-            {
-              "name": "Audits",
-              "body": "Scored walk-rounds and practice inspections. Every failed point becomes an action with an owner and a due date.",
-              "points": ["Your own templates, with versions", "Pass marks and critical points"]
-            },
-            {
-              "name": "Maintenance",
-              "body": "Report a fault with a photo, assign the repair and close it with what was done.",
-              "points": [
-                "An equipment register with warranty and service dates",
-                "Contractor details and planned services"
-              ]
-            },
-            {
-              "name": "Regulatory Intelligence and licences",
-              "body": "Read the official regulations that apply to your business, decide what they mean for you, and keep your licences and their dates in one place.",
-              "points": [
-                "Summaries with a link to the official source",
-                "Licence dates in one list"
-              ]
-            },
-            {
-              "name": "Martyn's Law",
-              "body": "Get a site ready for the standard duty: record its expected capacity, adapt four simple procedures and practise them. A guide, not legal advice; the law is not yet in force.",
-              "points": ["Four procedures to adapt", "A note of what you told the SIA"]
-            }
-          ]
-        },
-        {
-          "id": "fn-reports",
-          "title": "Reports & Insights",
-          "body": "How your properties are doing, over any period.",
-          "items": [
-            {
-              "name": "Reports",
-              "body": "Open a report for the period and property you choose, print it, or download it as Excel, CSV or PDF.",
-              "points": ["Every report in one place", "Anything outside its limits is shown in red"]
-            },
-            {
-              "name": "Performance summary",
-              "body": "Labour, sickness, waste, complaints and missed checks for each site, compared with the period before and the same time last year.",
-              "points": ["Each site side by side", "Last week at a glance"]
-            },
-            {
-              "name": "Workforce reports",
-              "body": "Attendance, hours, cost, changes, leave and qualifications for a period.",
-              "points": [
-                "Overtime against contracted hours",
-                "Labour cost by property and department",
-                "Each section shows only if you have access to it"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "fn-setup",
-          "title": "Set-up and connections",
-          "body": "How the workspace fits your business and the systems you already use.",
-          "items": [
-            {
-              "name": "Properties, departments and modules",
-              "body": "Add each venue and the departments that work there, and switch on the parts of Taventra Hub you need.",
-              "points": [
-                "One workspace for a group of venues",
-                "Switch a module off and its records are kept"
-              ]
-            },
-            {
-              "name": "Team, roles and sign-in",
-              "body": "Invite each person with a link and choose what their role can do.",
-              "points": [
-                "Each person sees what their role needs",
-                "Two-step sign-in to see staff details and pay"
-              ]
-            },
-            {
-              "name": "Hotel system link",
-              "body": "Bring daily arrivals, departures, guests in house and occupancy from Guestline RezLynx into Today and the rota.",
-              "points": ["Try it first with practice figures", "The rota follows how busy you are"]
-            }
-          ]
-        }
-      ]
-    },
     "phone": {
       "title": "Made for busy shifts",
       "body": "Staff open Taventra in the browser. There is no app store and no hardware to buy.",
@@ -13900,12 +13561,30 @@
       "title": "See Taventra in action",
       "body": "Ask for access and we will show you how your venue would:",
       "tiles": [
-        "Build next week's rota and see the cost as you go",
-        "Log fridge and hot-hold temperatures from a phone",
-        "Approve holiday and shift swaps in a tap",
-        "Clock in on a shared tablet with a PIN",
-        "Keep the 14 allergens on every recipe",
-        "Download reports for every venue"
+        {
+          "label": "Build next week's rota and see the cost as you go",
+          "result": "£4,280 of £4,500"
+        },
+        {
+          "label": "Log fridge and hot-hold temperatures from a phone",
+          "result": "Walk-in fridge 3.7°C"
+        },
+        {
+          "label": "Approve holiday and shift swaps in a tap",
+          "result": "Holiday approved"
+        },
+        {
+          "label": "Clock in on a shared tablet with a PIN",
+          "result": "In at 07:58"
+        },
+        {
+          "label": "Keep the 14 allergens on every recipe",
+          "result": "Contains milk, eggs"
+        },
+        {
+          "label": "Download reports for every venue",
+          "result": "PDF, Excel or CSV"
+        }
       ],
       "loading": "Loading the request form…"
     },

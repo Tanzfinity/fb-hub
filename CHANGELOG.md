@@ -2,9 +2,11 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Landing page: "Made for busy shifts" phone band (22/12/2026, owner request; not live yet)
+## Landing page: "Made for busy shifts" phone band and a new "See Taventra in action" (22/12/2026, owner request; not live yet)
 
-- One new dark band after "What Taventra Hub does", with three real phone screens from the Oakmere demo: log a fridge temperature, mark a room ready, check what is coming up. The rest of the landing page is unchanged.
+- The long "What Taventra Hub does" section (added 21/12/2026, never on the live site) is removed with its menu link: the owner found it far too much text.
+- One new dark band in its place, with three real phone screens from the Oakmere demo: log a fridge temperature, mark a room ready, check what is coming up.
+- **"See Taventra in action"** is now one sheet in two halves: six things a venue can do, each beside an example of the result in the app, and the request form filling the other half. The form itself, its fields and its checks are unchanged. The rest of the landing page is unchanged.
 
 ## Fixes from the checks before going live (22/12/2026; not live yet)
 

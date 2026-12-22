@@ -55,25 +55,9 @@ describe("landing page copy", () => {
     ]);
   });
 
-  it("explains the functions without claims the owner ruled out", () => {
-    const fn = JSON.stringify(landing.functions).toLowerCase();
-    for (const word of [
-      "copilot",
-      "free from",
-      "certify",
-      "certified",
-      " safe ",
-      " safe.",
-      "guarantee",
-    ]) {
-      expect(fn, word).not.toContain(word);
-    }
-    const items = landing.functions.areas.flatMap((a) => a.items) as {
-      name: string;
-      status?: string;
-    }[];
-    expect(items.find((i) => i.name === "Manager Assistant")?.status).toBe("early");
-    expect(items.find((i) => i.name.startsWith("Spa bookings"))?.status).toBeUndefined();
+  it("has no long function list (owner, 22/12/2026)", () => {
+    expect(landing).not.toHaveProperty("functions");
+    expect(landing.header.featureLinks).not.toHaveProperty("functions");
   });
 
   it("has no note under the slideshow", () => {

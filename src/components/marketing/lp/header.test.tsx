@@ -46,7 +46,6 @@ describe("landing header and hero", () => {
     expect(hrefFor(header, m.header.featureLinks.features)).toContain("#features");
     expect(hrefFor(header, m.header.featureLinks.platform)).toContain("#platform");
     expect(hrefFor(header, m.header.featureLinks.ai)).toContain("#ai");
-    expect(hrefFor(header, m.header.featureLinks.functions)).toContain("#functions");
   });
 
   it("points Who it's for at the five departments", () => {

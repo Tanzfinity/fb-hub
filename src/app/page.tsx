@@ -10,7 +10,6 @@ import type { LandingCopy } from "@/components/marketing/lp/copy";
 import { DEPARTMENTS, DepartmentRow } from "@/components/marketing/lp/department-row";
 import { FeatureCard } from "@/components/marketing/lp/feature-card";
 import { Closing, Footer } from "@/components/marketing/lp/footer";
-import { Functions } from "@/components/marketing/lp/functions";
 import { Header } from "@/components/marketing/lp/header";
 import { Hero } from "@/components/marketing/lp/hero";
 import lp from "@/components/marketing/lp/lp.module.css";
@@ -62,7 +61,6 @@ const COPY_KEYS: (keyof LandingCopy)[] = [
   "departments",
   "platform",
   "more",
-  "functions",
   "phone",
   "ai",
   "access",
@@ -125,10 +123,6 @@ export default async function HomePage() {
 
         <div className={cn(lp.skyBand, lp.section)}>
           <Platform copy={copy} />
-        </div>
-
-        <div className={cn(lp.whiteBand, lp.section)}>
-          <Functions copy={copy.functions} />
         </div>
 
         <PhoneBand copy={copy.phone} />

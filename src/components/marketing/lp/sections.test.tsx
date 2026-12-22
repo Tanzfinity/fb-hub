@@ -9,10 +9,9 @@ import messages from "@/messages/en-GB.json";
 import { Ai } from "./ai";
 import { ChecksBand } from "./checks-band";
 import { DEPARTMENTS, DepartmentRow } from "./department-row";
-import { Functions } from "./functions";
 import { MarketingSection } from "./marketing";
 import { Platform } from "./platform";
-import { TalkBand } from "./talk-band";
+import { AccessSection, TalkBand } from "./talk-band";
 import { VenueBand } from "./venue-band";
 
 const m = messages.landing;
@@ -70,26 +69,6 @@ describe("platform", () => {
   });
 });
 
-describe("functions", () => {
-  const html = renderToStaticMarkup(<Functions copy={m.functions} />);
-
-  it("groups every function under the app's areas, with a jump link to each", () => {
-    expect(html).toContain('id="functions"');
-    for (const area of m.functions.areas) {
-      expect(html).toContain(`id="${area.id}"`);
-      expect(html).toContain(`href="#${area.id}"`);
-    }
-    const count = m.functions.areas.reduce((n, a) => n + a.items.length, 0);
-    expect(html.match(/data-function/g)).toHaveLength(count);
-  });
-
-  it("labels early access; released items carry no label", () => {
-    const t = text(html);
-    expect(t).toMatch(/Manager Assistant Early access/);
-    expect(t).not.toMatch(/Coming soon/);
-  });
-});
-
 describe("AI section", () => {
   it("says Early access, shows three steps, the in-charge line and six cards", () => {
     const t = text(ai);
@@ -129,5 +108,18 @@ describe("checks band", () => {
     const html = renderToStaticMarkup(<ChecksBand copy={m.checks} />);
     expect(text(html)).toContain(m.checks.disclaimer);
     expect(html).toContain('href="/help"');
+  });
+});
+
+describe("see Taventra in action", () => {
+  const html = renderToStaticMarkup(<AccessSection copy={m.access} form={<p>form</p>} />);
+
+  it("shows each of the six things with its result, beside the form", () => {
+    expect(html).toContain('id="request"');
+    expect(m.access.tiles).toHaveLength(6);
+    for (const tile of m.access.tiles) {
+      expect(text(html)).toContain(`${tile.label} ${tile.result}`);
+    }
+    expect(html).toContain("<p>form</p>");
   });
 });
