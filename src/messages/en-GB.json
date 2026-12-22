@@ -14683,6 +14683,7 @@
       "undo": "Undo",
       "dismiss": "Dismiss",
       "refused": "{name} was not moved. {reason}",
+      "undoRefused": "{name} was not moved back. {reason}",
       "lost": "The connection was lost, so we cannot tell whether the move was saved. The diary is being read again.",
       "problem": {
         "needsTherapist": "This treatment needs a therapist.",

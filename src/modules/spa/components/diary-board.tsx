@@ -203,6 +203,8 @@ export function DiaryBoard({
     const name = groupName(a);
     const read = appointments.find((x) => x.id === a.id);
     if (!read) return;
+    // An earlier move that the diary has not been read again since: a refusal goes back to it.
+    const earlier = shown.find((x) => x.id === a.id && covers(x));
     const entry: Shown = { id: a.id, from: placeOf(read), to: target, settled: false };
     savingRef.current.add(a.booking_id);
     setSaving([...savingRef.current]);
@@ -226,6 +228,8 @@ export function DiaryBoard({
     setSaving([...savingRef.current]);
     if (result?.status === "success") {
       setShown((s) => s.map((x) => (x === entry ? { ...x, settled: true } : x)));
+      // Nothing moved: somebody else had already put it there.
+      if ((result.data as { moved?: number } | undefined)?.moved === 0) return;
       setNote({
         tone: "info",
         text: t(undoing ? "movedBack" : "moved", {
@@ -237,10 +241,12 @@ export function DiaryBoard({
       });
       return;
     }
-    setShown((s) => s.filter((x) => x !== entry));
+    setShown((s) => s.flatMap((x) => (x !== entry ? [x] : earlier ? [earlier] : [])));
     setNote({
       tone: "danger",
-      text: result ? t("refused", { name, reason: result.message ?? "" }) : t("lost"),
+      text: result
+        ? t(undoing ? "undoRefused" : "refused", { name, reason: result.message ?? "" })
+        : t("lost"),
     });
     // The refusal may be about something newer than this screen: a booking or a block just added.
     router.refresh();
