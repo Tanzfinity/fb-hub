@@ -37,11 +37,16 @@ export default async function TemplatesPage({
   // A checklist for all locations is changed by people who run every property.
   const mayChange = (locationId: string | null) => locationId !== null || limits.wholeBusiness;
   const supabase = await createClient();
-  const [{ data: templates }, { data: versions }, { data: locations }] = await Promise.all([
+  const [
+    { data: templates },
+    { data: versions },
+    { data: locations },
+    { data: departments, error: departmentsError },
+  ] = await Promise.all([
     supabase
       .from("checklist_templates")
       .select(
-        "id, name, category, frequency, weekdays, due_time, location_id, archived_at, current_version_id",
+        "id, name, category, frequency, weekdays, due_time, location_id, department_id, archived_at, current_version_id",
       )
       .eq("organisation_id", ws.organisation.id)
       .order("name"),
@@ -50,9 +55,11 @@ export default async function TemplatesPage({
       .select("id, version_no")
       .eq("organisation_id", ws.organisation.id),
     supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+    supabase.from("departments").select("id, name").eq("organisation_id", ws.organisation.id),
   ]);
   const versionNo = new Map((versions ?? []).map((v) => [v.id, v.version_no]));
   const locationName = new Map((locations ?? []).map((l) => [l.id, l.name]));
+  const departmentName = new Map((departments ?? []).map((d) => [d.id, d.name]));
   const active = (templates ?? []).filter((x) => !x.archived_at);
   const archived = (templates ?? []).filter((x) => x.archived_at);
 
@@ -75,6 +82,7 @@ export default async function TemplatesPage({
       {(templates ?? []).some((x) => !mayChange(x.location_id)) ? (
         <DepartmentLimit area="checklists" failed={limits.failed} />
       ) : null}
+      {departmentsError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
       <Card>
         <CardContent className="pt-5 sm:pt-6">
@@ -107,6 +115,9 @@ export default async function TemplatesPage({
                         {t(`frequencies.${tpl.frequency}`)}
                         {tpl.due_time ? ` · ${t("dueBy", { time: formatTime(tpl.due_time) })}` : ""}
                         {` · ${tpl.location_id ? locationName.get(tpl.location_id) : t("builder.allLocations")}`}
+                        {tpl.department_id && departmentName.has(tpl.department_id)
+                          ? ` · ${departmentName.get(tpl.department_id)}`
+                          : ""}
                         {tpl.current_version_id
                           ? ` · ${t("version", { number: versionNo.get(tpl.current_version_id) ?? 1 })}`
                           : ""}

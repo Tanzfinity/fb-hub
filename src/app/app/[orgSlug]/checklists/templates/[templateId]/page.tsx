@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -49,7 +50,12 @@ export default async function EditTemplatePage({
       />
     );
 
-  const [{ data: items }, { data: version }, { data: locations }] = await Promise.all([
+  const [
+    { data: items },
+    { data: version },
+    { data: locations },
+    { data: departments, error: departmentsError },
+  ] = await Promise.all([
     tpl.current_version_id
       ? supabase
           .from("checklist_items")
@@ -70,11 +76,17 @@ export default async function EditTemplatePage({
       .eq("organisation_id", ws.organisation.id)
       .is("archived_at", null)
       .order("name"),
+    supabase
+      .from("departments")
+      .select("id, name, location_id, archived_at")
+      .eq("organisation_id", ws.organisation.id)
+      .order("name"),
   ]);
 
   const initial: TemplateBuilderInitial = {
     templateId: tpl.id,
     locationId: tpl.location_id,
+    departmentId: tpl.department_id,
     name: tpl.name,
     description: tpl.description ?? "",
     category: tpl.category as TemplateBuilderInitial["category"],
@@ -102,13 +114,21 @@ export default async function EditTemplatePage({
         title={tpl.name}
         eyebrow={version ? t("version", { number: version.version_no }) : undefined}
       />
-      <TemplateBuilder
-        orgSlug={ws.organisation.slug}
-        locations={locations ?? []}
-        allLocations={limits.wholeBusiness}
-        initial={initial}
-        versionNote={t("newVersionNote", { number: (version?.version_no ?? 0) + 1 })}
-      />
+      {/* Without the departments, saving could drop the one already chosen. */}
+      {departmentsError ? (
+        <Alert tone="warning">{t("loadFailed")}</Alert>
+      ) : (
+        <TemplateBuilder
+          orgSlug={ws.organisation.slug}
+          locations={locations ?? []}
+          allLocations={limits.wholeBusiness}
+          departments={(departments ?? []).filter(
+            (d) => !d.archived_at || d.id === tpl.department_id,
+          )}
+          initial={initial}
+          versionNote={t("newVersionNote", { number: (version?.version_no ?? 0) + 1 })}
+        />
+      )}
     </div>
   );
 }

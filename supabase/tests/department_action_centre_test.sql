@@ -382,10 +382,11 @@ begin
   end if;
   passed := passed + 1;
 
-  -- D18 checklists carry no department: every department manager at the property keeps them; an
-  --     out-of-range reading given to someone shows for them
-  if exists (select 1 from private.action_kind_departments() where kind like 'checklist%' and departments <> array['tagged']) then
-    raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D18 checklists not shared';
+  -- D18 a checklist with no department: every department manager at the property keeps it (one with a
+  --     department is in checklist_departments_test); an out-of-range reading given to someone shows
+  --     for them
+  if exists (select 1 from private.action_kind_departments() where kind like 'checklist%' and departments <> array['check']) then
+    raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D18 checklists not looked up';
   end if;
   insert into public.checklist_templates (organisation_id, location_id, name, category, frequency, due_time)
   values (org, loc, 'Dac opening', 'opening', 'daily', '00:00') returning id into c3;

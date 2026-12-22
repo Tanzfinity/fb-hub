@@ -54,6 +54,7 @@ export async function saveChecklistTemplate(_: ActionResult, fd: FormData) {
         p_weekdays: d.frequency === "weekly" ? d.weekdays : [1, 2, 3, 4, 5, 6, 7],
         p_due_time: d.frequency === "on_demand" ? null : d.dueTime,
         p_items: d.items,
+        p_department_id: d.departmentId,
       });
       if (error) await throwDbError(error);
       destination = `${base}/checklists/templates?saved=${templateId}`;
