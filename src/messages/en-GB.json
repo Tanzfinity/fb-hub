@@ -9445,6 +9445,11 @@
       "none": "Nothing booked ahead",
       "link": "Open the next event",
       "linkViews": "Go to the other views"
+    },
+    "departmentLimits": {
+      "readOnly": "The events team runs bookings and function sheets at this property. You can see confirmed events, their issued sheets and your own tasks.",
+      "checkFailed": "We could not check whether you run events at this property, so the managing controls are hidden. Reload the page to try again.",
+      "refused": "You can't do this. Events at this property are run by the events team and whole-property managers."
     }
   },
   "assistant": {
@@ -10645,6 +10650,12 @@
       "outcomeBody": "Claimed keeps the item open until it is returned.",
       "itemInvalid": "Check the item: describe it in 3 to 300 characters and give a time it was found.",
       "reasonRequired": "Give a reason for disposing of this item."
+    },
+    "departmentLimits": {
+      "readOnly": "Housekeeping looks after the rooms and lost property here. You only see the actions that are open to you.",
+      "checkFailed": "We could not check whether you work in housekeeping here, so the managing controls are hidden. Reload the page to try again.",
+      "refused": "You can't do this. It is for housekeeping and whole-property managers, or for the department that looks after the room.",
+      "ownerDetails": "The owner's name and contact are shown only to housekeeping and whole-property managers."
     }
   },
   "workspaceCustomise": {

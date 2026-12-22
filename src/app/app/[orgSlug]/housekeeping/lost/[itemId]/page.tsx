@@ -6,9 +6,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, Badge } from "@/components/ui/feedback";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
+import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, formatLongDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { housekeepingAccess } from "@/modules/housekeeping/access";
+import { HousekeepingLimit } from "@/modules/housekeeping/components/housekeeping-limit";
 import {
   LostDisposeForm,
   LostOutcomeForms,
@@ -31,36 +34,39 @@ export default async function LostItemPage({
   params,
 }: PageProps<"/app/[orgSlug]/housekeeping/lost/[itemId]">) {
   const { orgSlug, itemId } = await params;
-  const ws = await getWorkspace(orgSlug);
-  requireModule(ws, "housekeeping");
+  const signedIn = await getWorkspace(orgSlug);
+  requireModule(signedIn, "housekeeping");
   if (!uuidSchema.safeParse(itemId).success) notFound();
   const t = await getTranslations("housekeeping");
-  const slug = ws.organisation.slug;
+  const slug = signedIn.organisation.slug;
   const base = `/app/${slug}/housekeeping/lost`;
-  const org = ws.organisation.id;
-  const manager = can(ws, "housekeeping.manage");
-  const canDispose = can(ws, "housekeeping.lost_dispose");
+  const org = signedIn.organisation.id;
 
   const supabase = await createClient();
-  const [{ data: item }, owner, people] = await Promise.all([
+  const [{ data: item }, people, cover] = await Promise.all([
     supabase
       .from("hk_lost_items")
       .select("*")
       .eq("id", itemId)
       .eq("organisation_id", org)
       .maybeSingle(),
-    // Owner details are private: only managers may read them (the function checks again).
-    manager
-      ? supabase.rpc("hk_lost_owner", { p_org: org, p_item_id: itemId })
-      : Promise.resolve({ data: null, error: null }),
-    listPeople(ws),
+    listPeople(signedIn),
+    departmentCover(signedIn),
   ]);
   if (!item) notFound();
-  const [{ data: room }, { data: location }] = await Promise.all([
+  const { ws, limited, ownerDetails } = housekeepingAccess(signedIn, cover, item.location_id);
+  const manager = can(ws, "housekeeping.manage");
+  const canDispose = can(ws, "housekeeping.lost_dispose");
+  const [{ data: room }, { data: location }, owner] = await Promise.all([
     item.room_id
       ? supabase.from("hk_rooms").select("number").eq("id", item.room_id).maybeSingle()
       : Promise.resolve({ data: null }),
     supabase.from("locations").select("name").eq("id", item.location_id).maybeSingle(),
+    // Owner details are private: housekeeping and whole-property managers only (the function
+    // checks again).
+    ownerDetails
+      ? supabase.rpc("hk_lost_owner", { p_org: org, p_item_id: itemId })
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   const status = item.status as LostStatus;
@@ -147,7 +153,13 @@ export default async function LostItemPage({
         </Card>
       ) : null}
 
-      {manager ? (
+      {limited ? (
+        <HousekeepingLimit failed={cover.failed} />
+      ) : manager && !ownerDetails ? (
+        <Alert tone="info">{t("departmentLimits.ownerDetails")}</Alert>
+      ) : null}
+
+      {ownerDetails ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("lost.ownerTitle")}</CardTitle>

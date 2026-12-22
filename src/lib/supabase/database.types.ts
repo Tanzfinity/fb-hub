@@ -3009,6 +3009,10 @@ export type Database = {
       workspace_context: { Args: { p_slug: string }; Returns: Json };
       clock_status: { Args: { p_org: string; p_location: string }; Returns: Json };
       my_suspended_workspace: { Args: { p_slug: string }; Returns: Json };
+      my_department_kind_locations: {
+        Args: { p_org: string; p_kinds: string[] };
+        Returns: { kind: string; location_id: string; department_absent: boolean }[];
+      };
       admin_overview: { Args: Record<string, never>; Returns: Json };
       admin_business: { Args: { p_org: string }; Returns: Json };
       admin_businesses: {

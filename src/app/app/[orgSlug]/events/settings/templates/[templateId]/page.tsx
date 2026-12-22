@@ -5,7 +5,10 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { EventsTabs } from "@/components/app-shell/section-tabs";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { departmentCover } from "@/core/department-kind";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { eventsWorkspace } from "@/modules/events/access";
+import { EventsLimitPage } from "@/modules/events/components/events-limit";
 import { TemplateEditor } from "@/modules/events/components/template-editor";
 import { loadFields, loadTemplates } from "@/modules/events/data";
 
@@ -29,6 +32,15 @@ export default async function TemplatePage({
     getTranslations("events.settings.templates"),
     getTranslations("events"),
   ]);
+  const cover = await departmentCover(ws);
+  if (eventsWorkspace(ws, cover, null).limited)
+    return (
+      <EventsLimitPage
+        title={isNew ? t("newTitle") : t("editTitle")}
+        back={`/app/${ws.organisation.slug}/events`}
+        failed={cover.failed}
+      />
+    );
   const supabase = await createClient();
   const [{ fields, failed: fieldsFailed }, { templates, failed: templatesFailed }] =
     await Promise.all([

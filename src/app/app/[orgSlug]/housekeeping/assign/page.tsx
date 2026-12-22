@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { departmentCover } from "@/core/department-kind";
 import { formatLongDate } from "@/core/time";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -16,6 +17,8 @@ import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
+import { housekeepingAccess } from "@/modules/housekeeping/access";
+import { HousekeepingLimitPage } from "@/modules/housekeeping/components/housekeeping-limit";
 import { planRooms } from "@/modules/housekeeping/actions";
 import {
   PRIORITIES,
@@ -39,15 +42,21 @@ export default async function AssignRoomsPage({
 }: PageProps<"/app/[orgSlug]/housekeeping/assign">) {
   const { orgSlug } = await params;
   const sp = await searchParams;
-  const ws = await getWorkspace(orgSlug);
-  requireModule(ws, "housekeeping");
-  if (!can(ws, "housekeeping.inspect") && !can(ws, "housekeeping.manage")) notFound();
+  const signedIn = await getWorkspace(orgSlug);
+  requireModule(signedIn, "housekeeping");
+  if (!can(signedIn, "housekeeping.inspect") && !can(signedIn, "housekeeping.manage")) notFound();
   const t = await getTranslations("housekeeping");
-  const base = `/app/${ws.organisation.slug}/housekeeping`;
+  const base = `/app/${signedIn.organisation.slug}/housekeeping`;
   const all = sp.show === "all";
 
-  const { current } = await getCurrentProperty(ws);
+  const [{ current }, cover] = await Promise.all([
+    getCurrentProperty(signedIn),
+    departmentCover(signedIn),
+  ]);
   if (!current) notFound();
+  const { ws } = housekeepingAccess(signedIn, cover, current.id);
+  if (!can(ws, "housekeeping.inspect"))
+    return <HousekeepingLimitPage title={t("assign.title")} back={base} failed={cover.failed} />;
   const supabase = await createClient();
   const [{ rooms, settings, failed }, { data: assignees }, team] = await Promise.all([
     loadBoard(ws, supabase, current.id),

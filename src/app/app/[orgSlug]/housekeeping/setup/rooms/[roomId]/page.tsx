@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { departmentCover } from "@/core/department-kind";
 import { formatLongDate } from "@/core/time";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -9,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
+import { housekeepingAccess } from "@/modules/housekeeping/access";
+import { HousekeepingLimitPage } from "@/modules/housekeeping/components/housekeeping-limit";
 import { setRoomArchived } from "@/modules/housekeeping/actions";
 import { RoomForm } from "@/modules/housekeeping/components/setup-forms";
 import { loadSetupOptions } from "@/modules/housekeeping/data";
@@ -37,6 +40,15 @@ export default async function EditRoomPage({
     .eq("organisation_id", ws.organisation.id)
     .maybeSingle();
   if (!room) notFound();
+  const cover = await departmentCover(ws);
+  if (housekeepingAccess(ws, cover, room.location_id).limited)
+    return (
+      <HousekeepingLimitPage
+        title={th("roomTitle", { number: room.number })}
+        back={`/app/${slug}/housekeeping`}
+        failed={cover.failed}
+      />
+    );
   const { types, departments } = await loadSetupOptions(ws, supabase, room.location_id);
   // Room types in use, plus the room's own type even if it has since been retired.
   const typeChoices = types.filter((ty) => !ty.archived_at || ty.id === room.room_type_id);

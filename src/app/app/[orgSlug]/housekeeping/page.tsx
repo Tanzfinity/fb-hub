@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { departmentCover } from "@/core/department-kind";
 import { formatLongDate } from "@/core/time";
 import { getTranslations } from "next-intl/server";
 import { BedDouble, Settings2 } from "lucide-react";
@@ -14,6 +15,8 @@ import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
+import { housekeepingAccess } from "@/modules/housekeeping/access";
+import { HousekeepingLimit } from "@/modules/housekeeping/components/housekeeping-limit";
 import {
   BOARD_FILTERS,
   STATE_TONE,
@@ -46,17 +49,19 @@ export default async function HousekeepingBoardPage({
 }: PageProps<"/app/[orgSlug]/housekeeping">) {
   const { orgSlug } = await params;
   const sp = await searchParams;
-  const ws = await getWorkspace(orgSlug);
-  requireModule(ws, "housekeeping");
+  const signedIn = await getWorkspace(orgSlug);
+  requireModule(signedIn, "housekeeping");
   const t = await getTranslations("housekeeping");
-  const base = `/app/${ws.organisation.slug}/housekeeping`;
-  const manager = can(ws, "housekeeping.manage");
+  const base = `/app/${signedIn.organisation.slug}/housekeeping`;
   const requested = typeof sp.show === "string" ? sp.show : "";
   const filter: BoardFilter = (BOARD_FILTERS as readonly string[]).includes(requested)
     ? (requested as BoardFilter)
     : "all";
 
-  const { current } = await getCurrentProperty(ws);
+  const [{ current }, cover] = await Promise.all([
+    getCurrentProperty(signedIn),
+    departmentCover(signedIn),
+  ]);
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
@@ -66,6 +71,8 @@ export default async function HousekeepingBoardPage({
     );
   }
 
+  const { ws, limited } = housekeepingAccess(signedIn, cover, current.id);
+  const manager = can(ws, "housekeeping.manage");
   const supabase = await createClient();
   const [{ rooms, settings, failed }, team] = await Promise.all([
     loadBoard(ws, supabase, current.id),
@@ -102,6 +109,7 @@ export default async function HousekeepingBoardPage({
         }
       />
       <HousekeepingTabs ws={ws} />
+      {limited ? <HousekeepingLimit failed={cover.failed} /> : null}
 
       {failed ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
 

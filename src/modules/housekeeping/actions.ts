@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ForbiddenError, type PermissionKey } from "@/core/permissions";
@@ -9,6 +10,13 @@ import { OCCUPANCIES, SERVICES, parseRoomNumbers, parseTime } from "./constants"
 import { faultSchema, keepDaysSchema, lostItemSchema, lostStatusSchema } from "./lost";
 
 const NS = "housekeeping";
+
+/** A database refusal says whose work this is; anything else is reported as usual. */
+async function throwRefused(error: Parameters<typeof throwDbError>[0]): Promise<never> {
+  if (error.code !== "42501") return throwDbError(error);
+  const t = await getTranslations("housekeeping.departmentLimits");
+  throw new ActionError(t("refused"));
+}
 const MODULE = "housekeeping" as const;
 
 const emptyToNull = (v: unknown) =>
@@ -61,7 +69,7 @@ export async function saveRoomType(_: ActionResult, fd: FormData) {
         p_inspect_template_id: d.inspectTemplateId,
         p_standard_minutes: d.minutes,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
       if (d.roomTypeId) destination = `${base}/housekeeping/setup`;
     },
   );
@@ -83,7 +91,7 @@ export async function setRoomTypeArchived(_: ActionResult, fd: FormData) {
         p_room_type_id: parsed.data.roomTypeId,
         p_archived: parsed.data.archived === "1",
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -116,7 +124,7 @@ export async function saveRoom(_: ActionResult, fd: FormData) {
         p_zone: d.zone,
         p_department_id: d.departmentId,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
       destination = `${base}/housekeeping/setup`;
     },
   );
@@ -154,7 +162,7 @@ export async function addRooms(_: ActionResult, fd: FormData) {
         p_zone: d.zone,
         p_department_id: d.departmentId,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
       return { status: "success", message: t("setup.roomsAdded", { count: data ?? 0 }) };
     },
   );
@@ -175,7 +183,7 @@ export async function setRoomArchived(_: ActionResult, fd: FormData) {
         p_room_id: parsed.data.roomId,
         p_archived: parsed.data.archived === "1",
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
       if (parsed.data.archived === "1") destination = `${base}/housekeeping/setup`;
     },
   );
@@ -218,7 +226,7 @@ export async function saveSettings(_: ActionResult, fd: FormData) {
         p_check_in_time: time,
         p_lost_keep_days: keepDays.data,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -244,7 +252,7 @@ export async function startClean(_: ActionResult, fd: FormData) {
       p_room_id: parsed.data.roomId,
       p_client_id: parsed.data.clientId,
     });
-    if (error) await throwDbError(error);
+    if (error) await throwRefused(error);
     return { status: "success", message: t("room.cleaningStarted") };
   });
 }
@@ -263,7 +271,7 @@ export async function finishClean(_: ActionResult, fd: FormData) {
       p_room_id: parsed.data.roomId,
       p_client_id: parsed.data.clientId,
     });
-    if (error) await throwDbError(error);
+    if (error) await throwRefused(error);
     return { status: "success", message: t("room.cleaningFinished") };
   });
 }
@@ -278,7 +286,7 @@ export async function startInspection(_: ActionResult, fd: FormData) {
       p_room_id: parsed.data.roomId,
       p_client_id: parsed.data.clientId,
     });
-    if (error) await throwDbError(error);
+    if (error) await throwRefused(error);
   });
 }
 
@@ -298,7 +306,7 @@ export async function inspectRoom(_: ActionResult, fd: FormData) {
       p_note: parsed.data.note,
       p_client_id: parsed.data.clientId,
     });
-    if (error) await throwDbError(error);
+    if (error) await throwRefused(error);
     return {
       status: "success",
       message: passed ? t("room.inspectionPassed") : t("room.sentBack"),
@@ -331,7 +339,7 @@ export async function planRooms(_: ActionResult, fd: FormData) {
         p_room_ids: roomIds,
         p_membership_id: membership ? membership.data : null,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     }
     if (priority !== "") {
       const { error } = await supabase.rpc("hk_set_priority", {
@@ -339,7 +347,7 @@ export async function planRooms(_: ActionResult, fd: FormData) {
         p_room_ids: roomIds,
         p_priority: Number(priority),
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     }
   });
 }
@@ -364,7 +372,7 @@ export async function setOccupancy(_: ActionResult, fd: FormData) {
       p_room_id: parsed.data.roomId,
       p_occupancy: parsed.data.occupancy,
     });
-    if (error) await throwDbError(error);
+    if (error) await throwRefused(error);
   });
 }
 
@@ -385,7 +393,7 @@ export async function setService(_: ActionResult, fd: FormData) {
         p_service: parsed.data.service,
         p_note: parsed.data.note,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -414,7 +422,7 @@ export async function reportFault(_: ActionResult, fd: FormData) {
       p_out_of_order: d.outOfOrder,
       p_client_id: d.clientId,
     });
-    if (error) await throwDbError(error);
+    if (error) await throwRefused(error);
     return { message: t("fault.sent") };
   });
 }
@@ -455,7 +463,7 @@ export async function logLostItem(_: ActionResult, fd: FormData) {
         p_found_at: d.foundAt,
         p_client_id: d.clientId,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
       destination = `${base}/housekeeping/lost/${data}`;
     },
   );
@@ -481,7 +489,7 @@ export async function setLostStatus(_: ActionResult, fd: FormData) {
       p_status: d.status,
       p_note: d.note,
     });
-    if (error) await throwDbError(error);
+    if (error) await throwRefused(error);
   });
 }
 
@@ -500,7 +508,7 @@ export async function setLostOwner(_: ActionResult, fd: FormData) {
         p_owner_name: parsed.data.name,
         p_owner_contact: parsed.data.contact,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }

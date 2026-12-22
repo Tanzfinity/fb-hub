@@ -9,8 +9,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
+import { departmentCover } from "@/core/department-kind";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
+import { eventsWorkspace } from "@/modules/events/access";
 import { setTaskDone } from "@/modules/events/actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,8 +25,9 @@ export default async function MyEventTasksPage({
   params,
 }: PageProps<"/app/[orgSlug]/events/tasks">) {
   const { orgSlug } = await params;
-  const ws = await getWorkspace(orgSlug);
-  requireModule(ws, "events");
+  const signedIn = await getWorkspace(orgSlug);
+  requireModule(signedIn, "events");
+  const { ws } = eventsWorkspace(signedIn, await departmentCover(signedIn), null);
   const t = await getTranslations("events.tasks");
   const te = await getTranslations("events");
   const slug = ws.organisation.slug;
