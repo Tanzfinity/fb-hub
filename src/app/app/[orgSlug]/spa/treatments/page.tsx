@@ -88,12 +88,17 @@ export default async function SpaTreatmentsPage({
                   <TreatmentForm orgSlug={slug} locationId={current.id} treatment={tr} />
                   <div className="border-border flex flex-col gap-3 border-t pt-4">
                     <h3 className="text-sm font-semibold">{t("extrasTitle")}</h3>
-                    <TreatmentExtrasForm
-                      orgSlug={slug}
-                      treatment={tr}
-                      equipment={booking.equipment.filter((e) => !e.archived_at)}
-                      links={booking.links}
-                    />
+                    {/* A form drawn from lists that did not load would save them as empty. */}
+                    {booking.failed ? (
+                      <Alert tone="danger">{ts("loadFailed")}</Alert>
+                    ) : (
+                      <TreatmentExtrasForm
+                        orgSlug={slug}
+                        treatment={tr}
+                        equipment={booking.equipment.filter((e) => !e.archived_at)}
+                        links={booking.links}
+                      />
+                    )}
                   </div>
                 </div>
               </details>
@@ -117,7 +122,9 @@ export default async function SpaTreatmentsPage({
           description={t("therapistsBody")}
           count={staff.therapists.length}
         />
-        {inUse.length ? (
+        {staff.failed || setup.failed ? (
+          <Alert tone="danger">{ts("loadFailed")}</Alert>
+        ) : inUse.length ? (
           <Card>
             <CardContent className="flex flex-col gap-6 pt-6">
               {members.map((p) => (

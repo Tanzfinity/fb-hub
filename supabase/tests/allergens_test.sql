@@ -12,7 +12,7 @@ declare
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; kitchen uuid; bar uuid; mk uuid; mbar uuid; ms uuid;
   i_flour uuid; i_butter uuid; i_new uuid; r_pastry uuid; r_pie uuid; v1 uuid; v2 uuid; custom uuid;
-  n int; ok boolean; passed int := 0; rec record; items jsonb;
+  n int; ok boolean; passed int := 0; rec record; items jsonb; v_path text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_k text := json_build_object('sub', uk, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_bar text := json_build_object('sub', ubar, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -296,6 +296,26 @@ begin
   exception when insufficient_privilege then ok := true; end;
   reset role;
   if not ok then raise exception 'ALLERGEN TEST FAILED: A10 another organisation uploaded a spec sheet'; end if;
+  -- A Head Chef can upload into the ingredient's own folder, and nowhere else
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  n := 0;
+  begin
+    insert into storage.objects (bucket_id, name, owner)
+    values ('allergen-specs', org_a || '/' || i_flour || '/' || gen_random_uuid() || '.pdf', uk) returning 1 into n;
+  exception when insufficient_privilege then n := 0; end;
+  reset role;
+  if n <> 1 then raise exception 'ALLERGEN TEST FAILED: A10 a Head Chef cannot upload a spec sheet'; end if;
+  foreach v_path in array array[org_a || '/' || gen_random_uuid() || '/x.pdf', org_b || '/' || i_flour || '/x.pdf',
+                                org_a || '/x.pdf', 'x.pdf'] loop
+    set local role authenticated;
+    ok := false;
+    begin
+      insert into storage.objects (bucket_id, name, owner) values ('allergen-specs', v_path, uk);
+    exception when insufficient_privilege then ok := true; end;
+    reset role;
+    if not ok then raise exception 'ALLERGEN TEST FAILED: A10 a spec sheet was stored outside its ingredient folder'; end if;
+  end loop;
   passed := passed + 1;
 
   -- A11 Only the Head Chef changes allergen information. The owner reads it and

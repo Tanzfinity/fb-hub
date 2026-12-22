@@ -219,6 +219,45 @@ begin
   exception when sqlstate 'P0001' then ok := true; end;
   reset role;
   if not ok then raise exception 'HACCP SUPPLIERS TEST FAILED: S8 document path outside the organisation accepted'; end if;
+  -- The file itself: a manager uploads into that supplier's folder and nowhere else; staff and
+  -- another organisation cannot
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  n := 0;
+  begin
+    insert into storage.objects (bucket_id, name, owner)
+    values ('supplier-docs', org_a || '/' || sup || '/' || gen_random_uuid() || '.pdf', um) returning 1 into n;
+  exception when insufficient_privilege then n := 0; end;
+  reset role;
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: S8 a manager cannot upload a supplier document'; end if;
+  for msg, res in select * from (values
+      (c_m, to_jsonb(org_a || '/' || gen_random_uuid() || '/x.pdf')), (c_m, to_jsonb(org_b || '/' || sup || '/x.pdf')),
+      (c_m, to_jsonb(org_a || '/x.pdf')), (c_s, to_jsonb(org_a || '/' || sup || '/x.pdf')),
+      (c_b, to_jsonb(org_a || '/' || sup || '/x.pdf')), (c_b, to_jsonb(org_b || '/' || sup || '/x.pdf'))) x loop
+    perform set_config('request.jwt.claims', msg, true);
+    set local role authenticated;
+    ok := false;
+    begin
+      insert into storage.objects (bucket_id, name) values ('supplier-docs', res #>> '{}');
+    exception when insufficient_privilege then ok := true; end;
+    reset role;
+    if not ok then raise exception 'HACCP SUPPLIERS TEST FAILED: S8 a file was stored where it should not be'; end if;
+  end loop;
+  -- Where the property has a kitchen, only the kitchen and people who cover every property upload
+  begin
+    insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc, 'Kitchen', 'kitchen');
+    insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc, 'Bar', 'bar') returning id into item;
+    update public.memberships set role_id = (select id from public.roles where organisation_id = org_a and key = 'department_manager') where id = mm;
+    update public.employee_assignments set department_id = item where membership_id = mm;
+    perform set_config('request.jwt.claims', c_m, true);
+    set local role authenticated;
+    ok := false;
+    begin
+      insert into storage.objects (bucket_id, name) values ('supplier-docs', org_a || '/' || sup || '/bar.pdf');
+    exception when insufficient_privilege then ok := true; end;
+    if ok then raise exception using errcode = 'P0099', message = 'undo'; end if;
+    raise exception 'HACCP SUPPLIERS TEST FAILED: S8 a bar manager uploaded a supplier document';
+  exception when sqlstate 'P0099' then reset role; end;
   npass := npass + 1;
 
   -- S9 No duplicate supplier names; old deliveries typed by name link to the single match

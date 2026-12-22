@@ -34,6 +34,7 @@ vi.mock("@/core/tenancy", () => ({
     organisation: { id: "org-a", slug: "acme" },
     user: { id: "user-1" },
     membershipId: "me",
+    permissions: new Set(["locations.access_all"]),
     enabledModules: new Set([
       "handovers",
       "tasks",

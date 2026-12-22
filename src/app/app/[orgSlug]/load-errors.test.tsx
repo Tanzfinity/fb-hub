@@ -33,6 +33,7 @@ vi.mock("@/components/app-shell/page-header", () => ({
 vi.mock("@/components/app-shell/section-tabs", () => ({
   AllergenTabs: () => null,
   FoodSafetyTabs: () => null,
+  SpaTabs: () => null,
 }));
 vi.mock("@/components/ui/link", () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => (
@@ -45,6 +46,7 @@ vi.mock("@/components/forms/action-form", () => ({
 vi.mock("@/core/tenancy", () => ({
   can: () => true,
   requireModule: () => {},
+  requirePermission: () => {},
   getWorkspace: async () => ({
     organisation: { id: "o1", slug: "test", name: "Test" },
     user: { id: "u1", aal: "aal1" },
@@ -74,6 +76,11 @@ vi.mock("@/modules/spa/components/forms", () => ({
   ConsentForm: () => null,
   MoveForm: () => null,
   StatusButtons: () => null,
+  TherapistLinksForm: () => "LINKS_FORM",
+  TreatmentForm: () => null,
+}));
+vi.mock("@/modules/spa/components/booking-setup-forms", () => ({
+  TreatmentExtrasForm: () => "EXTRAS_FORM",
 }));
 vi.mock("@/modules/time/components/break-stepper", () => ({ BreakStepper: () => null }));
 
@@ -83,6 +90,7 @@ import { GET as chartExport } from "./allergens/chart/export/route";
 import ChartPage from "./allergens/chart/page";
 import CheckPage from "./allergens/check/page";
 import DishPage from "./allergens/dishes/[recipeId]/page";
+import IngredientPage from "./allergens/ingredients/[ingredientId]/page";
 import LookupPage from "./allergens/page";
 import MenusPage from "./allergens/menus/page";
 import CleaningPage from "./food-safety/cleaning/page";
@@ -91,6 +99,7 @@ import TemperaturesPage from "./food-safety/page";
 import { GET as timesheetExport } from "./rota/timesheets/export/route";
 import TimesheetsPage from "./rota/timesheets/page";
 import SpaAppointmentPage from "./spa/appointments/[id]/page";
+import TreatmentsPage from "./spa/treatments/page";
 
 type Results = Record<string, FakeResult>;
 type AnyPage = (props: never) => Promise<ReactNode>;
@@ -329,6 +338,44 @@ const log = {
   photo_path: null,
 };
 const fridge = { id: "e1", name: "Fridge 1", kind: "fridge", min_c: 0, max_c: 5 };
+
+describe("ingredient set-up", () => {
+  const ingredient: Results = {
+    allergen_ingredients: { data: { id: RECIPE_ID, name: "Flour", supplier_id: "s1" } },
+    allergen_suppliers: { data: [{ id: "s1", name: "Mill" }] },
+    allergen_ingredient_allergens: {
+      data: [{ allergen_key: "fish", status: "contains", kinds: [], note: null }],
+    },
+  };
+  const show = (over: Results = {}) =>
+    render(IngredientPage, { ...ingredient, ...over }, {}, { ingredientId: RECIPE_ID });
+
+  it("offers both forms when everything loads", async () => {
+    const out = await show();
+    expect(out).toContain(m.allergens.ingredient.saveAllergens);
+    expect(out).toContain('name="supplierId"');
+    expect(out).not.toContain(m.allergens.loadFailed);
+  });
+
+  it("offers no form that would wipe the allergens when they fail to load", async () => {
+    const out = await show({ allergen_ingredient_allergens: FAILED });
+    expect(out).toContain(m.allergens.loadFailed);
+    expect(out).not.toContain(m.allergens.ingredient.saveAllergens);
+    expect(out).not.toContain('name="status_fish"');
+  });
+
+  it("offers no form that would clear the supplier when suppliers fail to load", async () => {
+    const out = await show({ allergen_suppliers: FAILED });
+    expect(out).toContain(m.allergens.loadFailed);
+    expect(out).not.toContain('name="supplierId"');
+  });
+
+  it("does not say the ingredient is not used when that read fails", async () => {
+    const out = await show({ allergen_recipe_items: FAILED });
+    expect(out).toContain(m.allergens.loadFailed);
+    expect(out).not.toContain(m.allergens.ingredient.notUsed);
+  });
+});
 
 describe("temperatures", () => {
   it("shows the empty states only when the reads work", async () => {
@@ -580,6 +627,34 @@ describe("spa appointment", () => {
 
   it("says so where the move form would be when the rooms fail to load", async () => {
     expect(await show({ spa_rooms: FAILED })).toContain(m.spa.loadFailed);
+  });
+});
+
+describe("spa treatments", () => {
+  const lists: Results = {
+    spa_treatments: {
+      data: [{ id: "t1", name: "Massage", minutes: 60, archived_at: null, room_kinds: [] }],
+    },
+    memberships: { data: [{ id: "m1", user_id: "u1" }] },
+    profiles: { data: [{ id: "u1", full_name: "Alex Therapist" }] },
+  };
+
+  it("offers the links and extras when everything loads", async () => {
+    const out = await render(TreatmentsPage, lists);
+    expect(out).toContain("LINKS_FORM");
+    expect(out).toContain("EXTRAS_FORM");
+  });
+
+  it("offers no form that would unlink a therapist when the links fail to load", async () => {
+    const out = await render(TreatmentsPage, { ...lists, spa_therapist_treatments: FAILED });
+    expect(out).toContain(m.spa.loadFailed);
+    expect(out).not.toContain("LINKS_FORM");
+  });
+
+  it("offers no form that would remove equipment when it fails to load", async () => {
+    const out = await render(TreatmentsPage, { ...lists, spa_treatment_equipment: FAILED });
+    expect(out).toContain(m.spa.loadFailed);
+    expect(out).not.toContain("EXTRAS_FORM");
   });
 });
 

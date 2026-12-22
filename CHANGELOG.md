@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Fix release (22/12/2026, owner request; not live yet)
+
+- **Clock-in tablet:** PIN attempts are checked one at a time, so many guesses sent at the same moment can no longer get past the two-minute pause after five wrong PINs.
+- **"Could not load" instead of empty.** Spa appointments, allergen lookup, check, chart and dish pages, temperatures, cleaning, inspection records, timesheets and holiday requests say so when a read fails; before, they could show "nothing here", "Not set" or zero. Allergen approval, timesheet approval and downloads wait for a full read.
+- **Rota templates** are saved whole or not at all. Before, a refused shift left an empty template behind.
+- **Uploads of allergen spec sheets and supplier documents work.** Every upload was refused, because the storage rule compared the wrong name. Supplier documents can be uploaded only by the people who may record them: the kitchen, and people who cover every property.
+- **Saving after a failed read can no longer wipe a record.** If an ingredient's allergens or suppliers, or a spa treatment's therapists or equipment, do not load, the page says so and offers no form; before, Save would have stored them as "not checked" or empty.
+- People who belong to two businesses: handover, staff, rota, clock-in and SOP actions also check the business they are in.
+- Small faults: "Manager Copilot" reads "Manager Assistant"; "Fully compliant" reads "Up to date"; Save buttons line up in spa set-up; a floor called "First floor" no longer shows as "Floor First floor".
+- Needs three database changes before the new app: `20261223260000`, `20261223260010` and `20261223260020`.
+
 ## Lighter Action Centre search (22/12/2026, owner request; live 22/12/2026)
 
 - **The Action Centre prepares only the lists the person may see.** It was one large query of 56 parts, all prepared on every new database connection. Each part now runs on its own, and only when the person has the module and permission that part already needed. The same items show for everyone, in the same order.

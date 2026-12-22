@@ -48,44 +48,48 @@ export default async function AllergenIngredientPage({
   const org = ws.organisation.id;
   const supabase = await createClient();
 
-  const [{ data: ingredient }, { data: rows }, { data: suppliers }, { data: usedIn }] =
-    await Promise.all([
-      supabase
-        .from("allergen_ingredients")
-        .select(
-          "id, name, supplier_id, product_code, ingredients_text, source, spec_path, checked_at, archived_at",
-        )
-        .eq("id", ingredientId)
-        .eq("organisation_id", org)
-        .maybeSingle(),
-      supabase
-        .from("allergen_ingredient_allergens")
-        .select("allergen_key, status, kinds, note")
-        .eq("ingredient_id", ingredientId)
-        .eq("organisation_id", org),
-      supabase
-        .from("allergen_suppliers")
-        .select("id, name")
-        .eq("organisation_id", org)
-        .is("archived_at", null)
-        .order("name"),
-      supabase
-        .from("allergen_recipe_items")
-        .select("recipe_id")
-        .eq("ingredient_id", ingredientId)
-        .eq("organisation_id", org),
-    ]);
+  const [
+    { data: ingredient },
+    { data: rows, error: rowsError },
+    { data: suppliers, error: suppliersError },
+    { data: usedIn, error: usedInError },
+  ] = await Promise.all([
+    supabase
+      .from("allergen_ingredients")
+      .select(
+        "id, name, supplier_id, product_code, ingredients_text, source, spec_path, checked_at, archived_at",
+      )
+      .eq("id", ingredientId)
+      .eq("organisation_id", org)
+      .maybeSingle(),
+    supabase
+      .from("allergen_ingredient_allergens")
+      .select("allergen_key, status, kinds, note")
+      .eq("ingredient_id", ingredientId)
+      .eq("organisation_id", org),
+    supabase
+      .from("allergen_suppliers")
+      .select("id, name")
+      .eq("organisation_id", org)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("allergen_recipe_items")
+      .select("recipe_id")
+      .eq("ingredient_id", ingredientId)
+      .eq("organisation_id", org),
+  ]);
   if (!ingredient || ingredient.archived_at) notFound();
 
   const recipeIds = [...new Set((usedIn ?? []).map((u) => u.recipe_id))];
-  const [{ data: recipes }, signed] = await Promise.all([
+  const [{ data: recipes, error: recipesError }, signed] = await Promise.all([
     recipeIds.length
       ? supabase
           .from("allergen_recipes")
           .select("id, name, is_sub_recipe")
           .in("id", recipeIds)
           .order("name")
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
     ingredient.spec_path
       ? supabase.storage.from("allergen-specs").createSignedUrl(ingredient.spec_path, 600)
       : Promise.resolve({ data: null }),
@@ -123,69 +127,74 @@ export default async function AllergenIngredientPage({
           <CardDescription>{t("ingredient.allergensDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ActionForm action={saveIngredientAllergens}>
-            {hidden}
-            <div className="divide-border flex flex-col divide-y">
-              {ALLERGEN_KEYS.map((key) => {
-                const row = byKey.get(key);
-                const status = row?.status ?? "not_checked";
-                const kinds = ALLERGEN_KINDS[key] ?? [];
-                return (
-                  <fieldset key={key} className="flex flex-col gap-3 py-4" disabled={!canManage}>
-                    <legend className="sr-only">{t(`names.${key}`)}</legend>
-                    <span aria-hidden className="font-semibold">
-                      {t(`names.${key}`)}
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                      {INGREDIENT_STATUSES.map((s) => (
-                        <label
-                          key={s}
-                          className="border-input has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border-[1.5px] px-3 text-sm has-focus-visible:outline-2"
-                        >
-                          <input
-                            type="radio"
-                            name={`status_${key}`}
-                            value={s}
-                            defaultChecked={status === s}
-                            className="accent-primary size-4"
-                          />
-                          {t(`statuses.${s}`)}
-                        </label>
-                      ))}
-                    </div>
-                    {kinds.length ? (
-                      <div className="flex flex-col gap-2">
-                        <span className="text-muted-foreground text-sm">
-                          {t("ingredient.whichKinds")}
-                        </span>
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                          {kinds.map((k) => (
-                            <CheckboxTile
-                              key={k}
-                              name={`kinds_${key}`}
-                              value={k}
-                              label={t(`kinds.${k}`)}
-                              defaultChecked={row?.kinds.includes(k)}
+          {/* Without the saved answers the form would show "not checked" and saving would wipe them. */}
+          {rowsError ? (
+            <Alert tone="danger">{t("loadFailed")}</Alert>
+          ) : (
+            <ActionForm action={saveIngredientAllergens}>
+              {hidden}
+              <div className="divide-border flex flex-col divide-y">
+                {ALLERGEN_KEYS.map((key) => {
+                  const row = byKey.get(key);
+                  const status = row?.status ?? "not_checked";
+                  const kinds = ALLERGEN_KINDS[key] ?? [];
+                  return (
+                    <fieldset key={key} className="flex flex-col gap-3 py-4" disabled={!canManage}>
+                      <legend className="sr-only">{t(`names.${key}`)}</legend>
+                      <span aria-hidden className="font-semibold">
+                        {t(`names.${key}`)}
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {INGREDIENT_STATUSES.map((s) => (
+                          <label
+                            key={s}
+                            className="border-input has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border-[1.5px] px-3 text-sm has-focus-visible:outline-2"
+                          >
+                            <input
+                              type="radio"
+                              name={`status_${key}`}
+                              value={s}
+                              defaultChecked={status === s}
+                              className="accent-primary size-4"
                             />
-                          ))}
-                        </div>
+                            {t(`statuses.${s}`)}
+                          </label>
+                        ))}
                       </div>
-                    ) : null}
-                    <Input
-                      name={`note_${key}`}
-                      maxLength={300}
-                      defaultValue={row?.note ?? ""}
-                      placeholder={t("ingredient.notePlaceholder")}
-                      aria-label={t("ingredient.noteLabel", { allergen: t(`names.${key}`) })}
-                    />
-                  </fieldset>
-                );
-              })}
-            </div>
-            {canManage ? (
-              <SubmitButton className="self-start">{t("ingredient.saveAllergens")}</SubmitButton>
-            ) : null}
-          </ActionForm>
+                      {kinds.length ? (
+                        <div className="flex flex-col gap-2">
+                          <span className="text-muted-foreground text-sm">
+                            {t("ingredient.whichKinds")}
+                          </span>
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            {kinds.map((k) => (
+                              <CheckboxTile
+                                key={k}
+                                name={`kinds_${key}`}
+                                value={k}
+                                label={t(`kinds.${k}`)}
+                                defaultChecked={row?.kinds.includes(k)}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+                      <Input
+                        name={`note_${key}`}
+                        maxLength={300}
+                        defaultValue={row?.note ?? ""}
+                        placeholder={t("ingredient.notePlaceholder")}
+                        aria-label={t("ingredient.noteLabel", { allergen: t(`names.${key}`) })}
+                      />
+                    </fieldset>
+                  );
+                })}
+              </div>
+              {canManage ? (
+                <SubmitButton className="self-start">{t("ingredient.saveAllergens")}</SubmitButton>
+              ) : null}
+            </ActionForm>
+          )}
         </CardContent>
       </Card>
 
@@ -227,7 +236,9 @@ export default async function AllergenIngredientPage({
           <CardTitle>{t("ingredient.usedInHeading")}</CardTitle>
         </CardHeader>
         <CardContent>
-          {(recipes ?? []).length ? (
+          {usedInError || recipesError ? (
+            <Alert tone="danger">{t("loadFailed")}</Alert>
+          ) : (recipes ?? []).length ? (
             <ul className="flex flex-col gap-1 text-sm">
               {(recipes ?? []).map((r) => (
                 <li key={r.id}>
@@ -253,73 +264,78 @@ export default async function AllergenIngredientPage({
             <CardDescription>{t("ingredient.detailsDescription")}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <ActionForm action={updateIngredient}>
-              {hidden}
-              <Field id="ingredient-name" label={t("fields.name")}>
-                <Input
-                  name="name"
-                  required
-                  minLength={2}
-                  maxLength={120}
-                  defaultValue={ingredient.name}
-                />
-              </Field>
-              <Field
-                id="ingredient-supplier"
-                label={t("fields.supplier")}
-                optionalLabel={t("optional")}
-              >
-                <Select name="supplierId" defaultValue={ingredient.supplier_id ?? ""}>
-                  <option value="">{t("fields.noSupplier")}</option>
-                  {(suppliers ?? []).map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field
-                id="ingredient-code"
-                label={t("fields.productCode")}
-                optionalLabel={t("optional")}
-              >
-                <Input
-                  name="productCode"
-                  maxLength={60}
-                  defaultValue={ingredient.product_code ?? ""}
-                />
-              </Field>
-              <Field
-                id="ingredient-source"
-                label={t("fields.source")}
-                hint={t("fields.sourceHint")}
-              >
-                <Select name="source" defaultValue={ingredient.source ?? ""}>
-                  <option value="">{t("fields.noSource")}</option>
-                  {INGREDIENT_SOURCES.map((s) => (
-                    <option key={s} value={s}>
-                      {t(`sources.${s}`)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field
-                id="ingredient-text"
-                label={t("fields.ingredientsText")}
-                hint={t("fields.ingredientsTextHint")}
-                optionalLabel={t("optional")}
-              >
-                <Textarea
-                  name="ingredientsText"
-                  maxLength={4000}
-                  rows={4}
-                  defaultValue={ingredient.ingredients_text ?? ""}
-                />
-              </Field>
-              <SubmitButton size="md" className="self-start">
-                {t("save")}
-              </SubmitButton>
-            </ActionForm>
+            {/* Without the suppliers the form would save "no supplier". */}
+            {suppliersError ? (
+              <Alert tone="danger">{t("loadFailed")}</Alert>
+            ) : (
+              <ActionForm action={updateIngredient}>
+                {hidden}
+                <Field id="ingredient-name" label={t("fields.name")}>
+                  <Input
+                    name="name"
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    defaultValue={ingredient.name}
+                  />
+                </Field>
+                <Field
+                  id="ingredient-supplier"
+                  label={t("fields.supplier")}
+                  optionalLabel={t("optional")}
+                >
+                  <Select name="supplierId" defaultValue={ingredient.supplier_id ?? ""}>
+                    <option value="">{t("fields.noSupplier")}</option>
+                    {(suppliers ?? []).map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field
+                  id="ingredient-code"
+                  label={t("fields.productCode")}
+                  optionalLabel={t("optional")}
+                >
+                  <Input
+                    name="productCode"
+                    maxLength={60}
+                    defaultValue={ingredient.product_code ?? ""}
+                  />
+                </Field>
+                <Field
+                  id="ingredient-source"
+                  label={t("fields.source")}
+                  hint={t("fields.sourceHint")}
+                >
+                  <Select name="source" defaultValue={ingredient.source ?? ""}>
+                    <option value="">{t("fields.noSource")}</option>
+                    {INGREDIENT_SOURCES.map((s) => (
+                      <option key={s} value={s}>
+                        {t(`sources.${s}`)}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field
+                  id="ingredient-text"
+                  label={t("fields.ingredientsText")}
+                  hint={t("fields.ingredientsTextHint")}
+                  optionalLabel={t("optional")}
+                >
+                  <Textarea
+                    name="ingredientsText"
+                    maxLength={4000}
+                    rows={4}
+                    defaultValue={ingredient.ingredients_text ?? ""}
+                  />
+                </Field>
+                <SubmitButton size="md" className="self-start">
+                  {t("save")}
+                </SubmitButton>
+              </ActionForm>
+            )}
             <ActionForm action={archiveIngredient} className="border-border border-t pt-4">
               {hidden}
               <p className="text-muted-foreground text-sm">{t("ingredient.archiveHint")}</p>

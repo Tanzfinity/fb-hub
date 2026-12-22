@@ -142,7 +142,8 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 - [ ] Choose a department on each existing checklist (You): until then every department is told about it.
 - [ ] Drop the empty `mt_jobs.cost_pence` column (Claude): one release after the department dashboards are live.
 - [ ] Require the "what I saw" check on every spa move and status change (Claude): one release after the spa diary board is live, once old open tabs are gone.
-- [ ] Fix uploads of allergen spec sheets and supplier documents (Claude, after your approval): every upload is refused today; needs a small database change.
+- [ ] Fix uploads of allergen spec sheets and supplier documents (Claude, after your approval): built and tested on `claude/fix-release`, not live (`20261223260020`).
+- [ ] Say "could not load" on the last pages that still show empty or zero (Claude): deliveries, food-safety equipment, the allergen dish, ingredient and supplier lists, the allergen dashboard card, and shifts without a timesheet.
 - [ ] Spa diary: edit a block, and blocks that run past midnight (Claude): today a block is removed and added again.
 - [ ] Give fridges and other equipment a department (Claude): until then kitchen, restaurant and bar are all told about a reading out of range.
 - [ ] Make the general Overview open when the Action Centre is slow (Claude): it still waits (Overview 14 to 35 seconds, Action Centre 24 to 28 seconds on 22/12/2026); department dashboards load it last, on its own. Partly eased (live 22/12/2026: about a third less database work per page on the local copy); a lighter Action Centre search is live 22/12/2026 (`20261223250000`: 25 to 45% less work for staff and most managers, about 10% for owners and general managers); the rest for owners needs a larger database.
