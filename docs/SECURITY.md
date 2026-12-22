@@ -353,8 +353,11 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Spa:** closed to department people when no spa department is chosen, except its named therapists. `spa.block` is checked by `private.spa_can()` on every call.
 - **No department of that kind at a property:** permission holders assigned there keep the work. Lost-property owner details never use that exception.
 - **Block reasons** are kept out of the audit log and deleted with old blocks.
+- **Empty owners:** `assigned_to = auth.uid()` is null when nobody is assigned, and `if not (…)` does not stop on null. Always write `coalesce(<owner column> = (select auth.uid()), false)` in a guard (20261222160000, 20261222160010, 20261223220000).
+- **Release rule:** 20261222235040 patches `mt_set_job_status`; put the whole batch up to 20261223220060 live together.
+- **Known gap (upload policies):** the storage insert policies for allergen spec sheets (20261203022422) and supplier documents (20261213001100) compare the wrong `name` column, so every upload is refused. Not a leak; needs its own fix.
 - **Known gap:** `profiles.email` is readable by colleagues (`docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`).
-- Suites: `spa_department_access_test`, `department_rota_privacy_test`, `department_events_hk_test`, `department_action_centre_test`, `department_other_limits_test`, `checklist_departments_test`, `spa_diary_board_test`.
+- Suites: `spa_department_access_test`, `department_rota_privacy_test`, `department_events_hk_test`, `department_action_centre_test`, `department_other_limits_test`, `checklist_departments_test`, `spa_diary_board_test`, `department_alerts_match_test`, `department_security_fixes_test`, `records_without_owner_test`.
 
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.

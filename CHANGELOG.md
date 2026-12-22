@@ -18,6 +18,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Events:** contacts, prices and changes are for the events team. **Housekeeping:** room set-up and lost-property owner details are for housekeeping.
 - **Licences** are for the property's management. **Refusals** are read by the bar and restaurant. **Stock** costs, items and count sign-off are for the kitchen and bar. **Repairs** are managed by maintenance, and their cost is no longer readable by everyone at the property. **Takings** are for people covering the whole property. Reports and downloads follow the same limits.
 - **Checklists** for every property are changed only by people who cover every property. A checklist can now name a department, so its alerts reach that department only; existing checklists name none until someone chooses.
+- After a security review: notes in the Action Centre are read directly only by the owner, the last editor and whole-property managers. A department's checklists are changed only by its managers or whole-property people; everyone can still read and complete them. Prep lists are changed by the kitchen, and the 86 board by kitchen, bar and restaurant. Opening hours, time bands, blackouts, calendar events and clocking set-up need whole-property cover. Tasks can be filed only under a department you work in or run. Removing a property's last department of a kind warns first.
 - The maintenance pages and the week plan now say when a list could not load, instead of showing it as empty.
 - Still open: colleagues' sign-in email addresses can be read by anyone in the business (separate plan, `docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`).
 
@@ -29,6 +30,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Thermal sessions are no longer reported as missing a therapist.
 
 **Action Centre speed:** two helper functions are planned once per call; about a quarter faster on a new connection and about half the time on a warm one for a department manager (local harness).
+
+## Records nobody owns: managers only (22/12/2026; not on the live database, waiting for approval)
+
+- The same fault as the repairs one below, in six more database functions. Any member of the same business could call them to close an audit action, or tick an event task, that nobody was assigned to. Once the account of the person who made it had been deleted, they could also cancel an audit or a stocktake, withdraw an event menu, or add a note to a refusal. Other businesses were always refused.
+- Database: migration `20261222160010_records_without_an_owner`. Suite: `records_without_owner_test` 8/8 (6 of the 8 checks fail without the migration).
 
 ## Repairs: only managers change a job nobody is assigned to (22/12/2026, owner approved; on the live database since 22/12/2026)
 
