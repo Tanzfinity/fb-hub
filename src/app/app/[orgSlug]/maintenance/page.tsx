@@ -1,3 +1,6 @@
+import { propertyLimits } from "@/core/property-limits";
+import { DepartmentLimit } from "@/components/department-limit";
+import { workspaceAt } from "@/core/department-limits";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
@@ -11,7 +14,7 @@ import { overdue } from "@/core/hero-figures";
 import { MaintenanceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
@@ -44,14 +47,15 @@ export default async function MaintenancePage({
   requireModule(ws, "maintenance");
   const t = await getTranslations("maintenance");
   const base = `/app/${ws.organisation.slug}/maintenance`;
-  const manager = can(ws, "maintenance.manage");
   const requested = typeof sp.view === "string" ? sp.view : "";
   const view: View = (VIEWS as readonly string[]).includes(requested)
     ? (requested as View)
     : "open";
 
   const supabase = await createClient();
-  const { current } = await getCurrentProperty(ws);
+  const [{ current }, limits] = await Promise.all([getCurrentProperty(ws), propertyLimits(ws)]);
+  const { ws: here, limited } = workspaceAt(ws, limits, current?.id ?? null);
+  const manager = can(here, "maintenance.manage");
   let query = supabase
     .from("mt_jobs")
     .select(
@@ -71,12 +75,13 @@ export default async function MaintenancePage({
         ? query.in("status", ["fixed", "cancelled"])
         : query.in("status", [...OPEN_STATUSES]);
   }
-  const [{ data: jobs }, people, { data: locations }, { data: assets }] = await Promise.all([
-    query,
-    listPeople(ws),
-    supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
-    supabase.from("mt_assets").select("id, name").eq("organisation_id", ws.organisation.id),
-  ]);
+  const [{ data: jobs, error: jobsError }, people, { data: locations }, { data: assets }] =
+    await Promise.all([
+      query,
+      listPeople(ws),
+      supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+      supabase.from("mt_assets").select("id, name").eq("organisation_id", ws.organisation.id),
+    ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
   const assetName = new Map((assets ?? []).map((a) => [a.id, a.name]));
   const today = londonToday();
@@ -118,7 +123,7 @@ export default async function MaintenancePage({
           </>
         }
         visual={
-          view === "open" ? (
+          view === "open" && !jobsError ? (
             // The header's clear-glass panel: the three most urgent open jobs (plan 2026-12-13, L5).
             <GlassPanel
               kicker={t("openJobsKicker")}
@@ -162,6 +167,11 @@ export default async function MaintenancePage({
         }
       />
       <MaintenanceTabs ws={ws} />
+      {limited("maintenance") ? (
+        <DepartmentLimit area="maintenance" failed={limits.failed} />
+      ) : null}
+
+      {jobsError ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
 
       <LinkTabs
         label={t("viewsLabel")}
@@ -172,7 +182,7 @@ export default async function MaintenancePage({
         }))}
       />
 
-      {view === "open" ? (
+      {view === "open" && !jobsError ? (
         <HeroCard
           title={t("hero.title")}
           value={sorted.length}
@@ -189,7 +199,7 @@ export default async function MaintenancePage({
 
       {/* The hero's arrow goes to #jobs, so the anchor wraps the list and its empty state alike. */}
       <div id="jobs" className="scroll-mt-24">
-        {sorted.length === 0 ? (
+        {jobsError ? null : sorted.length === 0 ? (
           <EmptyState
             icon={Wrench}
             title={

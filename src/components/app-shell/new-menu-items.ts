@@ -1,3 +1,4 @@
+import { offersNewItem, type MenuScope } from "@/core/department-menu";
 import type { PermissionKey } from "@/core/permissions";
 
 export type NewItemKey =
@@ -22,10 +23,13 @@ export function newItemsFor({
   modules,
   can,
   base,
+  scope = null,
 }: {
   modules: ReadonlySet<string>;
   can: (permission: PermissionKey) => boolean;
   base: string;
+  /** Someone limited to their departments: only what suits those departments. */
+  scope?: MenuScope | null;
 }): NewItem[] {
   const rules: [NewItemKey, boolean, string][] = [
     ["task", modules.has("tasks"), `${base}/tasks?new=task#new-task`],
@@ -42,5 +46,7 @@ export function newItemsFor({
     ["briefing", modules.has("briefings") && can("briefings.publish"), `${base}/briefings/new`],
     ["event", modules.has("events") && can("events.manage"), `${base}/events/new`],
   ];
-  return rules.filter(([, shown]) => shown).map(([key, , href]) => ({ key, href }));
+  return rules
+    .filter(([key, shown]) => shown && offersNewItem(scope, key))
+    .map(([key, , href]) => ({ key, href }));
 }

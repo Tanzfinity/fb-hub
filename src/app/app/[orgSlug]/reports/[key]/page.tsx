@@ -1,3 +1,6 @@
+import { propertyLimits } from "@/core/property-limits";
+import { DepartmentLimit } from "@/components/department-limit";
+import { reportAccess } from "@/modules/reporting/reports/access";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -72,7 +75,23 @@ export default async function ReportScreen({
     );
   }
 
-  const scope = await resolveScope(ws, sp);
+  const asked = await resolveScope(ws, sp);
+  const access = reportAccess(def, await propertyLimits(ws), asked);
+  if (access.state !== "open") {
+    // Refused, not empty: the figures exist, or could not be checked.
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          back={{ href: `${base}?${scopeQuery(asked)}`, label: th("title") }}
+          kicker={formatLongDate(new Date())}
+          title={name}
+        />
+        <DepartmentLimit area="report" failed={access.state === "failed"} />
+        <PropertyPicker action={here} scope={asked} id="report-location" />
+      </div>
+    );
+  }
+  const scope = access.scope;
   const report = await def.build({ ws, scope, generatedAt: new Date() });
 
   const query = (extra: Record<string, string>) => scopeQuery(scope, extra);

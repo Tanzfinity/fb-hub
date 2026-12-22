@@ -1,3 +1,5 @@
+import { propertyLimits } from "@/core/property-limits";
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
@@ -10,6 +12,7 @@ import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatTime } from "@/core/time";
 import { archiveChecklistTemplate } from "@/modules/daily-operations/actions";
@@ -31,12 +34,27 @@ export default async function TemplatesPage({
   const t = await getTranslations("checklists");
   const base = `/app/${ws.organisation.slug}/checklists`;
 
+  const limits = await propertyLimits(ws);
+  // A checklist for all locations is changed by people who run every property.
+  const mayAtProperty = (tpl: { location_id: string | null }) =>
+    tpl.location_id !== null || limits.wholeBusiness;
+  // A department's checklist is changed by the people who run it or the whole property.
+  const mayInDepartment = (tpl: { location_id: string | null; department_id: string | null }) =>
+    tpl.department_id === null ||
+    canOpenDepartment(ws, { id: tpl.department_id, location_id: tpl.location_id });
+  const mayChange = (tpl: { location_id: string | null; department_id: string | null }) =>
+    mayAtProperty(tpl) && mayInDepartment(tpl);
   const supabase = await createClient();
-  const [{ data: templates }, { data: versions }, { data: locations }] = await Promise.all([
+  const [
+    { data: templates },
+    { data: versions },
+    { data: locations },
+    { data: departments, error: departmentsError },
+  ] = await Promise.all([
     supabase
       .from("checklist_templates")
       .select(
-        "id, name, category, frequency, weekdays, due_time, location_id, archived_at, current_version_id",
+        "id, name, category, frequency, weekdays, due_time, location_id, department_id, archived_at, current_version_id",
       )
       .eq("organisation_id", ws.organisation.id)
       .order("name"),
@@ -45,9 +63,11 @@ export default async function TemplatesPage({
       .select("id, version_no")
       .eq("organisation_id", ws.organisation.id),
     supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+    supabase.from("departments").select("id, name").eq("organisation_id", ws.organisation.id),
   ]);
   const versionNo = new Map((versions ?? []).map((v) => [v.id, v.version_no]));
   const locationName = new Map((locations ?? []).map((l) => [l.id, l.name]));
+  const departmentName = new Map((departments ?? []).map((d) => [d.id, d.name]));
   const active = (templates ?? []).filter((x) => !x.archived_at);
   const archived = (templates ?? []).filter((x) => x.archived_at);
 
@@ -67,6 +87,13 @@ export default async function TemplatesPage({
         }
       />
       {saved ? <Alert tone="success">{t("templateSaved")}</Alert> : null}
+      {(templates ?? []).some((x) => !mayAtProperty(x)) ? (
+        <DepartmentLimit area="checklists" failed={limits.failed} />
+      ) : null}
+      {(templates ?? []).some((x) => !mayInDepartment(x)) ? (
+        <DepartmentLimit area="checklistDepartment" failed={false} />
+      ) : null}
+      {departmentsError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
       <Card>
         <CardContent className="pt-5 sm:pt-6">
@@ -99,6 +126,9 @@ export default async function TemplatesPage({
                         {t(`frequencies.${tpl.frequency}`)}
                         {tpl.due_time ? ` · ${t("dueBy", { time: formatTime(tpl.due_time) })}` : ""}
                         {` · ${tpl.location_id ? locationName.get(tpl.location_id) : t("builder.allLocations")}`}
+                        {tpl.department_id && departmentName.has(tpl.department_id)
+                          ? ` · ${departmentName.get(tpl.department_id)}`
+                          : ""}
                         {tpl.current_version_id
                           ? ` · ${t("version", { number: versionNo.get(tpl.current_version_id) ?? 1 })}`
                           : ""}
@@ -106,13 +136,15 @@ export default async function TemplatesPage({
                     </span>
                     <ChevronRight className="text-muted-foreground size-4" aria-hidden />
                   </Link>
-                  <ActionForm action={archiveChecklistTemplate}>
-                    <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                    <input type="hidden" name="templateId" value={tpl.id} />
-                    <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
-                      {t("archive")}
-                    </SubmitButton>
-                  </ActionForm>
+                  {mayChange(tpl) ? (
+                    <ActionForm action={archiveChecklistTemplate}>
+                      <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                      <input type="hidden" name="templateId" value={tpl.id} />
+                      <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
+                        {t("archive")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -130,14 +162,16 @@ export default async function TemplatesPage({
               {archived.map((tpl) => (
                 <li key={tpl.id} className="flex items-center justify-between py-3 text-sm">
                   <span className="text-muted-foreground">{tpl.name}</span>
-                  <ActionForm action={archiveChecklistTemplate}>
-                    <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                    <input type="hidden" name="templateId" value={tpl.id} />
-                    <input type="hidden" name="archive" value="false" />
-                    <SubmitButton variant="secondary" size="sm" className="h-11 sm:h-9">
-                      {t("restore")}
-                    </SubmitButton>
-                  </ActionForm>
+                  {mayChange(tpl) ? (
+                    <ActionForm action={archiveChecklistTemplate}>
+                      <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                      <input type="hidden" name="templateId" value={tpl.id} />
+                      <input type="hidden" name="archive" value="false" />
+                      <SubmitButton variant="secondary" size="sm" className="h-11 sm:h-9">
+                        {t("restore")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
                 </li>
               ))}
             </ul>

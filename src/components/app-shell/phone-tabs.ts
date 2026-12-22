@@ -4,6 +4,8 @@ import { isNavItemActive, type NavModel } from "./nav-model";
 
 export type PhoneTabLabels = {
   overview: string;
+  /** The first tab for someone whose home is their department (else `today`). */
+  home?: string;
   briefing: string;
   /** The manager set's second tab when the menu has the Today page. */
   today?: string;
@@ -90,7 +92,8 @@ export function phoneTabs(
   if (opts?.level === "staff") return staffPhoneTabs(model, base, labels);
   const tabs: NavItem[] = [];
   const overview = model.pinned[0];
-  if (overview) tabs.push({ ...overview, label: labels.today ?? labels.overview, icon: "home" });
+  if (overview)
+    tabs.push({ ...overview, label: labels.home ?? labels.today ?? labels.overview, icon: "home" });
 
   const middle: NavItem[] = [];
   const all = menuPages(model);

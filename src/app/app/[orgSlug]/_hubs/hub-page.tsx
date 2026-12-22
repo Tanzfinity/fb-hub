@@ -27,6 +27,7 @@ import { Alert, Badge } from "@/components/ui/feedback";
 import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace } from "@/core/tenancy";
+import { coversWholeProperty } from "@/modules/rota/scope";
 import { formatClock, formatDate, formatLongDate, londonToday } from "@/core/time";
 import type { CountSummary } from "@/core/today";
 import { loadHub, type HubData } from "./load";
@@ -105,7 +106,16 @@ export async function HubPage({ orgSlug, kind }: { orgSlug: string; kind: HubKin
       {plan.cards.length ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {plan.cards.map((c) => (
-            <HubCardView key={c} c={c} kind={kind} data={data} t={t} base={base} today={today} />
+            <HubCardView
+              key={c}
+              c={c}
+              kind={kind}
+              data={data}
+              t={t}
+              base={base}
+              today={today}
+              everyone={coversWholeProperty(ws, current.id)}
+            />
           ))}
         </div>
       ) : null}
@@ -229,7 +239,14 @@ function Kpi({ k, data, t, settings }: { k: HubKpi; data: HubData; t: T; setting
         />
       );
     case "refusals":
-      return <StatTile icon={ShieldX} label={label} period={t("today")} value={data.refusals} />;
+      return (
+        <StatTile
+          icon={ShieldX}
+          label={data.refusalsOwn ? t("kpis.refusalsOwn") : label}
+          period={t("today")}
+          value={data.refusals}
+        />
+      );
   }
 }
 
@@ -303,6 +320,7 @@ function HubCardView({
   t,
   base,
   today,
+  everyone,
 }: {
   c: HubCard;
   kind: HubKind;
@@ -310,6 +328,8 @@ function HubCardView({
   t: T;
   base: string;
   today: string;
+  /** They see every department's shifts at this property. */
+  everyone: boolean;
 }) {
   const card = (k: string) => ({ title: t(`cards.${k}.title`), linkLabel: t(`cards.${k}.link`) });
   switch (c) {
@@ -373,7 +393,7 @@ function HubCardView({
         <Shell
           icon={Users}
           {...card("team")}
-          description={t("cards.team.description")}
+          description={t(everyone ? "cards.team.description" : "cards.team.descriptionOwn")}
           href={`${base}/rota`}
         >
           {data.team ? (
@@ -535,7 +555,9 @@ function HubCardView({
           <p className="text-sm">
             {data.refusals === null
               ? t("noData")
-              : t("cards.refusals.body", { count: data.refusals })}
+              : t(data.refusalsOwn ? "cards.refusals.bodyOwn" : "cards.refusals.body", {
+                  count: data.refusals,
+                })}
           </p>
           <p className="text-muted-foreground text-xs">{t("cards.refusals.note")}</p>
         </Shell>

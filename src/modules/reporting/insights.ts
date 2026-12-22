@@ -51,6 +51,8 @@ export type LabourRow = {
   forecast_covers: number | null;
   forecast_sales_pence: number | null;
   forecast_days: number;
+  /** False when the budget and forecast are not the person's to see (they run one department). */
+  property_totals?: boolean;
   /** Takings (public.sales_daily), added by withActualSales(); null when none. */
   actual_sales_pence?: number | null;
   actual_covers?: number | null;
@@ -109,6 +111,9 @@ function addNullable(values: (number | null)[]): number | null {
 /** One total row for several properties. */
 export function sumLabour(rows: LabourRow[]): LabourRow {
   const sum = (k: keyof LabourRow) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+  // With one property's budget or forecast missing, a total would compare unlike things.
+  const totals = rows.every((r) => r.property_totals !== false);
+  const forAll = (values: (number | null)[]) => (totals ? addNullable(values) : null);
   return {
     location_id: "",
     name: "",
@@ -116,11 +121,12 @@ export function sumLabour(rows: LabourRow[]): LabourRow {
     training_minutes: sum("training_minutes"),
     open_shifts: sum("open_shifts"),
     worked_minutes: addNullable(rows.map((r) => r.worked_minutes)),
-    budget_hours: round1(addNullable(rows.map((r) => r.budget_hours))),
-    budget_cost_pence: addNullable(rows.map((r) => r.budget_cost_pence)),
-    forecast_covers: addNullable(rows.map((r) => r.forecast_covers)),
-    forecast_sales_pence: addNullable(rows.map((r) => r.forecast_sales_pence)),
+    budget_hours: round1(forAll(rows.map((r) => r.budget_hours))),
+    budget_cost_pence: forAll(rows.map((r) => r.budget_cost_pence)),
+    forecast_covers: forAll(rows.map((r) => r.forecast_covers)),
+    forecast_sales_pence: forAll(rows.map((r) => r.forecast_sales_pence)),
     forecast_days: sum("forecast_days"),
+    property_totals: totals,
     actual_sales_pence: addNullable(rows.map((r) => r.actual_sales_pence ?? null)),
     actual_covers: addNullable(rows.map((r) => r.actual_covers ?? null)),
     actual_days: sum("actual_days"),

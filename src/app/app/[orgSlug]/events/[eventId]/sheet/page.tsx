@@ -8,8 +8,10 @@ import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
+import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { FileText } from "lucide-react";
+import { eventsWorkspace } from "@/modules/events/access";
 import { IssuedSheet } from "@/modules/events/components/issued-sheet";
 import { sheetMenuState } from "@/modules/events/components/menu-section";
 import { SheetHeaderActions } from "@/modules/events/components/sheet-header-actions";
@@ -37,20 +39,17 @@ export default async function EventSheetPage({
   const org = ws.organisation.id;
   // Writers can email or save the sheet as a PDF (audited). Readers only read it, from the issued
   // snapshot and the event row: they cannot open the working tables.
-  const manager = can(ws, "events.manage");
-  const sheets = can(ws, "events.sheets");
-  const writer = manager || sheets;
   const reader = isReader({
-    manager,
-    sheets,
+    manager: can(ws, "events.manage"),
+    sheets: can(ws, "events.sheets"),
     view: can(ws, "events.view"),
     menu: can(ws, "events.menu"),
   });
   const supabase = await createClient();
-  const [{ data: event }, { data: versions }, people] = await Promise.all([
+  const [{ data: event }, { data: versions }, people, cover] = await Promise.all([
     supabase
       .from("ev_events")
-      .select("id, title, sheet_version")
+      .select("id, location_id, title, sheet_version")
       .eq("id", eventId)
       .eq("organisation_id", org)
       .maybeSingle(),
@@ -61,8 +60,11 @@ export default async function EventSheetPage({
       .eq("organisation_id", org)
       .order("version", { ascending: false }),
     listPeople(ws),
+    departmentCover(ws),
   ]);
   if (!event) notFound();
+  const scoped = eventsWorkspace(ws, cover, event.location_id).ws;
+  const writer = can(scoped, "events.manage") || can(scoped, "events.sheets");
   const wanted = Number(sp.v);
   const chosen =
     (Number.isInteger(wanted) ? versions?.find((v) => v.version === wanted) : null) ??

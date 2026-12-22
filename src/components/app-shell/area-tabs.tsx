@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { areaTabs, isNavItemActive, type NavModel } from "./nav-model";
 import { SectionTabList } from "./section-tab-list";
-import type { TabCountsResult } from "./tab-counts";
+import { pageReadsActionCentre, type TabCountsResult } from "./tab-counts";
 import { shellCounts } from "./shell-counts";
+import { useSharedNeeds } from "./needs-provider";
 
 export type AreaTabsLabels = {
   /** The tab for the area's own dashboard, with `{area}` for its short name ("{area} dashboard"). */
@@ -40,9 +41,21 @@ export function AreaTabs({
   const pathname = usePathname();
   const area = areaTabs(model, pathname);
   const key = area ? area.tabs.map((i) => i.href).join("|") : "";
-  const [{ counts, late }, setCounts] = useState<TabCountsResult>({ counts: {}, late: [] });
+  const [own, setCounts] = useState<TabCountsResult>({ counts: {}, late: [] });
+  // People whose home is their department: one read shared with the header dropdowns, and none at
+  // all where the page reads the Action Centre itself. A failed read shows no count, never 0.
+  const { state, shared, ensure } = useSharedNeeds();
+  const askShared = shared && !!key && !pageReadsActionCentre(pathname);
   useEffect(() => {
-    if (!key || !countsUrl) return;
+    if (askShared) void ensure();
+  }, [askShared, ensure, pathname]);
+  const { counts, late } = !shared
+    ? own
+    : state.status === "ready"
+      ? state
+      : { counts: {} as Record<string, number>, late: [] };
+  useEffect(() => {
+    if (!key || !countsUrl || shared) return;
     let live = true;
     // Through the shared store: kept a minute per area, and read in the same request as the
     // header badges (shell-counts.ts). The area's own dashboard tab has no count.
@@ -53,7 +66,7 @@ export function AreaTabs({
     return () => {
       live = false;
     };
-  }, [key, countsUrl]);
+  }, [key, countsUrl, shared]);
   // 12b (17/12/2026): the tabs sit in a white rounded bar under the area cards.
   const TAB_BAR = "bg-surface shadow-card mb-4 rounded-2xl border border-(--card-edge) px-1.5";
   const leadBox = lead ? <div className="hidden shrink-0 md:block print:hidden">{lead}</div> : null;

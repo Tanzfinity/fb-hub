@@ -106,7 +106,11 @@ export default async function SpaMyDayPage({ params }: PageProps<"/app/[orgSlug]
               meta={[
                 a.treatment_id ? treatment.get(a.treatment_id)?.name : null,
                 a.room_id ? room.get(a.room_id) : null,
-                a.status !== "booked" ? ts(`statusNames.${a.status}`) : null,
+                a.status !== "booked"
+                  ? ts(`statusNames.${a.status}`)
+                  : a.confirmed
+                    ? ts("diaryForms.statuses.confirmed")
+                    : null,
               ]
                 .filter(Boolean)
                 .join(" · ")}

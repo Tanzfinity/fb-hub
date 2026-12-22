@@ -5,9 +5,12 @@ import { hasDepartmentPages } from "@/core/department-access";
 import { reportCatalogue } from "@/core/report-catalogue";
 import { showsRegulatory } from "@/core/regulatory-badge";
 import { canApprove } from "@/components/approvals/approvals";
+import { menuPagesFor } from "@/core/department-menu";
+import { homeDepartmentIds, loadMenuScope } from "@/core/home";
 import type { NavItem } from "./nav-link";
 import {
   flattenNav,
+  narrowNav,
   NAV_GROUPS,
   navItemsFor,
   shapeNav,
@@ -18,13 +21,18 @@ import {
 /**
  * Main navigation: Overview, the hospitality domains (Daily Briefing, Operations, Food &
  * Beverage, People & Workforce, …) and the foot (Properties, Settings, Help), derived from enabled modules and permissions so people only see what
- * applies to them. (A convenience — the server and RLS enforce access.)
+ * applies to them. Someone limited to their departments gets only the pages that fit them. (A convenience — the server and RLS enforce access.)
  */
 export async function buildNav(ws: Workspace): Promise<NavModel> {
-  const t = await getTranslations("app.nav");
+  const [t, td, scope] = await Promise.all([
+    getTranslations("app.nav"),
+    getTranslations("departmentNav"),
+    loadMenuScope(ws),
+  ]);
+  const base = `/app/${ws.organisation.slug}`;
   const approver = canApprove(ws);
   const items = navItemsFor({
-    base: `/app/${ws.organisation.slug}`,
+    base,
     modules: ws.enabledModules,
     can: (p) => can(ws, p),
     frontline: isFrontline(ws),
@@ -37,6 +45,15 @@ export async function buildNav(ws: Workspace): Promise<NavModel> {
     regulatory: showsRegulatory(ws),
     t: (key) => t(key as Parameters<typeof t>[0]),
   });
+  if (scope) {
+    const narrowed = narrowNav(items, {
+      base,
+      pages: menuPagesFor(scope, ws.departmentIds.size),
+      homeLabel: td("home"),
+      departmentIds: homeDepartmentIds(ws),
+    });
+    return shapeNav(narrowed, await navGroupLabels());
+  }
   // Domains with no module yet are listed as "Soon" only for people who manage the business.
   return shapeNav(items, await navGroupLabels(), { soon: canSeeSettings(ws) });
 }

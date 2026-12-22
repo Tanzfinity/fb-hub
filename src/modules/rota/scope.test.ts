@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planningScope, plansDepartment } from "./scope";
+import { coversWholeProperty, planningScope, plansDepartment } from "./scope";
 
 describe("planningScope", () => {
   it("plans every department with an access-all permission", () => {
@@ -35,5 +35,24 @@ describe("planningScope", () => {
   it("plans nothing without an assignment", () => {
     const s = planningScope(false, []);
     expect(plansDepartment(s, "kitchen")).toBe(false);
+  });
+});
+
+describe("coversWholeProperty", () => {
+  const ws = (permissions: string[], whole: string[] = []) =>
+    ({
+      permissions: new Set(permissions),
+      wholePropertyLocationIds: new Set(whole),
+    }) as unknown as Parameters<typeof coversWholeProperty>[0];
+
+  it("is true with an access-all permission or a whole-property assignment there", () => {
+    expect(coversWholeProperty(ws(["locations.access_all"]), "a")).toBe(true);
+    expect(coversWholeProperty(ws(["departments.access_all"]), "a")).toBe(true);
+    expect(coversWholeProperty(ws(["rota.manage"], ["a"]), "a")).toBe(true);
+  });
+
+  it("is false for someone who runs one department, or the whole of another property", () => {
+    expect(coversWholeProperty(ws(["rota.manage"]), "a")).toBe(false);
+    expect(coversWholeProperty(ws(["rota.manage"], ["b"]), "a")).toBe(false);
   });
 });

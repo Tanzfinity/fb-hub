@@ -54,7 +54,8 @@ export function PropertySelect({
   allLabel: string;
   allInitials: string;
   scopeAll: boolean;
-  overviewHref: string;
+  /** The Overview's address; null when the person has no Overview (never offers "All"). */
+  overviewHref: string | null;
   tone?: ShellTone;
 }) {
   const navy = tone === "navy";

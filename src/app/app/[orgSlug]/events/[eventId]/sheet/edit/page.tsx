@@ -7,9 +7,12 @@ import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/core/schemas";
+import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { ForbiddenError } from "@/core/permissions";
 import { formatTime } from "@/core/time";
+import { eventsWorkspace } from "@/modules/events/access";
+import { EventsLimitPage } from "@/modules/events/components/events-limit";
 import { SheetEditor } from "@/modules/events/components/sheet-editor";
 import { isClosed, type DietaryNeed } from "@/modules/events/constants";
 import {
@@ -48,10 +51,11 @@ export default async function EditSheetPage({
     { fields },
     { answers, failed: answersFailed },
     { choices },
+    cover,
   ] = await Promise.all([
     supabase
       .from("ev_events")
-      .select("id, title, status, sheet_version, sheet_changed_at")
+      .select("id, location_id, title, status, sheet_version, sheet_changed_at")
       .eq("id", eventId)
       .eq("organisation_id", org)
       .maybeSingle(),
@@ -67,8 +71,11 @@ export default async function EditSheetPage({
     loadFields(supabase, org),
     loadAnswers(supabase, org, eventId),
     loadTemplateChoices(supabase, org),
+    departmentCover(ws),
   ]);
   if (!event) notFound();
+  if (eventsWorkspace(ws, cover, event.location_id).limited)
+    return <EventsLimitPage title={t("sheet.editTitle")} back={base} failed={cover.failed} />;
   const view = editorView({
     loadFailed: linesFailed,
     closed: isClosed(event.status as "completed"),

@@ -2,6 +2,51 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Department dashboards and the spa diary board (22/12/2026, owner request; not live, waiting for approval)
+
+**Department dashboards**
+
+- Anyone whose workspace is a department now lands on that department's dashboard after sign-in, and Home goes there. Links to a page still open the page. Owners, general and duty managers and whole-property people keep the Overview; staff keep their home page.
+- The spa opens on today's diary; every other department opens on today's rota (who is on, times, breaks, gaps). The other cards follow the kind of department. People with two or more departments start on their main one and can switch.
+- "Needs attention" loads last and on its own, with "could not load" and "Try again". A failed read says so and is never shown as empty or zero.
+- The menu, search, counts, Action Centre and notifications follow the person's departments.
+
+**Department limits in the database (leaks closed)**
+
+- **Spa:** with no spa department chosen, any manager could read and change bookings, guests, vouchers and set-up. Now only the spa's department, its named therapists and whole-property people can. The spa department is chosen automatically only where it is certain.
+- **Rota:** other departments' draft shifts, history, published versions, override reasons, comments and tags; budgets and sales forecasts; under-18 birthdays. **Briefings** of other departments.
+- **Events:** contacts, prices and changes are for the events team. **Housekeeping:** room set-up and lost-property owner details are for housekeeping.
+- **Licences** are for the property's management. **Refusals** are read by the bar and restaurant. **Stock** costs, items and count sign-off are for the kitchen and bar. **Repairs** are managed by maintenance, and their cost is no longer readable by everyone at the property. **Takings** are for people covering the whole property. Reports and downloads follow the same limits.
+- **Checklists** for every property are changed only by people who cover every property. A checklist can now name a department, so its alerts reach that department only; existing checklists name none until someone chooses.
+- After a security review: notes in the Action Centre are read directly only by the owner, the last editor and whole-property managers. A department's checklists are changed only by its managers or whole-property people; everyone can still read and complete them. Prep lists are changed by the kitchen, and the 86 board by kitchen, bar and restaurant. Opening hours, time bands, blackouts, calendar events and clocking set-up need whole-property cover. Tasks can be filed only under a department you work in or run. Removing a property's last department of a kind warns first.
+- Someone who runs only departments sees only the people who work in them in Staff, Skills, search, the rota's two-week and month views and Settings, People. Other people's hidden records are no longer shown as "0 of 6", "Not yet" or "0 h". The restaurant, kitchen and bar pages say whose shifts they count.
+- A page your role doesn't include says so, with a way home, instead of "Something went wrong".
+- Rota managers no longer see, rename or delete another department's saved rota templates, or remove a staff tag worn in other teams. When the rules refuse a deletion, the screen says so instead of "deleted".
+- A department manager can no longer change the kitchen's food-safety equipment, cleaning schedule, HACCP plan or supplier approval, or close, cancel, approve or rewrite another team's audits. That is for the kitchen (food safety), whoever started the audit or made the template, and whole-property people. Everyone still reads and records as before, and the screens say who to ask. Migrations `20261223240010` to `20261223240030`; suite `department_audits_food_safety_test` 23/23 (6/23 before).
+- The maintenance pages and the week plan now say when a list could not load, instead of showing it as empty.
+- Still open: colleagues' sign-in email addresses can be read by anyone in the business (separate plan, `docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`).
+
+**Spa diary board**
+
+- A move, Undo or cancellation from a screen that is out of date no longer overwrites a colleague's change: it is refused, says so, and the diary shows the booking where it is now. Blocks hidden under a booking can be reached and removed, the diary stays open when the connection is lost, keyboard focus is kept, bookings over midnight show on both days, and phones down to 320 px fit.
+- Booked is grey, confirmed light blue, checked in green, always with the status in words. "Confirmed" is a new step; existing bookings start as booked.
+- Managers can block time for rooms and therapists (new permission `spa.block`), and add several thermal suite bookings at once.
+- Bookings can be dragged to a new time, therapist or room, by mouse, by press and hold, or with a Move button, with Undo. The database decides every move.
+- Thermal sessions are no longer reported as missing a therapist.
+
+**Action Centre speed:** two helper functions are planned once per call; about a quarter faster on a new connection and about half the time on a warm one for a department manager (local harness).
+
+## Records nobody owns: managers only (22/12/2026; on the live database)
+
+- The same fault as the repairs one below, in six more database functions. Any member of the same business could call them to close an audit action, or tick an event task, that nobody was assigned to. Once the account of the person who made it had been deleted, they could also cancel an audit or a stocktake, withdraw an event menu, or add a note to a refusal. Other businesses were always refused.
+- Database: migration `20261222160010_records_without_an_owner`. Suite: `records_without_owner_test` 8/8 (6 of the 8 checks fail without the migration).
+
+## Repairs: only managers change a job nobody is assigned to (22/12/2026, owner approved; on the live database since 22/12/2026)
+
+- With nobody assigned, the permission check was skipped, so any member of the business who called the database function could mark any unassigned job as fixed or waiting, with a cost, at any property. The app never showed them a button for it. Other businesses were always refused. The person assigned and managers work as before.
+- Database: migration `20261222160000_mt_unassigned_job_status`. Suite: `maintenance_test` 13/13 (M13 fails without the migration), also passed on live with the catalogue and table grants suites.
+
+
 ## Spa appointment load errors (22/12/2026)
 
 - A failed status or treatment read on a spa appointment now shows "Could not load the consultation status", instead of "not needed" or no consultation card. A failed appointment read shows a load error, instead of "Page not found".

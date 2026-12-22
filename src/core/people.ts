@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
+import { reachesPerson } from "./department-access";
 import { can, type Workspace } from "./tenancy";
 
 export type Person = { userId: string; name: string; email: string | null; roleId: string };
@@ -58,12 +59,18 @@ export type TeamMember = Person & {
   membershipId: string;
   roleName: string;
   locationIds: string[];
+  /**
+   * Whether this person's staff records are the caller's to see (own, or reachesPerson). Everyone
+   * else at the property is here for their name only: the database hides their records, so a screen
+   * must leave them out rather than show "none" or "0 of 6".
+   */
+  inReach: boolean;
 };
 
 /**
- * Members whose staff records the caller may see: everyone with
- * locations.access_all, otherwise people sharing one of the caller's sites.
- * (Mirrors private.can_view_member; RLS remains the real control.)
+ * People whose names the caller may see: everyone with locations.access_all, otherwise people
+ * sharing one of the caller's sites. `inReach` marks those whose staff records they may see.
+ * (RLS remains the real control.)
  */
 export const listTeam = cache(async (ws: Workspace): Promise<TeamMember[]> => {
   const supabase = await createClient();
@@ -73,7 +80,7 @@ export const listTeam = cache(async (ws: Workspace): Promise<TeamMember[]> => {
     fetchAll((from, to) =>
       supabase
         .from("employee_assignments")
-        .select("membership_id, location_id")
+        .select("membership_id, location_id, department_id")
         .eq("organisation_id", ws.organisation.id)
         .order("membership_id")
         .order("id")
@@ -83,8 +90,11 @@ export const listTeam = cache(async (ws: Workspace): Promise<TeamMember[]> => {
   ]);
   const roleName = new Map((roles ?? []).map((r) => [r.id, r.name]));
   const sites = new Map<string, string[]>();
-  for (const a of assignments ?? [])
+  const places = new Map<string, { location_id: string; department_id: string | null }[]>();
+  for (const a of assignments ?? []) {
     sites.set(a.membership_id, [...(sites.get(a.membership_id) ?? []), a.location_id]);
+    places.set(a.membership_id, [...(places.get(a.membership_id) ?? []), a]);
+  }
   const mine = new Set(sites.get(ws.membershipId) ?? []);
   const allSites = can(ws, "locations.access_all");
 
@@ -96,6 +106,9 @@ export const listTeam = cache(async (ws: Workspace): Promise<TeamMember[]> => {
         membershipId,
         roleName: roleName.get(p.roleId) ?? "",
         locationIds: sites.get(membershipId) ?? [],
+        inReach:
+          membershipId === ws.membershipId ||
+          reachesPerson(ws, mine, places.get(membershipId) ?? []),
       };
     })
     .filter(

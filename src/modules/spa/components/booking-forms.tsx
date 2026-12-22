@@ -41,10 +41,13 @@ export const BOOKING_NEXT: Record<SpaBooking["status"], string[]> = {
 export async function BookingStatusButtons({
   orgSlug,
   bookingId,
+  arrived,
   statuses,
 }: {
   orgSlug: string;
   bookingId: string;
+  /** Guests the page shows as checked in: somebody who arrived since is not cancelled from it. */
+  arrived: number;
   statuses: string[];
 }) {
   const t = await getTranslations("spa.bookings.to");
@@ -52,7 +55,7 @@ export async function BookingStatusButtons({
     <div className="flex flex-wrap gap-2">
       {statuses.map((s) => (
         <ActionForm key={s} action={setBookingStatusAction} className="contents">
-          <Hidden values={{ orgSlug, bookingId, status: s }} />
+          <Hidden values={{ orgSlug, bookingId, status: s, seenArrived: String(arrived) }} />
           <SubmitButton
             size="md"
             variant={s === "cancelled" || s === "no_show" ? "secondary" : "primary"}

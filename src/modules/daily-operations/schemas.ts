@@ -37,6 +37,8 @@ export const checklistItemSchema = z
 export const checklistTemplateSchema = z.object({
   templateId: z.uuid().nullable(),
   locationId: z.uuid().nullable(),
+  // Optional, so a page opened before an update can still save.
+  departmentId: z.uuid().nullable().default(null),
   name: z.string().trim().min(2, "name").max(120, "name"),
   description: z.string().trim().max(500).default(""),
   category: z.enum(CHECKLIST_CATEGORIES),

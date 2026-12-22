@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
-import { Badge } from "@/components/ui/feedback";
+import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -15,10 +15,12 @@ import {
   saveCoversPerHour,
   saveOpeningHours,
 } from "../calendar-actions";
+import { coversWholeProperty } from "../scope";
 
 /**
  * Planning calendar settings for a property: opening hours, time bands,
  * events and blackout dates, and the covers-per-hour ratio for the forecast.
+ * They are for every department, so someone who plans only some reads them.
  */
 export async function CalendarSettings({
   ws,
@@ -33,6 +35,8 @@ export async function CalendarSettings({
 }) {
   const t = await getTranslations("rota.calendar");
   const tw = await getTranslations("rota.weekdays");
+  const td = await getTranslations("rota.departmentLimits");
+  const mayChange = coversWholeProperty(ws, locationId);
   const supabase = await createClient();
   const org = ws.organisation.id;
   const slug = ws.organisation.slug;
@@ -63,6 +67,7 @@ export async function CalendarSettings({
 
   return (
     <>
+      {!mayChange ? <Alert tone="info">{td("settings")}</Alert> : null}
       <Card id="opening-hours">
         <CardHeader>
           <CardTitle>{t("hoursTitle")}</CardTitle>
@@ -72,7 +77,7 @@ export async function CalendarSettings({
           <ActionForm action={saveOpeningHours}>
             <input type="hidden" name="orgSlug" value={slug} />
             <input type="hidden" name="locationId" value={locationId} />
-            <fieldset className="flex min-w-0 flex-col gap-2">
+            <fieldset disabled={!mayChange} className="flex min-w-0 flex-col gap-2">
               <legend className="sr-only">{t("hoursTitle")}</legend>
               {[1, 2, 3, 4, 5, 6, 7].map((d) => {
                 const h = byDay.get(d);
@@ -109,9 +114,11 @@ export async function CalendarSettings({
                 );
               })}
             </fieldset>
-            <SubmitButton size="md" className="self-start">
-              {t("saveHours")}
-            </SubmitButton>
+            {mayChange ? (
+              <SubmitButton size="md" className="self-start">
+                {t("saveHours")}
+              </SubmitButton>
+            ) : null}
           </ActionForm>
 
           <div className="flex flex-col gap-3">
@@ -125,39 +132,43 @@ export async function CalendarSettings({
                     className="border-border flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-2 text-sm"
                   >
                     {b.name} · {hhmm(b.starts_at)}–{hhmm(b.ends_at)}
-                    <ActionForm action={deleteTimeBand} hideSuccess className="gap-0">
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="bandId" value={b.id} />
-                      <SubmitButton
-                        size="sm"
-                        variant="ghost"
-                        className="h-6 px-1.5 sm:h-6"
-                        aria-label={t("deleteBand", { name: b.name })}
-                      >
-                        ×
-                      </SubmitButton>
-                    </ActionForm>
+                    {mayChange ? (
+                      <ActionForm action={deleteTimeBand} hideSuccess className="gap-0">
+                        <input type="hidden" name="orgSlug" value={slug} />
+                        <input type="hidden" name="bandId" value={b.id} />
+                        <SubmitButton
+                          size="sm"
+                          variant="ghost"
+                          className="h-6 px-1.5 sm:h-6"
+                          aria-label={t("deleteBand", { name: b.name })}
+                        >
+                          ×
+                        </SubmitButton>
+                      </ActionForm>
+                    ) : null}
                   </li>
                 ))}
               </ul>
             ) : null}
-            <ActionForm action={addTimeBand} className="flex-row flex-wrap items-end gap-3">
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="locationId" value={locationId} />
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="band-name">{t("bandName")}</Label>
-                <Input id="band-name" name="name" required maxLength={40} className="w-40" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="band-start">{t("from")}</Label>
-                <Input id="band-start" name="startsAt" type="time" required />
-              </div>
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="band-end">{t("to")}</Label>
-                <Input id="band-end" name="endsAt" type="time" required />
-              </div>
-              <SubmitButton size="md">{t("addBand")}</SubmitButton>
-            </ActionForm>
+            {mayChange ? (
+              <ActionForm action={addTimeBand} className="flex-row flex-wrap items-end gap-3">
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="locationId" value={locationId} />
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="band-name">{t("bandName")}</Label>
+                  <Input id="band-name" name="name" required maxLength={40} className="w-40" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="band-start">{t("from")}</Label>
+                  <Input id="band-start" name="startsAt" type="time" required />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="band-end">{t("to")}</Label>
+                  <Input id="band-end" name="endsAt" type="time" required />
+                </div>
+                <SubmitButton size="md">{t("addBand")}</SubmitButton>
+              </ActionForm>
+            ) : null}
           </div>
         </CardContent>
       </Card>
@@ -184,53 +195,57 @@ export async function CalendarSettings({
                       {e.note ? ` · ${e.note}` : ""}
                     </p>
                   </div>
-                  <ActionForm action={deleteRotaEvent} hideSuccess className="gap-0">
-                    <input type="hidden" name="orgSlug" value={slug} />
-                    <input type="hidden" name="eventId" value={e.id} />
-                    <SubmitButton
-                      size="sm"
-                      variant="ghost"
-                      aria-label={t("deleteEvent", { name: e.name })}
-                    >
-                      {t("remove")}
-                    </SubmitButton>
-                  </ActionForm>
+                  {mayChange ? (
+                    <ActionForm action={deleteRotaEvent} hideSuccess className="gap-0">
+                      <input type="hidden" name="orgSlug" value={slug} />
+                      <input type="hidden" name="eventId" value={e.id} />
+                      <SubmitButton
+                        size="sm"
+                        variant="ghost"
+                        aria-label={t("deleteEvent", { name: e.name })}
+                      >
+                        {t("remove")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
                 </li>
               ))}
             </ul>
           ) : (
             <p className="text-muted-foreground text-sm">{t("noEvents")}</p>
           )}
-          <ActionForm action={addRotaEvent} className="grid gap-3 sm:grid-cols-2">
-            <input type="hidden" name="orgSlug" value={slug} />
-            <input type="hidden" name="locationId" value={locationId} />
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="event-kind">{t("kind")}</Label>
-              <Select id="event-kind" name="kind" defaultValue="event">
-                <option value="event">{t("event")}</option>
-                <option value="blackout">{t("blackout")}</option>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="event-name">{t("eventName")}</Label>
-              <Input id="event-name" name="name" required maxLength={80} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="event-from">{t("startsOn")}</Label>
-              <Input id="event-from" name="startsOn" type="date" required />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="event-to">{t("endsOn")}</Label>
-              <Input id="event-to" name="endsOn" type="date" />
-            </div>
-            <div className="flex flex-col gap-1 sm:col-span-2">
-              <Label htmlFor="event-note">{t("note")}</Label>
-              <Textarea id="event-note" name="note" maxLength={300} rows={2} />
-            </div>
-            <SubmitButton size="md" className="self-start">
-              {t("addEvent")}
-            </SubmitButton>
-          </ActionForm>
+          {mayChange ? (
+            <ActionForm action={addRotaEvent} className="grid gap-3 sm:grid-cols-2">
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="locationId" value={locationId} />
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="event-kind">{t("kind")}</Label>
+                <Select id="event-kind" name="kind" defaultValue="event">
+                  <option value="event">{t("event")}</option>
+                  <option value="blackout">{t("blackout")}</option>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="event-name">{t("eventName")}</Label>
+                <Input id="event-name" name="name" required maxLength={80} />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="event-from">{t("startsOn")}</Label>
+                <Input id="event-from" name="startsOn" type="date" required />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="event-to">{t("endsOn")}</Label>
+                <Input id="event-to" name="endsOn" type="date" />
+              </div>
+              <div className="flex flex-col gap-1 sm:col-span-2">
+                <Label htmlFor="event-note">{t("note")}</Label>
+                <Textarea id="event-note" name="note" maxLength={300} rows={2} />
+              </div>
+              <SubmitButton size="md" className="self-start">
+                {t("addEvent")}
+              </SubmitButton>
+            </ActionForm>
+          ) : null}
         </CardContent>
       </Card>
 

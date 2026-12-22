@@ -40,6 +40,7 @@ const CODES: Record<string, string> = {
 async function dbError(error: PostgrestError, t: Translate): Promise<never> {
   const key = error.code === "P0001" ? CODES[error.message] : undefined;
   if (key) throw new ActionError(t(key));
+  if (error.code === "42501") throw new ActionError(t("setup.refused"));
   return throwDbError(error);
 }
 

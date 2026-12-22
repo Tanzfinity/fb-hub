@@ -32,6 +32,27 @@ export function canOpenDepartment(who: DepartmentAccessSubject, dept: Department
   return who.wholePropertyLocationIds.has(dept.location_id);
 }
 
+/**
+ * Whether someone's staff records are this person's to see: they share a department, or the person
+ * covers the property they work at. Mirrors private.rls_manageable_members() (own records apart), so
+ * a screen can leave people out instead of showing their hidden records as "none".
+ */
+export function reachesPerson(
+  who: DepartmentAccessSubject,
+  myLocationIds: Iterable<string>,
+  theirs: readonly { location_id: string; department_id: string | null }[],
+): boolean {
+  if (who.permissions.has("locations.access_all")) return true;
+  const mine = new Set(myLocationIds);
+  const allDepartments = who.permissions.has("departments.access_all");
+  return theirs.some(
+    (a) =>
+      who.wholePropertyLocationIds.has(a.location_id) ||
+      (allDepartments && mine.has(a.location_id)) ||
+      (a.department_id !== null && who.departmentIds.has(a.department_id)),
+  );
+}
+
 /** Manage controls show only for departments the person runs (managed_department_ids). */
 export function canManageDepartmentPage(who: DepartmentAccessSubject, deptId: string): boolean {
   return who.managedDepartmentIds.has(deptId);

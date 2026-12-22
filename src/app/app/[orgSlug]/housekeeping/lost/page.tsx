@@ -9,9 +9,11 @@ import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { getCurrentProperty } from "@/core/properties";
+import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, formatLongDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { housekeepingAccess } from "@/modules/housekeeping/access";
 import { loadLostItems, loadRoomChoices } from "@/modules/housekeeping/data";
 import {
   LOST_STATUSES,
@@ -32,17 +34,16 @@ export default async function LostPropertyPage({
   searchParams,
 }: PageProps<"/app/[orgSlug]/housekeeping/lost">) {
   const { orgSlug } = await params;
-  const ws = await getWorkspace(orgSlug);
-  requireModule(ws, "housekeeping");
+  const signedIn = await getWorkspace(orgSlug);
+  requireModule(signedIn, "housekeeping");
   const t = await getTranslations("housekeeping");
-  const base = `/app/${ws.organisation.slug}/housekeeping/lost`;
+  const base = `/app/${signedIn.organisation.slug}/housekeeping/lost`;
   const filters = parseLostFilters(await searchParams);
-  const canLog =
-    can(ws, "housekeeping.clean") ||
-    can(ws, "housekeeping.inspect") ||
-    can(ws, "housekeeping.manage");
 
-  const { current } = await getCurrentProperty(ws);
+  const [{ current }, cover] = await Promise.all([
+    getCurrentProperty(signedIn),
+    departmentCover(signedIn),
+  ]);
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
@@ -51,6 +52,11 @@ export default async function LostPropertyPage({
       </div>
     );
   }
+  const { ws } = housekeepingAccess(signedIn, cover, current.id);
+  const canLog =
+    can(ws, "housekeeping.clean") ||
+    can(ws, "housekeeping.inspect") ||
+    can(ws, "housekeeping.manage");
   const supabase = await createClient();
   const [list, rooms] = await Promise.all([
     loadLostItems(ws, supabase, current.id, filters),

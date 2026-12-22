@@ -1,3 +1,6 @@
+import { propertyLimits } from "@/core/property-limits";
+import { DepartmentLimit } from "@/components/department-limit";
+import { reportAccess } from "@/modules/reporting/reports/access";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -47,8 +50,15 @@ export default async function ReportsHubPage({
   const tp = await getTranslations("performance");
   const showPerformance = ws.enabledModules.has("reporting") && ws.permissions.has("reports.view");
   const scope = await resolveScope(ws, sp);
-  const ctx = { ws, scope, generatedAt: new Date() };
-  const shown = REPORTS.filter((r) => r.allowed(ws));
+  const limits = await propertyLimits(ws);
+  const generatedAt = new Date();
+  // Reports on another department's work here are not offered; opened by link, they say why.
+  const shown = REPORTS.filter((r) => r.allowed(ws)).flatMap((def) => {
+    const access = reportAccess(def, limits, scope);
+    return access.state === "open"
+      ? [{ ...def, ctx: { ws, scope: access.scope, generatedAt } }]
+      : [];
+  });
   const groups = GROUPS.map((g) => ({ key: g, defs: shown.filter((r) => r.group === g) })).filter(
     (g) => g.defs.length,
   );
@@ -79,6 +89,7 @@ export default async function ReportsHubPage({
         description={t("description")}
       />
 
+      {limits.failed ? <DepartmentLimit area="report" failed /> : null}
       {groups.length === 0 ? (
         <p className="text-muted-foreground">{t("empty")}</p>
       ) : (
@@ -140,7 +151,7 @@ export default async function ReportsHubPage({
                   <HubCard
                     key={def.key}
                     def={def}
-                    ctx={ctx}
+                    ctx={def.ctx}
                     query={query}
                     base={base}
                     turnOnHref={turnOnHref}

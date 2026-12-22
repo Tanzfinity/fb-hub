@@ -124,6 +124,18 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
     expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(4.5);
   });
 
+  // The spa diary: words on each status colour, and the card's edge against the diary behind it.
+  it.each([
+    ["diary-booked", "diary-booked-edge"],
+    ["diary-confirmed", "info"],
+    ["diary-checked-in", "success"],
+  ])("spa diary --%s is readable, with its edge --%s at 3:1 or more", (fill, edge) => {
+    expect(contrastRatio(colour(theme, "foreground"), colour(theme, fill))).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrastRatio(colour(theme, edge), colour(theme, "surface"))).toBeGreaterThanOrEqual(3);
+  });
+
   it.each([
     ["primary-foreground", "primary"],
     ["accent-foreground", "accent"],

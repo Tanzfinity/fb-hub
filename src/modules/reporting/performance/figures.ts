@@ -1,3 +1,6 @@
+import type { PropertyLimits, WorkArea } from "@/core/department-limits";
+import type { PermissionKey } from "@/core/permissions";
+import type { Workspace } from "@/core/tenancy";
 import type { Database } from "@/lib/supabase/database.types";
 import { labourPercent } from "./compare";
 
@@ -118,6 +121,23 @@ export const MEASURES: Measure[] = [
   { key: "complaints", unit: "count", value: (f) => f.complaints },
   { key: "checksMissed", unit: "count", value: (f) => f.checksMissed },
 ];
+
+/** Which area a figure's permission counts for; anywhere it counts, the figure shows. */
+const FIGURE_AREA: Record<string, WorkArea> = {
+  "takings.manage": "whole_property",
+  "stock.manage": "stock",
+  "rota.manage": "rota_property",
+};
+
+/** `can` for figureStates(): a permission only where the work is this person's. */
+export function performanceCan(
+  ws: Pick<Workspace, "permissions">,
+  limits: Pick<PropertyLimits, "covers">,
+) {
+  return (key: string) =>
+    ws.permissions.has(key as PermissionKey) &&
+    (!FIGURE_AREA[key] || limits.covers(FIGURE_AREA[key], null));
+}
 
 /**
  * The same rules as the database function (which is the real check): pay figures need pay.manage

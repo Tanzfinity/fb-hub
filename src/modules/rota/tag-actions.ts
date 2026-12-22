@@ -38,12 +38,15 @@ export async function deleteTag(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const id = z.uuid().safeParse(fd.get("tagId"));
     if (!id.success) return invalidInput();
-    const { error } = await supabase
+    const { data: gone, error } = await supabase
       .from("rota_tags")
       .delete()
       .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id);
+      .eq("organisation_id", ws.organisation.id)
+      .select("id");
     if (error) await throwDbError(error);
+    // The rules leave out tags worn in other teams: nothing deleted is a refusal.
+    if (!gone?.length) throw new ActionError(t("tags.errors.shared"));
     return { message: t("tags.deleted") };
   });
 }

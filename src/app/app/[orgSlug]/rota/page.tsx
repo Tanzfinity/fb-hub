@@ -1,3 +1,4 @@
+import { workspaceCovers } from "@/core/department-limits";
 import type { Metadata } from "next";
 import { LabourCost } from "@/modules/hr/components/labour-cost";
 import Link from "@/components/ui/link";
@@ -62,6 +63,8 @@ import { ViewPicker } from "@/modules/rota/components/view-picker";
 import { MoreMenu } from "@/modules/rota/components/more-menu";
 import { rotaHeadLine, weekState } from "@/modules/rota/head";
 import { parseWeek } from "@/modules/rota/week";
+import { coversWholeProperty } from "@/modules/rota/scope";
+import { canOpenDepartment } from "@/core/department-access";
 import { matchesDept, memberInDept, parseDeptFilter } from "@/modules/rota/dept-filter";
 import { workedHours } from "@/modules/rota/working-time";
 import type { RotaWarning } from "@/modules/rota/young-workers";
@@ -105,6 +108,8 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
 
   const supabaseTags = await createClient();
   const planner = can(ws, "rota.manage");
+  // Someone who runs one department plans without the property's budget and guest forecast.
+  const limited = planner && !coversWholeProperty(ws, current.id);
   const pmsOn = ws.enabledModules.has("pms") && can(ws, "pms.view");
   // Planning tags are for rota managers only (RLS returns nothing to others).
   const eventsOn = ws.enabledModules.has("events");
@@ -138,7 +143,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             .range(a, b),
         )
       : Promise.resolve({ data: [] as { tag_id: string; membership_id: string }[] }),
-    loadWeekCalendar(ws.organisation.id, current.id, monday),
+    loadWeekCalendar(ws, current.id, monday),
     // Hotel figures for the week, in the same round trip. A failed read only hides the line.
     // From the night before Monday: breakfast guests are the previous night's in-house guests.
     pmsOn
@@ -202,6 +207,9 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           days: guestDays,
           events: guestEvents,
           weekDinners: weekDinners(Object.values(guestDays)),
+          limited: limited
+            ? { note: t("departmentLimits.guests"), cell: t("departmentLimits.notShown") }
+            : undefined,
         }
       : undefined;
   // Met Office weather by day; the credit shows whenever any day has weather.
@@ -237,7 +245,11 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         sp.group === "staff"
         ? "staff"
         : "department";
-  const deptSel = parseDeptFilter(sp.dept, data.departments);
+  const deptSel = parseDeptFilter(
+    sp.dept,
+    // A department whose shifts are hidden from this person is not a filter: never "0 people".
+    data.departments.filter((d) => canOpenDepartment(ws, { id: d.id, location_id: current.id })),
+  );
   const deptFilter = deptSel.param;
   const selectedDay =
     typeof sp.day === "string" && days.includes(sp.day)
@@ -557,6 +569,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     ),
     bands: calendar.bands,
     hoursBudget: manager ? calendar.hoursBudget : null,
+    budgetLimited: limited ? t("departmentLimits.wholeProperty") : undefined,
     weekPlanHref: manager ? `${base}/week-plan?week=${monday}` : null,
     manager,
     shiftHref: `${base}/shifts`,
@@ -611,7 +624,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           <ClipboardList className="size-3.5" aria-hidden />
           {t("tools.weekPlan")}
         </Link>
-        {can(ws, "takings.manage") ? (
+        {can(ws, "takings.manage") && workspaceCovers(ws, "whole_property", current.id) ? (
           <Link href={`${base}/takings?week=${monday}`} className={toolLink}>
             <PoundSterling className="size-3.5" aria-hidden />
             {t("tools.takings")}

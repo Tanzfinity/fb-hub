@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { londonLocalToIso } from "@/core/time";
+import { coversWholeProperty } from "@/modules/rota/scope";
 import { weekBounds } from "@/modules/rota/week";
 import { breakMinutes } from "./attendance";
 import { breakEdit } from "./break-edit";
@@ -145,6 +146,7 @@ export async function saveClockSettings(_: ActionResult, fd: FormData) {
       });
     if (!parsed.success) throw new ActionError(t("errors.settings"));
     const d = parsed.data;
+    if (!coversWholeProperty(ws, d.locationId)) throw new ActionError(t("errors.wholeProperty"));
     const values = {
       method: d.method,
       latitude: d.latitude,
@@ -169,9 +171,10 @@ export async function saveClockSettings(_: ActionResult, fd: FormData) {
 }
 
 export async function rotateQr(_: ActionResult, fd: FormData) {
-  return runAction(fd, MANAGE, async ({ supabase, t }) => {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const id = z.uuid().safeParse(fd.get("locationId"));
     if (!id.success) return invalidInput();
+    if (!coversWholeProperty(ws, id.data)) throw new ActionError(t("errors.wholeProperty"));
     const { error } = await supabase.rpc("rotate_clock_qr", { p_location: id.data });
     if (error) await throwDbError(error);
     return { message: t("qrRotated") };
@@ -180,9 +183,10 @@ export async function rotateQr(_: ActionResult, fd: FormData) {
 
 /** A new secret link for the property's tablet. Shown once; the old link stops working. */
 export async function createKioskLink(_: ActionResult, fd: FormData) {
-  return runAction(fd, MANAGE, async ({ supabase, t }) => {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const id = z.uuid().safeParse(fd.get("locationId"));
     if (!id.success) return invalidInput();
+    if (!coversWholeProperty(ws, id.data)) throw new ActionError(t("errors.wholeProperty"));
     const { data, error } = await supabase.rpc("create_kiosk_link", { p_location: id.data });
     if (error) await throwDbError(error);
     return { message: t("kioskCreated"), link: `${await siteOrigin()}/kiosk/${data}` };

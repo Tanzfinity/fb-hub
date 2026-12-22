@@ -1,7 +1,9 @@
 import "server-only";
+import { worksAt } from "@/core/property-limits";
 import { createClient } from "@/lib/supabase/server";
 import { can, type Workspace } from "@/core/tenancy";
 import { addDays, londonLocalToIso } from "@/core/time";
+import { loadDailyCovers } from "@/modules/rota/calendar";
 import {
   checklistSummary,
   cleaningSummary,
@@ -33,6 +35,8 @@ export function hubGates(ws: Workspace): HubGates {
     covers: gates.covers(ws),
     events: gates.events(ws),
     stock: on("stock") && (can(ws, "stock.count") || can(ws, "stock.manage")),
+    // Waste and deliveries: every holder records them at their property, whatever the department;
+    // costs are not on this page.
     stockManage: on("stock") && can(ws, "stock.manage"),
     allergens: gates.allergens(ws),
     prep: on("daily_operations") && (can(ws, "fnb.prep") || can(ws, "fnb.prep_manage")),
@@ -64,6 +68,8 @@ export type HubData = {
   eightySix: { id: string; name: string; area: string; marked_at: string }[] | null;
   /** Refusals recorded today that the person can see (their own, or all for managers). */
   refusals: number | null;
+  /** The count is only the person's own: the full log belongs to the bar and the restaurant. */
+  refusalsOwn: boolean;
 };
 
 type Result<T> = { data: T | null; error?: unknown };
@@ -85,6 +91,10 @@ export async function loadHub(
   const org = ws.organisation.id;
   const dayStart = londonLocalToIso(`${today}T00:00`)!;
   const dayEnd = londonLocalToIso(`${addDays(today, 1)}T00:00`)!;
+  const log =
+    want.has("refusals") && can(ws, "fnb.refusals_view")
+      ? await worksAt(ws, "refusals", loc)
+      : { covered: false, failed: false };
   const supabase = await createClient();
   const temps = want.has("temperatures");
 
@@ -177,14 +187,8 @@ export async function loadHub(
           .limit(1000)
       : skip<{ id: string; membership_id: string | null }[]>(),
     want.has("covers")
-      ? supabase
-          .from("rota_forecasts")
-          .select("covers")
-          .eq("organisation_id", org)
-          .eq("location_id", loc)
-          .eq("day", today)
-          .maybeSingle()
-      : skip<{ covers: number | null }>(),
+      ? loadDailyCovers(supabase, ws, loc, today, today)
+      : skip<{ covers: number | null }[]>(),
     want.has("events")
       ? supabase
           .from("ev_events")
@@ -271,7 +275,7 @@ export async function loadHub(
     eightySix,
     refusals,
   ];
-  const failed = all.some((r) => !!r.error);
+  const failed = log.failed || all.some((r) => !!r.error);
 
   type CheckRow = {
     template_id: string;
@@ -338,7 +342,7 @@ export async function loadHub(
           open: (shifts.data ?? []).filter((s) => !s.membership_id).length,
         }
       : null,
-    covers: want.has("covers") ? (forecast.data?.covers ?? null) : undefined,
+    covers: want.has("covers") ? (forecast.data?.[0]?.covers ?? null) : undefined,
     events: want.has("events") ? (events.data ?? []) : null,
     stock: want.has("stock") ? lowStock(stock.data ?? []) : null,
     recipes:
@@ -348,6 +352,7 @@ export async function loadHub(
     prep: want.has("prep") && prepTasks.data ? prepProgress(prepTasks.data) : null,
     eightySix: want.has("eightySix") ? (eightySix.data ?? []) : null,
     refusals: want.has("refusals") ? (refusals.count ?? null) : null,
+    refusalsOwn: !log.covered,
   };
 }
 

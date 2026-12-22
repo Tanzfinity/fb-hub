@@ -199,7 +199,7 @@ export default async function WorkforceReportsPage({
   const over = overtimeWeeks(overtime.data ?? []);
   const expiring = expiringCertificates(certs.data ?? [], today, soon);
   const withCert = new Set((certs.data ?? []).map((c) => c.membership_id));
-  const noCerts = team.filter((m) => !withCert.has(m.membershipId));
+  const noCerts = team.filter((m) => m.inReach && !withCert.has(m.membershipId));
   const startDates = (profiles.data ?? []).filter(
     (p) => p.start_date && p.start_date >= from && p.start_date <= to,
   );

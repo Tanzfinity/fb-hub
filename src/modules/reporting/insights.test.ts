@@ -224,3 +224,22 @@ describe("food safety measures", () => {
     expect(two.actions_median_hours).toBeNull();
   });
 });
+
+describe("sumLabour with budgets the person may not see", () => {
+  it("leaves the budget and forecast out when one property's are hidden", () => {
+    const t = sumLabour([
+      labour({ planned_minutes: 60, budget_hours: 10, forecast_covers: 5, property_totals: true }),
+      labour({ planned_minutes: 60, property_totals: false }),
+    ]);
+    expect(t.property_totals).toBe(false);
+    expect(t.budget_hours).toBeNull();
+    expect(t.forecast_covers).toBeNull();
+    expect(t.planned_minutes).toBe(120);
+  });
+
+  it("treats a database without the flag as before", () => {
+    const t = sumLabour([labour({ budget_hours: 10 })]);
+    expect(t.property_totals).toBe(true);
+    expect(t.budget_hours).toBe(10);
+  });
+});

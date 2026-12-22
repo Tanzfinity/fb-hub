@@ -26,7 +26,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { SpaSummary } from "@/modules/reporting/reports/spa-rows";
 import { MarkPostedButton } from "@/modules/spa/components/booking-forms";
 import { loadAppointments, loadSetupLists, loadTherapists, londonWindow } from "@/modules/spa/data";
-import { lengthMinutes } from "@/modules/spa/diary";
+import { clashes, isLive, lengthMinutes, withNeeds } from "@/modules/spa/diary";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("spa.dashboard");
@@ -73,9 +73,14 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
   const pct = (n: number | null | undefined) =>
     n === null || n === undefined ? "—" : `${Number(n)}%`;
   const posting = toPost.data ?? [];
-  const live = (appts.data ?? []).filter((a) => a.status !== "cancelled" && a.status !== "no_show");
+  const live = (appts.data ?? []).filter(isLive);
   const done = live.filter((a) => a.status === "completed").length;
-  const needs = live.filter((a) => a.clash || a.unmapped_code || !a.therapist_id || !a.room_id);
+  const needs = clashes(
+    withNeeds(
+      live,
+      setup.treatments.map((x) => ({ id: x.id, needsTherapist: x.needs_therapist })),
+    ),
+  );
   const minutesBy = (key: "therapist_id" | "room_id") => {
     const m = new Map<string, number>();
     for (const a of live) {
@@ -189,7 +194,7 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
         </section>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section aria-labelledby="spa-by-therapist" className="flex flex-col gap-3">
           <SectionHeading id="spa-by-therapist" title={t("byTherapist")} />
           {staff.therapists.length ? (

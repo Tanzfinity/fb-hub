@@ -16,18 +16,11 @@ import { overdueLabel } from "@/core/late-by";
 
 export { actionIcon };
 
-/**
- * Everything that needs the signed-in person's attention, with priority, owner
- * and snooze. Null when it could not be loaded, so callers never show an empty
- * list ("nothing needs attention") by mistake.
- */
-export const getActionItems = cache(async (ws: Workspace): Promise<ActionItem[] | null> => {
+async function readActionItems(ws: Workspace, retry: boolean): Promise<ActionItem[] | null> {
   const supabase = await createClient();
   // Every page of the list (a large group can pass the 1,000-row limit), in the same
   // order as the function: most urgent first, then by due time.
-  // A statement timeout (a cold database under the Overview's first burst) is tried once
-  // more after a short pause; see retryAfterTimeout. A second failure shows "could not load".
-  const { data, error } = await retryAfterTimeout(() =>
+  const read = () =>
     fetchAll((from, to) =>
       supabase
         .rpc("action_centre", { p_org: ws.organisation.id })
@@ -37,15 +30,31 @@ export const getActionItems = cache(async (ws: Workspace): Promise<ActionItem[] 
         .order("kind")
         .order("ref_id")
         .range(from, to),
-    ),
-  );
+    );
+  const { data, error } = await (retry ? retryAfterTimeout(read) : read());
   // Never show "nothing needs attention" when the list could not be loaded.
   if (error) {
     console.error("action_centre failed", error.code, error.message);
     return null;
   }
   return data ?? [];
-});
+}
+
+/**
+ * Everything that needs the signed-in person's attention, with priority, owner
+ * and snooze. Null when it could not be loaded, so callers never show an empty
+ * list ("nothing needs attention") by mistake.
+ *
+ * A statement timeout (a cold database under the Overview's first burst) is tried once
+ * more after a short pause; see retryAfterTimeout. A second failure shows "could not load".
+ */
+export const getActionItems = cache((ws: Workspace) => readActionItems(ws, true));
+
+/**
+ * The same list, read once with no automatic second try: for a panel that loads after the
+ * page and has its own "Try again" button. Null means it failed; the caller must say so.
+ */
+export const getActionItemsOnce = cache((ws: Workspace) => readActionItems(ws, false));
 
 type T = Awaited<ReturnType<typeof getTranslations<"actionCentre">>>;
 

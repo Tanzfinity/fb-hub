@@ -146,8 +146,8 @@ test("Stage D: overview, approvals and department-level access", async ({ browse
   await test.step("the Kitchen manager sees Kitchen work only, on the manager phone bar", async () => {
     await phone.goto(`/app/${slug}`);
     const tabs = phone.getByRole("navigation", { name: "Main" }).last();
-    // Manager phone bar approved by the owner on 12/12/2026: Overview, Today, Approvals, Rota, More.
-    for (const name of ["Overview", "Today", "Approvals", "Rota", "More"])
+    // A department manager's phone bar opens on their own department (22/12/2026).
+    for (const name of ["Home", "Approvals", "Rota", "More"])
       await expect(tabs.getByRole("link", { name, exact: true })).toBeVisible();
     await phone.goto(`/app/${slug}/tasks?view=team`);
     await expect(phone.getByText("Descale the combi oven")).toBeVisible();

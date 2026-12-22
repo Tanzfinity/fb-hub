@@ -813,7 +813,8 @@
         "till": "Till sales",
         "prep": "Prep done",
         "eightySix": "Items 86",
-        "refusals": "Refusals"
+        "refusals": "Refusals",
+        "refusalsOwn": "Your refusals"
       },
       "cards": {
         "checks": {
@@ -843,6 +844,7 @@
           "title": "Team on shift",
           "link": "Open rota",
           "description": "Everyone rostered here today, in all departments.",
+          "descriptionOwn": "People rostered here today in the departments you can see.",
           "body": "{people, plural, one {# person} other {# people}} on {shifts, plural, one {# shift} other {# shifts}} today."
         },
         "events": {
@@ -908,6 +910,7 @@
           "title": "Refusals log",
           "link": "Open refusals log",
           "body": "{count, plural, =0 {No refusals recorded today.} one {# refusal recorded today.} other {# refusals recorded today.}}",
+          "bodyOwn": "{count, plural, =0 {You have recorded no refusals today.} one {You recorded # refusal today.} other {You recorded # refusals today.}}",
           "note": "Recording refusals shows due diligence under Challenge 25."
         }
       }
@@ -1042,6 +1045,9 @@
     "goHome": "Go to the home page",
     "errorTitle": "Something went wrong",
     "errorBody": "Please try again. If the problem continues, contact support.",
+    "forbiddenTitle": "You don't have access to this page",
+    "forbiddenBody": "Your role or department doesn't include it. If you need it for your job, ask your manager.",
+    "forbiddenHome": "Go to your home page",
     "retry": "Try again"
   },
   "settings": {
@@ -1117,6 +1123,8 @@
       "departmentName": "Department name",
       "departmentKind": "Department type",
       "departmentPlaceholder": "e.g. Kitchen",
+      "lastOfKind": "This is the last {kind} department at {property}. Once it is removed, managers of the other departments there will be able to manage that work. You can add a new one at any time.",
+      "removeAnyway": "Remove anyway",
       "addDepartment": "Add department",
       "outlets": "Outlets",
       "outletsHint": "Separate trading points, such as a hotel's restaurant and rooftop bar.",
@@ -1536,7 +1544,7 @@
     "pms": "Hotel system (rooms and guests)",
     "integrations": "Integrations with other systems",
     "housekeeping": "Housekeeping and rooms",
-    "spa": "Spa & Wellness (diary, consent and health consultations: reading consultations needs two-step sign-in)",
+    "spa": "Spa & Wellness (diary, blocked time, consent and health consultations: reading consultations needs two-step sign-in)",
     "fnb": "Food & Beverage service (prep, 86 board, refusals)",
     "regulatory": "Regulatory Intelligence (regulations, changes and licences)"
   },
@@ -1835,6 +1843,7 @@
     "archive": "Archive",
     "restore": "Restore",
     "archived": "Archived.",
+    "notYours": "Only the people who run a department, or the whole property, can change its checklists.",
     "restored": "Restored.",
     "version": "Version {number}",
     "newVersionNote": "Saving publishes version {number}. Checklists already started keep the version they started with.",
@@ -1854,6 +1863,10 @@
       "category": "Type",
       "location": "Property",
       "allLocations": "All properties",
+      "department": "Department",
+      "noDepartment": "No department",
+      "departmentArchived": "{name} (archived)",
+      "departmentHint": "Alerts go to this department's managers. With no department, they go to every department at the property.",
       "frequency": "When",
       "dueTime": "Due by",
       "dueTimeHint": "It shows as overdue after this time.",
@@ -2011,6 +2024,7 @@
     "errors": {
       "title": "Give the task a title (2–200 characters).",
       "due": "Enter a valid due date and time.",
+      "department": "Choose a department you work in or run, or the whole property.",
       "recurrenceNeedsDue": "Repeating tasks need a due date.",
       "comment": "Comments can be up to 2,000 characters."
     },
@@ -3472,6 +3486,21 @@
     }
   },
   "rota": {
+    "departmentLimits": {
+      "wholeProperty": "Covers the whole property. Ask your manager.",
+      "notShown": "Not shown",
+      "guests": "Guests by meal are planned for the whole property. Ask your manager for them. Events are marked ★.",
+      "settings": "Opening hours, time bands, events and blackout dates are for every department, so only people who plan the whole property can change them. Ask your manager to change one.",
+      "weekPlan": "Budgets, forecast sales and notes cover the whole property, so only people who plan all of it can see or change them. Ask your manager for the figures you need.",
+      "coversTitle": "Covers expected",
+      "coversNone": "No forecast",
+      "coversError": "The covers forecast could not be loaded. Refresh to try again.",
+      "comments": "You see your own comments and those about people in your departments.",
+      "history": "You see the shifts, versions and overrides for your own departments. A shift moved to or from another department is not listed.",
+      "publishedShifts": "{count, plural, one {# shift} other {# shifts}} in your departments",
+      "loadError": "This could not be loaded. Refresh to try again.",
+      "report": "Budgets cover the whole property and are not shown to you. Ask your manager for them."
+    },
     "title": "Rota",
     "descriptionManager": "Plan the week, publish it to the team and keep an eye on Working Time.",
     "descriptionStaff": "Your team's published rota. Claim an open shift if you'd like to pick it up.",
@@ -3659,6 +3688,7 @@
       "move": "That shift couldn't be moved.",
       "alreadyFilled": "Someone already has this shift.",
       "templateName": "Give the template a name.",
+      "templateShared": "Not deleted. This template has shifts for another department, so only someone who plans the whole property can delete it.",
       "requirement": "Choose at least one day, a time that ends after it starts and a number of people.",
       "alreadyOffered": "You have already offered this shift.",
       "chooseAvailability": "Choose at least one entry.",
@@ -4573,7 +4603,8 @@
       "deleted": "Tag removed.",
       "saved": "Tags saved.",
       "errors": {
-        "duplicate": "There is already a tag with that name."
+        "duplicate": "There is already a tag with that name.",
+        "shared": "Not removed. People in other teams have this tag, so only someone who plans all of them can remove it."
       }
     },
     "calendar": {
@@ -4661,6 +4692,7 @@
       "commentsHint": "Notes for other managers about a day or a person this week.",
       "noComments": "No comments this week.",
       "about": "About",
+      "aboutFailed": "Your team could not be loaded, so the list of people is missing. Refresh the page to try again.",
       "aboutDay": "The whole day",
       "comment": "Comment",
       "addComment": "Add comment",
@@ -4854,6 +4886,47 @@
     "todayPage": {
       "title": "Rota today",
       "openFull": "Open the full rota"
+    },
+    "deptDay": {
+      "title": "Today's rota",
+      "summary": "{now, plural, =0 {Nobody on now} one {# person on now} other {# people on now}} · {total, plural, =0 {nobody today} one {# person today} other {# people today}}",
+      "openRota": "Full rota",
+      "loadFailed": "Today's rota could not be loaded. This does not mean nobody is on.",
+      "tryAgain": "Try again",
+      "empty": "Nobody is on the rota today",
+      "emptyBody": "No shifts are planned for {department} today.",
+      "allFinished": "Everyone on today's rota has finished.",
+      "state": {
+        "now": "On now",
+        "next": "Next",
+        "later": "Later",
+        "finished": "Finished"
+      },
+      "openShift": "Open shift",
+      "nameUnknown": "Name not available",
+      "noRole": "No role set",
+      "times": "{from} to {to}",
+      "yesterday": "Started yesterday",
+      "draft": "Not published yet",
+      "changed": "Changed, not published yet",
+      "training": "Training",
+      "break": {
+        "none": "No break planned",
+        "untimed": "{minutes}m break, time not set",
+        "timed": "Break {at}, {minutes}m"
+      },
+      "gapsTitle": "Gaps",
+      "noLevels": "No staffing levels are set for this department today, so only open shifts are shown as gaps.",
+      "levelsHidden": "Staffing levels are not shown to you, so only open shifts are shown as gaps.",
+      "noGaps": "No gaps for the rest of today.",
+      "noOpenShifts": "No open shifts for the rest of today.",
+      "openGap": "Open shift, {from} to {to}",
+      "coverGap": "{short, plural, one {# more person} other {# more people}} needed, {from} to {to}",
+      "wouldHelp": "{open, plural, one {# open shift} other {# open shifts}} would help if filled",
+      "moreGaps": "{n, plural, one {# more gap} other {# more gaps}} today",
+      "noDepartment": "{n, plural, one {# shift at this property today has no department and is not shown here.} other {# shifts at this property today have no department and are not shown here.}}",
+      "showMore": "Show more ({n})",
+      "showLess": "Show less"
     }
   },
   "shiftNotice": {
@@ -4961,6 +5034,7 @@
     "errors": {
       "settings": "Check the method, the location (both numbers or neither) and the distance (25–2,000 m).",
       "times": "Check the clock-in and clock-out times: the finish must be after the start.",
+      "wholeProperty": "Only people who run the whole property can change how staff clock in there.",
       "breakNote": "Say why the break is shorter (at least 3 characters)."
     },
     "settingsSaved": "Clocking settings saved.",
@@ -6425,6 +6499,14 @@
       "in_progress": "In progress",
       "resolved": "Resolved"
     },
+    "setup": {
+      "kitchenOnly": "The equipment, cleaning schedule and food safety plan here are for the kitchen and the people who run the whole property to change. You can read them and record checks as usual.",
+      "suppliersOnly": "Supplier approval, documents and details are for the kitchen and the people who run the whole property to change. You can read them and record deliveries as usual.",
+      "checkFailed": "We could not check whether you look after food safety set-up here, so the controls are hidden. Reload the page to try again.",
+      "planByKitchen": "No plan yet. The kitchen, or the people who run the whole property, start the plan here.",
+      "refused": "You can't do this. Food safety set-up here is for the kitchen and the people who run the whole property.",
+      "refusedSuppliers": "You can't do this. Supplier approval is for the kitchen and the people who run the whole property."
+    },
     "limits": {
       "label": "Limits",
       "range": "{min} to {max}",
@@ -7374,7 +7456,7 @@
         "steps": {
           "layout": {
             "title": "Know the main screen",
-            "body": "After you sign in, you land on <b>Overview</b>. The logo <m>1</m> always brings you back here. The jump box <m>2</m> opens any page you can use: press <b>Ctrl K</b> (<b>⌘ K</b> on a Mac), type a few letters and press Enter. The property switch <m>3</m> chooses which hotel, restaurant or bar you are looking at; with two or more properties, <b>All properties</b> adds them together on the Overview only. The menu <m>4</m> groups the pages into seven areas: Operations, Food & Beverage, Events, Rooms & Spa, People & Pay, Safety & Compliance and Reports & Insights. Select an area to open it; you only see the pages your role allows. Beside the logo, <b>Overview</b> and <b>Today</b> are your home pages, and your pinned pages follow them: select the pin button to choose up to six. The jump box also shows the last pages you opened. The bell <m>5</m> shows your notifications.",
+            "body": "After you sign in, you land on <b>Overview</b>, or on your own department's dashboard if you run a department. The logo <m>1</m> always brings you back here. The jump box <m>2</m> opens any page you can use: press <b>Ctrl K</b> (<b>⌘ K</b> on a Mac), type a few letters and press Enter. The property switch <m>3</m> chooses which hotel, restaurant or bar you are looking at; with two or more properties, <b>All properties</b> adds them together on the Overview only. The menu <m>4</m> groups the pages into seven areas: Operations, Food & Beverage, Events, Rooms & Spa, People & Pay, Safety & Compliance and Reports & Insights. Select an area to open it; you only see the pages your role allows. Beside the logo, <b>Overview</b> and <b>Today</b> are your home pages, and your pinned pages follow them: select the pin button to choose up to six. The jump box also shows the last pages you opened. The bell <m>5</m> shows your notifications.",
             "alt": "The Overview screen on a computer, with the logo, the grouped menu on the left, the jump box, the property switch and the notifications bell at the top, and today's figures, Key Priorities and Today's Plan in the middle."
           },
           "actionCentre": {
@@ -7995,6 +8077,22 @@
             "title": "Book a treatment",
             "body": "Open the <b>Diary</b> and choose a treatment, therapist, room, date and start time, then press <b>Book</b>. Clash, shift and leave checks run when you book. Bookings from your booking system show as read-only; change those in that system."
           },
+          "colours": {
+            "title": "Read the diary colours",
+            "body": "Grey means booked. Light blue means the guest has confirmed. Green means checked in. Completed bookings are plain with a green edge, cancelled ones and no-shows are crossed out, and a red edge means a clash. Each booking also says its status in words. Open a booking and press <b>Mark as confirmed</b> once the guest has confirmed."
+          },
+          "move": {
+            "title": "Move a booking",
+            "body": "Drag a booking to a new time, therapist or room. On a phone or tablet, press and hold it first. You can also use its <b>Move</b> button. If the new place is not free, the booking goes back and the diary says why. Press <b>Undo</b> to reverse a move. Guests booked together move together. Bookings from your booking system cannot be moved here."
+          },
+          "block": {
+            "title": "Block time (managers)",
+            "body": "Select an empty time, or the three dots beside a therapist or room, and choose <b>Block this time</b>. You can block several rooms or therapists at once, up to 24 hours. If bookings are in the way, the diary says how many and asks before it blocks; those bookings are then marked as clashes. Do not put health or personal details in the reason."
+          },
+          "several": {
+            "title": "Add several thermal bookings at once",
+            "body": "In the thermal suite, select a time and choose <b>Add several bookings</b>. Give each its own name, number of guests and way to pay. All of them are saved, or none: if one does not fit, it is marked and nothing you typed is lost. The number beside the suite shows how many places are used."
+          },
           "myDay": {
             "title": "See your own day",
             "body": "Therapists open <b>My spa day</b> to see their bookings today, the next start time, and a link to each booking and consultation."
@@ -8178,6 +8276,32 @@
             "body": "Stock, then Recipe costing, lists every costed dish at a site with its cost, price and GP. Dishes below target also appear in the Action Centre. When stock prices move by 5% or more since the price was set, the page says so. These are expected figures from current stock prices, not from sales."
           }
         }
+      },
+      "your-department-dashboard": {
+        "title": "Your department's dashboard",
+        "summary": "What department managers, supervisors and the Head Chef see first, and how to change it.",
+        "steps": {
+          "home": {
+            "title": "Your home page",
+            "body": "If you run a department, the app opens on your department's dashboard, and <b>Home</b> brings you back to it. The spa opens on today's diary. Every other department opens on today's rota. Links to a page still open that page."
+          },
+          "cards": {
+            "title": "Your cards",
+            "body": "Below the diary or rota are the cards for your kind of department, such as the 86 list, rooms, repairs or events. You see only the cards your permissions allow. A card that could not load says so; it never shows zero instead. Press <b>Customise</b> to move or hide cards."
+          },
+          "needs": {
+            "title": "Needs attention",
+            "body": "This loads last, so a slow answer never holds up the page. If it could not load, press <b>Try again</b>."
+          },
+          "switch": {
+            "title": "If you run more than one department",
+            "body": "You start on your main department. Choose another from the switch at the top. You only see departments you run. An owner or general manager sets your main department on your staff page."
+          },
+          "limits": {
+            "title": "What you see elsewhere",
+            "body": "The menu, search, notifications, reports and downloads follow your department too. Work that belongs to another department is left out. Owners, general managers, duty managers and anyone covering a whole property keep the general Overview."
+          }
+        }
       }
     }
   },
@@ -8358,7 +8482,8 @@
         "contractorEmail": "Contractor email",
         "notes": "Notes",
         "location": "Property"
-      }
+      },
+      "loadFailed": "Some of the equipment list could not be loaded, so it may be incomplete. Refresh the page to try again."
     },
     "disclaimer": "A record-keeping aid. It does not replace statutory inspections and certificates (for example gas, electrical and fire safety), which must be done by qualified people.",
     "noLocations": "You don't have access to any properties yet.",
@@ -8369,7 +8494,8 @@
       "none": "No open jobs",
       "linkFirst": "Open the first overdue job",
       "linkList": "Go to the list"
-    }
+    },
+    "loadFailed": "The jobs could not be loaded. This does not mean there are none. Refresh the page to try again."
   },
   "audits": {
     "title": "Audits",
@@ -8458,6 +8584,15 @@
     "approveNote": "Note",
     "approve": "Approve",
     "approveSomeoneElse": "You carried out this audit, so another manager needs to approve it.",
+    "notYours": {
+      "action": "This action comes from another team's audit. The people who run the whole property, or whoever started the audit, can change or cancel it.",
+      "owned": "You can mark this action as done. Changing or cancelling it is for the people who run the whole property, or whoever started the audit.",
+      "run": "This is another team's audit. The people who run the whole property, or whoever started it, can cancel it.",
+      "approve": "The people who run the whole property approve this audit.",
+      "template": "You can read this template and start audits with it. The people who run the whole property, or whoever made it, can change it.",
+      "templateAll": "You can read this template and start audits with it. It is for every property, so only people who work at all of them can change it.",
+      "refused": "You can't do this. Another team's audits and templates are changed only by the people who run the whole property, or by whoever started the audit or made the template."
+    },
     "actionsTitle": "Audit actions",
     "actionsDescription": "Every failed audit point, with who owns it and when it is due.",
     "actionStatuses": {
@@ -9445,6 +9580,11 @@
       "none": "Nothing booked ahead",
       "link": "Open the next event",
       "linkViews": "Go to the other views"
+    },
+    "departmentLimits": {
+      "readOnly": "The events team runs bookings and function sheets at this property. You can see confirmed events, their issued sheets and your own tasks.",
+      "checkFailed": "We could not check whether you run events at this property, so the managing controls are hidden. Reload the page to try again.",
+      "refused": "You can't do this. Events at this property are run by the events team and whole-property managers."
     }
   },
   "assistant": {
@@ -10645,6 +10785,12 @@
       "outcomeBody": "Claimed keeps the item open until it is returned.",
       "itemInvalid": "Check the item: describe it in 3 to 300 characters and give a time it was found.",
       "reasonRequired": "Give a reason for disposing of this item."
+    },
+    "departmentLimits": {
+      "readOnly": "Housekeeping looks after the rooms and lost property here. You only see the actions that are open to you.",
+      "checkFailed": "We could not check whether you work in housekeeping here, so the managing controls are hidden. Reload the page to try again.",
+      "refused": "You can't do this. It is for housekeeping and whole-property managers, or for the department that looks after the room.",
+      "ownerDetails": "The owner's name and contact are shown only to housekeeping and whole-property managers."
     }
   },
   "workspaceCustomise": {
@@ -10729,6 +10875,12 @@
       "reports": "Reports"
     }
   },
+  "departmentNav": {
+    "home": "Home",
+    "loadFailedTitle": "Your department could not be loaded",
+    "loadFailedBody": "This is a loading problem, not an empty department. Try again in a moment.",
+    "retry": "Try again"
+  },
   "departmentPage": {
     "title": "Department",
     "indexTitle": "Departments",
@@ -10799,6 +10951,233 @@
         "title": "Procedures",
         "detail": "The business's published SOPs"
       }
+    }
+  },
+  "departmentHome": {
+    "firstPanel": "Today in this department",
+    "cardsTitle": "This department's cards",
+    "panelHidden": {
+      "diary": "The spa diary isn't switched on for you, so today's bookings aren't shown here.",
+      "rota": "The rota isn't switched on for you, so today's shifts aren't shown here."
+    },
+    "noCards": "No cards to show here with the modules switched on for you.",
+    "seeAll": "See all",
+    "seeAllOf": ": {title}",
+    "loadFailed": "Could not load this just now.",
+    "tryAgain": "Try again",
+    "tryingAgain": "Trying again…",
+    "tryAgainFor": "Try again: {title}",
+    "due": "Due {time}",
+    "overdue": "Overdue",
+    "today": "Today",
+    "span": "{from}–{to}",
+    "more": "{count, plural, one {# more} other {# more}}",
+    "andMore": "and {count} more",
+    "nameUnknown": "Name not available",
+    "scope": {
+      "property": "Whole property",
+      "properties": "All your properties",
+      "business": "Whole business"
+    },
+    "switcher": {
+      "label": "Your departments",
+      "named": "{name}, {property}"
+    },
+    "buttons": {
+      "label": "Quick links",
+      "newBooking": "New booking",
+      "fullDiary": "Full diary",
+      "rota": "Rota",
+      "fullRota": "Full rota",
+      "editRota": "Edit rota",
+      "prepList": "Prep list",
+      "temperatures": "Temperatures",
+      "stock": "Stock",
+      "refusal": "Refusals log",
+      "roomsBoard": "Rooms board",
+      "lostItem": "Log lost item",
+      "handover": "Write handover",
+      "jobs": "Repairs",
+      "reportFault": "Report a fault",
+      "events": "Events",
+      "newEvent": "New event",
+      "tasks": "Tasks",
+      "briefing": "New briefing"
+    },
+    "cards": {
+      "manage": "Manage this department",
+      "on_shift": "On shift today",
+      "tasks": "Open tasks",
+      "tasksOwn": "Your tasks",
+      "briefings": "Today's briefings",
+      "issues": "Open issues",
+      "issuesOwn": "Your issues",
+      "rooms": "Rooms",
+      "food_safety": "Food safety checks",
+      "allergens": "Allergens",
+      "stock": "Low stock",
+      "events": "Events today",
+      "procedures": "Procedures",
+      "covers": "Covers",
+      "eighty_six": "86 list",
+      "refusals": "Refusals",
+      "refusalsOwn": "Your refusals",
+      "prep": "Prep list",
+      "faults": "Room faults",
+      "lost_property": "Lost property",
+      "arrivals": "Arrivals and departures",
+      "handovers": "Handovers",
+      "jobs": "Urgent and overdue repairs",
+      "services": "Services due",
+      "events_upcoming": "Coming up",
+      "spa_arrivals": "Next arrivals",
+      "spa_gaps": "Free time today",
+      "spa_waitlist": "Waitlist",
+      "spa_clashes": "Bookings to sort out",
+      "spa_charges": "Room charges to post"
+    },
+    "links": {
+      "food_safety": "Temperatures, deliveries and cleaning records",
+      "procedures": "The business's published procedures"
+    },
+    "onShift": {
+      "open": "Open the rota",
+      "empty": "Nobody is on the rota for this department today.",
+      "finished": "Everyone's shift has finished for today.",
+      "openShift": "Open shift",
+      "unpublished": "Not published yet",
+      "now": "On now",
+      "noLevels": "No staffing levels set"
+    },
+    "tasks": {
+      "empty": "No open tasks for this department that you can see.",
+      "emptyOwn": "You have no open tasks in this department."
+    },
+    "briefings": {
+      "empty": "No briefing for this department today."
+    },
+    "issues": {
+      "empty": "No open issues for this department that you can see.",
+      "emptyOwn": "You have no open issues in this department."
+    },
+    "handovers": {
+      "empty": "No handovers written yet.",
+      "unread": "Not acknowledged"
+    },
+    "covers": {
+      "none": "No forecast entered",
+      "today": "Forecast for today",
+      "tomorrow": "Tomorrow: {count}",
+      "tomorrowNone": "Tomorrow: no forecast entered"
+    },
+    "events": {
+      "noneToday": "No events today that you can see.",
+      "noneUpcoming": "No events in the next two weeks that you can see.",
+      "guests": "{count, plural, one {# guest} other {# guests}}",
+      "sheetNone": "Function sheet not issued yet",
+      "sheetIssued": "Function sheet issued",
+      "sheetChanged": "Changed since the function sheet was issued"
+    },
+    "allergens": {
+      "none": "No dishes added yet.",
+      "approved": "{approved} of {total} dishes have an approved allergen record.",
+      "missing": "{count, plural, one {# dish has} other {# dishes have}} no approved record.",
+      "note": "Check the record for each guest's request."
+    },
+    "prep": {
+      "none": "No prep list built today",
+      "noTasks": "Today's prep list has no tasks for this department.",
+      "open": "To do",
+      "done": "Done"
+    },
+    "foodSafety": {
+      "noEquipment": "No equipment set up for temperature checks.",
+      "temperatures": "Temperatures: {done} of {total} checked today.",
+      "outOfRange": "{count, plural, one {# reading} other {# readings}} out of range today.",
+      "unchecked": "Not checked yet: {names}",
+      "noCleaning": "No cleaning due today.",
+      "cleaning": "Cleaning: {done} of {total} signed off."
+    },
+    "stock": {
+      "noItems": "No stock items added yet.",
+      "none": "Nothing is at or below its reorder level.",
+      "left": "{quantity} left",
+      "leftOf": "{quantity} left, reorder at {level}",
+      "out": "Out",
+      "low": "Low",
+      "noLevel": "{count, plural, one {# item has} other {# items have}} no reorder level set."
+    },
+    "refusals": {
+      "none": "No refusals recorded today.",
+      "noneOwn": "You have recorded no refusals today.",
+      "today": "Today",
+      "toReview": "To review"
+    },
+    "rooms": {
+      "open": "Rooms board",
+      "none": "No rooms set up here."
+    },
+    "lost": {
+      "none": "Nothing is being held.",
+      "found": "Found {date}",
+      "keepUntil": "Keep until {date}",
+      "past": "Past its date"
+    },
+    "hotel": {
+      "arrivals": "Rooms arriving",
+      "departures": "Rooms departing",
+      "inHouse": "Rooms in house",
+      "unknown": "No data",
+      "notConnected": "Hotel system not connected",
+      "noneToday": "No figures received from the hotel system today."
+    },
+    "jobs": {
+      "none": "No urgent or overdue repairs."
+    },
+    "faults": {
+      "none": "No open faults reported from rooms."
+    },
+    "services": {
+      "none": "No services due in the next two weeks."
+    },
+    "spa": {
+      "noArrivals": "No more arrivals today.",
+      "guestUnknown": "Guest name not given",
+      "late": "{minutes} min late",
+      "noClashes": "No bookings today need sorting out.",
+      "problems": {
+        "clash": "Clash",
+        "unmapped": "Treatment not matched",
+        "noTherapist": "No therapist",
+        "noRoom": "No room"
+      },
+      "gaps": {
+        "closed": "Spa closed today",
+        "rotaHidden": "Shift not shown: you can't see the rota",
+        "unpublished": "Not published yet",
+        "noShift": "No shift today",
+        "onLeave": "On leave",
+        "noTherapists": "No therapists set up yet.",
+        "full": "No free time left",
+        "untimed": "{minutes} min break still to fit in"
+      },
+      "noWaitlist": "Nobody is waiting.",
+      "after": "After {time}",
+      "before": "Before {time}",
+      "anyTime": "Any time",
+      "offered": "Offered",
+      "noCharges": "No room charges to post.",
+      "chargeRoom": "Room {room}",
+      "chargeNoRoom": "No room given"
+    },
+    "needs": {
+      "title": "Needs attention",
+      "intro": "From every area you look after, most urgent first.",
+      "loading": "Checking what needs attention…",
+      "failed": "Could not load what needs attention.",
+      "empty": "Nothing needs your attention right now.",
+      "seeAll": "Action Centre",
+      "count": "{count} open"
     }
   },
   "holiday": {
@@ -13726,6 +14105,120 @@
     }
   },
   "spa": {
+    "diaryForms": {
+      "moved": "{count, plural, =0 {Nothing changed.} one {Moved.} other {Moved # guests together.}}",
+      "statuses": {
+        "requested": "Requested",
+        "booked": "Booked",
+        "confirmed": "Confirmed",
+        "checked_in": "Checked in",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "no_show": "No-show"
+      },
+      "confirmedAt": "Confirmed on",
+      "events": {
+        "confirmed": "Marked as confirmed",
+        "unconfirmed": "Marked as not confirmed"
+      },
+      "confirm": {
+        "mark": "Mark as confirmed",
+        "unmark": "Mark as not confirmed",
+        "named": "{label}: {name}",
+        "done": "Marked as confirmed.",
+        "undone": "Marked as not confirmed."
+      },
+      "block": {
+        "rooms": "Rooms to block",
+        "therapists": "Therapists to block",
+        "quick": {
+          "treatment": "All treatment rooms",
+          "thermal": "Thermal suite"
+        },
+        "date": "Date",
+        "from": "From",
+        "to": "To",
+        "toHint": "00:00 is midnight at the end of the day.",
+        "reason": "Reason",
+        "optional": "optional",
+        "reasonHint": "For example \"Deep clean\". Everyone who sees the diary can read it: no guest names or health details.",
+        "submit": "Block this time",
+        "anyway": "Block anyway",
+        "overlap": "{count, plural, one {There is # booking in that time. Move it first, or block anyway.} other {There are # bookings in that time. Move them first, or block anyway.}}",
+        "anywayBody": "If you block anyway, the bookings stay in the diary and are flagged as clashes for someone to move.",
+        "done": "{count, plural, one {Time blocked.} other {Time blocked in # columns of the diary.}}"
+      },
+      "unblock": {
+        "ask": "Remove block",
+        "askNamed": "Remove block: {label}",
+        "question": "Remove the block on {label}? The time can be booked again straight away.",
+        "yes": "Yes, remove it",
+        "no": "Keep it",
+        "done": "Block removed.",
+        "gone": "That block has already been removed, or it is not yours to change. The diary now shows what is there."
+      },
+      "thermal": {
+        "treatment": "Session",
+        "treatmentHint": "Only sessions that need no therapist.",
+        "choose": "Choose…",
+        "treatmentOption": "{name} ({minutes} min)",
+        "room": "Room",
+        "roomOption": "{name} ({places, plural, one {# place} other {# places}})",
+        "date": "Date",
+        "start": "Start",
+        "rows": "Bookings to add",
+        "rowN": "Booking {n}",
+        "checkRow": "Check this booking: the message above says why.",
+        "remove": "Remove",
+        "removeN": "Remove booking {n}",
+        "guestName": "Guest's name",
+        "guests": "Guests",
+        "stayRef": "Room or stay",
+        "optional": "optional",
+        "add": "Add another booking",
+        "total": "{guests, plural, one {# guest} other {# guests}} so far.",
+        "totalOf": "{guests, plural, one {# guest} other {# guests}} so far. The room has {places, plural, one {# place} other {# places}}, less anyone already booked at that time.",
+        "totalOver": "{guests, plural, one {# guest} other {# guests}} is more than the {places, plural, one {# place} other {# places}} in this room. Remove some, or use another time.",
+        "allOrNone": "Each row becomes its own booking. They are all saved together, or none are.",
+        "submit": "{count, plural, one {Save booking} other {Save # bookings}}",
+        "done": "{count, plural, one {Booked: {refs}.} other {# bookings saved: {refs}.}}",
+        "oneTitle": "{room} takes one guest at a time",
+        "oneManage": "To book several guests together, raise the room's number of guests at once in Spa set-up.",
+        "oneAsk": "To book several guests together, ask your spa manager to raise the room's number of guests at once in Spa set-up.",
+        "openSetup": "Open Spa set-up",
+        "openTreatments": "Open treatments",
+        "noSessions": "There are no sessions that can be booked without a therapist yet. Add one under Treatments and mark it as needing no therapist.",
+        "noRooms": "There are no rooms here yet. Add one in Spa set-up first."
+      },
+      "errors": {
+        "targets": "Choose at least one room or therapist to block.",
+        "tooManyTargets": "Block up to 30 rooms and therapists at once.",
+        "when": "Give the date and time.",
+        "endBeforeStart": "The end must be after the start.",
+        "noSuchTime": "The clocks change that night, so that time does not exist. Choose another.",
+        "reason": "The reason is up to 80 characters.",
+        "treatment": "Choose a session.",
+        "room": "Choose a room.",
+        "rows": "Add 1 to 20 bookings.",
+        "guestName": "Booking {row}: give the guest's name (up to 80 characters).",
+        "guests": "Booking {row}: give the number of guests, from 1 to 20.",
+        "stayRef": "Booking {row}: the room number or stay reference is up to 20 characters.",
+        "payment": "Booking {row}: choose how the guest will pay.",
+        "stayNeeded": "Booking {row}: give the room number or stay reference to charge the room.",
+        "tooManyGuests": "Add up to 40 guests at once."
+      }
+    },
+    "departmentLink": {
+      "unsetTitle": "Choose the spa department",
+      "unsetBody": "No department is linked to this property's spa yet. Until you choose one below, only named therapists and people who cover the whole property can open the spa. Everyone else is kept out, including the spa manager unless they are a named therapist.",
+      "archivedTitle": "The spa department has been archived",
+      "archivedBody": "Choose the department that runs the spa now. Until you do, the spa stays with the archived department.",
+      "help": "Only people in this department, and people who cover the whole property, can open the spa. If someone else needs it, such as a receptionist who takes spa bookings, give them this department as a second department in Settings, People.",
+      "closedTitle": "You can't open the spa",
+      "closedBody": "The spa is for people in the spa department and people who cover the whole property. If you work there too, ask your manager to add you to the spa department.",
+      "closedHere": "You can't open the spa at {property}, so no bookings or figures from it are shown here.",
+      "checkFailed": "We could not check which spas you can open, so something may be missing below. Refresh the page to try again."
+    },
     "noProperty": "Choose a property to see its spa.",
     "loadFailed": "Some spa details could not be loaded. Refresh the page to try again.",
     "statusNames": {
@@ -13963,10 +14456,6 @@
         "cancelled": "Cancelled",
         "no_show": "No-show"
       },
-      "keyLocal": "Booked here",
-      "keyImported": "From the booking system (read-only)",
-      "keyClash": "Clash",
-      "keyCancelled": "Cancelled or no-show",
       "key": "Key",
       "viewLabel": "Diary view",
       "day": "Day",
@@ -14157,14 +14646,14 @@
         "voucher": "A voucher code is 8 letters and numbers."
       },
       "changed": {
-        "confirmed": "Booking confirmed.",
+        "confirmed": "Booking accepted.",
         "checked_in": "Checked in.",
         "completed": "Marked as completed.",
         "cancelled": "Booking cancelled.",
         "no_show": "Marked as a no-show."
       },
       "to": {
-        "confirmed": "Confirm",
+        "confirmed": "Accept booking",
         "checked_in": "Check in",
         "completed": "Complete",
         "cancelled": "Cancel booking",
@@ -14178,14 +14667,6 @@
       "date": "Day",
       "status": "Status",
       "allStatuses": "All statuses",
-      "statuses": {
-        "requested": "Requested",
-        "confirmed": "Confirmed",
-        "checked_in": "Checked in",
-        "completed": "Completed",
-        "cancelled": "Cancelled",
-        "no_show": "No-show"
-      },
       "source": "Booked by",
       "allSources": "All",
       "sources": {
@@ -14415,6 +14896,117 @@
       },
       "emptyTitle": "Nobody is waiting",
       "emptyBody": "Add a guest when a day is full."
+    },
+    "deptDay": {
+      "title": "Today's diary",
+      "summary": "{total, plural, =0 {No appointments today} one {# appointment today} other {# appointments today}} · {left, plural, =0 {none left} other {# still to finish}}",
+      "openDiary": "Full diary",
+      "loadFailed": "Today's diary could not be loaded. This does not mean there are no appointments.",
+      "tryAgain": "Try again",
+      "viewLabel": "Show the diary as",
+      "calendar": "Calendar",
+      "list": "List",
+      "earlier": "Earlier today ({n})",
+      "listLabel": "Today's appointments in time order",
+      "earlierLabel": "Appointments that finished earlier today",
+      "closed": "The spa is closed today.",
+      "emptyTitle": "No appointments today",
+      "emptyBody": "No therapists are linked to treatments here yet.",
+      "noneToday": "No appointments today.",
+      "noneLeft": "No more appointments today.",
+      "nameUnknown": "Name not available",
+      "treatmentUnknown": "Treatment name not available",
+      "roomUnknown": "Room name not available",
+      "unassigned": "{n, plural, one {# appointment has} other {# appointments have}} no therapist yet. See the last column, \"Not assigned\".",
+      "shiftsTitle": "Therapists today",
+      "shift": "{from} to {to}",
+      "noShift": "No shift on the rota",
+      "unpublished": "Shift not published yet",
+      "onLeave": "On leave",
+      "rotaHidden": "The rota is not shown to you, so shifts are left out.",
+      "notShown": "No shift on the rota and no appointments: {names}.",
+      "cancelled": "Cancelled or no-show today ({n})"
+    },
+    "board": {
+      "tone": {
+        "booked": "Booked",
+        "confirmed": "Confirmed",
+        "checked_in": "Checked in",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "no_show": "No-show"
+      },
+      "guests": "{name}, {n} guests",
+      "hint": "Drag a booking to move it, or press and hold it on a touch screen. You can also use its Move button.",
+      "hintSlot": "Choose an empty time to add to the diary.",
+      "open": "Open {from} to {to}.",
+      "closedDay": "Closed all day.",
+      "closed": "Closed",
+      "places": "{n, plural, one {# place} other {# places}}",
+      "placesUsed": "{used} of {of} places",
+      "placesPeriod": "{from}–{to}: {used} of {of} places used",
+      "placesLabel": "Places used in {room}",
+      "full": "Full",
+      "blocked": "Blocked",
+      "blockedTime": "{from}–{to}",
+      "alsoBlocked": "Also blocked",
+      "blockLine": "{name}: {from} to {to}",
+      "blockLineReason": "{name}: {from} to {to}, {reason}",
+      "blockLabel": "{name}, {from} to {to}",
+      "roomUnknown": "Room name not available",
+      "treatmentUnknown": "Treatment name not available",
+      "nameUnknown": "Name not available",
+      "more": "More for {name}",
+      "menuTitle": "{time}, {name}",
+      "bookHere": "Book here",
+      "blockHere": "Block this time",
+      "manyHere": "Add several bookings",
+      "blockTitle": "Block time",
+      "unblockTitle": "Blocked time",
+      "manyTitle": "Add several bookings",
+      "close": "Close",
+      "move": "Move",
+      "moveNamed": "Move {name}, {time}",
+      "moveTitle": "Move {name}",
+      "moveGroup": "{n, plural, one {} other {All # guests of this booking at this time move together.}}",
+      "moveTime": "New time",
+      "moveTherapist": "Therapist",
+      "moveRoom": "Room",
+      "choose": "Choose",
+      "moveSubmit": "Move booking",
+      "cancel": "Cancel",
+      "otherDay": "Move it to another day",
+      "saving": "Saving…",
+      "moved": "Moved to {time}, {place}: {name}.",
+      "movedBack": "{name} moved back to {time}, {place}.",
+      "undo": "Undo",
+      "dismiss": "Dismiss",
+      "refused": "Could not move {name}. {reason}",
+      "undoRefused": "{name} was not moved back. {reason}",
+      "noUndo": {
+        "gone": "This cannot be undone here: the booking has left this diary or can no longer be moved.",
+        "movedOn": "This cannot be undone here: the booking has been changed since.",
+        "joined": "This cannot be undone here: the booking’s other guests are at the same time, and they would move too."
+      },
+      "lost": "The connection was lost, so we cannot tell whether {name} was moved. When you are back online, load the page again to check.",
+      "problem": {
+        "needsTherapist": "This treatment needs a therapist.",
+        "noTherapist": "This session is booked without a therapist.",
+        "notAColumn": "Choose a therapist or a room.",
+        "gone": "That therapist or room is no longer used here. Choose another.",
+        "noSuchTime": "The clocks go forward, so this time does not exist today.",
+        "blocked": "That time is blocked.",
+        "closed": "The spa is closed then.",
+        "noRoom": "This booking needs a room first. Open it to choose one."
+      },
+      "frameFailed": "Blocked time and opening hours could not be loaded, so a time that looks free may not be.",
+      "needsUnknown": "The diary could not be read, so we cannot tell.",
+      "bookingsFailed": "The bookings could not be loaded. This does not mean the diary is empty.",
+      "key": {
+        "clash": "Clash: red edge",
+        "off": "Cancelled or no-show",
+        "imported": "“Imported”: from the booking system (read-only)"
+      }
     }
   },
   "performance": {
@@ -14481,5 +15073,23 @@
       "see": "See the summary",
       "loadFailed": "Last week's figures couldn't be loaded. Refresh the page to try again."
     }
+  },
+  "departmentLimits": {
+    "checkFailed": "We could not check what your department covers here. Nothing has been changed. Please try again.",
+    "stock": "Stock items, costs and count sign-off here are for the kitchen, the bar and the people who run the whole property. You can still record waste and deliveries, and count stock.",
+    "maintenance": "Repairs and equipment here are managed by maintenance and the people who run the whole property. You can still report a fault and follow the jobs.",
+    "refusals": "The full refusals log here is for the bar, the restaurant and the people who run the whole property. You can still record a refusal and see your own.",
+    "licences": "You see the licences you hold and those for properties you run. Other licences are kept by the people who run that property.",
+    "checklists": "Checklists for all locations can be changed only by people who run every property.",
+    "checklistDepartment": "A checklist that names a department can be changed only by the people who run that department or the whole property. You can still read and complete it.",
+    "prep": "The prep list here is for the kitchen and the people who run the whole property to change. You can read it and mark any task given to you.",
+    "eightySix": "The 86 board here is changed by the kitchen, the bar, the restaurant and the people who run the whole property. You can see the board but not change it.",
+    "clocking": "Clocking is the same for every department, so only people who run the whole property can change it. You can still read the settings.",
+    "takings": "Takings are for the people who run the whole property.",
+    "report": "This report covers work your department does not run at this property, so it is not shown. It does not mean there is nothing to report.",
+    "loadFailed": "These figures could not be loaded. Please try again.",
+    "costFailed": "The cost could not be loaded. Please try again.",
+    "takingsFailed": "Takings could not be loaded.",
+    "noTakings": "No takings entered for this week."
   }
 }

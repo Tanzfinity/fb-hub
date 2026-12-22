@@ -11,6 +11,7 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { listTeam } from "@/core/people";
 import { deptClass } from "@/core/department-colours";
+import { canOpenDepartment } from "@/core/department-access";
 import { matchesDept, parseDeptFilter } from "@/modules/rota/dept-filter";
 import {
   addDays,
@@ -114,7 +115,13 @@ export default async function RotaRangePage({
   ]);
   const typeNames = leaveTypeNames(typesRes.data);
   const colour = new Map((departmentsRes.data ?? []).map((d) => [d.id, d.colour]));
-  const deptSel = parseDeptFilter(sp.dept, departmentsRes.data ?? []);
+  const deptSel = parseDeptFilter(
+    sp.dept,
+    // A department whose shifts are hidden from this person is not a filter: never "0 h".
+    (departmentsRes.data ?? []).filter((d) =>
+      canOpenDepartment(ws, { id: d.id, location_id: current.id }),
+    ),
+  );
   const dept = deptSel.param;
   const shifts = (shiftsRes.data ?? []).filter((s) => matchesDept(deptSel, s.department_id));
   const leave = leaveRes.data ?? [];
@@ -124,7 +131,7 @@ export default async function RotaRangePage({
     .filter(
       (m) =>
         shifts.some((s) => s.membership_id === m.membershipId) ||
-        (deptSel.all && m.locationIds.includes(current.id)),
+        (deptSel.all && m.inReach && m.locationIds.includes(current.id)),
     )
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
   const dayOf = (iso: string) => local(iso).slice(0, 10);

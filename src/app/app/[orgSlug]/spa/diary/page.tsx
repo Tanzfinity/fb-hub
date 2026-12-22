@@ -13,21 +13,36 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatDate, formatLongDate, londonToday } from "@/core/time";
+import { addDays, formatClock, formatDate, formatLongDate, londonToday, nowMs } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { quarterHourSlots } from "@/modules/spa/booking";
-import { DiaryDay, DiaryKey } from "@/modules/spa/components/diary-grid";
+import { ToneBadge } from "@/modules/spa/components/booking-tone";
+import { DiaryBoard } from "@/modules/spa/components/diary-board";
+import { DiaryKey } from "@/modules/spa/components/diary-grid";
 import { BookingPanel } from "@/modules/spa/components/booking-panel";
 import { ImportForm } from "@/modules/spa/components/forms";
 import {
   loadAppointments,
   loadBookingConnection,
+  loadDiaryFrame,
   loadPackages,
+  loadPeople,
   loadSetupLists,
   loadTherapists,
   londonWindow,
 } from "@/modules/spa/data";
-import { londonTime } from "@/modules/spa/diary";
+import { diaryHours } from "@/modules/spa/dept-day";
+import {
+  bookingTone,
+  clashes,
+  dayMinutes,
+  diaryCards,
+  hhmm,
+  londonTime,
+  overlaps,
+  startsWithin,
+  withNeeds,
+} from "@/modules/spa/diary";
 import { dateSchema, timeSchema } from "@/modules/spa/schemas";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -54,6 +69,7 @@ export default async function SpaDiaryPage({
   requireModule(ws, "spa");
   const t = await getTranslations("spa.diary");
   const ts = await getTranslations("spa");
+  const tb = await getTranslations("spa.board");
   const base = `/app/${ws.organisation.slug}/spa`;
   const today = londonToday();
   const date = dateSchema.safeParse(sp.date).success ? String(sp.date) : today;
@@ -76,11 +92,12 @@ export default async function SpaDiaryPage({
   const days = view === "week" ? 7 : 1;
   const canBook = can(ws, "spa.book");
   const free = canBook ? uuidParam(sp.free) : undefined;
-  const [setup, staff, appts, connection, pkgs, availability] = await Promise.all([
+  const [setup, staff, appts, connection, frame, pkgs, availability] = await Promise.all([
     loadSetupLists(ws, supabase, current.id),
     loadTherapists(ws, supabase),
     loadAppointments(ws, supabase, current.id, londonWindow(from, days)),
     loadBookingConnection(ws, supabase, current.id),
+    loadDiaryFrame(ws, supabase, current.id, from, days),
     canBook
       ? loadPackages(ws, supabase, current.id)
       : Promise.resolve({ failed: false, packages: [] }),
@@ -97,24 +114,41 @@ export default async function SpaDiaryPage({
   const rooms = setup.rooms.filter((r) => !r.archived_at);
   const treatments = setup.treatments.filter((tr) => !tr.archived_at);
   const treatmentName = new Map(setup.treatments.map((tr) => [tr.id, tr.name]));
-  const therapistName = new Map(staff.therapists.map((p) => [p.id, p.name]));
-  const roomName = new Map(setup.rooms.map((r) => [r.id, r.name]));
-  const needsYou = appointments.filter(
-    (a) =>
-      a.status !== "cancelled" &&
-      a.status !== "no_show" &&
-      (a.clash || a.unmapped_code || !a.therapist_id || !a.room_id),
+  // Somebody who gives no treatments any more still has their old bookings under their own name.
+  const known = new Set(staff.therapists.map((p) => p.id));
+  const others = [...appointments, ...(frame?.blocks ?? [])]
+    .map((x) => x.therapist_id)
+    .filter((id) => id !== null && !known.has(id)) as string[];
+  const read = new Map(
+    others.length && !staff.failed
+      ? (await loadPeople(ws, supabase, others)).people.map((p) => [p.id, p.name])
+      : [],
   );
-  const times = appointments.map((a) => londonTime(a.starts_at));
-  const ends = appointments.map((a) => londonTime(a.ends_at));
-  const dayStart = [...times, "08:00"].sort()[0].slice(0, 2) + ":00";
-  const lastEnd = [...ends, "20:00"].sort().at(-1) ?? "20:00";
-  const dayEnd = `${String(Math.min(23, Number(lastEnd.slice(0, 2)) + 1)).padStart(2, "0")}:00`;
+  const former = [...new Set(others)].map((id) => ({
+    id,
+    name: read.get(id) ?? tb("nameUnknown"),
+    gone: true,
+  }));
+  const people = [...staff.therapists, ...former];
+  const therapistName = new Map(people.map((p) => [p.id, p.name]));
+  const roomName = new Map(setup.rooms.map((r) => [r.id, r.name]));
+  const boardTreatments = setup.treatments.map((tr) => ({
+    id: tr.id,
+    name: tr.name,
+    minutes: tr.minutes,
+    needsTherapist: tr.needs_therapist,
+    roomKinds: tr.room_kinds,
+    archived: tr.archived_at !== null,
+  }));
+  const needsRead = !appts.error && !setup.failed;
+  const needsYou = clashes(withNeeds(appointments, boardTreatments));
+  const noTherapist = new Set(
+    needsYou.filter((x) => x.problems.includes("noTherapist")).map((x) => x.appointment.id),
+  );
+  const openHours = frame?.hoursOn(date) ?? null;
+  const { dayStart, dayEnd } = diaryHours({ day: date, shifts: null, openHours }, appointments);
   const step = view === "week" ? 7 : 1;
   const defaultTurnover = setup.settings?.default_turnover_minutes ?? 0;
-  const turnover = new Map(
-    setup.treatments.map((tr) => [tr.id, tr.turnover_minutes ?? defaultTurnover]),
-  );
   const bookAt = (o: Record<string, string | undefined>) =>
     `${base}/diary?${new URLSearchParams(
       Object.entries({ date, view, by, ...o }).filter((e): e is [string, string] => Boolean(e[1])),
@@ -135,9 +169,9 @@ export default async function SpaDiaryPage({
         description={t("description")}
       />
       <SpaTabs ws={ws} />
-      {appts.error || setup.failed || staff.failed ? (
-        <Alert tone="danger">{ts("loadFailed")}</Alert>
-      ) : null}
+      {setup.failed || staff.failed ? <Alert tone="danger">{ts("loadFailed")}</Alert> : null}
+      {appts.error ? <Alert tone="danger">{tb("bookingsFailed")}</Alert> : null}
+      {frame ? null : <Alert tone="danger">{tb("frameFailed")}</Alert>}
 
       <div className="flex flex-wrap items-center gap-3">
         <LinkTabs
@@ -182,23 +216,33 @@ export default async function SpaDiaryPage({
         </nav>
       </div>
 
-      {view === "day" ? (
+      {appts.error ? null : view === "day" ? (
         appointments.length || staff.therapists.length || rooms.length ? (
-          <DiaryDay
+          <DiaryBoard
+            // Another day or view is another diary: nothing half-done is carried over.
+            key={`${date}-${by}`}
+            orgSlug={ws.organisation.slug}
             base={base}
-            appointments={appointments}
+            locationId={current.id}
+            day={date}
             by={by}
-            therapists={staff.therapists}
-            rooms={rooms.map((r) => ({ id: r.id, name: r.name }))}
-            treatmentName={treatmentName}
+            appointments={appointments}
+            blocks={frame?.blocks ?? []}
+            therapists={people}
+            rooms={setup.rooms.map((r) => ({
+              id: r.id,
+              name: r.name,
+              kind: r.kind,
+              capacity: r.capacity,
+              gone: r.archived_at !== null,
+            }))}
+            treatments={boardTreatments}
+            openHours={openHours}
+            closed={frame?.closedOn(date) ?? false}
             dayStart={dayStart}
             dayEnd={dayEnd}
-            turnover={turnover}
-            bookHref={
-              canBook
-                ? (id) => bookAt(by === "therapist" ? { therapist: id } : { room: id })
-                : undefined
-            }
+            nowTime={date === today ? formatClock(new Date(nowMs()).toISOString()) : undefined}
+            can={{ book: canBook, block: can(ws, "spa.block"), manage: can(ws, "spa.manage") }}
           />
         ) : (
           <EmptyState icon={CalendarDays} title={t("emptyTitle")} body={t("emptyBody")} />
@@ -207,9 +251,8 @@ export default async function SpaDiaryPage({
         <div className="flex flex-col gap-4">
           {Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => {
             const window = londonWindow(d, 1);
-            const list = appointments.filter(
-              (a) => a.starts_at >= window.start && a.starts_at < window.end,
-            );
+            const list = diaryCards(appointments.filter((a) => startsWithin(a, window)));
+            const blocked = (frame?.blocks ?? []).filter((b) => overlaps(b, window));
             return (
               <section key={d} aria-labelledby={`spa-day-${d}`} className="flex flex-col gap-2">
                 <SectionHeading
@@ -219,31 +262,57 @@ export default async function SpaDiaryPage({
                 />
                 {list.length ? (
                   <ListRows label={formatDate(d)}>
-                    {list.map((a) => (
+                    {list.map(({ lead: a, guests, clash }) => (
                       <ListRow
                         key={a.id}
                         href={`${base}/appointments/${a.id}`}
-                        icon={a.clash ? CircleAlert : CalendarDays}
-                        tone={a.clash ? "danger" : "accent"}
-                        title={`${londonTime(a.starts_at)} · ${a.guest_name ?? t("importedGuest")}`}
+                        icon={clash ? CircleAlert : CalendarDays}
+                        tone={clash ? "danger" : "accent"}
+                        title={`${londonTime(a.starts_at)} · ${guests > 1 ? tb("guests", { name: a.guest_name ?? t("importedGuest"), n: guests }) : (a.guest_name ?? t("importedGuest"))}`}
                         meta={[
                           a.treatment_id
                             ? treatmentName.get(a.treatment_id)
                             : t("needsMapping", { code: a.unmapped_code ?? "" }),
-                          a.therapist_id ? therapistName.get(a.therapist_id) : t("noTherapist"),
+                          a.therapist_id
+                            ? therapistName.get(a.therapist_id)
+                            : noTherapist.has(a.id)
+                              ? t("noTherapist")
+                              : null,
                           a.room_id ? roomName.get(a.room_id) : t("noRoom"),
                           a.source === "integration" ? t("imported") : null,
-                          a.clash ? t("clash") : null,
-                          a.status !== "booked" ? t(`statusShort.${a.status}`) : null,
+                          clash ? t("clash") : null,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
+                        trailing={
+                          <ToneBadge tone={bookingTone(a)} label={tb(`tone.${bookingTone(a)}`)} />
+                        }
                       />
                     ))}
                   </ListRows>
                 ) : (
                   <p className="text-muted-foreground text-sm">{t("nothingBooked")}</p>
                 )}
+                {blocked.length ? (
+                  <p className="text-muted-foreground text-sm">
+                    <span className="text-foreground font-semibold">{tb("blocked")}</span>{" "}
+                    {blocked
+                      .map((b) => {
+                        const line = {
+                          name:
+                            (b.room_id
+                              ? roomName.get(b.room_id)
+                              : therapistName.get(b.therapist_id ?? "")) ?? tb("nameUnknown"),
+                          from: hhmm(dayMinutes(b.starts_at, d)),
+                          to: hhmm(dayMinutes(b.ends_at, d)),
+                        };
+                        return b.reason
+                          ? tb("blockLineReason", { ...line, reason: b.reason })
+                          : tb("blockLine", line);
+                      })
+                      .join("; ")}
+                  </p>
+                ) : null}
               </section>
             );
           })}
@@ -251,12 +320,16 @@ export default async function SpaDiaryPage({
       )}
       <DiaryKey />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section aria-labelledby="spa-needs" className="flex flex-col gap-3">
-          <SectionHeading id="spa-needs" title={t("needsYou")} count={needsYou.length} />
+          <SectionHeading
+            id="spa-needs"
+            title={t("needsYou")}
+            count={needsRead ? needsYou.length : undefined}
+          />
           {needsYou.length ? (
             <ListRows label={t("needsYou")}>
-              {needsYou.map((a) => (
+              {needsYou.map(({ appointment: a, problems }) => (
                 <ListRow
                   key={a.id}
                   href={`${base}/appointments/${a.id}`}
@@ -266,7 +339,7 @@ export default async function SpaDiaryPage({
                   meta={[
                     a.clash ? t("clash") : null,
                     a.unmapped_code ? t("needsMapping", { code: a.unmapped_code }) : null,
-                    !a.therapist_id ? t("noTherapist") : null,
+                    problems.includes("noTherapist") ? t("noTherapist") : null,
                     !a.room_id ? t("noRoom") : null,
                   ]
                     .filter(Boolean)
@@ -275,7 +348,9 @@ export default async function SpaDiaryPage({
               ))}
             </ListRows>
           ) : (
-            <p className="text-muted-foreground text-sm">{t("needsNothing")}</p>
+            <p className="text-muted-foreground text-sm">
+              {needsRead ? t("needsNothing") : tb("needsUnknown")}
+            </p>
           )}
         </section>
         <Card>

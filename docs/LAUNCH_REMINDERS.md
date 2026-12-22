@@ -172,7 +172,7 @@ From PROGRESS.md §7:
 
 - [ ] **Clock-in photo storage.** Photos are about 30–80 KB each and kept 60 days. A 50-person business clocking 4 times a day stores roughly 1 GB over 60 days; the free Supabase plan includes 1 GB of storage in total [S] (to confirm on the pricing page). Check usage before onboarding real businesses (Supabase pricing page) and decide on a paid plan or a shorter period (owner approval, BUDGET.md).
 
-- [ ] The showcase demo (Oakmere) is rebuilt only when the owner asks (last rebuilt 16/12/2026; wedding menu re-uploaded and sheet re-issued 17/12/2026). Rebuild it before demos to customers, then upload the wedding menu again and re-issue that sheet (docs/PROGRESS.md §4).
+- [ ] The showcase demo (Oakmere) is rebuilt only when the owner asks (last rebuilt 22/12/2026; wedding menu re-uploaded and sheet re-issued 17/12/2026). Rebuild it before demos to customers, then upload the wedding menu again and re-issue that sheet (docs/PROGRESS.md §4).
 - [ ] **Hotel PMS in the Oakmere demo needs a rebuild the owner asks for.** The builder's step 24 (`private.demo_pms`, 06/12/2026) adds practice hotel figures for Oakmere House, but the current demo was built before it, so it shows no hotel figures until the next rebuild. New /demo sandboxes already get them.
 - [ ] Delete leftover `e2e-` test businesses before handing over.
 

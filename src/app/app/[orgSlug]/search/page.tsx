@@ -123,7 +123,9 @@ export default async function SearchPage({
       hits: (team ?? [])
         .filter(
           (p) =>
-            p.name.toLowerCase().includes(needle) || (p.email ?? "").toLowerCase().includes(needle),
+            p.inReach &&
+            (p.name.toLowerCase().includes(needle) ||
+              (p.email ?? "").toLowerCase().includes(needle)),
         )
         .slice(0, 8)
         .map((p) => ({

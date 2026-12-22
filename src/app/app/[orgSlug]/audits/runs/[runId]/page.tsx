@@ -15,6 +15,7 @@ import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
+import { canChangeAudit } from "@/modules/audits/access";
 import { approveAudit, cancelAudit } from "@/modules/audits/actions";
 import { ACTION_STATUS_TONE, RUN_STATUS_TONE, groupBySection } from "@/modules/audits/constants";
 import {
@@ -114,7 +115,8 @@ export default async function AuditRunPage({
   const qs = questions ?? [];
   const passMark = run.pass_mark ?? version?.pass_mark ?? 0;
   const auditor = run.started_by === ws.user.id;
-  const manager = can(ws, "audits.manage");
+  const holds = can(ws, "audits.manage");
+  const manager = canChangeAudit(ws, run.location_id, run.started_by);
   const title = template?.name ?? t("title");
   const who = (id: string | null) => displayName(people, id) || t("someone");
 
@@ -224,6 +226,8 @@ export default async function AuditRunPage({
                   {t("cancel")}
                 </SubmitButton>
               </ActionForm>
+            ) : holds ? (
+              <p className="text-muted-foreground text-sm">{t("notYours.run")}</p>
             ) : null}
           </CardContent>
         </Card>
@@ -319,8 +323,10 @@ export default async function AuditRunPage({
             </ActionForm>
           </CardContent>
         </Card>
-      ) : run.status === "submitted" && auditor && manager ? (
-        <p className="text-muted-foreground text-sm">{t("approveSomeoneElse")}</p>
+      ) : run.status === "submitted" && holds ? (
+        <p className="text-muted-foreground text-sm">
+          {t(auditor ? "approveSomeoneElse" : "notYours.approve")}
+        </p>
       ) : null}
 
       {(actions ?? []).length ? (

@@ -898,7 +898,7 @@ export type Database = {
       }>;
       // ---- Phase 3 (rows typed exactly; inserts/updates are partial — the database validates) ----
       checklist_templates: Tbl<{
-        id: string; organisation_id: string; location_id: string | null; name: string;
+        id: string; organisation_id: string; location_id: string | null; department_id: string | null; name: string;
         description: string | null; category: string; frequency: string; weekdays: number[];
         due_time: string | null; current_version_id: string | null; archived_at: string | null;
         created_by: string | null; created_at: string; updated_at: string;
@@ -971,6 +971,7 @@ export type Database = {
         id: string; organisation_id: string; location_id: string; shift_id: string | null;
         membership_id: string | null; shift_date: string | null; rule: string; detail: string | null;
         reason: string; context: string; overridden_by: string; overridden_at: string;
+        department_id: string | null;
       }>;
       clock_settings: Tbl<{
         location_id: string; organisation_id: string; method: string; latitude: number | null;
@@ -1143,6 +1144,10 @@ export type Database = {
         reported_at: string; resolution: string | null; cost_pence: number | null;
         fixed_by: string | null; fixed_at: string | null; updated_at: string;
       }>;
+      mt_job_costs: Tbl<{
+        id: string; organisation_id: string; location_id: string; job_id: string;
+        note_id: string | null; cost_pence: number; recorded_at: string;
+      }>;
       mt_job_notes: Tbl<{
         id: string; organisation_id: string; job_id: string;
         kind: "note" | "status" | "assigned" | "priority" | "due"; meta: Json; body: string | null;
@@ -1290,7 +1295,13 @@ export type Database = {
         notes: string | null; payment: "unpaid" | "desk" | "room_charge" | "voucher" | "mixed";
         total_pence: number; vat_pence: number; voucher_id: string | null; posted_to_room_at: string | null;
         cancel_token_hash: string | null; created_by: string | null; created_at: string; updated_at: string;
-        balance_method: "unpaid" | "desk" | "room_charge" | null;
+        balance_method: "unpaid" | "desk" | "room_charge" | null; confirmed_at: string | null;
+        confirmed_by: string | null;
+      }>;
+      spa_blocks: Tbl<{
+        id: string; organisation_id: string; location_id: string; department_id: string | null;
+        room_id: string | null; therapist_id: string | null; starts_at: string; ends_at: string;
+        reason: string | null; created_by: string | null; created_at: string;
       }>;
       spa_vouchers: Tbl<{
         id: string; organisation_id: string; location_id: string | null; department_id: string | null;
@@ -1798,6 +1809,7 @@ export type Database = {
       action_item_states: Tbl<{
         organisation_id: string; kind: string; ref_id: string; title: string | null; owner_id: string | null;
         snoozed_until: string | null; snooze_note: string | null; updated_by: string | null; updated_at: string;
+        location_id: string | null;
       }>;
       ai_settings: Tbl<{
         organisation_id: string; mode: "practice" | "live"; automation_level: "suggest" | "draft" | "routine";
@@ -2500,10 +2512,12 @@ export type Database = {
         Returns: string;
       };
       spa_move: {
-        Args: { p_org: string; p_appointment: string; p_therapist: string; p_room: string; p_starts_at: string };
+        Args: {
+          p_org: string; p_appointment: string; p_therapist: string; p_room: string; p_starts_at: string; p_seen?: Json;
+        };
         Returns: undefined;
       };
-      spa_set_status: { Args: { p_org: string; p_appointment: string; p_status: string }; Returns: undefined };
+      spa_set_status: { Args: { p_org: string; p_appointment: string; p_status: string; p_seen?: string }; Returns: undefined };
       spa_record_consent: { Args: { p_org: string; p_appointment: string; p_given: boolean }; Returns: string };
       spa_consult_status: { Args: { p_org: string; p_appointment: string }; Returns: string };
       spa_save_opening_hours: { Args: { p_org: string; p_location: string; p_rows: Json }; Returns: undefined };
@@ -2547,8 +2561,31 @@ export type Database = {
         Returns: { starts_at: string; therapist_ids: string[] | null; room_ids: string[] | null }[];
       };
       spa_set_booking_status: {
-        Args: { p_org: string; p_booking: string; p_status: string };
+        Args: { p_org: string; p_booking: string; p_status: string; p_seen_arrived?: number };
         Returns: undefined;
+      };
+      spa_confirm_booking: { Args: { p_org: string; p_booking: string; p_confirmed: boolean }; Returns: undefined };
+      spa_move_group: {
+        Args: {
+          p_org: string; p_appointment: string; p_therapist: string | null; p_room: string; p_starts_at: string;
+          p_seen: Json;
+        };
+        Returns: number;
+      };
+      spa_block_time: {
+        Args: {
+          p_org: string; p_location: string; p_rooms: string[] | null; p_therapists: string[] | null;
+          p_starts_at: string; p_ends_at: string; p_reason: string | null; p_force: boolean;
+        };
+        Returns: string[];
+      };
+      spa_unblock_time: { Args: { p_org: string; p_block: string }; Returns: undefined };
+      spa_book_many: {
+        Args: {
+          p_org: string; p_location: string; p_treatment: string; p_room: string; p_starts_at: string;
+          p_bookings: Json;
+        };
+        Returns: Json;
       };
       spa_issue_voucher: { Args: { p_org: string; p_payload: Json }; Returns: Json };
       spa_void_voucher: { Args: { p_org: string; p_id: string; p_reason: string }; Returns: undefined };
@@ -2569,6 +2606,7 @@ export type Database = {
           completed_on: string | null;
         }[];
       };
+      spa_my_locations: { Args: { p_org: string }; Returns: string[] };
       spa_mark_posted: { Args: { p_org: string; p_booking: string }; Returns: undefined };
       spa_booking_export: { Args: { p_org: string; p_booking: string }; Returns: Json };
       spa_booking_erase: { Args: { p_org: string; p_booking: string }; Returns: undefined };
@@ -2980,6 +3018,7 @@ export type Database = {
           p_organisation_id: string; p_template_id: string | null; p_location_id: string | null;
           p_name: string; p_description: string | null; p_category: string; p_frequency: string;
           p_weekdays: number[]; p_due_time: string | null; p_items: Json;
+          p_department_id?: string | null;
         };
         Returns: string;
       };
@@ -3009,6 +3048,22 @@ export type Database = {
       workspace_context: { Args: { p_slug: string }; Returns: Json };
       clock_status: { Args: { p_org: string; p_location: string }; Returns: Json };
       my_suspended_workspace: { Args: { p_slug: string }; Returns: Json };
+      my_property_limits: {
+        Args: { p_org: string };
+        Returns: {
+          location_id: string; whole_property: boolean; whole_business: boolean; stock: boolean;
+          maintenance: boolean; refusals: boolean; licences: boolean; rota_property: boolean;
+          events: boolean; housekeeping: boolean; spa: boolean;
+        }[];
+      };
+      my_kitchen_board_locations: {
+        Args: { p_org: string };
+        Returns: { location_id: string; prep: boolean; eighty_six: boolean }[];
+      };
+      my_department_kind_locations: {
+        Args: { p_org: string; p_kinds: string[] };
+        Returns: { kind: string; location_id: string; department_absent: boolean }[];
+      };
       admin_overview: { Args: Record<string, never>; Returns: Json };
       admin_business: { Args: { p_org: string }; Returns: Json };
       admin_businesses: {
@@ -3315,6 +3370,24 @@ export type Database = {
       rota_young_workers: {
         Args: { p_org: string; p_from: string; p_to: string };
         Returns: { membership_id: string; band: "u16" | "u18"; from_date: string; to_date: string }[];
+      };
+      rota_covers: {
+        Args: { p_org: string; p_location: string; p_from: string; p_to: string };
+        Returns: { day: string; covers: number }[];
+      };
+      rota_overridden_checks: {
+        Args: { p_org: string; p_location: string; p_from: string; p_to: string };
+        Returns: {
+          rule: string; shift_id: string | null; membership_id: string | null; shift_date: string;
+        }[];
+      };
+      rota_publication_versions: {
+        Args: { p_org: string; p_location: string; p_week: string };
+        Returns: {
+          id: string; published_at: string; published_by: string | null;
+          new_count: number | null; changed_count: number | null; cancelled_count: number | null;
+          snapshot: Json; whole_property: boolean;
+        }[];
       };
       labour_cost_actual: {
         Args: { p_org: string; p_location: string; p_from: string; p_to: string };

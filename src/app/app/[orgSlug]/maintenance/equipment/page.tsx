@@ -1,3 +1,6 @@
+import { propertyLimits } from "@/core/property-limits";
+import { workspaceAt } from "@/core/department-limits";
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
@@ -8,7 +11,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
@@ -31,11 +34,12 @@ export default async function EquipmentPage({
   requireModule(ws, "maintenance");
   const t = await getTranslations("maintenance");
   const base = `/app/${ws.organisation.slug}/maintenance`;
-  const manager = can(ws, "maintenance.manage");
   const showArchived = sp.archived === "1";
 
   const supabase = await createClient();
-  const { current } = await getCurrentProperty(ws);
+  const [{ current }, limits] = await Promise.all([getCurrentProperty(ws), propertyLimits(ws)]);
+  const { ws: here, limited } = workspaceAt(ws, limits, current?.id ?? null);
+  const manager = can(here, "maintenance.manage");
   let assetsQuery = supabase
     .from("mt_assets")
     .select("id, name, category, location_detail, next_service_on, warranty_until, archived_at")
@@ -52,7 +56,8 @@ export default async function EquipmentPage({
     .not("asset_id", "is", null)
     .limit(1000);
   if (current) jobsQuery = jobsQuery.eq("location_id", current.id);
-  const [{ data: assets }, { data: openJobs }] = await Promise.all([assetsQuery, jobsQuery]);
+  const [{ data: assets, error: assetsError }, { data: openJobs, error: jobsError }] =
+    await Promise.all([assetsQuery, jobsQuery]);
   const openCount = new Map<string, number>();
   for (const j of openJobs ?? []) {
     if (j.asset_id) openCount.set(j.asset_id, (openCount.get(j.asset_id) ?? 0) + 1);
@@ -78,6 +83,11 @@ export default async function EquipmentPage({
         }
       />
       <MaintenanceTabs ws={ws} />
+      {limited("maintenance") ? (
+        <DepartmentLimit area="maintenance" failed={limits.failed} />
+      ) : null}
+
+      {assetsError || jobsError ? <Alert tone="danger">{t("register.loadFailed")}</Alert> : null}
 
       {manager && fsOn ? (
         <ActionForm action={importFoodSafetyEquipment} className="sm:flex-row sm:items-center">
@@ -89,7 +99,7 @@ export default async function EquipmentPage({
         </ActionForm>
       ) : null}
 
-      {!assets?.length ? (
+      {assetsError ? null : !assets?.length ? (
         <EmptyState
           icon={Wrench}
           title={t("register.none")}

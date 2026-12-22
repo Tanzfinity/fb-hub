@@ -1,12 +1,15 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Alert, Skeleton } from "@/components/ui/feedback";
-import { getWorkspace } from "@/core/tenancy";
+import { homeFor, loadHomeDepartments, pickHomeDepartment } from "@/core/home";
+import { getWorkspace, type Workspace } from "@/core/tenancy";
 import { getPropertyScope } from "@/core/properties";
 import { londonToday } from "@/core/time";
 import { editableLayout } from "@/core/workspace-customise";
 import { getPreference, getTemplate, layoutFor } from "@/core/workspace-prefs";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { buttonVariants } from "@/components/ui/button";
 import { StaffHome } from "@/components/staff-home/staff-home";
 import { CustomiseBoard } from "@/components/workspace/customise-board";
 import { cardNames, customiseLabels } from "@/components/workspace/customise-labels";
@@ -20,6 +23,7 @@ import {
   SKELETON,
 } from "./_dashboard/layout";
 import { OverviewGrid } from "./_dashboard/grid";
+import { DepartmentHome, preloadFirstPanel } from "./departments/_lib/department-home";
 import { YourAreas } from "./_dashboard/your-areas";
 import { ManagerPhoneToday } from "./_dashboard/phone-today";
 
@@ -32,29 +36,69 @@ function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
   return "evening";
 }
 
+/** The staff home under its greeting. */
+async function StaffLanding({ ws }: { ws: Workspace }) {
+  const t = await getTranslations("app.dashboard");
+  const firstName = (ws.user.fullName ?? "").split(" ")[0] || ws.user.email || "";
+  const greeting = (
+    <div className="flex flex-col gap-1">
+      <p className="eyebrow">{ws.organisation.name}</p>
+      <h1 className="text-4xl">
+        <span className="font-light">
+          {t("greetingLead", { period: t(`periods.${dayPeriod(new Date())}`) })}
+        </span>{" "}
+        <span className="font-extrabold">{firstName}</span>
+      </h1>
+    </div>
+  );
+  return <StaffHome ws={ws} greeting={greeting} />;
+}
+
+/** The person's departments could not be read: say so and offer another try. */
+async function HomeLoadFailed({ ws }: { ws: Workspace }) {
+  const t = await getTranslations("departmentNav");
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t("home")} />
+      <Alert tone="warning" title={t("loadFailedTitle")}>
+        <p>{t("loadFailedBody")}</p>
+        {/* A plain link: a full page load, so nothing kept from the failed one is reused. */}
+        <a
+          href={`/app/${ws.organisation.slug}`}
+          className={cn(buttonVariants({ variant: "secondary" }), "mt-3")}
+        >
+          {t("retry")}
+        </a>
+      </Alert>
+    </div>
+  );
+}
+
 export default async function DashboardPage({ params, searchParams }: PageProps<"/app/[orgSlug]">) {
   const { orgSlug } = await params;
   const workspace = await getWorkspace(orgSlug);
-  const t = await getTranslations("app.dashboard");
+  const home = homeFor(workspace);
 
   // Staff (workspace level "staff", from permissions and assignments) get their own
   // phone-first home built from cards rather than the manager overview.
-  if (workspace.workspaceLevel === "staff") {
-    const firstName = (workspace.user.fullName ?? "").split(" ")[0] || workspace.user.email || "";
-    const greeting = (
-      <div className="flex flex-col gap-1">
-        <p className="eyebrow">{workspace.organisation.name}</p>
-        <h1 className="text-4xl">
-          <span className="font-light">
-            {t("greetingLead", { period: t(`periods.${dayPeriod(new Date())}`) })}
-          </span>{" "}
-          <span className="font-extrabold">{firstName}</span>
-        </h1>
-      </div>
-    );
-    return <StaffHome ws={workspace} greeting={greeting} />;
+  if (home === "staff") return <StaffLanding ws={workspace} />;
+
+  // Someone who runs departments and nothing wider lands on their department (core/home-rule.ts).
+  // None of the Overview's reads below run for them.
+  if (home === "department") {
+    preloadFirstPanel(workspace);
+    const [loaded, { dept: requested }] = await Promise.all([
+      loadHomeDepartments(workspace),
+      searchParams,
+    ]);
+    if (!loaded.ok) return <HomeLoadFailed ws={workspace} />;
+    const dept = pickHomeDepartment(loaded.departments, loaded.mainId, requested);
+    // Their only department was archived a moment ago: the staff home, never the Overview.
+    if (!dept) return <StaffLanding ws={workspace} />;
+    return <DepartmentHome ws={workspace} dept={dept} departments={loaded.departments} atHome />;
   }
 
+  const t = await getTranslations("app.dashboard");
   const [scope, sp, template, pref] = await Promise.all([
     getPropertyScope(workspace),
     searchParams,

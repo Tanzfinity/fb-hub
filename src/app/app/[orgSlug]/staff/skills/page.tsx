@@ -70,7 +70,7 @@ export default async function SkillsMatrixPage({
   ]);
   // RLS returns only rows the caller may see; without staff.view that is their own.
   const visible = can(ws, "staff.view")
-    ? team
+    ? team.filter((m) => m.inReach)
     : team.filter((m) => m.membershipId === ws.membershipId);
   const level = new Map((levels ?? []).map((l) => [`${l.membership_id}:${l.skill_id}`, l.level]));
 

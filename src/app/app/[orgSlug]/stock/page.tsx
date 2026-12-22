@@ -1,3 +1,4 @@
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
@@ -56,7 +57,7 @@ export default async function StockPage({
 
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
-  const [{ manager, items, failed }, { data: openTake }] = await Promise.all([
+  const [{ manager, here, limit, items, failed }, { data: openTake }] = await Promise.all([
     loadStock(ws, supabase, { locationId: current?.id ?? null, archived: showArchived }),
     current
       ? supabase
@@ -106,7 +107,8 @@ export default async function StockPage({
           ) : null
         }
       />
-      <StockTabs ws={ws} />
+      <StockTabs ws={here} />
+      {limit ? <DepartmentLimit area="stock" failed={limit.failed} /> : null}
 
       {openTake ? (
         <Alert tone="info">

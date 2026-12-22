@@ -18,7 +18,14 @@ import {
   MarkPostedButton,
   RestoreVoucherButton,
 } from "@/modules/spa/components/booking-forms";
-import { isErasedGuest, isRoomCharge } from "@/modules/spa/booking";
+import {
+  appointmentWord,
+  bookingWord,
+  isErasedGuest,
+  isRoomCharge,
+  WORD_TONE,
+} from "@/modules/spa/booking";
+import { ConfirmButton } from "@/modules/spa/components/confirm-button";
 import { ExportButton } from "@/modules/spa/components/export-button";
 import { loadBooking, loadSetupLists, loadTherapists } from "@/modules/spa/data";
 import { londonTime } from "@/modules/spa/diary";
@@ -41,6 +48,7 @@ export default async function SpaBookingPage({
   if (!REF.test(ref)) notFound();
   const t = await getTranslations("spa.bookings");
   const ts = await getTranslations("spa");
+  const tf = await getTranslations("spa.diaryForms");
   const tv = await getTranslations("spa.vouchers");
   const base = `/app/${ws.organisation.slug}/spa`;
   const supabase = await createClient();
@@ -73,6 +81,9 @@ export default async function SpaBookingPage({
   const erased = isErasedGuest(b.guest_name);
   const roomCharge = isRoomCharge(b);
   const contact = item.contact;
+  const word = bookingWord(b);
+  const canConfirm =
+    canBook && b.status === "confirmed" && item.lines.some((l) => l.status === "booked");
 
   return (
     <div className="flex flex-col gap-6">
@@ -90,10 +101,8 @@ export default async function SpaBookingPage({
         }}
       />
       <div className="flex flex-wrap gap-2">
-        <Badge tone={b.status === "cancelled" || b.status === "no_show" ? "neutral" : "success"}>
-          {t(`statuses.${b.status}`)}
-        </Badge>
-        <Badge tone="info">{t(`sources.${b.source}`)}</Badge>
+        <Badge tone={WORD_TONE[word]}>{tf(`statuses.${word}`)}</Badge>
+        <Badge tone="neutral">{t(`sources.${b.source}`)}</Badge>
         {roomCharge ? (
           <Badge tone={b.posted_to_room_at ? "success" : "warning"}>
             {b.posted_to_room_at ? t("postedBadge") : t("notPostedBadge")}
@@ -125,8 +134,8 @@ export default async function SpaBookingPage({
                 .filter(Boolean)
                 .join(" · ")}
               status={{
-                tone: l.status === "cancelled" || l.status === "no_show" ? "neutral" : "accent",
-                label: ts(`statusNames.${l.status}`),
+                tone: WORD_TONE[appointmentWord(l.status, b.confirmed_at)],
+                label: tf(`statuses.${appointmentWord(l.status, b.confirmed_at)}`),
               }}
             />
           ))}
@@ -163,6 +172,12 @@ export default async function SpaBookingPage({
               </dd>
               <dt className="text-muted-foreground">{t("createdAt")}</dt>
               <dd>{formatDateTime(b.created_at)}</dd>
+              {b.confirmed_at ? (
+                <>
+                  <dt className="text-muted-foreground">{tf("confirmedAt")}</dt>
+                  <dd>{formatDateTime(b.confirmed_at)}</dd>
+                </>
+              ) : null}
               {b.posted_to_room_at ? (
                 <>
                   <dt className="text-muted-foreground">{t("postedAt")}</dt>
@@ -176,10 +191,18 @@ export default async function SpaBookingPage({
                 <p className="text-sm whitespace-pre-line">{contact.notes ?? t("noNotes")}</p>
               </div>
             ) : null}
+            {canConfirm ? (
+              <ConfirmButton
+                orgSlug={ws.organisation.slug}
+                bookingId={b.id}
+                confirmed={Boolean(b.confirmed_at)}
+              />
+            ) : null}
             {canBook && next.length ? (
               <BookingStatusButtons
                 orgSlug={ws.organisation.slug}
                 bookingId={b.id}
+                arrived={item.lines.filter((l) => l.status === "checked_in").length}
                 statuses={next}
               />
             ) : null}

@@ -58,7 +58,8 @@ export default async function StaffMemberPage({
   if (!uuidSchema.safeParse(membershipId).success) notFound();
   const team = await listTeam(ws);
   const member = team.find((m) => m.membershipId === membershipId);
-  if (!member) notFound();
+  // Someone in another department: their records are hidden, so no page of false zeros.
+  if (!member?.inReach) notFound();
 
   const t = await getTranslations("staff");
   const tp = await getTranslations("time.pinCard");

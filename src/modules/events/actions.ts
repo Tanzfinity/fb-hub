@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { poundsToPence } from "@/core/money";
@@ -20,6 +21,13 @@ import { changedAnswers, postedAnswers } from "./fields";
 import { pickSaveWarning, savedDestination } from "./save-warnings";
 
 const NS = "events";
+
+/** A database refusal says whose work this is; anything else is reported as usual. */
+async function throwRefused(error: Parameters<typeof throwDbError>[0]): Promise<never> {
+  if (error.code !== "42501") return throwDbError(error);
+  const t = await getTranslations("events.departmentLimits");
+  throw new ActionError(t("refused"));
+}
 
 const emptyToNull = (v: unknown) =>
   v === "" || v === undefined || v === null || (typeof v === "string" && v.trim() === "")
@@ -112,7 +120,7 @@ export async function saveSpace(_: ActionResult, fd: FormData) {
         p_capacity_standing: wholeOrNull(d.standing, t("errors.capacity"), 1, 10000),
         p_notes: d.notes,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -131,7 +139,7 @@ export async function setSpaceArchived(_: ActionResult, fd: FormData) {
         p_space_id: parsed.data.spaceId,
         p_archived: parsed.data.archived === "1",
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -231,7 +239,7 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
           sales_notes: d.salesNotes,
         },
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
       const eventId = String(data);
       const answerChanges = changedAnswers(d.answersInitial, d.answers);
       let answersFailed = false;
@@ -291,7 +299,7 @@ export async function setEventStatus(_: ActionResult, fd: FormData) {
         p_status: parsed.data.status,
         p_reason: parsed.data.reason,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -310,7 +318,7 @@ export async function setFinalNumbers(_: ActionResult, fd: FormData) {
         p_event_id: parsed.data.eventId,
         p_final_guests: wholeOrNull(parsed.data.finalGuests, t("errors.guests"), 0, 10000),
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -368,7 +376,7 @@ export async function saveSheet(_: ActionResult, fd: FormData) {
       p_lines: parsed.data.lines,
       p_dietary: parsed.data.dietary,
     });
-    if (error) await throwDbError(error);
+    if (error) await throwRefused(error);
     return { status: "success", message: t("sheet.savedDraft") };
   });
 }
@@ -388,7 +396,7 @@ export async function issueSheet(_: ActionResult, fd: FormData) {
         p_event_id: parsed.data.eventId,
         p_change_note: parsed.data.note,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
       destination = `${base}/events/${parsed.data.eventId}/sheet?v=${data}&issued=1`;
     },
   );
@@ -423,7 +431,7 @@ export async function saveTask(_: ActionResult, fd: FormData) {
         p_due_on: d.dueOn,
         p_assignee_id: d.assigneeId,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -440,7 +448,7 @@ export async function setTaskDone(_: ActionResult, fd: FormData) {
       p_task_id: parsed.data.taskId,
       p_done: parsed.data.done === "1",
     });
-    if (error) await throwDbError(error);
+    if (error) await throwRefused(error);
   });
 }
 
@@ -455,7 +463,7 @@ export async function deleteTask(_: ActionResult, fd: FormData) {
         p_organisation_id: ws.organisation.id,
         p_task_id: parsed.data.taskId,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -476,7 +484,7 @@ export async function saveField(_: ActionResult, fd: FormData) {
         p_field_id: parsed.data.fieldId,
         p_name: parsed.data.name,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -495,7 +503,7 @@ export async function setFieldArchived(_: ActionResult, fd: FormData) {
         p_field_id: parsed.data.fieldId,
         p_archived: parsed.data.archived === "1",
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -514,7 +522,7 @@ export async function moveField(_: ActionResult, fd: FormData) {
         p_field_id: parsed.data.fieldId,
         p_direction: parsed.data.direction,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -537,7 +545,7 @@ export async function saveFieldValues(_: ActionResult, fd: FormData) {
       p_event_id: eventId.data,
       p_values: changes,
     });
-    if (error) await throwDbError(error);
+    if (error) await throwRefused(error);
   });
 }
 
@@ -577,7 +585,7 @@ export async function saveTemplate(_: ActionResult, fd: FormData) {
         p_field_values: answers,
         p_lines: d.lines,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -596,7 +604,7 @@ export async function setTemplateArchived(_: ActionResult, fd: FormData) {
         p_template_id: parsed.data.templateId,
         p_archived: parsed.data.archived === "1",
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -614,7 +622,7 @@ export async function duplicateTemplate(_: ActionResult, fd: FormData) {
         .eq("organisation_id", ws.organisation.id)
         .eq("id", parsed.data.templateId)
         .maybeSingle();
-      if (readError) await throwDbError(readError);
+      if (readError) await throwRefused(readError);
       if (!source) throw new ActionError(t("errors.template"));
       const suffix = t("templates.copySuffix");
       const name = `${source.name.slice(0, Math.max(0, 80 - suffix.length))}${suffix}`;
@@ -629,7 +637,7 @@ export async function duplicateTemplate(_: ActionResult, fd: FormData) {
       if (error?.code === "P0001" && error.message === TEMPLATE_NAME_TAKEN) {
         throw new ActionError(t("errors.templateCopyExists", { name }));
       }
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
     },
   );
 }
@@ -649,7 +657,7 @@ export async function applyTemplate(_: ActionResult, fd: FormData) {
     if (error?.code === "P0001" && error.message === UNKNOWN_TEMPLATE) {
       throw new ActionError(t("errors.templateGone"));
     }
-    if (error) await throwDbError(error);
+    if (error) await throwRefused(error);
     const result = (data ?? {}) as { lines_added?: number; answers_filled?: number };
     return {
       status: "success",
@@ -686,7 +694,7 @@ export async function setSheetReaders(_: ActionResult, fd: FormData) {
       p_department_ids: parsed.data.departmentIds,
       p_user_ids: parsed.data.userIds,
     });
-    if (error) await throwDbError(error);
+    if (error) await throwRefused(error);
     return { status: "success", message: t("readers.saved") };
   });
 }
@@ -773,7 +781,7 @@ export async function addMenu(input: {
         p_file_path: d.filePath,
         p_file_name: d.fileName,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
       return { status: "success", message: t("menu.added") };
     },
   );
@@ -798,7 +806,7 @@ export async function withdrawMenu(input: {
         p_organisation_id: ws.organisation.id,
         p_menu_id: d.menuId,
       });
-      if (error) await throwDbError(error);
+      if (error) await throwRefused(error);
       return { status: "success", message: t("menu.withdrawn") };
     },
   );

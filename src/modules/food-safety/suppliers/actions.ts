@@ -36,6 +36,7 @@ const CODES: Record<string, string> = {
 async function dbError(error: PostgrestError, t: (k: string) => string): Promise<never> {
   const key = error.code === "P0001" ? CODES[error.message] : undefined;
   if (key) throw new ActionError(t(key));
+  if (error.code === "42501") throw new ActionError(t("setup.refusedSuppliers"));
   return throwDbError(error);
 }
 
@@ -144,7 +145,7 @@ export async function saveSupplier(_: ActionResult, fd: FormData) {
       p_notes: kept.notes,
       p_address: d.address,
     });
-    if (error) await throwDbError(error);
+    if (error) await dbError(error, t);
     return { message: d.supplierId ? t("suppliers.saved") : t("suppliers.added") };
   });
 }

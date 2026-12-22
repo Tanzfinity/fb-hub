@@ -25,10 +25,18 @@ export const moveSchema = z.object({
   roomId: z.uuid(),
   date: dateSchema,
   start: timeSchema,
+  /** Where the page showed the booking: it is not moved if a colleague has moved it since. */
+  seenStartsAt: z.iso.datetime({ offset: true }),
+  seenTherapistId: z.union([z.uuid(), z.literal("")]).transform((v) => v || null),
+  seenRoomId: z.union([z.uuid(), z.literal("")]).transform((v) => v || null),
 });
 
 export const STATUSES = ["booked", "checked_in", "completed", "cancelled", "no_show"] as const;
-export const statusSchema = z.object({ appointmentId: z.uuid(), status: z.enum(STATUSES) });
+export const statusSchema = z.object({
+  appointmentId: z.uuid(),
+  status: z.enum(STATUSES),
+  seen: z.enum(STATUSES),
+});
 
 export const consentSchema = z.object({
   appointmentId: z.uuid(),

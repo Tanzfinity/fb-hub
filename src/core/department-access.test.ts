@@ -3,6 +3,7 @@ import {
   canManageDepartmentPage,
   canOpenDepartment,
   hasDepartmentPages,
+  reachesPerson,
   type DepartmentAccessSubject,
 } from "./department-access";
 
@@ -75,6 +76,40 @@ describe("hasDepartmentPages", () => {
     expect(hasDepartmentPages(who())).toBe(false);
     expect(hasDepartmentPages(who({ departmentIds: new Set(["d"]) }))).toBe(true);
     expect(hasDepartmentPages(who({ permissions: new Set(["departments.access_all"]) }))).toBe(
+      true,
+    );
+  });
+});
+
+describe("reachesPerson (mirrors private.rls_manageable_members)", () => {
+  const at = (location_id: string, department_id: string | null) => ({
+    location_id,
+    department_id,
+  });
+  const bar = who({ departmentIds: new Set(["d-bar"]) });
+
+  it("someone who shares a department, not everyone at the property", () => {
+    expect(reachesPerson(bar, ["l1"], [at("l1", "d-bar")])).toBe(true);
+    expect(reachesPerson(bar, ["l1"], [at("l1", "d-kitchen"), at("l1", "d-bar")])).toBe(true);
+    expect(reachesPerson(bar, ["l1"], [at("l1", "d-kitchen")])).toBe(false);
+  });
+
+  it("not the general manager, who has no department, and nobody without a place of work", () => {
+    expect(reachesPerson(bar, ["l1"], [at("l1", null)])).toBe(false);
+    expect(reachesPerson(bar, ["l1"], [])).toBe(false);
+  });
+
+  it("everyone at the property for a whole-property assignment, and nobody elsewhere", () => {
+    const duty = who({ wholePropertyLocationIds: new Set(["l1"]) });
+    expect(reachesPerson(duty, ["l1"], [at("l1", "d-kitchen")])).toBe(true);
+    expect(reachesPerson(duty, ["l1"], [at("l2", "d-other")])).toBe(false);
+  });
+
+  it("all departments still means their own properties; all properties means everyone", () => {
+    const gm = who({ permissions: new Set(["departments.access_all"]) });
+    expect(reachesPerson(gm, ["l1"], [at("l1", "d-kitchen")])).toBe(true);
+    expect(reachesPerson(gm, ["l1"], [at("l2", null)])).toBe(false);
+    expect(reachesPerson(who({ permissions: new Set(["locations.access_all"]) }), [], [])).toBe(
       true,
     );
   });

@@ -164,6 +164,8 @@ export type RotaBoardProps = {
   bands: { name: string; start: string; end: string }[];
   /** This week's hours budget (managers only). */
   hoursBudget: number | null;
+  /** Said in place of the budget to someone who may not see it (they run one department). */
+  budgetLimited?: string;
   weekPlanHref: string | null;
   shiftHref: string;
   employmentLabels: Record<string, string>;
@@ -180,6 +182,8 @@ export type RotaBoardProps = {
     days: Record<string, MealGuests>;
     events: Record<string, RotaEventLine[]>;
     weekDinners: number | null;
+    /** Figures typed in for the whole property are not theirs to see: said instead of "No data". */
+    limited?: { note: string; cell: string };
   };
   /**
    * Met Office forecast by day (symbol, high and low), and the line under the grid: the credit
@@ -1567,7 +1571,7 @@ export function RotaBoard(props: RotaBoardProps) {
                     >
                       <span className="block text-sm font-bold">{tb("guests.title")}</span>
                       <span className="text-muted-foreground mt-0.5 block text-[11px] leading-snug font-normal">
-                        {tb("guests.hint")}
+                        {props.guests.limited?.note ?? tb("guests.hint")}
                       </span>
                     </th>
                     {days.map((d) => {
@@ -1591,7 +1595,7 @@ export function RotaBoard(props: RotaBoardProps) {
                                 </span>
                                 {g?.[m] === null || g?.[m] === undefined ? (
                                   <span className="text-muted-foreground">
-                                    {tb("guests.noData")}
+                                    {props.guests?.limited?.cell ?? tb("guests.noData")}
                                   </span>
                                 ) : (
                                   <span className="font-bold tabular-nums">{g[m]}</span>
@@ -1623,7 +1627,7 @@ export function RotaBoard(props: RotaBoardProps) {
                       </span>
                       <span className="block text-sm font-bold whitespace-nowrap">
                         {props.guests.weekDinners === null
-                          ? tb("guests.noData")
+                          ? (props.guests.limited?.cell ?? tb("guests.noData"))
                           : tb("guests.dinners", { n: props.guests.weekDinners })}
                       </span>
                     </td>
@@ -1765,7 +1769,7 @@ export function RotaBoard(props: RotaBoardProps) {
                   key={d.date}
                   className="bg-surface shadow-card rounded-[20px] border border-(--card-edge) p-3"
                 >
-                  <h3
+                  <h2
                     className={cn(
                       "mb-2 text-sm font-semibold",
                       d.date === props.today && "text-accent-text",
@@ -1786,7 +1790,7 @@ export function RotaBoard(props: RotaBoardProps) {
                           })
                         : tb("dayHoursNoTarget", { planned: round(plannedByDay(d.date)) })}
                     </span>
-                  </h3>
+                  </h2>
                   {props.dayHeaderExtras?.[d.date] ? (
                     <div className="-mt-1 mb-2">{props.dayHeaderExtras[d.date]}</div>
                   ) : null}
@@ -1989,7 +1993,9 @@ export function RotaBoard(props: RotaBoardProps) {
                         })(),
                       ],
                     ]
-                  : []),
+                  : props.budgetLimited
+                    ? [[tb("stats.budget"), props.budgetLimited]]
+                    : []),
                 [t("totals.shifts"), String(totals.shifts)],
                 [t("totals.open"), String(totals.open)],
                 [t("totals.people"), String(totals.people)],

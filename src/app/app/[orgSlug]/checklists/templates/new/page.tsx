@@ -1,8 +1,12 @@
+import { propertyLimits } from "@/core/property-limits";
+import { getCurrentProperty } from "@/core/properties";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { TemplateBuilder } from "@/modules/daily-operations/components/template-builder";
 
@@ -20,12 +24,23 @@ export default async function NewTemplatePage({
   if (!can(ws, "checklists.manage")) notFound();
   const t = await getTranslations("checklists");
   const supabase = await createClient();
-  const { data: locations } = await supabase
-    .from("locations")
-    .select("id, name")
-    .eq("organisation_id", ws.organisation.id)
-    .is("archived_at", null)
-    .order("name");
+  const [limits, { current }, { data: locations }, { data: departments, error: departmentsError }] =
+    await Promise.all([
+      propertyLimits(ws),
+      getCurrentProperty(ws),
+      supabase
+        .from("locations")
+        .select("id, name")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+      supabase
+        .from("departments")
+        .select("id, name, location_id, archived_at")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -37,12 +52,16 @@ export default async function NewTemplatePage({
         title={t("newTemplate")}
         description={t("newTemplateDescription")}
       />
+      {departmentsError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
       <TemplateBuilder
         orgSlug={ws.organisation.slug}
         locations={locations ?? []}
+        allLocations={limits.wholeBusiness}
+        departments={(departments ?? []).filter((d) => canOpenDepartment(ws, d))}
         initial={{
           templateId: null,
-          locationId: null,
+          locationId: limits.wholeBusiness ? null : (current?.id ?? null),
+          departmentId: null,
           name: "",
           description: "",
           category: "opening",

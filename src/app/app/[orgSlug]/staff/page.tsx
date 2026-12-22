@@ -72,7 +72,8 @@ export default async function StaffPage({ params }: PageProps<"/app/[orgSlug]/st
   const today = londonToday();
   // People working at the selected property, plus those not tied to one (e.g. owners).
   const team = teamAll.filter(
-    (m) => !current || m.locationIds.length === 0 || m.locationIds.includes(current.id),
+    (m) =>
+      m.inReach && (!current || m.locationIds.length === 0 || m.locationIds.includes(current.id)),
   );
   const stepIds = new Set((steps ?? []).map((s) => s.id));
   const jobTitle = new Map((profiles ?? []).map((p) => [p.membership_id, p.job_title]));

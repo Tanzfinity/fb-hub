@@ -39,23 +39,25 @@ export default async function StockDeliveriesPage({
   const t = await getTranslations("stock");
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
-  const [{ items, suppliers, manager, failed }, { data: recent }, people] = await Promise.all([
-    loadStock(ws, supabase, { locationId: current?.id ?? null }),
-    current
-      ? supabase
-          .from("st_movements")
-          .select(
-            "id, item_id, quantity_change, supplier_id, reference, batch_id, recorded_by, occurred_at",
-          )
-          .eq("organisation_id", ws.organisation.id)
-          .eq("location_id", current.id)
-          .eq("kind", "delivery")
-          .order("occurred_at", { ascending: false })
-          .order("id")
-          .limit(150)
-      : Promise.resolve({ data: [] as DeliveryRow[] }),
-    listPeople(ws),
-  ]);
+  const [{ items, suppliers, manager, here, failed }, { data: recent }, people] = await Promise.all(
+    [
+      loadStock(ws, supabase, { locationId: current?.id ?? null }),
+      current
+        ? supabase
+            .from("st_movements")
+            .select(
+              "id, item_id, quantity_change, supplier_id, reference, batch_id, recorded_by, occurred_at",
+            )
+            .eq("organisation_id", ws.organisation.id)
+            .eq("location_id", current.id)
+            .eq("kind", "delivery")
+            .order("occurred_at", { ascending: false })
+            .order("id")
+            .limit(150)
+        : Promise.resolve({ data: [] as DeliveryRow[] }),
+      listPeople(ws),
+    ],
+  );
   const itemById = new Map(items.map((i) => [i.id, i]));
   const supplierName = new Map(suppliers.map((s) => [s.id, s.name]));
 
@@ -74,7 +76,7 @@ export default async function StockDeliveriesPage({
         title={t("deliveries.title")}
         description={t("deliveries.description")}
       />
-      <StockTabs ws={ws} />
+      <StockTabs ws={here} />
       {failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
       {!current || items.length === 0 ? (

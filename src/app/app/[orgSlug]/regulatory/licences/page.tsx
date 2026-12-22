@@ -1,3 +1,5 @@
+import { propertyLimits } from "@/core/property-limits";
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { FileBadge } from "lucide-react";
@@ -41,7 +43,10 @@ export default async function LicencesPage({
   if (!can(ws, "regulatory.view")) throw new ForbiddenError("regulatory.view");
   const t = await getTranslations("regulatory");
   const root = `/app/${ws.organisation.slug}/regulatory`;
-  const manage = can(ws, "regulatory.licences");
+  const limits = await propertyLimits(ws);
+  const manage = can(ws, "regulatory.licences") && limits.covers("licences", null);
+  // Whether every licence is here: if not, the page says whose are missing.
+  const seesAll = limits.wholeBusiness;
 
   const [licences, properties, team] = await Promise.all([
     loadLicences(ws).catch(() => null),
@@ -114,6 +119,7 @@ export default async function LicencesPage({
         back={{ href: root, label: t("workspace.back") }}
         visual={panel}
       />
+      {seesAll ? null : <DepartmentLimit area="licences" failed={limits.failed} />}
       {licences === null ? (
         <Alert tone="danger">{t("loadError")}</Alert>
       ) : licences.length === 0 ? (
@@ -177,7 +183,7 @@ export default async function LicencesPage({
               <div className="mt-3">
                 <LicenceForm
                   orgSlug={ws.organisation.slug}
-                  properties={properties}
+                  properties={properties.filter((p) => limits.covers("licences", p.id))}
                   people={team.map((m) => ({ membershipId: m.membershipId, name: m.name }))}
                 />
               </div>

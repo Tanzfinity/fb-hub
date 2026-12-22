@@ -1,3 +1,5 @@
+import { propertyLimits } from "@/core/property-limits";
+import { DepartmentLimitPage } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -23,7 +25,23 @@ export default async function NewEquipmentPage({
   requireModule(ws, "maintenance");
   if (!can(ws, "maintenance.manage")) notFound();
   const t = await getTranslations("maintenance");
-  const { current, properties } = await getCurrentProperty(ws);
+  const [{ current, properties: all }, limits] = await Promise.all([
+    getCurrentProperty(ws),
+    propertyLimits(ws),
+  ]);
+  const properties = all.filter((p) => limits.covers("maintenance", p.id));
+  if (all.length > 0 && properties.length === 0)
+    return (
+      <DepartmentLimitPage
+        back={{
+          href: `/app/${ws.organisation.slug}/maintenance/equipment`,
+          label: t("register.title"),
+        }}
+        title={t("register.add")}
+        area="maintenance"
+        failed={limits.failed}
+      />
+    );
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -42,7 +60,7 @@ export default async function NewEquipmentPage({
           <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
           <AssetFields
             locations={properties.map(({ id, name }) => ({ id, name }))}
-            defaultLocationId={current?.id ?? null}
+            defaultLocationId={properties.find((p) => p.id === current?.id)?.id ?? null}
           />
           <SubmitButton className="self-start">{t("register.save")}</SubmitButton>
         </ActionForm>

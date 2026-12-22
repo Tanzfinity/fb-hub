@@ -19,6 +19,7 @@ import {
   isoToLondonLocal,
   londonToday,
 } from "@/core/time";
+import { coversWholeProperty } from "@/modules/rota/scope";
 import { parseWeek, weekBounds } from "@/modules/rota/week";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
@@ -57,6 +58,7 @@ export default async function RotaHistoryPage({
   if (!can(ws, "rota.manage")) notFound();
   const t = await getTranslations("rota.history");
   const tr = await getTranslations("rota");
+  const td = await getTranslations("rota.departmentLimits");
   const { current } = await getCurrentProperty(ws);
   const base = `/app/${ws.organisation.slug}/rota`;
   const monday = parseWeek(sp.week, londonToday());
@@ -77,13 +79,12 @@ export default async function RotaHistoryPage({
       .lt("shift_starts_at", endIso)
       .order("changed_at", { ascending: false })
       .limit(300),
-    supabase
-      .from("rota_publications")
-      .select("id, published_at, published_by, new_count, changed_count, cancelled_count, snapshot")
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .eq("week_start", monday)
-      .order("published_at", { ascending: false }),
+    // Complete for people who plan the whole property; otherwise their departments' shifts only.
+    supabase.rpc("rota_publication_versions", {
+      p_org: org,
+      p_location: current.id,
+      p_week: monday,
+    }),
     supabase
       .from("rota_overrides")
       .select(
@@ -136,6 +137,7 @@ export default async function RotaHistoryPage({
           {t("back")}
         </Link>
       </div>
+      {coversWholeProperty(ws, current.id) ? null : <Alert tone="info">{td("history")}</Alert>}
 
       <Card>
         <CardHeader>
@@ -143,7 +145,9 @@ export default async function RotaHistoryPage({
           <CardDescription>{t("publicationsHint")}</CardDescription>
         </CardHeader>
         <CardContent>
-          {(publications.data ?? []).length === 0 ? (
+          {publications.error ? (
+            <Alert tone="danger">{td("loadError")}</Alert>
+          ) : (publications.data ?? []).length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("noPublications")}</p>
           ) : (
             <ul className="flex flex-col gap-3">
@@ -156,12 +160,14 @@ export default async function RotaHistoryPage({
                       {byUser.get(p.published_by ?? "") ?? tr("someone")}
                     </p>
                     <p className="text-muted-foreground">
-                      {t("publicationCounts", {
-                        added: p.new_count,
-                        changed: p.changed_count,
-                        removed: p.cancelled_count,
-                        total: snap.length,
-                      })}
+                      {p.whole_property
+                        ? t("publicationCounts", {
+                            added: p.new_count ?? 0,
+                            changed: p.changed_count ?? 0,
+                            removed: p.cancelled_count ?? 0,
+                            total: snap.length,
+                          })
+                        : td("publishedShifts", { count: snap.length })}
                     </p>
                     <details className="mt-1">
                       <summary className="text-primary cursor-pointer text-xs font-semibold">
@@ -187,7 +193,9 @@ export default async function RotaHistoryPage({
           <CardDescription>{t("editsHint")}</CardDescription>
         </CardHeader>
         <CardContent>
-          {(history.data ?? []).length === 0 ? (
+          {history.error ? (
+            <Alert tone="danger">{td("loadError")}</Alert>
+          ) : (history.data ?? []).length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("noEdits")}</p>
           ) : (
             <TableScroll>
@@ -244,7 +252,9 @@ export default async function RotaHistoryPage({
           <CardDescription>{t("overridesHint")}</CardDescription>
         </CardHeader>
         <CardContent>
-          {(overrides.data ?? []).length === 0 ? (
+          {overrides.error ? (
+            <Alert tone="danger">{td("loadError")}</Alert>
+          ) : (overrides.data ?? []).length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("noOverrides")}</p>
           ) : (
             <ul className="flex flex-col gap-2 text-sm">

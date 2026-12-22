@@ -2,17 +2,17 @@ import type { ModuleKey } from "@/core/modules";
 import type { PermissionKey } from "@/core/permissions";
 
 /**
- * Department workspace pages: one page per department, built from shared cards chosen by the
- * department's kind (departments.kind). Nothing here lists departments: any department the
- * business adds gets a page, and a kind without its own set (or a kind added later) gets the
- * generic set. Each card has a module and permission gate; the person's layout (or the
- * business's template for that kind) can then reorder or hide them. Pure, so it is tested
- * without a database; every card reads its rows under the person's own RLS.
+ * The department home: shared cards chosen by the department's kind (departments.kind), or the
+ * spa's own set when the department runs a spa (spa_settings.department_id, never its name).
+ * Nothing here lists departments: any department the business adds gets a page, and a kind
+ * without its own set (or a kind added later) gets the generic set. Each card has a module and
+ * permission gate; the person's layout (or the business's template for that kind) can then
+ * reorder or hide them. Pure, so it is tested without a database; every card reads its rows
+ * under the person's own RLS.
  *
- * Department leads must never see another department's figures (owner, 10/12/2026), so a
- * department page only has cards for records tagged with a department. Checklists and
- * maintenance jobs have no department tag, so they are not offered here; people reach them
- * from their own pages.
+ * Department leads must never see another department's figures (owner, 10/12/2026). Records with
+ * no department (covers, stock, 86, refusals, food safety, maintenance, hotel figures) are only
+ * offered to the kinds that work from them, and say "Whole property" (plan 2026-12-22).
  */
 
 export const DEPARTMENT_CARD_KEYS = [
@@ -27,35 +27,137 @@ export const DEPARTMENT_CARD_KEYS = [
   "stock",
   "events",
   "procedures",
+  "covers",
+  "eighty_six",
+  "refusals",
+  "prep",
+  "faults",
+  "lost_property",
+  "arrivals",
+  "handovers",
+  "jobs",
+  "services",
+  "events_upcoming",
+  "spa_arrivals",
+  "spa_gaps",
+  "spa_waitlist",
+  "spa_clashes",
+  "spa_charges",
 ] as const;
 export type DepartmentCardKey = (typeof DEPARTMENT_CARD_KEYS)[number];
 
 type Gate = { modules: readonly ModuleKey[]; anyOf?: readonly PermissionKey[] };
 
-const GATES: Record<DepartmentCardKey, Gate> = {
+const HOUSEKEEPING: Gate = {
+  modules: ["housekeeping"],
+  anyOf: ["housekeeping.view", "housekeeping.clean", "housekeeping.inspect", "housekeeping.manage"],
+};
+const ROTA: Gate = { modules: ["rota"], anyOf: ["rota.view", "rota.manage"] };
+const SPA: Gate = {
+  modules: ["spa"],
+  anyOf: ["spa.view", "spa.book", "spa.manage", "spa.consult"],
+};
+
+/** A list means any one of its gates is enough. */
+const GATES: Record<DepartmentCardKey, Gate | readonly Gate[]> = {
   manage: { modules: [] },
-  on_shift: { modules: ["rota"], anyOf: ["rota.view", "rota.manage"] },
+  on_shift: ROTA,
   tasks: { modules: ["tasks"] },
   briefings: { modules: ["briefings"] },
   issues: { modules: ["incidents"] },
-  rooms: {
-    modules: ["housekeeping"],
-    anyOf: [
-      "housekeeping.view",
-      "housekeeping.clean",
-      "housekeeping.inspect",
-      "housekeeping.manage",
-    ],
-  },
+  rooms: HOUSEKEEPING,
   food_safety: { modules: ["food_safety"] },
   allergens: { modules: ["allergens"] },
   stock: { modules: ["stock"], anyOf: ["stock.count", "stock.manage"] },
   events: { modules: ["events"] },
   procedures: { modules: ["sop_library"] },
+  // As public.rota_covers() allows.
+  covers: [ROTA, { modules: ["events"], anyOf: ["events.view", "events.manage"] }],
+  eighty_six: { modules: ["daily_operations"] },
+  refusals: {
+    modules: ["daily_operations"],
+    anyOf: ["fnb.refusals_record", "fnb.refusals_view"],
+  },
+  prep: { modules: ["daily_operations"], anyOf: ["fnb.prep", "fnb.prep_manage"] },
+  faults: { modules: ["maintenance"] },
+  lost_property: HOUSEKEEPING,
+  arrivals: { modules: ["pms"], anyOf: ["pms.view", "pms.manage"] },
+  handovers: { modules: ["handovers"] },
+  jobs: { modules: ["maintenance"] },
+  services: { modules: ["maintenance"] },
+  events_upcoming: { modules: ["events"] },
+  spa_arrivals: SPA,
+  spa_gaps: SPA,
+  spa_waitlist: { modules: ["spa"], anyOf: ["spa.view", "spa.book", "spa.manage"] },
+  spa_clashes: SPA,
+  spa_charges: { modules: ["spa"], anyOf: ["spa.book"] },
 };
 
 /** The generic set: any kind without its own (other, management, and kinds added later). */
 export const GENERIC_CARDS: readonly DepartmentCardKey[] = [
+  "tasks",
+  "briefings",
+  "issues",
+  "procedures",
+];
+
+/**
+ * Kinds with a set of their own, in the order the page shows them by default. "On shift" is only
+ * in the spa's set: everywhere else the first panel is already today's rota.
+ */
+const KIND_CARDS: Record<string, readonly DepartmentCardKey[]> = {
+  kitchen: [
+    "prep",
+    "food_safety",
+    "allergens",
+    "eighty_six",
+    "stock",
+    "tasks",
+    "issues",
+    "briefings",
+    "procedures",
+  ],
+  foh: [
+    "covers",
+    "events",
+    "briefings",
+    "eighty_six",
+    "allergens",
+    "tasks",
+    "issues",
+    "procedures",
+  ],
+  bar: [
+    "stock",
+    "eighty_six",
+    "refusals",
+    "tasks",
+    "issues",
+    "briefings",
+    "allergens",
+    "procedures",
+  ],
+  housekeeping: ["rooms", "faults", "lost_property", "tasks", "issues", "briefings", "procedures"],
+  maintenance: ["jobs", "services", "tasks", "issues", "briefings", "procedures"],
+  reception: [
+    "arrivals",
+    "rooms",
+    "handovers",
+    "events",
+    "tasks",
+    "issues",
+    "briefings",
+    "procedures",
+  ],
+  events: ["events", "events_upcoming", "tasks", "briefings", "allergens", "issues", "procedures"],
+};
+
+const SPA_CARDS: readonly DepartmentCardKey[] = [
+  "spa_arrivals",
+  "spa_gaps",
+  "spa_waitlist",
+  "spa_clashes",
+  "spa_charges",
   "on_shift",
   "tasks",
   "briefings",
@@ -63,30 +165,11 @@ export const GENERIC_CARDS: readonly DepartmentCardKey[] = [
   "procedures",
 ];
 
-/** Kinds with a set of their own, in the order the page shows them by default. */
-const KIND_CARDS: Record<string, readonly DepartmentCardKey[]> = {
-  kitchen: [
-    "on_shift",
-    "food_safety",
-    "allergens",
-    "tasks",
-    "stock",
-    "issues",
-    "briefings",
-    "procedures",
-  ],
-  foh: ["on_shift", "briefings", "tasks", "allergens", "events", "issues", "procedures"],
-  bar: ["on_shift", "stock", "tasks", "allergens", "issues", "briefings", "procedures"],
-  housekeeping: ["on_shift", "rooms", "tasks", "issues", "briefings", "procedures"],
-  maintenance: ["tasks", "issues", "on_shift", "procedures"],
-  reception: ["on_shift", "briefings", "rooms", "tasks", "events", "issues", "procedures"],
-  events: ["events", "on_shift", "tasks", "briefings", "allergens", "procedures"],
-};
-
 /** Cards that cannot be hidden on a department page (the manager's controls). */
 export const DEPARTMENT_MANDATORY: readonly DepartmentCardKey[] = ["manage"];
 
-export function cardsForKind(kind: string): readonly DepartmentCardKey[] {
+export function cardsForKind(kind: string, spa = false): readonly DepartmentCardKey[] {
+  if (spa) return SPA_CARDS;
   return Object.hasOwn(KIND_CARDS, kind) ? KIND_CARDS[kind] : GENERIC_CARDS;
 }
 
@@ -95,27 +178,114 @@ export type DepartmentCardSubject = {
   permissions: ReadonlySet<string>;
 };
 
+const passes = (who: DepartmentCardSubject, g: Gate) =>
+  g.modules.every((m) => who.enabledModules.has(m)) &&
+  (!g.anyOf || g.anyOf.some((p) => who.permissions.has(p)));
+
+/** Whether the person may have this card: its module on and one of its permissions held. */
+export function cardAllowed(key: DepartmentCardKey, who: DepartmentCardSubject): boolean {
+  return [GATES[key]].flat().some((g) => passes(who, g as Gate));
+}
+
 /**
- * The cards a person may have on one department's page: the kind's set, each passing its
- * gate, with the manage card first for people who run the department.
+ * The cards a person may have on one department's page: the kind's (or the spa's) set, each
+ * passing its gate, then the manage links for people who run the department.
  */
 export function departmentCards(
   kind: string,
   who: DepartmentCardSubject,
   manages: boolean,
+  spa = false,
 ): { key: DepartmentCardKey }[] {
-  const ok = (key: DepartmentCardKey) => {
-    const g = GATES[key];
-    return (
-      g.modules.every((m) => who.enabledModules.has(m)) &&
-      (!g.anyOf || g.anyOf.some((p) => who.permissions.has(p)))
-    );
-  };
   const keys: DepartmentCardKey[] = [
+    ...cardsForKind(kind, spa),
     ...(manages ? (["manage"] as const) : []),
-    ...cardsForKind(kind),
   ];
-  return keys.filter(ok).map((key) => ({ key }));
+  return keys.filter((key) => cardAllowed(key, who)).map((key) => ({ key }));
+}
+
+export type QuickButton = { key: string; path: string };
+
+/** At most this many, so the head stays short and the first panel is in view on a phone. */
+const MAX_BUTTONS = 3;
+
+/**
+ * The buttons in the page's head: the first tasks of the kind (or of the spa), each only where
+ * the page it opens allows the person in. Paths are under the workspace.
+ */
+export function quickButtons(
+  kind: string,
+  who: DepartmentCardSubject,
+  deptId: string,
+  day: string,
+  spa = false,
+): QuickButton[] {
+  const may = (module: ModuleKey, ...anyOf: PermissionKey[]) =>
+    passes(who, { modules: [module], ...(anyOf.length ? { anyOf } : {}) });
+  const button = (ok: boolean, key: string, path: string) => (ok ? [{ key, path }] : []);
+  const rotaPath = `/rota?dept=${deptId}`;
+  const rota = button(passes(who, ROTA), "rota", rotaPath);
+  const kinds: Record<string, () => QuickButton[]> = {
+    spa: () => [
+      ...button(may("spa", "spa.book"), "newBooking", "/spa/diary#spa-book"),
+      ...button(passes(who, SPA), "fullDiary", "/spa/diary"),
+      ...rota,
+    ],
+    foh: () => [
+      ...button(passes(who, ROTA), "fullRota", rotaPath),
+      // The day view is where a manager changes today's shifts; the week is one button away.
+      ...button(
+        may("rota", "rota.manage"),
+        "editRota",
+        `/rota?${new URLSearchParams({ view: "day", day, dept: deptId })}`,
+      ),
+    ],
+    kitchen: () => [
+      ...button(
+        may("daily_operations", "fnb.prep", "fnb.prep_manage"),
+        "prepList",
+        "/kitchen/prep",
+      ),
+      ...button(may("food_safety", "food_safety.record"), "temperatures", "/food-safety"),
+      ...rota,
+    ],
+    bar: () => [
+      ...button(may("stock", "stock.count", "stock.manage"), "stock", "/stock"),
+      ...button(may("daily_operations", "fnb.refusals_record"), "refusal", "/bar/refusals"),
+      ...rota,
+    ],
+    housekeeping: () => [
+      ...button(passes(who, HOUSEKEEPING), "roomsBoard", "/housekeeping"),
+      ...button(
+        may("housekeeping", "housekeeping.clean", "housekeeping.inspect", "housekeeping.manage"),
+        "lostItem",
+        "/housekeeping/lost/new",
+      ),
+      ...rota,
+    ],
+    reception: () => [
+      ...button(may("handovers", "handovers.write"), "handover", "/handovers/new"),
+      ...button(passes(who, HOUSEKEEPING), "roomsBoard", "/housekeeping"),
+      ...rota,
+    ],
+    maintenance: () => [
+      ...button(may("maintenance"), "jobs", "/maintenance"),
+      ...button(may("maintenance", "maintenance.report"), "reportFault", "/maintenance/new"),
+      ...rota,
+    ],
+    events: () => [
+      ...button(may("events"), "events", "/events"),
+      ...button(may("events", "events.manage"), "newEvent", "/events/new"),
+      ...rota,
+    ],
+  };
+  const other = () => [
+    ...rota,
+    ...button(may("tasks"), "tasks", "/tasks"),
+    ...button(may("briefings", "briefings.publish"), "briefing", "/briefings/new"),
+  ];
+  const own = spa ? kinds.spa : kind !== "spa" && Object.hasOwn(kinds, kind) ? kinds[kind] : other;
+  return own().slice(0, MAX_BUTTONS);
 }
 
 /** Cards whose rows a person sees only partly unless they hold the key that manages them. */

@@ -1,3 +1,4 @@
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -15,7 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatPence } from "@/core/money";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
-import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { adjustStock, setItemArchived } from "@/modules/stock/actions";
 import { ItemForm } from "@/modules/stock/components/item-form";
@@ -28,7 +29,7 @@ import {
   type StockCategory,
   type StockUnit,
 } from "@/modules/stock/constants";
-import { ITEM_COLUMNS, type StockItem } from "@/modules/stock/data";
+import { ITEM_COLUMNS, type StockItem, stockAccess } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
@@ -60,16 +61,17 @@ export default async function StockItemPage({
   const t = await getTranslations("stock");
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/stock`;
-  const manager = can(ws, "stock.manage");
 
   const supabase = await createClient();
-  const [{ data: row }, { data: moves }, { data: suppliers }, people] = await Promise.all([
-    supabase
-      .from("st_items")
-      .select(ITEM_COLUMNS)
-      .eq("id", itemId)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle(),
+  const { data: row } = await supabase
+    .from("st_items")
+    .select(ITEM_COLUMNS)
+    .eq("id", itemId)
+    .eq("organisation_id", ws.organisation.id)
+    .maybeSingle();
+  if (!row) notFound();
+  const { manager, limit } = await stockAccess(ws, row.location_id);
+  const [{ data: moves }, { data: suppliers }, people] = await Promise.all([
     supabase
       .from("st_movements")
       .select(
@@ -89,7 +91,6 @@ export default async function StockItemPage({
       : Promise.resolve({ data: null }),
     listPeople(ws),
   ]);
-  if (!row) notFound();
   const raw = row as StockItem;
   const item = {
     ...raw,
@@ -97,16 +98,19 @@ export default async function StockItemPage({
     par_level: raw.par_level === null ? null : Number(raw.par_level),
     reorder_level: raw.reorder_level === null ? null : Number(raw.reorder_level),
   };
-  const [{ data: location }, { data: costs }] = await Promise.all([
+  const [{ data: location }, { data: costs, error: costError }] = await Promise.all([
     supabase.from("locations").select("name").eq("id", item.location_id).maybeSingle(),
     manager
       ? supabase.rpc("st_item_costs", {
           p_organisation_id: ws.organisation.id,
           p_location_id: item.location_id,
         })
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
   ]);
-  const cost = manager ? (costs?.find((c) => c.item_id === item.id)?.unit_cost_pence ?? 0) : null;
+  const cost =
+    manager && !costError
+      ? (costs?.find((c) => c.item_id === item.id)?.unit_cost_pence ?? 0)
+      : null;
   const supplierName = suppliers?.find((s) => s.id === item.supplier_id)?.name ?? null;
   const level = stockLevel(item);
   const unit = t(`units.${item.unit}`);
@@ -240,6 +244,10 @@ export default async function StockItemPage({
         </CardContent>
       </Card>
 
+      {limit ? <DepartmentLimit area="stock" failed={limit.failed} /> : null}
+      {costError ? (
+        <Alert tone="danger">{(await getTranslations("departmentLimits"))("costFailed")}</Alert>
+      ) : null}
       {manager && !item.archived_at ? (
         <Card>
           <CardHeader>

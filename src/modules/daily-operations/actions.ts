@@ -54,6 +54,7 @@ export async function saveChecklistTemplate(_: ActionResult, fd: FormData) {
         p_weekdays: d.frequency === "weekly" ? d.weekdays : [1, 2, 3, 4, 5, 6, 7],
         p_due_time: d.frequency === "on_demand" ? null : d.dueTime,
         p_items: d.items,
+        p_department_id: d.departmentId,
       });
       if (error) await throwDbError(error);
       destination = `${base}/checklists/templates?saved=${templateId}`;
@@ -71,12 +72,15 @@ export async function archiveChecklistTemplate(_: ActionResult, fd: FormData) {
       const id = uuidSchema.safeParse(fd.get("templateId"));
       if (!id.success) return invalidInput();
       const archive = fd.get("archive") !== "false";
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("checklist_templates")
         .update({ archived_at: archive ? new Date().toISOString() : null })
         .eq("id", id.data)
-        .eq("organisation_id", ws.organisation.id);
+        .eq("organisation_id", ws.organisation.id)
+        .select("id");
       if (error) await throwDbError(error);
+      // No row: the checklist belongs to a department or property they do not run.
+      if (!data?.length) throw new ActionError(t("notYours"));
       return { message: archive ? t("archived") : t("restored") };
     },
   );

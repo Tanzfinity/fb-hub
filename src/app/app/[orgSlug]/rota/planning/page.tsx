@@ -245,11 +245,15 @@ export default async function RotaPlanningPage({
               <ul className="divide-border flex flex-col divide-y">
                 {(templates.data ?? []).map((tpl) => (
                   <li key={tpl.id} className="flex items-center justify-between gap-3 py-2">
-                    <span className="font-medium">{tpl.name}</span>
+                    <span className="min-w-0 font-medium break-words">{tpl.name}</span>
                     <ActionForm action={deleteTemplate}>
                       <input type="hidden" name="orgSlug" value={slug} />
                       <input type="hidden" name="templateId" value={tpl.id} />
-                      <SubmitButton size="sm" variant="ghost">
+                      <SubmitButton
+                        size="sm"
+                        variant="ghost"
+                        className="h-auto min-h-9 py-1 whitespace-normal"
+                      >
                         {t("templates.delete", { name: tpl.name })}
                       </SubmitButton>
                     </ActionForm>

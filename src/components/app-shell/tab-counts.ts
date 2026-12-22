@@ -13,6 +13,14 @@ export function tabCountsStatus(result: TabCountsResult | "invalid" | null): num
 }
 
 /**
+ * Pages that read the Action Centre themselves (an area's dashboard, the Action Centre and the
+ * SOP list): asking for tab counts there as well would run its heavy query twice for one page.
+ */
+export function pageReadsActionCentre(pathname: string): boolean {
+  return /^\/app\/[^/]+\/(areas\/[^/]+|actions|sops)\/?$/.test(pathname);
+}
+
+/**
  * Counts for the area tabs (owner, 12/12/2026): the person's open Action Centre items, each
  * given to the tab whose page it links to (the longest matching address). Snoozed items and
  * items outside the tabs are left out. Tabs with nothing are not in the result.

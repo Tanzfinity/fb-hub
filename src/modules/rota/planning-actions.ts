@@ -110,12 +110,15 @@ export async function deleteTemplate(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const id = z.uuid().safeParse(fd.get("templateId"));
     if (!id.success) return invalidInput();
-    const { error } = await supabase
+    const { data: gone, error } = await supabase
       .from("rota_templates")
       .delete()
       .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id);
+      .eq("organisation_id", ws.organisation.id)
+      .select("id");
     if (error) await throwDbError(error);
+    // The rules leave out templates with another department's shifts: nothing deleted is a refusal.
+    if (!gone?.length) throw new ActionError(t("errors.templateShared"));
     return { message: t("templateDeleted") };
   });
 }

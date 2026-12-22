@@ -1,3 +1,6 @@
+import { propertyLimits } from "@/core/property-limits";
+import { workspaceAt } from "@/core/department-limits";
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/ui/link";
@@ -33,6 +36,7 @@ export default async function EquipmentDetailPage({
   requireModule(ws, "maintenance");
   if (!uuidSchema.safeParse(assetId).success) notFound();
   const t = await getTranslations("maintenance");
+  const tl = await getTranslations("departmentLimits");
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/maintenance`;
 
@@ -46,23 +50,36 @@ export default async function EquipmentDetailPage({
       .maybeSingle(),
     supabase
       .from("mt_jobs")
-      .select("id, kind, title, priority, status, reported_at, fixed_at, cost_pence")
+      .select("id, kind, title, priority, status, reported_at, fixed_at")
       .eq("asset_id", assetId)
       .eq("organisation_id", ws.organisation.id)
       .order("reported_at", { ascending: false })
       .limit(200),
   ]);
   if (!asset) notFound();
-  const { data: location } = await supabase
-    .from("locations")
-    .select("name")
-    .eq("id", asset.location_id)
-    .maybeSingle();
+  const limits = await propertyLimits(ws);
+  const { ws: here, limited } = workspaceAt(ws, limits, asset.location_id);
+  const manager = can(here, "maintenance.manage");
+  const [{ data: location }, costs] = await Promise.all([
+    supabase.from("locations").select("name").eq("id", asset.location_id).maybeSingle(),
+    // Costs are kept apart from the jobs: only the people who manage repairs here read them.
+    manager && jobs?.length
+      ? supabase
+          .from("mt_job_costs")
+          .select("job_id, cost_pence")
+          .eq("organisation_id", ws.organisation.id)
+          .is("note_id", null)
+          .in(
+            "job_id",
+            jobs.map((j) => j.id),
+          )
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  const cost = new Map((costs.data ?? []).map((c) => [c.job_id, c.cost_pence]));
 
-  const manager = can(ws, "maintenance.manage");
   const today = londonToday();
   const serviceOverdue = asset.next_service_on !== null && asset.next_service_on < today;
-  const spent = (jobs ?? []).reduce((sum, j) => sum + (j.cost_pence ?? 0), 0);
+  const spent = (jobs ?? []).reduce((sum, j) => sum + (cost.get(j.id) ?? 0), 0);
   const facts: [string, string | null][] = [
     [t("register.fields.category"), t(`categories.${asset.category}`)],
     [t("register.fields.locationDetail"), asset.location_detail],
@@ -173,7 +190,7 @@ export default async function EquipmentDetailPage({
                       <span className="text-muted-foreground text-xs">
                         {[
                           formatDateTime(j.fixed_at ?? j.reported_at),
-                          j.cost_pence !== null ? formatPence(j.cost_pence) : null,
+                          cost.has(j.id) ? formatPence(cost.get(j.id)!) : null,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -190,6 +207,10 @@ export default async function EquipmentDetailPage({
         </CardContent>
       </Card>
 
+      {limited("maintenance") ? (
+        <DepartmentLimit area="maintenance" failed={limits.failed} />
+      ) : null}
+      {costs.error ? <Alert tone="danger">{tl("costFailed")}</Alert> : null}
       {manager ? (
         <Card>
           <CardHeader>

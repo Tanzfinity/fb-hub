@@ -4,8 +4,8 @@ import type { Workspace } from "@/core/tenancy";
 import { addDays, londonLocalToIso } from "@/core/time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/lib/supabase/database.types";
-import { contactOutcome } from "./booking";
-import type { DiaryAppointment } from "./diary";
+import { contactOutcome, wordFilter, type BookingWord } from "./booking";
+import type { DiaryAppointment, DiaryBlock, DiaryRoom, DiaryTreatment } from "./diary";
 import type { ConsultQuestion } from "./schemas";
 
 type T<N extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][N]["Row"];
@@ -28,8 +28,15 @@ async function loadNames(supabase: Supabase, ids: (string | null | undefined)[])
   );
 }
 
-const APPT_COLUMNS =
-  "id, starts_at, ends_at, status, source, clash, therapist_id, room_id, treatment_id, unmapped_code, guest_name";
+/** What the diary reads of an appointment, with whether the guest has confirmed the booking. */
+export const DIARY_COLUMNS =
+  "id, starts_at, ends_at, status, source, clash, therapist_id, room_id, treatment_id, unmapped_code, guest_name, booking_id, turnover_minutes, booking:spa_bookings!spa_appointments_booking_fk(confirmed_at)";
+export type DiaryRow = Omit<DiaryAppointment, "confirmed"> & {
+  booking: { confirmed_at: string | null } | null;
+};
+export function fromDiaryRow<R extends DiaryRow>({ booking, ...a }: R) {
+  return { ...a, confirmed: Boolean(booking?.confirmed_at) };
+}
 
 /** Start (inclusive) and end (exclusive) of London days `from` .. `from + days - 1`, in UTC. */
 export function londonWindow(from: string, days: number) {
@@ -83,7 +90,21 @@ export async function loadTherapists(ws: Workspace, supabase: Supabase) {
       .order("treatment_id")
       .range(from, to),
   );
-  const ids = [...new Set((links.data ?? []).map((l) => l.membership_id))];
+  const { failed, people } = await loadPeople(
+    ws,
+    supabase,
+    (links.data ?? []).map((l) => l.membership_id),
+  );
+  return {
+    failed: Boolean(links.error) || failed,
+    therapists: people,
+    links: links.data ?? [],
+  };
+}
+
+/** The names of these members, in name order, whether or not they still give treatments. */
+export async function loadPeople(ws: Workspace, supabase: Supabase, memberIds: string[]) {
+  const ids = [...new Set(memberIds)];
   const members = ids.length
     ? await supabase
         .from("memberships")
@@ -95,14 +116,10 @@ export async function loadTherapists(ws: Workspace, supabase: Supabase) {
     supabase,
     (members.data ?? []).map((m) => m.user_id),
   );
-  const therapists: Person[] = (members.data ?? [])
+  const people: Person[] = (members.data ?? [])
     .map((m) => ({ id: m.id, name: names.get(m.user_id) ?? "—" }))
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
-  return {
-    failed: Boolean(links.error || members.error),
-    therapists,
-    links: links.data ?? [],
-  };
+  return { failed: Boolean(members.error), people };
 }
 
 /** Everyone in the business who could be a therapist (for linking treatments in set-up). */
@@ -125,7 +142,7 @@ export async function loadMembers(ws: Workspace, supabase: Supabase): Promise<Pe
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
 }
 
-/** Appointments at a property between two instants (RLS limits them to the person's departments). */
+/** Appointments at a property with any part between two instants (RLS limits them to the person's departments). */
 export async function loadAppointments(
   ws: Workspace,
   supabase: Supabase,
@@ -133,20 +150,107 @@ export async function loadAppointments(
   window: { start: string; end: string },
   therapistId?: string,
 ) {
-  return fetchAll<DiaryAppointment>((from, to) => {
+  const read = await fetchAll<DiaryRow>((from, to) => {
     let q = supabase
       .from("spa_appointments")
-      .select(APPT_COLUMNS)
+      .select(DIARY_COLUMNS)
       .eq("organisation_id", ws.organisation.id)
       .eq("location_id", locationId)
-      .gte("starts_at", window.start)
+      // Also one that began the evening before and ends on this day, as blocked time is read.
+      .gt("ends_at", window.start)
       .lt("starts_at", window.end);
     if (therapistId) q = q.eq("therapist_id", therapistId);
     return q.order("starts_at").order("id").range(from, to) as unknown as PromiseLike<{
-      data: DiaryAppointment[] | null;
+      data: DiaryRow[] | null;
       error: null;
     }>;
   });
+  return { ...read, data: read.data?.map((a): DiaryAppointment => fromDiaryRow(a)) ?? null };
+}
+
+export type OpenHours = { opens: string; closes: string };
+export type DiaryFrame = {
+  blocks: DiaryBlock[];
+  rooms: DiaryRoom[];
+  treatments: DiaryTreatment[];
+  /** Closed all day (a closure day) on that London date. */
+  closedOn: (date: string) => boolean;
+  /** That date's opening hours; null when the spa has none set (always open). */
+  hoursOn: (date: string) => OpenHours[] | null;
+};
+
+/**
+ * What the diary is drawn on: blocked time, rooms, treatments, opening hours and closure days for London
+ * days `from` .. `from + days - 1`, in one request. Null when it could not be read, so a screen
+ * never shows blocked or closed time as free.
+ */
+export async function loadDiaryFrame(
+  ws: Workspace,
+  supabase: Supabase,
+  locationId: string,
+  from: string,
+  days: number,
+): Promise<DiaryFrame | null> {
+  const window = londonWindow(from, days);
+  const { data, error } = (await supabase
+    .from("locations")
+    .select(
+      "id, spa_blocks(id, room_id, therapist_id, starts_at, ends_at, reason), spa_rooms(id, name, kind, capacity, archived_at), spa_treatments(id, name, minutes, needs_therapist, room_kinds, archived_at), spa_opening_hours(weekday, opens, closes), spa_closures(on_date)",
+    )
+    .eq("organisation_id", ws.organisation.id)
+    .eq("id", locationId)
+    .lt("spa_blocks.starts_at", window.end)
+    .gt("spa_blocks.ends_at", window.start)
+    .gte("spa_closures.on_date", from)
+    .lt("spa_closures.on_date", addDays(from, days))
+    .maybeSingle()) as unknown as {
+    data: {
+      spa_blocks: DiaryBlock[];
+      spa_rooms: (DiaryRoom & { archived_at: string | null })[];
+      spa_treatments: {
+        id: string;
+        name: string;
+        minutes: number;
+        needs_therapist: boolean;
+        room_kinds: string[];
+        archived_at: string | null;
+      }[];
+      spa_opening_hours: (OpenHours & { weekday: number })[];
+      spa_closures: { on_date: string }[];
+    } | null;
+    error: { code?: string; message?: string } | null;
+  };
+  if (error || !data) {
+    console.error("spa diary frame failed", error?.code ?? "", error?.message ?? "no property");
+    return null;
+  }
+  const closed = new Set(data.spa_closures.map((c) => c.on_date));
+  return {
+    blocks: [...data.spa_blocks].sort((a, b) => a.starts_at.localeCompare(b.starts_at)),
+    rooms: data.spa_rooms
+      .filter((r) => !r.archived_at)
+      .map(({ id, name, kind, capacity }) => ({ id, name, kind, capacity }))
+      .sort((a, b) => a.name.localeCompare(b.name, "en-GB") || a.id.localeCompare(b.id)),
+    treatments: data.spa_treatments
+      .map((tr) => ({
+        id: tr.id,
+        name: tr.name,
+        minutes: tr.minutes,
+        needsTherapist: tr.needs_therapist,
+        roomKinds: tr.room_kinds,
+        archived: tr.archived_at !== null,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, "en-GB") || a.id.localeCompare(b.id)),
+    closedOn: (date) => closed.has(date),
+    hoursOn: (date) => {
+      if (!data.spa_opening_hours.length) return null;
+      const weekday = ((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+      return data.spa_opening_hours
+        .filter((h) => h.weekday === weekday)
+        .map((h) => ({ opens: h.opens.slice(0, 5), closes: h.closes.slice(0, 5) }))
+        .sort((a, b) => a.opens.localeCompare(b.opens));
+    },
+  };
 }
 
 /**
@@ -366,7 +470,7 @@ export type SpaWaitlistContact = Pick<T<"spa_waitlist">, "id" | ContactColumns>;
 
 /** Every spa_bookings column signed-in users may select (no contact details, no cancel token). */
 const BOOKING_COLUMNS =
-  "id, organisation_id, location_id, department_id, ref, status, source, guest_name, guest_stay_ref, party_size, package_id, payment, total_pence, vat_pence, voucher_id, posted_to_room_at, created_by, created_at, updated_at, balance_method";
+  "id, organisation_id, location_id, department_id, ref, status, source, guest_name, guest_stay_ref, party_size, package_id, payment, total_pence, vat_pence, voucher_id, posted_to_room_at, created_by, created_at, updated_at, balance_method, confirmed_at";
 /** Every spa_waitlist column signed-in users may select (no contact details). */
 const WAITLIST_COLUMNS =
   "id, organisation_id, location_id, department_id, on_date, treatment_id, package_id, earliest, latest, guest_name, status, created_by, created_at, updated_at";
@@ -387,7 +491,7 @@ export type BookingLine = Pick<
 
 /** Booking list columns: no email or phone (those show on the booking page only). */
 const BOOKING_LIST_COLUMNS =
-  "id, ref, status, source, guest_name, party_size, package_id, payment, total_pence, created_at";
+  "id, ref, status, source, guest_name, party_size, package_id, payment, total_pence, created_at, confirmed_at";
 const LINE_COLUMNS =
   "id, starts_at, ends_at, status, treatment_id, therapist_id, room_id, guest_label, price_pence, booking_id";
 
@@ -403,6 +507,7 @@ export type BookingListItem = Pick<
   | "payment"
   | "total_pence"
   | "created_at"
+  | "confirmed_at"
 > & { lines: BookingLine[] };
 
 /**
@@ -415,7 +520,7 @@ export async function loadBookingsForDay(
   supabase: Supabase,
   locationId: string,
   day: string,
-  filter: { status?: string; source?: string },
+  filter: { status?: BookingWord; source?: string },
 ) {
   const window = londonWindow(day, 1);
   const lines = await fetchAll<BookingLine>(
@@ -440,7 +545,12 @@ export async function loadBookingsForDay(
       .select(BOOKING_LIST_COLUMNS)
       .eq("organisation_id", ws.organisation.id)
       .in("id", ids.slice(i, i + 200));
-    if (filter.status) q = q.eq("status", filter.status as SpaBooking["status"]);
+    if (filter.status) {
+      const { status, confirmed } = wordFilter(filter.status);
+      q = q.eq("status", status);
+      if (confirmed === true) q = q.not("confirmed_at", "is", null);
+      if (confirmed === false) q = q.is("confirmed_at", null);
+    }
     if (filter.source) q = q.eq("source", filter.source as SpaBooking["source"]);
     const { data, error } = await q;
     if (error) failed = true;
@@ -531,16 +641,22 @@ export async function loadBooking(
   };
 }
 
-/** The reference of an appointment's booking (for the link on the appointment page). */
-export async function loadBookingRef(ws: Workspace, supabase: Supabase, bookingId: string | null) {
-  if (!bookingId) return null;
-  const { data } = await supabase
+/**
+ * An appointment's booking: its reference and whether it is confirmed (for the appointment page).
+ * `failed` when it could not be read, so the page never says "Booked" for a confirmed booking.
+ */
+export async function loadBookingOf(ws: Workspace, supabase: Supabase, bookingId: string | null) {
+  if (!bookingId) return { failed: false, booking: null };
+  const { data, error } = await supabase
     .from("spa_bookings")
-    .select("ref")
+    .select("id, ref, status, confirmed_at")
     .eq("organisation_id", ws.organisation.id)
     .eq("id", bookingId)
     .maybeSingle();
-  return (data as { ref: string } | null)?.ref ?? null;
+  return {
+    failed: Boolean(error),
+    booking: (data ?? null) as Pick<SpaBooking, "id" | "ref" | "status" | "confirmed_at"> | null,
+  };
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { departmentCover } from "@/core/department-kind";
 import { formatLongDate } from "@/core/time";
 import { getTranslations } from "next-intl/server";
 import { BedDouble, LayoutList } from "lucide-react";
@@ -12,6 +13,8 @@ import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
+import { housekeepingAccess } from "@/modules/housekeeping/access";
+import { HousekeepingLimitPage } from "@/modules/housekeeping/components/housekeeping-limit";
 import { compareRoomNumbers } from "@/modules/housekeeping/constants";
 import {
   AddRoomsForm,
@@ -48,7 +51,7 @@ export default async function HousekeepingSetupPage({
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/housekeeping`;
 
-  const { current } = await getCurrentProperty(ws);
+  const [{ current }, cover] = await Promise.all([getCurrentProperty(ws), departmentCover(ws)]);
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
@@ -57,6 +60,8 @@ export default async function HousekeepingSetupPage({
       </div>
     );
   }
+  if (housekeepingAccess(ws, cover, current.id).limited)
+    return <HousekeepingLimitPage title={t("title")} back={base} failed={cover.failed} />;
   const supabase = await createClient();
   const [options, { settings }, lostKeepDays, rooms] = await Promise.all([
     loadSetupOptions(ws, supabase, current.id),

@@ -25,6 +25,8 @@ import { SupplierStatusBadge } from "@/modules/food-safety/components/suppliers/
 import { SupplierDetailsForm } from "@/modules/food-safety/components/suppliers/supplier-forms";
 import { SUPPLIER_STATUSES } from "@/modules/food-safety/suppliers/constants";
 import { DELIVERY_WINDOW_DAYS, loadSupplierList } from "@/modules/food-safety/suppliers/data";
+import { SetupNote } from "@/modules/food-safety/components/setup-note";
+import { setupAccess } from "@/modules/food-safety/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -55,7 +57,10 @@ export default async function SuppliersPage({
   const today = londonToday();
 
   const supabase = await createClient();
-  const { rows, error } = await loadSupplierList(supabase, ws.organisation.id, today);
+  const [{ rows, error }, setup] = await Promise.all([
+    loadSupplierList(supabase, ws.organisation.id, today),
+    setupAccess(ws, null),
+  ]);
   const shown = rows.filter((r) =>
     filter === "all" ? true : filter === "attention" ? r.red : r.status === filter,
   );
@@ -171,7 +176,8 @@ export default async function SuppliersPage({
         </CardContent>
       </Card>
 
-      {canManage ? (
+      <SetupNote access={setup} about="suppliers" />
+      {setup.allowed ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("suppliers.addHeading")}</CardTitle>

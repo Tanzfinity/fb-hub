@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import type { PostgrestError } from "@supabase/supabase-js";
 import type { ActionResult } from "@/core/action-result";
 import {
   ActionError,
@@ -8,6 +9,7 @@ import {
   runAction,
   throwDbError,
   type ActionContext,
+  type Translate,
 } from "@/core/server-action";
 import { can } from "@/core/tenancy";
 import { uuidSchema } from "@/core/schemas";
@@ -121,6 +123,12 @@ const deliverySchema = z.object({
   photoPath: photoPathSchema,
 });
 
+/** The database refused or changed nothing: set-up here is the kitchen's, so say that, never "saved". */
+async function setupError(error: PostgrestError, t: Translate): Promise<never> {
+  if (error.code === "42501") throw new ActionError(t("setup.refused"));
+  return throwDbError(error);
+}
+
 /** Exact, case-insensitive name match (LIKE wildcards escaped). */
 const exactName = (name: string) => name.replace(/[\\%_]/g, (c) => `\\${c}`);
 
@@ -155,6 +163,8 @@ async function resolveTypedSupplier(
     p_order_days: null,
     p_notes: null,
   });
+  // The supplier list is not theirs to change: the delivery still goes in, with the name only.
+  if (createError?.code === "42501") return null;
   if (createError) await throwDbError(createError);
   return (created as string | null) ?? null;
 }
@@ -289,7 +299,7 @@ export async function addCleaningTask(_: ActionResult, fd: FormData) {
       chemicals: d.chemicals,
       sop_document_id: d.sopId,
     });
-    if (error) await throwDbError(error);
+    if (error) await setupError(error, t);
     return { message: t("cleaning.added") };
   });
 }
@@ -298,12 +308,14 @@ export async function archiveCleaningTask(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const id = uuidSchema.safeParse(fd.get("taskId"));
     if (!id.success) return invalidInput();
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("fs_cleaning_tasks")
       .update({ archived_at: new Date().toISOString() })
       .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id);
-    if (error) await throwDbError(error);
+      .eq("organisation_id", ws.organisation.id)
+      .select("id");
+    if (error) await setupError(error, t);
+    if (!data?.length) throw new ActionError(t("setup.refused"));
     return { message: t("cleaning.archived") };
   });
 }
@@ -339,7 +351,7 @@ export async function addEquipment(_: ActionResult, fd: FormData) {
       ...parsed.data,
       ...limits,
     });
-    if (error) await throwDbError(error);
+    if (error) await setupError(error, t);
     return { message: t("equipment.added") };
   });
 }
@@ -351,12 +363,14 @@ export async function updateEquipment(_: ActionResult, fd: FormData) {
     if (!id.success) return invalidInput();
     if (!parsed.success) throw new ActionError(t("errors.equipmentName"));
     const limits = readLimits(fd, t);
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("fs_equipment")
       .update({ ...parsed.data, ...limits })
       .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id);
-    if (error) await throwDbError(error);
+      .eq("organisation_id", ws.organisation.id)
+      .select("id");
+    if (error) await setupError(error, t);
+    if (!data?.length) throw new ActionError(t("setup.refused"));
     return { message: t("equipment.updated") };
   });
 }
@@ -365,12 +379,14 @@ export async function archiveEquipment(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const id = uuidSchema.safeParse(fd.get("equipmentId"));
     if (!id.success) return invalidInput();
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("fs_equipment")
       .update({ archived_at: new Date().toISOString() })
       .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id);
-    if (error) await throwDbError(error);
+      .eq("organisation_id", ws.organisation.id)
+      .select("id");
+    if (error) await setupError(error, t);
+    if (!data?.length) throw new ActionError(t("setup.refused"));
     return { message: t("equipment.archived") };
   });
 }

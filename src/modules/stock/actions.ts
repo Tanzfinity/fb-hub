@@ -1,5 +1,6 @@
 "use server";
 
+import { stockAccess } from "./data";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
@@ -270,7 +271,7 @@ export async function bookDelivery(input: { orgSlug: string } & z.input<typeof d
     const parsed = deliverySchema.safeParse(input);
     if (!parsed.success) throw new ActionError(t("errors.delivery"));
     const d = parsed.data;
-    const manager = can(ws, "stock.manage");
+    const { manager } = await stockAccess(ws, d.locationId);
     const lines = d.lines.map((l) => {
       const quantity = parseQuantity(l.quantity);
       if (quantity === null || quantity <= 0) throw new ActionError(t("errors.quantity"));

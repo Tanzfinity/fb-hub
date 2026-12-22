@@ -24,6 +24,8 @@ import { PhotoLink } from "@/modules/food-safety/components/photo-link";
 import { loadNames, signPhotos } from "@/modules/food-safety/data";
 import { formatCelsius } from "@/modules/food-safety/format";
 import { loadDeliverySuppliers } from "@/modules/food-safety/suppliers/data";
+import { worksAt } from "@/core/property-limits";
+import { setupAccess } from "@/modules/food-safety/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -68,7 +70,7 @@ export default async function DeliveriesPage({
 
   const supabase = await createClient();
   const today = londonToday();
-  const [{ data: deliveries }, supplierOptions] = await Promise.all([
+  const [{ data: deliveries }, supplierOptions, canAddSupplier] = await Promise.all([
     supabase
       .from("fs_deliveries")
       .select(
@@ -81,6 +83,13 @@ export default async function DeliveriesPage({
     canRecord
       ? loadDeliverySuppliers(supabase, ws.organisation.id)
       : Promise.resolve([] as DeliverySupplierOption[]),
+    // A typed name joins the shared list only for people who may change it (food safety or stock).
+    canRecord
+      ? setupAccess(ws, null).then(
+          async (a) =>
+            a.allowed || (can(ws, "stock.manage") && (await worksAt(ws, "stock", null)).covered),
+        )
+      : Promise.resolve(false),
   ]);
   const [names, photos] = await Promise.all([
     loadNames(
@@ -114,7 +123,7 @@ export default async function DeliveriesPage({
               <DeliverySupplierField
                 suppliers={supplierOptions}
                 today={today}
-                canAddSupplier={can(ws, "food_safety.manage") || can(ws, "stock.manage")}
+                canAddSupplier={canAddSupplier}
               />
               <Field
                 id="delivery-invoice"
