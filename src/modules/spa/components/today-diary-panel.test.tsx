@@ -196,6 +196,23 @@ describe("TodayDiaryPanel", () => {
     expect(html).not.toContain("No therapist");
   });
 
+  it("names an archived room that still holds a thermal session", async () => {
+    const html = await panel({
+      appointments: [
+        appt("a", "13:00", "15:00", {
+          therapist_id: null,
+          therapistName: null,
+          treatment_id: "session",
+          room_id: "old",
+          roomName: "Old suite",
+          needsTherapist: false,
+        }),
+      ],
+    });
+    expect(html).toMatch(/<h3[^>]*>Old suite<\/h3>/);
+    expect(html).not.toContain("Not assigned");
+  });
+
   it("gives the list the same status words and colours as the calendar", async () => {
     const { list, desktop } = parts(
       await panel({

@@ -203,6 +203,19 @@ describe("DiaryBoard", () => {
     expect(render({ closed: true })).toContain("Closed all day.");
   });
 
+  it("keeps a booking in an archived room under the room's name, and adds nothing there", () => {
+    const rooms = [
+      { id: "r1", name: "Willow Room", kind: "treatment" as const, capacity: 1 },
+      { id: "r9", name: "Old suite", kind: "thermal" as const, capacity: 8, gone: true },
+    ];
+    const html = render({ by: "room", rooms, appointments: [booking("a", { room_id: "r9" })] });
+    expect(html).toMatch(/<h2[^>]*>Old suite<\/h2>/);
+    expect(html).not.toContain("Not assigned");
+    expect(html).toContain('aria-label="Book with Willow Room"');
+    expect(html).not.toMatch(/aria-label="(Book with|More for) Old suite"/);
+    expect(render({ by: "room", rooms })).not.toContain("Old suite");
+  });
+
   it("says every detail in a short booking's link", () => {
     const html = card(render({ appointments: [booking("a", { ends_at: at("10:15") })] }), "a");
     expect(html).toContain(">10:00–10:15, Booked, Sam Example, Back massage, Willow Room</span>");
