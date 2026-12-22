@@ -13899,7 +13899,7 @@
       "addEquipment": "Add equipment",
       "capacityTitle": "Room capacity",
       "capacityBody": "How many guests a room holds at once. Thermal suites can hold more than one.",
-      "capacity": "Guests at once",
+      "capacity": "{name}: guests at once",
       "bookingTitle": "Booking settings",
       "turnover": "Turnover between treatments (minutes)",
       "turnoverHint": "Time to reset the room after each treatment. A treatment can set its own.",

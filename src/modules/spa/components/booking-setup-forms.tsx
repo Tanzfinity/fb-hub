@@ -185,7 +185,7 @@ export async function RoomCapacityForm({ orgSlug, room }: { orgSlug: string; roo
   return (
     <ActionForm action={saveRoomCapacityAction} className="flex-row items-end gap-3">
       <Hidden values={{ orgSlug, roomId: room.id }} />
-      <Field id={`spa-cap-${room.id}`} label={t("capacity")}>
+      <Field id={`spa-cap-${room.id}`} label={t("capacity", { name: room.name })}>
         <Input
           type="number"
           name="capacity"
