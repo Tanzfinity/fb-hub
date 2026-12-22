@@ -7433,7 +7433,7 @@
         "steps": {
           "layout": {
             "title": "Know the main screen",
-            "body": "After you sign in, you land on <b>Overview</b>. The logo <m>1</m> always brings you back here. The jump box <m>2</m> opens any page you can use: press <b>Ctrl K</b> (<b>⌘ K</b> on a Mac), type a few letters and press Enter. The property switch <m>3</m> chooses which hotel, restaurant or bar you are looking at; with two or more properties, <b>All properties</b> adds them together on the Overview only. The menu <m>4</m> groups the pages into seven areas: Operations, Food & Beverage, Events, Rooms & Spa, People & Pay, Safety & Compliance and Reports & Insights. Select an area to open it; you only see the pages your role allows. Beside the logo, <b>Overview</b> and <b>Today</b> are your home pages, and your pinned pages follow them: select the pin button to choose up to six. The jump box also shows the last pages you opened. The bell <m>5</m> shows your notifications.",
+            "body": "After you sign in, you land on <b>Overview</b>, or on your own department's dashboard if you run a department. The logo <m>1</m> always brings you back here. The jump box <m>2</m> opens any page you can use: press <b>Ctrl K</b> (<b>⌘ K</b> on a Mac), type a few letters and press Enter. The property switch <m>3</m> chooses which hotel, restaurant or bar you are looking at; with two or more properties, <b>All properties</b> adds them together on the Overview only. The menu <m>4</m> groups the pages into seven areas: Operations, Food & Beverage, Events, Rooms & Spa, People & Pay, Safety & Compliance and Reports & Insights. Select an area to open it; you only see the pages your role allows. Beside the logo, <b>Overview</b> and <b>Today</b> are your home pages, and your pinned pages follow them: select the pin button to choose up to six. The jump box also shows the last pages you opened. The bell <m>5</m> shows your notifications.",
             "alt": "The Overview screen on a computer, with the logo, the grouped menu on the left, the jump box, the property switch and the notifications bell at the top, and today's figures, Key Priorities and Today's Plan in the middle."
           },
           "actionCentre": {
@@ -8054,6 +8054,22 @@
             "title": "Book a treatment",
             "body": "Open the <b>Diary</b> and choose a treatment, therapist, room, date and start time, then press <b>Book</b>. Clash, shift and leave checks run when you book. Bookings from your booking system show as read-only; change those in that system."
           },
+          "colours": {
+            "title": "Read the diary colours",
+            "body": "Grey means booked. Light blue means the guest has confirmed. Green means checked in. Completed bookings are plain with a green edge, cancelled ones and no-shows are crossed out, and a red edge means a clash. Each booking also says its status in words. Open a booking and press <b>Mark as confirmed</b> once the guest has confirmed."
+          },
+          "move": {
+            "title": "Move a booking",
+            "body": "Drag a booking to a new time, therapist or room. On a phone or tablet, press and hold it first. You can also use its <b>Move</b> button. If the new place is not free, the booking goes back and the diary says why. Press <b>Undo</b> to reverse a move. Guests booked together move together. Bookings from your booking system cannot be moved here."
+          },
+          "block": {
+            "title": "Block time (managers)",
+            "body": "Select an empty time, or the three dots beside a therapist or room, and choose <b>Block this time</b>. You can block several rooms or therapists at once, up to 24 hours. If bookings are in the way, the diary says how many and asks before it blocks; those bookings are then marked as clashes. Do not put health or personal details in the reason."
+          },
+          "several": {
+            "title": "Add several thermal bookings at once",
+            "body": "In the thermal suite, select a time and choose <b>Add several bookings</b>. Give each its own name, number of guests and way to pay. All of them are saved, or none: if one does not fit, it is marked and nothing you typed is lost. The number beside the suite shows how many places are used."
+          },
           "myDay": {
             "title": "See your own day",
             "body": "Therapists open <b>My spa day</b> to see their bookings today, the next start time, and a link to each booking and consultation."
@@ -8235,6 +8251,32 @@
           "review": {
             "title": "Review the whole menu",
             "body": "Stock, then Recipe costing, lists every costed dish at a site with its cost, price and GP. Dishes below target also appear in the Action Centre. When stock prices move by 5% or more since the price was set, the page says so. These are expected figures from current stock prices, not from sales."
+          }
+        }
+      },
+      "your-department-dashboard": {
+        "title": "Your department's dashboard",
+        "summary": "What department managers, supervisors and the Head Chef see first, and how to change it.",
+        "steps": {
+          "home": {
+            "title": "Your home page",
+            "body": "If you run a department, the app opens on your department's dashboard, and <b>Home</b> brings you back to it. The spa opens on today's diary. Every other department opens on today's rota. Links to a page still open that page."
+          },
+          "cards": {
+            "title": "Your cards",
+            "body": "Below the diary or rota are the cards for your kind of department, such as the 86 list, rooms, repairs or events. You see only the cards your permissions allow. A card that could not load says so; it never shows zero instead. Press <b>Customise</b> to move or hide cards."
+          },
+          "needs": {
+            "title": "Needs attention",
+            "body": "This loads last, so a slow answer never holds up the page. If it could not load, press <b>Try again</b>."
+          },
+          "switch": {
+            "title": "If you run more than one department",
+            "body": "You start on your main department. Choose another from the switch at the top. You only see departments you run. An owner or general manager sets your main department on your staff page."
+          },
+          "limits": {
+            "title": "What you see elsewhere",
+            "body": "The menu, search, notifications, reports and downloads follow your department too. Work that belongs to another department is left out. Owners, general managers, duty managers and anyone covering a whole property keep the general Overview."
           }
         }
       }

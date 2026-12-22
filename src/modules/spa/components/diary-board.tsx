@@ -338,7 +338,13 @@ export function DiaryBoard({
 
   return (
     <div className="area-spa header-area flex flex-col gap-2">
-      <p className="text-muted-foreground text-sm">
+      <p
+        className={cn(
+          "text-muted-foreground text-sm",
+          // On a phone's home page the calendar comes first and the instructions follow it.
+          variant === "panel" && "max-md:order-last",
+        )}
+      >
         {[
           closed || openHours?.length === 0
             ? t("closedDay")

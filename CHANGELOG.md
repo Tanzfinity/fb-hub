@@ -2,6 +2,33 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Department dashboards and the spa diary board (22/12/2026, owner request; not live, waiting for approval)
+
+**Department dashboards**
+
+- Anyone whose workspace is a department now lands on that department's dashboard after sign-in, and Home goes there. Links to a page still open the page. Owners, general and duty managers and whole-property people keep the Overview; staff keep their home page.
+- The spa opens on today's diary; every other department opens on today's rota (who is on, times, breaks, gaps). The other cards follow the kind of department. People with two or more departments start on their main one and can switch.
+- "Needs attention" loads last and on its own, with "could not load" and "Try again". A failed read says so and is never shown as empty or zero.
+- The menu, search, counts, Action Centre and notifications follow the person's departments.
+
+**Department limits in the database (leaks closed)**
+
+- **Spa:** with no spa department chosen, any manager could read and change bookings, guests, vouchers and set-up. Now only the spa's department, its named therapists and whole-property people can. The spa department is chosen automatically only where it is certain.
+- **Rota:** other departments' draft shifts, history, published versions, override reasons, comments and tags; budgets and sales forecasts; under-18 birthdays. **Briefings** of other departments.
+- **Events:** contacts, prices and changes are for the events team. **Housekeeping:** room set-up and lost-property owner details are for housekeeping.
+- **Licences** are for the property's management. **Refusals** are read by the bar and restaurant. **Stock** costs, items and count sign-off are for the kitchen and bar. **Repairs** are managed by maintenance, and their cost is no longer readable by everyone at the property. **Takings** are for people covering the whole property. Reports and downloads follow the same limits.
+- **Checklists** for every property are changed only by people who cover every property. A checklist can now name a department, so its alerts reach that department only; existing checklists name none until someone chooses.
+- Still open: colleagues' sign-in email addresses can be read by anyone in the business (separate plan, `docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`).
+
+**Spa diary board**
+
+- Booked is grey, confirmed light blue, checked in green, always with the status in words. "Confirmed" is a new step; existing bookings start as booked.
+- Managers can block time for rooms and therapists (new permission `spa.block`), and add several thermal suite bookings at once.
+- Bookings can be dragged to a new time, therapist or room, by mouse, by press and hold, or with a Move button, with Undo. The database decides every move.
+- Thermal sessions are no longer reported as missing a therapist.
+
+**Action Centre speed:** two helper functions are planned once per call; about a quarter faster on a new connection and about half the time on a warm one for a department manager (local harness).
+
 ## Spa appointment load errors (22/12/2026)
 
 - A failed status or treatment read on a spa appointment now shows "Could not load the consultation status", instead of "not needed" or no consultation card. A failed appointment read shows a load error, instead of "Page not found".

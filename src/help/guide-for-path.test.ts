@@ -30,6 +30,7 @@ describe("guideForPath (Phase A5: help on every page)", () => {
 
   it("covers the new guides", () => {
     expect(at("/spa")).toBe("spa-treatments-and-bookings");
+    expect(at("/departments/abc")).toBe("your-department-dashboard");
     expect(at("/housekeeping/lost-property")).toBe("housekeeping-and-lost-property");
     expect(at("/kitchen")).toBe("restaurant-kitchen-and-bar");
     expect(at("/inbox")).toBe("my-work-and-search");

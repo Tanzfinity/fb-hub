@@ -622,6 +622,42 @@ Key `(location_id, day)` with `organisation_id`. `arrivals_rooms`, `arrivals_gue
 | `20261222140600_performance_summary_departments` | 22/12/2026 | On the live database since 22/12/2026. `performance_summary`: complaints and recovery cost follow the caller's department access |
 | `20261222140700_spa_expired_voucher_message` | 22/12/2026 | On the live database since 22/12/2026. `private.spa_redeem_voucher` raises 55000 when a non-manager overrides an expired voucher, so the app shows the reason |
 | `20261222150000_demo_staff_and_guest` | 22/12/2026 | On the live database since 22/12/2026. Demo builder: `private.demo_staff_and_guest(org, a, users)` (SECURITY DEFINER, `search_path = ''`, no grants) patched into `private.build_showcase_demo()` as its last step: second departments, courses to do and guest recoveries. Demo data only |
+| `20261222200000_spa_locations_helper` | 22/12/2026 | Not on the live database. `private.rls_spa_locations()`: the properties whose spa the caller may open; closed when no spa department is chosen |
+| `20261222200010_spa_access_by_department` | 22/12/2026 | Not on the live database. That rule added (AND) to every spa policy and to `spa_can`, `spa_can_at`, `spa_voucher_can`, `spa_attention`, `spa_consult_log`. Suite `spa_department_access_test` 10/10 |
+| `20261222200020_spa_department_backfill` | 22/12/2026 | Not on the live database. Sets `spa_settings.department_id` where one "other" department holds every named therapist. **Changes existing rows**; the rollback keeps the links |
+| `20261222210000_rota_department_helpers` | 22/12/2026 | Not on the live database. `private.rota_property_locations()`, `private.rota_team_members()` |
+| `20261222210010_rota_young_workers_team_only` | 22/12/2026 | Not on the live database. Under-18 bands for the caller's own people only, never a birthday |
+| `20261222210020_rota_history_department_limits` | 22/12/2026 | Not on the live database. Shift history, published versions and override reasons follow the department |
+| `20261222210030_rota_property_figures` | 22/12/2026 | Not on the live database. Budgets, forecasts, comments and tags; `public.rota_covers()` |
+| `20261222210040_briefings_department_limits` | 22/12/2026 | Not on the live database. Briefings are read, published and archived by the department |
+| `20261222210050_labour_report_property_totals` | 22/12/2026 | Not on the live database. `report_labour()` says when a budget or forecast is hidden. Suite `department_rota_privacy_test` 148/148 |
+| `20261222220000_department_kind_locations` | 22/12/2026 | Not on the live database. `private.rls_department_kind_locations(kind)` and helpers |
+| `20261222220010_events_department_limits` | 22/12/2026 | Not on the live database. `events.manage` and `events.sheets` count for the events team |
+| `20261222220020_housekeeping_department_limits` | 22/12/2026 | Not on the live database. Room set-up and lost-property details for housekeeping. Suite `department_events_hk_test` 18/18 |
+| `20261222230000_action_centre_helpers_speed` | 22/12/2026 | Not on the live database. `rls_manageable_members` and `person_module_ok` rewritten; same answers |
+| `20261222230010_action_centre_departments` | 22/12/2026 | Not on the live database. Action Centre shows department people their departments' work; `private.action_kind_departments()` |
+| `20261222230020_department_notifications` | 22/12/2026 | Not on the live database. Notifications follow the same list |
+| `20261222230030_search_workspace_departments` | 22/12/2026 | Not on the live database. Search follows the same list. Suite `department_action_centre_test` 18/18 |
+| `20261222235000_department_limit_helpers` | 22/12/2026 | Not on the live database. Whole-property, whole-business, licence, refusal, stock and maintenance helpers; `public.my_property_limits(org)` |
+| `20261222235010_licence_department_limits` | 22/12/2026 | Not on the live database. Licences for the property's management, whole-property people and the holder |
+| `20261222235020_refusals_department_limits` | 22/12/2026 | Not on the live database. Refusals log read by bar and restaurant |
+| `20261222235030_stock_department_limits` | 22/12/2026 | Not on the live database. `stock.manage` counts for kitchen and bar |
+| `20261222235040_maintenance_department_limits` | 22/12/2026 | Not on the live database. `maintenance.manage` counts for maintenance; **moves repair costs** from `mt_jobs.cost_pence` to the new `mt_job_costs`. The previous app shows costs blank until the new app is live |
+| `20261222235050_checklist_business_wide_limits` | 22/12/2026 | Not on the live database. Checklists for every property changed only by people who cover every property |
+| `20261222235060_report_department_limits` | 22/12/2026 | Not on the live database. Takings, `performance_summary`, `log_export`. Suite `department_other_limits_test` 30/30 |
+| `20261223100000_spa_block_permission` | 22/12/2026 | Not on the live database. New permission `spa.block` for roles with `spa.book` and `rota.manage` or `spa.manage` |
+| `20261223100010_spa_blocks_table` | 22/12/2026 | Not on the live database. New table `spa_blocks` (SELECT only; written by functions) |
+| `20261223100020_spa_slot_rule_blocks` | 22/12/2026 | Not on the live database. The slot rule and clash mark know blocked time |
+| `20261223100030_spa_block_functions` | 22/12/2026 | Not on the live database. `spa_block_time`, `spa_unblock_time` |
+| `20261223100040_spa_confirm_booking` | 22/12/2026 | Not on the live database. `spa_bookings.confirmed_at`, `confirmed_by`; `spa_confirm_booking` |
+| `20261223100050_spa_move_group` | 22/12/2026 | Not on the live database. `spa_move_group`: guests booked together move together |
+| `20261223100060_spa_book_many` | 22/12/2026 | Not on the live database. `spa_book_many`: 1 to 20 bookings for one session, all or none |
+| `20261223100070_spa_waitlist_skips_blocks` | 22/12/2026 | Not on the live database. Waitlist matches leave out blocked time |
+| `20261223100080_spa_export_confirmed` | 22/12/2026 | Not on the live database. A guest's export says when they confirmed |
+| `20261223100090_spa_blocks_retention` | 22/12/2026 | Not on the live database. The existing nightly purge also deletes old blocks. Suite `spa_diary_board_test` 12/12 |
+| `20261223200000_checklist_departments` | 22/12/2026 | Not on the live database. `checklist_templates.department_id`; `save_checklist_template(..., p_department_id)` |
+| `20261223200010_checklist_department_alerts` | 22/12/2026 | Not on the live database. A checklist's alerts go to its department. Suite `checklist_departments_test` 14/14 |
+| `20261223200020_demo_checklist_departments` | 22/12/2026 | Not on the live database. Demo builder only; applying it rebuilds nothing |
 | `20261205140000_plans_and_department_modules` | 05/12/2026 | Module plans (1/4): `public.plans` (contract bundles, read-only to members, seeded with an empty `base`); `modules.department_scoped` (false for staff, rota, time_attendance, hr_pay); `subscription_entitlements.created_by` / `note`, an unknown-plan check trigger and a read policy for `modules.manage`; `public.department_modules` (which department-scoped modules a department uses; no rows = unrestricted; written only by function) |
 | `20261205101815_p8e_legal_acceptances` | 05/12/2026 | Acceptance of the legal pages: `public.legal_acceptances` (user, optional organisation, document, version, time; unique per person, business, document and version; RLS: own rows, plus the business's for `org.manage`; select only) and `public.accept_legal_documents(p_documents, p_version, p_organisation_id)` (definer; refuses demo sessions; business acceptances need `org.manage`; without a business only the acceptable use policy) |
 | `20261205002141_p8b_request_access_challenge` | 05/12/2026 | Request-access check: `private.access_challenge_key` (signing key), `private.access_challenge_uses` (used challenges, 3 hours), `public.access_challenge()` (anon), private helpers; `request_access()` now takes `p_challenge`, `p_signature` and `p_solution`, and the old five-argument version is dropped |

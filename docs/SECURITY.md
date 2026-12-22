@@ -344,6 +344,18 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Stored text is data:** sections are stored and shown as plain text (anchors sanitised, bodies capped); classification is keyword rules only, so fetched text never reaches a model.
 - **"Test now"** (`reg_admin_test_source`) needs a platform admin at `aal2`. Kill switch: `private.app_settings.reg_monitor_enabled` (anything but `on` stops all scheduled checks).
 
+## 1an. Department limits (22/12/2026; not on the live database)
+
+- **Rule:** hiding a link is not a control. For people whose home is a department, the database decides which records they can read or change; screens, server actions, exports, search, reports and the assistant read through the same rules.
+- **Recognised by data, never by name:** a department's `kind`, or `spa_settings.department_id` for the spa.
+- **Helpers (set-based, `security definer`, `search_path = ''`):** `private.rls_spa_locations()`, `rls_department_kind_locations(kind)`, `rls_whole_property_locations()`, `rls_whole_business_orgs()`, `rls_licence_locations()`, `rls_refusal_locations()`, `rls_stock_locations()`, `rls_maintenance_locations()`, `rota_property_locations()`, `rota_team_members()`. They say nothing about modules or permissions: combine them with `rls_module_orgs()` and `rls_permission_orgs()`.
+- **New kinds of Action Centre item:** add each to `private.action_kind_departments()`. A kind that is not listed is hidden from department people (it fails closed).
+- **Spa:** closed to department people when no spa department is chosen, except its named therapists. `spa.block` is checked by `private.spa_can()` on every call.
+- **No department of that kind at a property:** permission holders assigned there keep the work. Lost-property owner details never use that exception.
+- **Block reasons** are kept out of the audit log and deleted with old blocks.
+- **Known gap:** `profiles.email` is readable by colleagues (`docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`).
+- Suites: `spa_department_access_test`, `department_rota_privacy_test`, `department_events_hk_test`, `department_action_centre_test`, `department_other_limits_test`, `checklist_departments_test`, `spa_diary_board_test`.
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 

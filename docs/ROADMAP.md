@@ -135,6 +135,13 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 - [ ] Re-check allergen sources and safety wording (Both): The product never claims to guarantee safety or compliance.
 - [ ] Full WCAG 2.2 AA audit with screen readers (Both): NVDA, VoiceOver, TalkBack; keyboard review of rota drag and drop.
 
+## Department dashboards follow-ups (22/12/2026)
+
+- [ ] Approve and publish the department dashboards and spa diary board (You)
+- [ ] Limit who can read colleagues' email addresses (Claude, after your approval): two releases; plan in `docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`.
+- [ ] Choose a department on each existing checklist (You): until then every department is told about it.
+- [ ] Drop the empty `mt_jobs.cost_pence` column (Claude): one release after the department dashboards are live.
+
 ## Testing and launch
 
 - [ ] Signed-in browser checks of the latest pages on live (Claude)
