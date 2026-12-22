@@ -3,8 +3,6 @@
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
-import { isoToLondonLocal } from "@/core/time";
-import { weekBounds } from "./week";
 import { LEVELS, RULES } from "./checks";
 import { parseShiftNoticeSettings } from "./shift-notices";
 
@@ -20,8 +18,6 @@ const STAFF = { namespace: NS, module: "rota" as const };
 const blank = (v: unknown) => (v === "" || v === null || v === undefined ? null : v);
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const weekday = (date: string) => ((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
-const local = (iso: string) => isoToLondonLocal(iso);
 
 // Filling open shifts --------------------------------------------------------------
 
@@ -66,43 +62,16 @@ export async function saveTemplate(_: ActionResult, fd: FormData) {
       .safeParse({ locationId: fd.get("locationId"), week: fd.get("week"), name: fd.get("name") });
     if (!parsed.success) throw new ActionError(t("errors.templateName"));
     const { locationId, week, name } = parsed.data;
-    const { startIso, endIso } = weekBounds(week);
-    const { data: shifts, error } = await supabase
-      .from("shifts")
-      .select(
-        "membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, is_training",
-      )
-      .eq("organisation_id", ws.organisation.id)
-      .eq("location_id", locationId)
-      .gte("starts_at", startIso)
-      .lt("starts_at", endIso);
+    // One database call, so a refused shift can never leave a half-saved template.
+    const { data: count, error } = await supabase.rpc("save_rota_template", {
+      p_org: ws.organisation.id,
+      p_location: locationId,
+      p_week: week,
+      p_name: name,
+    });
     if (error) await throwDbError(error);
-    if (!shifts?.length) throw new ActionError(t("nothingToSave"));
-    const { data: tpl, error: tplError } = await supabase
-      .from("rota_templates")
-      .insert({ organisation_id: ws.organisation.id, location_id: locationId, name })
-      .select("id")
-      .single();
-    if (tplError) await throwDbError(tplError);
-    if (!tpl) return invalidInput();
-    const { error: rowsError } = await supabase.from("rota_template_shifts").insert(
-      shifts.map((s) => ({
-        organisation_id: ws.organisation.id,
-        template_id: tpl.id,
-        weekday: weekday(local(s.starts_at).slice(0, 10)),
-        start_time: local(s.starts_at).slice(11, 16),
-        end_time: local(s.ends_at).slice(11, 16),
-        break_minutes: s.break_minutes,
-        break_start: s.break_start,
-        membership_id: s.membership_id,
-        department_id: s.department_id,
-        role_label: s.role_label,
-        notes: s.notes,
-        is_training: s.is_training,
-      })),
-    );
-    if (rowsError) await throwDbError(rowsError);
-    return { message: t("templateSaved", { count: shifts.length }) };
+    if (!count) throw new ActionError(t("nothingToSave"));
+    return { message: t("templateSaved", { count }) };
   });
 }
 

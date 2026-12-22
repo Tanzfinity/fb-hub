@@ -134,19 +134,22 @@ export async function convertItemToTask(_: ActionResult, fd: FormData) {
       .from("handover_items")
       .select("id, body, severity, kind, converted_task_id, handover_id")
       .eq("id", id.data)
+      .eq("organisation_id", ws.organisation.id)
       .maybeSingle();
     if (!item || item.converted_task_id) return invalidInput();
     const { data: handover } = await supabase
       .from("handovers")
       .select("location_id")
       .eq("id", item.handover_id)
+      .eq("organisation_id", ws.organisation.id)
       .maybeSingle();
+    if (!handover) return invalidInput();
 
     const { data: task, error } = await supabase
       .from("tasks")
       .insert({
         organisation_id: ws.organisation.id,
-        location_id: handover?.location_id ?? null,
+        location_id: handover.location_id,
         title: item.body.slice(0, 200),
         priority:
           item.severity === "urgent" ? "urgent" : item.severity === "important" ? "high" : "normal",
@@ -165,10 +168,15 @@ export async function convertItemToTask(_: ActionResult, fd: FormData) {
       .from("handover_items")
       .update({ converted_task_id: task!.id })
       .eq("id", item.id)
+      .eq("organisation_id", ws.organisation.id)
       .is("converted_task_id", null)
       .select("id");
     if (linkError || !linked?.length) {
-      await supabase.from("tasks").update({ status: "cancelled" }).eq("id", task!.id);
+      await supabase
+        .from("tasks")
+        .update({ status: "cancelled" })
+        .eq("id", task!.id)
+        .eq("organisation_id", ws.organisation.id);
       if (linkError) await throwDbError(linkError);
       return invalidInput();
     }

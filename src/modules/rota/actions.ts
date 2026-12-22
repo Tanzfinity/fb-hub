@@ -255,9 +255,14 @@ export async function saveRotaPerson(_: ActionResult, fd: FormData) {
         .from("rota_people")
         .select("membership_id")
         .eq("membership_id", d.membershipId)
+        .eq("organisation_id", ws.organisation.id)
         .maybeSingle();
       const { error } = existing
-        ? await supabase.from("rota_people").update(values).eq("membership_id", d.membershipId)
+        ? await supabase
+            .from("rota_people")
+            .update(values)
+            .eq("membership_id", d.membershipId)
+            .eq("organisation_id", ws.organisation.id)
         : await supabase.from("rota_people").insert({
             membership_id: d.membershipId,
             organisation_id: ws.organisation.id,

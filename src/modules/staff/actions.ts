@@ -68,7 +68,8 @@ export async function toggleOnboardingStep(_: ActionResult, fd: FormData) {
         .from("onboarding_progress")
         .delete()
         .eq("membership_id", membershipId.data)
-        .eq("step_id", stepId.data);
+        .eq("step_id", stepId.data)
+        .eq("organisation_id", ws.organisation.id);
       if (error) await throwDbError(error);
       return { message: t("onboarding.undone") };
     }
@@ -352,7 +353,8 @@ export async function setStaffSkill(_: ActionResult, fd: FormData) {
         .from("staff_skills")
         .delete()
         .eq("membership_id", membershipId.data)
-        .eq("skill_id", skillId.data);
+        .eq("skill_id", skillId.data)
+        .eq("organisation_id", ws.organisation.id);
       if (error) await throwDbError(error);
       return;
     }
@@ -361,6 +363,7 @@ export async function setStaffSkill(_: ActionResult, fd: FormData) {
       .update({ level: level.data })
       .eq("membership_id", membershipId.data)
       .eq("skill_id", skillId.data)
+      .eq("organisation_id", ws.organisation.id)
       .select("id");
     if (updateError) await throwDbError(updateError);
     if (updated?.length) return;

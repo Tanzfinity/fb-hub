@@ -130,6 +130,7 @@ export async function saveSopDraft(_: ActionResult, fd: FormData) {
         .from("sop_documents")
         .select("current_version_id")
         .eq("id", version.document_id)
+        .eq("organisation_id", ws.organisation.id)
         .maybeSingle();
       if (!doc) return invalidInput();
       const categoryId = await resolveCategory(
@@ -145,7 +146,8 @@ export async function saveSopDraft(_: ActionResult, fd: FormData) {
         const { error: docError } = await supabase
           .from("sop_documents")
           .update({ title: d.title, category_id: categoryId })
-          .eq("id", version.document_id);
+          .eq("id", version.document_id)
+          .eq("organisation_id", ws.organisation.id);
         if (docError) await throwDbError(docError);
       }
 
@@ -159,7 +161,8 @@ export async function saveSopDraft(_: ActionResult, fd: FormData) {
           target_role_ids: ids(fd, "targetRoleIds"),
           target_location_ids: ids(fd, "targetLocationIds"),
         })
-        .eq("id", version.id);
+        .eq("id", version.id)
+        .eq("organisation_id", ws.organisation.id);
       if (error) await throwDbError(error);
 
       if (fd.get("then") === "submit") {
@@ -190,6 +193,7 @@ export async function startNewSopVersion(_: ActionResult, fd: FormData) {
           "id, version_no, status, body, change_summary, requires_acknowledgement, target_role_ids, target_location_ids",
         )
         .eq("document_id", docId.data)
+        .eq("organisation_id", ws.organisation.id)
         .order("version_no", { ascending: false });
       if (!versions?.length) return invalidInput();
       const working = versions.find((v) => ["draft", "in_review", "rejected"].includes(v.status));
