@@ -23,7 +23,7 @@ import {
   SKELETON,
 } from "./_dashboard/layout";
 import { OverviewGrid } from "./_dashboard/grid";
-import { DepartmentHome } from "./departments/_lib/department-home";
+import { DepartmentHome, preloadFirstPanel } from "./departments/_lib/department-home";
 import { YourAreas } from "./_dashboard/your-areas";
 import { ManagerPhoneToday } from "./_dashboard/phone-today";
 
@@ -86,6 +86,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   // Someone who runs departments and nothing wider lands on their department (core/home-rule.ts).
   // None of the Overview's reads below run for them.
   if (home === "department") {
+    preloadFirstPanel(workspace);
     const [loaded, { dept: requested }] = await Promise.all([
       loadHomeDepartments(workspace),
       searchParams,
