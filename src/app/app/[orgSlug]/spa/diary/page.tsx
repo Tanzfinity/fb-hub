@@ -15,6 +15,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatLongDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { quarterHourSlots } from "@/modules/spa/booking";
 import { DiaryDay, DiaryKey } from "@/modules/spa/components/diary-grid";
 import { BookingPanel } from "@/modules/spa/components/booking-panel";
 import { ImportForm } from "@/modules/spa/components/forms";
@@ -124,7 +125,7 @@ export default async function SpaDiaryPage({
     therapistId: uuidParam(sp.therapist),
     roomId: uuidParam(sp.room),
   };
-  const slots = (availability.data ?? []).slice(0, 96);
+  const slots = quarterHourSlots(availability.data ?? []);
 
   return (
     <div className="flex flex-col gap-6">

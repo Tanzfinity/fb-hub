@@ -39,7 +39,8 @@ export function ExportButton({
         a.href = url;
         a.download = fileName;
         a.click();
-        URL.revokeObjectURL(url);
+        // Safari cancels a download whose URL is revoked straight away.
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
         return { status: "success", message: t("done"), at: r.at };
       }
       return { status: r.status, message: r.message, at: r.at };

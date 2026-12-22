@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Fixes from the checks before going live (22/12/2026; not live yet)
+
+- **Spa free times** no longer stop mid-afternoon: one time per quarter of an hour, to the end of the day.
+- **Expired voucher:** the desk is told that only a spa manager can accept it, instead of a general "no permission" message.
+- **Performance summary:** complaints and recovery cost only count the departments a manager can reach.
+- Spa exports download reliably in Safari; blank equipment units count as 1.
+- Database: migrations `20261222140600`, `20261222140700`. Suites: `performance_summary_test` 15/15, `spa_booking_test` 51/51.
+
 ## Showcase demo: staff and guest features (22/12/2026; not live yet)
 
 - The demo step `private.demo_staff_and_guest` adds people in two departments, courses to do (overdue, to do, done) and guest complaints put right. The landing page no longer marks spa bookings "Coming soon".

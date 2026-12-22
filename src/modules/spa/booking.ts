@@ -16,6 +16,20 @@ export const BOOKING_STATUSES = [
 ] as const;
 export const MAX_LINES = 20;
 
+/**
+ * The free times to offer: the first in each quarter of an hour. `spa_availability` returns one
+ * every 5 minutes, which is too many to show; cutting the list short hid the evening instead.
+ */
+export function quarterHourSlots<T extends { starts_at: string }>(slots: readonly T[]): T[] {
+  const seen = new Set<number>();
+  return slots.filter((s) => {
+    const quarter = Math.floor(Date.parse(s.starts_at) / 900_000);
+    if (seen.has(quarter)) return false;
+    seen.add(quarter);
+    return true;
+  });
+}
+
 /** True when a booking's guest details were erased or purged: both blank the name to "—". */
 export function isErasedGuest(name: string | null): boolean {
   return name === null || name === "—";

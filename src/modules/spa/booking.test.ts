@@ -6,6 +6,7 @@ import {
   contactOutcome,
   isErasedGuest,
   isRoomCharge,
+  quarterHourSlots,
   type BookingForm,
 } from "./booking";
 
@@ -198,5 +199,25 @@ describe("contactOutcome", () => {
       contact: null,
       failed: true,
     });
+  });
+});
+
+describe("quarterHourSlots", () => {
+  const every5 = (from: string, count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      starts_at: new Date(Date.parse(from) + i * 300_000).toISOString(),
+    }));
+
+  it("keeps the last free time of a long day instead of cutting the evening off", () => {
+    const day = every5("2026-12-22T09:00:00Z", 121);
+    const out = quarterHourSlots(day);
+    expect(out).toHaveLength(41);
+    expect(out[0].starts_at).toBe("2026-12-22T09:00:00.000Z");
+    expect(out.at(-1)?.starts_at).toBe("2026-12-22T19:00:00.000Z");
+  });
+
+  it("keeps the first free time of a quarter that is only free part way through", () => {
+    const out = quarterHourSlots(every5("2026-12-22T10:05:00Z", 3));
+    expect(out.map((s) => s.starts_at.slice(11, 16))).toEqual(["10:05", "10:15"]);
   });
 });

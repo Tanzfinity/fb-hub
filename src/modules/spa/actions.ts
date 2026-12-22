@@ -540,7 +540,7 @@ export async function saveTreatmentExtrasAction(_: ActionResult, fd: FormData) {
       .safeParse(
         fd
           .getAll("equipmentId")
-          .map((id, i) => ({ equipment_id: id, units: fd.getAll("equipmentUnits")[i] ?? "1" }))
+          .map((id, i) => ({ equipment_id: id, units: fd.getAll("equipmentUnits")[i] || "1" }))
           .filter((e) => e.equipment_id !== ""),
       );
     if (!equipment.success) return invalidInput();

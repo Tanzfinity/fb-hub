@@ -626,7 +626,7 @@ begin
   end if;
   npass := npass + 1;
 
-  -- V3 Expired: refused for spa.book, override needs spa.manage and is logged
+  -- V3 Expired: refused for spa.book, override needs spa.manage (55000, so the app shows the reason) and is logged
   update public.spa_vouchers set expires_on = date '2026-01-31' where id = vo2;
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
@@ -637,7 +637,7 @@ begin
   end if;
   if not pg_temp.fails(format('select public.spa_book_booking(%L, %L, %L)', org_a, loc, jsonb_build_object('guest_name', 'Exp',
        'payment', 'desk', 'voucher_code', code2, 'voucher_override', true, 'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr2,
-       'therapist_id', mt, 'room_id', room1, 'starts_at', (d3 + time '14:00') at time zone 'Europe/London')))), '42501') then
+       'therapist_id', mt, 'room_id', room1, 'starts_at', (d3 + time '14:00') at time zone 'Europe/London')))), '55000') then
     raise exception 'SPA BOOKING TEST FAILED: V3 override without spa.manage';
   end if;
   reset role;
