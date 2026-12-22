@@ -22,6 +22,7 @@ import {
   STATE_TONE,
   countStates,
   filterRooms,
+  floorLabel,
   groupRooms,
   roomState,
   sortRooms,
@@ -153,7 +154,7 @@ export default async function HousekeepingBoardPage({
                     id={id}
                     title={
                       g.kind === "floor" && g.label
-                        ? t("group", { label: g.label })
+                        ? floorLabel(g.label, (label) => t("group", { label }))
                         : (g.label ?? t("noFloor"))
                     }
                     count={g.rooms.length}

@@ -666,7 +666,7 @@
       "evTasks": "My tasks",
       "evRooms": "Rooms",
       "aiSops": "Ask about SOPs",
-      "aiCopilot": "Manager Copilot",
+      "aiCopilot": "Manager Assistant",
       "aiLog": "Log",
       "aiSettings": "Settings",
       "assistantLabel": "Assistant sections",
@@ -9655,7 +9655,7 @@
       "openFull": "Open the SOP to read the full steps."
     },
     "copilot": {
-      "title": "Manager Copilot",
+      "title": "Manager Assistant",
       "hint": "Ask about today's work. Answers use only records you can already see.",
       "hintProperty": "Ask about today's work at {property}. Answers use only records you can already see.",
       "label": "Your question",
@@ -9709,17 +9709,17 @@
       "modePractice": "Practice mode",
       "modePracticeHint": "Answers put together from your records with no AI service. Free, and nothing leaves Taventra Hub.",
       "modeLive": "AI answers",
-      "modeLiveHint": "Written by the AI service ({sop} for SOP questions, {copilot} for the Copilot). Each answer counts towards the monthly limit.",
-      "automationLabel": "What the Copilot may do",
+      "modeLiveHint": "Written by the AI service ({sop} for SOP questions, {copilot} for the Manager Assistant). Each answer counts towards the monthly limit.",
+      "automationLabel": "What the Manager Assistant may do",
       "automation": {
         "suggest": "Suggest only",
         "draft": "Draft tasks for approval",
         "routine": "Create routine tasks"
       },
       "automationHint": {
-        "suggest": "The Copilot only answers. It never offers to create anything.",
-        "draft": "The Copilot suggests follow-up tasks. A person chooses which ones to create.",
-        "routine": "The Copilot creates follow-up tasks for the person asking, never for anyone else. Each one is labelled and logged."
+        "suggest": "The Manager Assistant only answers. It never offers to create anything.",
+        "draft": "The Manager Assistant suggests follow-up tasks. A person chooses which ones to create.",
+        "routine": "The Manager Assistant creates follow-up tasks for the person asking, never for anyone else. Each one is labelled and logged."
       },
       "limitLabel": "AI answers a month",
       "limitHint": "When the limit is reached, AI answers stop until the 1st of next month. Practice answers are not counted. 0 stops AI answers.",
@@ -9749,7 +9749,7 @@
       },
       "kind": {
         "sop": "SOP question",
-        "copilot": "Copilot"
+        "copilot": "Manager Assistant"
       },
       "mode": {
         "practice": "Practice",
@@ -10297,7 +10297,7 @@
     },
     "summary": {
       "people": "People listed",
-      "compliant": "Fully compliant",
+      "compliant": "Up to date",
       "missing": "Missing",
       "expired": "Expired",
       "expiring": "Expiring within {days} days"

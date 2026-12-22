@@ -3,6 +3,7 @@ import {
   compareRoomNumbers,
   countStates,
   filterRooms,
+  floorLabel,
   groupRooms,
   parseRoomNumbers,
   parseTime,
@@ -136,5 +137,16 @@ describe("parseTime", () => {
     expect(parseTime("09:30:00")).toBe("09:30");
     expect(parseTime("24:00")).toBeNull();
     expect(parseTime("3pm")).toBeNull();
+  });
+});
+
+describe("floorLabel", () => {
+  const withWord = (label: string) => `Floor ${label}`;
+  it("adds the word to a bare number or name", () => {
+    expect(floorLabel("2", withWord)).toBe("Floor 2");
+    expect(floorLabel("Mezzanine", withWord)).toBe("Floor Mezzanine");
+  });
+  it.each(["First floor", "Ground Floor", "Floor 3"])("leaves %s as it was typed", (floor) => {
+    expect(floorLabel(floor, withWord)).toBe(floor);
   });
 });
