@@ -1,7 +1,7 @@
 -- Taventra Hub · Spa diary board: blocked time, confirming, group moves and several thermal bookings at once (22/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-22-spa-diary-board.md, task S1.
 -- P permission · T table · X access · B blocks · C confirming · G group moves · M several bookings · D clock-change days and
--- closing time · W waitlist · R people and rooms that go. Each letter's checks are counted together.
+-- closing time · W waitlist · R people and rooms that go · E a guest's export · O old blocks go with the retention job. Each letter's checks are counted together.
 -- Self-rolling-back. success → "SPA DIARY BOARD TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -578,9 +578,39 @@ begin
   end if;
   if cardinality(bad) = before then npass := npass + 1; end if;
 
+  -- E a guest's export says when they confirmed, and names no member of staff
+  before := cardinality(bad);
+  perform pg_temp.act((u ->> 'o')::uuid);
+  set local role authenticated;
+  j := public.spa_booking_export(org, b1);
+  if (j ->> 'confirmed_at')::timestamptz is distinct from (select confirmed_at from public.spa_bookings where id = b1)
+     or j ->> 'confirmed_at' is null or j ? 'confirmed_by' then bad := bad || ('E: confirmed: ' || j::text); end if;
+  perform public.spa_confirm_booking(org, b1, false);
+  j := public.spa_booking_export(org, b1);
+  if not j ? 'confirmed_at' or j ->> 'confirmed_at' is not null then bad := bad || ('E: not confirmed: ' || j::text); end if;
+  reset role;
+  if cardinality(bad) = before then npass := npass + 1; end if;
+
+  -- O the nightly retention job deletes blocks that ended more than the spa's retention months ago (here 1; the lodge has
+  -- the default 24), measured at London midnight, with nobody signed in
+  before := cardinality(bad);
+  update public.spa_settings set guest_retention_months = 1 where location_id = loc;
+  delete from public.spa_blocks where organisation_id = org;
+  insert into public.spa_blocks (organisation_id, location_id, room_id, starts_at, ends_at, reason)
+  values (org, loc, r1, pg_temp.lt('2035-06-14 23:00'), pg_temp.lt('2035-06-14 23:59'), 'old'),
+         (org, loc, r1, pg_temp.lt('2035-06-14 23:00'), pg_temp.lt('2035-06-15 00:00'), 'just kept'),
+         (org, loc, r1, pg_temp.lt('2035-08-01 10:00'), pg_temp.lt('2035-08-01 11:00'), 'to come'),
+         (org, loc2, r_l, pg_temp.lt('2035-06-14 10:00'), pg_temp.lt('2035-06-14 11:00'), 'lodge'),
+         (org, loc2, r_l, pg_temp.lt('2033-07-14 10:00'), pg_temp.lt('2033-07-14 11:00'), 'lodge old');
+  perform pg_temp.act(null);
+  perform private.spa_consult_purge(date '2035-07-15');
+  select string_agg(reason, ',' order by reason) into s from public.spa_blocks where organisation_id = org;
+  if s is distinct from 'just kept,lodge,to come' then bad := bad || ('O: blocks left: ' || coalesce(s, 'none')); end if;
+  if cardinality(bad) = before then npass := npass + 1; end if;
+
   if cardinality(bad) > 0 then
-    raise exception 'SPA DIARY BOARD TEST FAILED (% of 10 passed): %', npass, array_to_string(bad, ' | ');
+    raise exception 'SPA DIARY BOARD TEST FAILED (% of 12 passed): %', npass, array_to_string(bad, ' | ');
   end if;
-  raise exception 'SPA DIARY BOARD TESTS PASSED (%/10)', npass;
+  raise exception 'SPA DIARY BOARD TESTS PASSED (%/12)', npass;
 end
 $t$;
