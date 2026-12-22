@@ -10,7 +10,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
+import { departmentCover } from "@/core/department-kind";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { eventsWorkspace } from "@/modules/events/access";
+import { EventsLimitPage } from "@/modules/events/components/events-limit";
 import { setSpaceArchived } from "@/modules/events/actions";
 import { SpaceForm } from "@/modules/events/components/space-form";
 import { loadSpaces } from "@/modules/events/data";
@@ -28,7 +31,11 @@ export default async function RoomsPage({ params }: PageProps<"/app/[orgSlug]/ev
   const t = await getTranslations("events.rooms");
   const te = await getTranslations("events");
   const slug = ws.organisation.slug;
-  const { current } = await getCurrentProperty(ws);
+  const [{ current }, cover] = await Promise.all([getCurrentProperty(ws), departmentCover(ws)]);
+  if (eventsWorkspace(ws, cover, current?.id ?? null).limited)
+    return (
+      <EventsLimitPage title={t("title")} back={`/app/${slug}/events`} failed={cover.failed} />
+    );
   const supabase = await createClient();
   const { spaces, failed } = current
     ? await loadSpaces(supabase, ws.organisation.id, current.id)

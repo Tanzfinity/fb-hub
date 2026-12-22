@@ -11,7 +11,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
+import { departmentCover } from "@/core/department-kind";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { eventsWorkspace } from "@/modules/events/access";
+import { EventsLimitPage } from "@/modules/events/components/events-limit";
 import { duplicateTemplate, setTemplateArchived } from "@/modules/events/actions";
 import { FieldsManager } from "@/modules/events/components/fields-manager";
 import { MAX_TEMPLATES } from "@/modules/events/constants";
@@ -36,6 +39,12 @@ export default async function EventsSettingsPage({
   ]);
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/events/settings`;
+  // Fields and templates are business-wide: whoever runs events at any property.
+  const cover = await departmentCover(ws);
+  if (eventsWorkspace(ws, cover, null).limited)
+    return (
+      <EventsLimitPage title={t("title")} back={`/app/${slug}/events`} failed={cover.failed} />
+    );
   const supabase = await createClient();
   const [{ fields, failed: fieldsFailed }, { templates, failed: templatesFailed }] =
     await Promise.all([

@@ -14,6 +14,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { listTeam } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
+import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime, formatLongDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
@@ -22,6 +23,8 @@ import {
   type RunnerAnswer,
   type RunnerItem,
 } from "@/modules/daily-operations/components/checklist-runner";
+import { housekeepingAccess } from "@/modules/housekeeping/access";
+import { HousekeepingLimit } from "@/modules/housekeeping/components/housekeeping-limit";
 import {
   finishClean,
   inspectRoom,
@@ -51,20 +54,20 @@ export default async function RoomPage({
   params,
 }: PageProps<"/app/[orgSlug]/housekeeping/rooms/[roomId]">) {
   const { orgSlug, roomId } = await params;
-  const ws = await getWorkspace(orgSlug);
-  requireModule(ws, "housekeeping");
+  const signedIn = await getWorkspace(orgSlug);
+  requireModule(signedIn, "housekeeping");
   if (!uuidSchema.safeParse(roomId).success) notFound();
   const t = await getTranslations("housekeeping");
-  const slug = ws.organisation.slug;
+  const slug = signedIn.organisation.slug;
   const base = `/app/${slug}/housekeeping`;
   const here = `${base}/rooms/${roomId}`;
-  const org = ws.organisation.id;
+  const org = signedIn.organisation.id;
 
   const supabase = await createClient();
-  const [{ data: room }, { data: status }, { data: events }, team] = await Promise.all([
+  const [{ data: room }, { data: status }, { data: events }, team, cover] = await Promise.all([
     supabase
       .from("hk_rooms")
-      .select("id, location_id, room_type_id, number, floor, zone, archived_at")
+      .select("id, location_id, department_id, room_type_id, number, floor, zone, archived_at")
       .eq("id", roomId)
       .eq("organisation_id", org)
       .maybeSingle(),
@@ -76,9 +79,12 @@ export default async function RoomPage({
       .order("at", { ascending: false })
       .order("id")
       .limit(30),
-    listTeam(ws),
+    listTeam(signedIn),
+    departmentCover(signedIn),
   ]);
   if (!room || !status) notFound();
+  const access = housekeepingAccess(signedIn, cover, room.location_id, room.department_id);
+  const { ws } = access;
 
   const inspector = can(ws, "housekeeping.inspect") || can(ws, "housekeeping.manage");
   const manager = can(ws, "housekeeping.manage");
@@ -113,7 +119,7 @@ export default async function RoomPage({
   const nameOfUser = new Map(team.map((m) => [m.userId, m.name]));
   const state = roomState(status, settings.inspectionRequired);
   const mine = status.assigned_to === ws.membershipId;
-  const canWork = cleaner && (!status.assigned_to || mine || inspector);
+  const canWork = cleaner && (mine || inspector || (!status.assigned_to && access.cleans));
   const inService = status.service === "in_service";
   const archived = room.archived_at !== null;
   const runOpen = run?.status === "in_progress";
@@ -202,10 +208,12 @@ export default async function RoomPage({
         </CardContent>
       </Card>
 
+      {access.limited && !archived ? <HousekeepingLimit failed={cover.failed} /> : null}
+
       {archived ? null : (
         <>
           {/* Cleaning */}
-          {state === "dirty" && inService && cleaner ? (
+          {state === "dirty" && inService && cleaner && (access.cleans || mine) ? (
             canWork ? (
               <ActionForm action={startClean}>
                 <input type="hidden" name="orgSlug" value={slug} />
@@ -420,7 +428,7 @@ export default async function RoomPage({
                       ))}
                     </Select>
                   </Field>
-                  {inService ? (
+                  {inService && access.offSale ? (
                     <label className="inline-flex min-h-11 items-center gap-2 text-sm">
                       <input type="checkbox" name="outOfOrder" value="1" className="size-4" />
                       {t("fault.outOfOrder")}

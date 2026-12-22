@@ -15,8 +15,11 @@ import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getCurrentProperty } from "@/core/properties";
+import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatClock, formatDate, formatLongDate, nowMs } from "@/core/time";
+import { eventsWorkspace } from "@/modules/events/access";
+import { EventsLimit } from "@/modules/events/components/events-limit";
 import { eventHref, isReader, listAccess, type EventListView } from "@/modules/events/reader-view";
 import { STATUS_TONE, guestsToCater } from "@/modules/events/constants";
 import { EVENT_COLUMNS, loadSpaces, type EventRow, type Space } from "@/modules/events/data";
@@ -32,8 +35,14 @@ export default async function EventsPage({
 }: PageProps<"/app/[orgSlug]/events">) {
   const { orgSlug } = await params;
   const sp = await searchParams;
-  const ws = await getWorkspace(orgSlug);
-  requireModule(ws, "events");
+  const signedIn = await getWorkspace(orgSlug);
+  requireModule(signedIn, "events");
+  const [{ current }, cover] = await Promise.all([
+    getCurrentProperty(signedIn),
+    departmentCover(signedIn),
+  ]);
+  // The managing controls belong to those who run events at this property (RLS holds the same rule).
+  const { ws, limited } = eventsWorkspace(signedIn, cover, current?.id ?? null);
   const t = await getTranslations("events");
   const base = `/app/${ws.organisation.slug}/events`;
   const manager = can(ws, "events.manage");
@@ -53,7 +62,6 @@ export default async function EventsPage({
     : "upcoming";
 
   const supabase = await createClient();
-  const { current } = await getCurrentProperty(ws);
   const now = nowMs();
   const nowIso = new Date(now).toISOString();
   const since = new Date(now - 180 * 86_400_000).toISOString();
@@ -151,6 +159,7 @@ export default async function EventsPage({
         }
       />
       {reader ? null : <EventsTabs ws={ws} />}
+      {limited ? <EventsLimit failed={cover.failed} /> : null}
       {error ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
       {view === "upcoming" && !reader && !error ? (

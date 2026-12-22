@@ -14,8 +14,10 @@ import { createClient } from "@/lib/supabase/server";
 import { formatPence } from "@/core/money";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
+import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatClock, formatDate, formatDateTime, londonToday } from "@/core/time";
+import { eventsWorkspace } from "@/modules/events/access";
 import {
   deleteTask,
   issueSheet,
@@ -41,6 +43,7 @@ import {
   loadReaders,
   type EventRow,
 } from "@/modules/events/data";
+import { EventsLimit } from "@/modules/events/components/events-limit";
 import { MenuCard } from "@/modules/events/components/menu-card";
 import { ReadersPicker } from "@/modules/events/components/readers-picker";
 import { isReader } from "@/modules/events/reader-view";
@@ -77,25 +80,27 @@ export default async function EventPage({
 }: PageProps<"/app/[orgSlug]/events/[eventId]">) {
   const { orgSlug, eventId } = await params;
   const { saved, warning } = await searchParams;
-  const ws = await getWorkspace(orgSlug);
-  requireModule(ws, "events");
+  const signedIn = await getWorkspace(orgSlug);
+  requireModule(signedIn, "events");
   if (!uuidSchema.safeParse(eventId).success) notFound();
   const t = await getTranslations("events");
-  const slug = ws.organisation.slug;
+  const slug = signedIn.organisation.slug;
   const base = `/app/${slug}/events`;
-  const manager = can(ws, "events.manage");
-  // Sheet writers edit the working sheet but never see prices or organiser details.
-  const writer = manager || can(ws, "events.sheets");
-  const org = ws.organisation.id;
-  const canAttachMenu = manager || can(ws, "events.menu");
+  const org = signedIn.organisation.id;
+  // Which property the event is at is not known yet, so the first read asks "does this person run
+  // events anywhere?" (RLS answers for this event); the screen uses the event's own property.
+  const cover = await departmentCover(signedIn);
+  const { ws } = eventsWorkspace(signedIn, cover, null);
+  const managesAny = can(ws, "events.manage");
+  const writesAny = managesAny || can(ws, "events.sheets");
   // Readers (no events permission) only ever see the issued sheet: send them there before any
   // query for tasks, rooms or working data.
   if (
     isReader({
-      manager,
+      manager: managesAny,
       sheets: can(ws, "events.sheets"),
       view: can(ws, "events.view"),
-      menu: canAttachMenu,
+      menu: can(ws, "events.menu"),
     })
   ) {
     redirect(`${base}/${eventId}/sheet`);
@@ -133,7 +138,7 @@ export default async function EventPage({
       .eq("event_id", eventId)
       .eq("organisation_id", org)
       .order("version", { ascending: false }),
-    manager
+    managesAny
       ? supabase
           .from("ev_event_details")
           .select(
@@ -143,7 +148,7 @@ export default async function EventPage({
           .eq("organisation_id", org)
           .maybeSingle()
       : Promise.resolve({ data: null }),
-    manager
+    managesAny
       ? supabase
           .from("ev_sheet_lines")
           .select("section, at_time, description, quantity, unit_price_pence, notes")
@@ -152,19 +157,24 @@ export default async function EventPage({
           .order("position")
       : Promise.resolve({ data: null, error: null }),
     // A writer only needs the number of lines (the loader leaves prices out for them anyway).
-    !manager && writer
+    !managesAny && writesAny
       ? loadEditorLines(supabase, org, eventId).then(({ lines: l, failed }) => ({
           count: l.length,
           failed,
         }))
       : Promise.resolve({ count: 0, failed: false }),
     listPeople(ws),
-    writer ? loadReaders(supabase, org, eventId) : Promise.resolve(null),
-    writer ? loadReaderOptions(supabase, org, eventId) : Promise.resolve(null),
+    writesAny ? loadReaders(supabase, org, eventId) : Promise.resolve(null),
+    writesAny ? loadReaderOptions(supabase, org, eventId) : Promise.resolve(null),
     loadMenus(supabase, org, eventId),
   ]);
   if (!row) notFound();
   const e = row as EventRow;
+  const { ws: here, limited } = eventsWorkspace(signedIn, cover, e.location_id);
+  const manager = can(here, "events.manage");
+  // Sheet writers edit the working sheet but never see prices or organiser details.
+  const writer = manager || can(here, "events.sheets");
+  const canAttachMenu = manager || can(here, "events.menu");
   const [{ data: location }, { data: space }] = await Promise.all([
     supabase.from("locations").select("name").eq("id", e.location_id).maybeSingle(),
     e.space_id
@@ -256,6 +266,7 @@ export default async function EventPage({
           </div>
         }
       />
+      {limited ? <EventsLimit failed={cover.failed} /> : null}
       {saved ? <Alert tone="success">{t("saved")}</Alert> : null}
       {saved && isSaveWarning(warning) ? (
         <Alert tone="warning">{t(`warnings.${warning}`)}</Alert>

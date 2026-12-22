@@ -6,7 +6,10 @@ import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
+import { departmentCover } from "@/core/department-kind";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { eventsWorkspace } from "@/modules/events/access";
+import { EventsLimitPage } from "@/modules/events/components/events-limit";
 import { EventForm } from "@/modules/events/components/event-form";
 import { loadFields, loadSpaces, loadTemplateChoices } from "@/modules/events/data";
 
@@ -22,7 +25,9 @@ export default async function NewEventPage({ params }: PageProps<"/app/[orgSlug]
   requirePermission(ws, "events.manage");
   const t = await getTranslations("events");
   const base = `/app/${ws.organisation.slug}/events`;
-  const { current } = await getCurrentProperty(ws);
+  const [{ current }, cover] = await Promise.all([getCurrentProperty(ws), departmentCover(ws)]);
+  if (eventsWorkspace(ws, cover, current?.id ?? null).limited)
+    return <EventsLimitPage title={t("new")} back={base} failed={cover.failed} />;
   const supabase = await createClient();
   const [{ spaces }, people, { fields }, { choices }] = await Promise.all([
     current ? loadSpaces(supabase, ws.organisation.id, current.id) : { spaces: [] },

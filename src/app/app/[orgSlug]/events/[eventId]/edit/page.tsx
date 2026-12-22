@@ -7,7 +7,10 @@ import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
+import { departmentCover } from "@/core/department-kind";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { eventsWorkspace } from "@/modules/events/access";
+import { EventsLimitPage } from "@/modules/events/components/events-limit";
 import { EventForm } from "@/modules/events/components/event-form";
 import { isClosed } from "@/modules/events/constants";
 import {
@@ -35,7 +38,7 @@ export default async function EditEventPage({
   const base = `/app/${ws.organisation.slug}/events`;
   const org = ws.organisation.id;
   const supabase = await createClient();
-  const [{ data: row }, { data: details }, people] = await Promise.all([
+  const [{ data: row }, { data: details }, people, cover] = await Promise.all([
     supabase
       .from("ev_events")
       .select(EVENT_COLUMNS)
@@ -51,9 +54,12 @@ export default async function EditEventPage({
       .eq("organisation_id", org)
       .maybeSingle(),
     listPeople(ws),
+    departmentCover(ws),
   ]);
   if (!row) notFound();
   const e = row as EventRow;
+  if (eventsWorkspace(ws, cover, e.location_id).limited)
+    return <EventsLimitPage title={t("edit")} back={base} failed={cover.failed} />;
   const closed = isClosed(e.status);
   // A closed booking shows only a notice, so its rooms, fields and answers are not read.
   const [{ spaces }, { fields }, answersRead] = closed

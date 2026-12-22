@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { departmentCover } from "@/core/department-kind";
 import { formatLongDate } from "@/core/time";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -9,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
+import { housekeepingAccess } from "@/modules/housekeeping/access";
+import { HousekeepingLimitPage } from "@/modules/housekeeping/components/housekeeping-limit";
 import { setRoomTypeArchived } from "@/modules/housekeeping/actions";
 import { RoomTypeForm } from "@/modules/housekeeping/components/setup-forms";
 import { loadSetupOptions } from "@/modules/housekeeping/data";
@@ -38,6 +41,15 @@ export default async function EditRoomTypePage({
     .eq("organisation_id", ws.organisation.id)
     .maybeSingle();
   if (!type) notFound();
+  const cover = await departmentCover(ws);
+  if (housekeepingAccess(ws, cover, type.location_id).limited)
+    return (
+      <HousekeepingLimitPage
+        title={type.name}
+        back={`/app/${slug}/housekeeping`}
+        failed={cover.failed}
+      />
+    );
   const { templates } = await loadSetupOptions(ws, supabase, type.location_id);
   const archived = type.archived_at !== null;
 
