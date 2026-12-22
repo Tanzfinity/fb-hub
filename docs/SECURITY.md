@@ -137,7 +137,7 @@ _Last updated: 01/12/2026_
 - **Deliberately public:** `kiosk_info` and `kiosk_clock` are executable by `anon`, because nobody is signed in on the tablet.
   - Both need the secret tablet link.
   - `kiosk_info` shows only first names with an initial, and who is in.
-  - `kiosk_clock` also needs the person's PIN; five wrong PINs lock that person for 15 minutes, and failed attempts are kept because the function returns instead of raising.
+  - `kiosk_clock` also needs the person's PIN; five wrong PINs in a row pause that tablet for two minutes, and failed attempts are kept because the function returns instead of raising. Attempts lock the tablet's row and are checked one at a time, so a burst cannot get past the pause.
 - Staff see only their own time; time managers see their team at properties they can access. Staff cannot insert or change entries. Managers correct with column grants; originals are kept by trigger. Approved entries are immutable, and approving your own entry is refused.
 - **Location data (UK GDPR):** recorded only at clock events, never in the background. The person is told on screen each time, on the tablet and on the poster. It is visible only to the person and their time managers; external map services are not used. Customers should cover this in their staff privacy notice, and a DPIA is recommended before a pilot (see §3).
 - `Permissions-Policy` changed from `geolocation=()` to `geolocation=(self)` so Taventra Hub's own pages can ask for location (third-party frames still cannot).
@@ -363,7 +363,7 @@ An internal review, not a penetration test: it checks the rules in §2 across th
 - Fixed: 172 foreign keys had no index. This slowed deletes, cascades and joins, and the advisor flagged them. Migration `p8b_foreign_key_indexes` adds them.
 - Public functions:
   - `request_access` checks lengths and allows 3 requests a day per email and 100 a day in total.
-  - `kiosk_clock` locks a kiosk for 15 minutes after 5 wrong PINs.
+  - `kiosk_identify` and `kiosk_clock` pause a tablet for two minutes after 5 wrong PINs in a row.
   - `get_invitation` looks up a hashed token only.
 - Storage: all 6 buckets are private, with size and file-type limits. Paths start with the business and the person's folder. Reading a file is tied to being able to see its record, and files are served by short signed URLs.
 

@@ -157,9 +157,14 @@ export async function saveClockSettings(_: ActionResult, fd: FormData) {
       .from("clock_settings")
       .select("location_id")
       .eq("location_id", d.locationId)
+      .eq("organisation_id", ws.organisation.id)
       .maybeSingle();
     const { error } = existing
-      ? await supabase.from("clock_settings").update(values).eq("location_id", d.locationId)
+      ? await supabase
+          .from("clock_settings")
+          .update(values)
+          .eq("location_id", d.locationId)
+          .eq("organisation_id", ws.organisation.id)
       : await supabase
           .from("clock_settings")
           .insert({ location_id: d.locationId, organisation_id: ws.organisation.id, ...values });

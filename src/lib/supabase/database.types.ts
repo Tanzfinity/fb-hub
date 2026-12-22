@@ -3399,6 +3399,10 @@ export type Database = {
         Args: { p_organisation_id: string; p_location_id: string; p_week_start: string };
         Returns: number;
       };
+      save_rota_template: {
+        Args: { p_org: string; p_location: string; p_week: string; p_name: string };
+        Returns: number;
+      };
       rota_timesheet_candidates: {
         Args: { p_location: string; p_week: string };
         Returns: {

@@ -6,7 +6,7 @@ declare
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; ms uuid; mc uuid; ma uuid; kiosk text;
   pin_s text; pin_c text; pin_new text; ticket text; photo uuid; v_path text;
-  r jsonb; n int; ok boolean; passed int := 0; extra uuid[];
+  r jsonb; stale public.clock_settings; n int; ok boolean; passed int := 0; extra uuid[];
   c_a text := json_build_object('sub', ua, 'role', 'authenticated')::text;
   c_s text := json_build_object('sub', us, 'role', 'authenticated')::text;
   c_c text := json_build_object('sub', uc, 'role', 'authenticated')::text;
@@ -252,5 +252,28 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'CLOCK PIN TESTS PASSED (% of 9 checks; all changes rolled back)', passed;
+  -- T10 Attempts sent at the same moment cannot get past the pause. A parallel attempt has read the
+  -- tablet's settings before the fifth wrong PIN is saved; that old copy is passed in here.
+  update public.clock_settings set kiosk_failed = 0, kiosk_locked_until = null where location_id = loc;
+  select * into stale from public.clock_settings where location_id = loc;
+  set local role anon;
+  for i in 1..5 loop r := public.kiosk_identify(kiosk, '9999'); end loop;
+  reset role;
+  if r ->> 'error' <> 'locked' then raise exception 'CLOCK PIN TEST FAILED: T10 not paused after five %', r; end if;
+  r := private.kiosk_member(stale, pin_s);
+  if r ->> 'error' is distinct from 'locked' then
+    raise exception 'CLOCK PIN TEST FAILED: T10 a parallel attempt got past the pause %', r - 'membership_id';
+  end if;
+  r := private.kiosk_member(stale, '9999');
+  select kiosk_failed into n from public.clock_settings where location_id = loc;
+  if r ->> 'error' <> 'locked' or n <> 0 then
+    raise exception 'CLOCK PIN TEST FAILED: T10 a parallel wrong PIN was still tried (% counted)', n;
+  end if;
+  -- The pause never grows: attempts made during it do not extend it, so nobody can hold a tablet shut with one burst
+  if (select kiosk_locked_until from public.clock_settings where location_id = loc) <> now() + interval '2 minutes' then
+    raise exception 'CLOCK PIN TEST FAILED: T10 the pause was extended';
+  end if;
+  passed := passed + 1;
+
+  raise exception 'CLOCK PIN TESTS PASSED (% of 10 checks; all changes rolled back)', passed;
 end $t$;
