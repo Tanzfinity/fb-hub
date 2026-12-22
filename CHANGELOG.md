@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Department dashboards and the spa diary board (22/12/2026, owner request; not live, waiting for approval)
+## Department dashboards and the spa diary board (22/12/2026, owner request; live 22/12/2026)
 
 **Department dashboards**
 

@@ -344,7 +344,7 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Stored text is data:** sections are stored and shown as plain text (anchors sanitised, bodies capped); classification is keyword rules only, so fetched text never reaches a model.
 - **"Test now"** (`reg_admin_test_source`) needs a platform admin at `aal2`. Kill switch: `private.app_settings.reg_monitor_enabled` (anything but `on` stops all scheduled checks).
 
-## 1an. Department limits (22/12/2026; not on the live database)
+## 1an. Department limits (22/12/2026; live since 22/12/2026)
 
 - **Rule:** hiding a link is not a control. For people whose home is a department, the database decides which records they can read or change; screens, server actions, exports, search, reports and the assistant read through the same rules.
 - **Recognised by data, never by name:** a department's `kind`, or `spa_settings.department_id` for the spa.

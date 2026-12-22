@@ -137,7 +137,7 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 
 ## Department dashboards follow-ups (22/12/2026)
 
-- [ ] Approve and publish the department dashboards and spa diary board (You)
+- [x] (22/12/2026) Approve and publish the department dashboards and spa diary board (You)
 - [ ] Limit who can read colleagues' email addresses (Claude, after your approval): two releases; plan in `docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`.
 - [ ] Choose a department on each existing checklist (You): until then every department is told about it.
 - [ ] Drop the empty `mt_jobs.cost_pence` column (Claude): one release after the department dashboards are live.
@@ -145,7 +145,7 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 - [ ] Fix uploads of allergen spec sheets and supplier documents (Claude, after your approval): every upload is refused today; needs a small database change.
 - [ ] Spa diary: edit a block, and blocks that run past midnight (Claude): today a block is removed and added again.
 - [ ] Give fridges and other equipment a department (Claude): until then kitchen, restaurant and bar are all told about a reading out of range.
-- [ ] Make the general Overview open when the Action Centre is slow (Claude): it still waits about 17 seconds; department dashboards do not.
+- [ ] Make the general Overview open when the Action Centre is slow (Claude): it still waits (Overview 14 to 35 seconds, Action Centre 24 to 28 seconds on 22/12/2026); department dashboards load it last, on its own.
 
 ## Testing and launch
 
