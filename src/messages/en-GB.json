@@ -14026,7 +14026,7 @@
   },
   "spa": {
     "diaryForms": {
-      "moved": "{count, plural, one {Moved.} other {Moved # guests together.}}",
+      "moved": "{count, plural, =0 {Nothing changed.} one {Moved.} other {Moved # guests together.}}",
       "statuses": {
         "requested": "Requested",
         "booked": "Booked",
@@ -14064,6 +14064,7 @@
         "reasonHint": "For example \"Deep clean\". Everyone who sees the diary can read it: no guest names or health details.",
         "submit": "Block this time",
         "anyway": "Block anyway",
+        "overlap": "{count, plural, one {There is # booking in that time. Move it first, or block anyway.} other {There are # bookings in that time. Move them first, or block anyway.}}",
         "anywayBody": "If you block anyway, the bookings stay in the diary and are flagged as clashes for someone to move.",
         "done": "{count, plural, one {Time blocked.} other {Time blocked in # columns of the diary.}}"
       },
@@ -14073,7 +14074,8 @@
         "question": "Remove the block on {label}? The time can be booked again straight away.",
         "yes": "Yes, remove it",
         "no": "Keep it",
-        "done": "Block removed."
+        "done": "Block removed.",
+        "gone": "That block has already been removed, or it is not yours to change. The diary now shows what is there."
       },
       "thermal": {
         "treatment": "Session",
@@ -14086,6 +14088,7 @@
         "start": "Start",
         "rows": "Bookings to add",
         "rowN": "Booking {n}",
+        "checkRow": "Check this booking: the message above says why.",
         "remove": "Remove",
         "removeN": "Remove booking {n}",
         "guestName": "Guest's name",
@@ -14986,5 +14989,17 @@
       "see": "See the summary",
       "loadFailed": "Last week's figures couldn't be loaded. Refresh the page to try again."
     }
+  },
+  "departmentLimits": {
+    "checkFailed": "We could not check what your department covers here. Nothing has been changed. Please try again.",
+    "stock": "Stock items, costs and count sign-off here are for the kitchen, the bar and the people who run the whole property. You can still record waste and deliveries, and count stock.",
+    "maintenance": "Repairs and equipment here are managed by maintenance and the people who run the whole property. You can still report a fault and follow the jobs.",
+    "refusals": "The full refusals log here is for the bar, the restaurant and the people who run the whole property. You can still record a refusal and see your own.",
+    "licences": "You see the licences you hold and those for properties you run. Other licences are kept by the people who run that property.",
+    "checklists": "Checklists for all locations can be changed only by people who run every property.",
+    "takings": "Takings are for the people who run the whole property.",
+    "report": "This report covers work your department does not run at this property, so it is not shown. It does not mean there is nothing to report.",
+    "loadFailed": "These figures could not be loaded. Please try again.",
+    "costFailed": "The cost could not be loaded. Please try again."
   }
 }

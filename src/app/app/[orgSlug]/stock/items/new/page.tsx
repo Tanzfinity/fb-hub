@@ -1,3 +1,5 @@
+import { DepartmentLimitPage } from "@/components/department-limit";
+import { stockAccess } from "@/modules/stock/data";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -21,6 +23,16 @@ export default async function NewStockItemPage({
   requirePermission(ws, "stock.manage");
   const t = await getTranslations("stock");
   const base = `/app/${ws.organisation.slug}/stock`;
+  const { limit, limits } = await stockAccess(ws, null);
+  if (limit)
+    return (
+      <DepartmentLimitPage
+        back={{ href: base, label: t("title") }}
+        title={t("items.new")}
+        area="stock"
+        failed={limit.failed}
+      />
+    );
   const supabase = await createClient();
   const [{ current, properties }, { data: suppliers }] = await Promise.all([
     getCurrentProperty(ws),
@@ -31,6 +43,9 @@ export default async function NewStockItemPage({
       .is("archived_at", null)
       .order("name"),
   ]);
+
+  // Only the properties where this person runs stock.
+  const mine = properties.filter((p) => limits.covers("stock", p.id));
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -43,11 +58,11 @@ export default async function NewStockItemPage({
         <CardContent className="pt-6">
           <ItemForm
             orgSlug={ws.organisation.slug}
-            properties={properties}
+            properties={mine}
             suppliers={suppliers ?? []}
             values={{
               id: null,
-              location_id: current?.id ?? null,
+              location_id: mine.find((p) => p.id === current?.id)?.id ?? mine[0]?.id ?? null,
               name: "",
               category: "food",
               unit: "each",

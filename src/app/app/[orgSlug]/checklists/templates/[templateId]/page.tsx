@@ -1,3 +1,5 @@
+import { propertyLimits } from "@/core/property-limits";
+import { DepartmentLimitPage } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -33,6 +35,19 @@ export default async function EditTemplatePage({
     .eq("organisation_id", ws.organisation.id)
     .maybeSingle();
   if (!tpl) notFound();
+  const limits = await propertyLimits(ws);
+  if (tpl.location_id === null && !limits.wholeBusiness)
+    return (
+      <DepartmentLimitPage
+        back={{
+          href: `/app/${ws.organisation.slug}/checklists/templates`,
+          label: t("templatesTitle"),
+        }}
+        title={tpl.name}
+        area="checklists"
+        failed={limits.failed}
+      />
+    );
 
   const [{ data: items }, { data: version }, { data: locations }] = await Promise.all([
     tpl.current_version_id
@@ -90,6 +105,7 @@ export default async function EditTemplatePage({
       <TemplateBuilder
         orgSlug={ws.organisation.slug}
         locations={locations ?? []}
+        allLocations={limits.wholeBusiness}
         initial={initial}
         versionNote={t("newVersionNote", { number: (version?.version_no ?? 0) + 1 })}
       />

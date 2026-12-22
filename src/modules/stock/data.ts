@@ -1,6 +1,8 @@
 import "server-only";
 import type { Supabase } from "@/core/server-action";
 import type { Workspace } from "@/core/tenancy";
+import { propertyLimits } from "@/core/property-limits";
+import { workspaceAt } from "@/core/department-limits";
 import { can } from "@/core/tenancy";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { StockCategory, StockUnit } from "./constants";
@@ -24,6 +26,18 @@ export type StockItem = {
 export const ITEM_COLUMNS =
   "id, location_id, name, category, unit, storage_area, supplier_id, supplier_code, par_level, reorder_level, on_hand, last_counted_at, archived_at";
 
+/** Whether stock.manage counts at a property (null: at any), for pages that do not list stock. */
+export async function stockAccess(ws: Workspace, locationId: string | null) {
+  const limits = await propertyLimits(ws);
+  const at = workspaceAt(ws, limits, locationId);
+  return {
+    here: at.ws,
+    manager: can(at.ws, "stock.manage"),
+    limit: at.limited("stock") ? { failed: limits.failed } : null,
+    limits,
+  };
+}
+
 /**
  * Stock items the person can see (one property or all of theirs), with the cost per
  * unit for stock managers (null for everyone else), and the organisation's suppliers.
@@ -33,7 +47,10 @@ export async function loadStock(
   supabase: Supabase,
   opts: { locationId: string | null; archived?: boolean },
 ) {
-  const manager = can(ws, "stock.manage");
+  // stock.manage counts for the kitchen, the bar and whole-property people (st_can in the database).
+  const limits = await propertyLimits(ws);
+  const at = workspaceAt(ws, limits, opts.locationId);
+  const manager = can(at.ws, "stock.manage");
   const items = () => {
     let q = supabase
       .from("st_items")
@@ -58,18 +75,25 @@ export async function loadStock(
             })
             .order("item_id")
             .range(from, to),
-        ).then(({ data }) => data ?? [])
-      : Promise.resolve([] as { item_id: string; unit_cost_pence: number }[]),
+        )
+      : Promise.resolve({
+          data: [] as { item_id: string; unit_cost_pence: number }[],
+          error: null,
+        }),
     supabase
       .from("suppliers")
       .select("id, name, archived_at")
       .eq("organisation_id", ws.organisation.id)
       .order("name"),
   ]);
-  const cost = new Map(costs.map((c) => [c.item_id, c.unit_cost_pence]));
+  const cost = new Map((costs.data ?? []).map((c) => [c.item_id, c.unit_cost_pence]));
   return {
     manager,
-    failed: !!rows.error,
+    /** The workspace with the permissions that count here, for tabs and buttons. */
+    here: at.ws,
+    /** Holds stock.manage, but not for this property; or null. */
+    limit: at.limited("stock") ? { failed: limits.failed } : null,
+    failed: !!rows.error || !!costs.error,
     items: (rows.data ?? []).map((r) => ({
       ...r,
       on_hand: Number(r.on_hand),

@@ -44,11 +44,14 @@ export function TemplateBuilder({
   orgSlug,
   initial,
   locations,
+  allLocations,
   versionNote,
 }: {
   orgSlug: string;
   initial: TemplateBuilderInitial;
   locations: { id: string; name: string }[];
+  /** May this person keep a checklist for every property? */
+  allLocations: boolean;
   versionNote?: string;
 }) {
   const t = useTranslations("checklists.builder");
@@ -60,7 +63,9 @@ export function TemplateBuilder({
   const [frequency, setFrequency] = useState(initial.frequency);
   const [weekdays, setWeekdays] = useState<number[]>(initial.weekdays);
   const [dueTime, setDueTime] = useState(initial.dueTime ?? "");
-  const [locationId, setLocationId] = useState(initial.locationId ?? "");
+  const [locationId, setLocationId] = useState(
+    initial.locationId ?? (allLocations ? "" : (locations[0]?.id ?? "")),
+  );
   const [items, setItems] = useState<ItemDraft[]>(
     initial.items.length
       ? initial.items.map((i) => ({ ...i, key: newKey() }))
@@ -173,7 +178,7 @@ export function TemplateBuilder({
           </Field>
           <Field id="tpl-location" label={t("location")}>
             <Select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
-              <option value="">{t("allLocations")}</option>
+              {allLocations ? <option value="">{t("allLocations")}</option> : null}
               {locations.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name}

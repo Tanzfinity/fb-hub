@@ -1,3 +1,4 @@
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -12,13 +13,13 @@ import { createClient } from "@/lib/supabase/server";
 import { formatPence } from "@/core/money";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
-import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { approveStocktake, cancelStocktake } from "@/modules/stock/actions";
 import { CountSheet } from "@/modules/stock/components/count-sheet";
 import { STOCKTAKE_STATUS_TONE, formatQuantity, latestCounts } from "@/modules/stock/constants";
-import { loadStock } from "@/modules/stock/data";
+import { loadStock, stockAccess } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
@@ -37,7 +38,6 @@ export default async function StocktakePage({
   const t = await getTranslations("stock");
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/stock`;
-  const manager = can(ws, "stock.manage");
   const supabase = await createClient();
 
   const { data: take } = await supabase
@@ -47,6 +47,7 @@ export default async function StocktakePage({
     .eq("organisation_id", ws.organisation.id)
     .maybeSingle();
   if (!take) notFound();
+  const { manager, limit } = await stockAccess(ws, take.location_id);
   const inProgress = take.status === "in_progress";
 
   const [{ items }, counts, lines, { data: location }, people] = await Promise.all([
@@ -254,6 +255,9 @@ export default async function StocktakePage({
         </Card>
       ) : null}
 
+      {limit && take.status === "submitted" ? (
+        <DepartmentLimit area="stock" failed={limit.failed} />
+      ) : null}
       {manager && take.status === "submitted" ? (
         <Card>
           <CardHeader>

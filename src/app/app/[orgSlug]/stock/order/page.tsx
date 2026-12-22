@@ -1,3 +1,4 @@
+import { DepartmentLimitPage } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PackageCheck } from "lucide-react";
@@ -35,9 +36,18 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
   const base = `/app/${ws.organisation.slug}/stock`;
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
-  const { items, suppliers, failed } = await loadStock(ws, supabase, {
+  const { items, suppliers, here, limit, failed } = await loadStock(ws, supabase, {
     locationId: current?.id ?? null,
   });
+  if (limit)
+    return (
+      <DepartmentLimitPage
+        back={{ href: base, label: t("title") }}
+        title={t("order.title")}
+        area="stock"
+        failed={limit.failed}
+      />
+    );
   const supplierById = new Map(suppliers.map((s) => [s.id, s]));
   const { data: details } = await supabase
     .from("suppliers")
@@ -60,7 +70,7 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
         actions={groups.length ? <PrintButton label={t("order.print")} /> : null}
       />
       <div className="print:hidden">
-        <StockTabs ws={ws} />
+        <StockTabs ws={here} />
       </div>
       {failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
       <p className="hidden text-sm print:block">

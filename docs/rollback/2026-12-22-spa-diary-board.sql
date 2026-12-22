@@ -1,4 +1,4 @@
--- Reverses 20261223100000 to 20261223100070 (spa diary board, task S1). Run the app version from before the board first:
+-- Reverses 20261223100000 to 20261223100090 (spa diary board, task S1). Run the app version from before the board first:
 -- the newer app calls the functions this removes.
 -- WARNING, data that is lost for good:
 --  * every block in the diary (public.spa_blocks): blocked rooms and therapists can be booked again at once;
@@ -9,7 +9,7 @@
 -- of a block are cleared.
 --
 -- The functions below are the exact previous definitions, as PostgreSQL printed them; private.action_items_for loses only
--- the condition that was added. Afterwards remove the eight versions from supabase_migrations.schema_migrations if they
+-- the condition that was added. Afterwards remove the ten versions from supabase_migrations.schema_migrations if they
 -- are to be applied again.
 begin;
 
@@ -36,6 +36,63 @@ begin
   execute replace(def, added, '');
 end;
 $patch$;
+
+CREATE OR REPLACE FUNCTION public.spa_booking_export(p_org uuid, p_booking uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  b public.spa_bookings;
+  lines jsonb;
+begin
+  b := private.spa_require_booking_manage(p_org, p_booking);
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'treatment', t.name, 'guest_label', a.guest_label, 'starts_at', a.starts_at, 'ends_at', a.ends_at,
+           'status', a.status, 'price_pence', a.price_pence) order by a.starts_at, a.id), '[]'::jsonb)
+    into lines
+  from public.spa_appointments a
+  left join public.spa_treatments t on t.id = a.treatment_id
+  where a.booking_id = b.id;
+  insert into private.spa_access_log (organisation_id, booking_id, actor_id, action)
+  values (p_org, b.id, (select auth.uid()), 'exported');
+  return jsonb_build_object(
+    'ref', b.ref, 'status', b.status, 'source', b.source, 'created_at', b.created_at,
+    'guest_name', b.guest_name, 'guest_email', b.guest_email, 'guest_phone', b.guest_phone,
+    'guest_stay_ref', b.guest_stay_ref, 'party_size', b.party_size, 'notes', b.notes,
+    'payment', b.payment, 'total_pence', b.total_pence, 'vat_pence', b.vat_pence, 'lines', lines);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION private.spa_guest_purge(p_today date)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  r record;
+  n integer := 0;
+begin
+  for r in
+    select b.id, b.organisation_id
+    from public.spa_bookings b
+    left join public.spa_settings s on s.location_id = b.location_id
+    where (b.guest_name <> '—' or b.guest_email is not null or b.guest_phone is not null or b.notes is not null)
+      and (select max(a.ends_at) from public.spa_appointments a where a.booking_id = b.id)
+          < ((p_today - make_interval(months => coalesce(s.guest_retention_months, 24)))::timestamp
+             at time zone 'Europe/London')
+  loop
+    perform private.spa_blank_booking_guest(r.id);
+    insert into private.spa_access_log (organisation_id, booking_id, actor_id, action)
+    values (r.organisation_id, r.id, null, 'purged');
+    n := n + 1;
+  end loop;
+  delete from public.spa_waitlist w where w.on_date < p_today - 30;
+  return n;
+end;
+$function$;
 
 CREATE OR REPLACE FUNCTION private.spa_slot_problem(p_org uuid, p_location uuid, p_except uuid[], p_treatment uuid, p_therapist uuid, p_room uuid, p_starts timestamp with time zone, p_ends timestamp with time zone, p_turnover integer, p_places integer)
  RETURNS text

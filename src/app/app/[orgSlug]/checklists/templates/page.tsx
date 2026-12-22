@@ -1,3 +1,5 @@
+import { propertyLimits } from "@/core/property-limits";
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
@@ -31,6 +33,9 @@ export default async function TemplatesPage({
   const t = await getTranslations("checklists");
   const base = `/app/${ws.organisation.slug}/checklists`;
 
+  const limits = await propertyLimits(ws);
+  // A checklist for all locations is changed by people who run every property.
+  const mayChange = (locationId: string | null) => locationId !== null || limits.wholeBusiness;
   const supabase = await createClient();
   const [{ data: templates }, { data: versions }, { data: locations }] = await Promise.all([
     supabase
@@ -67,6 +72,9 @@ export default async function TemplatesPage({
         }
       />
       {saved ? <Alert tone="success">{t("templateSaved")}</Alert> : null}
+      {(templates ?? []).some((x) => !mayChange(x.location_id)) ? (
+        <DepartmentLimit area="checklists" failed={limits.failed} />
+      ) : null}
 
       <Card>
         <CardContent className="pt-5 sm:pt-6">
@@ -106,13 +114,15 @@ export default async function TemplatesPage({
                     </span>
                     <ChevronRight className="text-muted-foreground size-4" aria-hidden />
                   </Link>
-                  <ActionForm action={archiveChecklistTemplate}>
-                    <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                    <input type="hidden" name="templateId" value={tpl.id} />
-                    <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
-                      {t("archive")}
-                    </SubmitButton>
-                  </ActionForm>
+                  {mayChange(tpl.location_id) ? (
+                    <ActionForm action={archiveChecklistTemplate}>
+                      <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                      <input type="hidden" name="templateId" value={tpl.id} />
+                      <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
+                        {t("archive")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -130,14 +140,16 @@ export default async function TemplatesPage({
               {archived.map((tpl) => (
                 <li key={tpl.id} className="flex items-center justify-between py-3 text-sm">
                   <span className="text-muted-foreground">{tpl.name}</span>
-                  <ActionForm action={archiveChecklistTemplate}>
-                    <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                    <input type="hidden" name="templateId" value={tpl.id} />
-                    <input type="hidden" name="archive" value="false" />
-                    <SubmitButton variant="secondary" size="sm" className="h-11 sm:h-9">
-                      {t("restore")}
-                    </SubmitButton>
-                  </ActionForm>
+                  {mayChange(tpl.location_id) ? (
+                    <ActionForm action={archiveChecklistTemplate}>
+                      <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                      <input type="hidden" name="templateId" value={tpl.id} />
+                      <input type="hidden" name="archive" value="false" />
+                      <SubmitButton variant="secondary" size="sm" className="h-11 sm:h-9">
+                        {t("restore")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
                 </li>
               ))}
             </ul>

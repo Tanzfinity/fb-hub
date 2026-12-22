@@ -38,6 +38,9 @@ async function spaDbError(error: PostgrestError): Promise<never> {
   return throwDbError(error);
 }
 
+/** The 1-based row that "Booking 2: …" is about. */
+const rowOf = (message: string) => Number(/^Booking (\d+):/.exec(message)?.[1]) || undefined;
+
 async function refuse(problem: DiaryFormProblem | "invalid", t: Translate): Promise<never> {
   if (problem === "invalid") return invalidInput();
   throw new ActionError(t(`errors.${problem.key}`, { row: problem.row ?? 0 }));
@@ -104,9 +107,15 @@ export async function blockTimeAction(_: ActionResult, fd: FormData): Promise<Ac
       p_reason: d.reason,
       p_force: d.force,
     });
-    // P0001 is this function's "There are N bookings in that time" and nothing else.
+    // P0001 is this function's "There are N bookings in that time" and nothing else. Only the
+    // number is taken from it, so that one booking reads "There is 1 booking".
     if (error?.code === "P0001" && !d.force) {
-      return { status: "error", message: error.message, data: { overlap: true } };
+      const count = Number(/\d+/.exec(error.message)?.[0]);
+      return {
+        status: "error",
+        message: count ? t("block.overlap", { count }) : error.message,
+        data: { overlap: true },
+      };
     }
     if (error) return spaDbError(error);
     return {
@@ -124,16 +133,27 @@ export async function unblockTimeAction(_: ActionResult, fd: FormData): Promise<
       p_org: ws.organisation.id,
       p_block: parsed.data.blockId,
     });
+    // The function answers 42501 for a block that is not there, and for one that is not theirs, so
+    // the words fit both. Not an error: the page refreshes and shows what is there now.
+    if (error?.code === "42501") return { message: t("unblock.gone") };
     if (error) return spaDbError(error);
     return { message: t("unblock.done") };
   });
 }
 
-/** Several separate bookings of one session at one time: all are saved, or none. */
+/**
+ * Several separate bookings of one session at one time: all are saved, or none. A refusal about
+ * one row carries it as `data.row` (from 1).
+ */
 export async function bookManyAction(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return runAction(fd, book, async ({ ws, supabase, t }) => {
     const parsed = parseBookManyForm(fd);
-    if (!parsed.ok) return refuse(parsed.problem, t);
+    if (!parsed.ok) {
+      const { problem } = parsed;
+      if (problem === "invalid" || !problem.row) return refuse(problem, t);
+      const { key, row } = problem;
+      return { status: "error", message: t(`errors.${key}`, { row }), data: { row } };
+    }
     const d = parsed.value;
     const { data, error } = await supabase.rpc("spa_book_many", {
       p_org: ws.organisation.id,
@@ -143,6 +163,8 @@ export async function bookManyAction(_: ActionResult, fd: FormData): Promise<Act
       p_starts_at: d.startsAt,
       p_bookings: d.bookings as unknown as Json,
     });
+    const row = error && SPA_CODES.has(error.code) ? rowOf(error.message) : undefined;
+    if (error && row) return { status: "error", message: error.message, data: { row } };
     if (error) return spaDbError(error);
     const saved = (data ?? []) as { booking_id: string; ref: string }[];
     return {
