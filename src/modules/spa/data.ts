@@ -90,7 +90,21 @@ export async function loadTherapists(ws: Workspace, supabase: Supabase) {
       .order("treatment_id")
       .range(from, to),
   );
-  const ids = [...new Set((links.data ?? []).map((l) => l.membership_id))];
+  const { failed, people } = await loadPeople(
+    ws,
+    supabase,
+    (links.data ?? []).map((l) => l.membership_id),
+  );
+  return {
+    failed: Boolean(links.error) || failed,
+    therapists: people,
+    links: links.data ?? [],
+  };
+}
+
+/** The names of these members, in name order, whether or not they still give treatments. */
+export async function loadPeople(ws: Workspace, supabase: Supabase, memberIds: string[]) {
+  const ids = [...new Set(memberIds)];
   const members = ids.length
     ? await supabase
         .from("memberships")
@@ -102,14 +116,10 @@ export async function loadTherapists(ws: Workspace, supabase: Supabase) {
     supabase,
     (members.data ?? []).map((m) => m.user_id),
   );
-  const therapists: Person[] = (members.data ?? [])
+  const people: Person[] = (members.data ?? [])
     .map((m) => ({ id: m.id, name: names.get(m.user_id) ?? "—" }))
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
-  return {
-    failed: Boolean(links.error || members.error),
-    therapists,
-    links: links.data ?? [],
-  };
+  return { failed: Boolean(members.error), people };
 }
 
 /** Everyone in the business who could be a therapist (for linking treatments in set-up). */

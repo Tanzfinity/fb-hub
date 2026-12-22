@@ -30,13 +30,16 @@ export type DiaryBlock = {
   reason: string | null;
 };
 
-export type DiaryPerson = { id: string; name: string };
+/** `gone`: no longer used here. Shown only where a booking still names it, and takes no more. */
+export type DiaryPerson = { id: string; name: string; gone?: boolean };
 export type DiaryRoom = {
   id: string;
   name: string;
   kind: "treatment" | "nail_bar" | "thermal" | "other";
   /** Guests at one time. */
   capacity: number;
+  /** Archived: as `DiaryPerson.gone`. */
+  gone?: boolean;
 };
 export type DiaryTreatment = {
   id: string;
@@ -54,6 +57,8 @@ export type DiaryColumn<A extends DiaryAppointment = DiaryAppointment> = {
   kind: "therapist" | "room" | "none";
   id: string | null;
   name: string | null;
+  /** No longer used: it keeps the bookings it has and takes no more. */
+  gone?: boolean;
   appointments: A[];
 };
 
@@ -133,11 +138,15 @@ export function diaryColumns<A extends DiaryAppointment>(
     kind,
     id: x.id,
     name: x.name,
+    ...(x.gone ? { gone: true } : {}),
     appointments: inPlace.get(`${kind}:${x.id}`) ?? [],
   });
-  const cols = by === "therapist" ? lists.therapists.map((p) => column("therapist", p)) : [];
+  const cols: DiaryColumn<A>[] = [];
+  if (by === "therapist")
+    for (const p of lists.therapists)
+      if (!p.gone || inPlace.has(`therapist:${p.id}`)) cols.push(column("therapist", p));
   for (const r of lists.rooms)
-    if (by === "room" || r.kind === "thermal" || inPlace.has(`room:${r.id}`))
+    if ((!r.gone && (by === "room" || r.kind === "thermal")) || inPlace.has(`room:${r.id}`))
       cols.push(column("room", r));
   const rest = inPlace.get(null);
   if (rest) cols.push({ kind: "none", id: null, name: null, appointments: rest });
@@ -280,12 +289,23 @@ export function canMove(a: Pick<DiaryAppointment, "status" | "source">): boolean
   return a.source === "manual" && holdsPlace(a);
 }
 
-/** The nearest quarter hour that keeps the whole booking inside the hours shown. */
-export function snapStart(minutes: number, length: number, from: number, to: number): number {
-  const last = Math.floor((to - length) / STEP_MINUTES) * STEP_MINUTES;
-  const first = Math.ceil(from / STEP_MINUTES) * STEP_MINUTES;
-  const snapped = Math.round(minutes / STEP_MINUTES) * STEP_MINUTES;
-  return Math.max(first, Math.min(last, snapped));
+/**
+ * Where a booking starts after a drag of `moved` minutes: its own start plus the movement in
+ * quarter hours, inside the hours shown. No movement, no change, even off the quarter hour or
+ * outside those hours; and it never ends up on the other side of where it was.
+ */
+export function movedStart(
+  start: number,
+  moved: number,
+  length: number,
+  from: number,
+  to: number,
+): number {
+  const steps = Math.round(moved / STEP_MINUTES);
+  if (!steps) return start;
+  const up = Math.min(0, Math.ceil((from - start) / STEP_MINUTES));
+  const down = Math.max(0, Math.floor((to - length - start) / STEP_MINUTES));
+  return start + Math.max(up, Math.min(down, steps)) * STEP_MINUTES;
 }
 
 /**
@@ -301,18 +321,19 @@ export function londonSlotIso(day: string, minutes: number): string | null {
 }
 
 export type Place = { therapistId: string | null; roomId: string | null };
-export type DropProblem = "needsTherapist" | "noTherapist" | "notAColumn" | "noSuchTime";
+export type DropProblem = "needsTherapist" | "noTherapist" | "notAColumn" | "gone" | "noSuchTime";
 
 /** Who and where a booking would be in after a drop on a column, or why it cannot go there. */
 export function dropPlace(
   a: DiaryAppointment,
-  column: Pick<DiaryColumn, "kind" | "id">,
+  column: Pick<DiaryColumn, "kind" | "id" | "gone">,
   by: "therapist" | "room",
   treatments: Pick<DiaryTreatment, "id" | "needsTherapist">[],
 ): Place | { problem: DropProblem } {
   const keep = { therapistId: a.therapist_id, roomId: a.room_id };
   const needs =
     treatments.find((t) => t.id === a.treatment_id)?.needsTherapist ?? a.therapist_id !== null;
+  if (column.gone) return { problem: "gone" };
   if (column.kind === "none")
     return (by === "room" ? a.room_id : a.therapist_id) ? { problem: "notAColumn" } : keep;
   if (column.kind === "therapist")
@@ -399,6 +420,54 @@ export function applyMove<A extends DiaryAppointment>(
       : a,
   );
 }
+
+/** A saved move: the booking dragged, every guest who moved with it, and where they were put. */
+export type SavedMove = { id: string; ids: string[]; put: DiaryMove };
+export type UndoState = "ok" | "gone" | "movedOn" | "joined";
+
+export const samePlace = (a: DiaryMove, b: DiaryMove) =>
+  a.therapistId === b.therapistId &&
+  a.roomId === b.roomId &&
+  Date.parse(a.startsAt) === Date.parse(b.startsAt);
+
+export const placeOf = (a: DiaryAppointment): DiaryMove => ({
+  therapistId: a.therapist_id,
+  roomId: a.room_id,
+  startsAt: a.starts_at,
+});
+
+/**
+ * Whether a move can still be undone. Not once somebody else has changed the booking, which would
+ * overwrite their work, nor when it joined guests of the same booking who were already there: a
+ * booking's guests move together, so they would be taken along to a time they never had.
+ */
+export function undoState(appointments: DiaryAppointment[], move: SavedMove): UndoState {
+  const a = appointments.find((x) => x.id === move.id);
+  if (!a || !canMove(a)) return "gone";
+  if (!samePlace(placeOf(a), move.put)) return "movedOn";
+  return moveGroup(appointments, a.id).every((x) => move.ids.includes(x.id)) ? "ok" : "joined";
+}
+
+/**
+ * The messages to show after `next` (or once a new move starts): a refusal stays until it is
+ * dismissed, and a success replaces the success before it.
+ */
+export function keepNotes<N extends { tone: "info" | "danger"; text: string }>(
+  notes: N[],
+  next?: N,
+): N[] {
+  const kept = notes.filter((n) => n.tone === "danger" && n.text !== next?.text);
+  return next ? [...kept, next] : kept;
+}
+
+type Window = { start: string; end: string };
+
+/** Times are compared as instants: the database and `londonWindow` write them differently. */
+export const startsWithin = (a: Pick<DiaryAppointment, "starts_at">, w: Window) =>
+  Date.parse(a.starts_at) >= Date.parse(w.start) && Date.parse(a.starts_at) < Date.parse(w.end);
+
+export const overlaps = (b: Pick<DiaryBlock, "starts_at" | "ends_at">, w: Window) =>
+  Date.parse(b.starts_at) < Date.parse(w.end) && Date.parse(b.ends_at) > Date.parse(w.start);
 
 export const isLive = (a: Pick<DiaryAppointment, "status">) =>
   a.status !== "cancelled" && a.status !== "no_show";

@@ -293,7 +293,11 @@ export function MoveDialog({
         </Field>
         {needsTherapist ? (
           <Field id={`${id}-therapist`} label={t("moveTherapist")}>
-            <Select name="therapist" required defaultValue={a.therapist_id ?? ""}>
+            <Select
+              name="therapist"
+              required
+              defaultValue={people.find((p) => p.id === a.therapist_id)?.id ?? ""}
+            >
               <option value="" disabled>
                 {t("choose")}
               </option>
@@ -306,7 +310,12 @@ export function MoveDialog({
           </Field>
         ) : null}
         <Field id={`${id}-room`} label={t("moveRoom")}>
-          <Select name="room" required defaultValue={a.room_id ?? ""}>
+          <Select
+            name="room"
+            required
+            // A room no longer used is not a choice: never quietly another one instead.
+            defaultValue={rooms.find((r) => r.id === a.room_id)?.id ?? ""}
+          >
             <option value="" disabled>
               {t("choose")}
             </option>
