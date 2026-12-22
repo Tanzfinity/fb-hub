@@ -1,7 +1,7 @@
 -- Taventra Hub · Action Centre, notifications and search for people whose home is a department
 -- (migrations 20261222230000 to 20261222230030). A department manager sees only their departments'
 -- work; everyone else sees exactly what they saw. Self-rolling-back.
--- success → "DEPARTMENT ACTION CENTRE TESTS PASSED (14/14)". Development database only.
+-- success → "DEPARTMENT ACTION CENTRE TESTS PASSED (14/18)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -14,7 +14,7 @@ declare
   everyone uuid[]; u uuid; org uuid; org_x uuid; loc uuid; loc2 uuid;
   d_k uuid; d_b uuid; d_m uuid; d_s uuid; d_k2 uuid;
   t_bar uuid; t_bar_mine uuid; t_kit uuid; t_none uuid; t_made uuid; j_urgent uuid; j_given uuid; j_new uuid; i_bar uuid;
-  tr uuid; ap uuid; st_open uuid;
+  tr uuid; ap uuid; st_open uuid; loc3 uuid; d_3 uuid; j3 uuid; c3 uuid; c1 uuid; case_no int; v_mem uuid;
   passed int := 0; n int; kinds text[]; ok boolean; v_def text; v_missing text; v_level text; v_scoped boolean;
 begin
   everyone := array[uo, ud, uk, ub, um, us, u2, uk2, uw, uv, ut, ux];
@@ -184,7 +184,7 @@ begin
   if exists (select 1 from private.action_kind_departments() group by kind having count(*) > 1)
      or exists (select 1 from private.action_kind_departments() k, unnest(k.departments) d
                 where d not in ('kitchen', 'foh', 'bar', 'housekeeping', 'events', 'maintenance', 'management', 'reception', 'other',
-                                'mine', 'team', 'tagged', 'everyone', 'check', 'spa', 'rooms', 'therapist')) then
+                                'mine', 'team', 'tagged', 'everyone', 'check', 'fallback', 'spa', 'rooms', 'therapist')) then
     raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D7 a kind is listed twice or has an unknown department';
   end if;
   passed := passed + 1;
@@ -201,7 +201,8 @@ begin
   -- an archived department is no longer theirs
   update public.departments set archived_at = now() where id = d_b;
   select array_agg(distinct kind) into kinds from private.person_department_scope(org, u2);
-  if kinds <> array['kitchen'] or exists (select 1 from private.person_department_scope(org, ub)) then
+  if kinds is distinct from array['kitchen']
+     or (select array_agg(kind) from private.person_department_scope(org, ub)) is distinct from array['none'] then
     raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D8 archived department (%)', kinds;
   end if;
   update public.departments set archived_at = null where id = d_b;
@@ -280,5 +281,126 @@ begin
   if n <> 1 then raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D14 hidden from the owner'; end if;
   passed := passed + 1;
 
-  raise exception 'DEPARTMENT ACTION CENTRE TESTS PASSED (%/14)', passed;
+  execute v_def;
+
+  -- D15 fails closed: a department manager left with no working department (archived department,
+  --     archived property, no assignment) sees only what is theirs, and is not told of shared alerts
+  select id into v_mem from public.memberships where organisation_id = org and user_id = ub;
+  insert into public.action_item_states (organisation_id, kind, ref_id, title, owner_id)
+  values (org, 'maintenance_urgent', j_new, 'Dac leak', ub);
+  insert into public.locations (organisation_id, name) values (org, 'Site 3') returning id into loc3;
+  for case_no in 1..3 loop
+    if case_no = 1 then
+      update public.departments set archived_at = now() where id = d_b;
+    elsif case_no = 2 then
+      update public.departments set archived_at = null where id = d_b;
+      insert into public.departments (organisation_id, location_id, name, kind) values (org, loc3, 'Bar', 'bar') returning id into d_3;
+      delete from public.employee_assignments where membership_id = v_mem;
+      insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id) values (org, v_mem, loc3, d_3);
+      update public.locations set archived_at = now() where id = loc3;
+    else
+      delete from public.employee_assignments where membership_id = v_mem;
+      delete from public.departments where id = d_3;
+      update public.locations set archived_at = null where id = loc3;
+    end if;
+    if (select array_agg(kind) from private.person_department_scope(org, ub)) is distinct from array['none'] then
+      raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D15 case % has no closed scope', case_no;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    select array_agg(distinct i.kind) into kinds from public.action_centre(org) i
+    join private.action_kind_departments() k on k.kind = i.kind
+    where not k.departments && array['mine', 'team', 'everyone'] and i.ref_id <> j_new;
+    select count(*) into n from public.search_workspace(org, 'dac') where title in ('Dac boiler', 'Dac flour', 'Dac foods', 'premises');
+    reset role;
+    if kinds is not null or n <> 0 then
+      raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D15 case % sees % and finds % record(s)', case_no, kinds, n;
+    end if;
+    if ub in (select private.members_to_tell(org, 'actions.resolve', null, 'corrective_action')) then
+      raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D15 case % is told', case_no;
+    end if;
+    -- while the property is one they still belong to, an item given to them shows
+    if case_no = 1 then
+      perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+      set local role authenticated;
+      select count(*) into n from public.action_centre(org) where ref_id = j_new;
+      reset role;
+      if n <> 1 then raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D15 given item lost'; end if;
+    end if;
+  end loop;
+  -- staff keep the unfiltered list even with no assignment
+  delete from public.employee_assignments where membership_id = (select id from public.memberships where organisation_id = org and user_id = ut);
+  if exists (select 1 from private.person_department_scope(org, ut)) then
+    raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D15 staff scoped';
+  end if;
+  passed := passed + 1;
+
+  -- D16 a safety item is never left with nobody: with no maintenance or food department at the
+  --     property, its other department managers see it and are told, as before
+  perform set_config('request.jwt.claims', json_build_object('sub', uo, 'role', 'authenticated')::text, true);
+  insert into public.mt_jobs (organisation_id, location_id, title, priority, reported_by) values (org, loc2, 'Dac site 2 leak', 'urgent', uo) returning id into j3;
+  insert into public.reg_licences (organisation_id, location_id, type, reference, expires_on) values (org, loc2, 'premises', 'Dac site 2', current_date + 10);
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc3, 'Rooms', 'housekeeping') returning id into d_3;
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id) values (org, v_mem, loc3, d_3);
+  c3 := private.fs_open_action(org, loc3, 'manual', gen_random_uuid(), 'Dac site 3 fridge', '');
+  c1 := private.fs_open_action(org, loc, 'manual', gen_random_uuid(), 'Dac site 1 fridge', '');
+  if not exists (select 1 from public.notifications where recipient_id = uk2 and link like '%/maintenance/' || j3)
+     or not exists (select 1 from public.notifications where recipient_id = ub and title = 'Dac site 3 fridge')
+     or exists (select 1 from public.notifications where recipient_id in (um, us, ub) and title = 'Dac site 1 fridge') then
+    raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D16 who is told';
+  end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', uk2, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from public.action_centre(org) where ref_id = j3;
+  ok := exists (select 1 from public.search_workspace(org, 'dac site 2') where kind = 'maintenance')
+        and not exists (select 1 from public.action_centre(org) where kind in ('reg_licence_due', 'audit_due', 'mlaw_drill_due'));
+  reset role;
+  if n <> 1 or not ok then raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D16 repair at site 2 (%)', n; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from public.action_centre(org) where ref_id = c3;
+  ok := not exists (select 1 from public.action_centre(org) where ref_id = c1);
+  reset role;
+  if n <> 1 or not ok then raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D16 food safety at site 3 (%)', n; end if;
+  passed := passed + 1;
+
+  -- D17 a business-wide maintenance department covers every property; an archived one covers none
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, null, 'Estates', 'maintenance') returning id into d_3;
+  perform set_config('request.jwt.claims', json_build_object('sub', uk2, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from public.action_centre(org) where ref_id = j3;
+  reset role;
+  if n <> 0 or uk2 in (select private.members_to_tell(org, 'maintenance.manage', loc2, 'maintenance_urgent')) then
+    raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D17 business-wide department';
+  end if;
+  update public.departments set archived_at = now() where id = d_3;
+  set local role authenticated;
+  select count(*) into n from public.action_centre(org) where ref_id = j3;
+  reset role;
+  if n <> 1 or uk2 not in (select private.members_to_tell(org, 'maintenance.manage', loc2, 'maintenance_urgent')) then
+    raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D17 archived department';
+  end if;
+  passed := passed + 1;
+
+  -- D18 checklists carry no department: every department manager at the property keeps them; an
+  --     out-of-range reading given to someone shows for them
+  if exists (select 1 from private.action_kind_departments() where kind like 'checklist%' and departments <> array['tagged']) then
+    raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D18 checklists not shared';
+  end if;
+  insert into public.checklist_templates (organisation_id, location_id, name, category, frequency, due_time)
+  values (org, loc, 'Dac opening', 'opening', 'daily', '00:00') returning id into c3;
+  insert into public.checklist_template_versions (organisation_id, template_id, version_no) values (org, c3, 1) returning id into j3;
+  update public.checklist_templates set current_version_id = j3 where id = c3;
+  insert into public.action_item_states (organisation_id, kind, ref_id, title, owner_id) values (org, 'corrective_action', c1, 'Dac site 1 fridge', us);
+  foreach u in array array[us, um, uk] loop
+    perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    select count(*) filter (where kind = 'checklist_overdue' and title = 'Dac opening') into n from public.action_centre(org);
+    ok := exists (select 1 from public.action_centre(org) where ref_id = c1);
+    reset role;
+    if n <> 1 or ok <> (u in (us, uk)) then raise exception 'DEPARTMENT ACTION CENTRE TEST FAILED: D18 % checklist(s), reading %', n, ok; end if;
+  end loop;
+  passed := passed + 1;
+
+  raise exception 'DEPARTMENT ACTION CENTRE TESTS PASSED (%/18)', passed;
 end $t$;

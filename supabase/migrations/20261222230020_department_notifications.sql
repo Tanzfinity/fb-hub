@@ -4,7 +4,8 @@
 -- licence dates) were sent to everyone at the property with the permission. For people whose home is
 -- a department they now follow the Action Centre's list (private.action_kind_departments(),
 -- 20261222230010), so the bell and the Action Centre agree. Everyone else is told as before, and so
--- is anyone a record is given to. Notifications already sent are not touched.
+-- is anyone a record is given to. A repair or food safety alert at a property with no department
+-- that deals with it still goes to everyone there with the permission. Notifications already sent are not touched.
 --
 -- Not changed, because their recipients already follow the department or are named people:
 -- handovers, issues, shift claims and swaps, late and missed clock-ins (members_with_permission_in),
@@ -33,12 +34,19 @@ declare
     (select k.departments from private.action_kind_departments() k where k.kind = p_item_kind), '{}');
   v_scoped boolean;
   v_deals boolean;
+  v_closed boolean;
+  v_places uuid[];
 begin
   for v_user in select u from private.members_with_permission(p_org, p_perm, p_loc) u loop
     select count(*) > 0,
-           coalesce(bool_or(s.kind = any (v_departments) and (p_loc is null or s.location_id = p_loc)), false)
-      into v_scoped, v_deals
+           coalesce(bool_or(s.kind = any (v_departments) and (p_loc is null or s.location_id = p_loc)), false),
+           coalesce(bool_or(s.kind = 'none'), false), array_agg(distinct s.location_id)
+      into v_scoped, v_deals, v_closed, v_places
     from private.person_department_scope(p_org, v_user) s;
+    if v_scoped and not v_deals and not v_closed and 'fallback' = any (v_departments) then
+      v_deals := exists (select 1 from private.uncovered_places(p_org, v_places) p
+                         where p.kind = p_item_kind and (p_loc is null or p.location_id = p_loc));
+    end if;
     if not v_scoped or v_deals then
       return next v_user;
     end if;

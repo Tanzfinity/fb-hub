@@ -2,7 +2,8 @@
 --
 -- Search returned every repair, stock item, supplier and licence at the property to people whose home
 -- is a department. For them it now follows the Action Centre's list
--- (private.action_kind_departments(), 20261222230010): repairs for maintenance, stock and suppliers for
+-- (private.action_kind_departments(), 20261222230010): repairs for maintenance (or
+-- for everyone at a property with no maintenance department), stock and suppliers for
 -- kitchen and bar, licences for management; plus repairs they reported or were given and licences
 -- they hold. Everyone else gets the same results as before.
 -- Spa treatments, events and rooms are limited by their tables' own rules, not here.
@@ -27,6 +28,8 @@ AS $function$
     select k.kind, mine.location_id
     from private.action_kind_departments() k join mine on mine.kind = any (k.departments)
     where k.kind in ('maintenance_urgent', 'stock_low', 'supplier_review_due', 'reg_licence_due')
+    union all
+    select p.kind, p.location_id from private.my_uncovered_places(p_org) p where p.kind = 'maintenance_urgent'
   )
   (select 'tasks', t.id, t.title, t.status from public.tasks t, q
    where t.organisation_id = p_org and private.module_member(p_org, 'tasks') and t.title ilike q.term

@@ -430,6 +430,8 @@ $function$;
 
 drop function private.members_to_tell(uuid, text, uuid, text);
 drop function private.action_items_scoped(uuid, text[]);
+drop function private.my_uncovered_places(uuid);
+drop function private.uncovered_places(uuid, uuid[]);
 drop function private.action_kind_departments();
 drop function private.my_department_scope(uuid);
 drop function private.person_department_scope(uuid, uuid);
