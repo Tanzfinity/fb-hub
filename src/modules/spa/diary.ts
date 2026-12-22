@@ -399,3 +399,35 @@ export function applyMove<A extends DiaryAppointment>(
       : a,
   );
 }
+
+export const isLive = (a: Pick<DiaryAppointment, "status">) =>
+  a.status !== "cancelled" && a.status !== "no_show";
+
+export type AppointmentProblem = "clash" | "unmapped" | "noTherapist" | "noRoom";
+
+/** No therapist yet, for a treatment that needs one (a thermal session does not). */
+export const missesTherapist = (a: { therapist_id: string | null; needsTherapist?: boolean }) =>
+  !a.therapist_id && a.needsTherapist !== false;
+
+/** The same bookings, each saying whether its treatment is given by a therapist. */
+export const withNeeds = <T extends DiaryAppointment>(
+  list: T[],
+  treatments: Pick<DiaryTreatment, "id" | "needsTherapist">[],
+) => {
+  const alone = new Set(treatments.filter((t) => !t.needsTherapist).map((t) => t.id));
+  return list.map((a) => ({ ...a, needsTherapist: !alone.has(a.treatment_id ?? "") }));
+};
+
+/** Live bookings that need someone, and why: the diary, the spa page and the dashboard agree. */
+export function clashes<T extends DiaryAppointment & { needsTherapist?: boolean }>(
+  list: T[],
+): { appointment: T; problems: AppointmentProblem[] }[] {
+  return list.filter(isLive).flatMap((a) => {
+    const problems: AppointmentProblem[] = [];
+    if (a.clash) problems.push("clash");
+    if (a.unmapped_code) problems.push("unmapped");
+    if (missesTherapist(a)) problems.push("noTherapist");
+    if (!a.room_id) problems.push("noRoom");
+    return problems.length ? [{ appointment: a, problems }] : [];
+  });
+}

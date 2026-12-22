@@ -6,6 +6,7 @@ import { can, type Workspace } from "@/core/tenancy";
 import { londonLocalToIso } from "@/core/time";
 import { DIARY_COLUMNS, fromDiaryRow, loadDiaryFrame, londonWindow, type DiaryRow } from "./data";
 import {
+  isLive,
   londonTime,
   type DiaryAppointment,
   type DiaryBlock,
@@ -254,9 +255,6 @@ export const loadSpaDay = cache(
 
 // Pure helpers for the panel and the other spa cards ---------------------------------------------
 
-export const isLive = (a: Pick<DiaryAppointment, "status">) =>
-  a.status !== "cancelled" && a.status !== "no_show";
-
 /** Active appointments, and cancelled or no-show ones apart so they are never mixed up. */
 export function splitCancelled<T extends DiaryAppointment>(list: T[]) {
   return { live: list.filter(isLive), cancelled: list.filter((a) => !isLive(a)) };
@@ -293,26 +291,6 @@ export function arrivals(list: SpaDayAppointment[], now: number) {
     Date.parse(a.appointment.starts_at) - Date.parse(b.appointment.starts_at) ||
     a.bookingId.localeCompare(b.bookingId);
   return { next: next.sort(byStart), late: late.sort(byStart) };
-}
-
-export type AppointmentProblem = "clash" | "unmapped" | "noTherapist" | "noRoom";
-
-/** No therapist yet, for a treatment that needs one (a thermal session does not). */
-export const missesTherapist = (a: { therapist_id: string | null; needsTherapist?: boolean }) =>
-  !a.therapist_id && a.needsTherapist !== false;
-
-/** Live appointments that need someone: the same rule as "Needs you" on the diary page. */
-export function clashes<T extends DiaryAppointment & { needsTherapist?: boolean }>(
-  list: T[],
-): { appointment: T; problems: AppointmentProblem[] }[] {
-  return list.filter(isLive).flatMap((a) => {
-    const problems: AppointmentProblem[] = [];
-    if (a.clash) problems.push("clash");
-    if (a.unmapped_code) problems.push("unmapped");
-    if (missesTherapist(a)) problems.push("noTherapist");
-    if (!a.room_id) problems.push("noRoom");
-    return problems.length ? [{ appointment: a, problems }] : [];
-  });
 }
 
 export type Span = { from: string; to: string };

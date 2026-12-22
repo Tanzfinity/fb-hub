@@ -30,8 +30,8 @@ import {
   loadTherapists,
   londonWindow,
 } from "@/modules/spa/data";
-import { diaryHours, missesTherapist } from "@/modules/spa/dept-day";
-import { bookingTone, dayMinutes, hhmm, londonTime } from "@/modules/spa/diary";
+import { diaryHours } from "@/modules/spa/dept-day";
+import { bookingTone, clashes, withNeeds, dayMinutes, hhmm, londonTime } from "@/modules/spa/diary";
 import { dateSchema, timeSchema } from "@/modules/spa/schemas";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -113,14 +113,9 @@ export default async function SpaDiaryPage({
     roomKinds: tr.room_kinds,
     archived: tr.archived_at !== null,
   }));
-  const alone = new Set(boardTreatments.filter((tr) => !tr.needsTherapist).map((tr) => tr.id));
-  const noTherapist = (a: (typeof appointments)[number]) =>
-    missesTherapist({ ...a, needsTherapist: !alone.has(a.treatment_id ?? "") });
-  const needsYou = appointments.filter(
-    (a) =>
-      a.status !== "cancelled" &&
-      a.status !== "no_show" &&
-      (a.clash || a.unmapped_code || noTherapist(a) || !a.room_id),
+  const needsYou = clashes(withNeeds(appointments, boardTreatments));
+  const noTherapist = new Set(
+    needsYou.filter((x) => x.problems.includes("noTherapist")).map((x) => x.appointment.id),
   );
   const openHours = frame?.hoursOn(date) ?? null;
   const { dayStart, dayEnd } = diaryHours({ day: date, shifts: null, openHours }, appointments);
@@ -255,7 +250,7 @@ export default async function SpaDiaryPage({
                             : t("needsMapping", { code: a.unmapped_code ?? "" }),
                           a.therapist_id
                             ? therapistName.get(a.therapist_id)
-                            : noTherapist(a)
+                            : noTherapist.has(a.id)
                               ? t("noTherapist")
                               : null,
                           a.room_id ? roomName.get(a.room_id) : t("noRoom"),
@@ -305,7 +300,7 @@ export default async function SpaDiaryPage({
           <SectionHeading id="spa-needs" title={t("needsYou")} count={needsYou.length} />
           {needsYou.length ? (
             <ListRows label={t("needsYou")}>
-              {needsYou.map((a) => (
+              {needsYou.map(({ appointment: a, problems }) => (
                 <ListRow
                   key={a.id}
                   href={`${base}/appointments/${a.id}`}
@@ -315,7 +310,7 @@ export default async function SpaDiaryPage({
                   meta={[
                     a.clash ? t("clash") : null,
                     a.unmapped_code ? t("needsMapping", { code: a.unmapped_code }) : null,
-                    noTherapist(a) ? t("noTherapist") : null,
+                    problems.includes("noTherapist") ? t("noTherapist") : null,
                     !a.room_id ? t("noRoom") : null,
                   ]
                     .filter(Boolean)

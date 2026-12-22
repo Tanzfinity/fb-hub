@@ -32,10 +32,8 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import {
   arrivals,
-  clashes,
   diaryHours,
   loadSpaDay,
-  missesTherapist,
   spaLinkFor,
   splitCancelled,
   therapistTime,
@@ -43,6 +41,7 @@ import {
   type SpaDayAppointment,
   type TherapistShift,
 } from "./dept-day";
+import { clashes, missesTherapist, withNeeds } from "./diary";
 
 const FAIL: Result = { data: null, error: { code: "57014", message: "statement timeout" } };
 const DAY = "2026-12-22";
@@ -317,6 +316,22 @@ describe("missesTherapist", () => {
     expect(missesTherapist({ therapist_id: null })).toBe(true);
     expect(missesTherapist({ therapist_id: null, needsTherapist: false })).toBe(false);
     expect(missesTherapist({ therapist_id: "p1" })).toBe(false);
+  });
+
+  it("knows from the spa's treatments which bookings need a therapist", () => {
+    const list = [
+      appt("thermal", "09:00", "10:00", { therapist_id: null, treatment_id: "session" }),
+      appt("massage", "09:00", "10:00", { therapist_id: null, treatment_id: "t1" }),
+      appt("unmatched", "09:00", "10:00", { therapist_id: null, treatment_id: null }),
+    ];
+    const treatments = [
+      { id: "session", needsTherapist: false },
+      { id: "t1", needsTherapist: true },
+    ];
+    expect(clashes(withNeeds(list, treatments)).map((c) => c.appointment.id)).toEqual([
+      "massage",
+      "unmatched",
+    ]);
   });
 });
 

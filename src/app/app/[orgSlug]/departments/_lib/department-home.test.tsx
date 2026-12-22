@@ -14,6 +14,7 @@ const parts = vi.hoisted(() => ({
   link: { ok: true, locationId: null } as
     { ok: true; locationId: string | null } | { ok: false } | "throws",
   rotaError: "failed",
+  spaDay: null as object | null,
   property: "l1",
   rota: async (): Promise<unknown> => "ROTA PANEL",
   prefs: async (): Promise<unknown> => null,
@@ -89,7 +90,7 @@ vi.mock("@/modules/spa/dept-day", async (load) => ({
   ...(await load<object>()),
   loadSpaDay: async (_: unknown, ...args: unknown[]) => {
     reads.spa(...args);
-    return { data: null, error: "failed" };
+    return parts.spaDay ? { data: parts.spaDay, error: null } : { data: null, error: "failed" };
   },
   spaLinkFor: async () => {
     if (parts.link === "throws") throw new Error("network");
@@ -154,6 +155,7 @@ beforeEach(() => {
   db.calls = [];
   reads.rota.mockClear();
   reads.spa.mockClear();
+  parts.spaDay = null;
   parts.link = { ok: true, locationId: null };
   parts.rota = async () => "ROTA PANEL";
   parts.prefs = async () => null;
@@ -333,6 +335,50 @@ describe("cards", () => {
     const html = await render(dept({ kind: "other" }));
     const reading = cardsForKind("other", true).filter((k) => k !== "procedures");
     expect(failures(html)).toBe(reading.length);
+  });
+
+  it("a thermal session needs no therapist, and arrivals say whether they are confirmed", async () => {
+    parts.link = { ok: true, locationId: "l1" };
+    const start = new Date(Date.now() + 30 * 60_000).toISOString();
+    const end = new Date(Date.now() + 90 * 60_000).toISOString();
+    const booking = (id: string, over: object) => ({
+      id,
+      bookingId: id,
+      booking_id: id,
+      starts_at: start,
+      ends_at: end,
+      status: "booked",
+      confirmed: false,
+      clash: false,
+      guest_name: `Guest ${id}`,
+      therapist_id: null,
+      room_id: "r1",
+      unmapped_code: null,
+      ...over,
+    });
+    parts.spaDay = {
+      day: "2026-12-22",
+      appointments: [
+        booking("Thermal", { needsTherapist: false, confirmed: true }),
+        booking("Massage", { needsTherapist: true }),
+      ],
+      therapists: [],
+      shifts: [],
+      leave: [],
+      blocks: [],
+      openHours: null,
+      closed: false,
+    };
+    const html = await render(dept({ kind: "other" }));
+    // Cards stream in separately, so each is found by its title.
+    const card = (title: string) =>
+      html.split(/<h[23][ >]/).find((part) => part.includes(`>${title}<`))!;
+    const sort = card(messages.departmentHome.cards.spa_clashes);
+    expect(sort).toContain("Guest Massage");
+    expect(sort).not.toContain("Guest Thermal");
+    const next = card(messages.departmentHome.cards.spa_arrivals);
+    expect(next).toMatch(/Guest Thermal[\s\S]*data-tone="confirmed"[^>]*>Confirmed</);
+    expect(next).toMatch(/Guest Massage[\s\S]*data-tone="booked"[^>]*>Booked</);
   });
 
   it("empty is said honestly", async () => {

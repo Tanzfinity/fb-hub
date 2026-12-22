@@ -11,12 +11,11 @@ import { formatClock, londonLocalToIso, londonToday, nowMs } from "@/core/time";
 import {
   diaryHours,
   loadSpaDay,
-  missesTherapist,
   splitCancelled,
   type SpaDay,
   type SpaDayAppointment,
 } from "../dept-day";
-import { bookingTone, type DiaryAppointment } from "../diary";
+import { bookingTone, missesTherapist, type DiaryAppointment } from "../diary";
 import { ToneBadge } from "./booking-tone";
 import { DiaryBoard, type DiaryBoardProps } from "./diary-board";
 import { DiaryKey } from "./diary-grid";
