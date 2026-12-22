@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Lighter pages for the database (22/12/2026, owner request; on a branch, not live)
+## Lighter pages for the database (22/12/2026, owner request; live 22/12/2026)
 
 - **At most four database calls at a time per page.** Each extra simultaneous call opened another connection, which had to prepare every access rule again. The rest wait their turn, in order.
 - **Menu counts are read once a minute for every area**, not once per area. The Action Centre, SOP list and area dashboards give the tabs the list they have already read, so the slow query no longer runs twice there. A failed read still shows no count, and an older list never replaces a newer one. Counts are cleared when someone signs out.
