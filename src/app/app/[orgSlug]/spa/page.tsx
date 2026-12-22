@@ -194,7 +194,7 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
         </section>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section aria-labelledby="spa-by-therapist" className="flex flex-col gap-3">
           <SectionHeading id="spa-by-therapist" title={t("byTherapist")} />
           {staff.therapists.length ? (
