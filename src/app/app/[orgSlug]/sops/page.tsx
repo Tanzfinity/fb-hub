@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { BookOpen, ChevronRight, PenLine, Plus } from "lucide-react";
+import { Suspense } from "react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { TabCountsFromPage } from "@/components/app-shell/tab-counts-from-page";
 import { getActionItems } from "@/components/action-centre/action-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -75,6 +77,9 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
 
   return (
     <div className="flex flex-col gap-6">
+      <Suspense fallback={null}>
+        <TabCountsFromPage ws={ws} />
+      </Suspense>
       <PageHeader
         kicker={formatLongDate(new Date())}
         title={t("title")}

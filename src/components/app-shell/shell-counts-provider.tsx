@@ -27,6 +27,8 @@ export function ShellCountsProvider({
   const pathname = usePathname();
   const [value, setValue] = useState<ShellBadges>({});
   const names = badges.join(",");
+  // Nothing of someone who has signed out is left for the next person on the device.
+  useEffect(() => () => shellCounts.clear(), []);
   const previous = useRef<string | undefined>(undefined);
   useEffect(() => {
     const fresh = badgesFresh(previous.current, pathname, approvalsPath);

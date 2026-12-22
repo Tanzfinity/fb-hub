@@ -67,7 +67,7 @@ export async function MoreForToday({ ctx }: { ctx: DashCtx }) {
         </Suspense>
         {m.has("rota") && can(ws, "rota.view") ? (
           <Suspense fallback={<CardSkeleton />}>
-            <WorkingToday ws={ws} />
+            <WorkingToday ws={ws} within={scope.locationIds} />
           </Suspense>
         ) : null}
         <Suspense fallback={null}>

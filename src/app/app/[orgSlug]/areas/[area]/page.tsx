@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { TabCountsFromPage } from "@/components/app-shell/tab-counts-from-page";
 import { buildNav } from "@/components/app-shell/nav-items";
 import { NavIcon } from "@/components/app-shell/nav-link";
 import { areaBySlug, areaLink } from "@/components/app-shell/nav-model";
@@ -112,6 +113,9 @@ export default async function AreaPage({
         areaColourClass(entry.key),
       )}
     >
+      <Suspense fallback={null}>
+        <TabCountsFromPage ws={ws} />
+      </Suspense>
       <PageHeader
         title={title}
         icon={<NavIcon name={link.icon} />}

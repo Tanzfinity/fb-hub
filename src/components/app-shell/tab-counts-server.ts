@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getWorkspace, type Workspace } from "@/core/tenancy";
 import { nowMs } from "@/core/time";
 import { getActionItems } from "@/components/action-centre/action-list";
-import { lateTabs, tabCounts } from "./tab-counts";
+import { countsFrom, type TabSource } from "./tab-counts";
 import type { ShellBadges, ShellCountsAnswer } from "./shell-counts";
 import { canApprove, countApprovals } from "@/components/approvals/approvals";
 import { regulatoryBadgeCount, showsRegulatory } from "@/core/regulatory-badge";
@@ -25,13 +25,14 @@ const TabsInput = z.object({
     )
     .max(20),
   badges: z.array(z.enum(["approvals", "regulatory", "inbox"])).max(3),
+  items: z.boolean(),
 });
 
 /**
  * The person's own leave requests still open (a light count, RLS as the user), for the
- * "Requests" tab. 0 when it cannot be read: the tab then shows only its other items.
+ * "Requests" tab. Null when it cannot be read: the tab then shows no count.
  */
-export async function ownOpenRequests(ws: Workspace): Promise<number> {
+export async function ownOpenRequests(ws: Workspace): Promise<number | null> {
   if (!ws.membershipId) return 0;
   const { count, error } = await (
     await createClient()
@@ -41,7 +42,25 @@ export async function ownOpenRequests(ws: Workspace): Promise<number> {
     .eq("organisation_id", ws.organisation.id)
     .eq("membership_id", ws.membershipId)
     .in("status", [...OPEN_STATUSES]);
-  return error ? 0 : (count ?? 0);
+  return error ? null : (count ?? 0);
+}
+
+/**
+ * What the tab counts are worked out from: the person's own open items (the page's one Action
+ * Centre read) and their own open requests. Null when the items cannot be read.
+ */
+export async function loadTabSource(ws: Workspace): Promise<TabSource | null> {
+  const at = nowMs();
+  const [rows, own] = await Promise.all([getActionItems(ws), ownOpenRequests(ws)]);
+  if (!rows) return null;
+  const base = `/app/${ws.organisation.slug}`;
+  const items = rows.map((r) => ({
+    link: `${base}${r.link}`,
+    snoozed_until: r.snoozed_until,
+    due_at: r.due_at,
+    kind: r.kind,
+  }));
+  return { items, own, at };
 }
 
 /**
@@ -49,19 +68,19 @@ export async function ownOpenRequests(ws: Workspace): Promise<number> {
  * user) per tab address. "invalid" for a bad request; null when they cannot be read, so no tab
  * shows a wrong 0. Since 17/12/2026 it also gives the approvals and Regulatory badges asked
  * for (`badges`), each only when the person may see it and null when it cannot be read: the
- * shell no longer reads them on every page.
+ * shell no longer reads them on every page. `items` asks for the list itself, which the browser
+ * counts every area from (22/12/2026).
  */
 export async function computeTabCounts(
   orgSlug: string,
   hrefs: string[],
   badges: string[] = [],
+  items = false,
 ): Promise<ShellCountsAnswer | "invalid" | null> {
-  const parsed = TabsInput.safeParse({ orgSlug, hrefs, badges });
+  const parsed = TabsInput.safeParse({ orgSlug, hrefs, badges, items });
   if (!parsed.success) return "invalid";
   const ws = await getWorkspace(parsed.data.orgSlug);
   const base = `/app/${ws.organisation.slug}`;
-  const requestsHref = `${base}/requests`;
-  const mine = parsed.data.hrefs.includes(requestsHref) ? ownOpenRequests(ws) : 0;
   const wanted = new Set(parsed.data.badges);
   const approver = canApprove(ws);
   const needsApprovals = (wanted.has("approvals") || wanted.has("inbox")) && approver;
@@ -85,23 +104,15 @@ export async function computeTabCounts(
       });
     return out;
   });
-  // No tab asked (only badges): the Action Centre is not read at all.
-  const [rows, own, shown] = await Promise.all([
-    parsed.data.hrefs.length ? getActionItems(ws) : [],
-    mine,
+  const { hrefs: tabs, items: list } = parsed.data;
+  // Only badges asked: the Action Centre is not read at all.
+  const [source, shown] = await Promise.all([
+    tabs.length || list ? loadTabSource(ws) : { items: [], own: 0, at: 0 },
     badgeCounts,
   ]);
-  if (!rows) return null;
-  const items = rows.map((r) => ({
-    link: `${base}${r.link}`,
-    snoozed_until: r.snoozed_until,
-    due_at: r.due_at,
-    kind: r.kind,
-  }));
-  const now = nowMs();
-  const counts = tabCounts(items, parsed.data.hrefs, now);
-  if (own) counts[requestsHref] = (counts[requestsHref] ?? 0) + own;
-  const result: ShellCountsAnswer = { counts, late: lateTabs(items, parsed.data.hrefs, now) };
+  if (!source) return null;
+  const result: ShellCountsAnswer = countsFrom(source, tabs, base, nowMs());
+  if (list) result.source = source;
   if (parsed.data.badges.length) result.badges = shown;
   return result;
 }

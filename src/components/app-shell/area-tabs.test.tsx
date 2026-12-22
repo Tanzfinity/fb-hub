@@ -70,7 +70,14 @@ describe("AreaTabs counts (owner, 12/12/2026)", () => {
     const src = readFileSync("src/components/app-shell/area-tabs.tsx", "utf8");
     expect(src).toMatch(/late: !dashboard && late\.includes\(item\.href\)/);
     const loader = readFileSync("src/components/app-shell/tab-counts-server.ts", "utf8");
-    expect(loader).toContain("lateTabs(");
+    expect(loader).toContain("countsFrom(");
+    const { countsFrom } = await import("./tab-counts");
+    const item = { link: "/app/x/tasks/1", snoozed_until: null, kind: "task_overdue" };
+    const at = (due_at: string) => ({ items: [{ ...item, due_at }], own: 0, at: 1 });
+    const now = Date.parse("2026-12-22T12:00:00Z");
+    const late = (due: string) => countsFrom(at(due), ["/app/x/tasks"], "/app/x", now).late;
+    expect(late("2026-12-21T12:00:00Z")).toEqual(["/app/x/tasks"]);
+    expect(late("2026-12-23T12:00:00Z")).toEqual([]);
   });
 });
 
@@ -86,6 +93,29 @@ describe("AreaTabs counts never hold up saves (owner, 15/12/2026)", () => {
     const actions = readFileSync("src/components/app-shell/needs-you-actions.ts", "utf8");
     expect(actions).not.toContain("loadTabCounts");
     expect(existsSync("src/app/app/[orgSlug]/tab-counts/route.ts")).toBe(true);
+  });
+});
+
+describe("Pages that read the Action Centre give their list to the tabs (22/12/2026)", () => {
+  it("every such page renders TabCountsFromPage, and the tabs do not ask there", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { pageReadsActionCentre } = await import("./tab-counts");
+    for (const [path, file] of [
+      ["/app/x/actions", "actions/page.tsx"],
+      ["/app/x/sops", "sops/page.tsx"],
+      ["/app/x/areas/people", "areas/[area]/page.tsx"],
+    ]) {
+      expect(pageReadsActionCentre(path)).toBe(true);
+      expect(readFileSync(`src/app/app/[orgSlug]/${file}`, "utf8")).toContain("<TabCountsFromPage");
+    }
+    const src = readFileSync("src/components/app-shell/area-tabs.tsx", "utf8");
+    // People whose home is their department use the shared read, so nothing is read for them here.
+    const given = readFileSync("src/components/app-shell/tab-counts-from-page.tsx", "utf8");
+    expect(given).toMatch(/if \(await loadMenuScope\(ws\)\) return null/);
+    // Signing out drops one person's counts before the next person's.
+    const provider = readFileSync("src/components/app-shell/shell-counts-provider.tsx", "utf8");
+    expect(provider).toMatch(/useEffect\(\(\) => \(\) => shellCounts\.clear\(\), \[\]\)/);
+    expect(src).toMatch(/if \(readsItself\) show\(shellCounts\.known/);
   });
 });
 

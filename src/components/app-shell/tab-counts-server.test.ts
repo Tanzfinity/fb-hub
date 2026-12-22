@@ -24,7 +24,13 @@ vi.mock("@/core/regulatory-badge", () => ({
   showsRegulatory: () => perms.regulatory,
   regulatoryBadgeCount: (...a: unknown[]) => regulatoryBadgeCount(...a),
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
+const ownRequests = { count: 2 as number | null, error: null as unknown };
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => {
+    const q = { select: () => q, eq: () => q, in: async () => ownRequests };
+    return { from: () => q };
+  },
+}));
 
 const { computeTabCounts } = await import("./tab-counts-server");
 
@@ -69,6 +75,60 @@ describe("computeTabCounts badges (17/12/2026)", () => {
     expect(r).toEqual({ counts: {}, late: [] });
     expect(countApprovals).not.toHaveBeenCalled();
     expect(getActionItems).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("computeTabCounts list for every area (22/12/2026)", () => {
+  const row = {
+    link: "/tasks/1",
+    snoozed_until: null,
+    due_at: "2026-01-01T00:00:00Z",
+    kind: "task_overdue",
+    title: "Private title",
+    owner_name: "Someone",
+  };
+  it("gives the open items with only what the counts need, from one read", async () => {
+    getActionItems.mockResolvedValue([row]);
+    const r = await computeTabCounts("x", [], [], true);
+    expect(r).toMatchObject({
+      source: {
+        items: [
+          {
+            link: "/app/x/tasks/1",
+            snoozed_until: null,
+            due_at: "2026-01-01T00:00:00Z",
+            kind: "task_overdue",
+          },
+        ],
+        own: 2,
+        at: expect.any(Number),
+      },
+    });
+    // No names or titles leave the server for a count.
+    expect(JSON.stringify(r)).not.toMatch(/Private title|Someone/);
+    expect(getActionItems).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives nothing when the items cannot be read, never an empty list", async () => {
+    getActionItems.mockResolvedValue(null);
+    expect(await computeTabCounts("x", [], [], true)).toBeNull();
+  });
+
+  it("shows no count on Requests when the person's own requests cannot be read", async () => {
+    getActionItems.mockResolvedValue([row, { ...row, link: "/requests/9" }]);
+    ownRequests.error = { message: "timeout" };
+    const r = await computeTabCounts("x", ["/app/x/tasks", "/app/x/requests"], []);
+    ownRequests.error = null;
+    expect(r).toEqual({ counts: { "/app/x/tasks": 1 }, late: ["/app/x/tasks", "/app/x/requests"] });
+  });
+
+  it("still answers pages opened before the change (`h=`), own requests on their tab", async () => {
+    getActionItems.mockResolvedValue([row]);
+    const r = await computeTabCounts("x", ["/app/x/tasks", "/app/x/requests"], []);
+    expect(r).toEqual({
+      counts: { "/app/x/tasks": 1, "/app/x/requests": 2 },
+      late: ["/app/x/tasks"],
+    });
   });
 });
 

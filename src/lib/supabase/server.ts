@@ -1,14 +1,22 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { publicEnv } from "@/lib/env";
 import type { Database } from "./database.types";
+import { CALLS_AT_ONCE, limitCalls } from "./limit-calls";
 import {
   REMEMBER_COOKIE,
   authCookieOptions,
   rememberCookieOptions,
   wantsToStaySignedIn,
 } from "./session-cookie";
+
+/**
+ * One queue per page being rendered (React `cache`), so one person's slow page never holds up
+ * another's. Outside a page render (actions, route handlers) each client has its own queue.
+ */
+const pageFetch = cache(() => limitCalls(CALLS_AT_ONCE, (...a) => fetch(...a)));
 
 /**
  * Supabase client for Server Components, Server Actions and Route Handlers.
@@ -26,6 +34,7 @@ export async function createClient(opts: { remember?: boolean } = {}) {
     publicEnv.NEXT_PUBLIC_SUPABASE_URL,
     publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
+      global: { fetch: pageFetch() },
       cookies: {
         getAll() {
           return cookieStore.getAll();

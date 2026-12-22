@@ -41,6 +41,8 @@ export async function loadNeeds(orgSlug: string): Promise<NeedsResult> {
   const now = nowMs();
   const counts = tabCounts(items, hrefs, now);
   const requests = `${base}/requests`;
-  if (own && hrefs.includes(requests)) counts[requests] = (counts[requests] ?? 0) + own;
+  // Not known: no count at all, rather than one that is too low.
+  if (own === null) delete counts[requests];
+  else if (own && hrefs.includes(requests)) counts[requests] = (counts[requests] ?? 0) + own;
   return { ok: true, items, counts, late: lateTabs(items, hrefs, now) };
 }

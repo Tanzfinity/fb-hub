@@ -13,6 +13,7 @@ import { getTodaysChecklists } from "@/components/overview/todays-checklists";
 import { getFigures, type PmsDailyFigures } from "@/modules/pms/queries";
 import type { FoodSafetyRow } from "@/modules/reporting/insights";
 import { loadDailyCovers } from "@/modules/rota/calendar";
+import { dayEntries, dayShifts, leaveOn, openBreaks } from "@/modules/rota/day-reads";
 import { coversWholeProperty } from "@/modules/rota/scope";
 import { gates, labourScoped } from "./gates";
 import { toHealthAreas, type HealthArea } from "./health";
@@ -172,65 +173,14 @@ export const loadShiftsToday = cache(
         openBreaks: new Set(),
         onLeave: new Set(),
       });
-    const [from, to] = londonDayBounds(today);
-    const since = new Date(Date.parse(from) - 24 * 3600 * 1000).toISOString();
     const org = ws.organisation.id;
-    const supabase = await createClient();
     const none = Promise.resolve({ data: [] as never[], error: null });
+    // Shared with "Who's working" on the same page (request-cached).
     const [shifts, entries, breaks, leave] = await Promise.all([
-      fetchAll<ShiftRow>((a, b) =>
-        supabase
-          .from("shifts")
-          .select("id, membership_id, starts_at, ends_at")
-          .eq("organisation_id", org)
-          .in("location_id", scope.locationIds)
-          .eq("status", "published")
-          .lt("starts_at", to)
-          .gt("ends_at", from)
-          .order("starts_at")
-          .order("id")
-          .range(a, b),
-      ),
-      timeOn
-        ? fetchAll<EntryRow>((a, b) =>
-            supabase
-              .from("time_entries")
-              .select("id, shift_id, membership_id, clock_in_at, clock_out_at")
-              .eq("organisation_id", org)
-              .in("location_id", scope.locationIds)
-              // Anyone on the clock today, including overnight shifts from yesterday evening.
-              .gte("clock_in_at", since)
-              .lt("clock_in_at", to)
-              .or(`clock_out_at.is.null,clock_out_at.gt.${from}`)
-              .order("clock_in_at")
-              .order("id")
-              .range(a, b),
-          )
-        : none,
-      timeOn
-        ? fetchAll<{ entry_id: string }>((a, b) =>
-            supabase
-              .from("time_breaks")
-              .select("entry_id")
-              .eq("organisation_id", org)
-              .is("ended_at", null)
-              .gte("started_at", since)
-              .order("started_at")
-              .order("id")
-              .range(a, b),
-          )
-        : none,
-      fetchAll<{ membership_id: string }>((a, b) =>
-        supabase
-          .from("leave_requests")
-          .select("membership_id")
-          .eq("organisation_id", org)
-          .eq("status", "approved")
-          .lte("starts_on", today)
-          .gte("ends_on", today)
-          .order("id")
-          .range(a, b),
-      ),
+      dayShifts(org, scope.locationIds, today),
+      timeOn ? dayEntries(org, scope.locationIds, today) : none,
+      timeOn ? openBreaks(org, today) : none,
+      leaveOn(org, today),
     ]);
     const error = shifts.error ?? entries.error ?? breaks.error ?? leave.error;
     if (error || !shifts.data) return failed("shifts today", error);

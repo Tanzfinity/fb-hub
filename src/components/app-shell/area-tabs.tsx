@@ -45,7 +45,8 @@ export function AreaTabs({
   // People whose home is their department: one read shared with the header dropdowns, and none at
   // all where the page reads the Action Centre itself. A failed read shows no count, never 0.
   const { state, shared, ensure } = useSharedNeeds();
-  const askShared = shared && !!key && !pageReadsActionCentre(pathname);
+  const readsItself = pageReadsActionCentre(pathname);
+  const askShared = shared && !!key && !readsItself;
   useEffect(() => {
     if (askShared) void ensure();
   }, [askShared, ensure, pathname]);
@@ -57,16 +58,20 @@ export function AreaTabs({
   useEffect(() => {
     if (!key || !countsUrl || shared) return;
     let live = true;
-    // Through the shared store: kept a minute per area, and read in the same request as the
-    // header badges (shell-counts.ts). The area's own dashboard tab has no count.
+    // Through the shared store: one list a minute for every area (shell-counts.ts). The area's own dashboard tab has no count.
     const hrefs = key.split("|").filter((h) => !h.includes("/areas/"));
-    shellCounts.tabs(countsUrl, hrefs).then((c) => {
+    const show = (c: TabCountsResult | null) => {
       if (live && c) setCounts(c);
-    });
+    };
+    const stop = shellCounts.onGiven(() => show(shellCounts.known(countsUrl, hrefs)));
+    // A page that reads the Action Centre itself gives its list to the tabs (TabCountsFromPage).
+    if (readsItself) show(shellCounts.known(countsUrl, hrefs));
+    else void shellCounts.tabs(countsUrl, hrefs).then(show);
     return () => {
       live = false;
+      stop();
     };
-  }, [key, countsUrl, shared]);
+  }, [key, countsUrl, shared, readsItself]);
   // 12b (17/12/2026): the tabs sit in a white rounded bar under the area cards.
   const TAB_BAR = "bg-surface shadow-card mb-4 rounded-2xl border border-(--card-edge) px-1.5";
   const leadBox = lead ? <div className="hidden shrink-0 md:block print:hidden">{lead}</div> : null;

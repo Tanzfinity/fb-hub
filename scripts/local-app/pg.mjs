@@ -76,6 +76,11 @@ class Connection {
 
   handle(type, body) {
     const query = this.current;
+    // Closed by the server while idle: the pool opens another connection next time.
+    if (!query) {
+      if (type === "E") this.dead = true;
+      return;
+    }
     if (type === "D") {
       const row = [];
       let at = 2;

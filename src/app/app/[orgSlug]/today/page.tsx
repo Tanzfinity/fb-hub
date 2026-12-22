@@ -25,6 +25,7 @@ import { ProgressTrack } from "@/components/ui/progress-track";
 import { checksLeft } from "@/core/hero-figures";
 import { ActionList, getActionItems } from "@/components/action-centre/action-list";
 import { loadDailyCovers } from "@/modules/rota/calendar";
+import { dayShifts } from "@/modules/rota/day-reads";
 import { coversWholeProperty } from "@/modules/rota/scope";
 import { WorkingToday } from "@/modules/rota/components/working-today";
 import { ClockFeed } from "@/modules/time/components/clock-feed";
@@ -167,15 +168,8 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
           .maybeSingle()
       : Promise.resolve(none),
     m.has("rota") && can(ws, "rota.view")
-      ? supabase
-          .from("shifts")
-          .select("starts_at, ends_at, break_minutes, membership_id")
-          .eq("organisation_id", org)
-          .eq("location_id", loc)
-          .eq("status", "published")
-          .lt("starts_at", dayEnd)
-          .gt("ends_at", dayStart)
-          .limit(1000)
+      ? // The same read as "Who's working" below (request-cached).
+        dayShifts(org, [loc], today)
       : Promise.resolve(none),
     m.has("rota")
       ? supabase

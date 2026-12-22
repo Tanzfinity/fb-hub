@@ -8,7 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
 import { can, type Workspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { addDays, isoToLondonLocal, londonLocalToIso, londonToday, nowMs } from "@/core/time";
+import { isoToLondonLocal, londonToday, nowMs } from "@/core/time";
+import { dayEntries, dayShifts, leaveOn, openBreaks } from "../day-reads";
 import { ShowMoreList } from "./show-more-list";
 import { shiftStatus, type ShiftStatus } from "../shift-status";
 
@@ -39,59 +40,36 @@ const DOT: Record<Status, string> = {
  * on leave or finished. Breaks need Time & attendance; leave rows show what the
  * viewer may see (managers see the team's approved leave).
  */
-export async function WorkingToday({ ws }: { ws: Workspace }) {
+export async function WorkingToday({
+  ws,
+  within,
+}: {
+  ws: Workspace;
+  /** The properties the page's other cards read, so this card can share their queries. */
+  within?: readonly string[];
+}) {
   const t = await getTranslations("rota.today");
   const { current } = await getCurrentProperty(ws);
   if (!current) return null;
   const supabase = await createClient();
   const today = londonToday();
-  const from = londonLocalToIso(`${today}T00:00`)!;
-  const to = londonLocalToIso(`${addDays(today, 1)}T00:00`)!;
   const org = ws.organisation.id;
   const timeOn = ws.enabledModules.has("time_attendance") && can(ws, "time.manage");
-  const since = new Date(Date.parse(from) - 24 * 3600 * 1000).toISOString();
-  const [{ data }, team, clocked, breaks, leave, types] = await Promise.all([
-    supabase
-      .from("shifts")
-      .select("id, membership_id, starts_at, ends_at, role_label")
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .eq("status", "published")
-      .lt("starts_at", to)
-      .gt("ends_at", from)
-      .order("starts_at"),
+  // Reads what the page's other cards read, then keeps this property's rows.
+  const places = within?.includes(current.id) ? within : [current.id];
+  const none = Promise.resolve({ data: [] as never[] });
+  const [allShifts, team, allClocked, breaks, leave, types] = await Promise.all([
+    dayShifts(org, places, today),
     listTeam(ws),
-    timeOn
-      ? supabase
-          .from("time_entries")
-          .select("id, shift_id, membership_id, clock_in_at, clock_out_at")
-          .eq("organisation_id", org)
-          .eq("location_id", current.id)
-          // Anyone on the clock today, including overnight shifts that started
-          // yesterday evening (clocked in before midnight, still working).
-          .gte("clock_in_at", since)
-          .lt("clock_in_at", to)
-          .or(`clock_out_at.is.null,clock_out_at.gt.${from}`)
-      : Promise.resolve({ data: [] as never[] }),
-    timeOn
-      ? supabase
-          .from("time_breaks")
-          .select("entry_id, started_at")
-          .eq("organisation_id", org)
-          .is("ended_at", null)
-          .gte("started_at", since)
-      : Promise.resolve({ data: [] as never[] }),
-    supabase
-      .from("leave_requests")
-      .select("membership_id, leave_type_id")
-      .eq("organisation_id", org)
-      .eq("status", "approved")
-      .lte("starts_on", today)
-      .gte("ends_on", today),
+    timeOn ? dayEntries(org, places, today) : none,
+    timeOn ? openBreaks(org, today) : none,
+    leaveOn(org, today),
     supabase.from("leave_types").select("id, name").eq("organisation_id", org),
   ]);
+  const data = (allShifts.data ?? []).filter((s) => s.location_id === current.id);
+  const clocked = (allClocked.data ?? []).filter((e) => e.location_id === current.id);
   const entryFor = (shiftId: string, membershipId: string | null) =>
-    (clocked.data ?? []).find(
+    clocked.find(
       (e) => e.shift_id === shiftId || (!e.shift_id && e.membership_id === membershipId),
     );
   const openBreak = new Map((breaks.data ?? []).map((b) => [b.entry_id, b.started_at]));
@@ -115,7 +93,7 @@ export async function WorkingToday({ ws }: { ws: Workspace }) {
     status: Status;
     badge: string;
   };
-  const rows: Row[] = (data ?? []).map((s) => {
+  const rows: Row[] = data.map((s) => {
     const name = s.membership_id ? (person.get(s.membership_id)?.name ?? t("someone")) : t("open");
     const base = {
       key: s.id,
@@ -155,7 +133,7 @@ export async function WorkingToday({ ws }: { ws: Workspace }) {
     }
   });
   // People on leave today who are not on the rota here.
-  const rostered = new Set((data ?? []).map((s) => s.membership_id));
+  const rostered = new Set(data.map((s) => s.membership_id));
   for (const [id, type] of leaveName) {
     if (rostered.has(id) || !here(id)) continue;
     rows.push({
@@ -170,7 +148,7 @@ export async function WorkingToday({ ws }: { ws: Workspace }) {
   rows.sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
   const count = (st: Status) => rows.filter((r) => r.status === st).length;
   const onNow = count("working") + count("break") + count("notIn");
-  const shiftCount = (data ?? []).length;
+  const shiftCount = data.length;
   const legend = (["working", "break", "later", "leave"] as const).filter((s) => count(s) > 0);
 
   return (

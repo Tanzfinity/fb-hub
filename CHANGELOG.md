@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Lighter pages for the database (22/12/2026, owner request; on a branch, not live)
+
+- **At most four database calls at a time per page.** Each extra simultaneous call opened another connection, which had to prepare every access rule again. The rest wait their turn, in order.
+- **Menu counts are read once a minute for every area**, not once per area. The Action Centre, SOP list and area dashboards give the tabs the list they have already read, so the slow query no longer runs twice there. A failed read still shows no count, and an older list never replaces a newer one. Counts are cleared when someone signs out.
+- **"Who's working" shares its reads** (shifts, clocking, breaks, leave) with the other cards on the Overview and Today.
+- **The Requests tab shows no count when your own requests cannot be read**; before, it could show one that was too low.
+- Database processor time per page as the owner, on the local copy: Overview 754 to 487 ms on new connections and 440 to 256 ms on used ones; Action Centre 479 to 319 ms and 394 to 253 ms. Overview calls 40 to 36. With the database slowed to 5% of a processor, the Overview still took about 15 seconds instead of 17, and the Action Centre query still timed out at times: the size of the database remains the main limit.
+- No database change and nothing new on screen.
+
 ## Department dashboards and the spa diary board (22/12/2026, owner request; live 22/12/2026)
 
 **Department dashboards**
