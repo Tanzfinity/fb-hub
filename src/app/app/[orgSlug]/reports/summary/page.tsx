@@ -1,3 +1,5 @@
+import { propertyLimits } from "@/core/property-limits";
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { notFound } from "next/navigation";
@@ -64,6 +66,7 @@ export default async function ReportsSummaryPage({
   requireModule(ws, "reporting");
   if (!can(ws, "reports.view")) notFound();
   const t = await getTranslations("reports");
+  const tl = await getTranslations("departmentLimits");
   const ti = await getTranslations("incidents");
   const m = ws.enabledModules;
   const reports = `/app/${ws.organisation.slug}/reports`;
@@ -85,8 +88,10 @@ export default async function ReportsSummaryPage({
   const showLabour = m.has("rota");
   const showFood = m.has("food_safety");
   const showAudits = m.has("audits");
-  const showStock = m.has("stock") && can(ws, "stock.manage");
-  const showEvents = m.has("events") && can(ws, "events.manage");
+  const limits = await propertyLimits(ws);
+  const showStock = m.has("stock") && can(ws, "stock.manage") && limits.covers("stock", locationId);
+  const showEvents =
+    m.has("events") && can(ws, "events.manage") && limits.covers("events", locationId);
   // Labour cost needs pay access and a two-step sign-in; the pay function covers up to 93 days.
   const payAllowed = can(ws, "pay.manage") && m.has("time_attendance");
   const costState: CostState["kind"] =
@@ -127,7 +132,8 @@ export default async function ReportsSummaryPage({
     fetchAll<SalesFigure>((a, b) =>
       supabase.rpc("sales_daily", { p_org: org, p_from: f, p_to: tt }).range(a, b),
     ).then(({ data, error }) => (error ? [] : (data ?? [])));
-  const showTakings = showLabour && can(ws, "takings.manage");
+  const showTakings =
+    showLabour && can(ws, "takings.manage") && limits.covers("whole_property", locationId);
   const salesNow = showTakings ? takings(from, to) : Promise.resolve([] as SalesFigure[]);
   const salesPrev =
     showTakings && prev ? takings(prev.from, prev.to) : Promise.resolve([] as SalesFigure[]);
@@ -394,6 +400,10 @@ export default async function ReportsSummaryPage({
         />
       ) : null}
 
+      {limits.failed ? <DepartmentLimit area="report" failed /> : null}
+      {(showStock && !stock) || (showEvents && !events) ? (
+        <Alert tone="danger">{tl("loadFailed")}</Alert>
+      ) : null}
       {!r ? (
         <Alert tone="warning">{t("error")}</Alert>
       ) : (

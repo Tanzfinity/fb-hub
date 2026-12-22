@@ -10873,6 +10873,233 @@
       }
     }
   },
+  "departmentHome": {
+    "firstPanel": "Today in this department",
+    "cardsTitle": "This department's cards",
+    "panelHidden": {
+      "diary": "The spa diary isn't switched on for you, so today's bookings aren't shown here.",
+      "rota": "The rota isn't switched on for you, so today's shifts aren't shown here."
+    },
+    "noCards": "No cards to show here with the modules switched on for you.",
+    "seeAll": "See all",
+    "seeAllOf": ": {title}",
+    "loadFailed": "Could not load this just now.",
+    "tryAgain": "Try again",
+    "tryingAgain": "Trying again…",
+    "tryAgainFor": "Try again: {title}",
+    "due": "Due {time}",
+    "overdue": "Overdue",
+    "today": "Today",
+    "span": "{from}–{to}",
+    "more": "{count, plural, one {# more} other {# more}}",
+    "andMore": "and {count} more",
+    "nameUnknown": "Name not available",
+    "scope": {
+      "property": "Whole property",
+      "properties": "All your properties",
+      "business": "Whole business"
+    },
+    "switcher": {
+      "label": "Your departments",
+      "named": "{name}, {property}"
+    },
+    "buttons": {
+      "label": "Quick links",
+      "newBooking": "New booking",
+      "fullDiary": "Full diary",
+      "rota": "Rota",
+      "fullRota": "Full rota",
+      "editRota": "Edit rota",
+      "prepList": "Prep list",
+      "temperatures": "Temperatures",
+      "stock": "Stock",
+      "refusal": "Refusals log",
+      "roomsBoard": "Rooms board",
+      "lostItem": "Log lost item",
+      "handover": "Write handover",
+      "jobs": "Repairs",
+      "reportFault": "Report a fault",
+      "events": "Events",
+      "newEvent": "New event",
+      "tasks": "Tasks",
+      "briefing": "New briefing"
+    },
+    "cards": {
+      "manage": "Manage this department",
+      "on_shift": "On shift today",
+      "tasks": "Open tasks",
+      "tasksOwn": "Your tasks",
+      "briefings": "Today's briefings",
+      "issues": "Open issues",
+      "issuesOwn": "Your issues",
+      "rooms": "Rooms",
+      "food_safety": "Food safety checks",
+      "allergens": "Allergens",
+      "stock": "Low stock",
+      "events": "Events today",
+      "procedures": "Procedures",
+      "covers": "Covers",
+      "eighty_six": "86 list",
+      "refusals": "Refusals",
+      "refusalsOwn": "Your refusals",
+      "prep": "Prep list",
+      "faults": "Room faults",
+      "lost_property": "Lost property",
+      "arrivals": "Arrivals and departures",
+      "handovers": "Handovers",
+      "jobs": "Urgent and overdue repairs",
+      "services": "Services due",
+      "events_upcoming": "Coming up",
+      "spa_arrivals": "Next arrivals",
+      "spa_gaps": "Free time today",
+      "spa_waitlist": "Waitlist",
+      "spa_clashes": "Bookings to sort out",
+      "spa_charges": "Room charges to post"
+    },
+    "links": {
+      "food_safety": "Temperatures, deliveries and cleaning records",
+      "procedures": "The business's published procedures"
+    },
+    "onShift": {
+      "open": "Open the rota",
+      "empty": "Nobody is on the rota for this department today.",
+      "finished": "Everyone's shift has finished for today.",
+      "openShift": "Open shift",
+      "unpublished": "Not published yet",
+      "now": "On now",
+      "noLevels": "No staffing levels set"
+    },
+    "tasks": {
+      "empty": "No open tasks for this department that you can see.",
+      "emptyOwn": "You have no open tasks in this department."
+    },
+    "briefings": {
+      "empty": "No briefing for this department today."
+    },
+    "issues": {
+      "empty": "No open issues for this department that you can see.",
+      "emptyOwn": "You have no open issues in this department."
+    },
+    "handovers": {
+      "empty": "No handovers written yet.",
+      "unread": "Not acknowledged"
+    },
+    "covers": {
+      "none": "No forecast entered",
+      "today": "Forecast for today",
+      "tomorrow": "Tomorrow: {count}",
+      "tomorrowNone": "Tomorrow: no forecast entered"
+    },
+    "events": {
+      "noneToday": "No events today that you can see.",
+      "noneUpcoming": "No events in the next two weeks that you can see.",
+      "guests": "{count, plural, one {# guest} other {# guests}}",
+      "sheetNone": "Function sheet not issued yet",
+      "sheetIssued": "Function sheet issued",
+      "sheetChanged": "Changed since the function sheet was issued"
+    },
+    "allergens": {
+      "none": "No dishes added yet.",
+      "approved": "{approved} of {total} dishes have an approved allergen record.",
+      "missing": "{count, plural, one {# dish has} other {# dishes have}} no approved record.",
+      "note": "Check the record for each guest's request."
+    },
+    "prep": {
+      "none": "No prep list built today",
+      "noTasks": "Today's prep list has no tasks for this department.",
+      "open": "To do",
+      "done": "Done"
+    },
+    "foodSafety": {
+      "noEquipment": "No equipment set up for temperature checks.",
+      "temperatures": "Temperatures: {done} of {total} checked today.",
+      "outOfRange": "{count, plural, one {# reading} other {# readings}} out of range today.",
+      "unchecked": "Not checked yet: {names}",
+      "noCleaning": "No cleaning due today.",
+      "cleaning": "Cleaning: {done} of {total} signed off."
+    },
+    "stock": {
+      "noItems": "No stock items added yet.",
+      "none": "Nothing is at or below its reorder level.",
+      "left": "{quantity} left",
+      "leftOf": "{quantity} left, reorder at {level}",
+      "out": "Out",
+      "low": "Low",
+      "noLevel": "{count, plural, one {# item has} other {# items have}} no reorder level set."
+    },
+    "refusals": {
+      "none": "No refusals recorded today.",
+      "noneOwn": "You have recorded no refusals today.",
+      "today": "Today",
+      "toReview": "To review"
+    },
+    "rooms": {
+      "open": "Rooms board",
+      "none": "No rooms set up here."
+    },
+    "lost": {
+      "none": "Nothing is being held.",
+      "found": "Found {date}",
+      "keepUntil": "Keep until {date}",
+      "past": "Past its date"
+    },
+    "hotel": {
+      "arrivals": "Rooms arriving",
+      "departures": "Rooms departing",
+      "inHouse": "Rooms in house",
+      "unknown": "No data",
+      "notConnected": "Hotel system not connected",
+      "noneToday": "No figures received from the hotel system today."
+    },
+    "jobs": {
+      "none": "No urgent or overdue repairs."
+    },
+    "faults": {
+      "none": "No open faults reported from rooms."
+    },
+    "services": {
+      "none": "No services due in the next two weeks."
+    },
+    "spa": {
+      "noArrivals": "No more arrivals today.",
+      "guestUnknown": "Guest name not given",
+      "late": "{minutes} min late",
+      "noClashes": "No bookings today need sorting out.",
+      "problems": {
+        "clash": "Clash",
+        "unmapped": "Treatment not matched",
+        "noTherapist": "No therapist",
+        "noRoom": "No room"
+      },
+      "gaps": {
+        "closed": "Spa closed today",
+        "rotaHidden": "Shift not shown: you can't see the rota",
+        "unpublished": "Not published yet",
+        "noShift": "No shift today",
+        "onLeave": "On leave",
+        "noTherapists": "No therapists set up yet.",
+        "full": "No free time left",
+        "untimed": "{minutes} min break still to fit in"
+      },
+      "noWaitlist": "Nobody is waiting.",
+      "after": "After {time}",
+      "before": "Before {time}",
+      "anyTime": "Any time",
+      "offered": "Offered",
+      "noCharges": "No room charges to post.",
+      "chargeRoom": "Room {room}",
+      "chargeNoRoom": "No room given"
+    },
+    "needs": {
+      "title": "Needs attention",
+      "intro": "From every area you look after, most urgent first.",
+      "loading": "Checking what needs attention…",
+      "failed": "Could not load what needs attention.",
+      "empty": "Nothing needs your attention right now.",
+      "seeAll": "Action Centre",
+      "count": "{count} open"
+    }
+  },
   "holiday": {
     "unavailable": "Your holiday balance could not be worked out. Ask your manager.",
     "none": {
@@ -14687,5 +14914,17 @@
       "see": "See the summary",
       "loadFailed": "Last week's figures couldn't be loaded. Refresh the page to try again."
     }
+  },
+  "departmentLimits": {
+    "checkFailed": "We could not check what your department covers here. Nothing has been changed. Please try again.",
+    "stock": "Stock items, costs and count sign-off here are for the kitchen, the bar and the people who run the whole property. You can still record waste and deliveries, and count stock.",
+    "maintenance": "Repairs and equipment here are managed by maintenance and the people who run the whole property. You can still report a fault and follow the jobs.",
+    "refusals": "The full refusals log here is for the bar, the restaurant and the people who run the whole property. You can still record a refusal and see your own.",
+    "licences": "You see the licences you hold and those for properties you run. Other licences are kept by the people who run that property.",
+    "checklists": "Checklists for all locations can be changed only by people who run every property.",
+    "takings": "Takings are for the people who run the whole property.",
+    "report": "This report covers work your department does not run at this property, so it is not shown. It does not mean there is nothing to report.",
+    "loadFailed": "These figures could not be loaded. Please try again.",
+    "costFailed": "The cost could not be loaded. Please try again."
   }
 }

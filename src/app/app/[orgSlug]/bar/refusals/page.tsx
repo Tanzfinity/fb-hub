@@ -1,3 +1,6 @@
+import { propertyLimits } from "@/core/property-limits";
+import { workspaceAt } from "@/core/department-limits";
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Download, ShieldCheck, ShieldX } from "lucide-react";
@@ -42,9 +45,9 @@ export default async function RefusalsPage({
   const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "daily_operations");
-  const view = can(ws, "fnb.refusals_view");
+  const holdsView = can(ws, "fnb.refusals_view");
   const record = can(ws, "fnb.refusals_record");
-  if (!view && !record) throw new ForbiddenError("fnb.refusals_record");
+  if (!holdsView && !record) throw new ForbiddenError("fnb.refusals_record");
   const t = await getTranslations("fnb");
   const slug = ws.organisation.slug;
 
@@ -57,6 +60,10 @@ export default async function RefusalsPage({
       </div>
     );
   }
+  // The full log is for the bar, the restaurant and whole-property people; everyone sees their own.
+  const limits = await propertyLimits(ws);
+  const { ws: here, limited } = workspaceAt(ws, limits, current.id);
+  const view = can(here, "fnb.refusals_view");
   const now = nowMs();
   const since = new Date(now - 30 * 24 * 60 * 60_000).toISOString();
   const supabase = await createClient();
@@ -86,6 +93,7 @@ export default async function RefusalsPage({
         }
       />
       {log.failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
+      {limited("refusals") ? <DepartmentLimit area="refusals" failed={limits.failed} /> : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
         <Card className="self-start">

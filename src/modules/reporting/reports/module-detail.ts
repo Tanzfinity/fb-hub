@@ -43,7 +43,6 @@ type Job = {
   due_on: string | null;
   reported_at: string;
   resolution: string | null;
-  cost_pence: number | null;
   fixed_at: string | null;
 };
 
@@ -55,13 +54,13 @@ export async function buildMaintenance(ctx: BuildContext): Promise<ReportFile> {
   const { start, end } = periodIso(ctx);
   const ids = locationIds(ctx);
   const today = reportToday(ctx);
-  const [jobs, assets, names] = await Promise.all([
+  const [jobs, costs, assets, names] = await Promise.all([
     ids.length
       ? fetchAll<Job>((a, b) =>
           supabase
             .from("mt_jobs")
             .select(
-              "id, location_id, asset_id, kind, title, priority, status, assigned_to, contractor, due_on, reported_at, resolution, cost_pence, fixed_at",
+              "id, location_id, asset_id, kind, title, priority, status, assigned_to, contractor, due_on, reported_at, resolution, fixed_at",
             )
             .eq("organisation_id", org)
             .in("location_id", ids)
@@ -73,10 +72,24 @@ export async function buildMaintenance(ctx: BuildContext): Promise<ReportFile> {
             .range(a, b),
         )
       : Promise.resolve({ data: [] as Job[], error: null }),
+    // What each job cost, kept apart: only the people who manage repairs there read it.
+    ids.length
+      ? fetchAll<{ job_id: string; cost_pence: number }>((a, b) =>
+          supabase
+            .from("mt_job_costs")
+            .select("job_id, cost_pence")
+            .eq("organisation_id", org)
+            .in("location_id", ids)
+            .is("note_id", null)
+            .order("id")
+            .range(a, b),
+        )
+      : Promise.resolve({ data: [], error: null }),
     supabase.from("mt_assets").select("id, name").eq("organisation_id", org),
     nameLookup(ctx),
   ]);
-  check("maintenance", jobs, assets);
+  check("maintenance", jobs, costs, assets);
+  const costOf = new Map((costs.data ?? []).map((c) => [c.job_id, c.cost_pence]));
   const asset = new Map((assets.data ?? []).map((a) => [a.id, a.name]));
   let raised = 0;
   let fixed = 0;
@@ -94,7 +107,7 @@ export async function buildMaintenance(ctx: BuildContext): Promise<ReportFile> {
     if (j.status === "fixed") fixed++;
     if (isOverdue) overdue++;
     if (isLate) late++;
-    if (j.status === "fixed" && j.cost_pence) cost += j.cost_pence;
+    if (j.status === "fixed") cost += costOf.get(j.id) ?? 0;
     const state = isOverdue ? "overdue" : isLate ? "fixedLate" : j.status;
     return {
       locationId: j.location_id,
@@ -108,7 +121,7 @@ export async function buildMaintenance(ctx: BuildContext): Promise<ReportFile> {
         t(`status.${state}`),
         j.contractor || names(j.assigned_to),
         fixedDay ? day(fixedDay) : "",
-        j.cost_pence ?? null,
+        costOf.get(j.id) ?? null,
       ],
       bad: isOverdue ? [5, 6] : isLate ? [6, 8] : undefined,
     };

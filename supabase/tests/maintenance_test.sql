@@ -175,7 +175,9 @@ begin
   exception when insufficient_privilege then ok := true; end;
   reset role;
   if not ok or not exists (select 1 from public.mt_jobs where id = job1 and status = 'fixed' and fixed_by = us
-                             and cost_pence = 8500 and resolution = 'Hinge replaced') then
+                             and cost_pence is null and resolution = 'Hinge replaced')
+     -- What it cost is kept apart from the job, so that only the people who manage repairs read it.
+     or not exists (select 1 from public.mt_job_costs where job_id = job1 and note_id is null and cost_pence = 8500) then
     raise exception 'MAINTENANCE TEST FAILED: M6 assignee status rules wrong';
   end if;
   passed := passed + 1;
