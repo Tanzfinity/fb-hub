@@ -71,6 +71,7 @@ export const PERMISSIONS = [
   "housekeeping.lost_dispose",
   "spa.view",
   "spa.book",
+  "spa.block",
   "spa.manage",
   "spa.consult",
   "fnb.prep",

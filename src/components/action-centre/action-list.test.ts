@@ -24,7 +24,7 @@ function builder(result: Result) {
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => db }));
 vi.mock("next-intl/server", () => ({ getTranslations: vi.fn() }));
 
-const { getActionItems } = await import("./action-list");
+const { getActionItems, getActionItemsOnce } = await import("./action-list");
 
 let n = 0;
 function ws(): Workspace {
@@ -111,5 +111,22 @@ describe("ActionList on a phone (L4, 13/12/2026)", () => {
     const trailing = html.match(/<span class="([^"]*justify-end[^"]*)"/)?.[1] ?? "";
     expect(trailing).toContain("max-sm:basis-full");
     expect(trailing).toContain("max-sm:order-last");
+  });
+});
+
+describe("getActionItemsOnce", () => {
+  it("does not try again after a statement timeout, and gives null, never an empty list", async () => {
+    db.rpc.mockImplementation(() =>
+      builder({ data: null, error: { code: "57014", message: "statement timeout" } }),
+    );
+    expect(await getActionItemsOnce(ws())).toBeNull();
+    expect(db.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives the rows when the read works", async () => {
+    const rows = [{ kind: "task_overdue", ref_id: "a" }];
+    db.rpc.mockImplementation(() => builder({ data: rows, error: null }));
+    expect(await getActionItemsOnce(ws())).toEqual(rows);
+    expect(db.rpc).toHaveBeenCalledTimes(1);
   });
 });
