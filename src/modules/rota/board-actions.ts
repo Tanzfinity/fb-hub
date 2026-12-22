@@ -446,13 +446,13 @@ export async function publishRotaWeek(input: z.input<typeof weekSchema>): Promis
     const org = ws.organisation.id;
     const [{ issues: all, canOverride }, prior] = await Promise.all([
       buildReview(ctx, { locationId: d.locationId, week: d.week, changes: [], whole: true }),
-      supabase
-        .from("rota_overrides")
-        .select("rule, shift_id, membership_id, shift_date")
-        .eq("organisation_id", org)
-        .eq("location_id", d.locationId)
-        .gte("shift_date", d.week)
-        .lte("shift_date", addDays(d.week, 6)),
+      // Which checks already have a reason, in every department (never the reason itself).
+      supabase.rpc("rota_overridden_checks", {
+        p_org: org,
+        p_location: d.locationId,
+        p_from: d.week,
+        p_to: addDays(d.week, 6),
+      }),
     ]);
     const done = new Set(
       (prior.data ?? []).map((o) =>

@@ -5,6 +5,7 @@ import type { ActionResult } from "@/core/action-result";
 import { poundsToPence } from "@/core/money";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { addDays } from "@/core/time";
+import { coversWholeProperty } from "./scope";
 
 /**
  * The rota planning calendar for a property: opening hours, time bands, events
@@ -170,6 +171,8 @@ export async function saveWeekPlan(_: ActionResult, fd: FormData) {
       .safeParse({ locationId: fd.get("locationId"), week: fd.get("week") });
     if (!base.success) return invalidInput();
     const { locationId, week } = base.data;
+    // Budgets and the forecast are for the whole property; the database refuses anyone else.
+    if (!coversWholeProperty(ws, locationId)) throw new ActionError(t("departmentLimits.weekPlan"));
     const org = ws.organisation.id;
     const num = (v: string | null, max: number) => {
       if (v === null) return null;

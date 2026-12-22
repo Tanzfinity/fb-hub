@@ -23,6 +23,8 @@ import { GlassPanel } from "@/components/ui/glass-panel";
 import { ProgressTrack } from "@/components/ui/progress-track";
 import { checksLeft } from "@/core/hero-figures";
 import { ActionList, getActionItems } from "@/components/action-centre/action-list";
+import { loadDailyCovers } from "@/modules/rota/calendar";
+import { coversWholeProperty } from "@/modules/rota/scope";
 import { WorkingToday } from "@/modules/rota/components/working-today";
 import { ClockFeed } from "@/modules/time/components/clock-feed";
 import { PmsTodayCard } from "@/modules/pms/components/pms-today-card";
@@ -193,15 +195,21 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
           .gte("ends_on", today)
           .order("starts_on")
       : Promise.resolve(none),
-    rotaManager
-      ? supabase
-          .from("rota_forecasts")
-          .select("covers, sales_pence, note")
-          .eq("organisation_id", org)
-          .eq("location_id", loc)
-          .eq("day", today)
-          .maybeSingle()
-      : Promise.resolve(none),
+    // Someone who runs one department gets the covers alone, not the property's sales or notes.
+    !rotaManager
+      ? Promise.resolve(none)
+      : coversWholeProperty(ws, loc)
+        ? supabase
+            .from("rota_forecasts")
+            .select("covers, note")
+            .eq("organisation_id", org)
+            .eq("location_id", loc)
+            .eq("day", today)
+            .maybeSingle()
+        : loadDailyCovers(supabase, ws, loc, today, today).then(({ data, error }) => ({
+            data: data?.[0] ? { covers: data[0].covers, note: null } : null,
+            error,
+          })),
     // Hotel figures for today and tomorrow (getFigures throws; a failure shows the alert).
     pmsOn
       ? getFigures(org, [loc], today, tomorrowDay).then(

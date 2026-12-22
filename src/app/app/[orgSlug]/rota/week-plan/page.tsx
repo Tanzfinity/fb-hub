@@ -26,7 +26,8 @@ import { formatPence } from "@/core/money";
 import { parseWeek } from "@/modules/rota/week";
 import { addRotaComment, deleteRotaComment, saveWeekPlan } from "@/modules/rota/calendar-actions";
 import { suggestedHours } from "@/modules/rota/forecast";
-import { loadForecastMeals } from "@/modules/rota/calendar";
+import { loadDailyCovers, loadForecastMeals } from "@/modules/rota/calendar";
+import { coversWholeProperty } from "@/modules/rota/scope";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
   Table,
@@ -72,9 +73,13 @@ export default async function WeekPlanPage({
   const slug = ws.organisation.slug;
   const supabase = await createClient();
   const org = ws.organisation.id;
+  // Budgets and the forecast cover the whole property. Someone who runs one department sees the
+  // covers only, and comments about their own people.
+  const whole = coversWholeProperty(ws, current.id);
+  const td = await getTranslations("rota.departmentLimits");
   const pmsOn = ws.enabledModules.has("pms") && can(ws, "pms.view");
-  const [budget, forecasts, comments, events, settings, lock, team, pms, meals] = await Promise.all(
-    [
+  const [budget, forecasts, comments, events, settings, lock, team, pms, meals, dailyCovers, mine] =
+    await Promise.all([
       supabase
         .from("rota_budgets")
         .select("hours_budget, cost_budget_pence, updated_at")
@@ -125,8 +130,18 @@ export default async function WeekPlanPage({
           )
         : Promise.resolve(null),
       loadForecastMeals(org, current.id, monday, days[6]),
-    ],
-  );
+      whole ? null : loadDailyCovers(supabase, ws, current.id, monday, days[6]),
+      whole
+        ? null
+        : supabase
+            .from("employee_assignments")
+            .select("membership_id")
+            .eq("organisation_id", org)
+            .in("department_id", [...ws.departmentIds]),
+    ]);
+  const myPeople = new Set((mine?.data ?? []).map((a) => a.membership_id));
+  const about = whole ? team : team.filter((p) => myPeople.has(p.membershipId));
+  const coversOn = new Map((dailyCovers?.data ?? []).map((f) => [f.day, f.covers]));
   const fc = new Map((forecasts.data ?? []).map((f) => [f.day, f]));
   const names = new Map(team.map((p) => [p.membershipId, p.name]));
   const authors = new Map(team.map((p) => [p.userId, p.name]));
@@ -171,129 +186,152 @@ export default async function WeekPlanPage({
         </ul>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("planTitle")}</CardTitle>
-          <CardDescription>{t("planHint")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ActionForm action={saveWeekPlan}>
-            <input type="hidden" name="orgSlug" value={slug} />
-            <input type="hidden" name="locationId" value={current.id} />
-            <input type="hidden" name="week" value={monday} />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="hours-budget">{t("hoursBudget")}</Label>
-                <Input
-                  id="hours-budget"
-                  name="hoursBudget"
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  defaultValue={budget.data?.hours_budget ?? ""}
-                />
+      {whole ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("planTitle")}</CardTitle>
+            <CardDescription>{t("planHint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={saveWeekPlan}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="locationId" value={current.id} />
+              <input type="hidden" name="week" value={monday} />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="hours-budget">{t("hoursBudget")}</Label>
+                  <Input
+                    id="hours-budget"
+                    name="hoursBudget"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    defaultValue={budget.data?.hours_budget ?? ""}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="cost-budget">{t("costBudget")}</Label>
+                  <Input
+                    id="cost-budget"
+                    name="costBudget"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    defaultValue={pounds(budget.data?.cost_budget_pence)}
+                  />
+                </div>
               </div>
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="cost-budget">{t("costBudget")}</Label>
-                <Input
-                  id="cost-budget"
-                  name="costBudget"
-                  inputMode="decimal"
-                  placeholder="0.00"
-                  defaultValue={pounds(budget.data?.cost_budget_pence)}
-                />
-              </div>
-            </div>
-            <TableScroll>
-              <Table className="min-w-[820px]">
-                <caption className="sr-only">{t("forecastTitle")}</caption>
-                <TableHeader>
-                  <tr>
-                    <TableHead>{t("day")}</TableHead>
-                    <TableHead>{t("covers")}</TableHead>
-                    <TableHead>{t("meals.breakfast")}</TableHead>
-                    <TableHead>{t("meals.lunch")}</TableHead>
-                    <TableHead>{t("meals.dinner")}</TableHead>
-                    <TableHead>{t("sales")}</TableHead>
-                    <TableHead>{t("note")}</TableHead>
-                    <TableHead className="text-right">{t("suggested")}</TableHead>
-                  </tr>
-                </TableHeader>
-                <TableBody>
-                  {days.map((d) => {
-                    const f = fc.get(d);
-                    const m = meals.get(d);
-                    const suggest = suggestedHours(f?.covers ?? null, ratio);
-                    return (
-                      <TableRow key={d}>
-                        <TableRowHead className="font-semibold whitespace-nowrap">
-                          {dayName(d)}
-                        </TableRowHead>
-                        <TableCell>
-                          <Input
-                            name={`covers_${d}`}
-                            type="number"
-                            min="0"
-                            aria-label={t("coversFor", { day: dayName(d) })}
-                            defaultValue={f?.covers ?? ""}
-                            className="w-24"
-                          />
-                        </TableCell>
-                        {(["breakfast", "lunch", "dinner"] as const).map((meal) => (
-                          <TableCell key={meal}>
+              <TableScroll>
+                <Table className="min-w-[820px]">
+                  <caption className="sr-only">{t("forecastTitle")}</caption>
+                  <TableHeader>
+                    <tr>
+                      <TableHead>{t("day")}</TableHead>
+                      <TableHead>{t("covers")}</TableHead>
+                      <TableHead>{t("meals.breakfast")}</TableHead>
+                      <TableHead>{t("meals.lunch")}</TableHead>
+                      <TableHead>{t("meals.dinner")}</TableHead>
+                      <TableHead>{t("sales")}</TableHead>
+                      <TableHead>{t("note")}</TableHead>
+                      <TableHead className="text-right">{t("suggested")}</TableHead>
+                    </tr>
+                  </TableHeader>
+                  <TableBody>
+                    {days.map((d) => {
+                      const f = fc.get(d);
+                      const m = meals.get(d);
+                      const suggest = suggestedHours(f?.covers ?? null, ratio);
+                      return (
+                        <TableRow key={d}>
+                          <TableRowHead className="font-semibold whitespace-nowrap">
+                            {dayName(d)}
+                          </TableRowHead>
+                          <TableCell>
                             <Input
-                              name={`${meal}_${d}`}
+                              name={`covers_${d}`}
                               type="number"
                               min="0"
-                              aria-label={t("mealFor", {
-                                meal: t(`meals.${meal}`),
-                                day: dayName(d),
-                              })}
-                              defaultValue={m?.[`${meal}_covers`] ?? ""}
-                              className="w-20"
+                              aria-label={t("coversFor", { day: dayName(d) })}
+                              defaultValue={f?.covers ?? ""}
+                              className="w-24"
                             />
                           </TableCell>
-                        ))}
-                        <TableCell>
-                          <Input
-                            name={`sales_${d}`}
-                            inputMode="decimal"
-                            aria-label={t("salesFor", { day: dayName(d) })}
-                            defaultValue={pounds(f?.sales_pence)}
-                            className="w-28"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            name={`note_${d}`}
-                            maxLength={200}
-                            aria-label={t("noteFor", { day: dayName(d) })}
-                            defaultValue={f?.note ?? ""}
-                          />
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {suggest === null ? "–" : t("hours", { n: suggest })}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableScroll>
-            <p className="text-muted-foreground text-xs">
-              {ratio ? t("ratioUsed", { n: ratio }) : t("noRatio")}
-            </p>
-            <SubmitButton size="md" className="self-start">
-              {t("save")}
-            </SubmitButton>
-          </ActionForm>
-          {budget.data?.cost_budget_pence ? (
-            <p className="text-muted-foreground mt-3 text-xs">
-              {t("costBudgetNow", { amount: formatPence(budget.data.cost_budget_pence) })}
-            </p>
-          ) : null}
-        </CardContent>
-      </Card>
+                          {(["breakfast", "lunch", "dinner"] as const).map((meal) => (
+                            <TableCell key={meal}>
+                              <Input
+                                name={`${meal}_${d}`}
+                                type="number"
+                                min="0"
+                                aria-label={t("mealFor", {
+                                  meal: t(`meals.${meal}`),
+                                  day: dayName(d),
+                                })}
+                                defaultValue={m?.[`${meal}_covers`] ?? ""}
+                                className="w-20"
+                              />
+                            </TableCell>
+                          ))}
+                          <TableCell>
+                            <Input
+                              name={`sales_${d}`}
+                              inputMode="decimal"
+                              aria-label={t("salesFor", { day: dayName(d) })}
+                              defaultValue={pounds(f?.sales_pence)}
+                              className="w-28"
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <Input
+                              name={`note_${d}`}
+                              maxLength={200}
+                              aria-label={t("noteFor", { day: dayName(d) })}
+                              defaultValue={f?.note ?? ""}
+                            />
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {suggest === null ? "–" : t("hours", { n: suggest })}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableScroll>
+              <p className="text-muted-foreground text-xs">
+                {ratio ? t("ratioUsed", { n: ratio }) : t("noRatio")}
+              </p>
+              <SubmitButton size="md" className="self-start">
+                {t("save")}
+              </SubmitButton>
+            </ActionForm>
+            {budget.data?.cost_budget_pence ? (
+              <p className="text-muted-foreground mt-3 text-xs">
+                {t("costBudgetNow", { amount: formatPence(budget.data.cost_budget_pence) })}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>{td("coversTitle")}</CardTitle>
+            <CardDescription>{td("weekPlan")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {dailyCovers?.error ? (
+              <Alert tone="danger">{td("coversError")}</Alert>
+            ) : (
+              <dl className="flex flex-col gap-2 text-sm">
+                {days.map((d) => (
+                  <div key={d} className="flex justify-between gap-4">
+                    <dt className="font-semibold">{dayName(d)}</dt>
+                    <dd className="tabular-nums">{coversOn.get(d) ?? td("coversNone")}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {pms?.failed ? <Alert tone="warning">{t("pmsLoadFailed")}</Alert> : null}
       {pms && !pms.failed ? (
@@ -310,7 +348,10 @@ export default async function WeekPlanPage({
           <CardDescription>{t("commentsHint")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {(comments.data ?? []).length ? (
+          {whole ? null : <p className="text-muted-foreground text-sm">{td("comments")}</p>}
+          {comments.error ? (
+            <Alert tone="danger">{td("loadError")}</Alert>
+          ) : (comments.data ?? []).length ? (
             <ul className="flex flex-col gap-2">
               {(comments.data ?? []).map((c) => (
                 <li key={c.id} className="border-border rounded-md border p-2 text-sm">
@@ -354,7 +395,7 @@ export default async function WeekPlanPage({
               <Label htmlFor="comment-person">{t("about")}</Label>
               <Select id="comment-person" name="membershipId" defaultValue="">
                 <option value="">{t("aboutDay")}</option>
-                {team.map((p) => (
+                {about.map((p) => (
                   <option key={p.membershipId} value={p.membershipId}>
                     {p.name}
                   </option>
