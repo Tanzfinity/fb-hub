@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 ## Spa appointment load errors (22/12/2026)
 
 - A failed status or treatment read on a spa appointment now shows "Could not load the consultation status", instead of "not needed" or no consultation card. A failed appointment read shows a load error, instead of "Page not found".
+- The same page now says so when the consent record, consent form, consultation settings, consultation questions or history could not load, instead of "not recorded", "switched off" or an empty list. Consent can be recorded only once the consent record has loaded.
+- `spa_test.sql` S1: the "nobody has `spa.consult` by default" check covers the default role templates and the test's own two businesses, so a business that chose to give the permission (the Oakmere demo Owner) no longer fails it on the live database.
 
 ## Landing page: "Made for busy shifts" phone band and a new "See Taventra in action" (22/12/2026, owner request; live 22/12/2026)
 

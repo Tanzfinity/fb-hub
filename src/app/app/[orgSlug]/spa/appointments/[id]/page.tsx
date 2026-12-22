@@ -181,25 +181,34 @@ export default async function SpaAppointmentPage({
         <Card>
           <CardHeader>
             <CardTitle>{t("consentTitle")}</CardTitle>
-            <CardDescription>
-              {item.consentForm
-                ? t("consentForm", {
-                    title: item.consentForm.title,
-                    version: item.consentForm.version,
-                  })
-                : t("noConsentForm")}
-            </CardDescription>
+            {item.failed.consentForm ? null : (
+              <CardDescription>
+                {item.consentForm
+                  ? t("consentForm", {
+                      title: item.consentForm.title,
+                      version: item.consentForm.version,
+                    })
+                  : t("noConsentForm")}
+              </CardDescription>
+            )}
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <p className="text-sm">
-              {latestConsent
-                ? t(latestConsent.given ? "consentGiven" : "consentWithdrawnAt", {
-                    when: formatDateTime(latestConsent.recorded_at),
-                    who: item.names.get(latestConsent.recorded_by ?? "") ?? "—",
-                  })
-                : t("consentMissing")}
-            </p>
-            {canBook && item.consentForm ? (
+            {item.failed.consentForm ? (
+              <Alert tone="danger">{t("consentFormLoadFailed")}</Alert>
+            ) : null}
+            {item.failed.consents ? (
+              <Alert tone="danger">{t("consentsLoadFailed")}</Alert>
+            ) : (
+              <p className="text-sm">
+                {latestConsent
+                  ? t(latestConsent.given ? "consentGiven" : "consentWithdrawnAt", {
+                      when: formatDateTime(latestConsent.recorded_at),
+                      who: item.names.get(latestConsent.recorded_by ?? "") ?? "—",
+                    })
+                  : t("consentMissing")}
+              </p>
+            )}
+            {canBook && item.consentForm && !item.failed.consents ? (
               <ConsentForm
                 orgSlug={ws.organisation.slug}
                 appointmentId={a.id}
@@ -228,9 +237,14 @@ export default async function SpaAppointmentPage({
                 {ts(`consultStatus.${item.consultStatus}`)}
               </p>
             )}
-            {!item.consultEnabled ? <Alert tone="warning">{t("dpiaNotice")}</Alert> : null}
+            {item.failed.settings ? (
+              <Alert tone="danger">{t("settingsLoadFailed")}</Alert>
+            ) : !item.consultEnabled ? (
+              <Alert tone="warning">{t("dpiaNotice")}</Alert>
+            ) : null}
+            {item.failed.questions ? <Alert tone="danger">{t("questionsLoadFailed")}</Alert> : null}
             {canConsult ? (
-              aal2 ? (
+              item.failed.settings || item.failed.questions ? null : aal2 ? (
                 <ConsultPanel
                   orgSlug={ws.organisation.slug}
                   appointmentId={a.id}
@@ -274,30 +288,38 @@ export default async function SpaAppointmentPage({
       ) : null}
 
       <section aria-labelledby="spa-history" className="flex flex-col gap-3">
-        <SectionHeading id="spa-history" title={t("history")} count={item.events.length} />
-        <ListRows label={t("history")}>
-          {item.events.map((e) => (
-            <ListRow
-              key={e.id}
-              icon={History}
-              tone="neutral"
-              title={
-                e.kind === "consent"
-                  ? t(e.to_value === "given" ? "events.consentGiven" : "events.consentWithdrawn")
-                  : tv(`events.${e.kind}`, {
-                      from: e.kind === "status" ? statusName(e.from_value) : (e.from_value ?? ""),
-                      to: e.kind === "status" ? statusName(e.to_value) : (e.to_value ?? ""),
-                    })
-              }
-              meta={[
-                formatDateTime(e.at),
-                e.actor_id ? item.names.get(e.actor_id) : t("bookingSystem"),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            />
-          ))}
-        </ListRows>
+        <SectionHeading
+          id="spa-history"
+          title={t("history")}
+          count={item.failed.history ? null : item.events.length}
+        />
+        {item.failed.history ? (
+          <Alert tone="danger">{t("historyLoadFailed")}</Alert>
+        ) : (
+          <ListRows label={t("history")}>
+            {item.events.map((e) => (
+              <ListRow
+                key={e.id}
+                icon={History}
+                tone="neutral"
+                title={
+                  e.kind === "consent"
+                    ? t(e.to_value === "given" ? "events.consentGiven" : "events.consentWithdrawn")
+                    : tv(`events.${e.kind}`, {
+                        from: e.kind === "status" ? statusName(e.from_value) : (e.from_value ?? ""),
+                        to: e.kind === "status" ? statusName(e.to_value) : (e.to_value ?? ""),
+                      })
+                }
+                meta={[
+                  formatDateTime(e.at),
+                  e.actor_id ? item.names.get(e.actor_id) : t("bookingSystem"),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
+            ))}
+          </ListRows>
+        )}
       </section>
     </div>
   );

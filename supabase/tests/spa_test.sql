@@ -73,7 +73,8 @@ begin
     and key in ('spa.view', 'spa.book', 'spa.manage', 'spa.consult');
   if n <> 4 then raise exception 'SPA TEST FAILED: S1 permissions (%)', n; end if;
   if exists (select 1 from public.role_template_permissions where permission_key = 'spa.consult')
-     or exists (select 1 from public.role_permissions where permission_key = 'spa.consult') then
+     or exists (select 1 from public.role_permissions rp join public.roles r on r.id = rp.role_id
+                where rp.permission_key = 'spa.consult' and r.organisation_id in (org_a, org_b)) then
     raise exception 'SPA TEST FAILED: S1 spa.consult granted by default';
   end if;
   if exists (select c.role_key from public.role_template_permissions c where c.permission_key = 'checklists.complete'

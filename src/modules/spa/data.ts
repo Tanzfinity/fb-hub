@@ -153,6 +153,7 @@ export async function loadAppointments(
  * One appointment with its history, consent record and the latest consent form. `"failed"` when it
  * could not be read, null when there is none. The consultation status is `"unknown"` when it or the
  * treatment could not be read: never "not needed", which would tell staff to skip the health check.
+ * `failed` names the other reads that failed, so the page never shows them as empty or switched off.
  */
 export async function loadAppointment(ws: Workspace, supabase: Supabase, id: string) {
   const org = ws.organisation.id;
@@ -236,6 +237,13 @@ export async function loadAppointment(ws: Workspace, supabase: Supabase, id: str
       "not_needed" | "not_started" | "entered" | "decided" | "unknown",
     treatment: treatment.data ?? null,
     treatmentFailed,
+    failed: {
+      consents: Boolean(consents.error),
+      history: Boolean(events.error),
+      settings: Boolean(settings.error),
+      consentForm: Boolean(consentForm.error),
+      questions: Boolean(consultForm.error),
+    },
     room: room.data ?? null,
     therapistName,
     consultEnabled: Boolean(settings.data?.consult_enabled),

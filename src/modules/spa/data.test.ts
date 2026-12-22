@@ -84,4 +84,28 @@ describe("loadAppointment", () => {
     expect(await load({ spa_appointments: FAILED })).toBe("failed");
     expect(await load({ spa_appointments: { data: null } })).toBeNull();
   });
+
+  it("reports no failed reads when everything loads, even with nothing recorded", async () => {
+    expect(await load()).toMatchObject({
+      failed: {
+        consents: false,
+        history: false,
+        settings: false,
+        consentForm: false,
+        questions: false,
+      },
+    });
+  });
+
+  it.each([
+    ["spa_consents", "consents"],
+    ["spa_appointment_events", "history"],
+    ["spa_settings", "settings"],
+    ["spa_consent_form_versions", "consentForm"],
+    ["spa_consult_form_versions", "questions"],
+  ])("names only the read that failed: %s", async (table, key) => {
+    const item = await load({ [table]: FAILED });
+    if (!item || item === "failed") throw new Error("no appointment");
+    expect(Object.entries(item.failed).filter(([, f]) => f)).toEqual([[key, true]]);
+  });
 });
