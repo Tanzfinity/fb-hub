@@ -29,6 +29,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 **Action Centre speed:** two helper functions are planned once per call; about a quarter faster on a new connection and about half the time on a warm one for a department manager (local harness).
 
+## Repairs: only managers change a job nobody is assigned to (22/12/2026; not on the live database, waiting for approval)
+
+- With nobody assigned, the permission check was skipped, so any member of the business who called the database function could mark any unassigned job as fixed or waiting, with a cost, at any property. The app never showed them a button for it. Other businesses were always refused. The person assigned and managers work as before.
+- Database: migration `20261222160000_mt_unassigned_job_status`. Suite: `maintenance_test` 13/13 (M13 fails without the migration).
+
+
 ## Spa appointment load errors (22/12/2026)
 
 - A failed status or treatment read on a spa appointment now shows "Could not load the consultation status", instead of "not needed" or no consultation card. A failed appointment read shows a load error, instead of "Page not found".
