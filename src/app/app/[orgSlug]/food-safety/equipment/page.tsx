@@ -61,7 +61,7 @@ export default async function EquipmentPage({
   }
 
   const supabase = await createClient();
-  const [setup, { data: equipment }] = await Promise.all([
+  const [setup, { data: equipment, error }] = await Promise.all([
     setupAccess(ws, current.id),
     supabase
       .from("fs_equipment")
@@ -86,7 +86,9 @@ export default async function EquipmentPage({
           ) : null}
         </CardHeader>
         <CardContent>
-          {(equipment ?? []).length ? (
+          {error ? (
+            <Alert tone="danger">{t("loadFailed")}</Alert>
+          ) : (equipment ?? []).length ? (
             <ul className="divide-border flex flex-col divide-y">
               {(equipment ?? []).map((e) => (
                 <li key={e.id} className="flex flex-col gap-2 py-4">

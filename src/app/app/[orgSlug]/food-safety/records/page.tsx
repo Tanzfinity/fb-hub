@@ -391,7 +391,11 @@ export default async function FoodSafetyRecordsPage({
                     <TableCell className={td}>{signedBy(l.recorded_by)}</TableCell>
                     <TableCell className={td}>
                       {[l.action_taken, l.note].filter(Boolean).join(" · ")}{" "}
-                      <PhotoLink url={photoUrl(l.photo_path)} label={t("photo.view")} />
+                      <PhotoLink
+                        url={photoUrl(l.photo_path)}
+                        label={t("photo.view")}
+                        missing={l.photo_path ? t("photo.notLoaded") : undefined}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -441,6 +445,11 @@ export default async function FoodSafetyRecordsPage({
                       <PhotoLink
                         url={photoUrl(c.signoff_id ? signoffPhoto.get(c.signoff_id) : null)}
                         label={t("photo.view")}
+                        missing={
+                          c.signoff_id && signoffPhoto.has(c.signoff_id)
+                            ? t("photo.notLoaded")
+                            : undefined
+                        }
                       />
                     </TableCell>
                   </TableRow>
@@ -499,7 +508,11 @@ export default async function FoodSafetyRecordsPage({
                     <TableCell className={td}>
                       {t(`outcomes.${d.outcome}`)}
                       {d.issue ? ` · ${d.issue}` : ""}{" "}
-                      <PhotoLink url={photoUrl(d.photo_path)} label={t("photo.view")} />
+                      <PhotoLink
+                        url={photoUrl(d.photo_path)}
+                        label={t("photo.view")}
+                        missing={d.photo_path ? t("photo.notLoaded") : undefined}
+                      />
                     </TableCell>
                     <TableCell className={td}>{signedBy(d.recorded_by)}</TableCell>
                   </TableRow>

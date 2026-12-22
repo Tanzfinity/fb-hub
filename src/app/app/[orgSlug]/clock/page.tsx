@@ -53,7 +53,7 @@ export default async function ClockPage({
   }
 
   const supabase = await createClient();
-  const { data } = await supabase.rpc("clock_status", {
+  const { data, error } = await supabase.rpc("clock_status", {
     p_org: ws.organisation.id,
     p_location: place.id,
   });
@@ -71,7 +71,9 @@ export default async function ClockPage({
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <PageHeader kicker={`${formatLongDate(new Date())} · ${place.name}`} title={t("title")} />
 
-      {!status?.configured ? (
+      {error ? (
+        <Alert tone="danger">{t("loadFailed")}</Alert>
+      ) : !status?.configured ? (
         <Alert tone="info">{t("notSetUp")}</Alert>
       ) : status.method === "kiosk" ? (
         <Card>

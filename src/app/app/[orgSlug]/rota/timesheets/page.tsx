@@ -114,6 +114,7 @@ export default async function TimesheetsPage({
         })
       : Promise.resolve({
           data: [] as { membership_id: string; from_date: string; to_date: string }[],
+          error: null,
         }),
     // Tablet photos (or "No photo") for each clock event.
     loadClockPhotos(ws.organisation.id, current.id, week.startIso, week.endIso),
@@ -122,6 +123,9 @@ export default async function TimesheetsPage({
     (bandsRes.data ?? []).some(
       (b) => b.membership_id === membershipId && b.from_date <= day && day <= b.to_date,
     );
+  // Refused (not theirs to run, or the rota is off) is not a failure: as before, nothing is shown.
+  const didFail = (error: { code: string } | null) => Boolean(error && error.code !== "42501");
+  const fromRotaFailed = didFail(fromRota.error);
   const candidates = fromRota.error ? [] : (fromRota.data ?? []);
   const toCreate = candidates.filter((c) => c.state === "create");
   const alreadyDone = candidates.length - toCreate.length;
@@ -210,6 +214,8 @@ export default async function TimesheetsPage({
       </div>
 
       {data.failed.any ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
+
+      {didFail(bandsRes.error) ? <Alert tone="danger">{t("youngLoadFailed")}</Alert> : null}
 
       {data.noShows.length ? (
         <Alert tone="warning" title={t("noShowsTitle", { count: data.noShows.length })}>
@@ -502,7 +508,7 @@ export default async function TimesheetsPage({
         ))
       )}
 
-      {candidates.length ? (
+      {fromRotaFailed || candidates.length ? (
         <Card id="from-rota">
           <CardHeader>
             <CardTitle>{t("fromRota.title")}</CardTitle>
@@ -514,7 +520,9 @@ export default async function TimesheetsPage({
                 {t("fromRota.skipped", { count: alreadyDone })}
               </p>
             ) : null}
-            {toCreate.length ? (
+            {fromRotaFailed ? (
+              <Alert tone="danger">{t("fromRota.loadFailed")}</Alert>
+            ) : toCreate.length ? (
               <ActionForm action={createTimesheetsFromRota} className="flex flex-col gap-3">
                 <input type="hidden" name="orgSlug" value={slug} />
                 <input type="hidden" name="locationId" value={current.id} />

@@ -26,11 +26,14 @@ export function DeliverySupplierField({
   suppliers,
   today,
   canAddSupplier,
+  listFailed = false,
 }: {
   suppliers: DeliverySupplierOption[];
   today: string;
   /** Food safety managers: a typed name is added to the list (not assessed). */
   canAddSupplier: boolean;
+  /** The list or its document dates did not load: say so, and leave room for a reason. */
+  listFailed?: boolean;
 }) {
   const t = useTranslations("foodSafety");
   const [choice, setChoice] = useState<string>(suppliers.length ? "" : NEW);
@@ -47,7 +50,7 @@ export function DeliverySupplierField({
 
   const picked = suppliers.find((s) => s.id === choice) ?? null;
   const pickedNeedsReason = picked ? deliveryNeedsReason(picked.status, picked.docs, today) : false;
-  const needsReason = pickedNeedsReason || (choice === NEW && canAddSupplier);
+  const needsReason = pickedNeedsReason || (choice === NEW && canAddSupplier && !listFailed);
   const statusLabel = (s: SupplierStatus) => t(`suppliers.statuses.${s}`).toLowerCase();
 
   let warning: string | null = null;
@@ -59,12 +62,13 @@ export function DeliverySupplierField({
           name: picked.name,
           status: statusLabel(picked.status),
         });
-  } else if (choice === NEW && canAddSupplier) {
+  } else if (choice === NEW && canAddSupplier && !listFailed) {
     warning = t("deliveries.newWarning");
   }
 
   return (
     <div ref={anchor} className="flex flex-col gap-4">
+      {listFailed ? <Alert tone="danger">{t("deliveries.suppliersLoadFailed")}</Alert> : null}
       <input type="hidden" name="supplierId" value={picked?.id ?? ""} />
       <div className="grid gap-4 sm:grid-cols-2">
         {suppliers.length ? (
@@ -100,18 +104,23 @@ export function DeliverySupplierField({
           <Field
             id="delivery-supplier"
             label={t("deliveries.fields.supplierNew")}
-            hint={canAddSupplier ? undefined : t("deliveries.newRecorderHint")}
+            hint={canAddSupplier || listFailed ? undefined : t("deliveries.newRecorderHint")}
           >
             <Input name="supplierName" required minLength={2} maxLength={120} />
           </Field>
         ) : null}
       </div>
       {warning ? <Alert tone="warning">{warning}</Alert> : null}
-      {needsReason ? (
-        <Field id="delivery-unapproved-reason" label={t("deliveries.fields.unapprovedReason")}>
+      {/* The database still asks for a reason when it knows the supplier is not approved. */}
+      {needsReason || listFailed ? (
+        <Field
+          id="delivery-unapproved-reason"
+          label={t("deliveries.fields.unapprovedReason")}
+          optionalLabel={needsReason ? undefined : t("optional")}
+        >
           <Textarea
             name="unapprovedReason"
-            required
+            required={needsReason}
             minLength={3}
             maxLength={500}
             className="min-h-20"

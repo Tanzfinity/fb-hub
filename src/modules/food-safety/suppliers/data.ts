@@ -167,7 +167,8 @@ export async function signSupplierDocuments(supabase: Supabase, paths: string[])
 
 /**
  * Suppliers to pick from on a delivery check, with what the warning needs (status and
- * document expiry dates). Archived suppliers are left out.
+ * document expiry dates). Archived suppliers are left out. `failed` when the list or the
+ * expiry dates could not be read, so a warning may be missing.
  */
 export async function loadDeliverySuppliers(supabase: Supabase, orgId: string) {
   const [suppliers, docs] = await Promise.all([
@@ -195,10 +196,13 @@ export async function loadDeliverySuppliers(supabase: Supabase, orgId: string) {
   for (const d of docs.data ?? []) {
     docsBy.set(d.supplier_id, [...(docsBy.get(d.supplier_id) ?? []), { expires_on: d.expires_on }]);
   }
-  return (suppliers.data ?? []).map((s) => ({
-    id: s.supplier_id,
-    name: s.name,
-    status: s.status,
-    docs: docsBy.get(s.supplier_id) ?? [],
-  }));
+  return {
+    failed: Boolean(suppliers.error || docs.error),
+    suppliers: (suppliers.data ?? []).map((s) => ({
+      id: s.supplier_id,
+      name: s.name,
+      status: s.status,
+      docs: docsBy.get(s.supplier_id) ?? [],
+    })),
+  };
 }

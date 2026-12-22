@@ -49,7 +49,7 @@ export default async function AllergenIngredientPage({
   const supabase = await createClient();
 
   const [
-    { data: ingredient },
+    { data: ingredient, error: ingredientError },
     { data: rows, error: rowsError },
     { data: suppliers, error: suppliersError },
     { data: usedIn, error: usedInError },
@@ -79,6 +79,18 @@ export default async function AllergenIngredientPage({
       .eq("ingredient_id", ingredientId)
       .eq("organisation_id", org),
   ]);
+  // Not "Page not found": the ingredient may be there.
+  if (ingredientError) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          title={t("ingredient.title")}
+          back={{ href: `${base}/ingredients`, label: t("ingredients.title") }}
+        />
+        <Alert tone="danger">{t("loadFailed")}</Alert>
+      </div>
+    );
+  }
   if (!ingredient || ingredient.archived_at) notFound();
 
   const recipeIds = [...new Set((usedIn ?? []).map((u) => u.recipe_id))];
@@ -222,6 +234,8 @@ export default async function AllergenIngredientPage({
                 </ActionForm>
               ) : null}
             </div>
+          ) : ingredient.spec_path ? (
+            <Alert tone="danger">{t("ingredient.specLoadFailed")}</Alert>
           ) : (
             <p className="text-muted-foreground text-sm">{t("ingredient.noSpec")}</p>
           )}

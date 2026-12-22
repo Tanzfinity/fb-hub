@@ -7,7 +7,7 @@ import { AllergenTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -29,7 +29,7 @@ export default async function AllergenSuppliersPage({
   const t = await getTranslations("allergens");
 
   const supabase = await createClient();
-  const { data: suppliers } = await supabase
+  const { data: suppliers, error } = await supabase
     .from("allergen_suppliers")
     .select("id, name, contact, notes")
     .eq("organisation_id", ws.organisation.id)
@@ -47,7 +47,9 @@ export default async function AllergenSuppliersPage({
 
       <Card>
         <CardContent className="pt-3 sm:pt-3">
-          {(suppliers ?? []).length ? (
+          {error ? (
+            <Alert tone="danger">{t("detailsLoadFailed")}</Alert>
+          ) : (suppliers ?? []).length ? (
             <ul className="divide-border flex flex-col divide-y">
               {(suppliers ?? []).map((s) => (
                 <li key={s.id} className="flex items-start gap-3 py-3">

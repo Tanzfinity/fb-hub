@@ -96,19 +96,20 @@ export default async function CleaningPage({
   const missed = rows.filter((r) => r.status === "missed" && r.period_end >= addDays(today, -7));
   const done = rows.filter((r) => r.status === "done" || r.status === "late");
   const signoffIds = done.map((r) => r.signoff_id).filter((id): id is string => !!id);
-  const [{ names, failed: namesFailed }, { data: signoffPhotos }] = await Promise.all([
-    loadNamesResult(
-      supabase,
-      done.map((r) => r.signed_by),
-    ),
-    signoffIds.length
-      ? supabase
-          .from("fs_cleaning_signoffs")
-          .select("id, photo_path")
-          .in("id", signoffIds)
-          .not("photo_path", "is", null)
-      : Promise.resolve({ data: [] as { id: string; photo_path: string | null }[] }),
-  ]);
+  const [{ names, failed: namesFailed }, { data: signoffPhotos, error: photosError }] =
+    await Promise.all([
+      loadNamesResult(
+        supabase,
+        done.map((r) => r.signed_by),
+      ),
+      signoffIds.length
+        ? supabase
+            .from("fs_cleaning_signoffs")
+            .select("id, photo_path")
+            .in("id", signoffIds)
+            .not("photo_path", "is", null)
+        : Promise.resolve({ data: [] as { id: string; photo_path: string | null }[], error: null }),
+    ]);
   const photoPathOf = new Map((signoffPhotos ?? []).map((p) => [p.id, p.photo_path]));
   const photos = await signPhotos(supabase, [...photoPathOf.values()]);
   const photoOf = (signoffId: string | null) => {
@@ -205,7 +206,8 @@ export default async function CleaningPage({
         <CardHeader>
           <CardTitle>{t("cleaning.doneTitle")}</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-3">
+          {photosError ? <Alert tone="danger">{t("cleaning.photosLoadFailed")}</Alert> : null}
           {scheduleError ? (
             <Alert tone="danger">{t("loadFailed")}</Alert>
           ) : done.length ? (
@@ -226,7 +228,15 @@ export default async function CleaningPage({
                     })}
                     {r.note ? ` · ${r.note}` : ""}
                   </span>
-                  <PhotoLink url={photoOf(r.signoff_id)} label={t("photo.view")} />
+                  <PhotoLink
+                    url={photoOf(r.signoff_id)}
+                    label={t("photo.view")}
+                    missing={
+                      r.signoff_id && photoPathOf.has(r.signoff_id)
+                        ? t("photo.notLoaded")
+                        : undefined
+                    }
+                  />
                 </li>
               ))}
             </ul>

@@ -72,68 +72,75 @@ export default async function HaccpPage({ params }: PageProps<"/app/[orgSlug]/fo
                   <CardHeader>
                     <CardTitle>{property.name}</CardTitle>
                     <CardDescription>
-                      {published
-                        ? t("haccp.versionLine", {
-                            version: published.version_no,
-                            date: formatDate(published.published_at?.slice(0, 10) ?? null),
-                          })
-                        : plan?.draft
-                          ? t("haccp.draftOnly")
-                          : t("haccp.noPlan")}
+                      {overview.error
+                        ? t("notLoaded")
+                        : published
+                          ? t("haccp.versionLine", {
+                              version: published.version_no,
+                              date: formatDate(published.published_at?.slice(0, 10) ?? null),
+                            })
+                          : plan?.draft
+                            ? t("haccp.draftOnly")
+                            : t("haccp.noPlan")}
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="flex flex-col gap-3">
-                    {published?.review_due_on ? (
-                      <p className="flex flex-wrap items-center gap-2 text-sm">
-                        {t("haccp.reviewBy", { date: formatDate(published.review_due_on) })}
-                        {overdue ? <Badge tone="overdue">{t("haccp.overdue")}</Badge> : null}
-                      </p>
-                    ) : null}
-                    {plan?.draft && published ? (
-                      <p className="text-sm">{t("haccp.draftInProgress")}</p>
-                    ) : null}
-                    {plan && (published || access?.allowed) ? (
-                      <Link
-                        href={published ? `${base}/${plan.id}` : `${base}/${plan.id}/edit`}
-                        className="text-accent-text inline-flex min-h-11 items-center gap-1 self-start font-bold"
-                      >
-                        {published ? t("haccp.open") : t("haccp.continueDraft")}
-                        <ChevronRight className="size-4" aria-hidden />
-                      </Link>
-                    ) : plan ? (
-                      <p className="text-muted-foreground text-sm">{t("haccp.notPublishedYet")}</p>
-                    ) : access?.allowed ? (
-                      <ActionForm action={startPlan} className="gap-3">
-                        <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                        <input type="hidden" name="locationId" value={property.id} />
-                        <Field
-                          id={`nation-${property.id}`}
-                          label={t("haccp.nation")}
-                          hint={suggested ? t("haccp.nationSuggested") : t("haccp.nationHint")}
+                  {/* Half a plan would read as "no plan" and offer to start one. */}
+                  {overview.error ? null : (
+                    <CardContent className="flex flex-col gap-3">
+                      {published?.review_due_on ? (
+                        <p className="flex flex-wrap items-center gap-2 text-sm">
+                          {t("haccp.reviewBy", { date: formatDate(published.review_due_on) })}
+                          {overdue ? <Badge tone="overdue">{t("haccp.overdue")}</Badge> : null}
+                        </p>
+                      ) : null}
+                      {plan?.draft && published ? (
+                        <p className="text-sm">{t("haccp.draftInProgress")}</p>
+                      ) : null}
+                      {plan && (published || access?.allowed) ? (
+                        <Link
+                          href={published ? `${base}/${plan.id}` : `${base}/${plan.id}/edit`}
+                          className="text-accent-text inline-flex min-h-11 items-center gap-1 self-start font-bold"
                         >
-                          <Select name="nation" defaultValue={suggested ?? ""} required>
-                            <option value="" disabled>
-                              {t("haccp.nationChoose")}
-                            </option>
-                            {NATIONS.map((n) => (
-                              <option key={n} value={n}>
-                                {t(`haccp.nations.${n}`)}
+                          {published ? t("haccp.open") : t("haccp.continueDraft")}
+                          <ChevronRight className="size-4" aria-hidden />
+                        </Link>
+                      ) : plan ? (
+                        <p className="text-muted-foreground text-sm">
+                          {t("haccp.notPublishedYet")}
+                        </p>
+                      ) : access?.allowed ? (
+                        <ActionForm action={startPlan} className="gap-3">
+                          <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                          <input type="hidden" name="locationId" value={property.id} />
+                          <Field
+                            id={`nation-${property.id}`}
+                            label={t("haccp.nation")}
+                            hint={suggested ? t("haccp.nationSuggested") : t("haccp.nationHint")}
+                          >
+                            <Select name="nation" defaultValue={suggested ?? ""} required>
+                              <option value="" disabled>
+                                {t("haccp.nationChoose")}
                               </option>
-                            ))}
-                          </Select>
-                        </Field>
-                        <SubmitButton className="self-start">{t("haccp.start")}</SubmitButton>
-                      </ActionForm>
-                    ) : (
-                      <p className="text-muted-foreground text-sm">
-                        {access?.note === "failed"
-                          ? t("setup.checkFailed")
-                          : access?.note
-                            ? t("setup.planByKitchen")
-                            : t("haccp.askManager")}
-                      </p>
-                    )}
-                  </CardContent>
+                              {NATIONS.map((n) => (
+                                <option key={n} value={n}>
+                                  {t(`haccp.nations.${n}`)}
+                                </option>
+                              ))}
+                            </Select>
+                          </Field>
+                          <SubmitButton className="self-start">{t("haccp.start")}</SubmitButton>
+                        </ActionForm>
+                      ) : (
+                        <p className="text-muted-foreground text-sm">
+                          {access?.note === "failed"
+                            ? t("setup.checkFailed")
+                            : access?.note
+                              ? t("setup.planByKitchen")
+                              : t("haccp.askManager")}
+                        </p>
+                      )}
+                    </CardContent>
+                  )}
                 </Card>
               </li>
             );
