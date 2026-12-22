@@ -1,3 +1,5 @@
+import { propertyLimits } from "@/core/property-limits";
+import { getCurrentProperty } from "@/core/properties";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -20,6 +22,7 @@ export default async function NewTemplatePage({
   if (!can(ws, "checklists.manage")) notFound();
   const t = await getTranslations("checklists");
   const supabase = await createClient();
+  const [limits, { current }] = await Promise.all([propertyLimits(ws), getCurrentProperty(ws)]);
   const { data: locations } = await supabase
     .from("locations")
     .select("id, name")
@@ -40,9 +43,10 @@ export default async function NewTemplatePage({
       <TemplateBuilder
         orgSlug={ws.organisation.slug}
         locations={locations ?? []}
+        allLocations={limits.wholeBusiness}
         initial={{
           templateId: null,
-          locationId: null,
+          locationId: limits.wholeBusiness ? null : (current?.id ?? null),
           name: "",
           description: "",
           category: "opening",

@@ -11,7 +11,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { formatPence } from "@/core/money";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
-import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { getWorkspace, requireModule } from "@/core/tenancy";
 import {
   addDays,
   formatDate,
@@ -22,7 +22,7 @@ import {
 } from "@/core/time";
 import { QuickWaste } from "@/modules/stock/components/quick-waste";
 import { formatQuantity } from "@/modules/stock/constants";
-import { loadStock } from "@/modules/stock/data";
+import { loadStock, stockAccess } from "@/modules/stock/data";
 import {
   mondayOf,
   oftenWasted,
@@ -48,7 +48,7 @@ export default async function StockWastePage({
   const base = `/app/${ws.organisation.slug}/stock`;
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
-  const manager = can(ws, "stock.manage");
+  const { manager, here } = await stockAccess(ws, current?.id ?? null);
   const thisWeek = mondayOf(londonToday())!;
   const askedWeek = typeof sp.week === "string" ? mondayOf(sp.week) : null;
   const week = askedWeek && askedWeek <= thisWeek ? askedWeek : thisWeek;
@@ -105,7 +105,7 @@ export default async function StockWastePage({
         title={t("waste.title")}
         description={t("waste.description")}
       />
-      <StockTabs ws={ws} />
+      <StockTabs ws={here} />
       {failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
       {items.length === 0 ? (

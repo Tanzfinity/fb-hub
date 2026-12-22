@@ -1,3 +1,5 @@
+import { propertyLimits } from "@/core/property-limits";
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -9,7 +11,11 @@ import Link from "@/components/ui/link";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDate, londonToday } from "@/core/time";
-import { figureStates, type MeasureKey } from "@/modules/reporting/performance/figures";
+import {
+  figureStates,
+  performanceCan,
+  type MeasureKey,
+} from "@/modules/reporting/performance/figures";
 import { loadPerformance } from "@/modules/reporting/performance/load";
 import {
   resolvePerformancePeriod,
@@ -69,8 +75,9 @@ export default async function PerformanceSummaryPage({
             timeZone: "UTC",
           }).format(new Date(`${p.from}T00:00:00Z`))
         : String(p.isoYear);
+  const limits = await propertyLimits(ws);
   const states = figureStates({
-    can: (k) => ws.permissions.has(k as never),
+    can: performanceCan(ws, limits),
     module: (k) => ws.enabledModules.has(k as never),
     orgModule: (k) => ws.orgModules.has(k as never),
     aal2: ws.user.aal === "aal2",
@@ -135,6 +142,7 @@ export default async function PerformanceSummaryPage({
         </div>
       </div>
 
+      {limits.failed ? <DepartmentLimit area="report" failed /> : null}
       {properties.length === 0 ? (
         <p className="text-muted-foreground">{t("noSites")}</p>
       ) : (

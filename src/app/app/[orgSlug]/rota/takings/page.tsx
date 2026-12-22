@@ -1,3 +1,5 @@
+import { propertyLimits } from "@/core/property-limits";
+import { DepartmentLimitPage } from "@/components/department-limit";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
@@ -57,6 +59,16 @@ export default async function TakingsPage({
   const tp = await getTranslations("integrationSettings.providers");
   const { current } = await getCurrentProperty(ws);
   if (!current) return <Alert tone="info">{tr("noProperty")}</Alert>;
+  const limits = await propertyLimits(ws);
+  if (!limits.covers("whole_property", current.id))
+    return (
+      <DepartmentLimitPage
+        back={{ href: `/app/${ws.organisation.slug}/rota`, label: tr("title") }}
+        title={t("title")}
+        area="takings"
+        failed={limits.failed}
+      />
+    );
   const today = londonToday();
   const monday = parseWeek(sp.week, today);
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));

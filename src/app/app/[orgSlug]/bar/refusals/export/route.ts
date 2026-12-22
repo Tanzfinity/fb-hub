@@ -1,3 +1,4 @@
+import { propertyLimits } from "@/core/property-limits";
 import { type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
@@ -27,6 +28,10 @@ export async function GET(
   }
   const location = uuidSchema.safeParse(request.nextUrl.searchParams.get("location"));
   if (!location.success) return new Response(null, { status: 400 });
+
+  // Another department's log is refused, not sent as a file with only the caller's own entries.
+  if (!(await propertyLimits(ws)).covers("refusals", location.data))
+    return new Response(null, { status: 403 });
 
   const supabase = await createClient();
   const [{ data, error }, people, team] = await Promise.all([

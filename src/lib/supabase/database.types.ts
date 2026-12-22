@@ -1144,6 +1144,10 @@ export type Database = {
         reported_at: string; resolution: string | null; cost_pence: number | null;
         fixed_by: string | null; fixed_at: string | null; updated_at: string;
       }>;
+      mt_job_costs: Tbl<{
+        id: string; organisation_id: string; location_id: string; job_id: string;
+        note_id: string | null; cost_pence: number; recorded_at: string;
+      }>;
       mt_job_notes: Tbl<{
         id: string; organisation_id: string; job_id: string;
         kind: "note" | "status" | "assigned" | "priority" | "due"; meta: Json; body: string | null;
@@ -3011,6 +3015,14 @@ export type Database = {
       workspace_context: { Args: { p_slug: string }; Returns: Json };
       clock_status: { Args: { p_org: string; p_location: string }; Returns: Json };
       my_suspended_workspace: { Args: { p_slug: string }; Returns: Json };
+      my_property_limits: {
+        Args: { p_org: string };
+        Returns: {
+          location_id: string; whole_property: boolean; whole_business: boolean; stock: boolean;
+          maintenance: boolean; refusals: boolean; licences: boolean; rota_property: boolean;
+          events: boolean; housekeeping: boolean; spa: boolean;
+        }[];
+      };
       my_department_kind_locations: {
         Args: { p_org: string; p_kinds: string[] };
         Returns: { kind: string; location_id: string; department_absent: boolean }[];

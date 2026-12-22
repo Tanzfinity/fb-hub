@@ -1,3 +1,6 @@
+import { propertyLimits } from "@/core/property-limits";
+import { DepartmentLimit } from "@/components/department-limit";
+import { workspaceAt } from "@/core/department-limits";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
@@ -44,14 +47,15 @@ export default async function MaintenancePage({
   requireModule(ws, "maintenance");
   const t = await getTranslations("maintenance");
   const base = `/app/${ws.organisation.slug}/maintenance`;
-  const manager = can(ws, "maintenance.manage");
   const requested = typeof sp.view === "string" ? sp.view : "";
   const view: View = (VIEWS as readonly string[]).includes(requested)
     ? (requested as View)
     : "open";
 
   const supabase = await createClient();
-  const { current } = await getCurrentProperty(ws);
+  const [{ current }, limits] = await Promise.all([getCurrentProperty(ws), propertyLimits(ws)]);
+  const { ws: here, limited } = workspaceAt(ws, limits, current?.id ?? null);
+  const manager = can(here, "maintenance.manage");
   let query = supabase
     .from("mt_jobs")
     .select(
@@ -162,6 +166,9 @@ export default async function MaintenancePage({
         }
       />
       <MaintenanceTabs ws={ws} />
+      {limited("maintenance") ? (
+        <DepartmentLimit area="maintenance" failed={limits.failed} />
+      ) : null}
 
       <LinkTabs
         label={t("viewsLabel")}

@@ -77,7 +77,7 @@ export default async function AllergenDishPage({
   const org = ws.organisation.id;
   const supabase = await createClient();
   // Costing (Stock module) loads alongside the allergen queries; it never blocks them.
-  const costingPromise = showsDishCosting(ws)
+  const costingPromise = (await showsDishCosting(ws))
     ? loadDishCosting(ws, recipeId).catch(() => null)
     : Promise.resolve(null);
 

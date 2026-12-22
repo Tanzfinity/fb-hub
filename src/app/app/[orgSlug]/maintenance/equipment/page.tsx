@@ -1,3 +1,6 @@
+import { propertyLimits } from "@/core/property-limits";
+import { workspaceAt } from "@/core/department-limits";
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
@@ -31,11 +34,12 @@ export default async function EquipmentPage({
   requireModule(ws, "maintenance");
   const t = await getTranslations("maintenance");
   const base = `/app/${ws.organisation.slug}/maintenance`;
-  const manager = can(ws, "maintenance.manage");
   const showArchived = sp.archived === "1";
 
   const supabase = await createClient();
-  const { current } = await getCurrentProperty(ws);
+  const [{ current }, limits] = await Promise.all([getCurrentProperty(ws), propertyLimits(ws)]);
+  const { ws: here, limited } = workspaceAt(ws, limits, current?.id ?? null);
+  const manager = can(here, "maintenance.manage");
   let assetsQuery = supabase
     .from("mt_assets")
     .select("id, name, category, location_detail, next_service_on, warranty_until, archived_at")
@@ -78,6 +82,9 @@ export default async function EquipmentPage({
         }
       />
       <MaintenanceTabs ws={ws} />
+      {limited("maintenance") ? (
+        <DepartmentLimit area="maintenance" failed={limits.failed} />
+      ) : null}
 
       {manager && fsOn ? (
         <ActionForm action={importFoodSafetyEquipment} className="sm:flex-row sm:items-center">

@@ -14588,5 +14588,17 @@
       "see": "See the summary",
       "loadFailed": "Last week's figures couldn't be loaded. Refresh the page to try again."
     }
+  },
+  "departmentLimits": {
+    "checkFailed": "We could not check what your department covers here. Nothing has been changed. Please try again.",
+    "stock": "Stock items, costs and count sign-off here are for the kitchen, the bar and the people who run the whole property. You can still record waste and deliveries, and count stock.",
+    "maintenance": "Repairs and equipment here are managed by maintenance and the people who run the whole property. You can still report a fault and follow the jobs.",
+    "refusals": "The full refusals log here is for the bar, the restaurant and the people who run the whole property. You can still record a refusal and see your own.",
+    "licences": "You see the licences you hold and those for properties you run. Other licences are kept by the people who run that property.",
+    "checklists": "Checklists for all locations can be changed only by people who run every property.",
+    "takings": "Takings are for the people who run the whole property.",
+    "report": "This report covers work your department does not run at this property, so it is not shown. It does not mean there is nothing to report.",
+    "loadFailed": "These figures could not be loaded. Please try again.",
+    "costFailed": "The cost could not be loaded. Please try again."
   }
 }

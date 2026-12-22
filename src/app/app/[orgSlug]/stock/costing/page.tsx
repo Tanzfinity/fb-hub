@@ -1,3 +1,5 @@
+import { DepartmentLimitPage } from "@/components/department-limit";
+import { propertyLimits } from "@/core/property-limits";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -49,7 +51,19 @@ export default async function RecipeCostingPage({
     getCurrentProperty(ws),
   ]);
   const wanted = typeof sp.site === "string" ? sp.site : current?.id;
-  const site = properties.find((p) => p.id === wanted) ?? properties[0];
+  const limits = await propertyLimits(ws);
+  // Costs only for the properties where this person runs stock.
+  const mine = properties.filter((p) => limits.covers("stock", p.id));
+  if (properties.length > 0 && mine.length === 0)
+    return (
+      <DepartmentLimitPage
+        back={{ href: `${appBase}/stock`, label: (await getTranslations("stock"))("title") }}
+        title={t("title")}
+        area="stock"
+        failed={limits.failed}
+      />
+    );
+  const site = mine.find((p) => p.id === wanted) ?? mine[0];
   const sort: Sort = SORTS.includes(sp.sort as Sort) ? (sp.sort as Sort) : "gp";
 
   const supabase = await createClient();
@@ -75,10 +89,10 @@ export default async function RecipeCostingPage({
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("description")} />
 
-      {properties.length > 1 && site ? (
+      {mine.length > 1 && site ? (
         <LinkTabs
           label={t("site")}
-          tabs={properties.map((p) => ({
+          tabs={mine.map((p) => ({
             href: href(p.id, sort),
             label: p.name,
             active: p.id === site.id,

@@ -1,4 +1,5 @@
 import "server-only";
+import { propertyLimits } from "@/core/property-limits";
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
@@ -48,22 +49,28 @@ async function siteRow(org: string, recipeId: string, siteId: string) {
 }
 
 /** Whether this person sees costing on a dish: both modules and stock.manage. */
-export function showsDishCosting(ws: Workspace): boolean {
-  return (
-    ws.enabledModules.has("stock") && ws.enabledModules.has("allergens") && can(ws, "stock.manage")
-  );
+export async function showsDishCosting(ws: Workspace): Promise<boolean> {
+  if (!ws.enabledModules.has("stock") || !ws.enabledModules.has("allergens")) return false;
+  if (!can(ws, "stock.manage")) return false;
+  const limits = await propertyLimits(ws);
+  // A failed check goes on, so the section says it could not be loaded instead of vanishing.
+  return limits.failed || limits.covers("stock", null);
 }
 
 /** Everything the costing section needs, in parallel. Start it before the page's own queries. */
 export async function loadDishCosting(ws: Workspace, recipeId: string): Promise<DishCostingData> {
   const org = ws.organisation.id;
   const supabase = await createClient();
-  const [properties, { current }] = await Promise.all([
+  const [all, { current }, limits] = await Promise.all([
     listMyProperties(ws),
     getCurrentProperty(ws),
+    propertyLimits(ws),
   ]);
-  const here = current ?? properties[0] ?? null;
+  // Costs only for the properties where this person runs stock.
+  const properties = all.filter((p) => limits.covers("stock", p.id));
+  const here = properties.find((p) => p.id === current?.id) ?? properties[0] ?? null;
   try {
+    if (limits.failed) throw new Error("property limits could not be checked");
     const [costing, lines, items, subs, sites, priced] = await Promise.all([
       supabase
         .from("rc_costings")

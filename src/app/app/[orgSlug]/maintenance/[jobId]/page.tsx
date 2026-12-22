@@ -1,3 +1,6 @@
+import { propertyLimits } from "@/core/property-limits";
+import { workspaceAt } from "@/core/department-limits";
+import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/ui/link";
@@ -35,7 +38,6 @@ type Meta = {
   assigned_to?: string | null;
   contractor?: string | null;
   due_on?: string | null;
-  cost_pence?: number | null;
 };
 
 export default async function JobPage({
@@ -48,6 +50,7 @@ export default async function JobPage({
   requireModule(ws, "maintenance");
   if (!uuidSchema.safeParse(jobId).success) notFound();
   const t = await getTranslations("maintenance");
+  const tl = await getTranslations("departmentLimits");
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/maintenance`;
 
@@ -59,35 +62,49 @@ export default async function JobPage({
     .eq("organisation_id", ws.organisation.id)
     .maybeSingle();
   if (!job) notFound();
+  const limits = await propertyLimits(ws);
+  const { ws: here, limited } = workspaceAt(ws, limits, job.location_id);
+  const manager = can(here, "maintenance.manage");
 
-  const [{ data: location }, { data: asset }, { data: notes }, people, photo, { data: handover }] =
-    await Promise.all([
-      supabase.from("locations").select("name").eq("id", job.location_id).maybeSingle(),
-      job.asset_id
-        ? supabase.from("mt_assets").select("id, name").eq("id", job.asset_id).maybeSingle()
-        : Promise.resolve({ data: null }),
-      supabase
-        .from("mt_job_notes")
-        .select("id, kind, meta, body, author_id, created_at")
-        .eq("job_id", job.id)
-        .order("created_at", { ascending: false })
-        .limit(200),
-      listPeople(ws),
-      job.photo_path
-        ? supabase.storage.from("maintenance-photos").createSignedUrl(job.photo_path, 600)
-        : Promise.resolve({ data: null }),
-      job.source_type === "handover" && job.source_id
-        ? supabase
-            .from("handover_items")
-            .select("handover_id")
-            .eq("id", job.source_id)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-    ]);
+  const [
+    { data: location },
+    { data: asset },
+    { data: notes },
+    people,
+    photo,
+    { data: handover },
+    costs,
+  ] = await Promise.all([
+    supabase.from("locations").select("name").eq("id", job.location_id).maybeSingle(),
+    job.asset_id
+      ? supabase.from("mt_assets").select("id, name").eq("id", job.asset_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase
+      .from("mt_job_notes")
+      .select("id, kind, meta, body, author_id, created_at")
+      .eq("job_id", job.id)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    listPeople(ws),
+    job.photo_path
+      ? supabase.storage.from("maintenance-photos").createSignedUrl(job.photo_path, 600)
+      : Promise.resolve({ data: null }),
+    job.source_type === "handover" && job.source_id
+      ? supabase.from("handover_items").select("handover_id").eq("id", job.source_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    // What it cost is kept apart from the job: only the people who manage repairs here read it.
+    manager
+      ? supabase
+          .from("mt_job_costs")
+          .select("note_id, cost_pence")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("job_id", job.id)
+          .limit(1000)
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  const cost = costs.data?.find((c) => c.note_id === null)?.cost_pence ?? null;
+  const noteCost = new Map((costs.data ?? []).map((c) => [c.note_id, c.cost_pence]));
 
-  // Managers here can be checked only per property in the database; the form
-  // is offered to anyone with the permission and the function refuses the rest.
-  const manager = can(ws, "maintenance.manage");
   const assignee = job.assigned_to === ws.user.id;
   const open = isOpen(job.status);
   const statusOptions = manager ? [...JOB_STATUSES] : assignee ? assigneeStatuses(job.status) : [];
@@ -209,10 +226,10 @@ export default async function JobPage({
                 </dd>
               </div>
             ) : null}
-            {job.cost_pence !== null ? (
+            {cost !== null ? (
               <div>
                 <dt className="text-muted-foreground">{t("cost")}</dt>
-                <dd className="font-medium">{formatPence(job.cost_pence)}</dd>
+                <dd className="font-medium">{formatPence(cost)}</dd>
               </div>
             ) : null}
             {sourceHref ? (
@@ -237,6 +254,10 @@ export default async function JobPage({
         </CardContent>
       </Card>
 
+      {limited("maintenance") ? (
+        <DepartmentLimit area="maintenance" failed={limits.failed} />
+      ) : null}
+      {costs.error ? <Alert tone="danger">{tl("costFailed")}</Alert> : null}
       {manager && open ? (
         <Card>
           <CardHeader>
@@ -376,14 +397,13 @@ export default async function JobPage({
           {notes?.length ? (
             <ol className="border-border flex flex-col gap-3 border-l pl-4">
               {notes.map((n) => {
-                const m = (n.meta ?? {}) as Meta;
                 return (
                   <li key={n.id} className="text-sm">
                     <p className="font-medium">{describe(n)}</p>
                     {n.body ? <p className="mt-0.5 whitespace-pre-wrap">{n.body}</p> : null}
-                    {n.kind === "status" && m.cost_pence != null ? (
+                    {noteCost.has(n.id) ? (
                       <p className="mt-0.5">
-                        {t("events.costLine", { cost: formatPence(m.cost_pence) })}
+                        {t("events.costLine", { cost: formatPence(noteCost.get(n.id)!) })}
                       </p>
                     ) : null}
                     <p className="text-muted-foreground text-xs">{formatDateTime(n.created_at)}</p>
