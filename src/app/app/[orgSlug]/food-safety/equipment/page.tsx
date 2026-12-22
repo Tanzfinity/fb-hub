@@ -14,7 +14,10 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { archiveEquipment, updateEquipment } from "@/modules/food-safety/actions";
 import { EquipmentAddForm } from "@/modules/food-safety/components/equipment-add-form";
+import { SetupNote } from "@/modules/food-safety/components/setup-note";
 import { EQUIPMENT_KINDS } from "@/modules/food-safety/constants";
+import { describeLimits } from "@/modules/food-safety/format";
+import { setupAccess } from "@/modules/food-safety/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -32,6 +35,11 @@ export default async function EquipmentPage({
   const t = await getTranslations("foodSafety");
   const { current } = await getCurrentProperty(ws);
   const slug = ws.organisation.slug;
+  const limitWords = {
+    range: t("limits.range"),
+    below: t("limits.below"),
+    above: t("limits.above"),
+  };
 
   const header = (
     <>
@@ -53,94 +61,116 @@ export default async function EquipmentPage({
   }
 
   const supabase = await createClient();
-  const { data: equipment } = await supabase
-    .from("fs_equipment")
-    .select("id, name, kind, min_c, max_c")
-    .eq("organisation_id", ws.organisation.id)
-    .eq("location_id", current.id)
-    .is("archived_at", null)
-    .order("name");
+  const [setup, { data: equipment }] = await Promise.all([
+    setupAccess(ws, current.id),
+    supabase
+      .from("fs_equipment")
+      .select("id, name, kind, min_c, max_c")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", current.id)
+      .is("archived_at", null)
+      .order("name"),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
       {header}
-      <Alert tone="info">{t("equipment.limitsNote")}</Alert>
+      <SetupNote access={setup} />
+      {setup.allowed ? <Alert tone="info">{t("equipment.limitsNote")}</Alert> : null}
 
       <Card>
         <CardHeader>
           <CardTitle>{t("equipment.listTitle", { property: current.name })}</CardTitle>
-          <CardDescription>{t("equipment.listDescription")}</CardDescription>
+          {setup.allowed ? (
+            <CardDescription>{t("equipment.listDescription")}</CardDescription>
+          ) : null}
         </CardHeader>
         <CardContent>
           {(equipment ?? []).length ? (
             <ul className="divide-border flex flex-col divide-y">
               {(equipment ?? []).map((e) => (
                 <li key={e.id} className="flex flex-col gap-2 py-4">
-                  <ActionForm action={updateEquipment} className="gap-3">
-                    <input type="hidden" name="orgSlug" value={slug} />
-                    <input type="hidden" name="equipmentId" value={e.id} />
-                    <div className="grid gap-3 sm:grid-cols-[2fr_1.5fr_1fr_1fr_auto] sm:items-end">
-                      <div className="flex flex-col gap-1.5">
-                        <Label htmlFor={`eq-name-${e.id}`}>{t("equipment.fields.name")}</Label>
-                        <Input
-                          id={`eq-name-${e.id}`}
-                          name="name"
-                          defaultValue={e.name}
-                          required
-                          minLength={2}
-                          maxLength={80}
-                        />
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <Label htmlFor={`eq-kind-${e.id}`}>{t("equipment.fields.kind")}</Label>
-                        <Select id={`eq-kind-${e.id}`} name="kind" defaultValue={e.kind}>
-                          {EQUIPMENT_KINDS.map((k) => (
-                            <option key={k} value={k}>
-                              {t(`kinds.${k}`)}
-                            </option>
-                          ))}
-                        </Select>
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <Label htmlFor={`eq-min-${e.id}`}>{t("equipment.fields.minShort")}</Label>
-                        <Input
-                          id={`eq-min-${e.id}`}
-                          name="minC"
-                          inputMode="decimal"
-                          className="tabular-nums"
-                          defaultValue={e.min_c ?? ""}
-                        />
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <Label htmlFor={`eq-max-${e.id}`}>{t("equipment.fields.maxShort")}</Label>
-                        <Input
-                          id={`eq-max-${e.id}`}
-                          name="maxC"
-                          inputMode="decimal"
-                          className="tabular-nums"
-                          defaultValue={e.max_c ?? ""}
-                        />
-                      </div>
-                      <SubmitButton
-                        size="md"
-                        variant="secondary"
-                        aria-label={t("equipment.saveNamed", { name: e.name })}
-                      >
-                        {t("equipment.save")}
-                      </SubmitButton>
-                    </div>
-                  </ActionForm>
-                  <ActionForm action={archiveEquipment} className="gap-0 self-start">
-                    <input type="hidden" name="orgSlug" value={slug} />
-                    <input type="hidden" name="equipmentId" value={e.id} />
-                    <SubmitButton
-                      variant="ghost"
-                      size="sm"
-                      aria-label={t("equipment.archiveNamed", { name: e.name })}
-                    >
-                      {t("equipment.archive")}
-                    </SubmitButton>
-                  </ActionForm>
+                  {setup.allowed ? (
+                    <>
+                      <ActionForm action={updateEquipment} className="gap-3">
+                        <input type="hidden" name="orgSlug" value={slug} />
+                        <input type="hidden" name="equipmentId" value={e.id} />
+                        <div className="grid gap-3 sm:grid-cols-[2fr_1.5fr_1fr_1fr_auto] sm:items-end">
+                          <div className="flex flex-col gap-1.5">
+                            <Label htmlFor={`eq-name-${e.id}`}>{t("equipment.fields.name")}</Label>
+                            <Input
+                              id={`eq-name-${e.id}`}
+                              name="name"
+                              defaultValue={e.name}
+                              required
+                              minLength={2}
+                              maxLength={80}
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <Label htmlFor={`eq-kind-${e.id}`}>{t("equipment.fields.kind")}</Label>
+                            <Select id={`eq-kind-${e.id}`} name="kind" defaultValue={e.kind}>
+                              {EQUIPMENT_KINDS.map((k) => (
+                                <option key={k} value={k}>
+                                  {t(`kinds.${k}`)}
+                                </option>
+                              ))}
+                            </Select>
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <Label htmlFor={`eq-min-${e.id}`}>
+                              {t("equipment.fields.minShort")}
+                            </Label>
+                            <Input
+                              id={`eq-min-${e.id}`}
+                              name="minC"
+                              inputMode="decimal"
+                              className="tabular-nums"
+                              defaultValue={e.min_c ?? ""}
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <Label htmlFor={`eq-max-${e.id}`}>
+                              {t("equipment.fields.maxShort")}
+                            </Label>
+                            <Input
+                              id={`eq-max-${e.id}`}
+                              name="maxC"
+                              inputMode="decimal"
+                              className="tabular-nums"
+                              defaultValue={e.max_c ?? ""}
+                            />
+                          </div>
+                          <SubmitButton
+                            size="md"
+                            variant="secondary"
+                            aria-label={t("equipment.saveNamed", { name: e.name })}
+                          >
+                            {t("equipment.save")}
+                          </SubmitButton>
+                        </div>
+                      </ActionForm>
+                      <ActionForm action={archiveEquipment} className="gap-0 self-start">
+                        <input type="hidden" name="orgSlug" value={slug} />
+                        <input type="hidden" name="equipmentId" value={e.id} />
+                        <SubmitButton
+                          variant="ghost"
+                          size="sm"
+                          aria-label={t("equipment.archiveNamed", { name: e.name })}
+                        >
+                          {t("equipment.archive")}
+                        </SubmitButton>
+                      </ActionForm>
+                    </>
+                  ) : (
+                    <span className="flex flex-col gap-0.5">
+                      <span className="font-semibold">{e.name}</span>
+                      <span className="text-muted-foreground text-sm">
+                        {t(`kinds.${e.kind}`)} · {t("limits.label")}:{" "}
+                        {describeLimits(e.min_c, e.max_c, limitWords)}
+                      </span>
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -150,17 +180,19 @@ export default async function EquipmentPage({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("equipment.addHeading")}</CardTitle>
-          <CardDescription>
-            {t("equipment.addDescription", { property: current.name })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <EquipmentAddForm orgSlug={slug} locationId={current.id} />
-        </CardContent>
-      </Card>
+      {setup.allowed ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("equipment.addHeading")}</CardTitle>
+            <CardDescription>
+              {t("equipment.addDescription", { property: current.name })}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <EquipmentAddForm orgSlug={slug} locationId={current.id} />
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { formatDate, londonToday } from "@/core/time";
 import { startPlan } from "@/modules/food-safety/haccp/actions";
 import { loadPlansOverview } from "@/modules/food-safety/haccp/data";
 import { NATIONS, suggestNation } from "@/modules/food-safety/haccp/nation";
+import { setupAccess } from "@/modules/food-safety/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -41,6 +42,9 @@ export default async function HaccpPage({ params }: PageProps<"/app/[orgSlug]/fo
     supabase.from("locations").select("id, postcode").eq("organisation_id", ws.organisation.id),
   ]);
   const postcodeBy = new Map((postcodes.data ?? []).map((l) => [l.id, l.postcode]));
+  const accessBy = new Map(
+    await Promise.all(properties.map(async (p) => [p.id, await setupAccess(ws, p.id)] as const)),
+  );
   const planBy = new Map(overview.plans.map((p) => [p.locationId, p]));
 
   return (
@@ -58,6 +62,7 @@ export default async function HaccpPage({ params }: PageProps<"/app/[orgSlug]/fo
         <ul className="grid gap-4 md:grid-cols-2">
           {properties.map((property) => {
             const plan = planBy.get(property.id);
+            const access = accessBy.get(property.id);
             const published = plan?.published ?? null;
             const overdue = published?.review_due_on ? published.review_due_on < today : false;
             const suggested = suggestNation(postcodeBy.get(property.id) ?? null);
@@ -87,7 +92,7 @@ export default async function HaccpPage({ params }: PageProps<"/app/[orgSlug]/fo
                     {plan?.draft && published ? (
                       <p className="text-sm">{t("haccp.draftInProgress")}</p>
                     ) : null}
-                    {plan && (published || canManage) ? (
+                    {plan && (published || access?.allowed) ? (
                       <Link
                         href={published ? `${base}/${plan.id}` : `${base}/${plan.id}/edit`}
                         className="text-accent-text inline-flex min-h-11 items-center gap-1 self-start font-bold"
@@ -97,7 +102,7 @@ export default async function HaccpPage({ params }: PageProps<"/app/[orgSlug]/fo
                       </Link>
                     ) : plan ? (
                       <p className="text-muted-foreground text-sm">{t("haccp.notPublishedYet")}</p>
-                    ) : canManage ? (
+                    ) : access?.allowed ? (
                       <ActionForm action={startPlan} className="gap-3">
                         <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
                         <input type="hidden" name="locationId" value={property.id} />
@@ -120,7 +125,13 @@ export default async function HaccpPage({ params }: PageProps<"/app/[orgSlug]/fo
                         <SubmitButton className="self-start">{t("haccp.start")}</SubmitButton>
                       </ActionForm>
                     ) : (
-                      <p className="text-muted-foreground text-sm">{t("haccp.askManager")}</p>
+                      <p className="text-muted-foreground text-sm">
+                        {access?.note === "failed"
+                          ? t("setup.checkFailed")
+                          : access?.note
+                            ? t("setup.planByKitchen")
+                            : t("haccp.askManager")}
+                      </p>
                     )}
                   </CardContent>
                 </Card>

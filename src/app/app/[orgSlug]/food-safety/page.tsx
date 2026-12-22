@@ -28,6 +28,7 @@ import { OfflineSync } from "@/modules/food-safety/components/offline-sync";
 import { PhotoLink } from "@/modules/food-safety/components/photo-link";
 import { loadNames, signPhotos } from "@/modules/food-safety/data";
 import { describeLimits, formatCelsius } from "@/modules/food-safety/format";
+import { setupAccess } from "@/modules/food-safety/setup";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
   Table,
@@ -53,7 +54,6 @@ export default async function TemperaturesPage({
   const t = await getTranslations("foodSafety");
   const { current } = await getCurrentProperty(ws);
   const canRecord = can(ws, "food_safety.record");
-  const canManage = can(ws, "food_safety.manage");
   const base = `/app/${ws.organisation.slug}`;
   const limitWords = {
     range: t("limits.range"),
@@ -112,6 +112,8 @@ export default async function TemperaturesPage({
       (logs ?? []).map((l) => l.photo_path),
     ),
   ]);
+  // Only the empty state offers to add equipment, so only then is it worth asking.
+  const canAdd = !equipment?.length && (await setupAccess(ws, current.id)).allowed;
   const today = londonToday();
   const nameOf = new Map((equipment ?? []).map((e) => [e.id, e.name]));
   const lastToday = new Map<string, NonNullable<typeof logs>[number]>();
@@ -230,7 +232,7 @@ export default async function TemperaturesPage({
               icon={Thermometer}
               title={t("temperatures.noEquipment")}
               action={
-                canManage ? (
+                canAdd ? (
                   <Button asChild variant="secondary">
                     <Link href={`${base}/food-safety/equipment`}>{t("equipment.addHeading")}</Link>
                   </Button>

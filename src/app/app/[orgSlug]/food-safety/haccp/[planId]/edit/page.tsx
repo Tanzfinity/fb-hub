@@ -11,8 +11,10 @@ import { ForbiddenError } from "@/core/permissions";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, londonToday } from "@/core/time";
 import { PlanBuilder } from "@/modules/food-safety/components/haccp/plan-builder";
+import { SetupNote } from "@/modules/food-safety/components/setup-note";
 import { newDraft } from "@/modules/food-safety/haccp/actions";
 import { loadLinkTargets, loadPlan, loadVersionContent } from "@/modules/food-safety/haccp/data";
+import { setupAccess } from "@/modules/food-safety/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -41,6 +43,18 @@ export default async function HaccpEditPage({
   const supabase = await createClient();
   const { plan, versions } = await loadPlan(supabase, ws.organisation.id, planId);
   if (!plan) notFound();
+  const setup = await setupAccess(ws, plan.locationId);
+  if (!setup.allowed)
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          back={{ href: `/app/${slug}/food-safety/haccp`, label: t("haccp.title") }}
+          title={plan.propertyName}
+        />
+        <FoodSafetyTabs ws={ws} />
+        <SetupNote access={setup} />
+      </div>
+    );
   const draft = versions.find((v) => v.status === "draft") ?? null;
 
   if (!draft) {

@@ -1,16 +1,17 @@
 -- ROLLBACK ORDER for the department home work of 22/12/2026. Put the previous version of the app back
 -- first, then run only as far down this list as needed, always from the top:
---   1. 2026-12-22-department-home-rota-templates.sql
---   2. 2026-12-22-department-home-security-fixes.sql
---   3. 2026-12-22-department-home-alerts.sql
---   4. 2026-12-22-department-home-checklists.sql
---   5. 2026-12-22-spa-diary-board.sql
---   6. 2026-12-22-department-home-other-limits.sql
---   7. 2026-12-22-department-home-action-centre.sql
---   8. 2026-12-22-department-home-events-housekeeping.sql
---   9. 2026-12-22-department-home-rota-privacy.sql
---  10. 2026-12-22-department-home-spa.sql
--- This file is number 1.
+--   1. 2026-12-22-department-home-audits-food-safety.sql
+--   2. 2026-12-22-department-home-rota-templates.sql
+--   3. 2026-12-22-department-home-security-fixes.sql
+--   4. 2026-12-22-department-home-alerts.sql
+--   5. 2026-12-22-department-home-checklists.sql
+--   6. 2026-12-22-spa-diary-board.sql
+--   7. 2026-12-22-department-home-other-limits.sql
+--   8. 2026-12-22-department-home-action-centre.sql
+--   9. 2026-12-22-department-home-events-housekeeping.sql
+--  10. 2026-12-22-department-home-rota-privacy.sql
+--  11. 2026-12-22-department-home-spa.sql
+-- This file is number 2.
 --
 -- Taventra Hub · Rollback of 20261223240000 (saved rota templates and staff tags follow the department).
 -- WARNING: any rota manager can again see, rename and delete every saved template at the property, and
