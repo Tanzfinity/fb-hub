@@ -1765,7 +1765,7 @@ export function RotaBoard(props: RotaBoardProps) {
                   key={d.date}
                   className="bg-surface shadow-card rounded-[20px] border border-(--card-edge) p-3"
                 >
-                  <h3
+                  <h2
                     className={cn(
                       "mb-2 text-sm font-semibold",
                       d.date === props.today && "text-accent-text",
@@ -1786,7 +1786,7 @@ export function RotaBoard(props: RotaBoardProps) {
                           })
                         : tb("dayHoursNoTarget", { planned: round(plannedByDay(d.date)) })}
                     </span>
-                  </h3>
+                  </h2>
                   {props.dayHeaderExtras?.[d.date] ? (
                     <div className="-mt-1 mb-2">{props.dayHeaderExtras[d.date]}</div>
                   ) : null}
