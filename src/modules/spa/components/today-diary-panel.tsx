@@ -332,7 +332,7 @@ export function TodayDiarySkeleton() {
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <Skeleton className="h-11 w-44 rounded-full" />
-        <Skeleton className="h-[32rem] w-full rounded-2xl" />
+        <Skeleton className="h-[60svh] w-full rounded-2xl md:h-[min(45rem,80svh)]" />
         <Skeleton className="h-20 w-2/3" />
       </CardContent>
     </Card>

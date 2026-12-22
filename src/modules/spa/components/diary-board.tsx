@@ -382,6 +382,9 @@ export function DiaryBoard({
                   {hhmm(h % 1440)}
                 </span>
               ))}
+              {nowTop === null ? null : (
+                <div className="bg-foreground absolute right-0 h-0.5 w-2" style={{ top: nowTop }} />
+              )}
             </div>
           </div>
           {columns.map((column, index) => {
@@ -478,7 +481,7 @@ export function DiaryBoard({
                       {nowTop === null ? null : (
                         <div
                           aria-hidden
-                          className="bg-foreground pointer-events-none absolute inset-x-0 z-[5] h-0.5"
+                          className="bg-foreground pointer-events-none absolute inset-x-0 h-0.5"
                           style={{ top: nowTop }}
                         />
                       )}

@@ -214,7 +214,14 @@ describe("compactHeights", () => {
   it("leaves a booking of 44 px or more at its true length", () => {
     expect(heights([{ id: "a", top: 0, height: 48 }]).get("a")).toBe(48);
   });
-  it("grows only as far as the next booking, to 44 px, and never below 24 px", () => {
+  it("grows a short booking to 44 px when nothing follows straight after it", () => {
+    const h = heights([
+      { id: "a", top: 0, height: 24 },
+      { id: "b", top: 48, height: 48 },
+    ]);
+    expect(h.get("a")).toBe(44);
+  });
+  it("grows only as far as the next booking, and never below 24 px", () => {
     const h = heights([
       { id: "later", top: 36, height: 24 },
       { id: "short", top: 0, height: 24 },

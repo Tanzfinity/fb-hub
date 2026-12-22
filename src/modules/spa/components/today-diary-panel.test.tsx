@@ -292,3 +292,31 @@ describe("TodayDiaryPanel", () => {
     expect(await render(<TodayDiarySkeleton />)).toContain('aria-hidden="true"');
   });
 });
+
+describe("short bookings", () => {
+  it("keeps back-to-back 15-minute bookings in one column, 24 px each", async () => {
+    const { desktop } = parts(
+      await panel({
+        appointments: [
+          appt("a", "13:00", "13:15"),
+          appt("b", "13:15", "13:30"),
+          appt("c", "13:30", "14:00"),
+        ],
+      }),
+    );
+    // The whole item is the drag target, so it is never under 24 px either.
+    expect(desktop.match(/<li [^>]*height:24px/g)).toHaveLength(2);
+    expect(desktop).toMatch(/<li [^>]*height:48px/);
+    expect(desktop).not.toContain("width:50%");
+  });
+
+  it("keeps every detail in a short booking's link, and never cuts a word with an ellipsis", async () => {
+    const { desktop } = parts(
+      await panel({ appointments: [appt("a", "13:00", "13:15"), appt("b", "13:15", "14:15")] }),
+    );
+    const link = desktop.match(/<a [^>]*appointments\/a"[\s\S]*?<\/a>/)![0];
+    for (const words of ["13:00–13:15", "Massage", "Booked", "Room 1", "Guest a"])
+      expect(link).toContain(words);
+    expect(link).not.toContain("truncate");
+  });
+});
