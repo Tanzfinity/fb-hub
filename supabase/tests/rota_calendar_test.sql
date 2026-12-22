@@ -67,17 +67,25 @@ begin
   insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
   values (org_a, mm, loc, kitchen), (org_a, mk, loc, kitchen);
 
-  -- C1 A rota manager at the property sets the calendar; budgets record who changed them
+  -- C1 A rota manager at the property sets the calendar. Budgets and the forecast cover the whole
+  --    property, so only people who plan all of it set them (20261222210030); budgets record who
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
   insert into public.rota_opening_hours (organisation_id, location_id, weekday, opens_at, closes_at) values (org_a, loc, 1, '11:00', '23:00');
   insert into public.rota_time_bands (organisation_id, location_id, name, starts_at, ends_at) values (org_a, loc, 'Dinner', '17:00', '22:00');
   insert into public.rota_events (organisation_id, location_id, kind, name, starts_on, ends_on) values (org_a, loc, 'blackout', 'Christmas', mon, mon + 2);
+  insert into public.rota_comments (organisation_id, location_id, day, membership_id, body) values (org_a, loc, mon, mk, 'Ask about cover') returning id into cm;
+  ok := false;
+  begin insert into public.rota_budgets (organisation_id, location_id, week_start, hours_budget) values (org_a, loc, mon, 1);
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'ROTA CALENDAR TEST FAILED: C1 a kitchen manager set the property''s budget'; end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
   insert into public.rota_budgets (organisation_id, location_id, week_start, hours_budget, cost_budget_pence) values (org_a, loc, mon, 120, 150000);
   insert into public.rota_forecasts (organisation_id, location_id, day, covers) values (org_a, loc, mon, 140);
-  insert into public.rota_comments (organisation_id, location_id, day, membership_id, body) values (org_a, loc, mon, mk, 'Ask about cover') returning id into cm;
   reset role;
-  if (select updated_by from public.rota_budgets where location_id = loc) <> um then
+  if (select updated_by from public.rota_budgets where location_id = loc) <> uo then
     raise exception 'ROTA CALENDAR TEST FAILED: C1 budget change not recorded';
   end if;
   passed := passed + 1;

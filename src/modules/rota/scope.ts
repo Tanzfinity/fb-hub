@@ -1,3 +1,21 @@
+import type { Workspace } from "@/core/tenancy";
+
+/**
+ * Does this person work across the whole property (every department)? Only they may see its
+ * labour budget, sales forecast and full published versions. Mirrors
+ * private.rota_property_locations(), which the database enforces (it also needs rota.manage).
+ */
+export function coversWholeProperty(
+  ws: Pick<Workspace, "permissions" | "wholePropertyLocationIds">,
+  locationId: string,
+): boolean {
+  return (
+    ws.permissions.has("locations.access_all") ||
+    ws.permissions.has("departments.access_all") ||
+    ws.wholePropertyLocationIds.has(locationId)
+  );
+}
+
 /**
  * Which departments a rota manager plans at a property. Someone who sees every
  * department (locations.access_all / departments.access_all) or has a

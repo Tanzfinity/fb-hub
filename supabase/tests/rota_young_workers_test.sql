@@ -88,17 +88,18 @@ begin
   end if;
   passed := passed + 1;
 
-  -- Y3 Turning 16 in the range: u16 until the day before, u18 from the birthday
+  -- Y3 Turning 16 in the week: u16 until that Sunday. It used to change on the birthday itself,
+  --    which gave a rota manager the date (20261222210010).
   if (select string_agg(band || ' ' || from_date || ' ' || to_date, '; ' order by from_date) from yw_out where p = 'turns16')
-     is distinct from 'u16 2026-12-14 2026-12-15; u18 2026-12-16 2026-12-20' then
+     is distinct from 'u16 2026-12-14 2026-12-20' then
     raise exception 'ROTA YOUNG WORKERS TEST FAILED: Y3 turns16: %',
       (select string_agg(band || ' ' || from_date || ' ' || to_date, '; ' order by from_date) from yw_out where p = 'turns16');
   end if;
   passed := passed + 1;
 
-  -- Y4 Turning 18 in the range: u18 until the day before, nothing after
+  -- Y4 Turning 18 in the week: u18 until that Sunday, for the same reason
   if (select string_agg(band || ' ' || from_date || ' ' || to_date, '; ' order by from_date) from yw_out where p = 'turns18')
-     is distinct from 'u18 2026-12-14 2026-12-17' then
+     is distinct from 'u18 2026-12-14 2026-12-20' then
     raise exception 'ROTA YOUNG WORKERS TEST FAILED: Y4 turns18: %',
       (select string_agg(band || ' ' || from_date || ' ' || to_date, '; ' order by from_date) from yw_out where p = 'turns18');
   end if;

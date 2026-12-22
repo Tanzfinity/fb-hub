@@ -19,6 +19,7 @@ import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, formatLongDate } from "@/core/time";
 import { gates } from "../../_dashboard/gates";
+import { coversWholeProperty } from "@/modules/rota/scope";
 import { archiveBriefing } from "@/modules/briefings/actions";
 import { BriefingAck } from "@/modules/briefings/components/briefing-ack";
 
@@ -49,6 +50,15 @@ export default async function BriefingPage({
     .maybeSingle();
   if (!b) notFound();
   const publisher = can(ws, "briefings.publish");
+  // Archiving follows the department rule: a whole-property briefing needs someone who covers it.
+  const mayArchive =
+    publisher &&
+    (b.location_id === null
+      ? ws.permissions.has("locations.access_all") ||
+        ws.permissions.has("departments.access_all") ||
+        ws.wholePropertyLocationIds.size > 0
+      : coversWholeProperty(ws, b.location_id) ||
+        (b.department_id !== null && ws.departmentIds.has(b.department_id)));
   const [{ data: location }, { data: department }, { data: acks, error: acksError }, people] =
     await Promise.all([
       b.location_id
@@ -142,7 +152,7 @@ export default async function BriefingPage({
           ) : (
             <p className="text-muted-foreground text-sm">{t("noReadsYet")}</p>
           )}
-          {!b.archived_at ? (
+          {!b.archived_at && mayArchive ? (
             <ActionForm action={archiveBriefing}>
               <input type="hidden" name="orgSlug" value={slug} />
               <input type="hidden" name="briefingId" value={b.id} />

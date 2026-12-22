@@ -971,6 +971,7 @@ export type Database = {
         id: string; organisation_id: string; location_id: string; shift_id: string | null;
         membership_id: string | null; shift_date: string | null; rule: string; detail: string | null;
         reason: string; context: string; overridden_by: string; overridden_at: string;
+        department_id: string | null;
       }>;
       clock_settings: Tbl<{
         location_id: string; organisation_id: string; method: string; latitude: number | null;
@@ -3315,6 +3316,24 @@ export type Database = {
       rota_young_workers: {
         Args: { p_org: string; p_from: string; p_to: string };
         Returns: { membership_id: string; band: "u16" | "u18"; from_date: string; to_date: string }[];
+      };
+      rota_covers: {
+        Args: { p_org: string; p_location: string; p_from: string; p_to: string };
+        Returns: { day: string; covers: number }[];
+      };
+      rota_overridden_checks: {
+        Args: { p_org: string; p_location: string; p_from: string; p_to: string };
+        Returns: {
+          rule: string; shift_id: string | null; membership_id: string | null; shift_date: string;
+        }[];
+      };
+      rota_publication_versions: {
+        Args: { p_org: string; p_location: string; p_week: string };
+        Returns: {
+          id: string; published_at: string; published_by: string | null;
+          new_count: number | null; changed_count: number | null; cancelled_count: number | null;
+          snapshot: Json; whole_property: boolean;
+        }[];
       };
       labour_cost_actual: {
         Args: { p_org: string; p_location: string; p_from: string; p_to: string };

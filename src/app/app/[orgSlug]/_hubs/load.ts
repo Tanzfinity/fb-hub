@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { can, type Workspace } from "@/core/tenancy";
 import { addDays, londonLocalToIso } from "@/core/time";
+import { loadDailyCovers } from "@/modules/rota/calendar";
 import {
   checklistSummary,
   cleaningSummary,
@@ -177,14 +178,8 @@ export async function loadHub(
           .limit(1000)
       : skip<{ id: string; membership_id: string | null }[]>(),
     want.has("covers")
-      ? supabase
-          .from("rota_forecasts")
-          .select("covers")
-          .eq("organisation_id", org)
-          .eq("location_id", loc)
-          .eq("day", today)
-          .maybeSingle()
-      : skip<{ covers: number | null }>(),
+      ? loadDailyCovers(supabase, ws, loc, today, today)
+      : skip<{ covers: number | null }[]>(),
     want.has("events")
       ? supabase
           .from("ev_events")
@@ -338,7 +333,7 @@ export async function loadHub(
           open: (shifts.data ?? []).filter((s) => !s.membership_id).length,
         }
       : null,
-    covers: want.has("covers") ? (forecast.data?.covers ?? null) : undefined,
+    covers: want.has("covers") ? (forecast.data?.[0]?.covers ?? null) : undefined,
     events: want.has("events") ? (events.data ?? []) : null,
     stock: want.has("stock") ? lowStock(stock.data ?? []) : null,
     recipes:

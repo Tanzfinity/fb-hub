@@ -3472,6 +3472,20 @@
     }
   },
   "rota": {
+    "departmentLimits": {
+      "wholeProperty": "Covers the whole property. Ask your manager.",
+      "notShown": "Not shown",
+      "guests": "Guests by meal are planned for the whole property. Ask your manager for them. Events are marked ★.",
+      "weekPlan": "Budgets, forecast sales and notes cover the whole property, so only people who plan all of it can see or change them. Ask your manager for the figures you need.",
+      "coversTitle": "Covers expected",
+      "coversNone": "No forecast",
+      "coversError": "The covers forecast could not be loaded. Refresh to try again.",
+      "comments": "You see your own comments and those about people in your departments.",
+      "history": "You see the shifts, versions and overrides for your own departments. A shift moved to or from another department is not listed.",
+      "publishedShifts": "{count, plural, one {# shift} other {# shifts}} in your departments",
+      "loadError": "This could not be loaded. Refresh to try again.",
+      "report": "Budgets cover the whole property and are not shown to you. Ask your manager for them."
+    },
     "title": "Rota",
     "descriptionManager": "Plan the week, publish it to the team and keep an eye on Working Time.",
     "descriptionStaff": "Your team's published rota. Claim an open shift if you'd like to pick it up.",

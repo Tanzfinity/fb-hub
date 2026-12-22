@@ -1,7 +1,9 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { addDays } from "@/core/time";
+import { can, type Workspace } from "@/core/tenancy";
 import { suggestedHours } from "./forecast";
+import { coversWholeProperty } from "./scope";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -27,12 +29,42 @@ export async function loadBlackouts(
 }
 
 /**
- * A week's planning calendar at a property for the rota board. RLS decides what
- * comes back: everyone gets opening hours, time bands and events; budgets,
- * forecasts, comments and the lock state only reach rota managers.
+ * Forecast covers by day at a property, for a rota manager. The forecast itself (with sales and
+ * notes) is for people who plan the whole property; someone who runs one department gets the
+ * covers alone from rota_covers(). Up to 63 days.
  */
-export async function loadWeekCalendar(org: string, locationId: string, monday: string) {
+export async function loadDailyCovers(
+  supabase: Supabase,
+  ws: Workspace,
+  locationId: string,
+  from: string,
+  to: string,
+) {
+  if (coversWholeProperty(ws, locationId))
+    return supabase
+      .from("rota_forecasts")
+      .select("day, covers")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", locationId)
+      .gte("day", from)
+      .lte("day", to);
+  return supabase.rpc("rota_covers", {
+    p_org: ws.organisation.id,
+    p_location: locationId,
+    p_from: from,
+    p_to: to,
+  });
+}
+
+/**
+ * A week's planning calendar at a property for the rota board. RLS decides what
+ * comes back: everyone gets opening hours, time bands and events; the covers forecast,
+ * comments and the lock state only reach rota managers, and budgets only those who plan
+ * the whole property.
+ */
+export async function loadWeekCalendar(ws: Workspace, locationId: string, monday: string) {
   const supabase = await createClient();
+  const org = ws.organisation.id;
   const sunday = addDays(monday, 6);
   const [hours, bands, events, forecasts, comments, budget, lock, settings] = await Promise.all([
     supabase
@@ -54,13 +86,9 @@ export async function loadWeekCalendar(org: string, locationId: string, monday: 
       .lte("starts_on", sunday)
       .gte("ends_on", monday)
       .order("starts_on"),
-    supabase
-      .from("rota_forecasts")
-      .select("day, covers")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId)
-      .gte("day", monday)
-      .lte("day", sunday),
+    can(ws, "rota.manage")
+      ? loadDailyCovers(supabase, ws, locationId, monday, sunday)
+      : Promise.resolve({ data: [] as { day: string; covers: number | null }[] }),
     supabase
       .from("rota_comments")
       .select("day")
@@ -141,7 +169,7 @@ export type ForecastMeals = {
 };
 
 /**
- * Expected guests per meal by day (rota managers only, by RLS). A failed read (for example a
+ * Expected guests per meal by day (people who plan the whole property, by RLS). A failed read (for example a
  * database without the meal columns yet) returns nothing, so the rest of the page still loads.
  */
 export async function loadForecastMeals(

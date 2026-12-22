@@ -14,6 +14,7 @@ export function BriefingForm({
   orgSlug,
   locations,
   departments,
+  wholePropertyIds,
   defaultLocationId,
   allowEveryone,
   today,
@@ -22,6 +23,8 @@ export function BriefingForm({
   orgSlug: string;
   locations: { id: string; name: string }[];
   departments: { id: string; name: string; location_id: string | null }[];
+  /** Properties where the person may brief every department at once. */
+  wholePropertyIds: string[];
   defaultLocationId: string | null;
   allowEveryone: boolean;
   today: string;
@@ -29,6 +32,7 @@ export function BriefingForm({
 }) {
   const t = useTranslations("briefings");
   const [locationId, setLocationId] = useState(defaultLocationId ?? locations[0]?.id ?? "");
+  const everyDepartment = !locationId || wholePropertyIds.includes(locationId);
   const siteDepartments = departments.filter((d) => d.location_id === locationId);
 
   return (
@@ -71,8 +75,9 @@ export function BriefingForm({
             defaultValue=""
             key={locationId}
             disabled={!locationId}
+            required={!!locationId && !everyDepartment}
           >
-            <option value="">{t("form.everyDepartment")}</option>
+            {everyDepartment ? <option value="">{t("form.everyDepartment")}</option> : null}
             {siteDepartments.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
