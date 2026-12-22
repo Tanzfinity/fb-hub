@@ -4,11 +4,18 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, type Workspace } from "@/core/tenancy";
 import { londonLocalToIso } from "@/core/time";
-import { londonWindow } from "./data";
-import { londonTime, type DiaryAppointment } from "./diary";
+import { DIARY_COLUMNS, fromDiaryRow, loadDiaryFrame, londonWindow, type DiaryRow } from "./data";
+import {
+  isLive,
+  londonTime,
+  type DiaryAppointment,
+  type DiaryBlock,
+  type DiaryRoom,
+  type DiaryTreatment,
+} from "./diary";
 
 /**
- * Today at one spa (the first panel of a spa's department home, and the cards under it). Six
+ * Today at one spa (the first panel of a spa's department home, and the cards under it). Five
  * reads, all side by side, none for the whole business: names and rooms come inside the
  * appointments. Everything runs under the person's own RLS. If any read fails the day is
  * `failed`, so a card never shows a half-read diary. No health answers, contact details, notes
@@ -23,6 +30,8 @@ export type SpaDayAppointment = DiaryAppointment & {
   therapistName: string | null;
   treatmentName: string | null;
   roomName: string | null;
+  /** False for a session booked without a therapist (the thermal suite). */
+  needsTherapist: boolean;
 };
 
 export type TherapistShift = {
@@ -50,6 +59,12 @@ export type SpaDay = {
   closed: boolean;
   /** Today's opening hours; null when the spa has none set (always open). */
   openHours: { opens: string; closes: string }[] | null;
+  /** Blocked time touching today, for a room or a therapist. */
+  blocks: DiaryBlock[];
+  /** The spa's rooms in use, by name. */
+  rooms: DiaryRoom[];
+  /** Its treatments, archived ones too, by name. */
+  treatments: DiaryTreatment[];
 };
 
 type ProfileName = {
@@ -58,17 +73,15 @@ type ProfileName = {
   email: string | null;
 };
 type Member = { profile: ProfileName | null } | null;
-type AppointmentRow = DiaryAppointment & {
-  booking_id: string;
-  turnover_minutes: number;
+type AppointmentRow = DiaryRow & {
   therapist: Member;
-  treatment: { name: string } | null;
+  treatment: { name: string; needs_therapist: boolean } | null;
   room: { name: string } | null;
 };
 type LinkRow = { membership_id: string; member: (Member & { status: string }) | null };
 
 const NAME = "profile:profiles!memberships_user_id_fkey(full_name, preferred_name, email)";
-const APPOINTMENT_COLUMNS = `id, starts_at, ends_at, status, source, clash, therapist_id, room_id, treatment_id, unmapped_code, guest_name, booking_id, turnover_minutes, therapist:memberships!spa_appointments_therapist_id_organisation_id_fkey(${NAME}), treatment:spa_treatments!spa_appointments_treatment_id_location_id_fkey(name), room:spa_rooms!spa_appointments_room_id_location_id_fkey(name)`;
+const APPOINTMENT_COLUMNS = `${DIARY_COLUMNS}, therapist:memberships!spa_appointments_therapist_id_organisation_id_fkey(${NAME}), treatment:spa_treatments!spa_appointments_treatment_id_location_id_fkey(name, needs_therapist), room:spa_rooms!spa_appointments_room_id_location_id_fkey(name)`;
 const LINK_COLUMNS = `membership_id, member:memberships!spa_therapist_treatments_membership_id_organisation_id_fkey(status, ${NAME}), spa_treatments!inner(location_id)`;
 
 const nameOf = (m: Member) =>
@@ -128,11 +141,10 @@ export const loadSpaDay = cache(
     if (!seesSpa(ws)) return { data: null, error: "hidden" };
     const org = ws.organisation.id;
     const { start, end } = londonWindow(day, 1);
-    const weekday = ((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
     const rota = ws.enabledModules.has("rota") && (can(ws, "rota.view") || can(ws, "rota.manage"));
     const none = Promise.resolve({ data: [] as never[], error: null });
     const supabase = await createClient();
-    const [appointments, links, shifts, closures, hours, leave] = await Promise.all([
+    const [appointments, links, shifts, frame, leave] = await Promise.all([
       fetchAll<AppointmentRow>(
         (from, to) =>
           supabase
@@ -175,19 +187,8 @@ export const loadSpaDay = cache(
             .order("starts_at")
             .order("id")
         : none,
-      supabase
-        .from("spa_closures")
-        .select("id")
-        .eq("organisation_id", org)
-        .eq("location_id", locationId)
-        .eq("on_date", day),
-      // Every weekday's hours: none at all means always open, none today means closed today.
-      supabase
-        .from("spa_opening_hours")
-        .select("weekday, opens, closes")
-        .eq("organisation_id", org)
-        .eq("location_id", locationId)
-        .order("opens"),
+      // Blocked time, rooms, opening hours and closures.
+      loadDiaryFrame(ws, supabase, locationId, day, 1),
       rota
         ? supabase
             .from("leave_requests")
@@ -198,22 +199,8 @@ export const loadSpaDay = cache(
             .gte("ends_on", day)
         : none,
     ]);
-    const error =
-      appointments.error ??
-      links.error ??
-      shifts.error ??
-      closures.error ??
-      hours.error ??
-      leave.error;
-    if (
-      error ||
-      !appointments.data ||
-      !links.data ||
-      !shifts.data ||
-      !closures.data ||
-      !hours.data ||
-      !leave.data
-    )
+    const error = appointments.error ?? links.error ?? shifts.error ?? leave.error;
+    if (error || !appointments.data || !links.data || !shifts.data || !frame || !leave.data)
       return failed("read", error);
 
     const people = new Map<string, string | null>();
@@ -225,16 +212,15 @@ export const loadSpaDay = cache(
     return {
       data: {
         day,
-        appointments: appointments.data.map(
-          ({ booking_id, turnover_minutes, therapist, treatment, room, ...a }) => ({
-            ...a,
-            bookingId: booking_id,
-            turnoverMinutes: turnover_minutes,
-            therapistName: nameOf(therapist),
-            treatmentName: treatment?.name ?? null,
-            roomName: room?.name ?? null,
-          }),
-        ),
+        appointments: appointments.data.map(({ therapist, treatment, room, ...a }) => ({
+          ...fromDiaryRow(a),
+          bookingId: a.booking_id,
+          turnoverMinutes: a.turnover_minutes,
+          therapistName: nameOf(therapist),
+          treatmentName: treatment?.name ?? null,
+          roomName: room?.name ?? null,
+          needsTherapist: treatment?.needs_therapist ?? true,
+        })),
         therapists: [...people]
           .map(([id, name]) => ({ id, name }))
           .sort(
@@ -256,12 +242,11 @@ export const loadSpaDay = cache(
               }))
           : null,
         onLeave: new Set(leave.data.map((l) => l.membership_id).filter((id) => people.has(id))),
-        closed: closures.data.length > 0,
-        openHours: hours.data.length
-          ? hours.data
-              .filter((h) => h.weekday === weekday)
-              .map((h) => ({ opens: h.opens.slice(0, 5), closes: h.closes.slice(0, 5) }))
-          : null,
+        closed: frame.closedOn(day),
+        openHours: frame.hoursOn(day),
+        blocks: frame.blocks,
+        rooms: frame.rooms,
+        treatments: frame.treatments,
       },
       error: null,
     };
@@ -269,9 +254,6 @@ export const loadSpaDay = cache(
 );
 
 // Pure helpers for the panel and the other spa cards ---------------------------------------------
-
-export const isLive = (a: Pick<DiaryAppointment, "status">) =>
-  a.status !== "cancelled" && a.status !== "no_show";
 
 /** Active appointments, and cancelled or no-show ones apart so they are never mixed up. */
 export function splitCancelled<T extends DiaryAppointment>(list: T[]) {
@@ -309,22 +291,6 @@ export function arrivals(list: SpaDayAppointment[], now: number) {
     Date.parse(a.appointment.starts_at) - Date.parse(b.appointment.starts_at) ||
     a.bookingId.localeCompare(b.bookingId);
   return { next: next.sort(byStart), late: late.sort(byStart) };
-}
-
-export type AppointmentProblem = "clash" | "unmapped" | "noTherapist" | "noRoom";
-
-/** Live appointments that need someone: the same rule as "Needs you" on the spa and diary pages. */
-export function clashes<T extends DiaryAppointment>(
-  list: T[],
-): { appointment: T; problems: AppointmentProblem[] }[] {
-  return list.filter(isLive).flatMap((a) => {
-    const problems: AppointmentProblem[] = [];
-    if (a.clash) problems.push("clash");
-    if (a.unmapped_code) problems.push("unmapped");
-    if (!a.therapist_id) problems.push("noTherapist");
-    if (!a.room_id) problems.push("noRoom");
-    return problems.length ? [{ appointment: a, problems }] : [];
-  });
 }
 
 export type Span = { from: string; to: string };
@@ -374,7 +340,7 @@ function breakRange(s: TherapistShift): Range | null {
 
 /**
  * Each therapist's free time from `now` on: published shift, less appointments (with the room's
- * turnover, as the booking rule counts it), less the planned break, less closed hours. Gaps
+ * turnover, as the booking rule counts it), less blocked time, less the planned break, less closed hours. Gaps
  * shorter than `minMinutes` are left out.
  */
 export function therapistTime(day: SpaDay, now: number, minMinutes = 15): TherapistTime[] {
@@ -409,6 +375,8 @@ export function therapistTime(day: SpaDay, now: number, minMinutes = 15): Therap
         Date.parse(a.starts_at),
         Date.parse(a.ends_at) + a.turnoverMinutes * 60_000,
       ]);
+    for (const b of day.blocks)
+      if (b.therapist_id === id) busy.push([Date.parse(b.starts_at), Date.parse(b.ends_at)]);
     const breaks = published.map((s) => ({ s, range: breakRange(s) }));
     const gaps = subtract(open, [
       [-Infinity, from],
@@ -431,9 +399,9 @@ export function therapistTime(day: SpaDay, now: number, minMinutes = 15): Therap
   });
 }
 
-/** The hours the calendar covers: 08:00 to 20:00, stretched to fit every booking and shift. */
+/** The hours the calendar covers: 08:00 to 20:00, stretched to fit bookings, shifts and opening hours. */
 export function diaryHours(
-  day: Pick<SpaDay, "day" | "shifts">,
+  day: Pick<SpaDay, "day" | "shifts"> & Partial<Pick<SpaDay, "openHours">>,
   appointments: DiaryAppointment[],
 ): { dayStart: string; dayEnd: string } {
   const { start, end } = londonWindow(day.day, 1);
@@ -450,6 +418,10 @@ export function diaryHours(
     );
     const [h, m] = londonTime(b).split(":").map(Number);
     last = Math.max(last, Date.parse(b) >= Date.parse(end) ? 24 : h + (m > 0 ? 1 : 0));
+  }
+  for (const h of day.openHours ?? []) {
+    first = Math.min(first, Number(h.opens.slice(0, 2)));
+    last = Math.max(last, Math.ceil(Number(h.closes.slice(0, 2)) + Number(h.closes.slice(3)) / 60));
   }
   const hhmm = (h: number) => `${String(h).padStart(2, "0")}:00`;
   return { dayStart: hhmm(first), dayEnd: hhmm(last) };

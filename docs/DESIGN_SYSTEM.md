@@ -66,6 +66,7 @@ Every text pair below is measured in `src/lib/contrast.test.ts` (4.5:1 for text,
 | ai-surface, ai-border | #F3FBF9, gradient #20D6BE → #BDEFE4 → #E6EFED | #12354A, gradient #20D6BE → #1D4A55 → #21425A | Manager Assistant panel only |
 | success / warning / danger / info / leave | #0B6B4F / #A5410C / #C42B23 / #1F5F99 / #6B3FA8 | #6FF0DA / #FFB38F / #FFB3B6 / #8CC4F0 / #C4AAF5 | Status text, always with words |
 | success-tint, warning-tint, danger-tint | #D7F6EC, #FDECE3, #FDECEC | #123F3A, #4A2718, #4A1F24 | Good, Due soon and Overdue badges, rows outside a limit |
+| diary-booked, diary-confirmed, diary-checked-in | #E0E5EA, #CBE5FC, #C6ECD0 | #3D4854, #1C5488, #1B5A3A | Spa diary bookings (grey, light blue, green), edged with `diary-booked-edge` (#6B7785 / #A3B0BD), `info` and `success`. The status is always written too |
 | neutral-tint / neutral-foreground | #EEF2F4 / #102C40 | #1A3E58 / #CFE3EA | Neutral chips |
 | danger-solid | #C42B23, white text | #C2414D, white text | Critical badge |
 | chart-line / chart-highlight | #0B8F7D / #102C40 | #16997F / #EAF4F2 | Chart bars (striped) and lines / today's bar and the second series |

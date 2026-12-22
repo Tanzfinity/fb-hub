@@ -41,7 +41,9 @@ import { eventHref, isReader, type EventsAccess } from "@/modules/events/reader-
 import { ROOM_STATES } from "@/modules/housekeeping/constants";
 import type { LostCategory } from "@/modules/housekeeping/lost";
 import { loadDeptRotaDay, rotaRows } from "@/modules/rota/dept-day";
-import { arrivals, clashes, loadSpaDay, therapistTime } from "@/modules/spa/dept-day";
+import { ToneBadge } from "@/modules/spa/components/booking-tone";
+import { arrivals, loadSpaDay, therapistTime } from "@/modules/spa/dept-day";
+import { bookingTone, clashes } from "@/modules/spa/diary";
 import { loadAllergenCounts, type Loaded } from "../../_dashboard/data";
 import { ownItemsOnly, type DepartmentCardKey } from "./cards";
 import {
@@ -896,6 +898,7 @@ async function ServicesCard({ ws, place, day }: CardProps) {
 async function SpaArrivalsCard({ ws, spaLocationId, day }: CardProps) {
   if (!spaLocationId) return null;
   const t = await words();
+  const tb = await getTranslations("spa.board");
   const title = t("cards.spa_arrivals");
   return draw(title, await loadSpaDay(ws, spaLocationId, day), (data) => {
     const { late, next } = arrivals(data.appointments, nowMs());
@@ -911,9 +914,14 @@ async function SpaArrivalsCard({ ws, spaLocationId, day }: CardProps) {
               href: `${base(ws)}/spa/appointments/${a.id}`,
               title: `${formatClock(a.starts_at)} · ${a.guest_name ?? t("spa.guestUnknown")}`,
               meta: [a.treatmentName, a.therapistName].filter(Boolean).join(" · "),
-              side: lateMinutes ? (
-                <Badge tone="warning">{t("spa.late", { minutes: lateMinutes })}</Badge>
-              ) : null,
+              side: (
+                <span className="flex flex-wrap justify-end gap-1">
+                  {lateMinutes ? (
+                    <Badge tone="warning">{t("spa.late", { minutes: lateMinutes })}</Badge>
+                  ) : null}
+                  <ToneBadge tone={bookingTone(a)} label={tb(`tone.${bookingTone(a)}`)} />
+                </span>
+              ),
             }))}
           />
         )}
