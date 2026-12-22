@@ -64,6 +64,7 @@ import { MoreMenu } from "@/modules/rota/components/more-menu";
 import { rotaHeadLine, weekState } from "@/modules/rota/head";
 import { parseWeek } from "@/modules/rota/week";
 import { coversWholeProperty } from "@/modules/rota/scope";
+import { canOpenDepartment } from "@/core/department-access";
 import { matchesDept, memberInDept, parseDeptFilter } from "@/modules/rota/dept-filter";
 import { workedHours } from "@/modules/rota/working-time";
 import type { RotaWarning } from "@/modules/rota/young-workers";
@@ -244,7 +245,11 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         sp.group === "staff"
         ? "staff"
         : "department";
-  const deptSel = parseDeptFilter(sp.dept, data.departments);
+  const deptSel = parseDeptFilter(
+    sp.dept,
+    // A department whose shifts are hidden from this person is not a filter: never "0 people".
+    data.departments.filter((d) => canOpenDepartment(ws, { id: d.id, location_id: current.id })),
+  );
   const deptFilter = deptSel.param;
   const selectedDay =
     typeof sp.day === "string" && days.includes(sp.day)

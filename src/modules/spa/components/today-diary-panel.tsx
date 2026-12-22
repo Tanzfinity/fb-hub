@@ -76,7 +76,7 @@ export async function TodayDiaryPanel({
 
   const data = loaded.data;
   const { live, cancelled } = splitCancelled(data.appointments);
-  const left = live.filter((a) => a.status !== "completed" && Date.parse(a.ends_at) > now);
+  const left = live.filter((a) => a.status !== "completed");
 
   // Who has a column: anyone with a booking or a shift; everyone when no shifts are planned at all.
   const busy = new Set(live.map((a) => a.therapist_id));

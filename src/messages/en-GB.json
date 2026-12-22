@@ -844,6 +844,7 @@
           "title": "Team on shift",
           "link": "Open rota",
           "description": "Everyone rostered here today, in all departments.",
+          "descriptionOwn": "People rostered here today in the departments you can see.",
           "body": "{people, plural, one {# person} other {# people}} on {shifts, plural, one {# shift} other {# shifts}} today."
         },
         "events": {
@@ -1044,6 +1045,9 @@
     "goHome": "Go to the home page",
     "errorTitle": "Something went wrong",
     "errorBody": "Please try again. If the problem continues, contact support.",
+    "forbiddenTitle": "You don't have access to this page",
+    "forbiddenBody": "Your role or department doesn't include it. If you need it for your job, ask your manager.",
+    "forbiddenHome": "Go to your home page",
     "retry": "Try again"
   },
   "settings": {

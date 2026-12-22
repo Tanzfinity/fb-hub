@@ -9,6 +9,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
+import { reachesPerson } from "@/core/department-access";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { legalPaths } from "@/legal/links";
@@ -85,7 +86,16 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
   // People who have left stay listed (kept until reactivated or deleted), after everyone else.
   const hasLeft = (m: { status: string; ends_on: string | null }) =>
     m.status === "suspended" && m.ends_on !== null;
-  const people = [...(memberships ?? [])].sort((a, b) => Number(hasLeft(a)) - Number(hasLeft(b)));
+  // Someone who runs only departments sees the people who work in them, not the whole business.
+  const wide =
+    can(workspace, "locations.access_all") ||
+    can(workspace, "departments.access_all") ||
+    workspace.wholePropertyLocationIds.size > 0;
+  const placesOf = (id: string) => (assignments ?? []).filter((a) => a.membership_id === id);
+  const visible = (memberships ?? []).filter(
+    (m) => wide || m.id === workspace.membershipId || reachesPerson(workspace, [], placesOf(m.id)),
+  );
+  const people = visible.sort((a, b) => Number(hasLeft(a)) - Number(hasLeft(b)));
   const leftCount = people.filter(hasLeft).length;
   const userIds = people.map((m) => m.user_id);
   const { data: profiles } = await fetchInChunks(userIds, 200, (chunk) =>

@@ -91,7 +91,11 @@ export function isPermissionKey(value: string): value is PermissionKey {
   return (PERMISSIONS as readonly string[]).includes(value);
 }
 
+export const FORBIDDEN_DIGEST = "FORBIDDEN";
+
 export class ForbiddenError extends Error {
+  /** Next.js hides a server error's message from the browser but keeps its digest: src/app/error.tsx reads it. */
+  readonly digest = FORBIDDEN_DIGEST;
   constructor(public readonly permission: PermissionKey) {
     super(`Missing permission: ${permission}`);
     this.name = "ForbiddenError";
