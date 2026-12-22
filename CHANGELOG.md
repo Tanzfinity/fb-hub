@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Landing page: "Made for busy shifts" phone band (22/12/2026, owner request; not live yet)
+
+- One new dark band after "What Taventra Hub does", with three real phone screens from the Oakmere demo: log a fridge temperature, mark a room ready, check what is coming up. The rest of the landing page is unchanged.
+
 ## Fixes from the checks before going live (22/12/2026; not live yet)
 
 - **Spa free times** no longer stop mid-afternoon: one time per quarter of an hour, to the end of the day.

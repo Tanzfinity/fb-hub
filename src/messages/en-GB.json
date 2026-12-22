@@ -13811,6 +13811,24 @@
         }
       ]
     },
+    "phone": {
+      "title": "Made for busy shifts",
+      "body": "Staff open Taventra in the browser. There is no app store and no hardware to buy.",
+      "items": [
+        {
+          "name": "Log a fridge temperature",
+          "alt": "The temperatures page on a phone with the latest fridge, freezer and hot cupboard readings."
+        },
+        {
+          "name": "Mark a room ready",
+          "alt": "The housekeeping room board on a phone, with a status beside each room."
+        },
+        {
+          "name": "Check what is coming up",
+          "alt": "The events page on a phone with the next three events and their guest numbers."
+        }
+      ]
+    },
     "ai": {
       "chip": "Early access",
       "titleA": "AI that works alongside your ",
