@@ -12,16 +12,30 @@ import {
 } from "../diary";
 
 const PX_PER_MINUTE = 1.2;
-/** The smallest booking in the compact diary: a full touch target. */
-const COMPACT_MIN = 44;
+/** The compact diary: 96 px an hour, so half an hour is 48 px and a quarter is 24 px. */
+const COMPACT_PX_PER_MINUTE = 1.6;
+/** The height a short booking grows to when there is room under it: a full touch target. */
+const COMPACT_TARGET = 44;
+/** No booking is ever shorter than this (WCAG 2.2, 2.5.8). */
+const COMPACT_MIN = 24;
 
 /**
- * How tall a minute is in the compact diary: enough for the day's shortest booking to be a 44 px
- * target without covering the next one. Capped, so one 5-minute import does not stretch the day.
+ * How tall each booking in one compact column is: its true length, but a short one grows to 44 px
+ * or to the next booking, whichever comes first, and never below 24 px. Bookings that overlap in
+ * time are drawn side by side, so they do not limit each other.
  */
-export function compactScale(appointments: DiaryAppointment[]): number {
-  const shortest = Math.min(60, ...appointments.map(lengthMinutes));
-  return Math.min(3, Math.max(1.5, COMPACT_MIN / Math.max(1, shortest)));
+export function compactHeights(
+  boxes: { id: string; top: number; height: number }[],
+  limit: number,
+): Map<string, number> {
+  return new Map(
+    boxes.map((b) => {
+      const after = boxes.filter((o) => o.id !== b.id && o.top >= b.top + b.height - 0.5);
+      const room = Math.min(limit, ...after.map((o) => o.top)) - b.top;
+      const grown = Math.max(b.height, Math.min(COMPACT_TARGET, room), COMPACT_MIN);
+      return [b.id, Math.min(grown, Math.max(COMPACT_MIN, limit - b.top))];
+    }),
+  );
 }
 
 /**
@@ -49,7 +63,8 @@ export function assignLanes(boxes: { id: string; top: number; height: number }[]
  * live booking and is said in words inside the booking's link.
  *
  * `compact` is the department home's version: it scrolls inside its own box with the names and
- * times kept in view, every booking is at least 44 px tall, overlapping bookings sit side by side,
+ * times kept in view, shows about seven hours at once on a desktop, gives short bookings as much
+ * height as the next one allows (24 px at least), sets overlapping bookings side by side,
  * and `showRoom` / `showStatus` write the room and the status on the booking. Without these
  * settings the diary page is unchanged.
  */
@@ -97,8 +112,9 @@ export async function DiaryDay({
 }) {
   const t = await getTranslations("spa.diary");
   const cols = diaryColumns(appointments, by, { therapists, rooms });
-  const scale = compact ? compactScale(appointments) : PX_PER_MINUTE;
-  const height = slotTop(dayEnd, dayStart, scale);
+  const scale = compact ? COMPACT_PX_PER_MINUTE : PX_PER_MINUTE;
+  // The compact diary has a little space after closing time, so a short last booking can grow too.
+  const height = slotTop(dayEnd, dayStart, scale) + (compact ? COMPACT_TARGET - COMPACT_MIN : 0);
   const nowTop =
     compact && nowTime && nowTime >= dayStart && nowTime < dayEnd
       ? slotTop(nowTime, dayStart, scale)
@@ -114,7 +130,9 @@ export async function DiaryDay({
       className={cn(
         "area-spa header-area border-border bg-surface max-w-full rounded-2xl border",
         // Scroll padding keeps a booking reached by keyboard clear of the fixed names and times.
-        compact ? "max-h-[32rem] scroll-pt-12 scroll-pl-16 overflow-auto" : "overflow-x-auto",
+        compact
+          ? "max-h-[60svh] scroll-pt-12 scroll-pl-16 overflow-auto md:max-h-[min(45rem,80svh)]"
+          : "overflow-x-auto",
       )}
       role="region"
       aria-label={t("gridLabel")}
@@ -132,6 +150,9 @@ export async function DiaryDay({
         >
           <div className={compact ? "bg-surface sticky top-0 z-10 h-11" : "h-10"} />
           <div className="relative" style={{ height }}>
+            {nowTop === null ? null : (
+              <div className="bg-foreground absolute right-0 h-0.5 w-2" style={{ top: nowTop }} />
+            )}
             {hours.map((h) => (
               <span
                 key={h}
@@ -148,9 +169,7 @@ export async function DiaryDay({
           </div>
         </div>
         {cols.map((col) => {
-          const boxes = compact
-            ? col.appointments.map((a) => compactBox(a, dayStart, height, scale))
-            : [];
+          const boxes = compact ? compactBoxes(col.appointments, dayStart, height) : [];
           const lanes = assignLanes(boxes);
           return (
             <section
@@ -183,9 +202,10 @@ export async function DiaryDay({
                   </Link>
                 ) : null}
               </div>
-              {/* The line sits in its own box: a list may only hold list items. */}
+              {/* In its own box, as a list may only hold list items; behind the bookings, so it
+                  never strikes through their words. */}
               {nowTop === null ? null : (
-                <div aria-hidden className="relative z-[5] h-0">
+                <div aria-hidden className="relative h-0">
                   <div
                     className="bg-foreground pointer-events-none absolute inset-x-0 h-0.5"
                     style={{ top: nowTop }}
@@ -204,7 +224,6 @@ export async function DiaryDay({
                         lane={lanes.lane.get(a.id) ?? 0}
                         lanes={lanes.count}
                         limit={height}
-                        scale={scale}
                         href={`${base}/appointments/${a.id}`}
                         treatment={
                           a.treatment_id ? (treatmentName.get(a.treatment_id) ?? "") : null
@@ -304,16 +323,29 @@ export async function DiaryDay({
   );
 }
 
-/** Where a booking sits in the compact diary; one that began before the first hour is cut to fit. */
-function compactBox(a: DiaryAppointment, dayStart: string, height: number, scale: number) {
-  const top = slotTop(londonTime(a.starts_at), dayStart, scale);
+/**
+ * Where a column's bookings sit in the compact diary, and where each really ends (`end`). One that
+ * began before the first hour is cut to fit.
+ */
+function compactBoxes(appointments: DiaryAppointment[], dayStart: string, limit: number) {
   const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-  const hidden = Math.max(0, toMinutes(dayStart) - toMinutes(londonTime(a.starts_at)));
-  const h = Math.max(COMPACT_MIN, (lengthMinutes(a) - hidden) * scale);
-  return { id: a.id, top: Math.min(top, Math.max(0, height - COMPACT_MIN)), height: h };
+  const real = appointments.map((a) => {
+    const start = londonTime(a.starts_at);
+    const hidden = Math.max(0, toMinutes(dayStart) - toMinutes(start));
+    return {
+      id: a.id,
+      top: Math.min(slotTop(start, dayStart, COMPACT_PX_PER_MINUTE), limit - COMPACT_MIN),
+      height: Math.max(0, lengthMinutes(a) - hidden) * COMPACT_PX_PER_MINUTE,
+    };
+  });
+  const heights = compactHeights(real, limit);
+  return real.map((b) => ({ ...b, height: heights.get(b.id)!, end: b.top + b.height }));
 }
 
-/** One booking in the compact diary: as many lines as fit, the rest kept for screen readers. */
+/**
+ * One booking in the compact diary. It shows as many whole lines as fit, and a line that is too
+ * long stops after a whole word. Whatever does not fit stays in the link's accessible name.
+ */
 function CompactBooking({
   t,
   a,
@@ -321,7 +353,6 @@ function CompactBooking({
   lane,
   lanes,
   limit,
-  scale,
   href,
   treatment,
   room,
@@ -330,11 +361,10 @@ function CompactBooking({
 }: {
   t: Awaited<ReturnType<typeof getTranslations<"spa.diary">>>;
   a: DiaryAppointment;
-  box: { top: number; height: number };
+  box: { top: number; height: number; end: number };
   lane: number;
   lanes: number;
   limit: number;
-  scale: number;
   href: string;
   /** Null when the booking has no treatment yet. */
   treatment: string | null;
@@ -343,61 +373,83 @@ function CompactBooking({
   showStatus: boolean;
   turnover: number;
 }) {
-  const height = Math.min(box.height, Math.max(COMPACT_MIN, limit - box.top));
-  // 15 px lines inside a 2 px border and 4 px padding.
-  const lines = Math.floor((height - 12) / 15);
+  // 15 px lines inside a 2 px border, with 4 px padding when there is more than one.
+  const lines = Math.max(1, Math.floor((box.height - 12) / 15));
   const faded = a.status === "cancelled" || a.status === "no_show";
   const live = a.status === "booked" || a.status === "checked_in";
   const what = treatment ?? t("needsMapping", { code: a.unmapped_code ?? "" });
   const where = room === undefined ? null : (room ?? (a.room_id ? null : t("noRoom")));
   const status = showStatus || faded ? t(`statusShort.${a.status}`) : null;
   const guest = a.guest_name ?? t("importedGuest");
-  const bottom = box.top + height;
+  const bottom = box.top + box.height;
+  // The room is ready this long after the real end, even when a short booking is drawn taller.
+  const ready = Math.min(limit, box.end + turnover * COMPACT_PX_PER_MINUTE);
+  // One line each until there is a line to spare; then a long one may wrap.
+  const row = cn("block", lines < 5 && "h-[15px] overflow-hidden");
+  const time = (
+    <>
+      <span
+        className={cn("font-semibold tabular-nums", a.status === "cancelled" && "line-through")}
+      >
+        {londonTime(a.starts_at)}–{londonTime(a.ends_at)}
+      </span>
+      {a.clash ? <span className="text-danger font-semibold"> · {t("clash")}</span> : null}
+    </>
+  );
   return (
     <li
       className="absolute px-1"
       style={{
         top: box.top,
-        height,
+        height: box.height,
         left: `${(lane * 100) / lanes}%`,
         width: `${100 / lanes}%`,
       }}
     >
-      {turnover > 0 && live && bottom < limit ? (
+      {turnover > 0 && live && ready > bottom ? (
         <span
           aria-hidden
           className="absolute inset-x-1 rounded-b-lg border border-dashed border-[var(--area)] bg-[repeating-linear-gradient(135deg,var(--area)_0_2px,transparent_2px_8px)] opacity-60"
-          style={{ top: height, height: Math.min(turnover * scale, limit - bottom) }}
+          style={{ top: box.height, height: ready - bottom }}
         />
       ) : null}
       <Link
         href={href}
         className={cn(
-          "text-foreground relative flex h-full flex-col overflow-hidden rounded-lg border-2 bg-[var(--area-soft)] px-2 py-1 text-xs leading-[15px] focus-visible:outline-offset-[-3px]",
+          "text-foreground relative flex h-full flex-col overflow-hidden rounded-lg border-2 bg-[var(--area-soft)] px-2 text-xs leading-[15px] focus-visible:outline-offset-[-3px]",
+          lines === 1 ? "justify-center" : "py-1",
           a.source === "integration" ? "border-dashed" : "border-solid",
           a.clash ? "border-danger bg-danger-tint" : "border-[var(--area)]",
           faded && "text-muted-foreground",
           faded && !a.clash && "border-input bg-surface-muted",
         )}
       >
-        {/* A clash adds a word: let the line wrap when there is room, so the status is not cut. */}
-        <span className={lines >= 5 ? "break-words" : "truncate"}>
-          <span
-            className={cn("font-semibold tabular-nums", a.status === "cancelled" && "line-through")}
-          >
-            {londonTime(a.starts_at)}–{londonTime(a.ends_at)}
-          </span>
-          {a.clash ? <span className="text-danger font-semibold"> · {t("clash")}</span> : null}
-          {status ? ` · ${status}` : null}
+        <span className="block shrink-0 overflow-hidden break-words" style={{ height: lines * 15 }}>
+          {lines === 1 ? (
+            <>
+              {time} {what}
+            </>
+          ) : (
+            <>
+              <span className={row}>
+                {time}
+                {status ? ` · ${status}` : null}
+              </span>
+              <span className={row}>
+                {what}
+                {lines < 4 && where ? <span className="inline-block"> · {where}</span> : null}
+              </span>
+              {lines >= 4 && where ? <span className={row}>{where}</span> : null}
+              {lines >= 3 ? (
+                <span className={cn(row, "text-muted-foreground")}>{guest}</span>
+              ) : null}
+            </>
+          )}
         </span>
-        <span className="truncate">
-          {what}
-          {lines < 4 && where ? ` · ${where}` : null}
-        </span>
-        {lines >= 4 && where ? <span className="truncate">{where}</span> : null}
-        <span className={cn("text-muted-foreground truncate", lines < 3 && "sr-only")}>
-          {guest}
-        </span>
+        {lines === 1 ? (
+          <span className="sr-only">{[status, where].filter(Boolean).join(" · ")}</span>
+        ) : null}
+        {lines < 3 ? <span className="sr-only">{guest}</span> : null}
         {turnover > 0 && live ? (
           <span className="sr-only">{t("turnoverAfter", { minutes: turnover })}</span>
         ) : null}

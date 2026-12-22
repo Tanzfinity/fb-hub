@@ -21,7 +21,7 @@ vi.mock("../dept-day", async (real) => ({
   loadSpaDay: load,
 }));
 
-import { assignLanes, compactScale } from "./diary-grid";
+import { assignLanes, compactHeights } from "./diary-grid";
 import { TodayDiaryPanel, TodayDiarySkeleton } from "./today-diary-panel";
 
 const DAY = "2026-12-22";
@@ -129,10 +129,10 @@ describe("TodayDiaryPanel", () => {
 
   it("marks now on both calendars, for the whole day to open near it", async () => {
     const { phone, desktop } = parts(await panel({ appointments: [appt("a", "13:00", "14:00")] }));
-    // 1.5 px a minute: 12:20 is 80 minutes after 11:00 and 260 after 08:00.
-    expect(phone).toContain('data-now-top="120"');
-    expect(desktop).toContain('data-now-top="390"');
-    expect(desktop).toContain('data-hour-height="90"');
+    // 1.6 px a minute: 12:20 is 80 minutes after 11:00 and 260 after 08:00.
+    expect(phone).toContain('data-now-top="128"');
+    expect(desktop).toContain('data-now-top="416"');
+    expect(desktop).toContain('data-hour-height="96"');
   });
 
   it("keeps the therapist on shift with no bookings, and names who is not on", async () => {
@@ -225,10 +225,69 @@ describe("TodayDiaryPanel", () => {
 });
 
 describe("compact diary geometry", () => {
-  it("makes the shortest booking at least 44 px, within limits", () => {
-    expect(compactScale([])).toBe(1.5);
-    expect(15 * compactScale([appt("a", "10:00", "10:15")])).toBeGreaterThanOrEqual(44);
-    expect(compactScale([appt("a", "10:00", "10:05")])).toBe(3);
+  const heights = (boxes: { id: string; top: number; height: number }[], limit = 1000) =>
+    compactHeights(boxes, limit);
+
+  it("leaves a booking of 44 px or more at its true length", () => {
+    expect(heights([{ id: "a", top: 0, height: 48 }]).get("a")).toBe(48);
+  });
+
+  it("grows a short booking to 44 px when nothing follows straight after it", () => {
+    const h = heights([
+      { id: "a", top: 0, height: 24 },
+      { id: "b", top: 48, height: 48 },
+    ]);
+    expect(h.get("a")).toBe(44);
+  });
+
+  it("grows only as far as the next booking, and never below 24 px", () => {
+    const h = heights([
+      { id: "later", top: 36, height: 24 },
+      { id: "short", top: 0, height: 24 },
+      { id: "tiny", top: 200, height: 8 },
+      { id: "next", top: 208, height: 48 },
+    ]);
+    expect([h.get("short"), h.get("later"), h.get("tiny")]).toEqual([36, 44, 24]);
+  });
+
+  it("does not let a clash stop a booking growing: they sit side by side", () => {
+    const h = heights([
+      { id: "a", top: 0, height: 24 },
+      { id: "b", top: 16, height: 48 },
+    ]);
+    expect(h.get("a")).toBe(44);
+  });
+
+  it("stays inside the day", () => {
+    expect(heights([{ id: "a", top: 60, height: 24 }], 90).get("a")).toBe(30);
+    expect(heights([{ id: "a", top: 0, height: 500 }], 90).get("a")).toBe(90);
+  });
+
+  it("keeps back-to-back 15-minute bookings in one column, 24 px each", async () => {
+    const { desktop } = parts(
+      await panel({
+        appointments: [
+          appt("a", "13:00", "13:15"),
+          appt("b", "13:15", "13:30"),
+          appt("c", "13:30", "14:00"),
+        ],
+      }),
+    );
+    expect(desktop.match(/height:24px/g)).toHaveLength(2);
+    expect(desktop).toContain("height:48px");
+    expect(desktop).not.toContain("width:50%");
+  });
+
+  it("keeps every detail in a short booking's link, and never cuts a word with an ellipsis", async () => {
+    const { desktop } = parts(
+      await panel({
+        appointments: [appt("a", "13:00", "13:15"), appt("b", "13:15", "14:15")],
+      }),
+    );
+    const link = desktop.match(/<a [^>]*appointments\/a"[\s\S]*?<\/a>/)![0];
+    for (const words of ["13:00–13:15", "Massage", "Booked", "Room 1", "Guest a"])
+      expect(link).toContain(words);
+    expect(link).not.toContain("truncate");
   });
 
   it("reuses a lane once the earlier booking has ended", () => {
