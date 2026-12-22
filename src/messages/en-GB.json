@@ -4854,6 +4854,47 @@
     "todayPage": {
       "title": "Rota today",
       "openFull": "Open the full rota"
+    },
+    "deptDay": {
+      "title": "Today's rota",
+      "summary": "{now, plural, =0 {Nobody on now} one {# person on now} other {# people on now}} · {total, plural, =0 {nobody today} one {# person today} other {# people today}}",
+      "openRota": "Full rota",
+      "loadFailed": "Today's rota could not be loaded. This does not mean nobody is on.",
+      "tryAgain": "Try again",
+      "empty": "Nobody is on the rota today",
+      "emptyBody": "No shifts are planned for {department} today.",
+      "allFinished": "Everyone on today's rota has finished.",
+      "state": {
+        "now": "On now",
+        "next": "Next",
+        "later": "Later",
+        "finished": "Finished"
+      },
+      "openShift": "Open shift",
+      "nameUnknown": "Name not available",
+      "noRole": "No role set",
+      "times": "{from} to {to}",
+      "yesterday": "Started yesterday",
+      "draft": "Not published yet",
+      "changed": "Changed, not published yet",
+      "training": "Training",
+      "break": {
+        "none": "No break planned",
+        "untimed": "{minutes}m break, time not set",
+        "timed": "Break {at}, {minutes}m"
+      },
+      "gapsTitle": "Gaps",
+      "noLevels": "No staffing levels are set for this department today, so only open shifts are shown as gaps.",
+      "levelsHidden": "Staffing levels are not shown to you, so only open shifts are shown as gaps.",
+      "noGaps": "No gaps for the rest of today.",
+      "noOpenShifts": "No open shifts for the rest of today.",
+      "openGap": "Open shift, {from} to {to}",
+      "coverGap": "{short, plural, one {# more person} other {# more people}} needed, {from} to {to}",
+      "wouldHelp": "{open, plural, one {# open shift} other {# open shifts}} would help if filled",
+      "moreGaps": "{n, plural, one {# more gap} other {# more gaps}} today",
+      "noDepartment": "{n, plural, one {# shift at this property today has no department and is not shown here.} other {# shifts at this property today have no department and are not shown here.}}",
+      "showMore": "Show more ({n})",
+      "showLess": "Show less"
     }
   },
   "shiftNotice": {
@@ -14415,6 +14456,36 @@
       },
       "emptyTitle": "Nobody is waiting",
       "emptyBody": "Add a guest when a day is full."
+    },
+    "deptDay": {
+      "title": "Today's diary",
+      "summary": "{total, plural, =0 {No appointments today} one {# appointment today} other {# appointments today}} · {left, plural, =0 {none left} other {# still to finish}}",
+      "openDiary": "Full diary",
+      "loadFailed": "Today's diary could not be loaded. This does not mean there are no appointments.",
+      "tryAgain": "Try again",
+      "viewLabel": "Show the diary as",
+      "calendar": "Calendar",
+      "list": "List",
+      "earlier": "Earlier today ({n})",
+      "listLabel": "Today's appointments in time order",
+      "earlierLabel": "Appointments that finished earlier today",
+      "closed": "The spa is closed today.",
+      "emptyTitle": "No appointments today",
+      "emptyBody": "No therapists are linked to treatments here yet.",
+      "noneToday": "No appointments today.",
+      "noneLeft": "No more appointments today.",
+      "nameUnknown": "Name not available",
+      "treatmentUnknown": "Treatment name not available",
+      "roomUnknown": "Room name not available",
+      "unassigned": "{n, plural, one {# appointment has} other {# appointments have}} no therapist yet. See the last column, \"Not assigned\".",
+      "shiftsTitle": "Therapists today",
+      "shift": "{from} to {to}",
+      "noShift": "No shift on the rota",
+      "unpublished": "Shift not published yet",
+      "onLeave": "On leave",
+      "rotaHidden": "The rota is not shown to you, so shifts are left out.",
+      "notShown": "No shift on the rota and no appointments: {names}.",
+      "cancelled": "Cancelled or no-show today ({n})"
     }
   },
   "performance": {
