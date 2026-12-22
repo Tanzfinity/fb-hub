@@ -43,7 +43,8 @@ export function ConfirmButton({
       <input type="hidden" name="confirmed" value={confirmed ? "0" : "1"} />
       <SubmitButton
         size={size}
-        variant={confirmed ? "secondary" : "primary"}
+        // Small: one of many in a list, so it never competes with the page's main action.
+        variant={confirmed || size === "sm" ? "secondary" : "primary"}
         className="self-start"
         aria-label={name ? t("named", { label, name }) : undefined}
       >

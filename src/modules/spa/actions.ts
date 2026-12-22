@@ -715,20 +715,9 @@ export async function exportBookingAction(_: ActionResult, fd: FormData) {
     });
     if (error) return spaDbError(error);
     // The function gives the header's own status, whose "confirmed" only means live. The guest's
-    // copy uses the words staff see, with the date the booking was confirmed.
-    const { data: b, error: readError } = await supabase
-      .from("spa_bookings")
-      .select("confirmed_at")
-      .eq("organisation_id", ws.organisation.id)
-      .eq("id", id.data)
-      .single();
-    if (readError) return spaDbError(readError);
-    const copy = data as { status: (typeof BOOKING_STATUSES)[number] };
-    const { confirmed_at } = b;
-    return {
-      message: "",
-      data: { ...copy, status: bookingWord({ status: copy.status, confirmed_at }), confirmed_at },
-    };
+    // copy uses the words staff see.
+    const copy = data as { status: (typeof BOOKING_STATUSES)[number]; confirmed_at: string | null };
+    return { message: "", data: { ...copy, status: bookingWord(copy) } };
   });
 }
 

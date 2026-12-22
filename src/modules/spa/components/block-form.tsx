@@ -5,6 +5,7 @@
 // to the form takes it away, so it always answers the question just asked.
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Check } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
@@ -101,19 +102,22 @@ export function BlockForm({
           <legend className="mb-2 text-[13px] font-semibold">{t("rooms")}</legend>
           {groups.length ? (
             <div className="flex flex-wrap gap-2">
-              {groups.map((g) => (
-                <Button
-                  key={g.kind}
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  aria-pressed={g.ids.every((id) => roomIds.includes(id))}
-                  className="aria-pressed:border-primary aria-pressed:bg-tint"
-                  onClick={() => change(() => setRoomIds(toggleAll(roomIds, g.ids)))}
-                >
-                  {t(`quick.${g.kind}`)}
-                </Button>
-              ))}
+              {groups.map((g) => {
+                const all = g.ids.every((id) => roomIds.includes(id));
+                return (
+                  <Button
+                    key={g.kind}
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    aria-pressed={all}
+                    onClick={() => change(() => setRoomIds(toggleAll(roomIds, g.ids)))}
+                  >
+                    {all ? <Check aria-hidden /> : null}
+                    {t(`quick.${g.kind}`)}
+                  </Button>
+                );
+              })}
             </div>
           ) : null}
           <div className="grid gap-x-4 sm:grid-cols-2">

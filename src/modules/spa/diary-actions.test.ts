@@ -7,7 +7,6 @@ const state = vi.hoisted(() => ({
   permissions: new Set<string>(),
   modules: new Set<string>(),
   rpc: vi.fn(),
-  single: vi.fn(),
   revalidatePath: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
@@ -29,10 +28,7 @@ vi.mock("@/core/tenancy", async () => {
   };
 });
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => {
-    const query = { select: () => query, eq: () => query, single: state.single };
-    return { rpc: state.rpc, from: () => query };
-  },
+  createClient: async () => ({ rpc: state.rpc }),
 }));
 
 const {
@@ -277,22 +273,14 @@ describe("details", () => {
 });
 
 describe("a guest's copy of a booking", () => {
-  const run = () => exportBookingAction({}, form({ bookingId: id(1) }));
-  beforeEach(() => {
+  it.each([
+    [null, "booked"],
+    ["2026-12-21T09:30:00Z", "confirmed"],
+  ])("uses the words staff see: confirmed at %s reads %s", async (confirmed_at, status) => {
     state.permissions = new Set(["spa.manage"]);
-    state.rpc.mockResolvedValue({ data: { ref: "SPA-22222", status: "confirmed" }, error: null });
-  });
-
-  it("uses the words staff see, with the date confirmed", async () => {
-    state.single.mockResolvedValue({ data: { confirmed_at: null }, error: null });
-    expect((await run()).data).toEqual({ ref: "SPA-22222", status: "booked", confirmed_at: null });
-    const confirmed_at = "2026-12-21T09:30:00Z";
-    state.single.mockResolvedValue({ data: { confirmed_at }, error: null });
-    expect((await run()).data).toEqual({ ref: "SPA-22222", status: "confirmed", confirmed_at });
-  });
-
-  it("gives no file rather than one with the wrong status", async () => {
-    state.single.mockResolvedValue({ data: null, error: { code: "57014", message: "timeout" } });
-    expect(await run()).toMatchObject({ status: "error", message: messages.actions.generic });
+    const row = { ref: "SPA-22222", status: "confirmed", confirmed_at };
+    state.rpc.mockResolvedValue({ data: row, error: null });
+    const r = await exportBookingAction({}, form({ bookingId: id(1) }));
+    expect(r.data).toEqual({ ref: "SPA-22222", status, confirmed_at });
   });
 });
