@@ -1,3 +1,5 @@
+import { DepartmentLimitPage } from "@/components/department-limit";
+import { stockAccess } from "@/modules/stock/data";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -31,6 +33,16 @@ export default async function SupplierPage({
   const t = await getTranslations("stock.suppliers");
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/stock`;
+  const { limit } = await stockAccess(ws, null);
+  if (limit)
+    return (
+      <DepartmentLimitPage
+        back={{ href: `/app/${ws.organisation.slug}/stock/suppliers`, label: t("title") }}
+        title={t("title")}
+        area="stock"
+        failed={limit.failed}
+      />
+    );
   const supabase = await createClient();
   const [{ data: supplier }, { data: items }, { data: locations }] = await Promise.all([
     supabase

@@ -1,3 +1,4 @@
+import { stockAccess } from "@/modules/stock/data";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight, ClipboardList } from "lucide-react";
@@ -33,6 +34,7 @@ export default async function StocktakesPage({
   const base = `/app/${ws.organisation.slug}/stock`;
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
+  const { here } = await stockAccess(ws, current?.id ?? null);
   const [{ data: takes, error }, people] = await Promise.all([
     current
       ? supabase
@@ -57,7 +59,7 @@ export default async function StocktakesPage({
         title={t("stocktakes.title")}
         description={t("stocktakes.description")}
       />
-      <StockTabs ws={ws} />
+      <StockTabs ws={here} />
       {error ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
       {open ? (

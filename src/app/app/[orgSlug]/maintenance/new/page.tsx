@@ -1,3 +1,6 @@
+import { propertyLimits } from "@/core/property-limits";
+import { workspaceAt } from "@/core/department-limits";
+import { DepartmentLimitPage } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -25,10 +28,22 @@ export default async function NewJobPage({
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "maintenance");
   if (!can(ws, "maintenance.report")) notFound();
-  const manager = can(ws, "maintenance.manage");
+  const limits = await propertyLimits(ws);
+  const { ws: here, limited } = workspaceAt(ws, limits, null);
+  const manager = can(here, "maintenance.manage");
   const kind = str(sp.kind) === "service" && manager ? "service" : "fault";
-  if (str(sp.kind) === "service" && !manager) notFound();
   const t = await getTranslations("maintenance");
+  if (str(sp.kind) === "service" && !manager) {
+    if (!limited("maintenance")) notFound();
+    return (
+      <DepartmentLimitPage
+        back={{ href: `/app/${ws.organisation.slug}/maintenance`, label: t("title") }}
+        title={t("planService")}
+        area="maintenance"
+        failed={limits.failed}
+      />
+    );
+  }
   const supabase = await createClient();
 
   const assetParam = uuidSchema.safeParse(str(sp.asset));
@@ -53,7 +68,7 @@ export default async function NewJobPage({
             .maybeSingle()
         : Promise.resolve({ data: null });
 
-  const [{ current, properties }, { data: assets }, { data: sourceRow }] = await Promise.all([
+  const [{ current, properties: all }, { data: assets }, { data: sourceRow }] = await Promise.all([
     getCurrentProperty(ws),
     supabase
       .from("mt_assets")
@@ -64,6 +79,9 @@ export default async function NewJobPage({
     sourceLookup,
   ]);
 
+  // A service is planned only where this person manages repairs; a fault is reported anywhere.
+  const properties =
+    kind === "service" ? all.filter((p) => limits.covers("maintenance", p.id)) : all;
   const row = sourceRow as {
     id: string;
     body?: string;

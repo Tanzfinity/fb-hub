@@ -1,3 +1,5 @@
+import { DepartmentLimitPage } from "@/components/department-limit";
+import { stockAccess } from "@/modules/stock/data";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -18,6 +20,16 @@ export default async function NewSupplierPage({
   requireModule(ws, "stock");
   requirePermission(ws, "stock.manage");
   const t = await getTranslations("stock.suppliers");
+  const { limit } = await stockAccess(ws, null);
+  if (limit)
+    return (
+      <DepartmentLimitPage
+        back={{ href: `/app/${ws.organisation.slug}/stock/suppliers`, label: t("title") }}
+        title={t("new")}
+        area="stock"
+        failed={limit.failed}
+      />
+    );
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader

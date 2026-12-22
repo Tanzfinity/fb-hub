@@ -1,3 +1,5 @@
+import { propertyLimits } from "@/core/property-limits";
+import { reportAccess } from "@/modules/reporting/reports/access";
 import { type NextRequest } from "next/server";
 import { getWorkspace } from "@/core/tenancy";
 import { deliverReport, formatOr400 } from "@/core/report-download";
@@ -20,7 +22,10 @@ export async function GET(
   const sp = request.nextUrl.searchParams;
   const format = formatOr400(sp.get("format"));
   if (format instanceof Response) return format;
-  const scope = await resolveScope(ws, sp);
+  const access = reportAccess(def, await propertyLimits(ws), await resolveScope(ws, sp));
+  if (access.state !== "open")
+    return new Response(null, { status: access.state === "failed" ? 503 : 403 });
+  const scope = access.scope;
   const report = await def.build({ ws, scope, generatedAt: new Date() });
   const place = scope.location === "all" ? "all-properties" : (scope.locations[0]?.name ?? "");
   const slug = `${key}-${place}-${scope.from}-to-${scope.to}`

@@ -1,4 +1,5 @@
 import "server-only";
+import type { WorkArea } from "@/core/department-limits";
 import type { ExportKind } from "@/core/export-audit";
 import type { PermissionKey } from "@/core/permissions";
 import type { Workspace } from "@/core/tenancy";
@@ -19,6 +20,11 @@ export type ReportDef = {
   scoped?: false;
   /** Pay reports: shown only with pay.manage and need a two-step (aal2) session. */
   pay?: true;
+  /**
+   * Whose work it is: shown only for the properties where that is this person's (reportAccess).
+   * Without one, the figures are the person's own reach already, or have no department.
+   */
+  area?: WorkArea;
   allowed: (ws: Workspace) => boolean;
   build: (ctx: BuildContext) => Promise<ReportFile>;
 };
@@ -74,6 +80,7 @@ export const REPORTS: ReportDef[] = [
   },
   {
     key: "maintenance",
+    area: "maintenance",
     group: "operations",
     exportKind: "maintenance",
     usesPeriod: true,
@@ -90,6 +97,7 @@ export const REPORTS: ReportDef[] = [
   },
   {
     key: "housekeeping",
+    area: "housekeeping",
     group: "operations",
     exportKind: "housekeeping",
     usesPeriod: true,
@@ -98,6 +106,7 @@ export const REPORTS: ReportDef[] = [
   },
   {
     key: "spa",
+    area: "spa",
     group: "operations",
     exportKind: "spa",
     usesPeriod: true,
@@ -106,6 +115,7 @@ export const REPORTS: ReportDef[] = [
   },
   {
     key: "dish-costing",
+    area: "stock",
     group: "operations",
     exportKind: "dish_costing",
     usesPeriod: false,
@@ -114,6 +124,7 @@ export const REPORTS: ReportDef[] = [
   },
   {
     key: "events",
+    area: "events",
     group: "operations",
     exportKind: "events",
     usesPeriod: true,
@@ -122,6 +133,7 @@ export const REPORTS: ReportDef[] = [
   },
   {
     key: "stock",
+    area: "stock",
     group: "operations",
     exportKind: "stock",
     usesPeriod: true,
@@ -232,6 +244,7 @@ export const REPORTS: ReportDef[] = [
   },
   {
     key: "labour-budget",
+    area: "rota_property",
     group: "rotaTime",
     exportKind: "labour_budget",
     usesPeriod: true,

@@ -1,3 +1,5 @@
+import { propertyLimits } from "@/core/property-limits";
+import { runsLicence } from "@/core/department-limits";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -35,13 +37,13 @@ export default async function LicencePage({
   if (!can(ws, "regulatory.view")) throw new ForbiddenError("regulatory.view");
   const t = await getTranslations("regulatory");
   const root = `/app/${ws.organisation.slug}/regulatory`;
-  const manage = can(ws, "regulatory.licences");
+  const limits = await propertyLimits(ws);
 
   const loaded = await Promise.all([
     loadLicence(ws, id),
     loadControlOptions(ws),
     listMyProperties(ws),
-    manage ? listTeam(ws).catch(() => []) : Promise.resolve([]),
+    can(ws, "regulatory.licences") ? listTeam(ws).catch(() => []) : Promise.resolve([]),
   ]).catch(() => null);
   if (!loaded) {
     return (
@@ -57,6 +59,7 @@ export default async function LicencePage({
   const [detail, options, properties, team] = loaded;
   if (!detail) notFound();
   const { licence, conditions, items } = detail;
+  const manage = can(ws, "regulatory.licences") && runsLicence(limits, detail.licence.location_id);
   const due = licenceDue(
     { expiresOn: licence.expires_on, nextDateOn: licence.next_date_on, status: licence.status },
     londonToday(),
@@ -179,7 +182,7 @@ export default async function LicencePage({
               <div className="mt-3">
                 <LicenceForm
                   orgSlug={ws.organisation.slug}
-                  properties={properties}
+                  properties={properties.filter((p) => limits.covers("licences", p.id))}
                   people={team.map((m) => ({ membershipId: m.membershipId, name: m.name }))}
                   licence={licence}
                 />
