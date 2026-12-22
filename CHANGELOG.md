@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Fix release (22/12/2026, owner request; not live yet)
+## Fix release (22/12/2026, owner request; live 22/12/2026)
 
 - **Clock-in tablet:** PIN attempts are checked one at a time, so many guesses sent at the same moment can no longer get past the two-minute pause after five wrong PINs.
 - **"Could not load" instead of empty.** Spa appointments, allergen lookup, check, chart and dish pages, temperatures, cleaning, inspection records, timesheets and holiday requests say so when a read fails; before, they could show "nothing here", "Not set" or zero. Allergen approval, timesheet approval and downloads wait for a full read.
@@ -11,7 +11,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Saving after a failed read can no longer wipe a record.** If an ingredient's allergens or suppliers, or a spa treatment's therapists or equipment, do not load, the page says so and offers no form; before, Save would have stored them as "not checked" or empty.
 - People who belong to two businesses: handover, staff, rota, clock-in and SOP actions also check the business they are in.
 - Small faults: "Manager Copilot" reads "Manager Assistant"; "Fully compliant" reads "Up to date"; Save buttons line up in spa set-up; a floor called "First floor" no longer shows as "Floor First floor".
-- Needs three database changes before the new app: `20261223260000`, `20261223260010` and `20261223260020`.
+- Three database changes, applied before the new app: `20261223260000`, `20261223260010` and `20261223260020`.
 
 ## Lighter Action Centre search (22/12/2026, owner request; live 22/12/2026)
 
