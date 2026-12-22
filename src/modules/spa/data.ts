@@ -4,7 +4,7 @@ import type { Workspace } from "@/core/tenancy";
 import { addDays, londonLocalToIso } from "@/core/time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/lib/supabase/database.types";
-import { contactOutcome } from "./booking";
+import { contactOutcome, wordFilter, type BookingWord } from "./booking";
 import type { DiaryAppointment, DiaryBlock, DiaryRoom, DiaryTreatment } from "./diary";
 import type { ConsultQuestion } from "./schemas";
 
@@ -459,7 +459,7 @@ export type SpaWaitlistContact = Pick<T<"spa_waitlist">, "id" | ContactColumns>;
 
 /** Every spa_bookings column signed-in users may select (no contact details, no cancel token). */
 const BOOKING_COLUMNS =
-  "id, organisation_id, location_id, department_id, ref, status, source, guest_name, guest_stay_ref, party_size, package_id, payment, total_pence, vat_pence, voucher_id, posted_to_room_at, created_by, created_at, updated_at, balance_method";
+  "id, organisation_id, location_id, department_id, ref, status, source, guest_name, guest_stay_ref, party_size, package_id, payment, total_pence, vat_pence, voucher_id, posted_to_room_at, created_by, created_at, updated_at, balance_method, confirmed_at";
 /** Every spa_waitlist column signed-in users may select (no contact details). */
 const WAITLIST_COLUMNS =
   "id, organisation_id, location_id, department_id, on_date, treatment_id, package_id, earliest, latest, guest_name, status, created_by, created_at, updated_at";
@@ -480,7 +480,7 @@ export type BookingLine = Pick<
 
 /** Booking list columns: no email or phone (those show on the booking page only). */
 const BOOKING_LIST_COLUMNS =
-  "id, ref, status, source, guest_name, party_size, package_id, payment, total_pence, created_at";
+  "id, ref, status, source, guest_name, party_size, package_id, payment, total_pence, created_at, confirmed_at";
 const LINE_COLUMNS =
   "id, starts_at, ends_at, status, treatment_id, therapist_id, room_id, guest_label, price_pence, booking_id";
 
@@ -496,6 +496,7 @@ export type BookingListItem = Pick<
   | "payment"
   | "total_pence"
   | "created_at"
+  | "confirmed_at"
 > & { lines: BookingLine[] };
 
 /**
@@ -508,7 +509,7 @@ export async function loadBookingsForDay(
   supabase: Supabase,
   locationId: string,
   day: string,
-  filter: { status?: string; source?: string },
+  filter: { status?: BookingWord; source?: string },
 ) {
   const window = londonWindow(day, 1);
   const lines = await fetchAll<BookingLine>(
@@ -533,7 +534,12 @@ export async function loadBookingsForDay(
       .select(BOOKING_LIST_COLUMNS)
       .eq("organisation_id", ws.organisation.id)
       .in("id", ids.slice(i, i + 200));
-    if (filter.status) q = q.eq("status", filter.status as SpaBooking["status"]);
+    if (filter.status) {
+      const { status, confirmed } = wordFilter(filter.status);
+      q = q.eq("status", status);
+      if (confirmed === true) q = q.not("confirmed_at", "is", null);
+      if (confirmed === false) q = q.is("confirmed_at", null);
+    }
     if (filter.source) q = q.eq("source", filter.source as SpaBooking["source"]);
     const { data, error } = await q;
     if (error) failed = true;
@@ -624,16 +630,22 @@ export async function loadBooking(
   };
 }
 
-/** The reference of an appointment's booking (for the link on the appointment page). */
-export async function loadBookingRef(ws: Workspace, supabase: Supabase, bookingId: string | null) {
-  if (!bookingId) return null;
-  const { data } = await supabase
+/**
+ * An appointment's booking: its reference and whether it is confirmed (for the appointment page).
+ * `failed` when it could not be read, so the page never says "Booked" for a confirmed booking.
+ */
+export async function loadBookingOf(ws: Workspace, supabase: Supabase, bookingId: string | null) {
+  if (!bookingId) return { failed: false, booking: null };
+  const { data, error } = await supabase
     .from("spa_bookings")
-    .select("ref")
+    .select("id, ref, status, confirmed_at")
     .eq("organisation_id", ws.organisation.id)
     .eq("id", bookingId)
     .maybeSingle();
-  return (data as { ref: string } | null)?.ref ?? null;
+  return {
+    failed: Boolean(error),
+    booking: (data ?? null) as Pick<SpaBooking, "id" | "ref" | "status" | "confirmed_at"> | null,
+  };
 }
 
 /**

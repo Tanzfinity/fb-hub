@@ -2,13 +2,11 @@
 
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { ActionResult } from "@/core/action-result";
-import type { PermissionKey } from "@/core/permissions";
 import {
   ActionError,
   invalidInput,
   runAction,
   throwDbError,
-  type Supabase,
   type Translate,
 } from "@/core/server-action";
 import type { Json } from "@/lib/supabase/database.types";
@@ -30,18 +28,8 @@ const book = { namespace: NS, module: "spa" as const, permissions: ["spa.book" a
 const block = {
   namespace: NS,
   module: "spa" as const,
-  // TEMPORARY cast: the key arrives with agent/spa-board-db.
-  permissions: ["spa.block" as PermissionKey],
+  permissions: ["spa.block" as const],
 };
-
-// TEMPORARY until agent/spa-board-db brings the generated types for these functions.
-const untyped = (supabase: Supabase) =>
-  supabase as unknown as {
-    rpc: (
-      name: string,
-      args: Record<string, unknown>,
-    ) => Promise<{ data: unknown; error: PostgrestError | null }>;
-  };
 
 /** The spa functions raise plain-English refusals with these codes; show them as they are. */
 const SPA_CODES = new Set(["22023", "23P01", "55000", "P0002"]);
@@ -63,7 +51,7 @@ export async function confirmBookingAction(_: ActionResult, fd: FormData): Promi
       confirmed: fd.get("confirmed"),
     });
     if (!parsed.success) return invalidInput();
-    const { error } = await untyped(supabase).rpc("spa_confirm_booking", {
+    const { error } = await supabase.rpc("spa_confirm_booking", {
       p_org: ws.organisation.id,
       p_booking: parsed.data.bookingId,
       p_confirmed: parsed.data.confirmed,
@@ -84,7 +72,7 @@ export async function moveGroupAction(
   return runAction({ orgSlug: String(input?.orgSlug ?? "") }, book, async ({ ws, supabase, t }) => {
     const parsed = moveGroupSchema.safeParse(input);
     if (!parsed.success) return invalidInput();
-    const { data, error } = await untyped(supabase).rpc("spa_move_group", {
+    const { data, error } = await supabase.rpc("spa_move_group", {
       p_org: ws.organisation.id,
       p_appointment: parsed.data.appointmentId,
       p_therapist: parsed.data.therapistId,
@@ -106,7 +94,7 @@ export async function blockTimeAction(_: ActionResult, fd: FormData): Promise<Ac
     const parsed = parseBlockForm(fd);
     if (!parsed.ok) return refuse(parsed.problem, t);
     const d = parsed.value;
-    const { data, error } = await untyped(supabase).rpc("spa_block_time", {
+    const { data, error } = await supabase.rpc("spa_block_time", {
       p_org: ws.organisation.id,
       p_location: d.locationId,
       p_rooms: d.rooms,
@@ -122,7 +110,7 @@ export async function blockTimeAction(_: ActionResult, fd: FormData): Promise<Ac
     }
     if (error) return spaDbError(error);
     return {
-      message: t("block.done", { count: ((data ?? []) as string[]).length }),
+      message: t("block.done", { count: (data ?? []).length }),
       data: { ids: data ?? [] },
     };
   });
@@ -132,7 +120,7 @@ export async function unblockTimeAction(_: ActionResult, fd: FormData): Promise<
   return runAction(fd, block, async ({ ws, supabase, t }) => {
     const parsed = unblockSchema.safeParse({ blockId: fd.get("blockId") });
     if (!parsed.success) return invalidInput();
-    const { error } = await untyped(supabase).rpc("spa_unblock_time", {
+    const { error } = await supabase.rpc("spa_unblock_time", {
       p_org: ws.organisation.id,
       p_block: parsed.data.blockId,
     });
@@ -147,7 +135,7 @@ export async function bookManyAction(_: ActionResult, fd: FormData): Promise<Act
     const parsed = parseBookManyForm(fd);
     if (!parsed.ok) return refuse(parsed.problem, t);
     const d = parsed.value;
-    const { data, error } = await untyped(supabase).rpc("spa_book_many", {
+    const { data, error } = await supabase.rpc("spa_book_many", {
       p_org: ws.organisation.id,
       p_location: d.locationId,
       p_treatment: d.treatmentId,
