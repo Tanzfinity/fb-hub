@@ -2569,6 +2569,7 @@ export type Database = {
           completed_on: string | null;
         }[];
       };
+      spa_my_locations: { Args: { p_org: string }; Returns: string[] };
       spa_mark_posted: { Args: { p_org: string; p_booking: string }; Returns: undefined };
       spa_booking_export: { Args: { p_org: string; p_booking: string }; Returns: Json };
       spa_booking_erase: { Args: { p_org: string; p_booking: string }; Returns: undefined };

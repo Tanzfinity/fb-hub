@@ -13726,6 +13726,17 @@
     }
   },
   "spa": {
+    "departmentLink": {
+      "unsetTitle": "Choose the spa department",
+      "unsetBody": "No department is linked to this property's spa yet. Until you choose one below, only named therapists and people who cover the whole property can open the spa. Everyone else is kept out, including the spa manager unless they are a named therapist.",
+      "archivedTitle": "The spa department has been archived",
+      "archivedBody": "Choose the department that runs the spa now. Until you do, the spa stays with the archived department.",
+      "help": "Only people in this department, and people who cover the whole property, can open the spa. If someone else needs it, such as a receptionist who takes spa bookings, give them this department as a second department in Settings, People.",
+      "closedTitle": "You can't open the spa",
+      "closedBody": "The spa is for people in the spa department and people who cover the whole property. If you work there too, ask your manager to add you to the spa department.",
+      "closedHere": "You can't open the spa at {property}, so no bookings or figures from it are shown here.",
+      "checkFailed": "We could not check which spas you can open, so something may be missing below. Refresh the page to try again."
+    },
     "noProperty": "Choose a property to see its spa.",
     "loadFailed": "Some spa details could not be loaded. Refresh the page to try again.",
     "statusNames": {
