@@ -63,11 +63,11 @@ begin
   select id into mm from public.memberships where organisation_id = org_a and user_id = um;
   select id into mk from public.memberships where organisation_id = org_a and user_id = uk;
   insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
-  values (org_a, mm, loc, kitchen), (org_a, mk, loc, kitchen);
+  values (org_a, mm, loc, null), (org_a, mk, loc, kitchen);
 
   insert into public.locations (organisation_id, name) values (org_a, 'Site A2') returning id into loc2;
 
-  -- M1 A rota manager at the property sets breakfast, lunch and dinner covers and changes them
+  -- M1 A manager of the whole property (a department's manager may not, 20261222210030) sets breakfast, lunch and dinner covers and changes them
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
   insert into public.rota_forecasts (organisation_id, location_id, day, breakfast_covers, lunch_covers, dinner_covers)

@@ -12,6 +12,8 @@ import { countApprovals } from "@/components/approvals/approvals";
 import { getTodaysChecklists } from "@/components/overview/todays-checklists";
 import { getFigures, type PmsDailyFigures } from "@/modules/pms/queries";
 import type { FoodSafetyRow } from "@/modules/reporting/insights";
+import { loadDailyCovers } from "@/modules/rota/calendar";
+import { coversWholeProperty } from "@/modules/rota/scope";
 import { gates, labourScoped } from "./gates";
 import { toHealthAreas, type HealthArea } from "./health";
 import { weekWindow, type CalEvent, type CalLeave, type EntryRow, type ShiftRow } from "./shape";
@@ -72,6 +74,23 @@ export const loadForecasts = cache(
     if (scope.locationIds.length === 0) return ok([]);
     const days = weekWindow(today, "ahead");
     const supabase = await createClient();
+    // Where the person runs one department, the covers come alone from rota_covers().
+    const part = scope.locationIds.filter((id) => !coversWholeProperty(ws, id));
+    if (part.length) {
+      const res = await Promise.all(
+        scope.locationIds.map(async (id) => {
+          const r = await loadDailyCovers(supabase, ws, id, days[0], days[6]);
+          return { id, ...r };
+        }),
+      );
+      const bad = res.find((r) => r.error || !r.data);
+      if (bad) return failed("forecasts", bad.error);
+      return ok(
+        res.flatMap((r) =>
+          (r.data ?? []).map((f) => ({ location_id: r.id, day: f.day, covers: f.covers })),
+        ),
+      );
+    }
     const { data, error } = await fetchAll<{
       location_id: string;
       day: string;

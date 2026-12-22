@@ -137,6 +137,11 @@ export type CostState =
 export async function LabourCard({ row, cost }: { row: LabourRow; cost: CostState }) {
   const t = await getTranslations("reports");
   const m = labourMeasures(row, cost.kind === "shown" ? cost.pence : null);
+  // Not theirs to see is not the same as not set.
+  const limited =
+    row.property_totals === false
+      ? (await getTranslations("rota.departmentLimits"))("wholeProperty")
+      : null;
   const pct = (n: number | null) => (n === null ? null : `${n}%`);
   return (
     <Card className="lg:col-span-2">
@@ -155,7 +160,7 @@ export async function LabourCard({ row, cost }: { row: LabourRow; cost: CostStat
                     budget: m.budgetHours,
                     pct: pct(m.plannedVsBudget) ?? "—",
                   })
-                : t("labour.noBudget")
+                : (limited ?? t("labour.noBudget"))
             }
           />
           <Stat
@@ -182,7 +187,7 @@ export async function LabourCard({ row, cost }: { row: LabourRow; cost: CostStat
                     days: row.actual_days ?? 0,
                   })
                 : row.forecast_sales_pence === null
-                  ? t("labour.noForecast")
+                  ? (limited ?? t("labour.noForecast"))
                   : t("labour.forecastSales", {
                       sales: formatPence(row.forecast_sales_pence),
                       days: row.forecast_days,
@@ -198,7 +203,7 @@ export async function LabourCard({ row, cost }: { row: LabourRow; cost: CostStat
                   ? null
                   : t("labour.actualCovers", { n: row.actual_covers })
                 : row.forecast_covers === null
-                  ? null
+                  ? limited
                   : t("labour.forecastCovers", { n: row.forecast_covers })
             }
           />
@@ -224,7 +229,7 @@ export async function LabourCard({ row, cost }: { row: LabourRow; cost: CostStat
               value={pct(m.costVsBudget) ?? "—"}
               note={
                 row.budget_cost_pence === null
-                  ? t("labour.noBudget")
+                  ? (limited ?? t("labour.noBudget"))
                   : t("labour.costBudget", { budget: formatPence(row.budget_cost_pence) })
               }
             />

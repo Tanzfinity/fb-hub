@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, londonToday, formatLongDate } from "@/core/time";
+import { coversWholeProperty } from "@/modules/rota/scope";
 import { BriefingForm } from "@/modules/briefings/components/briefing-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,6 +34,11 @@ export default async function NewBriefingPage({
       .order("name"),
   ]);
   const today = londonToday();
+  // Someone who runs one department publishes for it, not for the whole property (RLS agrees).
+  const wholeIds = properties.filter((p) => coversWholeProperty(ws, p.id)).map((p) => p.id);
+  const mayPublishTo = (departments ?? []).filter(
+    (d) => (d.location_id && wholeIds.includes(d.location_id)) || ws.departmentIds.has(d.id),
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -48,7 +54,8 @@ export default async function NewBriefingPage({
         <BriefingForm
           orgSlug={ws.organisation.slug}
           locations={properties.map(({ id, name }) => ({ id, name }))}
-          departments={departments ?? []}
+          departments={mayPublishTo}
+          wholePropertyIds={wholeIds}
           defaultLocationId={current?.id ?? null}
           allowEveryone={can(ws, "locations.access_all")}
           today={today}

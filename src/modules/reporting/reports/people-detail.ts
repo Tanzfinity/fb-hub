@@ -6,6 +6,8 @@ import { addDays, isoToLondonLocal } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Cell, Finding, ReportFile } from "@/lib/report-file/model";
+import { can } from "@/core/tenancy";
+import { coversWholeProperty } from "@/modules/rota/scope";
 import { mondayOf, weekBounds } from "@/modules/rota/week";
 import { workedHours } from "@/modules/rota/working-time";
 import type { BuildContext } from "./context";
@@ -162,6 +164,7 @@ const payAccess = (ctx: BuildContext) =>
  */
 export async function buildLabourBudget(ctx: BuildContext): Promise<ReportFile> {
   const t = await getTranslations("reportScreens.labourBudget");
+  const td = await getTranslations("rota.departmentLimits");
   const supabase = await createClient();
   const org = ctx.ws.organisation.id;
   const ids = locationIds(ctx);
@@ -170,6 +173,11 @@ export async function buildLabourBudget(ctx: BuildContext): Promise<ReportFile> 
   const weeks: string[] = [];
   for (let w = first; w <= last; w = addDays(w, 7)) weeks.push(w);
   const withCost = payAccess(ctx);
+  // Budgets are for people who plan the whole property. For anyone else the row says so: it is
+  // not a week without a budget.
+  const seesBudget = (loc: string) =>
+    can(ctx.ws, "rota.manage") && coversWholeProperty(ctx.ws, loc);
+  const hidden = ids.some((id) => !seesBudget(id));
   const none = { data: [], error: null };
   const [shifts, budgets] = await Promise.all([
     ids.length
@@ -264,7 +272,9 @@ export async function buildLabourBudget(ctx: BuildContext): Promise<ReportFile> 
       const cOver = c !== null && cb !== null && c > Number(cb);
       if (hOver) overHours++;
       if (cOver) overCost++;
-      if (hb === null && cb === null) noBudget++;
+      const visible = seesBudget(loc);
+      const unset = visible ? t("noBudget") : td("notShown");
+      if (visible && hb === null && cb === null) noBudget++;
       totalHours += h;
       if (hb !== null) totalHoursBudget += hb;
       const bad = [...(hOver ? [1, 3] : []), ...(cOver ? [4, 6] : [])];
@@ -273,12 +283,18 @@ export async function buildLabourBudget(ctx: BuildContext): Promise<ReportFile> 
         cells: [
           t("week", { from: day(w), to: day(addDays(w, 6)) }),
           h,
-          hb ?? t("noBudget"),
+          hb ?? unset,
           hb === null ? "" : round(h - hb),
           ...(withCost
-            ? [c, cb === null ? t("noBudget") : Number(cb), cb === null ? "" : c! - Number(cb)]
+            ? [c, cb === null ? unset : Number(cb), cb === null ? "" : c! - Number(cb)]
             : []),
-          hOver || cOver ? t("over") : hb === null && cb === null ? t("notSet") : t("within"),
+          !visible
+            ? td("notShown")
+            : hOver || cOver
+              ? t("over")
+              : hb === null && cb === null
+                ? t("notSet")
+                : t("within"),
         ],
         bad: bad.length ? [...bad, withCost ? 7 : 4] : undefined,
       });
@@ -291,7 +307,8 @@ export async function buildLabourBudget(ctx: BuildContext): Promise<ReportFile> 
   if (overCost) findings.push({ text: t("findOverCost", { count: overCost }), problem: true });
   if (noBudget) findings.push({ text: t("findNoBudget", { count: noBudget }) });
   if (!withCost) findings.push({ text: t("findNoCost") });
-  if (rows.length && !overHours && !overCost && noBudget < rows.length)
+  if (hidden) findings.push({ text: td("report") });
+  if (!hidden && rows.length && !overHours && !overCost && noBudget < rows.length)
     findings.push({ text: t("findNone") });
   return listReport(ctx, {
     title: t("title"),

@@ -51,6 +51,12 @@ describe("DiaryDay", () => {
     expect(html).not.toContain("<h3");
   });
 
+  it("keeps the full diary as it was: no compact settings, no status on a booked one", async () => {
+    const html = await render([appointment("a1")]);
+    expect(html).toContain("overflow-x-auto");
+    expect(html).not.toMatch(/sticky|max-h-|data-now-top|Booked/);
+  });
+
   it.each(["cancelled", "no_show"] as const)(
     "shows a %s booking on the quiet surface, never see-through (contrast)",
     async (status) => {
