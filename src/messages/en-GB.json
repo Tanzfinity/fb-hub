@@ -14948,11 +14948,11 @@
       "cancel": "Cancel",
       "otherDay": "Move it to another day",
       "saving": "Saving…",
-      "moved": "{name} moved to {time}, {place}.",
+      "moved": "Moved to {time}, {place}: {name}.",
       "movedBack": "{name} moved back to {time}, {place}.",
       "undo": "Undo",
       "dismiss": "Dismiss",
-      "refused": "{name} was not moved. {reason}",
+      "refused": "Could not move {name}. {reason}",
       "undoRefused": "{name} was not moved back. {reason}",
       "noUndo": {
         "gone": "This cannot be undone here: the booking has left this diary or can no longer be moved.",
