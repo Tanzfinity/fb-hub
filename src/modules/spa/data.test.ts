@@ -4,7 +4,7 @@ import type { Workspace } from "@/core/tenancy";
 
 vi.mock("server-only", () => ({}));
 
-import { loadAppointment } from "./data";
+import { loadAppointment, loadBookingOf, loadTherapists } from "./data";
 
 type Result = { data: unknown; error?: { code: string; message: string } | null };
 const FAILED: Result = { data: null, error: { code: "57014", message: "statement timeout" } };
@@ -18,7 +18,8 @@ function client(results: Record<string, Result>): Supabase {
     const q: Record<string, unknown> = {
       then: (done: (r: Result) => unknown) => Promise.resolve(result).then(done),
     };
-    for (const m of ["select", "eq", "in", "order", "limit", "maybeSingle"]) q[m] = () => q;
+    for (const m of ["select", "eq", "in", "order", "limit", "range", "maybeSingle"])
+      q[m] = () => q;
     return q;
   };
   return { from: query, rpc: query } as unknown as Supabase;
@@ -93,6 +94,9 @@ describe("loadAppointment", () => {
         settings: false,
         consentForm: false,
         questions: false,
+        room: false,
+        therapist: false,
+        names: false,
       },
     });
   });
@@ -107,5 +111,60 @@ describe("loadAppointment", () => {
     const item = await load({ [table]: FAILED });
     if (!item || item === "failed") throw new Error("no appointment");
     expect(Object.entries(item.failed).filter(([, f]) => f)).toEqual([[key, true]]);
+  });
+
+  const placed = {
+    spa_appointments: { data: { ...APPT, room_id: "r1", therapist_id: "m1" } },
+    spa_rooms: { data: { id: "r1", name: "Room 1" } },
+    memberships: { data: { user_id: "u1" } },
+    profiles: { data: [{ id: "u1", full_name: "Ana", preferred_name: null, email: null }] },
+  };
+
+  it("returns the room and therapist when they load", async () => {
+    expect(await load(placed)).toMatchObject({
+      room: { name: "Room 1" },
+      therapistName: "Ana",
+      failed: { room: false, therapist: false },
+    });
+  });
+
+  it.each([
+    ["spa_rooms", { room: true, therapist: false }],
+    ["memberships", { room: false, therapist: true }],
+    ["profiles", { room: false, therapist: true }],
+  ])("reports a set room or therapist as failed, not unset: %s", async (table, failed) => {
+    expect(await load({ ...placed, [table]: FAILED })).toMatchObject({ failed });
+  });
+
+  it("reports failed names in the history and consent record", async () => {
+    const item = await load({
+      spa_consents: { data: [{ id: "c1", given: true, recorded_by: "u1" }] },
+      profiles: FAILED,
+    });
+    expect(item).toMatchObject({ failed: { names: true, consents: false } });
+  });
+});
+
+describe("loadBookingOf", () => {
+  it("tells a failed read apart from a booking that is not there or not visible", async () => {
+    const read = (r: Result) => loadBookingOf(ws, client({ spa_bookings: r }), "b1");
+    const booking = { id: "b1", ref: "SPA-1", status: "confirmed", confirmed_at: null };
+    expect(await read({ data: booking })).toEqual({ booking, failed: false });
+    expect(await read({ data: null })).toEqual({ booking: null, failed: false });
+    expect(await read(FAILED)).toEqual({ booking: null, failed: true });
+  });
+});
+
+describe("loadTherapists", () => {
+  it("fails when the names fail, so nobody picks from a list of dashes", async () => {
+    const results = {
+      spa_therapist_treatments: { data: [{ membership_id: "m1", treatment_id: "t1" }] },
+      memberships: { data: [{ id: "m1", user_id: "u1" }] },
+      profiles: { data: [] },
+    };
+    expect(await loadTherapists(ws, client(results))).toMatchObject({ failed: false });
+    expect(await loadTherapists(ws, client({ ...results, profiles: FAILED }))).toMatchObject({
+      failed: true,
+    });
   });
 });

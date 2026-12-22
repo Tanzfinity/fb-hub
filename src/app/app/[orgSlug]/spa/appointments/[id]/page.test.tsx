@@ -5,6 +5,8 @@ import messages from "@/messages/en-GB.json";
 
 const loadAppointment = vi.hoisted(() => vi.fn());
 const loadBookingOf = vi.hoisted(() => vi.fn());
+const loadSetupLists = vi.hoisted(() => vi.fn());
+const loadTherapists = vi.hoisted(() => vi.fn());
 const permissions = vi.hoisted(() => new Set<string>());
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -41,16 +43,16 @@ vi.mock("@/modules/spa/components/confirm-button", () => ({
 vi.mock("@/modules/spa/components/consult-panel", () => ({ ConsultPanel: () => "PANEL" }));
 vi.mock("@/modules/spa/components/export-button", () => ({ ExportButton: () => "EXPORT" }));
 vi.mock("@/modules/spa/components/forms", () => ({
-  AssignImportForm: () => null,
+  AssignImportForm: () => "ASSIGN",
   ConsentForm: () => "RECORD_CONSENT",
-  MoveForm: () => null,
+  MoveForm: () => "MOVE_FORM",
   StatusButtons: () => null,
 }));
 vi.mock("@/modules/spa/data", () => ({
   loadAppointment,
   loadBookingOf,
-  loadSetupLists: async () => null,
-  loadTherapists: async () => null,
+  loadSetupLists,
+  loadTherapists,
 }));
 
 import SpaAppointmentPage from "./page";
@@ -78,6 +80,9 @@ const item = {
     settings: false,
     consentForm: false,
     questions: false,
+    room: false,
+    therapist: false,
+    names: false,
   },
   room: null,
   therapistName: null,
@@ -98,8 +103,9 @@ const NOT_NEEDED = "This treatment does not need a consultation.";
 describe("spa appointment page", () => {
   beforeEach(() => {
     loadAppointment.mockReset();
-    loadBookingOf.mockReset();
-    loadBookingOf.mockResolvedValue({ failed: false, booking: null });
+    loadBookingOf.mockReset().mockResolvedValue({ failed: false, booking: null });
+    loadSetupLists.mockReset().mockResolvedValue({ failed: false, rooms: [{ id: "r1" }] });
+    loadTherapists.mockReset().mockResolvedValue({ failed: false, therapists: [{ id: "m1" }] });
     permissions.clear();
     permissions.add("spa.consult");
   });
@@ -279,5 +285,75 @@ describe("spa appointment page", () => {
     const html = await render();
     expect(html).toContain("Could not load the consultation questions.");
     expect(html).not.toContain("PANEL");
+  });
+
+  const detail = (html: string, label: string) =>
+    new RegExp(`<dt[^>]*>${label}</dt><dd[^>]*>(.*?)</dd>`).exec(html)?.[1];
+
+  it("says Not set only when the room and therapist are not set", async () => {
+    loadAppointment.mockResolvedValue(item);
+    const html = await render();
+    expect(detail(html, "Room")).toBe("Not set");
+    expect(detail(html, "Therapist")).toBe("Not set");
+    expect(detail(html, "Booking")).toBeUndefined();
+  });
+
+  it("does not say Not set when the room or therapist fails to load", async () => {
+    loadAppointment.mockResolvedValue({ ...item, failed: failing("room") });
+    let html = await render();
+    expect(detail(html, "Room")).toBe("Could not load");
+    expect(detail(html, "Therapist")).toBe("Not set");
+    loadAppointment.mockResolvedValue({ ...item, failed: failing("therapist") });
+    html = await render();
+    expect(detail(html, "Therapist")).toBe("Could not load");
+  });
+
+  it("does not hide the booking when its reference fails to load", async () => {
+    loadAppointment.mockResolvedValue(item);
+    loadBookingOf.mockResolvedValue({ failed: true, booking: null });
+    expect(detail(await render(), "Booking")).toBe("Could not load");
+  });
+
+  it("says the names did not load instead of leaving a dash or nothing", async () => {
+    loadAppointment.mockResolvedValue({
+      ...item,
+      consents: [{ id: "c1", given: true, recorded_by: "u1", recorded_at: "2026-12-22T10:00:00Z" }],
+      events: [
+        { id: "e1", kind: "created", to_value: "", actor_id: "u1", at: "2026-12-22T09:00:00Z" },
+      ],
+      failed: failing("names"),
+    });
+    const html = await render();
+    expect(html).toContain("by name not loaded.");
+    expect(html).toContain("· name not loaded");
+  });
+
+  it("says the lists did not load instead of hiding the move form", async () => {
+    permissions.add("spa.book");
+    loadAppointment.mockResolvedValue(item);
+    expect(await render()).toContain("MOVE_FORM");
+    const failed = messages.spa.loadFailed;
+    loadSetupLists.mockResolvedValue({ failed: true, roomsFailed: true, rooms: [] });
+    let html = await render();
+    expect(html).toContain(failed);
+    expect(html).not.toContain("MOVE_FORM");
+    // Treatments that fail do not matter here: the rooms are enough.
+    loadSetupLists.mockResolvedValue({ failed: true, roomsFailed: false, rooms: [{ id: "r1" }] });
+    html = await render();
+    expect(html).toContain("MOVE_FORM");
+    expect(html).not.toContain(failed);
+  });
+
+  it("does not offer an import form with empty lists when the therapists fail to load", async () => {
+    permissions.add("spa.book");
+    loadAppointment.mockResolvedValue({
+      ...item,
+      appointment: { ...item.appointment, source: "integration" },
+    });
+    expect(await render()).toContain("ASSIGN");
+    loadTherapists.mockResolvedValue({ failed: true, therapists: [] });
+    const html = await render();
+    expect(html).toContain(messages.spa.loadFailed);
+    expect(html).not.toContain("ASSIGN");
   });
 });

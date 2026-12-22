@@ -31,7 +31,10 @@ export async function EventDietaryCheck({
   version: number | null;
 }) {
   const t = await getTranslations("allergens");
-  const [dishes, menus] = await Promise.all([loadCheckDishes(ws), loadMenus(ws)]);
+  const [{ dishes, failed }, { menus, failed: menusFailed }] = await Promise.all([
+    loadCheckDishes(ws),
+    loadMenus(ws),
+  ]);
   const menu = menus.find((m) => m.id === menuId) ?? null;
   const checks = menu ? dietaryCheck(lines, dishes, new Set(menu.recipeIds)) : [];
   const onMenu = menu ? dishes.filter((d) => menu.recipeIds.includes(d.id)).length : 0;
@@ -54,6 +57,8 @@ export async function EventDietaryCheck({
       </Alert>
       {!lines.length ? (
         <p className="text-muted-foreground text-sm">{t("eventCheck.noDietary")}</p>
+      ) : failed || menusFailed ? (
+        <Alert tone="danger">{t(failed ? "loadFailed" : "menusLoadFailed")}</Alert>
       ) : !menus.length ? (
         <p className="text-sm">
           {t("eventCheck.noMenus")}{" "}

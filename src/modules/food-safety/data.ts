@@ -3,15 +3,23 @@ import type { Supabase } from "@/core/server-action";
 
 /** Display names for the given user ids (RLS: people in the caller's organisations). */
 export async function loadNames(supabase: Supabase, ids: (string | null | undefined)[]) {
+  return (await loadNamesResult(supabase, ids)).names;
+}
+
+/** As `loadNames`, and whether the read failed (so a record never looks as if nobody made it). */
+export async function loadNamesResult(supabase: Supabase, ids: (string | null | undefined)[]) {
   const unique = [...new Set(ids.filter((id): id is string => !!id))];
-  if (!unique.length) return new Map<string, string>();
-  const { data } = await supabase
+  if (!unique.length) return { names: new Map<string, string>(), failed: false };
+  const { data, error } = await supabase
     .from("profiles")
     .select("id, full_name, preferred_name, email")
     .in("id", unique);
-  return new Map(
-    (data ?? []).map((p) => [p.id, p.preferred_name || p.full_name || p.email || "—"]),
-  );
+  return {
+    names: new Map(
+      (data ?? []).map((p) => [p.id, p.preferred_name || p.full_name || p.email || "—"]),
+    ),
+    failed: Boolean(error),
+  };
 }
 
 /** Short-lived links to photo evidence (RLS: only photos on records the caller can see). */

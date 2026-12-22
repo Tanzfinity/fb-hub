@@ -7,7 +7,7 @@ import { AllergenTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { archiveMenu, saveMenu } from "@/modules/allergens/actions";
@@ -29,7 +29,10 @@ export default async function AllergenMenusPage({
   const canManage = can(ws, "allergens.manage");
   if (!canManage && !can(ws, "allergens.approve")) notFound();
   const t = await getTranslations("allergens");
-  const [menus, dishes] = await Promise.all([loadMenus(ws), loadCheckDishes(ws)]);
+  const [{ menus, failed: menusFailed }, { dishes, failed: dishesFailed }] = await Promise.all([
+    loadMenus(ws),
+    loadCheckDishes(ws),
+  ]);
   const names = new Map(dishes.map((d) => [d.id, d.name]));
 
   return (
@@ -40,6 +43,10 @@ export default async function AllergenMenusPage({
         description={t("menus.description")}
       />
       <AllergenTabs ws={ws} />
+
+      {menusFailed ? <Alert tone="danger">{t("menusLoadFailed")}</Alert> : null}
+      {/* Saving a menu without its dishes on screen would empty it, so the forms wait too. */}
+      {dishesFailed ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
 
       {menus.length ? (
         <div className="flex flex-col gap-3">
@@ -74,7 +81,7 @@ export default async function AllergenMenusPage({
                     </ActionForm>
                   ) : null}
                 </div>
-                {canManage ? (
+                {canManage && !dishesFailed ? (
                   <details className="group">
                     <summary className="text-accent-text min-h-11 cursor-pointer py-2 text-sm font-semibold">
                       {t("menus.edit", { name: m.name })}
@@ -95,13 +102,13 @@ export default async function AllergenMenusPage({
             </Card>
           ))}
         </div>
-      ) : (
+      ) : menusFailed ? null : (
         <Card>
           <EmptyState icon={ListChecks} title={t("menus.empty")} body={t("menus.emptyBody")} />
         </Card>
       )}
 
-      {canManage ? (
+      {canManage && !dishesFailed ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("menus.addHeading")}</CardTitle>

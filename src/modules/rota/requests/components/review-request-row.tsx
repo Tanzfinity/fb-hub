@@ -26,6 +26,7 @@ const shiftText = (s: { startsAt: string; endsAt: string }) => {
  */
 export async function ReviewRequestRow({
   r,
+  failed,
   orgSlug,
   base,
   names,
@@ -33,6 +34,8 @@ export async function ReviewRequestRow({
   me,
 }: {
   r: ReviewItem;
+  /** Cover reads that failed: said so, never shown as none. */
+  failed: { shifts: boolean; overlaps: boolean; busy: boolean };
   orgSlug: string;
   base: string;
   names: ReadonlyMap<string, string>;
@@ -68,7 +71,7 @@ export async function ReviewRequestRow({
       <div className="grid gap-3 text-sm sm:grid-cols-3">
         <div className="flex flex-col gap-1">
           <h3 className="text-muted-foreground text-xs font-bold uppercase">
-            {t("review.shifts", { n: r.shifts.length })}
+            {t("review.shifts", { n: failed.shifts ? "–" : r.shifts.length })}
           </h3>
           {r.shifts.length ? (
             <ul className="flex flex-col gap-0.5 tabular-nums">
@@ -82,12 +85,14 @@ export async function ReviewRequestRow({
               ) : null}
             </ul>
           ) : (
-            <p className="text-muted-foreground">{t("review.noShifts")}</p>
+            <p className="text-muted-foreground">
+              {failed.shifts ? t("review.notLoaded") : t("review.noShifts")}
+            </p>
           )}
         </div>
         <div className="flex flex-col gap-1">
           <h3 className="text-muted-foreground text-xs font-bold uppercase">
-            {t("review.overlaps", { n: r.overlaps.length })}
+            {t("review.overlaps", { n: failed.overlaps ? "–" : r.overlaps.length })}
           </h3>
           {r.overlaps.length ? (
             <ul className="flex flex-col gap-1">
@@ -109,12 +114,14 @@ export async function ReviewRequestRow({
               ) : null}
             </ul>
           ) : (
-            <p className="text-muted-foreground">{t("review.noOverlaps")}</p>
+            <p className="text-muted-foreground">
+              {failed.overlaps ? t("review.notLoaded") : t("review.noOverlaps")}
+            </p>
           )}
         </div>
         <div className="flex flex-col gap-1">
           <h3 className="text-muted-foreground text-xs font-bold uppercase">
-            {t("review.busy", { n: r.busy.length })}
+            {t("review.busy", { n: failed.busy ? "–" : r.busy.length })}
           </h3>
           {r.busy.length ? (
             <ul className="flex flex-col gap-1">
@@ -131,7 +138,9 @@ export async function ReviewRequestRow({
               ))}
             </ul>
           ) : (
-            <p className="text-muted-foreground">{t("review.notBusy")}</p>
+            <p className="text-muted-foreground">
+              {failed.busy ? t("review.notLoaded") : t("review.notBusy")}
+            </p>
           )}
         </div>
       </div>

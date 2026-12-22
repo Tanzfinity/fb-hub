@@ -154,18 +154,26 @@ export default async function ReviewRequestsPage({
 
       {data.limited ? <Alert tone="info">{t("review.limited")}</Alert> : null}
 
+      {data.failed.requests ? <Alert tone="danger">{t("review.loadFailed")}</Alert> : null}
+      {data.failed.overlaps || data.failed.shifts || data.failed.busy || data.failed.details ? (
+        <Alert tone="danger">{t("review.detailsFailed")}</Alert>
+      ) : null}
+
       {data.items.length === 0 ? (
-        <EmptyState
-          icon={CalendarCheck2}
-          title={t("review.empty")}
-          body={filtered ? t("review.emptyFiltered") : t("review.emptyBody")}
-        />
+        data.failed.requests ? null : (
+          <EmptyState
+            icon={CalendarCheck2}
+            title={t("review.empty")}
+            body={filtered ? t("review.emptyFiltered") : t("review.emptyBody")}
+          />
+        )
       ) : (
         <ListRows>
           {data.items.map((r) => (
             <ReviewRequestRow
               key={r.id}
               r={r}
+              failed={data.failed}
               orgSlug={slug}
               base={base}
               names={data.names}

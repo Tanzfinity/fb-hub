@@ -112,6 +112,12 @@ export async function loadTimesheetRange(
       ),
     ),
   );
+  // Reads that failed: without them hours, missed shifts and approvals cannot be trusted.
+  const failed = {
+    time: Boolean(entriesRes.error) || breakPages.some((p) => p.error),
+    shifts: Boolean(shiftsRes.error),
+    leave: Boolean(leaveRes.error),
+  };
   const breaksData = breakPages.flatMap((p) => p.data ?? []);
   const breaks: Break[] = (breaksData ?? []).map((b) => ({
     entryId: b.entry_id,
@@ -153,7 +159,10 @@ export async function loadTimesheetRange(
       variance: shift && entry.clockOutAt ? paid - scheduledMinutes(shift) : null,
       breakMinutes: breakMinutes(entry, breaks, nowIso),
       paidMinutes: paidMinutes(entry, breaks, nowIso),
-      flags: entryFlags(entry, breaks, shift, nowIso),
+      // Without the rota nobody can be called off the rota.
+      flags: entryFlags(entry, breaks, shift, nowIso).filter(
+        (f) => !(failed.shifts && f.kind === "unplanned"),
+      ),
     };
   });
   const names = new Map(team.map((m) => [m.membershipId, m.name]));
@@ -177,18 +186,23 @@ export async function loadTimesheetRange(
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
   return {
+    failed: { ...failed, any: failed.time || failed.shifts || failed.leave },
     people,
     rows,
-    noShows: noShows(
-      shifts,
-      rows.map((r) => r.entry),
-      nowIso,
-      (leaveRes.data ?? []).map((l) => ({
-        membershipId: l.membership_id,
-        startsOn: l.starts_on,
-        endsOn: l.ends_on,
-      })),
-    ),
+    // Never call someone a no-show when their clock-ins or leave could not be read.
+    noShows:
+      failed.time || failed.leave
+        ? []
+        : noShows(
+            shifts,
+            rows.map((r) => r.entry),
+            nowIso,
+            (leaveRes.data ?? []).map((l) => ({
+              membershipId: l.membership_id,
+              startsOn: l.starts_on,
+              endsOn: l.ends_on,
+            })),
+          ),
     names,
     team: team.filter((m) => m.locationIds.includes(locationId)),
     waiting: rows.filter(

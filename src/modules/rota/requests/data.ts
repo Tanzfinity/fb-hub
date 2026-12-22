@@ -313,7 +313,7 @@ export async function loadRequestsForReview(ws: Workspace, f: ReviewFilters) {
   const wantLeave = f.type !== "unavailability";
   const wantUnavailability = f.type === null || f.type === "unavailability";
   const leaveTypeId = f.type && f.type !== "unavailability" ? f.type : null;
-  const none = { data: [] as never[] };
+  const none = { data: [] as never[], error: null };
 
   let leaveQ = supabase
     .from("leave_requests")
@@ -470,6 +470,16 @@ export async function loadRequestsForReview(ws: Workspace, f: ReviewFilters) {
   return {
     today,
     items: review,
+    // Reads that failed, so the page never says "nobody else is off" or "nothing to decide" for them.
+    failed: {
+      requests: Boolean(
+        leave.error || availability.error || (f.department && assignmentsRes.error),
+      ),
+      overlaps: Boolean(othersRes.error || assignmentsRes.error),
+      shifts: Boolean(shiftsRes.error),
+      busy: Boolean(rotaEventsRes.error || bankRes.error || assignmentsRes.error),
+      details: Boolean(eventsRes.error || departmentsRes.error || typesRes.error),
+    },
     limited: leaveRows.length >= REVIEW_LIMIT || avRows.length >= REVIEW_LIMIT,
     departments: departmentsRes.data ?? [],
     leaveTypes: typesRes.data ?? [],

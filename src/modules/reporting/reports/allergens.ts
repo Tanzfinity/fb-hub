@@ -14,7 +14,8 @@ import { reportBase, type BuildContext } from "./context";
 export async function buildAllergens(ctx: BuildContext): Promise<ReportFile> {
   const t = await getTranslations("reportScreens.allergens");
   const a = await getTranslations("allergens");
-  const rows = await loadApprovedChart(ctx.ws);
+  const { rows, failed } = await loadApprovedChart(ctx.ws);
+  if (failed) throw new Error("allergens report failed");
   const kind = (k: string) => a(`kinds.${k}`);
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
   const review = rows.filter((r) => r.needsReview).length;

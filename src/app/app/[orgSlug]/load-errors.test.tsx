@@ -1,0 +1,599 @@
+import type { ReactNode } from "react";
+import { prerender } from "react-dom/static";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import messages from "@/messages/en-GB.json";
+import { FAILED, fakeSupabase, type FakeResult } from "@/test/fake-supabase";
+
+/**
+ * A failed database read must never look like "nothing here". Each page runs with its real loaders
+ * on a stand-in client whose reads can be made to fail one at a time.
+ */
+const state = vi.hoisted(() => ({ client: {} as unknown, team: [] as unknown[] }));
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+}));
+vi.mock("next-intl/server", () => ({
+  getTranslations: async (namespace: string) =>
+    createTranslator({ locale: "en-GB", messages, namespace: namespace as never }),
+}));
+vi.mock("@/components/app-shell/page-header", () => ({
+  PageHeader: ({ title, visual, actions }: Record<string, ReactNode>) => (
+    <header>
+      <h1>{title}</h1>
+      {actions}
+      {visual}
+    </header>
+  ),
+}));
+vi.mock("@/components/app-shell/section-tabs", () => ({
+  AllergenTabs: () => null,
+  FoodSafetyTabs: () => null,
+}));
+vi.mock("@/components/ui/link", () => ({
+  default: ({ href, children }: { href: string; children: ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
+}));
+vi.mock("@/components/forms/action-form", () => ({
+  ActionForm: ({ children }: { children: ReactNode }) => <form>{children}</form>,
+}));
+vi.mock("@/core/tenancy", () => ({
+  can: () => true,
+  requireModule: () => {},
+  getWorkspace: async () => ({
+    organisation: { id: "o1", slug: "test", name: "Test" },
+    user: { id: "u1", aal: "aal1" },
+    membershipId: "m-me",
+    enabledModules: new Set(["allergens", "food_safety", "incidents", "rota", "time_attendance"]),
+  }),
+}));
+vi.mock("@/core/properties", () => ({
+  getCurrentProperty: async () => ({ current: { id: "l1", name: "Hotel" } }),
+}));
+vi.mock("@/core/people", () => ({ listTeam: async () => state.team }));
+vi.mock("@/lib/site-origin", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => state.client }));
+vi.mock("@/modules/stock/components/dish-costing", () => ({
+  showsDishCosting: () => false,
+}));
+vi.mock("@/modules/food-safety/components/temperature-form", () => ({
+  TemperatureForm: () => null,
+}));
+vi.mock("@/modules/food-safety/components/offline-sync", () => ({ OfflineSync: () => null }));
+vi.mock("@/modules/food-safety/components/cleaning-signoff", () => ({
+  CleaningSignoff: () => null,
+}));
+vi.mock("@/modules/food-safety/components/retention-card", () => ({ RetentionCard: () => null }));
+vi.mock("@/modules/spa/components/forms", () => ({
+  AssignImportForm: () => null,
+  ConsentForm: () => null,
+  MoveForm: () => null,
+  StatusButtons: () => null,
+}));
+vi.mock("@/modules/time/components/break-stepper", () => ({ BreakStepper: () => null }));
+
+import { EventDietaryCheck } from "@/modules/allergens/components/event-dietary-check";
+import RequestsPage from "./approvals/requests/page";
+import { GET as chartExport } from "./allergens/chart/export/route";
+import ChartPage from "./allergens/chart/page";
+import CheckPage from "./allergens/check/page";
+import DishPage from "./allergens/dishes/[recipeId]/page";
+import LookupPage from "./allergens/page";
+import MenusPage from "./allergens/menus/page";
+import CleaningPage from "./food-safety/cleaning/page";
+import RecordsPage from "./food-safety/records/page";
+import TemperaturesPage from "./food-safety/page";
+import { GET as timesheetExport } from "./rota/timesheets/export/route";
+import TimesheetsPage from "./rota/timesheets/page";
+import SpaAppointmentPage from "./spa/appointments/[id]/page";
+
+type Results = Record<string, FakeResult>;
+type AnyPage = (props: never) => Promise<ReactNode>;
+
+async function html(node: ReactNode) {
+  const { prelude } = await prerender(
+    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="Europe/London">
+      {node}
+    </NextIntlClientProvider>,
+  );
+  // React separates neighbouring text with comments; drop them so sentences can be matched.
+  return (await new Response(prelude).text()).replaceAll("<!-- -->", "").replaceAll("&#x27;", "'");
+}
+async function render(page: unknown, results: Results, sp = {}, params = {}) {
+  state.client = fakeSupabase(results);
+  return html(
+    await (page as AnyPage)({
+      params: Promise.resolve({ orgSlug: "test", ...params }),
+      searchParams: Promise.resolve(sp),
+    } as never),
+  );
+}
+
+const RECIPE_ID = "11111111-1111-4111-8111-111111111111";
+const m = messages;
+const NOW = new Date("2026-12-22T12:00:00Z");
+const recipe = {
+  id: RECIPE_ID,
+  name: "Fish pie",
+  category: "Mains",
+  is_sub_recipe: false,
+  approved_version_id: "v1",
+  review_since: null,
+  archived_at: null,
+};
+const version = {
+  id: "v1",
+  version_no: 1,
+  name: "Fish pie",
+  category: "Mains",
+  allergens: [{ key: "fish", status: "contains", kinds: [], sources: [] }],
+  components: [],
+  approved_by: "u2",
+  approved_by_name: "Head Chef",
+  approved_at: "2026-12-01T10:00:00Z",
+};
+const dishes: Results = {
+  allergen_recipes: { data: [recipe] },
+  allergen_dish_versions: { data: [version] },
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  state.team = [];
+});
+
+describe("allergen lookup", () => {
+  it("shows the dish when everything loads, and the empty state when there is none", async () => {
+    const ok = await render(LookupPage, dishes);
+    expect(ok).toContain("Fish pie");
+    expect(ok).not.toContain(m.allergens.loadFailed);
+    expect(await render(LookupPage, {})).toContain(m.allergens.lookup.empty);
+  });
+
+  it("does not say there are no approved dishes when they fail to load", async () => {
+    const out = await render(LookupPage, { allergen_recipes: FAILED });
+    expect(out).not.toContain(m.allergens.lookup.empty);
+    expect(out).toContain(m.allergens.loadFailed);
+  });
+
+  it("says so when the approved versions fail or one is missing", async () => {
+    for (const versions of [FAILED, { data: [] }])
+      expect(await render(LookupPage, { ...dishes, allergen_dish_versions: versions })).toContain(
+        m.allergens.loadFailed,
+      );
+  });
+});
+
+describe("allergy check", () => {
+  const sp = { a: "fish" };
+  const menu: Results = {
+    ...dishes,
+    allergen_menus: { data: [{ id: "menu1", name: "Lunch" }] },
+    allergen_menu_dishes: { data: [{ menu_id: "menu1", recipe_id: RECIPE_ID }] },
+  };
+
+  it("finds the dish when everything loads", async () => {
+    const out = await render(CheckPage, dishes, sp);
+    expect(out).toContain("Fish pie");
+    expect(out).not.toContain(m.allergens.loadFailed);
+  });
+
+  it("does not say there are no dishes when they fail to load", async () => {
+    const out = await render(CheckPage, { allergen_recipes: FAILED }, sp);
+    expect(out).not.toContain(m.allergens.allergyCheck.empty);
+    expect(out).toContain(m.allergens.loadFailed);
+  });
+
+  it("does not call an approved dish unapproved when its version fails to load", async () => {
+    const out = await render(CheckPage, { ...dishes, allergen_dish_versions: FAILED }, sp);
+    expect(out).not.toContain(m.allergens.allergyCheck.notApproved);
+    expect(out).toContain(m.allergens.loadFailed);
+  });
+
+  it("still checks every dish when only the menus fail to load", async () => {
+    const out = await render(
+      CheckPage,
+      { ...menu, allergen_menu_dishes: FAILED },
+      {
+        ...sp,
+        menu: "menu1",
+      },
+    );
+    expect(out).toContain("1 dish checked for fish.");
+    expect(out).toContain(m.allergens.menusLoadFailed);
+  });
+
+  it("does not offer a menu form that would empty the menu when its dishes fail to load", async () => {
+    const out = await render(MenusPage, { ...menu, allergen_recipes: FAILED });
+    expect(out).toContain("Lunch");
+    expect(out).not.toContain(m.allergens.menus.save);
+    expect(out).toContain(m.allergens.loadFailed);
+    expect(await render(MenusPage, { allergen_menus: FAILED })).not.toContain(
+      m.allergens.menus.empty,
+    );
+  });
+
+  it("does not say an event has no menus when they fail to load", async () => {
+    state.client = fakeSupabase({ ...menu, allergen_menus: FAILED });
+    const out = await html(
+      await EventDietaryCheck({
+        ws: { organisation: { id: "o1", slug: "test" } } as never,
+        lines: [{ guest_label: "Guest", guests: 1, requirement: "No fish" }] as never,
+        action: "/x",
+        menuId: undefined,
+        version: null,
+      }),
+    );
+    expect(out).not.toContain(m.allergens.eventCheck.noMenus);
+    expect(out).toContain(m.allergens.menusLoadFailed);
+  });
+});
+
+describe("allergen chart", () => {
+  it("says a dish may be missing, and offers no print, when a version fails to load", async () => {
+    expect(await render(ChartPage, dishes)).toContain(m.allergens.chart.print);
+    for (const failing of ["allergen_recipes", "allergen_dish_versions"]) {
+      const out = await render(ChartPage, { ...dishes, [failing]: FAILED });
+      expect(out).not.toContain(m.allergens.chart.empty);
+      expect(out).toContain(m.allergens.loadFailed);
+      expect(out).not.toContain(m.allergens.chart.print);
+    }
+  });
+});
+
+describe("dish allergens", () => {
+  const dish: Results = {
+    allergen_recipes: { data: recipe },
+    allergen_dish_versions: { data: [version] },
+    allergen_recipe_items: {
+      data: [{ id: "i1", ingredient_id: "g1", sub_recipe_id: null, component: null }],
+    },
+    allergen_ingredients: { data: [{ id: "g1", name: "Cod", checked_at: "2026-12-01" }] },
+    allergen_suggestion: {
+      data: [{ allergen_key: "fish", status: "contains", kinds: [], sources: ["Cod"] }],
+    },
+    // The dish read is a single row; the list of recipes comes from the same table.
+  };
+  const show = (over: Results = {}) => {
+    const all = { ...dish, ...over };
+    const single = fakeSupabase(all);
+    const list = fakeSupabase({ ...all, allergen_recipes: { data: [recipe] } });
+    let first = true;
+    state.client = {
+      ...single,
+      from: (name: string) => {
+        const useSingle = name !== "allergen_recipes" || first;
+        if (name === "allergen_recipes") first = false;
+        return (useSingle ? single : list).from(name);
+      },
+    };
+    return (DishPage as unknown as AnyPage)({
+      params: Promise.resolve({ orgSlug: "test", recipeId: RECIPE_ID }),
+      searchParams: Promise.resolve({}),
+    } as never).then(html);
+  };
+
+  it("offers approval when everything loads", async () => {
+    const out = await show();
+    expect(out).toContain(m.allergens.approval.approve);
+    expect(out).toContain(m.allergens.dish.noCross);
+    expect(out).not.toContain(m.allergens.detailsLoadFailed);
+  });
+
+  it("does not say an approved dish is not approved when its versions fail to load", async () => {
+    const out = await show({ allergen_dish_versions: FAILED });
+    expect(out).not.toContain(m.allergens.dish.notApprovedTitle);
+    expect(out).toContain(m.allergens.loadFailed);
+    expect(out).toContain("Cod");
+  });
+
+  it("shows the load error, not Page not found, when the dish fails to load", async () => {
+    expect(await show({ allergen_recipes: FAILED })).toContain(m.allergens.loadFailed);
+  });
+
+  it("is still Page not found when there is no such dish", async () => {
+    await expect(show({ allergen_recipes: { data: null } })).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("does not say there is no cross-contact, or offer approval, when that read fails", async () => {
+    const out = await show({ allergen_recipe_cross_contact: FAILED });
+    expect(out).not.toContain(m.allergens.dish.noCross);
+    expect(out).not.toContain(m.allergens.approval.approve);
+    expect(out).toContain(m.allergens.approval.loadFailed);
+  });
+
+  it("does not offer approval when the lines or the suggestion fail to load", async () => {
+    const lines = await show({ allergen_recipe_items: FAILED });
+    expect(lines).not.toContain(m.allergens.dish.noLines);
+    expect(lines).toContain(m.allergens.approval.loadFailed);
+    const suggestion = await show({ allergen_suggestion: FAILED });
+    expect(suggestion).not.toContain(m.allergens.approval.approve);
+    expect(suggestion).not.toContain(m.allergens.statuses.not_checked);
+  });
+});
+
+const log = {
+  id: "t1",
+  equipment_id: "e1",
+  reading_c: 9,
+  min_c: 0,
+  max_c: 5,
+  in_range: false,
+  recorded_by: "u2",
+  recorded_at: "2026-12-22T08:00:00Z",
+  photo_path: null,
+};
+const fridge = { id: "e1", name: "Fridge 1", kind: "fridge", min_c: 0, max_c: 5 };
+
+describe("temperatures", () => {
+  it("shows the empty states only when the reads work", async () => {
+    const out = await render(TemperaturesPage, { fs_equipment: { data: [fridge] } });
+    expect(out).toContain(m.foodSafety.temperatures.noneToday);
+    expect(out).toContain(m.foodSafety.temperatures.noRecent);
+  });
+
+  it("does not say nothing was logged when the readings fail to load", async () => {
+    const out = await render(TemperaturesPage, {
+      fs_equipment: { data: [fridge] },
+      fs_temperature_logs: FAILED,
+    });
+    expect(out).not.toContain(m.foodSafety.temperatures.noneToday);
+    expect(out).not.toContain(m.foodSafety.temperatures.noRecent);
+    expect(out).not.toContain(m.foodSafety.temperatures.hero.title);
+    expect(out).toContain(m.foodSafety.loadFailed);
+    expect(out).toContain("Fridge 1");
+  });
+
+  it("does not say there is no equipment, or that it was removed, when it fails to load", async () => {
+    const out = await render(TemperaturesPage, {
+      fs_equipment: FAILED,
+      fs_temperature_logs: { data: [log] },
+    });
+    expect(out).not.toContain(m.foodSafety.temperatures.noEquipment);
+    expect(out).not.toContain(m.foodSafety.archivedEquipment);
+    expect(out).toContain(m.foodSafety.loadFailed);
+  });
+});
+
+describe("cleaning", () => {
+  it("does not say nothing is left to sign off when the schedule fails to load", async () => {
+    const ok = await render(CleaningPage, {});
+    expect(ok).toContain(m.foodSafety.cleaning.noneDue);
+    const out = await render(CleaningPage, { fs_cleaning_schedule: FAILED });
+    expect(out).not.toContain(m.foodSafety.cleaning.noneDue);
+    expect(out).not.toContain(m.foodSafety.cleaning.noneDone);
+    expect(out).toContain(m.foodSafety.loadFailed);
+    expect(out).toContain(m.foodSafety.cleaning.noTasks);
+  });
+
+  it("does not say there are no tasks when they fail to load", async () => {
+    const out = await render(CleaningPage, { fs_cleaning_tasks: FAILED });
+    expect(out).not.toContain(m.foodSafety.cleaning.noTasks);
+    expect(out).toContain(m.foodSafety.cleaning.noneDue);
+  });
+});
+
+describe("records for an inspection", () => {
+  const none = (out: string) => out.split(m.foodSafety.records.none).length - 1;
+
+  it("says nothing was recorded only when every read works", async () => {
+    const out = await render(RecordsPage, {});
+    expect(none(out)).toBe(5);
+    expect(out).toContain(m.foodSafety.records.haccpNone);
+    expect(out).not.toContain(m.foodSafety.records.loadFailed);
+  });
+
+  it.each([
+    "fs_temperature_logs",
+    "fs_cleaning_schedule",
+    "fs_deliveries",
+    "incident_reports",
+    "corrective_actions",
+  ])("does not say nothing was recorded when %s fails, and keeps the rest", async (table) => {
+    const out = await render(RecordsPage, { [table]: FAILED });
+    expect(none(out)).toBe(4);
+    expect(out).toContain(m.foodSafety.records.loadFailed);
+    expect(out).toContain(m.foodSafety.loadFailed);
+  });
+
+  it("does not say there is no HACCP plan when it fails to load", async () => {
+    const out = await render(RecordsPage, { fs_haccp_versions: FAILED });
+    expect(out).not.toContain(m.foodSafety.records.haccpNone);
+    expect(out).toContain(m.foodSafety.records.loadFailed);
+  });
+
+  it("does not leave a reading without a name when the names fail to load", async () => {
+    const out = await render(RecordsPage, {
+      fs_temperature_logs: { data: [log] },
+      profiles: FAILED,
+    });
+    expect(out).toContain(m.foodSafety.notLoaded);
+    expect(out).toContain(m.foodSafety.records.loadFailed);
+  });
+});
+
+describe("timesheets", () => {
+  const shift = {
+    id: "s1",
+    membership_id: "m1",
+    starts_at: "2026-12-21T09:00:00Z",
+    ends_at: "2026-12-21T17:00:00Z",
+    break_minutes: 30,
+  };
+  const entry = {
+    id: "n1",
+    membership_id: "m1",
+    shift_id: "s1",
+    clock_in_at: "2026-12-21T09:00:00Z",
+    clock_out_at: "2026-12-21T17:00:00Z",
+    break_minutes_override: null,
+    status: "completed",
+    method: "qr",
+  };
+  const week: Results = { shifts: { data: [shift] }, time_entries: { data: [entry] } };
+  const NO_SHOW = "shift with nobody clocked in";
+  const sheets = m.time.sheets;
+  beforeEach(() => {
+    state.team = [{ membershipId: "m1", name: "Ana", locationIds: ["l1"] }];
+  });
+
+  it("shows a missed shift when the reads work", async () => {
+    expect(await render(TimesheetsPage, { shifts: { data: [shift] } })).toContain(NO_SHOW);
+    expect(await render(TimesheetsPage, {})).toContain(sheets.empty);
+  });
+
+  it("does not call anyone a no-show when clocked time or leave fails to load", async () => {
+    for (const table of ["time_entries", "leave_requests"]) {
+      const out = await render(TimesheetsPage, { shifts: { data: [shift] }, [table]: FAILED });
+      expect(out).not.toContain(NO_SHOW);
+      expect(out).toContain(sheets.loadFailed);
+    }
+  });
+
+  it("does not say there is nothing to approve when clocked time fails to load", async () => {
+    const out = await render(TimesheetsPage, { time_entries: FAILED });
+    expect(out).not.toContain(sheets.allApproved);
+    expect(out).not.toContain(sheets.empty);
+    expect(out).toContain(sheets.loadFailed);
+  });
+
+  it("does not show hours without their breaks when the breaks fail to load", async () => {
+    expect(await render(TimesheetsPage, week)).toContain("8 h 0 min paid");
+    const out = await render(TimesheetsPage, { ...week, time_breaks: FAILED });
+    expect(out).not.toContain("8 h 0 min paid");
+    expect(out).toContain(sheets.loadFailed);
+  });
+
+  it("keeps the hours but not a zero rota when the rota fails to load", async () => {
+    const out = await render(TimesheetsPage, { ...week, shifts: FAILED });
+    expect(out).toContain("8 h 0 min paid");
+    expect(out).not.toContain("0 h 0 min on the rota");
+    expect(out).not.toContain(m.time.flags.unplanned);
+    expect(out).toContain(sheets.loadFailed);
+  });
+});
+
+describe("holiday requests to decide", () => {
+  const review = m.requests.review;
+  const leave = {
+    id: "r1",
+    membership_id: "m1",
+    leave_type_id: "k1",
+    kind: "holiday",
+    starts_on: "2027-01-04",
+    ends_on: "2027-01-05",
+    status: "pending",
+    hours_per_day: null,
+    created_at: "2026-12-20T10:00:00Z",
+  };
+  const waiting: Results = { leave_requests: { data: [leave] } };
+  beforeEach(() => {
+    state.team = [{ membershipId: "m1", name: "Ana", locationIds: ["l1"] }];
+  });
+
+  it("does not say there is nothing to decide when the requests fail to load", async () => {
+    expect(await render(RequestsPage, {})).toContain(review.empty);
+    const out = await render(RequestsPage, { leave_requests: FAILED });
+    expect(out).not.toContain(review.empty);
+    expect(out).toContain(review.loadFailed);
+  });
+
+  it("does not say there are no shifts or busy days when those reads fail", async () => {
+    const ok = await render(RequestsPage, waiting);
+    expect(ok).toContain(review.noShifts);
+    expect(ok).toContain(review.notBusy);
+    const out = await render(RequestsPage, { ...waiting, shifts: FAILED, rota_events: FAILED });
+    expect(out).not.toContain(review.noShifts);
+    expect(out).not.toContain(review.notBusy);
+    expect(out).toContain(review.noOverlaps);
+    expect(out).toContain(review.detailsFailed);
+  });
+
+  it("does not say nobody else is off when the departments fail to load", async () => {
+    const out = await render(RequestsPage, { ...waiting, employee_assignments: FAILED });
+    expect(out).toContain("Ana");
+    expect(out).not.toContain(review.noOverlaps);
+    expect(out).toContain(review.detailsFailed);
+  });
+});
+
+describe("spa appointment", () => {
+  const spa = m.spa.appointment;
+  const results: Results = {
+    spa_appointments: {
+      data: {
+        id: RECIPE_ID,
+        location_id: "l1",
+        guest_name: "Guest A",
+        starts_at: "2026-12-22T10:00:00Z",
+        ends_at: "2026-12-22T11:00:00Z",
+        status: "booked",
+        source: "manual",
+        treatment_id: null,
+        room_id: "r1",
+        therapist_id: "m1",
+        booking_id: "b1",
+      },
+    },
+    spa_consult_status: { data: "not_needed" },
+    spa_rooms: { data: { id: "r1", name: "Room 1" } },
+    spa_bookings: { data: { ref: "SPA-1" } },
+    memberships: { data: { id: "m1", user_id: "u1" } },
+    profiles: { data: [{ id: "u1", full_name: "Ana" }] },
+  };
+  const show = (over: Results) =>
+    render(
+      SpaAppointmentPage,
+      // The lists behind the move form are not under test here.
+      { ...results, spa_therapist_treatments: { data: [] }, ...over },
+      {},
+      { id: RECIPE_ID },
+    );
+  const detail = (out: string, label: string) =>
+    new RegExp(`<dt[^>]*>${label}</dt><dd[^>]*>(.*?)</dd>`).exec(out)?.[1];
+
+  it("says Not set only when nothing is set", async () => {
+    const unset = { ...(results.spa_appointments.data as object), room_id: null, booking_id: null };
+    const out = await show({ spa_appointments: { data: unset }, spa_rooms: { data: [] } });
+    expect(detail(out, spa.room)).toBe(spa.none);
+    expect(detail(out, spa.therapist)).toBe("Ana");
+    expect(detail(out, spa.booking)).toBeUndefined();
+  });
+
+  it.each([
+    ["spa_rooms", spa.room],
+    ["memberships", spa.therapist],
+    ["profiles", spa.therapist],
+    ["spa_bookings", spa.booking],
+  ])("says so when %s fails to load", async (table, label) => {
+    const out = await show({
+      spa_rooms: { data: [{ id: "r1", name: "Room 1" }] },
+      [table]: FAILED,
+    });
+    expect(detail(out, label)).toBe(spa.notLoaded);
+  });
+
+  it("says so where the move form would be when the rooms fail to load", async () => {
+    expect(await show({ spa_rooms: FAILED })).toContain(m.spa.loadFailed);
+  });
+});
+
+describe("downloads", () => {
+  it.each([
+    ["the allergen chart", chartExport, dishes, "allergen_dish_versions"],
+    ["the timesheets", timesheetExport, {} as Results, "time_entries"],
+  ])("refuses %s rather than leave rows out", async (_name, get, ok, table) => {
+    const status = async (results: Results) => {
+      state.client = fakeSupabase(results);
+      const req = new NextRequest("http://localhost/export?format=csv");
+      return (await get(req, { params: Promise.resolve({ orgSlug: "test" }) })).status;
+    };
+    expect(await status(ok)).toBe(200);
+    expect(await status({ ...ok, [table]: FAILED })).toBe(503);
+  });
+});

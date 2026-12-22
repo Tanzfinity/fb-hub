@@ -26,7 +26,7 @@ import {
 import { TemperatureForm } from "@/modules/food-safety/components/temperature-form";
 import { OfflineSync } from "@/modules/food-safety/components/offline-sync";
 import { PhotoLink } from "@/modules/food-safety/components/photo-link";
-import { loadNames, signPhotos } from "@/modules/food-safety/data";
+import { loadNamesResult, signPhotos } from "@/modules/food-safety/data";
 import { describeLimits, formatCelsius } from "@/modules/food-safety/format";
 import { setupAccess } from "@/modules/food-safety/setup";
 import { TableScroll } from "@/components/ui/table-scroll";
@@ -83,27 +83,28 @@ export default async function TemperaturesPage({
   }
 
   const supabase = await createClient();
-  const [{ data: equipment }, { data: logs }] = await Promise.all([
-    supabase
-      .from("fs_equipment")
-      .select("id, name, kind, min_c, max_c")
-      .eq("organisation_id", ws.organisation.id)
-      .eq("location_id", current.id)
-      .is("archived_at", null)
-      .order("name"),
-    supabase
-      .from("fs_temperature_logs")
-      .select(
-        "id, equipment_id, reading_c, in_range, action_taken, recorded_by, recorded_at, photo_path",
-      )
-      .eq("organisation_id", ws.organisation.id)
-      .eq("location_id", current.id)
-      .gte("recorded_at", londonLocalToIso(`${isoDateDaysAgo(7)}T00:00`)!)
-      .order("recorded_at", { ascending: false })
-      .limit(100),
-  ]);
-  const [names, photos] = await Promise.all([
-    loadNames(
+  const [{ data: equipment, error: equipmentError }, { data: logs, error: logsError }] =
+    await Promise.all([
+      supabase
+        .from("fs_equipment")
+        .select("id, name, kind, min_c, max_c")
+        .eq("organisation_id", ws.organisation.id)
+        .eq("location_id", current.id)
+        .is("archived_at", null)
+        .order("name"),
+      supabase
+        .from("fs_temperature_logs")
+        .select(
+          "id, equipment_id, reading_c, in_range, action_taken, recorded_by, recorded_at, photo_path",
+        )
+        .eq("organisation_id", ws.organisation.id)
+        .eq("location_id", current.id)
+        .gte("recorded_at", londonLocalToIso(`${isoDateDaysAgo(7)}T00:00`)!)
+        .order("recorded_at", { ascending: false })
+        .limit(100),
+    ]);
+  const [{ names, failed: namesFailed }, photos] = await Promise.all([
+    loadNamesResult(
       supabase,
       (logs ?? []).map((l) => l.recorded_by),
     ),
@@ -116,6 +117,10 @@ export default async function TemperaturesPage({
   const canAdd = !equipment?.length && (await setupAccess(ws, current.id)).allowed;
   const today = londonToday();
   const nameOf = new Map((equipment ?? []).map((e) => [e.id, e.name]));
+  const equipmentName = (id: string) =>
+    nameOf.get(id) ?? (equipmentError ? t("notLoaded") : t("archivedEquipment"));
+  const signedBy = (id: string | null | undefined) =>
+    names.get(id ?? "") ?? (id && namesFailed ? t("notLoaded") : "");
   const lastToday = new Map<string, NonNullable<typeof logs>[number]>();
   for (const l of logs ?? []) {
     if (!lastToday.has(l.equipment_id) && isoToLondonLocal(l.recorded_at).startsWith(today))
@@ -129,10 +134,12 @@ export default async function TemperaturesPage({
     <GlassPanel
       kicker={t("latestKicker")}
       title={t("latestTitle")}
-      count={(logs ?? []).length}
+      count={logsError ? undefined : (logs ?? []).length}
       footer={<SeeMoreLink href="#recent" total={(logs ?? []).length} shown={latest.length} />}
     >
-      {latest.length === 0 ? (
+      {logsError ? (
+        <p className="text-sm">{t("loadFailed")}</p>
+      ) : latest.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("temperatures.noRecent")}</p>
       ) : (
         <GlassRows>
@@ -141,8 +148,8 @@ export default async function TemperaturesPage({
               key={l.id}
               href="#recent"
               icon={Thermometer}
-              title={nameOf.get(l.equipment_id) ?? t("archivedEquipment")}
-              meta={[formatDateTime(l.recorded_at), names.get(l.recorded_by ?? "")]
+              title={equipmentName(l.equipment_id)}
+              meta={[formatDateTime(l.recorded_at), signedBy(l.recorded_by)]
                 .filter(Boolean)
                 .join(" · ")}
               status={{
@@ -162,7 +169,7 @@ export default async function TemperaturesPage({
       {canRecord ? <OfflineSync userId={ws.user.id} /> : null}
       <p className="text-muted-foreground text-sm">{t("disclaimer")}</p>
 
-      {(equipment ?? []).length ? (
+      {(equipment ?? []).length && !logsError ? (
         <HeroCard
           title={t("temperatures.hero.title")}
           period={t("temperatures.hero.period")}
@@ -182,7 +189,9 @@ export default async function TemperaturesPage({
         />
       ) : null}
 
-      {(equipment ?? []).length ? (
+      {equipmentError ? (
+        <Alert tone="danger">{t("loadFailed")}</Alert>
+      ) : (equipment ?? []).length ? (
         <div className="grid gap-4 md:grid-cols-2">
           {(equipment ?? []).map((e) => {
             const last = lastToday.get(e.id);
@@ -210,7 +219,9 @@ export default async function TemperaturesPage({
                       </Badge>
                     </p>
                   ) : (
-                    <p className="text-muted-foreground text-sm">{t("temperatures.noneToday")}</p>
+                    <p className="text-muted-foreground text-sm">
+                      {logsError ? t("temperatures.readingsFailed") : t("temperatures.noneToday")}
+                    </p>
                   )}
                   {canRecord ? (
                     <TemperatureForm
@@ -249,7 +260,9 @@ export default async function TemperaturesPage({
           <CardDescription>{t("temperatures.recentDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
-          {(logs ?? []).length ? (
+          {logsError ? (
+            <Alert tone="danger">{t("loadFailed")}</Alert>
+          ) : (logs ?? []).length ? (
             <TableScroll>
               <Table>
                 <TableHeader>
@@ -267,14 +280,14 @@ export default async function TemperaturesPage({
                       <TableCell className="whitespace-nowrap tabular-nums">
                         {formatDateTime(l.recorded_at)}
                       </TableCell>
-                      <TableCell>{nameOf.get(l.equipment_id) ?? t("archivedEquipment")}</TableCell>
+                      <TableCell>{equipmentName(l.equipment_id)}</TableCell>
                       <TableCell className="whitespace-nowrap tabular-nums">
                         {formatCelsius(l.reading_c)}{" "}
                         {l.in_range ? null : (
                           <Badge tone="danger">{t("temperatures.outOfRange")}</Badge>
                         )}
                       </TableCell>
-                      <TableCell>{names.get(l.recorded_by ?? "") ?? ""}</TableCell>
+                      <TableCell>{signedBy(l.recorded_by)}</TableCell>
                       <TableCell>
                         <span className="flex flex-col gap-1">
                           {l.action_taken ?? ""}

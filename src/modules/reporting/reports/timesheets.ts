@@ -14,6 +14,7 @@ export async function buildTimesheets(ctx: BuildContext): Promise<ReportFile> {
   const blocks = await Promise.all(
     scope.locations.map(async (l) => {
       const d = await loadTimesheetRange(ws, l.id, scope.from, scope.to);
+      if (d.failed.any) throw new Error("timesheets report failed");
       return { property: l.name, rows: d.rows, noShows: d.noShows, names: d.names };
     }),
   );

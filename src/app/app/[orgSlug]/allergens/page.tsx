@@ -37,7 +37,7 @@ export default async function AllergenLookupPage({
   const canAppoint = !manager && can(ws, "allergens.assign");
 
   const supabase = await createClient();
-  const { data: recipes } = await fetchAll((from, to) =>
+  const { data: recipes, error: recipesError } = await fetchAll((from, to) =>
     supabase
       .from("allergen_recipes")
       .select("id, name, category, approved_version_id, review_since")
@@ -50,7 +50,7 @@ export default async function AllergenLookupPage({
       .range(from, to),
   );
   const versionIds = (recipes ?? []).map((r) => r.approved_version_id!);
-  const [{ data: versions }, { data: acks }] = await Promise.all([
+  const [{ data: versions, error: versionsError }, { data: acks }] = await Promise.all([
     fetchInChunks(versionIds, 200, (chunk) =>
       supabase
         .from("allergen_dish_versions")
@@ -66,9 +66,14 @@ export default async function AllergenLookupPage({
     ),
   ]);
   const versionById = new Map((versions ?? []).map((v) => [v.id, v]));
+  // An approved dish whose version did not come back was not read: say so, never drop it silently.
+  const failed =
+    Boolean(recipesError || versionsError) || versionIds.some((id) => !versionById.has(id));
   const read = new Set((acks ?? []).map((a) => a.version_id));
 
-  const dishes = (recipes ?? []).filter((r) => matchesSearch(q, r.name, r.category));
+  const dishes = (recipes ?? []).filter(
+    (r) => versionById.has(r.approved_version_id!) && matchesSearch(q, r.name, r.category),
+  );
   const groups = new Map<string, typeof dishes>();
   for (const d of dishes) {
     const key = d.category?.trim() || t("uncategorised");
@@ -128,21 +133,25 @@ export default async function AllergenLookupPage({
         </div>
       </form>
 
+      {failed ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
+
       {groups.size === 0 ? (
-        <Card>
-          <EmptyState
-            icon={UtensilsCrossed}
-            title={q ? t("lookup.noMatch") : t("lookup.empty")}
-            body={q ? undefined : manager ? t("lookup.emptyManager") : t("lookup.emptyStaff")}
-            action={
-              manager && !q ? (
-                <Button asChild variant="secondary">
-                  <Link href={`${base}/dishes`}>{t("lookup.goToDishes")}</Link>
-                </Button>
-              ) : undefined
-            }
-          />
-        </Card>
+        failed ? null : (
+          <Card>
+            <EmptyState
+              icon={UtensilsCrossed}
+              title={q ? t("lookup.noMatch") : t("lookup.empty")}
+              body={q ? undefined : manager ? t("lookup.emptyManager") : t("lookup.emptyStaff")}
+              action={
+                manager && !q ? (
+                  <Button asChild variant="secondary">
+                    <Link href={`${base}/dishes`}>{t("lookup.goToDishes")}</Link>
+                  </Button>
+                ) : undefined
+              }
+            />
+          </Card>
+        )
       ) : (
         [...groups.entries()].map(([group, items]) => (
           <section key={group} className="flex flex-col gap-3">
