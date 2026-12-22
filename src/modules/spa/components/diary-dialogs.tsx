@@ -180,11 +180,7 @@ export function BlockDialog({
   const t = useTranslations("spa.board");
   return (
     <BoardDialog title={t("blockTitle")} wide onClose={onClose}>
-      <BlockForm
-        {...props}
-        rooms={rooms}
-        onSuccess={onClose}
-      />
+      <BlockForm {...props} rooms={rooms} onSuccess={onClose} />
     </BoardDialog>
   );
 }

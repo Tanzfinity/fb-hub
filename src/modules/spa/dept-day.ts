@@ -5,7 +5,13 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, type Workspace } from "@/core/tenancy";
 import { londonLocalToIso } from "@/core/time";
 import { DIARY_COLUMNS, fromDiaryRow, loadDiaryFrame, londonWindow, type DiaryRow } from "./data";
-import { londonTime, type DiaryAppointment, type DiaryBlock, type DiaryRoom, type DiaryTreatment } from "./diary";
+import {
+  londonTime,
+  type DiaryAppointment,
+  type DiaryBlock,
+  type DiaryRoom,
+  type DiaryTreatment,
+} from "./diary";
 
 /**
  * Today at one spa (the first panel of a spa's department home, and the cards under it). Five

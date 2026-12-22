@@ -1,7 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
-import { dayMinutes, lengthMinutes, PX_PER_MINUTE, snapStart, type DiaryAppointment } from "../diary";
+import {
+  dayMinutes,
+  lengthMinutes,
+  PX_PER_MINUTE,
+  snapStart,
+  type DiaryAppointment,
+} from "../diary";
 
 /** How long a finger rests on a booking before it can be dragged. */
 const HOLD_MS = 500;

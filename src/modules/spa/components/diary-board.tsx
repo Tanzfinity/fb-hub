@@ -89,8 +89,18 @@ type Note = {
   undo?: { id: string; to: DiaryMove };
 };
 type Open =
-  | { kind: "menu"; column: Pick<DiaryColumn, "kind" | "id" | "name">; start: number | null; x: number; y: number }
-  | { kind: "block" | "many"; column: Pick<DiaryColumn, "kind" | "id" | "name">; start: number | null }
+  | {
+      kind: "menu";
+      column: Pick<DiaryColumn, "kind" | "id" | "name">;
+      start: number | null;
+      x: number;
+      y: number;
+    }
+  | {
+      kind: "block" | "many";
+      column: Pick<DiaryColumn, "kind" | "id" | "name">;
+      start: number | null;
+    }
   | { kind: "move"; card: DiaryCard }
   | { kind: "unblock"; block: DiaryBlock; name: string };
 
@@ -165,7 +175,10 @@ export function DiaryBoard({
   // A little space after closing time, so a short last booking can grow to a full touch target.
   const height = (to - from) * PX_PER_MINUTE + CARD_TARGET - CARD_MIN;
   const topOf = (minutes: number) => Math.max(0, Math.min(to, minutes) - from) * PX_PER_MINUTE;
-  const bands = useMemo(() => closedBands(openHours, closed, from, to), [openHours, closed, from, to]);
+  const bands = useMemo(
+    () => closedBands(openHours, closed, from, to),
+    [openHours, closed, from, to],
+  );
   const columns = diaryColumns(current, by, { therapists, rooms, treatments });
   const roomOf = (id: string | null) => rooms.find((r) => r.id === id);
   const treatmentOf = (id: string | null) => treatments.find((x) => x.id === id);
@@ -350,7 +363,10 @@ export function DiaryBoard({
         onDragStart={(e) => e.preventDefault()}
       >
         <div className="relative flex min-w-max">
-          <div className="border-border bg-surface sticky left-0 z-30 w-14 shrink-0 border-r" aria-hidden>
+          <div
+            className="border-border bg-surface sticky left-0 z-30 w-14 shrink-0 border-r"
+            aria-hidden
+          >
             <div className="bg-surface sticky top-0 z-10 h-11" />
             <div className="relative" style={{ height }}>
               {hours.map((h) => (
@@ -370,10 +386,11 @@ export function DiaryBoard({
           </div>
           {columns.map((column, index) => {
             const room = column.kind === "room" ? roomOf(column.id) : undefined;
-            const periods =
-              room && isSharedRoom(room) ? placesUsed(current, room.id, day) : [];
+            const periods = room && isSharedRoom(room) ? placesUsed(current, room.id, day) : [];
             const name = columnName(column);
-            const mine = blocks.filter((b) => column.id && (b.room_id ?? b.therapist_id) === column.id);
+            const mine = blocks.filter(
+              (b) => column.id && (b.room_id ?? b.therapist_id) === column.id,
+            );
             const more = choices(column);
             return (
               <Column
@@ -416,7 +433,13 @@ export function DiaryBoard({
                             className="text-accent-text hover:bg-surface-muted inline-flex size-10 items-center justify-center rounded-full"
                             onClick={(e) => {
                               const r = e.currentTarget.getBoundingClientRect();
-                              setOpen({ kind: "menu", column, start: null, x: r.left, y: r.bottom });
+                              setOpen({
+                                kind: "menu",
+                                column,
+                                start: null,
+                                x: r.left,
+                                y: r.bottom,
+                              });
                             }}
                           >
                             <Ellipsis className="size-4" aria-hidden />
@@ -494,7 +517,8 @@ export function DiaryBoard({
                         </ul>
                       ) : null}
                       <ol
-                        className="absolute inset-y-0 right-0"
+                        // The list lies over the blocked time: only the bookings themselves take the pointer.
+                        className="pointer-events-none absolute inset-y-0 right-0"
                         style={{ left: periods.length ? `${STRIP_REM}rem` : 0 }}
                       >
                         {boxes.map(({ card, ...box }) => (
@@ -915,7 +939,7 @@ function Card({
   ];
   return (
     <li
-      className="group data-dragging:opacity-50 absolute px-0.5"
+      className="group absolute px-0.5 data-dragging:opacity-50"
       style={{
         top: box.top,
         height: box.height,

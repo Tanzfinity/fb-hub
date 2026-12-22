@@ -265,10 +265,7 @@ export default async function SpaDiaryPage({
                           .filter(Boolean)
                           .join(" · ")}
                         trailing={
-                          <ToneBadge
-                            tone={bookingTone(a)}
-                            label={tb(`tone.${bookingTone(a)}`)}
-                          />
+                          <ToneBadge tone={bookingTone(a)} label={tb(`tone.${bookingTone(a)}`)} />
                         }
                       />
                     ))}

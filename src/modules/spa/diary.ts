@@ -112,7 +112,10 @@ export function diaryColumns<A extends DiaryAppointment>(
   appointments: A[],
   by: "therapist" | "room",
   lists: {
- therapists: DiaryPerson[]; rooms: (DiaryPerson & { kind?: DiaryRoom["kind"] })[]; treatments?: Pick<DiaryTreatment, "id" | "needsTherapist">[] },
+    therapists: DiaryPerson[];
+    rooms: (DiaryPerson & { kind?: DiaryRoom["kind"] })[];
+    treatments?: Pick<DiaryTreatment, "id" | "needsTherapist">[];
+  },
 ): DiaryColumn<A>[] {
   const sorted = [...appointments].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const alone = new Set((lists.treatments ?? []).filter((t) => !t.needsTherapist).map((t) => t.id));

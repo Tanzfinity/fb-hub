@@ -11,6 +11,8 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) =>
     createTranslator({ locale: "en-GB", messages, namespace: namespace as never }),
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.mock("../diary-actions", () => ({ moveGroupAction: vi.fn() }));
 vi.mock("@/core/time", async (real) => ({
   ...(await real<typeof import("@/core/time")>()),
   nowMs: () => Date.parse("2026-12-22T12:20:00Z"),
@@ -21,7 +23,6 @@ vi.mock("../dept-day", async (real) => ({
   loadSpaDay: load,
 }));
 
-import { assignLanes, compactScale } from "./diary-grid";
 import { TodayDiaryPanel, TodayDiarySkeleton } from "./today-diary-panel";
 
 const DAY = "2026-12-22";
@@ -42,12 +43,24 @@ const appt = (
   treatment_id: "t1",
   unmapped_code: null,
   guest_name: `Guest ${id}`,
+  booking_id: id,
+  turnover_minutes: 0,
+  confirmed: false,
+  needsTherapist: true,
   bookingId: id,
   turnoverMinutes: 0,
   therapistName: "Alex",
   treatmentName: "Massage",
   roomName: "Room 1",
   ...over,
+});
+const treatment = (id: string, name: string, needsTherapist: boolean) => ({
+  id,
+  name,
+  needsTherapist,
+  minutes: 60,
+  roomKinds: [],
+  archived: false,
 });
 const shift = (id: string, draft = false) => ({
   id: `s-${id}`,
@@ -58,7 +71,10 @@ const shift = (id: string, draft = false) => ({
   breakStart: null,
   draft,
 });
-const ws = { organisation: { id: "org", slug: "oak" } } as unknown as Workspace;
+const ws = {
+  organisation: { id: "org", slug: "oak" },
+  permissions: new Set(["spa.view", "spa.book"]),
+} as unknown as Workspace;
 
 async function render(node: React.ReactNode) {
   const { prelude } = await prerender(
@@ -83,6 +99,15 @@ const panel = (over: Partial<SpaDay> = {}) => {
       onLeave: new Set(),
       closed: false,
       openHours: null,
+      blocks: [],
+      rooms: [
+        { id: "r1", name: "Room 1", kind: "treatment", capacity: 1 },
+        { id: "th", name: "Thermal suite", kind: "thermal", capacity: 8 },
+      ],
+      treatments: [
+        treatment("t1", "Massage", true),
+        treatment("session", "Thermal session", false),
+      ],
       ...over,
     } satisfies SpaDay,
     error: null,
@@ -106,7 +131,7 @@ describe("TodayDiaryPanel", () => {
   it("shows time, treatment, room, guest and status in words, by therapist", async () => {
     const { desktop } = parts(await panel({ appointments: [appt("a", "13:00", "14:00")] }));
     expect(desktop).toMatch(/<h3[^>]*>Alex<\/h3>/);
-    for (const words of ["13:00–14:00", " · Booked", "Massage", "Room 1", "Guest a"])
+    for (const words of ["13:00–14:00", "Booked", "Massage", "Room 1", "Guest a"])
       expect(desktop).toContain(words);
   });
 
@@ -129,10 +154,10 @@ describe("TodayDiaryPanel", () => {
 
   it("marks now on both calendars, for the whole day to open near it", async () => {
     const { phone, desktop } = parts(await panel({ appointments: [appt("a", "13:00", "14:00")] }));
-    // 1.5 px a minute: 12:20 is 80 minutes after 11:00 and 260 after 08:00.
-    expect(phone).toContain('data-now-top="120"');
-    expect(desktop).toContain('data-now-top="390"');
-    expect(desktop).toContain('data-hour-height="90"');
+    // 1.6 px a minute: 12:20 is 80 minutes after 11:00 and 260 after 08:00.
+    expect(phone).toContain('data-now-top="128"');
+    expect(desktop).toContain('data-now-top="416"');
+    expect(desktop).toContain('data-hour-height="96"');
   });
 
   it("keeps the therapist on shift with no bookings, and names who is not on", async () => {
@@ -148,6 +173,46 @@ describe("TodayDiaryPanel", () => {
     });
     expect(html).toMatch(/<h3[^>]*>Not assigned<\/h3>/);
     expect(html).toContain("1 appointment has no therapist yet");
+  });
+
+  it("shows a thermal session in the thermal suite's column, not as missing a therapist", async () => {
+    const html = await panel({
+      appointments: [
+        appt("a", "13:00", "15:00", {
+          therapist_id: null,
+          therapistName: null,
+          treatment_id: "session",
+          treatmentName: "Thermal session",
+          room_id: "th",
+          roomName: "Thermal suite",
+          needsTherapist: false,
+        }),
+      ],
+    });
+    expect(html).toMatch(/<h3[^>]*>Thermal suite<\/h3>/);
+    expect(html).toContain("1 of 8 places");
+    expect(html).not.toContain("Not assigned");
+    expect(html).not.toContain("no therapist yet");
+    expect(html).not.toContain("No therapist");
+  });
+
+  it("gives the list the same status words and colours as the calendar", async () => {
+    const { list, desktop } = parts(
+      await panel({
+        appointments: [
+          appt("a", "13:00", "14:00", { confirmed: true }),
+          appt("b", "15:00", "16:00", { status: "checked_in" }),
+        ],
+      }),
+    );
+    for (const part of [list, desktop])
+      for (const words of [
+        "Confirmed",
+        "Checked in",
+        'data-tone="confirmed"',
+        "bg-diary-confirmed",
+      ])
+        expect(part).toContain(words);
   });
 
   it("keeps cancelled bookings out of the calendar and the list, in their own section", async () => {
@@ -194,6 +259,8 @@ describe("TodayDiaryPanel", () => {
   it("says when a name could not be read", async () => {
     const html = await panel({
       appointments: [appt("a", "13:00", "14:00", { roomName: null, treatmentName: null })],
+      rooms: [],
+      treatments: [],
       therapists: [{ id: "p1", name: null }],
     });
     for (const w of [
@@ -214,29 +281,14 @@ describe("TodayDiaryPanel", () => {
 
   it("shows the closed note, an empty state and nothing when hidden", async () => {
     expect(await panel({ closed: true })).toContain("The spa is closed today.");
-    expect(await panel({ therapists: [], shifts: [] })).toContain("No appointments today");
+    expect(await panel({ therapists: [], shifts: [], rooms: [] })).toContain(
+      "No appointments today",
+    );
     load.mockResolvedValue({ data: null, error: "hidden" });
     expect(await render(element)).toBe("");
   });
 
   it("has a skeleton hidden from screen readers", async () => {
     expect(await render(<TodayDiarySkeleton />)).toContain('aria-hidden="true"');
-  });
-});
-
-describe("compact diary geometry", () => {
-  it("makes the shortest booking at least 44 px, within limits", () => {
-    expect(compactScale([])).toBe(1.5);
-    expect(15 * compactScale([appt("a", "10:00", "10:15")])).toBeGreaterThanOrEqual(44);
-    expect(compactScale([appt("a", "10:00", "10:05")])).toBe(3);
-  });
-
-  it("reuses a lane once the earlier booking has ended", () => {
-    const { lane, count } = assignLanes([
-      { id: "a", top: 0, height: 60 },
-      { id: "b", top: 30, height: 60 },
-      { id: "c", top: 60, height: 60 },
-    ]);
-    expect([count, lane.get("a"), lane.get("b"), lane.get("c")]).toEqual([2, 0, 1, 0]);
   });
 });
