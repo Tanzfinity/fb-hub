@@ -1,7 +1,8 @@
 import { DEADLINE_KINDS, type ActionItem } from "@/core/action-centre";
 import { lateBy } from "@/core/late-by";
 import type { HeaderAreaKey } from "./header-areas";
-import type { NeedsYouItem } from "./header-menu-state";
+import type { NeedsYouItem, NeedsYouState } from "./header-menu-state";
+import type { NeedsState } from "./needs-store";
 
 export type NeedsYouKey = HeaderAreaKey;
 
@@ -73,18 +74,19 @@ const AREA_OF_KIND: Record<string, NeedsYouKey> = {
 
 const MAX_ITEMS = 4;
 
+type Row = Pick<
+  ActionItem,
+  "kind" | "severity" | "title" | "detail" | "link" | "due_at" | "snoozed_until"
+>;
+
 /**
  * Up to four open Action Centre items for one header dropdown: critical or overdue first, then
  * by priority and due time. Snoozed items and kinds with no area are left out.
  */
-export function itemsForArea(
-  rows: readonly ActionItem[],
-  area: NeedsYouKey,
-  now: number,
-): NeedsYouItem[] {
-  const isUrgent = (i: ActionItem) =>
+export function itemsForArea(rows: readonly Row[], area: NeedsYouKey, now: number): NeedsYouItem[] {
+  const isUrgent = (i: Row) =>
     i.severity === 1 || (DEADLINE_KINDS.has(i.kind) && lateBy(i.due_at, now) !== null);
-  const due = (i: ActionItem) => (i.due_at ? Date.parse(i.due_at) : Number.POSITIVE_INFINITY);
+  const due = (i: Row) => (i.due_at ? Date.parse(i.due_at) : Number.POSITIVE_INFINITY);
   return rows
     .filter((i) => AREA_OF_KIND[i.kind] === area)
     .filter((i) => !(i.snoozed_until && Date.parse(i.snoozed_until) > now))
@@ -95,4 +97,11 @@ export function itemsForArea(
     )
     .slice(0, MAX_ITEMS)
     .map(({ i, urgent }) => ({ title: i.title, detail: i.detail, href: i.link, urgent }));
+}
+
+/** One dropdown's part of the shared read; a failure stays a failure, never "nothing needs you". */
+export function sharedNeedsFor(state: NeedsState, area: NeedsYouKey): NeedsYouState {
+  if (state.status === "failed") return { status: "error" };
+  if (state.status !== "ready") return { status: "loading" };
+  return { status: "ready", items: itemsForArea(state.items, area, state.at) };
 }

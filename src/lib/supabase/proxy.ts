@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 import { safeNextPath } from "@/lib/utils";
+import { REQUESTED_PATH_HEADER, requestedPath } from "@/lib/requested-path";
 import {
   REMEMBER_COOKIE,
   authCookieOptions,
@@ -33,6 +34,8 @@ export async function updateSession(
   const next = () => {
     const headers = new Headers(request.headers);
     for (const [k, v] of Object.entries(extraHeaders)) headers.set(k, v);
+    // Always set here, so a value sent by the browser never gets through.
+    headers.set(REQUESTED_PATH_HEADER, requestedPath(request.nextUrl));
     return NextResponse.next({ request: { headers } });
   };
   let response = next();

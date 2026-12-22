@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { NoticeProvider } from "@/components/forms/notices";
 import { getWorkspace } from "@/core/tenancy";
 import { getPropertyScope } from "@/core/properties";
 import { hasAcceptedAcceptableUseIn } from "@/core/legal";
+import { REQUESTED_PATH_HEADER, workspacePathOr } from "@/lib/requested-path";
 
 export async function generateMetadata({
   params,
@@ -22,8 +24,13 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
     getPropertyScope(workspace),
     hasAcceptedAcceptableUseIn(workspace),
   ]);
-  // First visit (or after the policy changes): accept the acceptable use policy once.
-  if (!accepted) redirect(`/account/terms?next=${encodeURIComponent(`/app/${orgSlug}`)}`);
+  // First visit (or after the policy changes): accept the acceptable use policy once, then go on
+  // to the page they asked for (only ever a page of this workspace).
+  if (!accepted) {
+    const asked = (await headers()).get(REQUESTED_PATH_HEADER);
+    const next = workspacePathOr(asked, `/app/${orgSlug}`);
+    redirect(`/account/terms?next=${encodeURIComponent(next)}`);
+  }
 
   return (
     <AppShell

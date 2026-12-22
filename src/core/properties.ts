@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { hasDepartmentMenu } from "./home-rule";
 import { can, type Workspace } from "./tenancy";
 import { resolveScope } from "./property-scope";
 
@@ -63,10 +64,13 @@ export const getCurrentProperty = cache(
 /**
  * What the overview covers: every property the person can use when they chose
  * "All properties" (and have two or more), otherwise the current property.
- * Other pages keep using `getCurrentProperty`.
+ * Other pages keep using `getCurrentProperty`. Someone limited to their departments has no
+ * Overview, so an old "All properties" choice never applies to them.
  */
 export const getPropertyScope = cache(async (ws: Workspace): Promise<PropertyScope> => {
   const [{ current, properties }, jar] = await Promise.all([getCurrentProperty(ws), cookies()]);
-  const saved = jar.get(propertyScopeCookie(ws.organisation.id))?.value;
+  const saved = hasDepartmentMenu(ws)
+    ? undefined
+    : jar.get(propertyScopeCookie(ws.organisation.id))?.value;
   return { ...resolveScope(saved, current, properties), current, properties };
 });

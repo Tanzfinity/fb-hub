@@ -13,13 +13,30 @@ import type { HeaderLabels, NeedsYouItem, NeedsYouState } from "./header-menu-st
 import { ItemCount } from "./live-badge";
 import { NavIcon } from "./nav-link";
 import { isNavItemActive } from "./nav-model";
+import { useSharedNeeds } from "./needs-provider";
+import { sharedNeedsFor } from "./needs-you";
 
 export type LoadNeedsYou = (
   area: HeaderAreaKey,
 ) => Promise<{ ok: true; items: NeedsYouItem[] } | { ok: false }>;
 
-/** Loads an area's "Needs you" items the first time its dropdown opens (kept for the page view). */
+/**
+ * Loads an area's "Needs you" items the first time its dropdown opens (kept for the page view).
+ * For people whose home is their department every dropdown shares one read with the page's
+ * "Needs attention" and the tab counts (needs-store.ts).
+ */
 export function useNeedsYou(load?: LoadNeedsYou) {
+  const own = useOwnNeedsYou(load);
+  const { state, shared, ensure, retry } = useSharedNeeds();
+  if (!shared) return own;
+  return {
+    stateOf: (key: HeaderAreaKey) => sharedNeedsFor(state, key),
+    ensure: () => void ensure(),
+    retry: () => void retry(),
+  };
+}
+
+function useOwnNeedsYou(load?: LoadNeedsYou) {
   const [loaded, setLoaded] = useState<Partial<Record<string, NeedsYouState>>>({});
   // Kept for one page view only: after moving to another page the items are read again.
   const pathname = usePathname();
@@ -123,7 +140,11 @@ function AreaButton({
   labels: HeaderLabels;
   active: boolean;
   align: "left" | "right";
-  needs: ReturnType<typeof useNeedsYou>;
+  needs: {
+    stateOf: (key: HeaderAreaKey) => NeedsYouState;
+    ensure: (key: HeaderAreaKey) => void;
+    retry: (key: HeaderAreaKey) => void;
+  };
   initialOpen: boolean;
 }) {
   const { open, toggle, close } = useHeaderMenu(area.key, initialOpen);

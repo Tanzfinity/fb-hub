@@ -10795,6 +10795,12 @@
       "reports": "Reports"
     }
   },
+  "departmentNav": {
+    "home": "Home",
+    "loadFailedTitle": "Your department could not be loaded",
+    "loadFailedBody": "This is a loading problem, not an empty department. Try again in a moment.",
+    "retry": "Try again"
+  },
   "departmentPage": {
     "title": "Department",
     "indexTitle": "Departments",

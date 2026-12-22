@@ -122,7 +122,9 @@ const under = (pathname: string, prefix: string) =>
 
 export function isNavItemActive(item: NavItem, pathname: string) {
   if (item.exclude?.some((p) => under(pathname, p))) return false;
-  if (item.exact) return pathname === item.href;
+  // Exact items may still name other pages of theirs (`match`): a department manager's Home also
+  // owns their own department's page.
+  if (item.exact) return pathname === item.href || !!item.match?.some((p) => under(pathname, p));
   return [item.href, ...(item.match ?? [])].some((p) => under(pathname, p));
 }
 
@@ -394,6 +396,36 @@ export function navItemsFor(input: {
   return items;
 }
 
+/** One department's page (`/app/<org>/departments/<id>`), whatever the person's level. */
+export function isDepartmentPage(pathname: string): boolean {
+  return /^\/app\/[^/]+\/departments\/[^/]+\/?$/.test(pathname);
+}
+
+/**
+ * The menu of someone limited to their departments: only the pages in `pages` (addresses under the
+ * workspace, "" for the home; core/department-menu.ts), with the foot (Settings, Help) as it
+ * was. The home carries `homeLabel` and is also lit on their own departments' pages. Everything
+ * built from the menu (header, More, jump box, pins, phone tabs, area pages) follows.
+ */
+export function narrowNav(
+  items: PlacedItem[],
+  scope: {
+    base: string;
+    pages: ReadonlySet<string>;
+    homeLabel: string;
+    departmentIds: readonly string[];
+  },
+): PlacedItem[] {
+  const own = scope.departmentIds.map((id) => `${scope.base}/departments/${id}`);
+  return items
+    .filter((i) => i.placement === "footer" || scope.pages.has(i.href.slice(scope.base.length)))
+    .map((i) => {
+      if (i.href === scope.base) return { ...i, label: scope.homeLabel, icon: "home", match: own };
+      if (i.href === `${scope.base}/departments`) return { ...i, exclude: own };
+      return i;
+    });
+}
+
 function strip(item: PlacedItem): NavItem {
   const copy: Partial<PlacedItem> = { ...item };
   delete copy.placement;
@@ -480,6 +512,8 @@ export function areaTabs(
   model: NavModel,
   pathname: string,
 ): { key: NavGroupKey; label: string; tabs: NavItem[] } | null {
+  // A department's page loads "Needs attention" itself; tabs would read the Action Centre again.
+  if (isDepartmentPage(pathname)) return null;
   const key = activeGroup(model, pathname);
   const entry = model.entries.find((e) => e.key === key);
   if (!entry || !tabbed(entry)) return null;

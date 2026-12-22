@@ -12,7 +12,13 @@ function chain() {
 }
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+const cookie: { value?: string } = {};
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (n: string) =>
+      cookie.value && n.startsWith("fbhub-scope-") ? { value: cookie.value } : undefined,
+  }),
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     from: (t: string) => {
@@ -22,7 +28,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const { listMyProperties } = await import("./properties");
+const { getPropertyScope, listMyProperties } = await import("./properties");
 const { hasAcceptedAcceptableUseIn } = await import("./legal");
 const { LEGAL_VERSION } = await import("@/legal/version");
 
@@ -51,6 +57,7 @@ function ws(over: Record<string, unknown>): Ws {
 }
 
 beforeEach(() => {
+  cookie.value = undefined;
   from.mockClear();
   rows.data = [];
   rows.error = null;
@@ -107,5 +114,22 @@ describe("hasAcceptedAcceptableUseIn", () => {
     );
     expect(ok).toBe(true);
     expect(from).not.toHaveBeenCalled();
+  });
+});
+
+describe("getPropertyScope with an old 'All properties' choice", () => {
+  const both = { locations: [A, B], assignedLocationIds: new Set([A.id, B.id]) };
+  const level = (workspaceLevel: string) => ({
+    ...both,
+    workspaceLevel,
+    departmentIds: new Set(["d"]),
+    managedDepartmentIds: new Set(["d"]),
+    wholePropertyLocationIds: new Set<string>(),
+  });
+
+  it("still applies to managers, never to someone limited to their departments", async () => {
+    cookie.value = "all";
+    expect((await getPropertyScope(ws(level("management")))).mode).toBe("all");
+    expect((await getPropertyScope(ws(level("department")))).mode).toBe("one");
   });
 });
