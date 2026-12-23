@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Workspace } from "@/core/tenancy";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 
 type Result = { data: unknown; error: { code: string; message: string } | null };
 const db = vi.hoisted(() => ({ results: {} as Record<string, unknown>, calls: [] as unknown[][] }));
@@ -47,7 +48,7 @@ const FAIL: Result = { data: null, error: { code: "57014", message: "statement t
 const DAY = "2026-12-22";
 const person = (name: string) => ({
   status: "active",
-  profile: { full_name: name, preferred_name: null, email: null },
+  profile: { full_name: name, preferred_name: null },
 });
 
 function ws(permissions = ["spa.view", "rota.view"], modules = ["spa", "rota"]): Workspace {

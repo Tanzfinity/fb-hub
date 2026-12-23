@@ -3578,6 +3578,12 @@ export type Database = {
         Returns: undefined;
       };
       access_challenge: { Args: Record<string, never>; Returns: Json };
+      staff_emails: {
+        Args: { p_org: string; p_memberships: string[] };
+        Returns: { membership_id: string; email: string }[];
+      };
+      my_email: { Args: Record<string, never>; Returns: string | null };
+      staff_email_taken: { Args: { p_org: string; p_emails: string[] }; Returns: string[] };
       sop_acknowledgement_status: {
         Args: { p_version_id: string };
         Returns: { user_id: string; full_name: string | null; email: string | null; acknowledged_at: string | null }[];

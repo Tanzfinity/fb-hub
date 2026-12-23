@@ -21,6 +21,7 @@ export default async function HistoryPage({
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "daily_operations");
   const t = await getTranslations("checklists");
+  const tc = await getTranslations("common");
   const base = `/app/${ws.organisation.slug}/checklists`;
   const since = isoDateDaysAgo(30);
 
@@ -58,13 +59,12 @@ export default async function HistoryPage({
           .eq("is_out_of_range", true)
       : Promise.resolve({ data: [] as { run_id: string }[] }),
     userIds.length
-      ? supabase.from("profiles").select("id, full_name, preferred_name, email").in("id", userIds)
+      ? supabase.from("profiles").select("id, full_name, preferred_name").in("id", userIds)
       : Promise.resolve({
           data: [] as {
             id: string;
             full_name: string | null;
             preferred_name: string | null;
-            email: string | null;
           }[],
         }),
     runIds.length
@@ -75,7 +75,7 @@ export default async function HistoryPage({
   const name = new Map((templates ?? []).map((x) => [x.id, x.name]));
   const site = new Map((locations ?? []).map((x) => [x.id, x.name]));
   const person = new Map(
-    (people ?? []).map((p) => [p.id, p.preferred_name || p.full_name || p.email || ""]),
+    (people ?? []).map((p) => [p.id, p.preferred_name || p.full_name || tc("unnamedColleague")]),
   );
   const flags = new Map<string, number>();
   for (const f of flagged ?? []) flags.set(f.run_id, (flags.get(f.run_id) ?? 0) + 1);

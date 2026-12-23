@@ -42,6 +42,7 @@ export default async function SopPage({ params }: PageProps<"/app/[orgSlug]/sops
   requireModule(ws, "sop_library");
   if (!uuidSchema.safeParse(docId).success) notFound();
   const t = await getTranslations("sops");
+  const tc = await getTranslations("common");
   const slug = ws.organisation.slug;
   const canEdit = can(ws, "sops.edit");
   const canApprove = can(ws, "sops.approve");
@@ -247,7 +248,7 @@ export default async function SopPage({ params }: PageProps<"/app/[orgSlug]/sops
               <ul className="divide-border flex flex-col divide-y">
                 {ackStatus.map((a) => (
                   <li key={a.user_id} className="flex items-center justify-between py-2 text-sm">
-                    <span>{a.full_name || a.email}</span>
+                    <span>{a.full_name || tc("unnamedColleague")}</span>
                     {a.acknowledged_at ? (
                       <Badge tone="success">{formatDateTime(a.acknowledged_at)}</Badge>
                     ) : (

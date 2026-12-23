@@ -31,6 +31,7 @@ import {
 } from "@/modules/staff/certificates";
 import { EMPLOYMENT_TYPES, SKILL_LEVELS } from "@/modules/staff/constants";
 import { listTeam } from "@/core/people";
+import { staffEmails } from "@/core/staff-emails";
 import { HrPanel } from "@/modules/hr/components/hr-panel";
 import { StaffDocuments } from "@/modules/hr/components/staff-documents";
 import { NewStarterCard } from "@/modules/staff/components/new-starter-card";
@@ -77,6 +78,7 @@ export default async function StaffMemberPage({
     { data: qualificationTypes },
     { data: required },
     { data: assigned },
+    emails,
   ] = await Promise.all([
     supabase.from("staff_profiles").select("*").eq("membership_id", membershipId).maybeSingle(),
     supabase
@@ -117,6 +119,7 @@ export default async function StaffMemberPage({
       .eq("membership_id", membershipId)
       .order("created_at")
       .order("id"),
+    staffEmails(ws, [membershipId]),
   ]);
   const doneSteps = new Map((progress ?? []).map((p) => [p.step_id, p.completed_at]));
   const levelOf = new Map((memberSkills ?? []).map((s) => [s.skill_id, s.level]));
@@ -131,7 +134,7 @@ export default async function StaffMemberPage({
         back={can(ws, "staff.view") ? { href: `/app/${slug}/staff`, label: t("title") } : undefined}
         eyebrow={member.roleName}
         title={member.name}
-        description={member.email ?? undefined}
+        description={emails.get(membershipId)}
       />
 
       <Card>

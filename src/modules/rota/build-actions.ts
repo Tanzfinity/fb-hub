@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { listTeam } from "@/core/people";
+import { staffEmails } from "@/core/staff-emails";
 import {
   ActionError,
   invalidInput,
@@ -427,10 +428,20 @@ export async function previewImport(_: ActionResult, fd: FormData): Promise<Acti
         .eq("location_id", locationId),
       departmentFilter(ws, supabase, locationId),
     ]);
+    const people = team.filter((m) => m.locationIds.includes(locationId));
+    // The person column may hold email addresses instead of names.
+    const emails = rows.some((r) => r.some((c) => c.includes("@")))
+      ? await staffEmails(
+          ws,
+          people.map((m) => m.membershipId),
+        )
+      : new Map<string, string>();
     const result = parseShiftRows(rows, {
-      people: team
-        .filter((m) => m.locationIds.includes(locationId))
-        .map((m) => ({ membershipId: m.membershipId, name: m.name, email: m.email })),
+      people: people.map((m) => ({
+        membershipId: m.membershipId,
+        name: m.name,
+        email: emails.get(m.membershipId) ?? null,
+      })),
       departments: departments ?? [],
       days: weekDays(week),
     });

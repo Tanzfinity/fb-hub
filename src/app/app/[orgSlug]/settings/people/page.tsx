@@ -10,6 +10,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { reachesPerson } from "@/core/department-access";
+import { staffEmails } from "@/core/staff-emails";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { legalPaths } from "@/legal/links";
@@ -28,6 +29,7 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
   const canManage = can(workspace, "people.manage");
   const t = await getTranslations("settings.people");
   const ts = await getTranslations("settings");
+  const tc = await getTranslations("common");
   const format = await getFormatter();
   const orgId = workspace.organisation.id;
   const base = `/app/${workspace.organisation.slug}/settings/people`;
@@ -98,9 +100,16 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
   const people = visible.sort((a, b) => Number(hasLeft(a)) - Number(hasLeft(b)));
   const leftCount = people.filter(hasLeft).length;
   const userIds = people.map((m) => m.user_id);
-  const { data: profiles } = await fetchInChunks(userIds, 200, (chunk) =>
-    supabase.from("profiles").select("id, full_name, preferred_name, email").in("id", chunk),
-  );
+  const [{ data: profiles }, emails] = await Promise.all([
+    fetchInChunks(userIds, 200, (chunk) =>
+      supabase.from("profiles").select("id, full_name, preferred_name").in("id", chunk),
+    ),
+    // Only their own for ordinary staff (see staffEmails).
+    staffEmails(
+      workspace,
+      people.map((m) => m.id),
+    ),
+  ]);
 
   const roleName = new Map(roles.map((r) => [r.id, r.name]));
   const locationName = new Map((locations ?? []).map((l) => [l.id, l.name]));
@@ -162,7 +171,7 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
             <ul className="divide-border flex flex-col divide-y">
               {people.map((m) => {
                 const p = profileById.get(m.user_id);
-                const name = p?.preferred_name || p?.full_name || p?.email || t("unknown");
+                const name = p?.preferred_name || p?.full_name || tc("unnamedColleague");
                 // Each property once, with every department they work in there (main one first).
                 const mine = (assignments ?? []).filter(
                   (a) => a.membership_id === m.id && locationName.has(a.location_id),
@@ -200,7 +209,11 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
                           </Badge>
                         ) : null}
                       </span>
-                      <span className="text-muted-foreground truncate text-sm">{p?.email}</span>
+                      {emails.has(m.id) ? (
+                        <span className="text-muted-foreground truncate text-sm">
+                          {emails.get(m.id)}
+                        </span>
+                      ) : null}
                       {sites.length > 0 ? (
                         <span className="text-muted-foreground text-sm break-words">
                           {sites.join("; ")}

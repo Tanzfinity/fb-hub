@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, type Workspace } from "@/core/tenancy";
@@ -71,7 +72,6 @@ export type SpaDay = {
 type ProfileName = {
   full_name: string | null;
   preferred_name: string | null;
-  email: string | null;
 };
 type Member = { profile: ProfileName | null } | null;
 type AppointmentRow = DiaryRow & {
@@ -81,12 +81,13 @@ type AppointmentRow = DiaryRow & {
 };
 type LinkRow = { membership_id: string; member: (Member & { status: string }) | null };
 
-const NAME = "profile:profiles!memberships_user_id_fkey(full_name, preferred_name, email)";
+const NAME = "profile:profiles!memberships_user_id_fkey(full_name, preferred_name)";
 const APPOINTMENT_COLUMNS = `${DIARY_COLUMNS}, therapist:memberships!spa_appointments_therapist_id_organisation_id_fkey(${NAME}), treatment:spa_treatments!spa_appointments_treatment_id_location_id_fkey(name, needs_therapist), room:spa_rooms!spa_appointments_room_id_location_id_fkey(name)`;
 const LINK_COLUMNS = `membership_id, member:memberships!spa_therapist_treatments_membership_id_organisation_id_fkey(status, ${NAME}), spa_treatments!inner(location_id)`;
 
-const nameOf = (m: Member) =>
-  m?.profile?.preferred_name || m?.profile?.full_name || m?.profile?.email || null;
+/** Null only when the person could not be read; somebody with no name gets the `unnamed` label. */
+const nameIn = (m: Member, unnamed: string) =>
+  m?.profile ? m.profile.preferred_name || m.profile.full_name || unnamed : null;
 
 function failed(what: string, error: { code?: string; message?: string } | null) {
   console.error(`spa day ${what} failed`, error?.code ?? "", error?.message ?? "");
@@ -204,6 +205,8 @@ export const loadSpaDay = cache(
     if (error || !appointments.data || !links.data || !shifts.data || !frame || !leave.data)
       return failed("read", error);
 
+    const t = await getTranslations("common");
+    const nameOf = (m: Member) => nameIn(m, t("unnamedColleague"));
     const people = new Map<string, string | null>();
     for (const l of links.data)
       if (l.member?.status === "active") people.set(l.membership_id, nameOf(l.member));

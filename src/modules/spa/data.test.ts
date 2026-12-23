@@ -3,6 +3,7 @@ import type { Supabase } from "@/core/server-action";
 import type { Workspace } from "@/core/tenancy";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 
 import { loadAppointment, loadBookingOf, loadTherapists } from "./data";
 
@@ -117,7 +118,7 @@ describe("loadAppointment", () => {
     spa_appointments: { data: { ...APPT, room_id: "r1", therapist_id: "m1" } },
     spa_rooms: { data: { id: "r1", name: "Room 1" } },
     memberships: { data: { user_id: "u1" } },
-    profiles: { data: [{ id: "u1", full_name: "Ana", preferred_name: null, email: null }] },
+    profiles: { data: [{ id: "u1", full_name: "Ana", preferred_name: null }] },
   };
 
   it("returns the room and therapist when they load", async () => {

@@ -32,6 +32,7 @@ export default async function RunPage({
   requireModule(ws, "daily_operations");
   if (!uuidSchema.safeParse(runId).success) notFound();
   const t = await getTranslations("checklists");
+  const tc = await getTranslations("common");
 
   const supabase = await createClient();
   const { data: run } = await supabase
@@ -110,9 +111,10 @@ export default async function RunPage({
   if (completed && people.length) {
     const { data: ps } = await supabase
       .from("profiles")
-      .select("id, full_name, preferred_name, email")
+      .select("id, full_name, preferred_name")
       .in("id", people);
-    for (const p of ps ?? []) nameOf.set(p.id, p.preferred_name || p.full_name || p.email || "");
+    for (const p of ps ?? [])
+      nameOf.set(p.id, p.preferred_name || p.full_name || tc("unnamedColleague"));
   }
   const completedBy = nameOf.get(run.completed_by ?? "") ?? "";
   const outOfRange = [...latest.values()].filter((r) => r.is_out_of_range).length;
