@@ -6,7 +6,8 @@ import { AiLabel } from "@/components/assistant/ai-label";
 import { AI_SURFACE, AssistantMark, AssistantWaves } from "@/components/assistant/assistant-panel";
 import { cn } from "@/lib/utils";
 import type { DashCtx } from "./registry";
-import { assistantSummary } from "./assistant-summary";
+import { AssistantSummary } from "./assistant-summary";
+import { gates } from "./gates";
 
 /**
  * The Manager Assistant card (approved boards, 08/12/2026), shown when the Assistant is in the
@@ -24,7 +25,7 @@ export async function ManagerAssistantCard({ ctx }: { ctx: DashCtx }) {
   const td = await getTranslations("app.dashboard");
   const ta = await getTranslations("assistant");
   const base = `/app/${ws.organisation.slug}`;
-  const { sentences, briefing } = await assistantSummary(ctx);
+  const briefing = gates.briefings(ws);
 
   const ask = (
     <Button variant="assistant" asChild className="min-h-11">
@@ -62,7 +63,7 @@ export async function ManagerAssistantCard({ ctx }: { ctx: DashCtx }) {
             </span>
           </div>
           <p className="text-foreground mt-1 text-sm leading-relaxed md:text-[15px]">
-            {sentences.join(" ")}
+            <AssistantSummary ctx={ctx} />
           </p>
         </div>
       </div>

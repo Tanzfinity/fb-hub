@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
-import { actionDetail, getActionItems } from "@/components/action-centre/action-list";
+import { actionDetail } from "@/components/action-centre/action-list";
 import {
   ACTION_AREAS,
   areaOf,
@@ -13,6 +13,7 @@ import { formatClock, isoToLondonLocal, nowMs } from "@/core/time";
 import type { DashCtx } from "./registry";
 import { actionSummary } from "./shape";
 import { gates } from "./gates";
+import { Checking, loadOpenItems, PendingRows, WaitForItems } from "./open-items";
 import { NeedsYouNowList, type NeedsLabels, type NeedsRow } from "./needs-you-now-list";
 
 /** "06/12 16:56" (London): short enough for the Due column. */
@@ -28,10 +29,34 @@ const TONE = { 1: "danger", 2: "warning", 3: "accent" } as const;
 
 /** "Needs you now": the Action Centre for the properties in scope, open and snoozed. */
 export async function NeedsYouNowCard({ ctx }: { ctx: DashCtx }) {
+  return (
+    <WaitForItems ctx={ctx} fallback={<PendingNeeds />}>
+      <NeedsYouNow ctx={ctx} />
+    </WaitForItems>
+  );
+}
+
+/** The title, the wait in words and eight rows, at the height of a full list from 768 px. */
+async function PendingNeeds() {
+  const t = await getTranslations("app.dashboard.needs");
+  return (
+    <Card data-needs-pending className="md:min-h-[890px]">
+      <CardContent className="flex flex-col pt-5">
+        <h2 className="pb-3 text-base leading-6 font-bold">{t("title")}</h2>
+        <p className="text-muted-foreground pb-3 text-sm">
+          <Checking />
+        </p>
+        <PendingRows rows={8} className="h-[66px]" />
+      </CardContent>
+    </Card>
+  );
+}
+
+async function NeedsYouNow({ ctx }: { ctx: DashCtx }) {
   const { ws, scope, today } = ctx;
   const t = await getTranslations("app.dashboard.needs");
   const ta = await getTranslations("actionCentre");
-  const items = await getActionItems(ws);
+  const items = await loadOpenItems(ws);
   const now = nowMs();
   const base = `/app/${ws.organisation.slug}`;
 
@@ -42,7 +67,9 @@ export async function NeedsYouNowCard({ ctx }: { ctx: DashCtx }) {
           <CardTitle>{t("title")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <Alert tone="warning">{ta("loadFailed")}</Alert>
+          <Alert tone="warning" live={false}>
+            {ta("loadFailed")}
+          </Alert>
         </CardContent>
       </Card>
     );

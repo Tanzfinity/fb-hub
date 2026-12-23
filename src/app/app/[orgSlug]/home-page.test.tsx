@@ -56,6 +56,7 @@ vi.mock("@/components/staff-home/staff-home", () => ({ StaffHome: () => <p>staff
 vi.mock("./_dashboard/registry", () => ({ DASHBOARD_CARDS: [] }));
 vi.mock("./_dashboard/grid", () => ({ OverviewGrid: () => null }));
 vi.mock("./_dashboard/your-areas", () => ({ YourAreas: () => null }));
+vi.mock("./_dashboard/open-items", () => ({ OpenItemsStatus: () => null }));
 vi.mock("./_dashboard/phone-today", () => ({ ManagerPhoneToday: () => null }));
 vi.mock("@/components/workspace/customise-board", () => ({
   CustomiseBoard: () => <p>overview</p>,

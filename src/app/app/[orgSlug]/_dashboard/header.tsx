@@ -17,7 +17,7 @@ import type { DashCtx } from "./registry";
 import { gates } from "./gates";
 import { BackgroundPicker, type BackgroundPickerLabels } from "./background-picker";
 import { loadHeaderBackground } from "./header-background";
-import { assistantSummary } from "./assistant-summary";
+import { AssistantSummary } from "./assistant-summary";
 import { ComingUpPanel } from "./coming-up";
 
 function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
@@ -91,12 +91,12 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
     ws,
     (await cookies()).get(HEADER_BACKGROUND_COOKIE)?.value,
   );
-  const [ta, tac, tas, assistant] = await Promise.all([
+  // The Manager Assistant's summary and buttons join the hero when its card is on the layout.
+  const assistant = ctx.heroAssistant ? { briefing: gates.briefings(ws) } : null;
+  const [ta, tac, tas] = await Promise.all([
     getTranslations("app"),
     getTranslations("app.dashboard.assistantCard"),
     getTranslations("assistant"),
-    // The Manager Assistant's summary and buttons join the hero when its card is on the layout.
-    ctx.heroAssistant ? assistantSummary(ctx) : null,
   ]);
   // Awaited here (not a nested async component) so the hero draws in one pass; its loaders are
   // request-cached and shared with the Today's Plan card.
@@ -212,7 +212,7 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
                 </span>
               </h1>
               <p className="text-muted-foreground max-w-[36rem] text-base">
-                {assistant ? assistant.sentences.join(" ") : t("greetingSub")}
+                {assistant ? <AssistantSummary ctx={ctx} /> : t("greetingSub")}
               </p>
             </div>
             {assistant ? (

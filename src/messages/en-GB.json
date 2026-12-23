@@ -361,6 +361,7 @@
       "greetingNoName": "Good {period}.",
       "settingsLink": "Dashboard settings",
       "greetingSub": "Here's your operational overview for today.",
+      "checkingItems": "Checking what needs you now…",
       "background": {
         "change": "Change background",
         "title": "Header background",

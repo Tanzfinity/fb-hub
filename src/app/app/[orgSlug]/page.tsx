@@ -25,7 +25,11 @@ import {
 import { OverviewGrid } from "./_dashboard/grid";
 import { DepartmentHome, preloadFirstPanel } from "./departments/_lib/department-home";
 import { YourAreas } from "./_dashboard/your-areas";
+import { OpenItemsStatus } from "./_dashboard/open-items";
 import { ManagerPhoneToday } from "./_dashboard/phone-today";
+
+/** The cards that show the Action Centre's items. */
+const ITEM_CARDS: ReadonlySet<string> = new Set(["assistant", "priorities", "needs_you_now"]);
 
 function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
   const hour = Number(
@@ -149,6 +153,11 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
       openClassName="max-md:hidden"
       sizes={{ fixed: ["header"] }}
     >
+      {/* Phones always show "Needs you now"; larger screens only with one of these cards. */}
+      <OpenItemsStatus
+        ctx={ctx}
+        className={shown.some((c) => ITEM_CARDS.has(c.key)) ? undefined : "md:hidden"}
+      />
       <OverviewGrid
         cards={[...header, ...shown]}
         phoneOrder={phoneOrder}

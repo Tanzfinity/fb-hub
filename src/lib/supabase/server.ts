@@ -19,6 +19,13 @@ import {
 const pageFetch = cache(() => limitCalls(CALLS_AT_ONCE, (...a) => fetch(...a)));
 
 /**
+ * Waits until the page's other database calls are done (at most `QUIET_LIMIT_MS`), so one heavy
+ * read does not compete with every light one for the small database. For streamed parts only:
+ * never await it above a Suspense boundary.
+ */
+export const afterOtherCalls = (): Promise<void> => pageFetch().quiet();
+
+/**
  * Supabase client for Server Components, Server Actions and Route Handlers.
  * Uses the publishable key + the user's session cookie, so every query runs
  * as the signed-in user and is filtered by Row Level Security.

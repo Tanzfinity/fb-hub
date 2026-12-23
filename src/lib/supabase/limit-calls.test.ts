@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { limitCalls } from "./limit-calls";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { limitCalls, QUIET_LIMIT_MS, QUIET_MS } from "./limit-calls";
 
 /** A fetch whose answers are given by hand, so the order can be checked. */
 function manual() {
@@ -54,5 +54,56 @@ describe("limitCalls (22/12/2026)", () => {
     void limited("c");
     await settle();
     expect(started).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("quiet: a heavy read lets the page's other calls go first (23/12/2026)", () => {
+  afterEach(() => vi.useRealTimers());
+  /** Whether `quiet` has resolved, without waiting for it. */
+  const watch = (quiet: Promise<void>) => {
+    const seen = { done: false };
+    void quiet.then(() => (seen.done = true));
+    return seen;
+  };
+
+  it("waits for running and queued calls, and for a call that follows another", async () => {
+    vi.useFakeTimers();
+    const { call, open } = manual();
+    const limited = limitCalls(1, call);
+    void limited("a");
+    void limited("b");
+    const quiet = watch(limited.quiet());
+    await vi.advanceTimersByTimeAsync(500);
+    expect(quiet.done).toBe(false);
+    open.get("a")!.ok();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(quiet.done).toBe(false);
+    open.get("b")!.ok();
+    await vi.advanceTimersByTimeAsync(QUIET_MS / 2);
+    // A card that reads once more with the answer it got.
+    void limited("c");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(quiet.done).toBe(false);
+    open.get("c")!.ok();
+    await vi.advanceTimersByTimeAsync(QUIET_MS * 2);
+    expect(quiet.done).toBe(true);
+  });
+
+  it("goes ahead at once on a page with no other calls", async () => {
+    vi.useFakeTimers();
+    const quiet = watch(limitCalls(4, manual().call).quiet());
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    expect(quiet.done).toBe(true);
+  });
+
+  it("goes ahead after the limit when another call never ends", async () => {
+    vi.useFakeTimers();
+    const limited = limitCalls(4, manual().call);
+    void limited("stuck");
+    const quiet = watch(limited.quiet());
+    await vi.advanceTimersByTimeAsync(QUIET_LIMIT_MS - 2 * QUIET_MS);
+    expect(quiet.done).toBe(false);
+    await vi.advanceTimersByTimeAsync(3 * QUIET_MS);
+    expect(quiet.done).toBe(true);
   });
 });

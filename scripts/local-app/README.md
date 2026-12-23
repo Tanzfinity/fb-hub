@@ -93,6 +93,8 @@ node scripts/local-app/ctl.mjs clear
 | `hang`      | no answer until `clear`                                                                             |
 | `slow [ms]` | the real answer, `ms` later (default 3,000)                                                         |
 
+`node scripts/local-app/slow-overview.mjs` slows `action_centre` by 20 seconds, opens the Overview as the owner and the general manager at 1280 and 360 px, and prints when each part was on screen. It fails when the greeting, or a card that does not show Action Centre items, waited for them (`--mode timeout` for a failed read, `--shots <folder>` for pictures).
+
 ## What differs from Supabase
 
 - **PostgREST is a stand-in** (`rest.mjs`), because no real one could be downloaded here (not in apt, npm or pip; Docker Hub refused with 429 Too Many Requests; GitHub release downloads are not allowed). It covers the query syntax this app uses. Anything else gets HTTP 501 with code `LOCAL501` and a line in `<run dir>/api.log`, never an empty answer. Not supported: many-to-many embeds, embeds on views or function results, spreads, aggregates, full-text and range filters, CSV, the `Range` header, planned counts and ordering by an embedded table. It has not been compared with a real PostgREST, so error wording, and rarely a code or status, may differ.

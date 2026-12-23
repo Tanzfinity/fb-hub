@@ -11,12 +11,12 @@ import {
 } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Alert, Badge } from "@/components/ui/feedback";
-import { getActionItems } from "@/components/action-centre/action-list";
 import { can } from "@/core/tenancy";
 import { nowMs } from "@/core/time";
 import type { DashCtx } from "./registry";
 import { loadApprovals, loadChecksToday, loadForecasts, loadShiftsToday } from "./data";
 import { actionSummary, coversByDay, shiftCounts } from "./shape";
+import { Checking, loadOpenItems, PendingRows, WaitForItems } from "./open-items";
 import { checksDone, topNeeds } from "./phone-today-shape";
 
 /** How many items "Needs you now" shows on the phone; the rest are one tap away. */
@@ -30,23 +30,19 @@ const panel = "bg-surface border-border shadow-card rounded-2xl border";
  * The manager phone Today screen below 768 px (board MP1, owner approved 18/12/2026): three
  * figures, the few things that need the manager now, the approvals waiting and three quick
  * buttons. It reuses the Overview's request-cached loaders and the Action Centre, so it adds no
- * query of its own; every part shows only when its gate is open. Desktop is unchanged.
+ * query of its own; every part shows only when its gate is open. Only the "Needs you now" list
+ * waits for the Action Centre. Desktop is unchanged.
  */
 export async function ManagerPhoneToday({ ctx }: { ctx: DashCtx }) {
   const { ws, scope, today } = ctx;
-  const [t, ta] = await Promise.all([
-    getTranslations("app.dashboard.phoneToday"),
-    getTranslations("actionCentre"),
-  ]);
+  const t = await getTranslations("app.dashboard.phoneToday");
   const base = `/app/${ws.organisation.slug}`;
-  const [shifts, checks, forecasts, approvals, items] = await Promise.all([
+  const [shifts, checks, forecasts, approvals] = await Promise.all([
     loadShiftsToday(ws, scope, today),
     loadChecksToday(ws, scope),
     loadForecasts(ws, scope, today),
     loadApprovals(ws),
-    getActionItems(ws),
   ]);
-  const now = nowMs();
 
   const figures: { key: string; href: string; value: string; label: string }[] = [];
   if (shifts.error !== "hidden") {
@@ -81,9 +77,6 @@ export async function ManagerPhoneToday({ ctx }: { ctx: DashCtx }) {
       label: t("coversToday"),
     });
   }
-
-  const summary = items ? actionSummary(items, scope.locationIds, now) : null;
-  const needs = summary ? topNeeds(summary.open, now, NEEDS_MAX) : [];
 
   const has = (m: Parameters<typeof ws.enabledModules.has>[0]) => ws.enabledModules.has(m);
   const quick: { href: string; icon: LucideIcon; label: string }[] = [];
@@ -129,51 +122,9 @@ export async function ManagerPhoneToday({ ctx }: { ctx: DashCtx }) {
             <ChevronRight className="size-4" aria-hidden />
           </Link>
         </div>
-        {!summary ? (
-          <Alert tone="warning">{ta("loadFailed")}</Alert>
-        ) : needs.length === 0 ? (
-          <p className={`${panel} text-muted-foreground px-4 py-4 text-sm`}>{t("needsNone")}</p>
-        ) : (
-          <ul className={`${panel} divide-border flex flex-col divide-y overflow-hidden`}>
-            {needs.map((i) => {
-              const overdue = i.due_at !== null && Date.parse(i.due_at) < now;
-              const Icon = i.severity === 1 ? TriangleAlert : overdue ? Clock : CircleAlert;
-              return (
-                <li key={`${i.kind}-${i.ref_id}`}>
-                  <Link
-                    href={`${base}${i.link}`}
-                    className="hover:bg-surface-muted flex min-h-16 items-center gap-3 px-4 py-2.5"
-                  >
-                    <Icon
-                      className={
-                        i.severity === 1
-                          ? "text-danger size-5 shrink-0"
-                          : "text-accent-text size-5 shrink-0"
-                      }
-                      aria-hidden
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{i.title}</span>
-                      <span className="text-muted-foreground block truncate text-xs">
-                        {ta(`kinds.${i.kind}` as never)}
-                      </span>
-                    </span>
-                    {i.severity === 1 ? (
-                      <Badge tone="danger">{ta("severity.1")}</Badge>
-                    ) : overdue ? (
-                      <Badge tone="warning">{t("overdue")}</Badge>
-                    ) : null}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {summary && summary.open.length > needs.length ? (
-          <p className="text-muted-foreground text-xs">
-            {t("needsMore", { count: summary.open.length - needs.length })}
-          </p>
-        ) : null}
+        <WaitForItems ctx={ctx} fallback={<PendingPhoneNeeds />}>
+          <PhoneNeeds ctx={ctx} />
+        </WaitForItems>
       </section>
 
       {approvals.error !== "hidden" ? (
@@ -209,5 +160,84 @@ export async function ManagerPhoneToday({ ctx }: { ctx: DashCtx }) {
         </nav>
       ) : null}
     </div>
+  );
+}
+
+/** Three rows and the line under them, at the size the list will have. */
+function PendingPhoneNeeds() {
+  return (
+    <>
+      <div className={`${panel} divide-border flex flex-col divide-y overflow-hidden`}>
+        <PendingRows rows={NEEDS_MAX} className="h-16 px-4" />
+      </div>
+      <p className="text-muted-foreground text-xs">
+        <Checking />
+      </p>
+    </>
+  );
+}
+
+/** "Needs you now": the Action Centre's few most pressing items. */
+async function PhoneNeeds({ ctx }: { ctx: DashCtx }) {
+  const { ws, scope } = ctx;
+  const [t, ta, items] = await Promise.all([
+    getTranslations("app.dashboard.phoneToday"),
+    getTranslations("actionCentre"),
+    loadOpenItems(ws),
+  ]);
+  if (!items)
+    return (
+      <Alert tone="warning" live={false}>
+        {ta("loadFailed")}
+      </Alert>
+    );
+  const now = nowMs();
+  const base = `/app/${ws.organisation.slug}`;
+  const { open } = actionSummary(items, scope.locationIds, now);
+  const needs = topNeeds(open, now, NEEDS_MAX);
+  if (needs.length === 0)
+    return <p className={`${panel} text-muted-foreground px-4 py-4 text-sm`}>{t("needsNone")}</p>;
+  return (
+    <>
+      <ul className={`${panel} divide-border flex flex-col divide-y overflow-hidden`}>
+        {needs.map((i) => {
+          const overdue = i.due_at !== null && Date.parse(i.due_at) < now;
+          const Icon = i.severity === 1 ? TriangleAlert : overdue ? Clock : CircleAlert;
+          return (
+            <li key={`${i.kind}-${i.ref_id}`}>
+              <Link
+                href={`${base}${i.link}`}
+                className="hover:bg-surface-muted flex min-h-16 items-center gap-3 px-4 py-2.5"
+              >
+                <Icon
+                  className={
+                    i.severity === 1
+                      ? "text-danger size-5 shrink-0"
+                      : "text-accent-text size-5 shrink-0"
+                  }
+                  aria-hidden
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{i.title}</span>
+                  <span className="text-muted-foreground block truncate text-xs">
+                    {ta(`kinds.${i.kind}` as never)}
+                  </span>
+                </span>
+                {i.severity === 1 ? (
+                  <Badge tone="danger">{ta("severity.1")}</Badge>
+                ) : overdue ? (
+                  <Badge tone="warning">{t("overdue")}</Badge>
+                ) : null}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {open.length > needs.length ? (
+        <p className="text-muted-foreground text-xs">
+          {t("needsMore", { count: open.length - needs.length })}
+        </p>
+      ) : null}
+    </>
   );
 }

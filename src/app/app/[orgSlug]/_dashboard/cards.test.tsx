@@ -8,9 +8,13 @@ import type { PermissionKey } from "@/core/permissions";
 import type { ModuleKey } from "@/core/modules";
 import type { NeedsLabels, NeedsRow } from "./needs-you-now-list";
 import { CalendarView } from "./calendar-view";
+import { drawn } from "@/test/drawn";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({}),
+  afterOtherCalls: async () => {},
+}));
 // StatTile reads its words with useTranslations; outside the app there is no provider.
 vi.mock("next-intl", async (orig) => ({
   ...(await orig<object>()),
@@ -226,16 +230,14 @@ const textOf = (html: string) => html.replace(/<[^>]*>/g, " ");
 
 describe("KeyFiguresCard", () => {
   it("shows the four board tiles in order: Arrivals, Departures, Covers, On Shift", async () => {
-    const html = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
     const keys = [...html.matchAll(/data-tile="([^"]+)"/g)].map((m) => m[1]);
     expect(keys).toEqual(["arrivals", "departures", "covers", "onShift"]);
   });
 
   it("rooms tile shows Not connected when PMS is off, with no digit and no Set up link", async () => {
     vi.mocked(data.loadPmsWindow).mockResolvedValueOnce(hidden);
-    const html = renderToStaticMarkup(
-      await KeyFiguresCard({ ctx: ctx(ws(["rota"], ["pms.manage"])) }),
-    );
+    const html = await drawn(await KeyFiguresCard({ ctx: ctx(ws(["rota"], ["pms.manage"])) }));
     for (const key of ["arrivals", "departures"]) {
       const tile = tileOf(html, key);
       expect(tile).toContain("Not connected");
@@ -245,9 +247,7 @@ describe("KeyFiguresCard", () => {
   });
 
   it("shows today's hotel figures when the PMS gate is open, linking to Today", async () => {
-    const html = renderToStaticMarkup(
-      await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.view"])) }),
-    );
+    const html = await drawn(await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.view"])) }));
     expect(tileOf(html, "arrivals")).toMatch(/tabular-nums[^"]*">23<\/span>/);
     expect(tileOf(html, "departures")).toMatch(/tabular-nums[^"]*">18<\/span>/);
     expect(tileOf(html, "arrivals")).toMatch(/^<a[^>]*href="\/app\/x\/today"/);
@@ -255,9 +255,7 @@ describe("KeyFiguresCard", () => {
 
   it("offers Set up to PMS managers when the gate is open but there are no figures today", async () => {
     vi.mocked(data.loadPmsWindow).mockResolvedValueOnce({ data: [], error: null });
-    const html = renderToStaticMarkup(
-      await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.manage"])) }),
-    );
+    const html = await drawn(await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.manage"])) }));
     const tile = tileOf(html, "arrivals");
     expect(tile).toContain("Not connected");
     expect(tile).toContain('href="/app/x/settings/integrations"');
@@ -270,12 +268,10 @@ describe("KeyFiguresCard", () => {
       data: [{ location_id: "l1", day: "2026-12-06", covers: 138 }],
       error: null,
     });
-    const html = renderToStaticMarkup(
-      await KeyFiguresCard({ ctx: ctx(ws(["rota"], ["rota.manage"])) }),
-    );
+    const html = await drawn(await KeyFiguresCard({ ctx: ctx(ws(["rota"], ["rota.manage"])) }));
     expect(tileOf(html, "covers")).toContain("(forecast)");
     expect(tileOf(html, "covers")).toMatch(/tabular-nums[^"]*">138<\/span>/);
-    const none = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
+    const none = await drawn(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
     expect(tileOf(none, "covers")).toContain("No data");
     expect(textOf(tileOf(none, "covers"))).not.toMatch(/\d/);
   });
@@ -305,9 +301,7 @@ describe("KeyFiguresCard", () => {
       },
       error: null,
     });
-    const html = renderToStaticMarkup(
-      await KeyFiguresCard({ ctx: ctx(ws(["rota"], ["rota.view"])) }),
-    );
+    const html = await drawn(await KeyFiguresCard({ ctx: ctx(ws(["rota"], ["rota.view"])) }));
     const tile = tileOf(html, "onShift");
     expect(tile).toContain("1 / 2");
     expect(tile).toContain("1 on now of 2 rostered today");
@@ -315,9 +309,7 @@ describe("KeyFiguresCard", () => {
 
   it("says Unavailable when a read failed, never a number", async () => {
     vi.mocked(data.loadPmsWindow).mockResolvedValueOnce({ data: null, error: "failed" });
-    const html = renderToStaticMarkup(
-      await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.view"])) }),
-    );
+    const html = await drawn(await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.view"])) }));
     expect(tileOf(html, "arrivals")).toContain("Unavailable");
   });
 });
@@ -327,7 +319,7 @@ describe("KeyPrioritiesCard", () => {
     vi.mocked(actionList.getActionItems).mockResolvedValueOnce(
       ["a", "b", "c", "d"].map((r, i) => ({ ...item(r, i === 0 ? 1 : 3), link: `/tasks/${r}` })),
     );
-    const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
     expect(html).toMatch(/<span class="max-md:hidden">Key Priorities<\/span>/);
     expect(html).toMatch(/<a[^>]*href="\/app\/x\/actions"[^>]*>4 actions need your attention<\/a>/);
     expect(html.match(/data-priority/g)).toHaveLength(3);
@@ -346,18 +338,18 @@ describe("KeyPrioritiesCard", () => {
 
   it("marks each row with the board's blue left edge", async () => {
     vi.mocked(actionList.getActionItems).mockResolvedValueOnce([item("a", 1)]);
-    const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
     expect(html).toMatch(/<li[^>]*data-priority[^>]*class="[^"]*before:bg-primary/);
   });
 
   it("links the count to every property's items in All properties", async () => {
-    const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], []), "all") }));
+    const html = await drawn(await KeyPrioritiesCard({ ctx: ctx(ws([], []), "all") }));
     expect(html).toContain('href="/app/x/actions?scope=all"');
   });
 
   it("says so in words when nothing needs the person", async () => {
     vi.mocked(actionList.getActionItems).mockResolvedValueOnce([]);
-    const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
     expect(html).toContain("Nothing needs your attention right now");
     expect(html).not.toContain("data-priority");
     // The count line does not repeat it: it is the way into the Action Centre.
@@ -366,17 +358,17 @@ describe("KeyPrioritiesCard", () => {
 
   it("says the list could not be loaded instead of showing nothing", async () => {
     vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
-    const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
     expect(html).toContain("couldn&#x27;t be loaded");
     expect(textOf(html)).not.toMatch(/\d+ actions?/);
   });
 
   it("keeps the Action Centre link when the list could not be read", async () => {
     vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
-    const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
     expect(html).toMatch(/<a[^>]*href="\/app\/x\/actions"[^>]*>Open the Action Centre<\/a>/);
     vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
-    const all = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], []), "all") }));
+    const all = await drawn(await KeyPrioritiesCard({ ctx: ctx(ws([], []), "all") }));
     expect(all).toContain('href="/app/x/actions?scope=all"');
   });
 });
@@ -400,7 +392,7 @@ describe("TodaysPlanCard", () => {
       ],
       error: null,
     });
-    const html = renderToStaticMarkup(
+    const html = await drawn(
       await TodaysPlanCard({ ctx: ctx(ws(["daily_operations", "rota"], ["rota.view"])) }),
     );
     expect(html).toMatch(/<h2[^>]*>Today&#x27;s Plan<\/h2>/);
@@ -428,7 +420,7 @@ describe("TodaysPlanCard", () => {
       data: [1, 2, 3, 4, 5].map(check),
       error: null,
     });
-    const html = renderToStaticMarkup(
+    const html = await drawn(
       await TodaysPlanCard({ ctx: ctx(ws(["daily_operations", "rota"], ["rota.view"])) }),
     );
     const rows = [...html.matchAll(/<li[^>]*data-plan="check"[^>]*>/g)].map((m) => m[0]);
@@ -442,9 +434,7 @@ describe("TodaysPlanCard", () => {
   });
 
   it("leaves View calendar out when the calendar is not on the Overview", async () => {
-    const html = renderToStaticMarkup(
-      await TodaysPlanCard({ ctx: ctx(ws(["daily_operations"], [])) }),
-    );
+    const html = await drawn(await TodaysPlanCard({ ctx: ctx(ws(["daily_operations"], [])) }));
     expect(html).not.toContain("#overview-calendar");
     expect(html).toContain("Nothing timed for today");
   });
@@ -462,7 +452,7 @@ describe("CoversForecastCard", () => {
       ],
       error: null,
     });
-    const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
+    const html = await drawn(await CoversForecastCard({ ctx: ctx(forecastWs) }));
     expect(html).toContain("Covers Forecast");
     const labels = [...html.matchAll(/<text[^>]*text-anchor="middle"[^>]*>([^<]+)<\/text>/g)].map(
       (m) => m[1],
@@ -479,7 +469,7 @@ describe("CoversForecastCard", () => {
       ],
       error: null,
     });
-    const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
+    const html = await drawn(await CoversForecastCard({ ctx: ctx(forecastWs) }));
     expect(textOf(html).replace(/\s+/g, " ")).toContain("Total: 138");
   });
 
@@ -492,7 +482,7 @@ describe("CoversForecastCard", () => {
       ],
       error: null,
     });
-    const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
+    const html = await drawn(await CoversForecastCard({ ctx: ctx(forecastWs) }));
     // The real 0 is a visible baseline bar; each missing day is a muted dash instead.
     const bars = [...html.matchAll(/<rect[^>]*data-bar[^>]*>/g)].map((m) => m[0]);
     expect(bars).toHaveLength(1);
@@ -511,7 +501,7 @@ describe("CoversForecastCard", () => {
       ],
       error: null,
     });
-    const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
+    const html = await drawn(await CoversForecastCard({ ctx: ctx(forecastWs) }));
     expect(textOf(html).replace(/\s+/g, " ")).toContain("Total: 138 (2 of 7 days forecast)");
   });
 
@@ -524,14 +514,14 @@ describe("CoversForecastCard", () => {
       })),
       error: null,
     });
-    const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
+    const html = await drawn(await CoversForecastCard({ ctx: ctx(forecastWs) }));
     expect(textOf(html).replace(/\s+/g, " ")).toContain("Total: 70");
     expect(html).not.toContain("days forecast");
   });
 
   it("shows No covers forecast set without a forecast, and no total", async () => {
     vi.mocked(data.loadForecasts).mockResolvedValueOnce({ data: [], error: null });
-    const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
+    const html = await drawn(await CoversForecastCard({ ctx: ctx(forecastWs) }));
     expect(html).toContain("No covers forecast set");
     expect(html).not.toContain("Total:");
     expect(html).not.toContain("<svg");
@@ -681,7 +671,7 @@ describe("NeedsYouNowList rows", () => {
 
 describe("DashboardHeader", () => {
   it("greets the person by first name on the desktop band and on the phone", async () => {
-    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(html.match(/Good (morning|afternoon|evening), Priya\./g)).toHaveLength(1);
     // The desktop hero draws the name in the gradient (board APP1).
     expect(html).toMatch(
@@ -690,7 +680,7 @@ describe("DashboardHeader", () => {
   });
 
   it("puts the Manager Assistant's summary, buttons and Practice line in the hero when its card is on the layout", async () => {
-    const html = renderToStaticMarkup(
+    const html = await drawn(
       await DashboardHeader({
         ctx: { ...ctx(ws(["assistant"], ["assistant.ask"])), heroAssistant: true },
       }),
@@ -702,14 +692,14 @@ describe("DashboardHeader", () => {
   });
 
   it("shows the clear-glass Coming up today panel in the hero", async () => {
-    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     const hero = html.slice(html.indexOf("data-overview-hero"));
     expect(hero).toContain("Coming up today");
     expect(hero).toContain("Your next steps");
   });
 
   it("on phones: a light greeting (no navy hero) with the day, date and property", async () => {
-    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(html).not.toContain("data-phone-hero");
     const phone = html.match(/<div[^>]*data-phone-overview[^>]*>/)?.[0] ?? "";
     expect(phone).toContain("md:hidden");
@@ -721,7 +711,7 @@ describe("DashboardHeader", () => {
   });
 
   it("on phones, the property name opens the property picker when there are several", async () => {
-    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     const phone = html.slice(
       html.indexOf("data-phone-overview"),
       html.indexOf("data-overview-hero"),
@@ -731,7 +721,7 @@ describe("DashboardHeader", () => {
   });
 
   it("on phones, the greeting has no area tiles (minimal manager phone, board MP1)", async () => {
-    const html = renderToStaticMarkup(
+    const html = await drawn(
       await DashboardHeader({ ctx: ctx(ws(["rota", "tasks"], ["rota.view"])) }),
     );
     const phone = html.slice(
@@ -744,7 +734,7 @@ describe("DashboardHeader", () => {
 
   it("draws the default background (Aurora) on the desktop band when none was chosen", async () => {
     cookieJar.value = undefined;
-    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(html).not.toContain("-phone.svg");
     expect(html).toMatch(
       /<div[^>]*aria-hidden="true"[^>]*class="[^"]*hidden[^"]*md:block[^"]*"[^>]*style="[^"]*aurora-wide\.svg/,
@@ -753,11 +743,11 @@ describe("DashboardHeader", () => {
 
   it("draws the background the person chose, and ignores an unknown value", async () => {
     cookieJar.value = "skyline";
-    const chosen = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const chosen = await drawn(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(chosen).toContain("/backgrounds/skyline-wide.svg");
     expect(chosen).not.toContain("aurora");
     cookieJar.value = "../secret";
-    const unknown = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const unknown = await drawn(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(unknown).toContain("/backgrounds/aurora-wide.svg");
     expect(unknown).not.toContain("secret");
     cookieJar.value = undefined;
@@ -765,7 +755,7 @@ describe("DashboardHeader", () => {
 
   it("offers everyone the background picker on the desktop band (phones show no scene)", async () => {
     cookieJar.value = "tide";
-    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(html).not.toContain('data-compact="yes"');
     expect(html).toContain('data-background-picker="tide" data-compact="no"');
     expect(html.match(/data-can-upload="yes"/g)).toHaveLength(1);
@@ -775,7 +765,7 @@ describe("DashboardHeader", () => {
   it("draws the person's saved photo under the navy shade on the desktop band", async () => {
     cookieJar.value = "tide";
     savedView.value = { selected: "photo", photoUrl: "https://signed.test/p.jpg?token=t" };
-    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     savedView.value = null;
     cookieJar.value = undefined;
     expect(
@@ -787,23 +777,21 @@ describe("DashboardHeader", () => {
 
   it("leaves the Ask Manager Assistant entry to the Manager Assistant card", async () => {
     // The pill moved to the card (N3.1), which has the same gate.
-    const html = renderToStaticMarkup(
+    const html = await drawn(
       await DashboardHeader({ ctx: ctx(ws(["assistant"], ["assistant.ask"])) }),
     );
     expect(html).not.toContain("/assistant");
   });
 
   it("keeps the dashboard settings link for people who manage the organisation", async () => {
-    const withIt = renderToStaticMarkup(
-      await DashboardHeader({ ctx: ctx(ws([], ["org.manage"])) }),
-    );
+    const withIt = await drawn(await DashboardHeader({ ctx: ctx(ws([], ["org.manage"])) }));
     expect(withIt).toContain('href="/app/x/settings#dashboard"');
-    const without = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const without = await drawn(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(without).not.toContain("settings#dashboard");
   });
 
   it("puts Change background and the dashboard settings above the hero, not inside it", async () => {
-    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], ["org.manage"])) }));
+    const html = await drawn(await DashboardHeader({ ctx: ctx(ws([], ["org.manage"])) }));
     const controls = html.slice(
       html.indexOf("data-overview-controls"),
       html.indexOf("data-overview-hero"),
@@ -816,12 +804,12 @@ describe("DashboardHeader", () => {
   });
 
   it("leaves the count to the Needs you now card: no count sentence under the greeting", async () => {
-    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(html).not.toContain("open in the Action Centre");
   });
 
   it("shows the date on the phone greeting and on the desktop greeting card (FINAL-dashboard board)", async () => {
-    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const html = await drawn(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(html.match(/data-overview-date/g)).toHaveLength(2);
     expect(html).not.toContain("<time");
   });
@@ -838,45 +826,45 @@ describe("ManagerAssistantCard", () => {
   });
 
   it("shows the title, the AI chip and the Practice mode label", async () => {
-    const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    const html = await drawn(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
     expect(html).toContain("Manager Assistant");
     expect(html).toMatch(/<span aria-hidden="true"[^>]*>AI<\/span>/);
     expect(html).toContain("Practice mode");
   });
 
   it("builds its summary from the real Needs you now count", async () => {
-    const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    const html = await drawn(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
     expect(html).toContain("2 items need you now.");
     expect(html).not.toContain("approval");
   });
 
   it("adds the approvals count when the person approves", async () => {
     vi.mocked(data.loadApprovals).mockResolvedValueOnce({ data: 1, error: null });
-    const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    const html = await drawn(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
     expect(html).toContain("1 approval is waiting for you.");
   });
 
   it("falls back to a plain offer when the items could not be read", async () => {
     vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
-    const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    const html = await drawn(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
     expect(html).not.toMatch(/\d+ items? needs?/);
     expect(html).toContain("Ask about your records");
   });
 
   it("offers a briefing in the fallback only to people who have Briefings", async () => {
     vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
-    const without = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    const without = await drawn(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
     expect(without).toContain("Ask about your records");
     expect(without.toLowerCase()).not.toContain("briefing");
     vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
-    const withIt = renderToStaticMarkup(
+    const withIt = await drawn(
       await ManagerAssistantCard({ ctx: ctx(assistantWs(["assistant", "briefings"])) }),
     );
     expect(withIt).toContain("get today&#x27;s full briefing");
   });
 
   it("opens the Briefing when the person has Briefings, and still offers the Assistant", async () => {
-    const html = renderToStaticMarkup(
+    const html = await drawn(
       await ManagerAssistantCard({ ctx: ctx(assistantWs(["assistant", "briefings"])) }),
     );
     expect(html).toMatch(/<a[^>]*href="\/app\/x\/briefings"[^>]*>.*Open Briefing/);
@@ -887,14 +875,14 @@ describe("ManagerAssistantCard", () => {
   });
 
   it("opens the Assistant when the person has no Briefings", async () => {
-    const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    const html = await drawn(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
     expect(html).not.toContain("/briefings");
     expect(html).not.toContain("Open Briefing");
     expect(html).toMatch(/<a[^>]*href="\/app\/x\/assistant"/);
   });
 
   it("has no microphone (voice is a later stage)", async () => {
-    const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    const html = await drawn(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
     expect(html.toLowerCase()).not.toContain("voice");
     expect(html.toLowerCase()).not.toContain("mic");
   });
