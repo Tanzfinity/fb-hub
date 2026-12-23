@@ -385,6 +385,8 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Stripe's messages are not believed:** only the page's id is used, and Stripe is asked how the page ended. Late, repeated and out-of-order messages give the same result.
 - **Money cannot move twice.** The database writes a fee or refund first, under a lock, and its id is Stripe's idempotency key. A row with no answer for 20 hours is never sent again; a person is asked to look in Stripe.
 - **Refunds together never pass what was paid.** A fee needs `spa.charge`, a reason, a no-show or late cancellation, and is capped at what the guest agreed to. The agreed wording and amounts cannot be changed afterwards.
+- **Whose cancellation it is decides the money.** The spa's own, and any not marked otherwise, goes back in full. Notice counts from the time the guest agreed to, or a later one.
+- **No answer is not "no":** money Stripe has not confirmed counts as moved, and a guest whose page has not been settled sees "Checking your card", never "not booked".
 - **Audit log:** who, how much and why. No card or Stripe details.
 - **Erasing a guest** clears the card details and typed reasons here, so no fee can follow. Stripe keeps its own record in the business's account. The audit log keeps reasons, so staff are told not to name guests in them.
 

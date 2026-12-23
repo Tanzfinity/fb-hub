@@ -39,22 +39,26 @@ export const failureWord = (code: string | null) =>
   FAILURES[code ?? ""] ?? (CARD_REFUSED.test(code ?? "") ? "declined" : "other");
 
 /** What was agreed, and what may still be charged or given back. The database checks all of it again. */
-export function paymentView(rows: readonly SpaPayment[], bookingStatus: string) {
+export function paymentView(
+  rows: readonly SpaPayment[],
+  bookingStatus: string,
+  visitStarted = true,
+) {
   const agreed = rows.find((r) => r.kind !== "fee" && r.kind !== "refund") ?? null;
   const moves = rows.filter((r) => r.kind === "fee" || r.kind === "refund");
   const paid = rows.find((r) => r.kind !== "refund" && r.state === "paid");
-  const refunded = moves
-    .filter((r) => r.kind === "refund" && r.state !== "failed")
+  // with no answer from Stripe the money may have moved, so it counts as moved
+  const counts = moves.filter((r) => r.state !== "failed" || r.failure_code === "not_confirmed");
+  const refunded = counts
+    .filter((r) => r.kind === "refund")
     .reduce((sum, r) => sum + r.amount_pence, 0);
-  const feeDone = moves.some(
-    (r) => r.kind === "fee" && (r.state !== "failed" || r.failure_code === "not_confirmed"),
-  );
+  const feeDone = counts.some((r) => r.kind === "fee");
   const canCharge =
     agreed?.kind === "guarantee" &&
     agreed.state === "saved" &&
     agreed.card_last4 !== null &&
     !agreed.released_at &&
-    ["no_show", "cancelled"].includes(bookingStatus) &&
+    (bookingStatus === "cancelled" || (bookingStatus === "no_show" && visitStarted)) &&
     !feeDone;
   return {
     agreed,

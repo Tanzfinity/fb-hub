@@ -182,6 +182,7 @@ describe("booking page", () => {
       voucher: null,
       redemptions: [],
       payments: [],
+      visitStarted: false,
     });
 
   it("uses the same words for the booking and its appointments, with the date confirmed", async () => {

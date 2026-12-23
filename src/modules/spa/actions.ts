@@ -680,7 +680,14 @@ export async function bookBookingAction(_: ActionResult, fd: FormData) {
   });
 }
 
-const BOOKING_CHANGES = ["confirmed", "checked_in", "completed", "cancelled", "no_show"] as const;
+const BOOKING_CHANGES = [
+  "confirmed",
+  "checked_in",
+  "completed",
+  "cancelled",
+  "guest_cancelled",
+  "no_show",
+] as const;
 
 export async function setBookingStatusAction(_: ActionResult, fd: FormData) {
   return runAction(fd, book, async ({ ws, supabase, t }) => {
@@ -692,12 +699,18 @@ export async function setBookingStatusAction(_: ActionResult, fd: FormData) {
       })
       .safeParse(fields(fd, ["bookingId", "status", "seenArrived"]));
     if (!parsed.success) return invalidInput();
-    const { error } = await supabase.rpc("spa_set_booking_status", {
+    const booking = {
       p_org: ws.organisation.id,
       p_booking: parsed.data.bookingId,
-      p_status: parsed.data.status,
       p_seen_arrived: parsed.data.seenArrived,
-    });
+    };
+    const { error } =
+      parsed.data.status === "guest_cancelled"
+        ? await supabase.rpc("spa_guest_cancel", booking)
+        : await supabase.rpc("spa_set_booking_status", {
+            ...booking,
+            p_status: parsed.data.status,
+          });
     if (error) return spaDbError(error);
     return { message: t(`bookings.changed.${parsed.data.status}`) };
   });

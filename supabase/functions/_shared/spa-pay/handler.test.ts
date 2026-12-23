@@ -93,7 +93,7 @@ describe("connect", () => {
       "controller[losses][payments]": "stripe",
       "controller[requirement_collection]": "stripe",
     });
-    expect(new Headers(s.calls[0].init.headers).get("Idempotency-Key")).toBe(`account:${LOCATION}`);
+    expect(new Headers(s.calls[0].init.headers).get("Idempotency-Key")).toBe(`account:${TICKET}`);
     expect(s.rpc).toHaveBeenCalledWith("spa_pay_account_save", {
       p_location: LOCATION,
       p_account: "acct_New123",
@@ -119,6 +119,42 @@ describe("connect", () => {
       p_account: "acct_Old123",
       p_charges_enabled: true,
     });
+  });
+
+  it("starts afresh when Stripe no longer lets us into the saved account", async () => {
+    const s = setup({
+      rpc: {
+        ...claimed("acct_Old123"),
+        spa_pay_account_state: true,
+        spa_pay_account_save: "acct_New123",
+      },
+      stripe: {
+        "GET /v1/accounts/acct_Old123": {
+          status: 403,
+          body: { error: { type: "invalid_request_error", code: "account_invalid" } },
+        },
+        "POST /v1/accounts": { body: { id: "acct_New123", charges_enabled: false } },
+        "POST /v1/account_links": { body: { url: "https://connect.stripe.com/setup/x" } },
+      },
+    });
+    expect(await (await handle(post(connect), s.deps)).json()).toEqual({
+      url: "https://connect.stripe.com/setup/x",
+    });
+    expect(s.rpc).toHaveBeenCalledWith("spa_pay_account_state", {
+      p_account: "acct_Old123",
+      p_charges_enabled: null,
+    });
+  });
+
+  it("keeps the saved account when Stripe fails for any other reason", async () => {
+    const s = setup({
+      rpc: claimed("acct_Old123"),
+      stripe: {
+        "GET /v1/accounts/acct_Old123": { status: 500, body: { error: { type: "api_error" } } },
+      },
+    });
+    expect((await handle(post(connect), s.deps)).status).toBe(502);
+    expect(s.rpc).toHaveBeenCalledTimes(1);
   });
 
   it("refuses a ticket the database does not know", async () => {

@@ -44,6 +44,7 @@ export async function BookingStatusButtons({
   arrived,
   statuses,
   request = false,
+  paidOnline = false,
   name,
 }: {
   orgSlug: string;
@@ -53,29 +54,44 @@ export async function BookingStatusButtons({
   statuses: string[];
   /** The booking is a request: refusing it is "Decline", not "Cancel". */
   request?: boolean;
+  /** A card is behind it, so who cancelled decides what happens to the money. */
+  paidOnline?: boolean;
   /** Names the booking for screen readers when several share a list. */
   name?: string;
 }) {
   const t = await getTranslations("spa.bookings.to");
   const tb = await getTranslations("spa.bookings");
-  return (
+  const askWho = paidOnline && !request && statuses.includes("cancelled");
+  const shown = askWho ? statuses.concat("guest_cancelled") : statuses;
+  const buttons = (
     <div className="flex flex-wrap gap-2">
-      {statuses.map((s) => (
+      {shown.map((s) => (
         <ActionForm key={s} action={setBookingStatusAction} className="contents">
           <Hidden values={{ orgSlug, bookingId, status: s, seenArrived: String(arrived) }} />
           <SubmitButton
             size="md"
-            variant={s === "cancelled" || s === "no_show" ? "secondary" : "primary"}
+            variant={
+              ["cancelled", "guest_cancelled", "no_show"].includes(s) ? "secondary" : "primary"
+            }
             aria-label={
               request && name
                 ? tb(s === "cancelled" ? "declineNamed" : "acceptNamed", { name })
                 : undefined
             }
           >
-            {request && s === "cancelled" ? tb("decline") : t(s as never)}
+            {request && s === "cancelled"
+              ? tb("decline")
+              : t((askWho && s === "cancelled" ? "spa_cancelled" : s) as never)}
           </SubmitButton>
         </ActionForm>
       ))}
+    </div>
+  );
+  if (!askWho) return buttons;
+  return (
+    <div className="flex flex-col gap-2">
+      {buttons}
+      <p className="text-muted-foreground text-sm">{tb("whoCancelled")}</p>
     </div>
   );
 }

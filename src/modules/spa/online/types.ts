@@ -58,6 +58,7 @@ export type GuestBooking = {
     | "cancelled"
     | "no_show"
     | "awaiting_payment"
+    | "payment_checking"
     | "payment_ended"
     | "payment_refunded";
   party: number;

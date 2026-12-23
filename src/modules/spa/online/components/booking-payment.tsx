@@ -14,15 +14,17 @@ export async function BookingPayment({
   orgSlug,
   booking: b,
   payments,
+  visitStarted,
   canCharge,
 }: {
   orgSlug: string;
   booking: { id: string; status: string; guest_name: string | null; total_pence: number };
   payments: SpaPayment[];
+  visitStarted: boolean;
   canCharge: boolean;
 }) {
   const t = await getTranslations("spa.payments");
-  const view = paymentView(payments, b.status);
+  const view = paymentView(payments, b.status, visitStarted);
   const a = view.agreed;
   if (!a) return null;
   const card = a.card_last4

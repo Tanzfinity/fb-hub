@@ -1,6 +1,7 @@
 -- Taventra Hub · Spa online payments tests (23/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-23-spa-online-payments.md.
--- P1–P4 Stripe accounts and what to ask for. P5–P10 the card step and the hold. P11–P15 what Stripe tells us. P16–P22 fees and refunds.
+-- P1–P4 Stripe accounts and what to ask for. P5–P10 the card step and the hold. P11–P15 what Stripe tells us. P16–P22 fees and refunds. P23–P27 who cancelled, moved visits,
+-- checked-in requests, and answers that have not come yet.
 -- Self-rolling-back. success → "SPA PAY TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -33,6 +34,15 @@ begin
   end $f$;
   create function pg_temp.lon(p_day date, p_time time) returns timestamptz language sql as
     $f$ select (p_day + p_time) at time zone 'Europe/London' $f$;
+
+  -- The visit as the guest booked it, not moved since.
+  create function pg_temp.visit(p_booking uuid, p_from interval) returns void language plpgsql as $f$
+  begin
+    update public.spa_appointments set starts_at = now() + p_from, ends_at = now() + p_from + interval '1 hour' where booking_id = p_booking;
+    alter table public.spa_payments disable trigger spa_payments_fixed;
+    update public.spa_payments set agreed_starts_at = now() + p_from where booking_id = p_booking and parent_id is null;
+    alter table public.spa_payments enable trigger spa_payments_fixed;
+  end $f$;
 
   -- A website form's call: a challenge from p_age ago, solved here, sent as an anonymous visitor.
   create function pg_temp.ask(p_slug text, p_payload jsonb, p_age interval default interval '10 seconds') returns jsonb language plpgsql as $f$
@@ -395,9 +405,9 @@ begin
   j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Pat', 'lines', jsonb_build_array(
     jsonb_build_object('treatment_id', tr2, 'therapist_id', mt, 'room_id', room1, 'starts_at', pg_temp.lon(d, '16:00')))));
   insert into public.spa_payments (organisation_id, location_id, booking_id, kind, amount_pence, state, terms_text, terms_amount_pence,
-    terms_notice_hours, agreed_at, card_last4, stripe_account)
-  values (org_a, loc, (j ->> 'booking_id')::uuid, 'guarantee', 0, 'saved', 'I agree', 2000, 24, now(), '4242', acct) returning id into bk;
-  foreach s in array array['terms_text = ''x''', 'terms_amount_pence = 1', 'terms_notice_hours = 1', 'agreed_at = now() - interval ''1 day''',
+    terms_notice_hours, agreed_at, agreed_starts_at, card_last4, stripe_account)
+  values (org_a, loc, (j ->> 'booking_id')::uuid, 'guarantee', 0, 'saved', 'I agree', 2000, 24, now(), now() + interval '3 days', '4242', acct) returning id into bk;
+  foreach s in array array['terms_text = ''x''', 'terms_amount_pence = 1', 'terms_notice_hours = 1', 'agreed_at = now() - interval ''1 day''', 'agreed_starts_at = now()',
       'amount_pence = 5', 'kind = ''full''', 'booking_id = null'] loop
     if not pg_temp.fails(format('update public.spa_payments set %s where id = %L', s, bk), '55000') then
       raise exception 'SPA PAY TEST FAILED: P10 changed %', s; end if;
@@ -450,7 +460,7 @@ begin
        or public.spa_pay_result(null, acct, s, 'completed', paid) <> 'repeat' then raise exception 'SPA PAY TEST FAILED: P11 answers'; end if;
     select p.* into rec from public.spa_payments p where p.organisation_id = org_a;
     if (select count(*) from public.spa_payments where organisation_id = org_a) <> 1 or rec.kind <> 'deposit' or rec.state <> 'paid' or rec.amount_pence <> 2000
-       or rec.card_last4 <> '4242' or rec.terms_text <> j ->> 'terms' or rec.agreed_at <> now() or rec.stripe_payment_intent <> 'pi_1' then
+       or rec.card_last4 <> '4242' or rec.terms_text <> j ->> 'terms' or rec.agreed_at <> now() or rec.agreed_starts_at <> pg_temp.lon(d, '12:00') or rec.stripe_payment_intent <> 'pi_1' then
       raise exception 'SPA PAY TEST FAILED: P11 payment %', rec; end if;
     j2 := public.spa_public_view(tok);
     if j2 ->> 'status' <> 'confirmed' or j2 ->> 'ref' is null or (j2 #>> '{payment,amount_pence}')::int <> 2000 or not (j2 ->> 'can_cancel')::boolean then
@@ -558,7 +568,7 @@ begin
     end;
     begin
       update public.spa_bookings set status = 'requested' where id = bk;
-      update public.spa_appointments set starts_at = now() + interval '2 hours', ends_at = now() + interval '3 hours' where booking_id = bk;
+      perform pg_temp.visit(bk, '2 hours');
       perform public.spa_set_booking_status(org_a, bk, 'cancelled');
       if not pg_temp.fails(format(fee, 4000, 'x'), '22023') then raise exception 'SPA PAY TEST FAILED: P17 fee for a declined request'; end if;
       raise exception 'undo' using errcode = 'ZZ002';
@@ -566,8 +576,8 @@ begin
     end;
     foreach t in array array['cancelled', 'no_show'] loop
       begin
-        update public.spa_appointments set starts_at = now() + interval '2 hours', ends_at = now() + interval '3 hours' where booking_id = bk;
-        perform public.spa_set_booking_status(org_a, bk, t);
+        perform pg_temp.visit(bk, case t when 'no_show' then interval '-20 minutes' else '2 hours' end);
+        if t = 'cancelled' then perform public.spa_guest_cancel(org_a, bk, 0); else perform public.spa_set_booking_status(org_a, bk, t); end if;
         foreach s2 in array array['4001, ''x''', '29, ''x''', 'null, ''x''', '100, '' ''', '100, null'] loop
           if not pg_temp.fails(format('select public.spa_pay_fee(%L, %L, %s)', org_a, bk, s2), '22023') then raise exception 'SPA PAY TEST FAILED: P16 took %', s2; end if;
         end loop;
@@ -623,21 +633,26 @@ begin
     perform set_config('spap.woken', '0', true);
     create or replace function private.spa_pay_wake() returns void language plpgsql security definer set search_path = '' as
       $w$ begin perform set_config('spap.woken', (current_setting('spap.woken')::int + 1)::text, true); end $w$;
-    foreach t in array array['guest', 'staff', 'declined', 'unanswered', 'late', 'no_show', 'part'] loop
+    foreach t in array array['guest', 'staff', 'phoned', 'staff late', 'declined', 'unanswered', 'late', 'no_show', 'part'] loop
       begin
         perform set_config('request.jwt.claims', c_o, true);
-        if t in ('late', 'no_show', 'declined', 'unanswered') then
-          update public.spa_appointments set starts_at = now() + interval '2 hours', ends_at = now() + interval '3 hours' where booking_id = bk;
-        end if;
+        if t in ('late', 'staff late', 'no_show', 'declined', 'unanswered') then perform pg_temp.visit(bk, '2 hours'); end if;
         if t in ('declined', 'unanswered') then update public.spa_bookings set status = 'requested' where id = bk; end if;
         if t = 'part' then perform public.spa_pay_refund(org_a, bk, 500, 'Shorter treatment'); end if;
         if t = 'guest' then perform public.spa_public_cancel(tok);
+        elsif t in ('phoned', 'late') then perform public.spa_guest_cancel(org_a, bk, 0);
         elsif t = 'unanswered' then
           perform private.spa_pay_sweep();
           if exists (select 1 from public.spa_payments where booking_id = bk and kind = 'refund') then raise exception 'SPA PAY TEST FAILED: P21 too early'; end if;
-          update public.spa_appointments set starts_at = now() - interval '1 hour', ends_at = now() where booking_id = bk;
+          -- the guest may still walk in late, so nothing happens until the visit would be over
+          perform pg_temp.visit(bk, '-30 minutes');
+          perform private.spa_pay_sweep();
+          if exists (select 1 from public.spa_payments where booking_id = bk and kind = 'refund') then raise exception 'SPA PAY TEST FAILED: P21 during the visit'; end if;
+          perform pg_temp.visit(bk, '-61 minutes');
           perform private.spa_pay_sweep();
           perform private.spa_pay_sweep();
+          -- nobody can accept it with the money already gone
+          if (select b.status from public.spa_bookings b where b.id = bk) <> 'cancelled' then raise exception 'SPA PAY TEST FAILED: P21 left open'; end if;
         else perform public.spa_set_booking_status(org_a, bk, case t when 'no_show' then t else 'cancelled' end);
         end if;
         select count(*), coalesce(sum(p.amount_pence), 0) into n, k from public.spa_payments p where p.booking_id = bk and p.kind = 'refund' and p.state = 'waiting';
@@ -669,6 +684,8 @@ begin
           if exists (select 1 from public.spa_pay_run_claim(fid)) then raise exception 'SPA PAY TEST FAILED: P20 sent late'; end if;
           perform private.spa_pay_sweep();
           if (select p.failure_code from public.spa_payments p where p.id = fid) <> 'not_confirmed' then raise exception 'SPA PAY TEST FAILED: P20 not confirmed'; end if;
+          -- P27 it may have reached the guest, so the same money cannot be sent again from here
+          if not pg_temp.fails(format('select public.spa_pay_refund(%L, %L, 1, ''x'')', org_a, bk), '22023') then raise exception 'SPA PAY TEST FAILED: P27'; end if;
         elsif t in ('guest', 'staff') then
           if current_setting('spap.woken')::int <> 1 then
             raise exception 'SPA PAY TEST FAILED: P21 nobody asked to send it'; end if;
@@ -680,6 +697,89 @@ begin
     raise exception 'undo' using errcode = 'ZZ001';
   exception when sqlstate 'ZZ001' then null;
   end;
+  npass := npass + 1;
+
+  begin
+    perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+    update private.spa_pay_holds set mode = 'guarantee', amount_pence = 0, terms_amount_pence = 4000 where stripe_session = s;
+    perform public.spa_pay_result('evt_1', acct, s, 'completed', paid || '{"amount_pence":0,"payment_intent":null,"customer":"cus_1"}');
+    select p.booking_id into bk from public.spa_payments p where p.organisation_id = org_a;
+    fee := format('select public.spa_pay_fee(%L, %L, 4000, ''x'')', org_a, bk);
+    perform set_config('request.jwt.claims', c_o, true);
+
+    -- P23 Checking a guest in accepts their request: it is never swept away as unanswered
+    begin
+      update public.spa_bookings set status = 'requested' where id = bk;
+      perform pg_temp.visit(bk, '-5 minutes');
+      perform public.spa_set_booking_status(org_a, bk, 'checked_in');
+      perform pg_temp.visit(bk, '-3 hours');
+      perform private.spa_pay_sweep();
+      if (select b.status from public.spa_bookings b where b.id = bk) <> 'confirmed'
+         or (select p.released_at from public.spa_payments p where p.booking_id = bk) is not null then raise exception 'SPA PAY TEST FAILED: P23'; end if;
+      raise exception 'undo' using errcode = 'ZZ002';
+    exception when sqlstate 'ZZ002' then null;
+    end;
+    npass := npass + 1;
+
+    -- P24 The spa brings the visit forward: the guest may still cancel free, by link or by phone, until it starts
+    begin
+      update public.spa_appointments set starts_at = now() + interval '2 hours', ends_at = now() + interval '3 hours' where booking_id = bk;
+      j := public.spa_public_view(tok);
+      if not (j ->> 'can_cancel')::boolean or (j ->> 'cancel_by')::timestamptz <> now() + interval '2 hours' then raise exception 'SPA PAY TEST FAILED: P24 %', j; end if;
+      perform public.spa_guest_cancel(org_a, bk, 0);
+      if not pg_temp.fails(fee, '22023') then raise exception 'SPA PAY TEST FAILED: P24 fee'; end if;
+      raise exception 'undo' using errcode = 'ZZ002';
+    exception when sqlstate 'ZZ002' then null;
+    end;
+    -- moved later, the notice counts from the new time
+    begin
+      perform pg_temp.visit(bk, '2 hours');
+      update public.spa_appointments set starts_at = now() + interval '3 days', ends_at = now() + interval '73 hours' where booking_id = bk;
+      if not (public.spa_public_view(tok) ->> 'can_cancel')::boolean then raise exception 'SPA PAY TEST FAILED: P24 later'; end if;
+      raise exception 'undo' using errcode = 'ZZ002';
+    exception when sqlstate 'ZZ002' then null;
+    end;
+    npass := npass + 1;
+
+    -- P25 No fee for a no-show before the visit has started, nor when the spa cancelled at the last minute
+    begin
+      perform public.spa_set_booking_status(org_a, bk, 'no_show');
+      if not pg_temp.fails(fee, '22023') then raise exception 'SPA PAY TEST FAILED: P25 before the visit'; end if;
+      raise exception 'undo' using errcode = 'ZZ002';
+    exception when sqlstate 'ZZ002' then null;
+    end;
+    begin
+      perform pg_temp.visit(bk, '2 hours');
+      perform public.spa_set_booking_status(org_a, bk, 'cancelled');
+      if not pg_temp.fails(fee, '22023') or public.spa_public_view(tok) ->> 'cancelled_by' <> 'spa' then raise exception 'SPA PAY TEST FAILED: P25 spa cancelled'; end if;
+      raise exception 'undo' using errcode = 'ZZ002';
+    exception when sqlstate 'ZZ002' then null;
+    end;
+    -- the same rights as any other cancellation, and only while the booking is live
+    foreach s2 in array array[c_k, c_b] loop
+      perform set_config('request.jwt.claims', s2, true);
+      if not pg_temp.fails(format('select public.spa_guest_cancel(%L, %L, 0)', org_a, bk), '42501') then raise exception 'SPA PAY TEST FAILED: P25 %', s2; end if;
+    end loop;
+    perform set_config('request.jwt.claims', c_o, true);
+    perform public.spa_guest_cancel(org_a, bk, 0);
+    if public.spa_public_view(tok) ->> 'cancelled_by' <> 'guest' or not pg_temp.fails(format('select public.spa_guest_cancel(%L, %L, 0)', org_a, bk), '22023')
+       or has_function_privilege('anon', 'public.spa_guest_cancel(uuid,uuid,integer)', 'execute') then raise exception 'SPA PAY TEST FAILED: P25 twice'; end if;
+    npass := npass + 1;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+
+  -- P26 The hold is over but Stripe has not said how its page ended: the guest is never told that they are not booked
+  begin
+    update private.spa_pay_holds set hold_until = now() - interval '1 minute' where stripe_session = s;
+    if public.spa_public_view(tok) ->> 'status' <> 'payment_checking' then raise exception 'SPA PAY TEST FAILED: P26 %', public.spa_public_view(tok) ->> 'status'; end if;
+    update private.spa_pay_holds set stripe_session = null where stripe_session = s;
+    if public.spa_public_view(tok) ->> 'status' <> 'payment_ended' then raise exception 'SPA PAY TEST FAILED: P26 no page'; end if;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  npass := npass + 1;
+
   -- Stripe pages nobody told us about are looked at after the hold, not again for 10 minutes
   update private.spa_pay_holds set hold_until = now() - interval '1 minute' where stripe_session = s;
   if (select count(*) from public.spa_pay_open_pages() c where c.stripe_session = s) <> 1 then raise exception 'SPA PAY TEST FAILED: P21 open page'; end if;
@@ -692,6 +792,6 @@ begin
     raise exception 'SPA PAY TEST FAILED: P18 grant'; end if;
   npass := npass + 2;
 
-  raise exception 'SPA PAY TESTS PASSED (%/22)', npass;
+  raise exception 'SPA PAY TESTS PASSED (%/27)', npass;
 end
 $t$;

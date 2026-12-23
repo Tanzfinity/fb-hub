@@ -254,17 +254,30 @@ describe("the guest's own booking", () => {
   it("offers another time once the hold has gone, and says a late payment is returned", () => {
     const gone = { ref: null, slug: "oak-spa", can_cancel: false, payment } as const;
     const ended = of({ ...gone, status: "payment_ended" });
-    expect(ended).toContain("nothing was taken");
+    expect(ended).toContain("You have not been booked");
     expect(ended).toContain('href="/book/oak-spa"');
     expect(of({ ...gone, status: "payment_refunded" })).toContain(
       "£20.00 is being refunded in full.",
     );
   });
+  it("never says that nothing was taken while Stripe has not answered", () => {
+    const page = of({
+      status: "payment_checking",
+      ref: null,
+      slug: "oak-spa",
+      can_cancel: false,
+      payment,
+    });
+    expect(page).toContain("Checking with Stripe");
+    expect(page).not.toContain("not been booked");
+    expect(page).not.toContain('href="/book/oak-spa"');
+    expect(page).not.toContain("Continue to Stripe");
+  });
   it("shows what was paid, what is left, and money returned", () => {
     const page = of({ status: "confirmed", payment: { ...payment, refund_pence: 500 } });
     expect(page).toContain("Paid £20.00.");
     expect(page).toContain("To pay at the spa: £60.00.");
-    expect(page).toContain("Refunded £5.00.");
+    expect(page).toContain("Refund: £5.00. It can take 5 to 10 days to reach your account.");
     expect(page).toContain("I agree to pay a deposit.");
   });
 });

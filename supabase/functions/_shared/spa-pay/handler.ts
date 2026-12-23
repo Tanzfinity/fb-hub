@@ -72,15 +72,25 @@ async function connect(body: Record<string, unknown>, deps: Ready): Promise<Resp
 
   let account = spa.stripe_account;
   if (account) {
-    const now = await stripe<Account>(deps, "GET", `/v1/accounts/${account}`);
-    if (now.charges_enabled === true) {
+    const now = await stripe<Account>(deps, "GET", `/v1/accounts/${account}`).catch((e) => {
+      // the business disconnected and the message was lost: forget that account and make a new one
+      if (e instanceof StripeError && e.code === "account_invalid") return null;
+      throw e;
+    });
+    if (now === null) {
+      await rpc(deps, "spa_pay_account_state", { p_account: account, p_charges_enabled: null });
+      account = null;
+    } else if (now.charges_enabled === true) {
       await rpc(deps, "spa_pay_account_state", { p_account: account, p_charges_enabled: true });
       return reply(200, { ready: true });
     }
-  } else {
+  }
+  if (!account) {
     // The business is the seller: it has Stripe's full dashboard, pays Stripe's fees and answers for its own losses.
     const made = await stripe<Account>(deps, "POST", "/v1/accounts", {
-      idempotencyKey: `account:${spa.location_id}`,
+      // the ticket, not the spa: Stripe repeats an old answer for a day, so a spa that disconnected would get its old
+      // account back. Two at once make two accounts, and the database keeps the first.
+      idempotencyKey: `account:${body.ticket}`,
       form: {
         country: "GB",
         "business_profile[name]": spa.business_name,

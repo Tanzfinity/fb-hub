@@ -2574,6 +2574,7 @@ export type Database = {
       };
       spa_pay_connect_begin: { Args: { p_org: string; p_location: string }; Returns: string };
       spa_pay_fee: { Args: { p_org: string; p_booking: string; p_amount_pence: number; p_reason: string }; Returns: string };
+      spa_guest_cancel: { Args: { p_org: string; p_booking: string; p_seen_arrived: number }; Returns: undefined };
       spa_pay_refund: { Args: { p_org: string; p_booking: string; p_amount_pence: number; p_reason: string }; Returns: string };
       spa_public_quote: { Args: { p_slug: string; p_key: string; p_party: number }; Returns: Json };
       spa_public_menu: { Args: { p_slug: string }; Returns: Json };

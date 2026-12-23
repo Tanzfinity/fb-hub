@@ -200,6 +200,13 @@ const status = (page, text) => page.getByText(text, { exact: true }).first().wai
 const bookingOf = (session) =>
   sql(`select b.ref || '|' || b.id from public.spa_payments p join public.spa_bookings b on b.id = p.booking_id
        where p.stripe_session = '${session}'`).split("|");
+/** Puts the visit at another time, as if the guest had booked it so. */
+const visitAt = (id, from) =>
+  sql(`update public.spa_appointments set ends_at = now() + interval '${from}' + (ends_at - starts_at), starts_at = now() + interval '${from}'
+         where booking_id = '${id}';
+       alter table public.spa_payments disable trigger spa_payments_fixed;
+       update public.spa_payments set agreed_starts_at = now() + interval '${from}' where booking_id = '${id}' and parent_id is null;
+       alter table public.spa_payments enable trigger spa_payments_fixed`);
 const openBooking = (ref) => staff.goto(`${base}/app/${boss.business}/spa/bookings/${ref}`);
 async function paid(kind, { card, tell = true, shots } = {}) {
   const guest = await toStripe(shots);
@@ -232,6 +239,8 @@ check(
   (await staff.getByRole("button", { name: "Charge a fee" }).count()) === 0,
 );
 await look(staff, "staff-guarantee");
+visitAt(kept.id, "-20 minutes");
+await staff.reload();
 await staff.getByRole("button", { name: "No-show" }).click();
 await staff.getByRole("button", { name: "Charge a fee" }).waitFor();
 await staff.getByRole("button", { name: "Charge a fee" }).click();
@@ -257,6 +266,7 @@ check("the guest sees the fee", true);
 
 // 4. A card that is refused later.
 const poor = await paid("Booked", { card: 9995 });
+visitAt(poor.id, "-20 minutes");
 await openBooking(poor.ref);
 await staff.getByRole("button", { name: "No-show" }).click();
 await money("Charge a fee", "", "Did not arrive", /^Charge £/, {
@@ -268,6 +278,23 @@ check(
 );
 await staff.reload();
 await look(staff, "staff-fee-refused");
+
+// Cancelled two hours before: who asked decides whether a fee is possible.
+for (const [button, fee] of [
+  ["Guest cancelled", 1],
+  ["Spa cancels", 0],
+]) {
+  const late = await paid("Booked");
+  visitAt(late.id, "2 hours");
+  await openBooking(late.ref);
+  await staff.getByRole("button", { name: button }).click();
+  await staff.getByRole("button", { name: button }).waitFor({ state: "detached" });
+  check(
+    `${button}, late: ${fee ? "a" : "no"} fee is possible`,
+    (await staff.getByRole("button", { name: "Charge a fee" }).count()) === fee,
+  );
+  await look(staff, fee ? "staff-guest-cancelled" : "staff-spa-cancels");
+}
 
 // 5. Deposit: declined, then cancelled by the guest; both refunded by themselves.
 await ask("deposit", false);
@@ -281,7 +308,7 @@ await staff.getByText("Refund of").first().waitFor();
 await run();
 await asked.page.reload();
 await asked.page
-  .getByText(/^Refunded £/)
+  .getByText(/^Refund: £/)
   .filter({ visible: true })
   .first()
   .waitFor();
@@ -348,6 +375,21 @@ check(
   ),
 );
 await look(shy.page, "guest-too-late");
+
+// Paid in the last minute, and Stripe's message is late: never told "not booked" when the card may have been charged.
+const brink = await toStripe();
+const { back: brinkBack } = await stripe({ do: "pay", session: brink.session });
+sql(
+  `update private.spa_pay_holds set hold_until = now() - interval '1 minute' where stripe_session = '${brink.session}'`,
+);
+await brink.page.goto(brinkBack.replace("?card=done", ""));
+await status(brink.page, "Checking your card");
+check(
+  "a late answer is not called a missed booking",
+  (await brink.page.getByText("You have not been booked").count()) === 0,
+);
+await status(brink.page, "Booked");
+check("and the guest is booked by itself", true);
 
 // 8. A bank sends a refund back.
 const sent = Object.values(after.refunds).findLast((r) => r.amount === 500);

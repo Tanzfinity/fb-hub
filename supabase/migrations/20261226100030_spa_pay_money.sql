@@ -2,12 +2,15 @@
 -- Plan: docs/superpowers/plans/2026-12-23-spa-online-payments.md. Tests: supabase/tests/spa_pay_test.sql (P16–P22).
 --  * Nothing here talks to Stripe. A fee or refund is a row in state 'waiting'; the spa-pay Edge Function sends it with the
 --    row's id as Stripe's idempotency key, so sending it twice moves the money once.
---  * A declined request, and a cancellation before the notice, refund in full by themselves and end the right to a fee.
+--  * A declined request, a cancellation by the spa and one by the guest in time refund in full by themselves and end the
+--    right to a fee. A staff cancellation counts as the spa's, unless they say that the guest asked (spa_guest_cancel).
 --  * A fee is always a person's decision: spa.charge, a reason, up to what the guest agreed to, once.
 
 -- Set when the guest owes nothing: the request was declined or never answered, or they cancelled in time.
 alter table public.spa_payments add column released_at timestamptz;
 grant select (released_at) on public.spa_payments to authenticated;
+-- Set when the guest told the spa too late: what was paid is kept, or a fee is allowed, until a person decides.
+alter table public.spa_payments add column late_at timestamptz;
 
 -- One fee for each booking. A refused card may be tried again; one we never got an answer about may not.
 drop index public.spa_payments_one_fee_idx;
@@ -44,7 +47,8 @@ begin
   end if;
   update public.spa_payments set released_at = now(), updated_at = now() where id = p.id;
   v_left := p.amount_pence - (select coalesce(sum(x.amount_pence), 0) from public.spa_payments x
-                              where x.parent_id = p.id and x.kind = 'refund' and x.state in ('waiting', 'paid'));
+                              where x.parent_id = p.id and x.kind = 'refund'
+                                and (x.state <> 'failed' or x.failure_code = 'not_confirmed'));
   if p.state = 'paid' and v_left > 0 then
     insert into public.spa_payments (organisation_id, location_id, department_id, booking_id, parent_id, kind, amount_pence, state,
       reason, stripe_account, created_by)
@@ -54,6 +58,8 @@ begin
 end;
 $$;
 
+-- Declined, or cancelled by the spa or by the guest in time: all of it goes back. A guest who cancels late, or does not
+-- come, is left to a person.
 create function private.spa_pay_on_booking_end()
 returns trigger
 language plpgsql
@@ -63,12 +69,9 @@ as $$
 begin
   if old.status = 'requested' then
     perform private.spa_pay_release(new.id, 'The request was not accepted');
-  elsif new.status = 'cancelled' and (new.guest_cancelled_at is not null or exists (
-          select 1 from public.spa_payments p
-          where p.booking_id = new.id and p.kind in ('guarantee', 'deposit', 'full')
-            and now() < (select min(a.starts_at) from public.spa_appointments a where a.booking_id = new.id)
-                        - make_interval(hours => p.terms_notice_hours))) then
-    perform private.spa_pay_release(new.id, 'Cancelled in time');
+  elsif new.status = 'cancelled' and not exists (
+          select 1 from public.spa_payments p where p.booking_id = new.id and p.late_at is not null) then
+    perform private.spa_pay_release(new.id, case when new.guest_cancelled_at is null then 'The spa cancelled' else 'Cancelled in time' end);
   end if;
   return new;
 end;
@@ -179,6 +182,9 @@ begin
   if b.status not in ('no_show', 'cancelled') or p.released_at is not null then
     raise exception 'A fee is only for a guest who did not arrive or cancelled after the notice.' using errcode = '22023';
   end if;
+  if b.status = 'no_show' and (select min(a.starts_at) from public.spa_appointments a where a.booking_id = b.id) > now() then
+    raise exception 'The visit has not started yet.' using errcode = '22023';
+  end if;
   if p_amount_pence is null or p_amount_pence not between 30 and p.terms_amount_pence then
     raise exception 'The guest agreed to a fee of up to %.', private.spa_pay_pounds(p.terms_amount_pence) using errcode = '22023';
   end if;
@@ -199,6 +205,36 @@ begin
 end;
 $$;
 
+-- The guest asked to cancel, by phone or in person. Too late, and the spa may keep what was paid or charge the fee.
+create function public.spa_guest_cancel(p_org uuid, p_booking uuid, p_seen_arrived integer)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  b public.spa_bookings;
+begin
+  select * into b from public.spa_bookings x where x.id = p_booking and x.organisation_id = p_org;
+  if b.id is null or not coalesce(private.spa_can_at(p_org, b.location_id, b.department_id, 'spa.book'), false) then
+    raise exception 'You cannot change this booking.' using errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('spa_diary:' || b.location_id::text, 0));
+  update public.spa_bookings set guest_cancelled_at = now(), updated_at = now() where id = b.id and status = 'confirmed';
+  if not found then
+    raise exception 'That change is not allowed.' using errcode = '22023';
+  end if;
+  update public.spa_payments set late_at = now(), updated_at = now()
+  where booking_id = b.id and parent_id is null and now() >= private.spa_pay_free_until(b.id);
+  perform public.spa_set_booking_status(p_org, b.id, 'cancelled', p_seen_arrived);
+  if (select x.status from public.spa_bookings x where x.id = b.id) <> 'cancelled' then
+    raise exception 'Part of this visit has already taken place.' using errcode = '22023';
+  end if;
+end;
+$$;
+revoke all on function public.spa_guest_cancel(uuid, uuid, integer) from public, anon;
+grant execute on function public.spa_guest_cancel(uuid, uuid, integer) to authenticated;
+
 -- Of a deposit, a full payment or a fee: whichever this booking has.
 create function public.spa_pay_refund(p_org uuid, p_booking uuid, p_amount_pence integer, p_reason text)
 returns uuid
@@ -218,7 +254,8 @@ begin
     raise exception 'Nothing has been paid online for this booking.' using errcode = '22023';
   end if;
   v_left := p.amount_pence - (select coalesce(sum(x.amount_pence), 0) from public.spa_payments x
-                              where x.parent_id = p.id and x.kind = 'refund' and x.state in ('waiting', 'paid'));
+                              where x.parent_id = p.id and x.kind = 'refund'
+                                and (x.state <> 'failed' or x.failure_code = 'not_confirmed'));
   if p_amount_pence is null or p_amount_pence < 1 or p_amount_pence > v_left then
     raise exception 'You can refund up to %.', private.spa_pay_pounds(v_left) using errcode = '22023';
   end if;
@@ -327,13 +364,25 @@ set search_path = ''
 as $$
 declare
   r record;
+  v_line uuid;
 begin
-  -- a paid request that nobody answered before its time came
-  for r in select b.id from public.spa_bookings b
+  -- a paid request that nobody answered, once the visit would be over: a guest who walks in late can still be checked in
+  for r in select b.id, b.location_id from public.spa_bookings b
            where b.status = 'requested'
              and exists (select 1 from public.spa_payments p where p.booking_id = b.id and p.parent_id is null and p.released_at is null)
-             and (select min(a.starts_at) from public.spa_appointments a where a.booking_id = b.id) < now() loop
-    perform private.spa_pay_release(r.id, 'The request was not accepted');
+             and (select max(a.ends_at) from public.spa_appointments a where a.booking_id = b.id) < now() loop
+    -- one that fails is tried again next time, and never stops the others
+    begin
+      perform pg_advisory_xact_lock(hashtextextended('spa_diary:' || r.location_id::text, 0));
+      if exists (select 1 from public.spa_bookings b where b.id = r.id and b.status = 'requested') then
+        for v_line in select a.id from public.spa_appointments a where a.booking_id = r.id and a.status = 'booked'
+                      order by a.starts_at, a.id loop
+          perform private.spa_apply_status(v_line, 'cancelled', null);
+        end loop;
+      end if;
+    exception when others then
+      raise warning 'spa_pay_sweep: a request was not closed (%)', sqlstate;
+    end;
   end loop;
   -- never answered in 20 hours: a person has to look at Stripe
   update public.spa_payments w set state = 'failed', failure_code = 'not_confirmed', updated_at = now()
@@ -354,6 +403,38 @@ revoke all on function private.spa_pay_refund_added() from public, anon, authent
 revoke all on function private.spa_pay_failed() from public, anon, authenticated;
 revoke all on function private.spa_require_charge(uuid, uuid, text) from public, anon, authenticated;
 revoke all on function private.spa_pay_sweep() from public, anon, authenticated;
+
+-- As before, except that checking a guest in accepts their request.
+create or replace function private.spa_refresh_booking(p_booking uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_live int; v_done int; v_lines int; v_cancelled int; v_arrived int; v_total bigint; v_vat bigint; v_status text;
+begin
+  select b.status into v_status from public.spa_bookings b where b.id = p_booking for update;
+  select count(*), count(*) filter (where a.status in ('booked', 'checked_in')),
+         count(*) filter (where a.status = 'completed'), count(*) filter (where a.status = 'cancelled'),
+         count(*) filter (where a.status in ('checked_in', 'completed')),
+         coalesce(sum(a.price_pence) filter (where a.status <> 'cancelled'), 0),
+         coalesce(sum(a.price_pence - round(a.price_pence * 10000.0 / (10000 + coalesce(a.vat_rate_bp, 0))))
+                  filter (where a.status <> 'cancelled'), 0)
+  into v_lines, v_live, v_done, v_cancelled, v_arrived, v_total, v_vat
+  from public.spa_appointments a where a.booking_id = p_booking;
+  if v_lines = 0 then
+    delete from public.spa_bookings where id = p_booking;
+    return;
+  end if;
+  v_status := case when v_cancelled = v_lines then 'cancelled'
+                   when v_live > 0 then case when v_status = 'requested' and v_arrived = 0 then 'requested' else 'confirmed' end
+                   when v_done > 0 then 'completed'
+                   else 'no_show' end;
+  update public.spa_bookings b set status = v_status, total_pence = v_total, vat_pence = v_vat, updated_at = now()
+  where b.id = p_booking and (b.status, b.total_pence, b.vat_pence) is distinct from (v_status, v_total::int, v_vat::int);
+end;
+$$;
 
 -- As 20261222…: erasing a guest also forgets their card, so it can no longer be charged.
 create or replace function private.spa_blank_booking_guest(p_booking uuid)

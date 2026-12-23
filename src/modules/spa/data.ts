@@ -686,6 +686,7 @@ export async function loadBooking(
     contact: guestContact.contact as SpaBookingContact | null,
     lines: (lines.data ?? []) as BookingLine[],
     payments: (payments.data ?? []) as SpaPayment[],
+    visitStarted: (lines.data ?? []).some((l) => Date.parse(l.starts_at) <= Date.now()),
     packageName: (pkg.data as { name: string } | null)?.name ?? null,
     voucher: voucher.data as Pick<
       SpaVoucher,

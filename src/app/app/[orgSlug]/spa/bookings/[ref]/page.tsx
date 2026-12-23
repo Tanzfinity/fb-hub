@@ -211,6 +211,7 @@ export default async function SpaBookingPage({
                 arrived={item.lines.filter((l) => l.status === "checked_in").length}
                 statuses={next}
                 request={b.status === "requested"}
+                paidOnline={item.payments.length > 0}
               />
             ) : null}
             {imported ? <p className="text-muted-foreground text-sm">{t("importedNote")}</p> : null}
@@ -229,6 +230,7 @@ export default async function SpaBookingPage({
           orgSlug={ws.organisation.slug}
           booking={b}
           payments={item.payments}
+          visitStarted={item.visitStarted}
           canCharge={can(ws, "spa.charge")}
         />
 

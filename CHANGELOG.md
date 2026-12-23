@@ -6,8 +6,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 - **Card guarantee, deposit or full payment** for online spa bookings, through each business's own Stripe account. Spa set-up → Online booking → Card payments. Off until a manager connects Stripe and saves a choice; card guarantee is suggested.
 - **Guests agree first, then give their card on Stripe's page.** The time is held for about 30 minutes and is not a booking until Stripe confirms the card. A card that comes after the time has gone is refunded in full.
-- **Refunds by themselves** when a request is declined or never answered, or a guest cancels before the notice ends.
+- **Refunds by themselves** when a request is declined or never answered, the spa cancels, or a guest cancels before the notice ends. A booking brought forward by the spa can be cancelled free until it starts.
 - **Fees are a person's decision:** `spa.charge`, a reason, up to what the guest agreed, only after a no-show or late cancellation, once.
+- **Staff say who cancelled:** "Guest cancelled" keeps the notice rules; any other staff cancellation counts as the spa's and refunds in full.
+- **Checking a guest in accepts their request,** for every online request, paid or not.
+- **Independent review 23/12/2026:** one critical and six important findings, all fixed with tests; the critical one refunded a guest whose request had never been accepted while they were being treated. Smaller points left open are in LAUNCH_REMINDERS §7.
 - **The booking page for staff has a Card section** with what was agreed, paid, charged and refunded, and plain reasons when Stripe refuses.
 - Four database changes, `20261226100000` to `20261226100030`, and the `spa-pay` Edge Function: on the local test database only. Checked with a pretend Stripe (`scripts/local-app/pay-check.mjs`), not yet with Stripe itself.
 

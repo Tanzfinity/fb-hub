@@ -72,20 +72,22 @@ export function ManageBooking({
   const cameBack = returned && !given;
   const [slow, setSlow] = useState(false);
   const status = answer?.shown.state === "booking" ? answer.shown.booking.status : null;
+  const checking = status === "payment_checking";
   useEffect(() => {
-    if (!token || status !== "awaiting_payment") return;
+    if (!token || (status !== "awaiting_payment" && !checking)) return;
     let n = 0;
     const look = async () => {
       if (document.visibilityState !== "visible") return;
       n += 1;
       // now and then Stripe itself is asked, in case its message to us was lost
-      if (cameBack && n % SLOW_AFTER === 1) await checkAction(token).catch(() => null);
+      if ((cameBack || checking) && n % SLOW_AFTER === 1)
+        await checkAction(token).catch(() => null);
       if (n === SLOW_AFTER) setSlow(true);
       await load(token);
     };
     const timer = setInterval(() => void look(), LOOK_AGAIN_MS);
     return () => clearInterval(timer);
-  }, [token, status, load, cameBack]);
+  }, [token, status, load, cameBack, checking]);
 
   const shown: Shown =
     token === ""
@@ -214,6 +216,9 @@ export function ManageView({
         </p>
       )}
       {b.ref ? <Paid booking={b} /> : null}
+      {b.status === "payment_checking" ? (
+        <p>{t(slow ? "manage.slow" : "manage.checking", { phone: b.phone ?? "" })}</p>
+      ) : null}
       {b.status === "awaiting_payment" ? (
         <div className="flex flex-col items-start gap-3">
           <p>

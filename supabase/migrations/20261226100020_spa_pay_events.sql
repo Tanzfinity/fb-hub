@@ -89,11 +89,11 @@ begin
   end if;
 
   insert into public.spa_payments (organisation_id, location_id, department_id, booking_id, kind, amount_pence, state, terms_text,
-    terms_amount_pence, terms_notice_hours, agreed_at, card_brand, card_last4, card_exp_month, card_exp_year, stripe_account,
+    terms_amount_pence, terms_notice_hours, agreed_at, agreed_starts_at, card_brand, card_last4, card_exp_month, card_exp_year, stripe_account,
     stripe_session, stripe_payment_intent, stripe_customer, stripe_payment_method)
   values (h.organisation_id, h.location_id, (select x.department_id from public.spa_settings x where x.location_id = h.location_id),
     v_booking, h.mode, h.amount_pence, case when h.mode = 'guarantee' then 'saved' else 'paid' end, h.terms_text, h.terms_amount_pence,
-    h.terms_notice_hours, h.agreed_at, left(p_details ->> 'card_brand', 30), p_details ->> 'card_last4',
+    h.terms_notice_hours, h.agreed_at, h.starts_at, left(p_details ->> 'card_brand', 30), p_details ->> 'card_last4',
     (p_details ->> 'card_exp_month')::integer, (p_details ->> 'card_exp_year')::integer, h.stripe_account, p_session,
     p_details ->> 'payment_intent', p_details ->> 'customer', p_details ->> 'payment_method')
   returning id into v_payment;

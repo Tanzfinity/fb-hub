@@ -8160,11 +8160,11 @@
           },
           "answer": {
             "title": "Accept or decline",
-            "body": "If you decline a request, or do not answer before its time comes, the guest is refunded in full. A guest who cancels before your notice ends is refunded in full too. Stripe may keep its own fee on a refund. Accepting bookings without checking them avoids this."
+            "body": "If you decline a request, or never answer it, the guest is refunded in full. Checking a guest in accepts their request. A guest who cancels before your notice ends is refunded in full too, and so is every guest whose visit the spa cancels. If a guest phones to cancel, open the booking and press <b>Guest cancelled</b>, so that your notice counts; any other way of cancelling counts as the spa's decision. Stripe may keep its own fee on a refund. Accepting bookings without checking them avoids this."
           },
           "fee": {
             "title": "Charge a fee",
-            "body": "On a card guarantee, a fee is possible only after you mark a <b>No-show</b> or the booking is cancelled after your notice. Open the booking and press <b>Charge a fee</b>. Give an amount up to what the guest agreed and a reason, then confirm. Nothing is ever charged automatically, and a booking can be charged once. If the bank refuses the card, you see why and can try again."
+            "body": "On a card guarantee, a fee is possible only when the guest does not arrive (mark a <b>No-show</b>) or cancels after your notice ends. If you moved the visit to an earlier time, the guest may cancel free until it starts. Open the booking and press <b>Charge a fee</b>. Give an amount up to what the guest agreed and a reason, then confirm. Nothing is ever charged automatically, and a booking can be charged once. If the bank refuses the card, you see why and can try again."
           },
           "refund": {
             "title": "Give a refund",
@@ -14780,6 +14780,7 @@
         "checked_in": "Checked in.",
         "completed": "Marked as completed.",
         "cancelled": "Booking cancelled.",
+        "guest_cancelled": "Booking cancelled by the guest.",
         "no_show": "Marked as a no-show."
       },
       "to": {
@@ -14787,8 +14788,11 @@
         "checked_in": "Check in",
         "completed": "Complete",
         "cancelled": "Cancel booking",
+        "spa_cancelled": "Spa cancels",
+        "guest_cancelled": "Guest cancelled",
         "no_show": "No-show"
       },
+      "whoCancelled": "Spa cancels: the guest is refunded in full and no fee can be charged. Guest cancelled: use it when the guest asks you, so that your notice counts.",
       "posted": "Marked as posted to the room.",
       "markPosted": "Mark as posted",
       "postHint": "Post the total to the guest's room in your property system, then mark it here.",
@@ -15279,7 +15283,7 @@
       "paid": "Paid {price} with {card}.",
       "balance": "To pay at the spa: {price}.",
       "declineRefunds": "If you decline this request, the guest is refunded in full automatically.",
-      "released": "No fee can be charged: the request was declined or the guest cancelled in time.",
+      "released": "No fee can be charged: the request was declined, the spa cancelled or the guest cancelled in time.",
       "agreedTitle": "What the guest agreed",
       "agreedAt": "Agreed {when}",
       "history": "Fees and refunds",
@@ -15511,6 +15515,7 @@
         "cancelledByGuest": "You cancelled this booking",
         "cancelledBySpa": "The spa declined or cancelled this booking",
         "awaiting_payment": "Waiting for your card",
+        "payment_checking": "Checking your card",
         "payment_ended": "Not booked",
         "payment_refunded": "Not booked"
       },
@@ -15524,13 +15529,13 @@
       "awaitingBody": "Your time is held until {time}. It is not booked until Stripe confirms your card.",
       "checking": "Checking with Stripe. This can take a few seconds.",
       "letGo": "Let this time go",
-      "endedBody": "The time is no longer held and nothing was taken. You can choose another time.",
+      "endedBody": "You have not been booked, and the time is no longer held. If a payment still reaches us, it is refunded in full.",
       "refundedBody": "Your card details came after the time had gone. {price, select, none {Your card will not be charged.} other {{price} is being refunded in full.}}",
       "again": "Choose another time",
       "paid": "Paid {price}.",
       "guaranteed": "Card saved. The most the spa may charge is {price}.",
       "balance": "To pay at the spa: {price}.",
-      "refund": "Refunded {price}. It can take 5 to 10 days to reach your account.",
+      "refund": "Refund: {price}. It can take 5 to 10 days to reach your account.",
       "fee": "The spa charged {price}.",
       "termsTitle": "What you agreed",
       "slow": "Stripe is taking longer than usual. Keep this page open, or save its address and come back. Do not pay again. If nothing changes, call {phone}."

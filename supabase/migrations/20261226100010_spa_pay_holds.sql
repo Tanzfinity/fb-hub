@@ -88,6 +88,8 @@ create table public.spa_payments (
   terms_amount_pence integer,
   terms_notice_hours integer,
   agreed_at timestamptz,
+  -- when the visit was to start: bringing it forward must not take away the guest's right to cancel
+  agreed_starts_at timestamptz,
   card_brand text check (char_length(card_brand) <= 30),
   card_last4 text check (card_last4 ~ '^[0-9]{4}$'),
   card_exp_month integer,
@@ -104,7 +106,7 @@ create table public.spa_payments (
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id) on delete cascade,
   check ((kind in ('fee', 'refund')) = (parent_id is not null)),
   check (kind in ('fee', 'refund') or (terms_text is not null and terms_amount_pence is not null
-         and terms_notice_hours is not null and agreed_at is not null))
+         and terms_notice_hours is not null and agreed_at is not null and agreed_starts_at is not null))
 );
 comment on table public.spa_payments is
   'Card guarantees, payments, fees and refunds for online spa bookings. Written only by functions. Never holds a card number.';
@@ -131,9 +133,9 @@ set search_path = ''
 as $$
 begin
   if (new.organisation_id, new.location_id, new.parent_id, new.kind, new.amount_pence, new.terms_text, new.terms_amount_pence,
-      new.terms_notice_hours, new.agreed_at, new.stripe_account, new.created_at, new.booking_id)
+      new.terms_notice_hours, new.agreed_at, new.agreed_starts_at, new.stripe_account, new.created_at, new.booking_id)
      is distinct from (old.organisation_id, old.location_id, old.parent_id, old.kind, old.amount_pence, old.terms_text,
-      old.terms_amount_pence, old.terms_notice_hours, old.agreed_at, old.stripe_account, old.created_at, old.booking_id) then
+      old.terms_amount_pence, old.terms_notice_hours, old.agreed_at, old.agreed_starts_at, old.stripe_account, old.created_at, old.booking_id) then
     raise exception 'What was agreed and paid cannot be changed.' using errcode = '55000';
   end if;
   return new;
@@ -419,7 +421,24 @@ as $$
   join public.spa_treatments t on t.id = u.id;
 $$;
 
--- What the guest's link shows before there is a booking.
+-- Until when the guest may cancel for nothing: the notice before the visit they agreed to, or before a later one it was
+-- moved to, and never past its start. Null when nothing was agreed online.
+create function private.spa_pay_free_until(p_booking uuid)
+returns timestamptz
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select least(greatest(p.agreed_starts_at, v.first_start) - make_interval(hours => p.terms_notice_hours), v.first_start)
+  from public.spa_payments p
+  cross join lateral (select min(a.starts_at) as first_start from public.spa_appointments a where a.booking_id = p.booking_id) v
+  where p.booking_id = p_booking and p.parent_id is null;
+$$;
+revoke all on function private.spa_pay_free_until(uuid) from public, anon, authenticated;
+
+-- What the guest's link shows before there is a booking. payment_checking: the hold is over, but Stripe has not told us
+-- how its page ended, so the guest may have paid.
 create function private.spa_pay_hold_view(p_token text)
 returns jsonb
 language sql
@@ -430,6 +449,7 @@ as $$
   select jsonb_build_object('spa', l.name, 'phone', s.online_contact_phone, 'policy', s.online_policy_text,
     'accent', s.online_accent, 'theme', s.online_theme, 'demo', o.is_demo, 'slug', s.online_slug, 'ref', null,
     'status', case when h.outcome = 'refunded' then 'payment_refunded' when h.hold_until > now() then 'awaiting_payment'
+                   when h.outcome is null and h.stripe_session is not null and h.details is not null then 'payment_checking'
                    else 'payment_ended' end,
     'party', h.party, 'total_pence', h.total_pence,
     'items', jsonb_build_array(jsonb_build_object('name', h.item_name, 'starts_at', h.starts_at, 'minutes', h.minutes)),
@@ -712,7 +732,8 @@ as $$
   join public.organisations o on o.id = b.organisation_id
   left join public.spa_settings s on s.location_id = b.location_id
   left join public.spa_payments pay on pay.booking_id = b.id and pay.kind in ('guarantee', 'deposit', 'full')
-  cross join lateral (select f.first_start - make_interval(hours => coalesce(pay.terms_notice_hours, s.online_cancel_hours, 24)) as cancel_by) d),
+  cross join lateral (select coalesce(private.spa_pay_free_until(b.id),
+    f.first_start - make_interval(hours => coalesce(s.online_cancel_hours, 24))) as cancel_by) d),
   private.spa_pay_hold_view(p_token));
 $$;
 

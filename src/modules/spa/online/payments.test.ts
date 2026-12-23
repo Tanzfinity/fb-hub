@@ -44,12 +44,22 @@ describe("a fee", () => {
   });
 });
 
+describe("a no-show", () => {
+  it("has no fee before the visit has started", () => {
+    expect(paymentView([row({})], "no_show", false).feePence).toBe(0);
+    expect(paymentView([row({})], "cancelled", false).feePence).toBe(4000);
+  });
+});
+
 describe("a refund", () => {
   const deposit = row({ kind: "deposit", amount_pence: 2000, state: "paid" });
   it("is never more than what is left of what was paid", () => {
     expect(paymentView([deposit], "confirmed").refundPence).toBe(2000);
     expect(paymentView([deposit, refund(500), refund(100, "waiting")], "x").refundPence).toBe(1400);
     expect(paymentView([deposit, refund(2000, "failed")], "x").refundPence).toBe(2000);
+    // it may have reached the guest, so it is not offered again
+    const unknown = { ...refund(800, "failed"), failure_code: "not_confirmed" };
+    expect(paymentView([deposit, unknown], "x").refundPence).toBe(1200);
     expect(paymentView([deposit], "no_show").feePence).toBe(0);
   });
   it("can give back a fee, and nothing for a card that was only saved", () => {

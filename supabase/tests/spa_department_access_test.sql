@@ -201,6 +201,7 @@ begin
     ('spa_save_pay', format('%L, %L, 25, 50', loc, 'none')),
     ('spa_pay_connect_begin', format('%L', loc)),
     ('spa_pay_fee', format('%L, 100, %L', bk, 'X')),
+    ('spa_guest_cancel', format('%L, 0', bk)),
     ('spa_pay_refund', format('%L, 100, %L', bk, 'X')),
     ('spa_set_consultations', format('%L, false, null, false', loc)),
     ('spa_save_room', format('null, %L, %L, %L, false', loc, 'X', 'treatment')),
