@@ -35,8 +35,12 @@ type Proof = { challenge: string; signature: string; solution: string };
 async function newProof(signal: AbortSignal): Promise<Proof | null> {
   const result = await challengeAction();
   if (!result.ok) return null;
+  // The database refuses a check under 3 seconds old. A browser that fills the form in by itself can
+  // be quicker than that, so the wait happens here and not as an error.
+  const oldEnough = new Promise((done) => setTimeout(done, 3500));
   const { challenge, signature } = result.challenge;
   const solution = await solveChallenge(result.challenge, signal);
+  await oldEnough;
   return solution ? { challenge, signature, solution } : null;
 }
 
@@ -526,6 +530,7 @@ export function DoneStep({
 }) {
   const t = useTranslations("spaOnline");
   const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
   const path = `/book/manage#${booked.token}`;
   const link = typeof window === "undefined" ? path : new URL(path, window.location.origin).href;
   return (
@@ -543,16 +548,19 @@ export function DoneStep({
       <section className="flex flex-col gap-3">
         <h3 className="font-semibold">{t("done.linkTitle")}</h3>
         <p className="text-sm">{t("done.linkBody")}</p>
-        <Input readOnly value={link} aria-label={t("done.linkTitle")} />
+        <Input ref={box} readOnly value={link} aria-label={t("done.linkTitle")} />
         <div className="flex flex-wrap gap-3">
           <Button
             type="button"
-            onClick={() =>
-              navigator.clipboard
-                ?.writeText(link)
-                .then(() => setCopied(true))
-                .catch(() => setCopied(false))
-            }
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link);
+                setCopied(true);
+              } catch {
+                // some websites do not let a frame copy: the guest can copy the selected link
+                box.current?.select();
+              }
+            }}
           >
             {copied ? <Check aria-hidden /> : null}
             {t(copied ? "done.copied" : "done.copy")}

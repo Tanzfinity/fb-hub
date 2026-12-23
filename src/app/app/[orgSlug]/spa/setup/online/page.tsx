@@ -11,7 +11,7 @@ import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
 import { siteOrigin } from "@/lib/site-origin";
 import { createClient } from "@/lib/supabase/server";
-import { loadBookingSetup, loadSetupLists } from "@/modules/spa/data";
+import { loadBookingSetup, loadSetupLists, loadTherapists } from "@/modules/spa/data";
 import {
   OnlineBlockers,
   OnlineCodes,
@@ -48,7 +48,7 @@ export default async function SpaOnlinePage({
     );
   }
   const supabase = await createClient();
-  const [setup, booking, sites, shifts, base] = await Promise.all([
+  const [setup, booking, sites, staff, base] = await Promise.all([
     loadSetupLists(ws, supabase, current.id),
     loadBookingSetup(ws, supabase, current.id, londonToday()),
     supabase
@@ -57,17 +57,23 @@ export default async function SpaOnlinePage({
       .eq("organisation_id", org)
       .eq("location_id", current.id)
       .order("origin"),
-    supabase
-      .from("shifts")
-      .select("id, organisation_members!inner(spa_therapist_treatments!inner(treatment_id))")
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .eq("status", "published")
-      .gt("starts_at", new Date().toISOString())
-      .limit(1),
+    loadTherapists(ws, supabase),
     siteOrigin(),
   ]);
-  const failed = setup.failed || booking.failed || Boolean(sites.error || shifts.error);
+  const shifts = await supabase
+    .from("shifts")
+    .select("id")
+    .eq("organisation_id", org)
+    .eq("location_id", current.id)
+    .eq("status", "published")
+    .in(
+      "membership_id",
+      staff.therapists.map((p) => p.id),
+    )
+    .gt("starts_at", new Date().toISOString())
+    .limit(1);
+  const failed =
+    setup.failed || booking.failed || staff.failed || Boolean(sites.error || shifts.error);
   const s = setup.settings;
   const blockers = failed
     ? []
