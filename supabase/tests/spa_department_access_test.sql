@@ -37,7 +37,8 @@ begin
     foreach t in array array['spa_settings', 'spa_rooms', 'spa_treatments', 'spa_therapist_treatments',
       'spa_consent_form_versions', 'spa_consult_form_versions', 'spa_opening_hours', 'spa_closures', 'spa_equipment',
       'spa_treatment_equipment', 'spa_packages', 'spa_package_items', 'spa_appointments', 'spa_appointment_events',
-      'spa_consents', 'spa_bookings', 'spa_blocks', 'spa_waitlist', 'spa_vouchers', 'spa_voucher_redemptions'] loop
+      'spa_consents', 'spa_bookings', 'spa_blocks', 'spa_waitlist', 'spa_vouchers', 'spa_voucher_redemptions', 'spa_payments',
+      'spa_pay_accounts'] loop
       execute format('select count(*) from public.%I where organisation_id = $1', t) into c using p_org;
       if c > 0 then r := r || jsonb_build_object(t, c); end if;
     end loop;
@@ -197,6 +198,10 @@ begin
     ('spa_save_booking_settings', format('%L, 5, 24', loc)),
     ('spa_save_online', format('%L, %L', loc, '{"enabled":false}')),
     ('spa_save_online_sites', format('%L, %L', loc, '{}')),
+    ('spa_save_pay', format('%L, %L, 25, 50', loc, 'none')),
+    ('spa_pay_connect_begin', format('%L', loc)),
+    ('spa_pay_fee', format('%L, 100, %L', bk, 'X')),
+    ('spa_pay_refund', format('%L, 100, %L', bk, 'X')),
     ('spa_set_consultations', format('%L, false, null, false', loc)),
     ('spa_save_room', format('null, %L, %L, %L, false', loc, 'X', 'treatment')),
     ('spa_save_room', format('%L, %L, %L, %L, true', room, loc, 'X', 'treatment')),
@@ -223,9 +228,10 @@ begin
     ('spa_book_many', format('%L, %L, %L, %L, %L', loc, tr2, room, '2035-01-02 10:00+00', '[{"guest_name":"X","guests":1}]'))
   ) x(name, args);
   -- a new spa_* function must be added above (spa_waitlist_contact and spa_my_locations are checked on their own; the spa_public_* ones
-  -- are for website visitors, not staff: spa_online_test)
+  -- are for website visitors, not staff: spa_online_test); nobody signed in can call the ones for the spa-pay Edge Function
   select string_agg(p.proname, ', ') into k from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
   where ns.nspname = 'public' and p.proname like 'spa\_%' and p.proname not in ('spa_waitlist_contact', 'spa_my_locations')
+    and has_function_privilege('authenticated', p.oid, 'execute')
     and p.proname not like 'spa\_public\_%' and p.proname not in (select name from pg_temp.spa_calls);
   if k is not null then bad := bad || ('functions not covered: ' || k); end if;
 
