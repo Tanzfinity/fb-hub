@@ -1,6 +1,7 @@
 // Taventra Hub · spa-pay: everything the Edge Function does, apart from reading its settings.
 // Trusts nothing in a request beyond what the database or Stripe's signature confirms.
 //  * {"action":"connect"}: a single-use ticket (public.spa_pay_connect_begin) → Stripe's sign-up page.
+//  * {"action":"start"}: the guest's private link → Stripe's page for their card.
 //  * A Stripe-Signature header: a message from Stripe.
 // Logs hold ids, outcomes and Stripe's own codes: never names, tickets, tokens, keys or card details.
 import { isTestKey, signedByStripe, stripe, StripeError, type Fetch } from "./stripe.ts";
@@ -22,6 +23,7 @@ export type Deps = {
 type Ready = Deps & { stripeKey: string; webhookSecret: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const ACCOUNT = /^acct_[A-Za-z0-9]{6,60}$/;
 const MAX_BODY = 512 * 1024;
 
@@ -103,6 +105,79 @@ async function connect(body: Record<string, unknown>, deps: Ready): Promise<Resp
   return reply(200, { url: link.url });
 }
 
+type Hold = {
+  hold_id: string;
+  stripe_account: string;
+  stripe_session: string | null;
+  mode: "guarantee" | "deposit" | "full";
+  amount_pence: number;
+  item_name: string;
+  starts_at: string;
+  guest_email: string;
+  terms: string;
+  expires_at: string;
+};
+type Session = { id: string; url: string | null; status: "open" | "complete" | "expired" };
+
+const LONDON = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+async function start(body: Record<string, unknown>, deps: Ready): Promise<Response> {
+  const back = backAddress(body.back);
+  if (typeof body.token !== "string" || !TOKEN.test(body.token) || !back) {
+    return reply(400, { error: "body" });
+  }
+  const [hold] = await rpc<Hold[]>(deps, "spa_pay_start_claim", { p_token: body.token });
+  if (!hold) return reply(404, { error: "ended" });
+  if (hold.stripe_session) {
+    const open = await stripe<Session>(
+      deps,
+      "GET",
+      `/v1/checkout/sessions/${hold.stripe_session}`,
+      { account: hold.stripe_account },
+    );
+    return open.status === "open" && open.url
+      ? reply(200, { url: open.url })
+      : reply(409, { error: open.status });
+  }
+  // the secret part stays after the #, so our own server never logs it
+  const link = `${back.href}#${body.token}`;
+  const form: Record<string, string> = {
+    mode: hold.mode === "guarantee" ? "setup" : "payment",
+    "payment_method_types[0]": "card",
+    client_reference_id: hold.hold_id,
+    customer_email: hold.guest_email,
+    expires_at: String(Math.floor(Date.parse(hold.expires_at) / 1000)),
+    locale: "en-GB",
+    success_url: link,
+    cancel_url: link,
+    "custom_text[submit][message]": hold.terms,
+  };
+  if (hold.mode === "guarantee") {
+    // a saved card can only be charged later when it belongs to a customer
+    form.customer_creation = "always";
+  } else {
+    form["line_items[0][quantity]"] = "1";
+    form["line_items[0][price_data][currency]"] = "gbp";
+    form["line_items[0][price_data][unit_amount]"] = String(hold.amount_pence);
+    form["line_items[0][price_data][product_data][name]"] =
+      `${hold.item_name}, ${LONDON.format(new Date(hold.starts_at))}`;
+  }
+  const page = await stripe<Session>(deps, "POST", "/v1/checkout/sessions", {
+    account: hold.stripe_account,
+    idempotencyKey: `start:${hold.hold_id}`,
+    form,
+  });
+  await rpc(deps, "spa_pay_start_save", { p_hold: hold.hold_id, p_session: page.id });
+  return reply(200, { url: page.url });
+}
+
 type StripeEvent = { id?: unknown; type?: unknown; account?: unknown; livemode?: unknown };
 
 async function message(body: string, signature: string, deps: Ready): Promise<Response> {
@@ -156,6 +231,7 @@ export async function handle(req: Request, given: Deps): Promise<Response> {
     }
     action = String(body.action).slice(0, 20);
     if (action === "connect") return await connect(body, deps);
+    if (action === "start") return await start(body, deps);
     return reply(400, { error: "action" });
   } catch (e) {
     if (e instanceof StripeError) {

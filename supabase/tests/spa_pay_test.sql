@@ -1,6 +1,6 @@
 -- Taventra Hub · Spa online payments tests (23/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-23-spa-online-payments.md.
--- P1–P4 Stripe accounts and what to ask for.
+-- P1–P4 Stripe accounts and what to ask for. P5–P10 the card step and the hold.
 -- Self-rolling-back. success → "SPA PAY TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -234,6 +234,195 @@ begin
   reset role;
   npass := npass + 1;
 
-  raise exception 'SPA PAY TESTS PASSED (%/4)', npass;
+  -- an easy form check, so the tests are quick
+  create or replace function private.access_challenge_bits() returns integer language sql immutable set search_path = '' as 'select 5';
+
+  -- P5 Nothing asked for, or Stripe not ready: booking works as before
+  perform set_config('request.jwt.claims', c_o, true);
+  perform public.spa_save_pay(org_a, loc, 'none', 25, 50);
+  perform public.spa_save_online(org_a, loc, good || '{"auto_confirm":true}');
+  req := jsonb_build_object('key', 't:' || tr1, 'party', 1, 'starts_at', pg_temp.lon(d, '10:00'), 'total_pence', 8000,
+    'name', 'Sam Hill', 'email', 'sam@example.test', 'phone', '020 7946 0001');
+  if public.spa_public_menu(slug) ->> 'payment' <> 'none' or public.spa_public_quote(slug, 't:' || tr1, 1) ->> 'mode' <> 'none' then
+    raise exception 'SPA PAY TEST FAILED: P5 nothing asked for'; end if;
+  begin
+    j := pg_temp.ask(slug, req);
+    if j ->> 'status' <> 'confirmed' or j ->> 'ref' is null then raise exception 'SPA PAY TEST FAILED: P5 %', j; end if;
+    -- a card is wanted but Stripe has stopped the account: the guest can ask, and staff decide
+    perform public.spa_save_pay(org_a, loc, 'guarantee', 25, 50);
+    perform public.spa_pay_account_state(acct, false);
+    j := pg_temp.ask(slug, req || jsonb_build_object('starts_at', pg_temp.lon(d, '14:00')));
+    if public.spa_public_menu(slug) ->> 'payment' <> 'none' or j ->> 'status' <> 'requested' then
+      raise exception 'SPA PAY TEST FAILED: P5 stopped account %', j; end if;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  npass := npass + 1;
+
+  -- P6 Amounts are worked out here and always rounded down
+  perform public.spa_save_pay(org_a, loc, 'deposit', 25, 50);
+  j := public.spa_public_quote(slug, 't:' || tr1, 1);
+  if (j ->> 'amount_pence')::int <> 2000 or (j ->> 'agreed_pence')::int <> 2000
+     or j ->> 'terms' <> 'I agree to pay Spa Pay A £20.00 now as a deposit, and the other £60.00 at the spa. It is refunded in full if I cancel at least 24 hours before my visit. After that, Spa Pay A decides how much to refund.' then
+    raise exception 'SPA PAY TEST FAILED: P6 deposit %', j; end if;
+  update public.spa_settings set online_deposit_percent = 33 where location_id = loc;
+  if (private.spa_pay_quote(loc, 1001)).amount_pence <> 330 then raise exception 'SPA PAY TEST FAILED: P6 rounding'; end if;
+  -- under Stripe's smallest payment no card is asked for
+  if (private.spa_pay_quote(loc, 90)).mode <> 'none' or (private.spa_pay_quote(loc, 91)).agreed_pence <> 30 then
+    raise exception 'SPA PAY TEST FAILED: P6 smallest payment'; end if;
+  perform public.spa_save_pay(org_a, loc, 'full', 25, 50);
+  j := public.spa_public_quote(slug, 't:' || tr_c, 2);
+  if (j ->> 'amount_pence')::int <> 15000 or j ->> 'terms' ~ 'deposit' then raise exception 'SPA PAY TEST FAILED: P6 full %', j; end if;
+  perform public.spa_save_pay(org_a, loc, 'guarantee', 25, 50);
+  j := public.spa_public_quote(slug, 't:' || tr1, 1);
+  if (j ->> 'amount_pence')::int <> 0 or (j ->> 'agreed_pence')::int <> 4000 or public.spa_public_menu(slug) ->> 'payment' <> 'guarantee'
+     or j ->> 'terms' <> 'I agree that Spa Pay A may charge my card up to £40.00 if I cancel with less than 24 hours'' notice or do not arrive. Nothing is taken now.' then
+    raise exception 'SPA PAY TEST FAILED: P6 guarantee %', j; end if;
+  if not pg_temp.fails(format('select public.spa_public_quote(%L, %L, 2)', slug, 't:' || tr1), '22023')
+     or not pg_temp.fails(format('select public.spa_public_quote(%L, %L, 1)', slug_b, 't:' || tr1), 'SP404') then
+    raise exception 'SPA PAY TEST FAILED: P6 quote for nothing offered'; end if;
+  npass := npass + 1;
+
+  -- P9 The guest must have agreed to exactly this amount and these words
+  foreach s in array array['{}', '{"agreed_pence":3999}', '{"agreed_terms":"I agree to nothing"}', '{"agreed_pence":null}'] loop
+    j2 := req || jsonb_build_object('agreed_pence', 4000, 'agreed_terms', j ->> 'terms') || s::jsonb;
+    if s = '{}' then j2 := req; end if;
+    if not pg_temp.fails(format('select pg_temp.ask(%L, %L)', slug, j2), 'SP409') then
+      raise exception 'SPA PAY TEST FAILED: P9 accepted %', s; end if;
+  end loop;
+  req := req || jsonb_build_object('agreed_pence', 4000, 'agreed_terms', j ->> 'terms');
+  npass := npass + 1;
+
+  -- P7 A held time is refused to the next guest and to staff, and free once the hold ends
+  j := pg_temp.ask(slug, req);
+  tok := j ->> 'token';
+  if j ->> 'status' <> 'awaiting_payment' or j ? 'ref' or char_length(tok) <> 43
+     or (j ->> 'hold_until')::timestamptz <> now() + interval '35 minutes' then raise exception 'SPA PAY TEST FAILED: P7 hold %', j; end if;
+  -- there are two therapists, so a second guest fits and a third does not
+  if not pg_temp.lon(d, '10:00') = any (public.spa_public_times(slug, d, 't:' || tr1, 1)) then raise exception 'SPA PAY TEST FAILED: P7 room for one more'; end if;
+  tok2 := pg_temp.ask(slug, req || '{"email":"alex@example.test"}') ->> 'token';
+  if not pg_temp.fails(format('select pg_temp.ask(%L, %L)', slug, req || '{"email":"jo@example.test"}'), 'SP410')
+     or pg_temp.lon(d, '10:00') = any (public.spa_public_times(slug, d, 't:' || tr1, 1)) then
+    raise exception 'SPA PAY TEST FAILED: P7 held time given away'; end if;
+  begin
+    perform public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Desk', 'lines', jsonb_build_array(
+      jsonb_build_object('treatment_id', tr1, 'therapist_id', mt, 'room_id', room1, 'starts_at', pg_temp.lon(d, '10:00')))));
+    raise exception 'SPA PAY TEST FAILED: P7 staff booked over a hold';
+  exception when sqlstate '23P01' then
+    if sqlerrm !~ '^An online guest is on the payment page for that time\. It is free again by \d\d:\d\d ' then
+      raise exception 'SPA PAY TEST FAILED: P7 staff message %', sqlerrm; end if;
+  end;
+  -- the link shows the held time, and another guest's link shows only its own
+  j := public.spa_public_view(tok);
+  if j ->> 'status' <> 'awaiting_payment' or j #>> '{items,0,name}' <> 'Swedish massage' or (j #>> '{payment,terms_amount_pence}')::int <> 4000
+     or (j ->> 'can_cancel')::boolean or j::text ~ 'sam@|Sam Hill|7946 0001' then raise exception 'SPA PAY TEST FAILED: P7 view %', j; end if;
+  -- letting it go frees it at once; so does the end of the hold
+  perform public.spa_public_cancel(tok2);
+  if public.spa_public_view(tok2) ->> 'status' <> 'payment_ended' or not pg_temp.fails(format('select public.spa_public_cancel(%L)', tok2), 'SP404')
+     or not pg_temp.lon(d, '10:00') = any (public.spa_public_times(slug, d, 't:' || tr1, 1)) then raise exception 'SPA PAY TEST FAILED: P7 let go'; end if;
+  begin
+    update private.spa_pay_holds set hold_until = now() - interval '1 second';
+    update private.spa_pay_hold_lines set hold_until = now() - interval '1 second';
+    if exists (select 1 from public.spa_pay_start_claim(tok)) or public.spa_public_view(tok) ->> 'status' <> 'payment_ended'
+       or private.spa_slot_problem(org_a, loc, '{}', tr1, mt, room1, pg_temp.lon(d, '10:00'), pg_temp.lon(d, '11:00'), 10, 1) is not null then
+      raise exception 'SPA PAY TEST FAILED: P7 ended hold'; end if;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  -- a couple holds two therapists and one room; a held guest cannot fill the spa from one address
+  begin
+    j := public.spa_public_quote(slug, 't:' || tr_c, 2);
+    perform pg_temp.ask(slug, req || jsonb_build_object('key', 't:' || tr_c, 'party', 2, 'total_pence', 15000, 'email', 'two@example.test',
+      'starts_at', pg_temp.lon(d, '14:00'), 'agreed_pence', 7500, 'agreed_terms', j ->> 'terms'));
+    if (select (count(distinct l.therapist_id), count(distinct l.room_id), count(*)) from private.spa_pay_hold_lines l
+        where l.starts_at = pg_temp.lon(d, '14:00')) is distinct from (2::bigint, 1::bigint, 2::bigint) then
+      raise exception 'SPA PAY TEST FAILED: P7 couple'; end if;
+    perform pg_temp.ask(slug, req || jsonb_build_object('starts_at', pg_temp.lon(d, '12:00')));
+    perform pg_temp.ask(slug, req || jsonb_build_object('starts_at', pg_temp.lon(d, '16:00')));
+    if not pg_temp.fails(format('select pg_temp.ask(%L, %L)', slug, req || jsonb_build_object('starts_at', pg_temp.lon(d, '12:00'))), 'SP429') then
+      raise exception 'SPA PAY TEST FAILED: P7 a fourth hold for one address'; end if;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  -- the Edge Function gets what Stripe needs, once Stripe can take payments, and keeps the first page it opened
+  select * into rec from public.spa_pay_start_claim(tok);
+  if rec.stripe_account <> acct or rec.mode <> 'guarantee' or rec.amount_pence <> 0 or rec.guest_email <> 'sam@example.test'
+     or rec.expires_at <> now() + interval '32 minutes' or rec.stripe_session is not null then raise exception 'SPA PAY TEST FAILED: P7 claim %', rec; end if;
+  perform public.spa_pay_start_save(rec.hold_id, 'cs_test_1' || sfx);
+  perform public.spa_pay_start_save(rec.hold_id, 'cs_test_2' || sfx);
+  if (select c.stripe_session from public.spa_pay_start_claim(tok) c) <> 'cs_test_1' || sfx
+     or exists (select 1 from public.spa_pay_start_claim(tok2)) or exists (select 1 from public.spa_pay_start_claim(repeat('a', 43))) then
+    raise exception 'SPA PAY TEST FAILED: P7 page kept'; end if;
+  foreach s in array array['public.spa_pay_start_claim(text)', 'public.spa_pay_start_save(uuid,text)'] loop
+    if has_function_privilege('anon', s, 'execute') or has_function_privilege('authenticated', s, 'execute')
+       or not has_function_privilege('service_role', s, 'execute') then raise exception 'SPA PAY TEST FAILED: P7 grant on %', s; end if;
+  end loop;
+  npass := npass + 1;
+
+  -- P8 A held time is no booking: staff lists, reports and the Action Centre read bookings and appointments only
+  if exists (select 1 from public.spa_bookings where organisation_id = org_a) or exists (select 1 from public.spa_appointments where organisation_id = org_a) then
+    raise exception 'SPA PAY TEST FAILED: P8 a hold became a booking'; end if;
+  -- it never marks a real booking as a clash, and the nightly job blanks the guest after a day
+  begin
+    perform set_config('request.jwt.claims', c_o, true);
+    j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Pat', 'lines', jsonb_build_array(
+      jsonb_build_object('treatment_id', tr1, 'therapist_id', mt, 'room_id', room1, 'starts_at', pg_temp.lon(d, '14:00')))));
+    -- as an import from a booking system would leave it: on top of the held time
+    update public.spa_appointments a set starts_at = l.starts_at, ends_at = l.ends_at, therapist_id = l.therapist_id, room_id = l.room_id
+    from private.spa_pay_hold_lines l where a.booking_id = (j ->> 'booking_id')::uuid;
+    perform private.spa_refresh_clash(loc, pg_temp.lon(d, '10:00'), pg_temp.lon(d, '11:00'));
+    if (select a.clash from public.spa_appointments a where a.booking_id = (j ->> 'booking_id')::uuid) then
+      raise exception 'SPA PAY TEST FAILED: P8 clash with a hold'; end if;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  begin
+    update private.spa_pay_holds set created_at = now() - interval '25 hours', hold_until = now() - interval '24 hours';
+    update private.spa_pay_hold_lines set hold_until = now() - interval '24 hours';
+    perform private.spa_guest_purge((now() at time zone 'Europe/London')::date);
+    if exists (select 1 from private.spa_pay_holds where details is not null or guest_email is not null) or exists (select 1 from private.spa_pay_hold_lines)
+       or not exists (select 1 from private.spa_pay_holds) then raise exception 'SPA PAY TEST FAILED: P8 details kept'; end if;
+    update private.spa_pay_holds set created_at = now() - interval '31 days';
+    perform private.spa_guest_purge((now() at time zone 'Europe/London')::date);
+    if exists (select 1 from private.spa_pay_holds) then raise exception 'SPA PAY TEST FAILED: P8 holds kept'; end if;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  npass := npass + 1;
+
+  -- P10 What was agreed cannot be changed; staff read payments at their spa, others nothing, nobody writes
+  perform set_config('request.jwt.claims', c_o, true);
+  j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Pat', 'lines', jsonb_build_array(
+    jsonb_build_object('treatment_id', tr2, 'therapist_id', mt, 'room_id', room1, 'starts_at', pg_temp.lon(d, '16:00')))));
+  insert into public.spa_payments (organisation_id, location_id, booking_id, kind, amount_pence, state, terms_text, terms_amount_pence,
+    terms_notice_hours, agreed_at, card_last4, stripe_account)
+  values (org_a, loc, (j ->> 'booking_id')::uuid, 'guarantee', 0, 'saved', 'I agree', 2000, 24, now(), '4242', acct) returning id into bk;
+  foreach s in array array['terms_text = ''x''', 'terms_amount_pence = 1', 'terms_notice_hours = 1', 'agreed_at = now() - interval ''1 day''',
+      'amount_pence = 5', 'kind = ''full''', 'booking_id = null'] loop
+    if not pg_temp.fails(format('update public.spa_payments set %s where id = %L', s, bk), '55000') then
+      raise exception 'SPA PAY TEST FAILED: P10 changed %', s; end if;
+  end loop;
+  update public.spa_payments set state = 'failed' where id = bk;
+  -- anyone at the spa who takes bookings, therapists included, can tell a guest what was paid
+  foreach s in array array[c_o, c_m, c_t] loop
+    perform set_config('request.jwt.claims', s, true);
+    set local role authenticated;
+    if (select count(*) from public.spa_payments x where x.id = bk and x.card_last4 = '4242') <> 1 then raise exception 'SPA PAY TEST FAILED: P10 staff cannot see it'; end if;
+    if not pg_temp.fails('select stripe_customer from public.spa_payments', '42501') then raise exception 'SPA PAY TEST FAILED: P10 Stripe ids shown'; end if;
+    reset role;
+  end loop;
+  foreach s in array array[c_b, c_k] loop
+    perform set_config('request.jwt.claims', s, true);
+    set local role authenticated;
+    if exists (select id from public.spa_payments) then raise exception 'SPA PAY TEST FAILED: P10 seen by %', s; end if;
+    reset role;
+  end loop;
+  if has_table_privilege('authenticated', 'public.spa_payments', 'insert,update,delete') or has_any_column_privilege('anon', 'public.spa_payments', 'select') then
+    raise exception 'SPA PAY TEST FAILED: P10 grants'; end if;
+  if exists (select 1 from public.audit_logs a where a.organisation_id = org_a and a.entity_type = 'spa_payments' and a.changes::text ~ '4242|stripe_customer') then
+    raise exception 'SPA PAY TEST FAILED: P10 card in the audit log'; end if;
+  npass := npass + 1;
+
+  raise exception 'SPA PAY TESTS PASSED (%/10)', npass;
 end
 $t$;

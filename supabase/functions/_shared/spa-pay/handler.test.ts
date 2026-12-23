@@ -156,6 +156,93 @@ describe("connect", () => {
   });
 });
 
+const TOKEN = "Ab-_".repeat(10) + "abc";
+const MANAGE = "https://app.example.test/book/manage";
+const start = { action: "start", token: TOKEN, back: MANAGE };
+const hold = {
+  hold_id: "0d1b8c1e-5d4a-4b7c-9e6f-0a1b2c3d4e5f",
+  stripe_account: "acct_Old123",
+  stripe_session: null,
+  mode: "deposit",
+  amount_pence: 2000,
+  item_name: "Swedish massage",
+  starts_at: "2027-01-02T10:00:00+00:00",
+  guest_email: "sam@example.test",
+  terms: "I agree to pay £20.00",
+  expires_at: "2026-12-23T12:32:00+00:00",
+};
+const PAGE = { id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1", status: "open" };
+
+describe("start", () => {
+  it("opens one payment page on the business's own account, for the amount in the database", async () => {
+    const s = setup({
+      rpc: { spa_pay_start_claim: [hold], spa_pay_start_save: null },
+      stripe: { "POST /v1/checkout/sessions": { body: PAGE } },
+    });
+    const res = await handle(post({ ...start, amount_pence: 1 }), s.deps);
+    expect(await res.json()).toEqual({ url: PAGE.url });
+    const headers = new Headers(s.calls[0].init.headers);
+    expect(headers.get("Stripe-Account")).toBe("acct_Old123");
+    expect(headers.get("Idempotency-Key")).toBe(`start:${hold.hold_id}`);
+    expect(Object.fromEntries(s.calls[0].form)).toEqual({
+      mode: "payment",
+      "payment_method_types[0]": "card",
+      client_reference_id: hold.hold_id,
+      customer_email: "sam@example.test",
+      expires_at: String(Date.parse(hold.expires_at) / 1000),
+      locale: "en-GB",
+      success_url: `${MANAGE}#${TOKEN}`,
+      cancel_url: `${MANAGE}#${TOKEN}`,
+      "custom_text[submit][message]": hold.terms,
+      "line_items[0][quantity]": "1",
+      "line_items[0][price_data][currency]": "gbp",
+      "line_items[0][price_data][unit_amount]": "2000",
+      "line_items[0][price_data][product_data][name]": "Swedish massage, 02/01/2027, 10:00",
+    });
+    expect(s.rpc).toHaveBeenCalledWith("spa_pay_start_save", {
+      p_hold: hold.hold_id,
+      p_session: "cs_test_1",
+    });
+  });
+
+  it("saves a card, and takes nothing, for a card guarantee", async () => {
+    const s = setup({
+      rpc: {
+        spa_pay_start_claim: [{ ...hold, mode: "guarantee", amount_pence: 0 }],
+        spa_pay_start_save: null,
+      },
+      stripe: { "POST /v1/checkout/sessions": { body: PAGE } },
+    });
+    await handle(post(start), s.deps);
+    const form = Object.fromEntries(s.calls[0].form);
+    expect(form.mode).toBe("setup");
+    expect(form.customer_creation).toBe("always");
+    expect(Object.keys(form).filter((k) => k.startsWith("line_items"))).toEqual([]);
+  });
+
+  it("goes back to the page already opened for this guest", async () => {
+    const s = setup({
+      rpc: { spa_pay_start_claim: [{ ...hold, stripe_session: "cs_test_1" }] },
+      stripe: { "GET /v1/checkout/sessions/cs_test_1": { body: PAGE } },
+    });
+    expect(await (await handle(post(start), s.deps)).json()).toEqual({ url: PAGE.url });
+  });
+
+  it("knows no ended or unknown time, and asks Stripe nothing", async () => {
+    const s = setup({ rpc: { spa_pay_start_claim: [] } });
+    expect((await handle(post(start), s.deps)).status).toBe(404);
+    expect(s.fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([{ token: "short" }, { back: "http://evil.example/book/manage" }])(
+    "refuses %j",
+    async (change) => {
+      const s = setup();
+      expect((await handle(post({ ...start, ...change }), s.deps)).status).toBe(400);
+    },
+  );
+});
+
 describe("messages from Stripe", () => {
   const event = JSON.stringify({
     id: "evt_1",
