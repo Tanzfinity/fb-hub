@@ -358,9 +358,9 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Empty owners:** `assigned_to = auth.uid()` is null when nobody is assigned, and `if not (…)` does not stop on null. Always write `coalesce(<owner column> = (select auth.uid()), false)` in a guard (20261222160000, 20261222160010, 20261223220000).
 - **Release rule:** 20261222235040 patches `mt_set_job_status`; put the whole batch up to 20261223220060 live together. 20261223240020 and 20261223240030 also go together, or the demo stops building.
 - **Upload policies fixed (22/12/2026, `20261223260020`, live):** the insert policies for allergen spec sheets and supplier documents compared the ingredient's or supplier's own `name` instead of the file's path, so every upload was refused. Not a leak. In a storage policy with a sub-query, always write `storage.objects.name`.
-- **Known gap:** `profiles.email` is readable by colleagues (`docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`), until release 2. Release 1 (`20261224010000`, not yet live) is ready.
+- **Known gap:** `profiles.email` is readable by colleagues (`docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`), until release 2. Release 1 (`20261224010000`) is live since 23/12/2026.
 
-## 1ao. Small fixes (23/12/2026; not yet on the live database)
+## 1ao. Small fixes (23/12/2026; live 23/12/2026)
 
 - **Email addresses:** read colleagues' addresses only through `staff_emails()` (`private.can_see_staff_emails`: a management- or supervisor-grade key). Never use an address as a name; use `private.person_name()`. The column's SELECT grant goes in release 2; after that, any new `profiles` column needs its own column grant.
 - **Equipment departments:** `fs_equipment_departments()` is a signed-in definer function limited to equipment the caller may already read. A department changes who is told, not who can read.

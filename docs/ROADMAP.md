@@ -138,15 +138,15 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 ## Department dashboards follow-ups (22/12/2026)
 
 - [x] (22/12/2026) Approve and publish the department dashboards and spa diary board (You)
-- [ ] Limit who can read colleagues' email addresses (Claude, after your approval): release 1 built 23/12/2026, not live yet; release 2 closes the column about a week after release 1 goes live; plan in `docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`.
+- [ ] Limit who can read colleagues' email addresses (Claude, after your approval): release 1 live 23/12/2026; release 2 closes the column about a week after release 1 goes live; plan in `docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`.
 - [ ] Choose a department on each existing checklist (You): until then every department is told about it.
 - [ ] Drop the empty `mt_jobs.cost_pence` column (Claude): one release after the department dashboards are live.
 - [ ] Require the "what I saw" check on every spa move and status change (Claude): one release after the spa diary board is live, once old open tabs are gone.
 - [x] Fix uploads of allergen spec sheets and supplier documents (Claude, after your approval): live 22/12/2026 (`20261223260020`).
-- [ ] Say "could not load" on the last pages that still show empty or zero (Claude): deliveries, food-safety equipment, the allergen dish, ingredient and supplier lists, the allergen dashboard card, and shifts without a timesheet. Built 23/12/2026, not live yet.
-- [ ] Spa diary: edit a block, and blocks that run past midnight (Claude): today a block is removed and added again. Built 23/12/2026, not live yet.
-- [ ] Give fridges and other equipment a department (Claude): until then kitchen, restaurant and bar are all told about a reading out of range. Built 23/12/2026, not live yet.
-- [ ] Make the general Overview open when the Action Centre is slow (Claude): it still waits (Overview 14 to 35 seconds, Action Centre 24 to 28 seconds on 22/12/2026); department dashboards load it last, on its own. Partly eased (live 22/12/2026: about a third less database work per page on the local copy); a lighter Action Centre search is live 22/12/2026 (`20261223250000`: 25 to 45% less work for staff and most managers, about 10% for owners and general managers); the rest for owners needs a larger database. Built 23/12/2026, not live yet.
+- [x] Say "could not load" on the last pages that still show empty or zero (Claude): deliveries, food-safety equipment, the allergen dish, ingredient and supplier lists, the allergen dashboard card, and shifts without a timesheet. Done 23/12/2026, live.
+- [x] Spa diary: edit a block, and blocks that run past midnight (Claude): today a block is removed and added again. Done 23/12/2026, live.
+- [x] Give fridges and other equipment a department (Claude): until then kitchen, restaurant and bar are all told about a reading out of range. Done 23/12/2026, live.
+- [x] Make the general Overview open when the Action Centre is slow (Claude): it still waits (Overview 14 to 35 seconds, Action Centre 24 to 28 seconds on 22/12/2026); department dashboards load it last, on its own. Partly eased (live 22/12/2026: about a third less database work per page on the local copy); a lighter Action Centre search is live 22/12/2026 (`20261223250000`: 25 to 45% less work for staff and most managers, about 10% for owners and general managers); the rest for owners needs a larger database. Done 23/12/2026, live.
 
 ## Testing and launch
 

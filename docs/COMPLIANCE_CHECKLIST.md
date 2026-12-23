@@ -388,4 +388,4 @@ Built on the local harness only; the migrations are not yet on the live database
 
 ## 30. Staff email addresses (23/12/2026)
 
-- [ ] Only people with more access than ordinary staff can read colleagues' addresses. Release 1 is built (the app stops reading the column; evidence: `staff_emails_test.sql` 7/7) but not live. Open until release 2 removes the column's grant: until then a signed-in person can still read addresses with a direct call. [V]
+- [ ] Only people with more access than ordinary staff can read colleagues' addresses. Release 1 is live since 23/12/2026 (the app no longer reads the column; evidence: `staff_emails_test.sql` 7/7). Open until release 2 removes the column's grant: until then a signed-in person can still read addresses with a direct call. [V]
