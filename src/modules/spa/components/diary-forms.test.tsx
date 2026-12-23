@@ -102,6 +102,11 @@ describe("BlockForm, past midnight", () => {
     checkLabels(plain);
     expect(plain).toContain("Ends the next day, Wednesday 23 December");
     expect(plain).not.toContain("Blocked from");
+    // Over 24 hours is said before saving, not shown as if it could be blocked.
+    const long = form({ from: "14:00", to: "15:00", nextDay: true });
+    expect(long).toContain(messages.spa.diaryForms.errors.tooLong);
+    expect(long).not.toContain("Blocked from");
+    expect(form({ from: "14:00", to: "14:00", nextDay: true })).toContain("Blocked from");
     expect(form({ from: "22:00", to: "02:00", nextDay: true })).toContain(
       "Blocked from Tuesday 22 December at 22:00 until Wednesday 23 December at 02:00.",
     );

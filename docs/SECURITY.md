@@ -358,7 +358,13 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Empty owners:** `assigned_to = auth.uid()` is null when nobody is assigned, and `if not (…)` does not stop on null. Always write `coalesce(<owner column> = (select auth.uid()), false)` in a guard (20261222160000, 20261222160010, 20261223220000).
 - **Release rule:** 20261222235040 patches `mt_set_job_status`; put the whole batch up to 20261223220060 live together. 20261223240020 and 20261223240030 also go together, or the demo stops building.
 - **Upload policies fixed (22/12/2026, `20261223260020`, live):** the insert policies for allergen spec sheets and supplier documents compared the ingredient's or supplier's own `name` instead of the file's path, so every upload was refused. Not a leak. In a storage policy with a sub-query, always write `storage.objects.name`.
-- **Known gap:** `profiles.email` is readable by colleagues (`docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`).
+- **Known gap:** `profiles.email` is readable by colleagues (`docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`), until release 2. Release 1 (`20261224010000`, not yet live) is ready.
+
+## 1ao. Small fixes (23/12/2026; not yet on the live database)
+
+- **Email addresses:** read colleagues' addresses only through `staff_emails()` (`private.can_see_staff_emails`: a management- or supervisor-grade key). Never use an address as a name; use `private.person_name()`. The column's SELECT grant goes in release 2; after that, any new `profiles` column needs its own column grant.
+- **Equipment departments:** `fs_equipment_departments()` is a signed-in definer function limited to equipment the caller may already read. A department changes who is told, not who can read.
+- **Spa blocks:** `spa_edit_block` needs `spa.block` where the block is, runs under the spa diary lock and requires `p_seen` (SP409 when stale). Refusals do not say whether a block exists.
 - Suites: `spa_department_access_test`, `department_rota_privacy_test`, `department_events_hk_test`, `department_action_centre_test`, `department_other_limits_test`, `checklist_departments_test`, `spa_diary_board_test`, `department_alerts_match_test`, `department_security_fixes_test`, `department_audits_food_safety_test`, `records_without_owner_test`.
 
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)

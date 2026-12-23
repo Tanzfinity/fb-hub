@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Small fixes (23/12/2026, owner request; not live yet)
+
+- **Staff email addresses (first of two releases):** supervisors, managers, HR and the owner see colleagues' addresses; other staff see only their own. People with no name saved show as "Unnamed colleague" everywhere, including exports, notifications and the clock-in tablet, never as an address. The second release closes the column in the database.
+- **Food safety equipment can belong to a department.** Its alerts go to that department and to the people who run the whole property. With no department, or nobody there who can deal with an alert, everyone is told as before.
+- **"Could not load" instead of empty** on deliveries, equipment, allergen dishes, ingredients and suppliers, the allergen card, cleaning, HACCP, records, temperatures, the clock page, today's clock-ins, shifts without a timesheet, the cost comparison and clock-in photos.
+- **Spa diary:** a block can be changed (time, room or therapist, reason) instead of removed and added again, and can run past midnight; it shows on both days. Somebody working from an out-of-date screen is told, and nothing is overwritten.
+- **The Overview opens at once while the Action Centre is slow.** Only the parts that show its items wait, and they say so. Same number of database calls.
+- Six database changes, to be applied before the new app: `20261224010000`, `20261224010010`, `20261224020000`, `20261224020010`, `20261224030000` and `20261224030010`.
+
 ## Spec sheet clean-up (22/12/2026, owner request; live 22/12/2026)
 
 - **Removing or replacing an allergen spec sheet also deletes the old file.** Before, the file stayed in storage with nothing pointing to it. Only people who manage allergens can delete one, and never while an ingredient uses it. Approvals are not affected: they keep no link to the sheet.

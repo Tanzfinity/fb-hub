@@ -171,8 +171,8 @@ export function DiaryBoard({
   const focusNext = useRef<{ find: () => HTMLElement | null | undefined; still?: boolean } | null>(
     null,
   );
-  /** The booking a refused move was about: reading the diary again may draw it in another column. */
-  const focusAfterRead = useRef<string | null>(null);
+  /** The booking or block just changed: reading the diary again may draw it in another column. */
+  const focusAfterRead = useRef<(() => HTMLElement | null | undefined) | null>(null);
   const bookingLink = (id: string) =>
     boxRef.current?.querySelector<HTMLElement>(`[data-booking="${id}"]`);
   const show = (next: Open, from: HTMLElement | null) => {
@@ -278,7 +278,7 @@ export function DiaryBoard({
     const at = document.activeElement;
     if (follow && (at === document.body || at === bookingLink(a.id))) {
       focusNext.current = { find: () => bookingLink(a.id) };
-      focusAfterRead.current = a.id;
+      focusAfterRead.current = () => bookingLink(a.id);
     }
     say({
       about: a.id,
@@ -354,11 +354,11 @@ export function DiaryBoard({
   });
 
   useEffect(() => {
-    const id = focusAfterRead.current;
-    if (!id) return;
+    const find = focusAfterRead.current;
+    if (!find) return;
     focusAfterRead.current = null;
-    if (document.activeElement === document.body) (bookingLink(id) ?? boxRef.current)?.focus();
-  }, [appointments]);
+    if (document.activeElement === document.body) (find() ?? boxRef.current)?.focus();
+  }, [appointments, blocks]);
 
   if (!columns.length) return null;
   const Heading = headingLevel === 3 ? "h3" : "h2";
@@ -828,11 +828,10 @@ export function DiaryBoard({
           // It may have moved to another column, or another day.
           onSaved={() => {
             const { id } = open.block;
-            shut(
-              () =>
-                boxRef.current?.querySelector<HTMLElement>(`[data-block="${id}"] button`) ??
-                opener.current,
-            );
+            const find = () =>
+              boxRef.current?.querySelector<HTMLElement>(`[data-block="${id}"] button`);
+            shut(() => find() ?? opener.current);
+            focusAfterRead.current = find;
           }}
         />
       ) : null}

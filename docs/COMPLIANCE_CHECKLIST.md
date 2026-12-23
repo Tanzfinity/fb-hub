@@ -385,3 +385,7 @@ Built on the local harness only; the migrations are not yet on the live database
 - [x] No personal data: costings, prices and VAT rates are business data; the only person recorded is who last saved a costing or price. Visible only with the Stock and Allergens modules and `stock.manage` in the business; other businesses cannot see them. Evidence: `recipe_costing_test.sql` 16/16. [V]
 - [x] Costing never changes allergen information and makes no safety claim; every costing string is checked for "safe", "free from", "compliant" and "guarantee". Evidence: `costing.test.ts` (wording test). [V]
 - [x] Figures are labelled as expected from current stock prices, not from sales, on the page, the dish card and the report. Evidence: `costing.test.ts` checks the footer text. [V]
+
+## 30. Staff email addresses (23/12/2026)
+
+- [ ] Only people with more access than ordinary staff can read colleagues' addresses. Release 1 is built (the app stops reading the column; evidence: `staff_emails_test.sql` 7/7) but not live. Open until release 2 removes the column's grant: until then a signed-in person can still read addresses with a direct call. [V]

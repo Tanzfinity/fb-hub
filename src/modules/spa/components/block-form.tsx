@@ -122,16 +122,18 @@ export function BlockForm({
   const span =
     !when.date || !when.from || !when.to
       ? null
-      : endDate > when.date
-        ? t("span", {
-            start: inWords(when.date),
-            from: when.from,
-            end: inWords(endDate),
-            to: when.to,
-          })
-        : when.to <= when.from
-          ? tp("endBeforeStart")
-          : null;
+      : endDate > when.date && when.to > when.from
+        ? tp("tooLong")
+        : endDate > when.date
+          ? t("span", {
+              start: inWords(when.date),
+              from: when.from,
+              end: inWords(endDate),
+              to: when.to,
+            })
+          : when.to <= when.from
+            ? tp("endBeforeStart")
+            : null;
 
   const choice = (kind: "room" | "therapist", item: { id: string; name: string }) => {
     const value = `${kind}:${item.id}`;
