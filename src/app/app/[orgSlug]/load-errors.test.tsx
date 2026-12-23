@@ -556,6 +556,57 @@ describe("food safety equipment", () => {
     expect(out).not.toContain(e.none);
     expect(out).toContain(m.foodSafety.loadFailed);
   });
+
+  const e = m.foodSafety.equipment;
+  const at = { data: [{ ...fridge, department_id: "d1" }] };
+  const rows = (over = {}) => ({
+    data: [
+      { id: "d1", name: "Bar", location_id: "l1", archived_at: null, ...over },
+      { id: "d2", name: "Elsewhere kitchen", location_id: "l2", archived_at: null },
+    ],
+  });
+  const home = { data: [{ equipment_id: fridge.id, department_id: "d1", department_kind: "bar" }] };
+
+  it("offers the property's departments and marks the one chosen", async () => {
+    const out = await render(EquipmentPage, {
+      fs_equipment: at,
+      departments: rows(),
+      fs_equipment_departments: home,
+    });
+    expect(out).toMatch(/<option value="d1" selected="">Bar</);
+    expect(out).toContain(e.noDepartment);
+    expect(out).not.toContain("Elsewhere kitchen");
+    expect(out).not.toContain(e.departmentFallback);
+    expect(out).not.toContain(e.departmentsLoadFailed);
+  });
+
+  it("keeps an archived department chosen and says everyone is told", async () => {
+    const out = await render(EquipmentPage, {
+      fs_equipment: at,
+      departments: rows({ archived_at: "2026-12-01T00:00:00Z" }),
+    });
+    expect(out).toMatch(/<option value="d1" selected="">Bar \(archived\)</);
+    expect(out).toContain(e.departmentFallback);
+  });
+
+  it("says departments did not load and leaves the field out, so saving cannot clear one", async () => {
+    const out = await render(EquipmentPage, {
+      fs_equipment: at,
+      departments: FAILED,
+      fs_equipment_departments: home,
+    });
+    expect(out).toContain(e.departmentsLoadFailed);
+    expect(out).toContain("Fridge 1");
+    expect(out).not.toContain('name="departmentId"');
+    const half = await render(EquipmentPage, {
+      fs_equipment: at,
+      departments: rows(),
+      fs_equipment_departments: FAILED,
+    });
+    expect(half).toContain(e.departmentsLoadFailed);
+    expect(half).toContain('name="departmentId"');
+    expect(half).not.toContain(e.departmentFallback);
+  });
 });
 
 describe("HACCP plans", () => {

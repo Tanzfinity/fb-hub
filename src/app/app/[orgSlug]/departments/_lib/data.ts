@@ -13,7 +13,12 @@ import { isNextControlFlow } from "@/core/server-action";
 import { listMyProperties } from "@/core/properties";
 import { can, type Workspace } from "@/core/tenancy";
 import { addDays, londonLocalToIso } from "@/core/time";
-import { cleaningSummary, temperatureSummary, type CountSummary } from "@/core/today";
+import {
+  cleaningSummary,
+  temperatureSummary,
+  withoutElsewhere,
+  type CountSummary,
+} from "@/core/today";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import { eventsWorkspace } from "@/modules/events/access";
@@ -300,23 +305,56 @@ export const loadPrep = cache((ws: Workspace, deptId: string, place: Place, day:
   }),
 );
 
+/** The equipment at the person's properties that belongs to a department. */
+const loadEquipmentHomes = cache(async (org: string) =>
+  rowsOf(await (await createClient()).rpc("fs_equipment_departments", { p_organisation_id: org })),
+);
+
+/**
+ * Whether the department has checked equipment of its own, so its page gets the food safety card.
+ * True when that cannot be read: the card then says so.
+ */
+export async function hasOwnEquipment(ws: Workspace, deptId: string): Promise<boolean> {
+  if (!cardAllowed("food_safety", ws)) return false;
+  if (!can(ws, "food_safety.record") && !can(ws, "food_safety.manage")) return false;
+  try {
+    return (await loadEquipmentHomes(ws.organisation.id)).some((h) => h.department_id === deptId);
+  } catch (e) {
+    if (isNextControlFlow(e)) throw e;
+    return true;
+  }
+}
+
 export type FoodSafetyDue = {
   temperatures: CountSummary;
-  cleaning: CountSummary;
+  /** Null outside the kitchen, whose schedule it is. */
+  cleaning: CountSummary | null;
+  /** Equipment counted in another department instead. */
+  elsewhere: number;
   /** Names of equipment with no reading today. */
   unchecked: string[];
 };
 
-/** Temperatures and cleaning due today; `hidden` for someone who may not record them. */
+/**
+ * Temperatures and cleaning due today; `hidden` for someone who may not record them. A kitchen has
+ * the cleaning, its own equipment and the equipment of no department; any other department only
+ * its own equipment.
+ */
 export const loadFoodSafetyDue = cache(
-  async (ws: Workspace, place: Place, day: string): Promise<Loaded<FoodSafetyDue>> => {
+  async (
+    ws: Workspace,
+    deptId: string,
+    kitchen: boolean,
+    place: Place,
+    day: string,
+  ): Promise<Loaded<FoodSafetyDue>> => {
     if (!can(ws, "food_safety.record") && !can(ws, "food_safety.manage"))
       return { data: null, error: "hidden" };
     return load(ws, "food_safety", async () => {
       const supabase = await createClient();
       const org = ws.organisation.id;
       const ids = [...place.locationIds];
-      const [equipment, logs, cleaning] = await Promise.all([
+      const [allEquipment, allLogs, cleaning, homes] = await Promise.all([
         supabase
           .from("fs_equipment")
           .select("id, name")
@@ -338,17 +376,35 @@ export const loadFoodSafetyDue = cache(
             .order("id")
             .range(from, to),
         ).then(rowsOf),
-        supabase.rpc("fs_cleaning_schedule", { p_org: org, p_from: day, p_to: day }).then(rowsOf),
+        kitchen
+          ? supabase
+              .rpc("fs_cleaning_schedule", { p_org: org, p_from: day, p_to: day })
+              .then(rowsOf)
+          : null,
+        loadEquipmentHomes(org),
       ]);
+      const own = new Set(
+        homes.filter((h) => h.department_id === deptId).map((h) => h.equipment_id),
+      );
+      const { equipment, logs, left } = kitchen
+        ? withoutElsewhere(allEquipment, allLogs, homes, (h) => h.department_id !== deptId)
+        : {
+            equipment: allEquipment.filter((e) => own.has(e.id)),
+            logs: allLogs.filter((l) => own.has(l.equipment_id)),
+            left: 0,
+          };
       const logged = new Set(logs.map((l) => l.equipment_id));
       return {
         temperatures: temperatureSummary(
           equipment.map((e) => e.id),
           logs,
         ),
-        cleaning: cleaningSummary(
-          cleaning.filter((c) => ids.includes(c.location_id) && c.period_end >= day),
-        ),
+        cleaning:
+          cleaning &&
+          cleaningSummary(
+            cleaning.filter((c) => ids.includes(c.location_id) && c.period_end >= day),
+          ),
+        elsewhere: left,
         unchecked: equipment.filter((e) => !logged.has(e.id)).map((e) => e.name),
       };
     });

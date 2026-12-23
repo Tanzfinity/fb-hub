@@ -8,6 +8,8 @@ import {
   checklistSummary,
   cleaningSummary,
   temperatureSummary,
+  withoutElsewhere,
+  type EquipmentHome,
   type CountSummary,
 } from "@/core/today";
 import { getTodaysChecklists } from "@/components/overview/todays-checklists";
@@ -54,6 +56,8 @@ export type HubData = {
     rows: { id: string; name: string; done: boolean; overdue: boolean }[];
   } | null;
   temperatures: CountSummary | null;
+  /** Equipment that belongs to a department outside the kitchen, so not in `temperatures`. */
+  temperaturesElsewhere: number;
   cleaning: CountSummary | null;
   deliveries: { id: string; label: string; at: string; problem: boolean }[] | null;
   issues: { id: string; title: string; severity: string; reported_at: string }[] | null;
@@ -115,6 +119,7 @@ export async function loadHub(
     prepTasks,
     eightySix,
     refusals,
+    homes,
   ] = await Promise.all([
     want.has("checks") ? getTodaysChecklists(org) : skip(),
     temps
@@ -255,6 +260,9 @@ export async function loadHub(
           .gte("occurred_at", dayStart)
           .lt("occurred_at", dayEnd)
       : Promise.resolve({ data: null, count: null }),
+    temps
+      ? supabase.rpc("fs_equipment_departments", { p_organisation_id: org })
+      : skip<EquipmentHome[]>(),
   ]);
 
   const all: Result<unknown>[] = [
@@ -274,6 +282,7 @@ export async function loadHub(
     prepTasks,
     eightySix,
     refusals,
+    homes,
   ];
   const failed = log.failed || all.some((r) => !!r.error);
 
@@ -312,6 +321,13 @@ export async function loadHub(
           problem: d.outcome !== "accepted",
         }));
 
+  const checked = withoutElsewhere(
+    equipment.data ?? [],
+    logs.data ?? [],
+    homes.data ?? [],
+    (h) => h.department_kind !== "kitchen",
+  );
+
   return {
     plan,
     failed,
@@ -328,10 +344,11 @@ export async function loadHub(
       : null,
     temperatures: temps
       ? temperatureSummary(
-          (equipment.data ?? []).map((e) => e.id),
-          logs.data ?? [],
+          checked.equipment.map((e) => e.id),
+          checked.logs,
         )
       : null,
+    temperaturesElsewhere: checked.left,
     cleaning: want.has("cleaning") ? cleaningSummary(cleanRows) : null,
     deliveries,
     issues: want.has("issues") ? (issues.data ?? []) : null,

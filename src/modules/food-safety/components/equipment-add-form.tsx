@@ -11,7 +11,16 @@ import { EQUIPMENT_KINDS, SUGGESTED_LIMITS, type EquipmentKind } from "../consta
 const asText = (n: number | null) => (n === null ? "" : String(n));
 
 /** Add equipment. Choosing a type fills in suggested limits, which can be changed. */
-export function EquipmentAddForm({ orgSlug, locationId }: { orgSlug: string; locationId: string }) {
+export function EquipmentAddForm({
+  orgSlug,
+  locationId,
+  departments,
+}: {
+  orgSlug: string;
+  locationId: string;
+  /** Null when they could not be read: the field is then left out. */
+  departments: { id: string; name: string }[] | null;
+}) {
   const t = useTranslations("foodSafety");
   const [kind, setKind] = useState<EquipmentKind>("fridge");
   const [min, setMin] = useState(asText(SUGGESTED_LIMITS.fridge.min));
@@ -50,6 +59,25 @@ export function EquipmentAddForm({ orgSlug, locationId }: { orgSlug: string; loc
             ))}
           </Select>
         </Field>
+        {departments ? (
+          <div className="sm:col-span-2">
+            <Field
+              id="equipment-department"
+              label={t("equipment.fields.department")}
+              optionalLabel={t("optional")}
+              hint={t("equipment.departmentHint")}
+            >
+              <Select name="departmentId" defaultValue="">
+                <option value="">{t("equipment.noDepartment")}</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+        ) : null}
         <Field id="equipment-min" label={t("equipment.fields.min")} optionalLabel={t("optional")}>
           <Input
             name="minC"

@@ -338,6 +338,19 @@ const equipmentSchema = z.object({
   kind: z.enum(EQUIPMENT_KINDS),
 });
 
+/**
+ * The department of the equipment: null for none, nothing at all when the form did not ask (a page
+ * opened before the field existed, or one whose departments did not load), so it is never cleared
+ * by accident. The database checks that it belongs to the property.
+ */
+async function readDepartment(fd: FormData): Promise<{ department_id?: string | null }> {
+  const value = fd.get("departmentId");
+  if (value === null) return {};
+  if (value === "") return { department_id: null };
+  const id = uuidSchema.safeParse(value);
+  return id.success ? { department_id: id.data } : invalidInput();
+}
+
 export async function addEquipment(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const locationId = uuidSchema.safeParse(fd.get("locationId"));
@@ -345,11 +358,13 @@ export async function addEquipment(_: ActionResult, fd: FormData) {
     if (!locationId.success) return invalidInput();
     if (!parsed.success) throw new ActionError(t("errors.equipmentName"));
     const limits = readLimits(fd, t);
+    const department = await readDepartment(fd);
     const { error } = await supabase.from("fs_equipment").insert({
       organisation_id: ws.organisation.id,
       location_id: locationId.data,
       ...parsed.data,
       ...limits,
+      ...department,
     });
     if (error) await setupError(error, t);
     return { message: t("equipment.added") };
@@ -363,9 +378,10 @@ export async function updateEquipment(_: ActionResult, fd: FormData) {
     if (!id.success) return invalidInput();
     if (!parsed.success) throw new ActionError(t("errors.equipmentName"));
     const limits = readLimits(fd, t);
+    const department = await readDepartment(fd);
     const { data, error } = await supabase
       .from("fs_equipment")
-      .update({ ...parsed.data, ...limits })
+      .update({ ...parsed.data, ...limits, ...department })
       .eq("id", id.data)
       .eq("organisation_id", ws.organisation.id)
       .select("id");

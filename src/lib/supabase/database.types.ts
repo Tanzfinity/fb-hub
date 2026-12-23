@@ -1578,7 +1578,7 @@ export type Database = {
       }>;
       fs_equipment: Tbl<{
         id: string; organisation_id: string; location_id: string; name: string;
-        kind: "fridge" | "freezer" | "hot_hold" | "display" | "other";
+        kind: "fridge" | "freezer" | "hot_hold" | "display" | "other"; department_id: string | null;
         min_c: number | null; max_c: number | null; archived_at: string | null;
         created_by: string | null; created_at: string; updated_at: string;
       }>;
@@ -2920,6 +2920,10 @@ export type Database = {
           status: "done" | "late" | "due" | "missed"; signoff_id: string | null;
           signed_by: string | null; signed_at: string | null; note: string | null;
         }[];
+      };
+      fs_equipment_departments: {
+        Args: { p_organisation_id: string };
+        Returns: { equipment_id: string; department_id: string; department_kind: string }[];
       };
       fs_purge_expired: { Args: { p_org: string; p_dry_run?: boolean }; Returns: Json };
       fs_set_supplier_status: {

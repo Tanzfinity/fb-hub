@@ -196,9 +196,13 @@ export function departmentCards(
   who: DepartmentCardSubject,
   manages: boolean,
   spa = false,
+  /** The department has fridges or other checked equipment of its own. */
+  equipment = false,
 ): { key: DepartmentCardKey }[] {
+  const own = cardsForKind(kind, spa);
   const keys: DepartmentCardKey[] = [
-    ...cardsForKind(kind, spa),
+    ...own,
+    ...(equipment && !own.includes("food_safety") ? (["food_safety"] as const) : []),
     ...(manages ? (["manage"] as const) : []),
   ];
   return keys.filter((key) => cardAllowed(key, who)).map((key) => ({ key }));

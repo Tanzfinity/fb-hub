@@ -603,10 +603,10 @@ async function PrepCard({ ws, dept, place, day }: CardProps) {
   ));
 }
 
-async function FoodSafetyCard({ ws, place, day }: CardProps) {
+async function FoodSafetyCard({ ws, dept, place, day }: CardProps) {
   const t = await words();
   const title = t("cards.food_safety");
-  const loaded = await loadFoodSafetyDue(ws, place, day);
+  const loaded = await loadFoodSafetyDue(ws, dept.id, dept.kind === "kitchen", place, day);
   // Someone who may not record checks keeps the plain link the page always had.
   if (loaded.error === "hidden") {
     return (
@@ -618,11 +618,11 @@ async function FoodSafetyCard({ ws, place, day }: CardProps) {
       />
     );
   }
-  return draw(title, loaded, async ({ temperatures, cleaning, unchecked }) => (
+  return draw(title, loaded, async ({ temperatures, cleaning, elsewhere, unchecked }) => (
     <Frame
       icon={ShieldCheck}
       title={title}
-      scope={await wholeProperty(place)}
+      scope={cleaning ? await wholeProperty(place) : null}
       href={`${base(ws)}/food-safety`}
     >
       <p className="text-sm">
@@ -641,11 +641,14 @@ async function FoodSafetyCard({ ws, place, day }: CardProps) {
           {unchecked.length > 3 ? ` ${t("andMore", { count: unchecked.length - 3 })}` : null}
         </Quiet>
       ) : null}
-      <p className="text-sm">
-        {cleaning.total === 0
-          ? t("foodSafety.noCleaning")
-          : t("foodSafety.cleaning", { done: cleaning.done, total: cleaning.total })}
-      </p>
+      {elsewhere ? <Quiet>{t("foodSafety.elsewhere", { count: elsewhere })}</Quiet> : null}
+      {cleaning ? (
+        <p className="text-sm">
+          {cleaning.total === 0
+            ? t("foodSafety.noCleaning")
+            : t("foodSafety.cleaning", { done: cleaning.done, total: cleaning.total })}
+        </p>
+      ) : null}
     </Frame>
   ));
 }

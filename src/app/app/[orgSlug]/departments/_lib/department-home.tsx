@@ -35,7 +35,7 @@ import {
   ownItemsOnly,
   quickButtons,
 } from "./cards";
-import { placeFor } from "./data";
+import { hasOwnEquipment, placeFor } from "./data";
 import {
   CardFailed,
   DepartmentCard,
@@ -250,17 +250,18 @@ async function Part({
 async function DepartmentBoard({ ws, dept }: Props) {
   const surface = departmentSurface(dept.kind);
   const manages = canManageDepartmentPage(ws, dept.id);
-  const [t, link, template, pref, labels] = await Promise.all([
+  const [t, link, template, pref, labels, equipment] = await Promise.all([
     getTranslations("departmentHome"),
     spaLinkFor(ws, dept.id).catch(() => ({ ok: false }) as const),
     // A layout is a convenience: without it the cards keep their default order.
     getTemplate(ws, surface).catch(() => NO_TEMPLATE),
     getPreference(ws, surface).catch(() => null),
     customiseLabels(),
+    dept.kind === "kitchen" ? true : hasOwnEquipment(ws, dept.id),
   ]);
   const spaLocationId = link.ok ? link.locationId : null;
   const place = await placeFor(ws, dept, spaLocationId).catch(() => null);
-  const allowed = departmentCards(dept.kind, ws, manages, spaLocationId !== null);
+  const allowed = departmentCards(dept.kind, ws, manages, spaLocationId !== null, equipment);
   const names: Record<string, string> = Object.fromEntries(
     DEPARTMENT_CARD_KEYS.map((k) => [k, t(`cards.${k}`)]),
   );

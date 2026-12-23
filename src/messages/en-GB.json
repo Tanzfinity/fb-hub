@@ -859,7 +859,8 @@
         },
         "temperatures": {
           "title": "Temperatures",
-          "link": "Open food safety"
+          "link": "Open food safety",
+          "elsewhere": "{count, plural, one {# piece} other {# pieces}} of equipment counted in other departments."
         },
         "cleaning": {
           "title": "Cleaning",
@@ -6671,12 +6672,13 @@
       "description": "Fridges, freezers and hot-holding units with the limits your food safety plan sets.",
       "limitsNote": "Set limits from your own food safety plan. Suggestions: fridges 5°C or below and chilled food 8°C or below (gov.uk food hygiene guidance and Food Standards Scotland's CookSafe; 8°C is a legal limit in England, Wales and Northern Ireland and recommended in Scotland), freezers −18°C or below, hot holding 63°C or above (in Scotland the law says above 63°C, so a Scottish business may set its lowest allowed a little higher). Changing limits does not change past records.",
       "listTitle": "At {property}",
-      "listDescription": "Change the name, type or limits, or remove equipment that is no longer used. Its records are kept.",
+      "listDescription": "Change the name, type, department or limits, or remove equipment that is no longer used. Its records are kept.",
       "none": "No equipment yet.",
       "fields": {
         "name": "Name",
         "namePlaceholder": "For example: Walk-in fridge",
         "kind": "Type",
+        "department": "Department",
         "min": "Lowest allowed (°C)",
         "max": "Highest allowed (°C)",
         "minShort": "Lowest °C",
@@ -6691,6 +6693,12 @@
       },
       "save": "Save",
       "saveNamed": "Save {name}",
+      "noDepartment": "No department",
+      "departmentHint": "With no department, everyone who deals with food safety here is told about a missed check or a reading outside the limits. Choose one and only that department, and the people who run the whole property, are told. Everyone at the property can still record and read temperatures.",
+      "departmentArchived": "{name} (archived)",
+      "departmentElsewhere": "Not at this property any more",
+      "departmentFallback": "This department is archived, has moved, or has nobody who can deal with an alert. Until that changes, alerts go to everyone who deals with food safety at this property.",
+      "departmentsLoadFailed": "Departments could not be loaded in full, so what you see about them here may be missing. Saving other changes does not affect them. Refresh the page to try again.",
       "updated": "Equipment updated.",
       "archive": "Remove",
       "archiveNamed": "Remove {name}",
@@ -7751,7 +7759,7 @@
         "steps": {
           "temperatures": {
             "title": "Log a temperature",
-            "body": "Open <b>Food safety</b>. The tabs <m>1</m> lead to temperatures, cleaning, deliveries and equipment. Type the reading for each fridge, freezer or hot-holding unit <m>2</m> and press <b>Log</b> <m>3</m>. A reading outside the set range raises a corrective action for a manager.",
+            "body": "Open <b>Food safety</b>. The tabs <m>1</m> lead to temperatures, cleaning, deliveries and equipment. Type the reading for each fridge, freezer or hot-holding unit <m>2</m> and press <b>Log</b> <m>3</m>. A reading outside the set range raises a corrective action for a manager. On <b>Equipment</b> a manager can give each unit a department, so only that department and the people who run the whole property are told.",
             "alt": "Food safety temperatures, with the tabs, a reading field and the Log button highlighted."
           },
           "cleaning": {
@@ -11121,6 +11129,7 @@
       "temperatures": "Temperatures: {done} of {total} checked today.",
       "outOfRange": "{count, plural, one {# reading} other {# readings}} out of range today.",
       "unchecked": "Not checked yet: {names}",
+      "elsewhere": "{count, plural, one {# piece} other {# pieces}} of equipment counted in other departments.",
       "noCleaning": "No cleaning due today.",
       "cleaning": "Cleaning: {done} of {total} signed off."
     },
