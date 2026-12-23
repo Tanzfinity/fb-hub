@@ -45,7 +45,12 @@ export async function BookingPayment({
         <div className="flex flex-col gap-1 text-sm">
           <p className="text-base font-semibold">
             {a.kind === "guarantee"
-              ? t("saved", { card })
+              ? t(
+                  view.moves.some((m) => m.kind === "fee" && m.state === "paid") ? "used" : "saved",
+                  {
+                    card,
+                  },
+                )
               : t("paid", { price: formatPence(a.amount_pence), card })}
           </p>
           {a.kind === "deposit" && rest > 0 && !["cancelled", "no_show"].includes(b.status) ? (

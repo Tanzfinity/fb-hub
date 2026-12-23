@@ -374,7 +374,7 @@ as $$
    where a.booking_id = p_booking;
   update public.spa_payments p
      set card_brand = null, card_last4 = null, card_exp_month = null, card_exp_year = null, stripe_customer = null,
-         stripe_payment_method = null, updated_at = now()
+         stripe_payment_method = null, reason = null, updated_at = now()
    where p.booking_id = p_booking;
 $$;
 

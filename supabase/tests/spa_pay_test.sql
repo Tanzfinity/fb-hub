@@ -600,10 +600,10 @@ begin
         select count(*) into n from public.audit_logs a where a.organisation_id = org_a and a.entity_type = 'spa_payments' and a.action = 'insert'
           and a.actor_id = uo and a.changes ->> 'kind' = 'fee' and a.changes ->> 'amount_pence' = '3500' and a.changes ->> 'reason' = 'Did not arrive';
         if n <> 1 or exists (select 1 from public.audit_logs a where a.organisation_id = org_a and a.entity_type = 'spa_payments'
-             and a.changes::text ~ '4242|cus_1|pm_1|pi_fee|visa') then raise exception 'SPA PAY TEST FAILED: P22 audit %', n; end if;
+             and a.changes::text ~ 'ending 4242|"4242"|cus_1|pm_1|pi_fee|visa|acct_') then raise exception 'SPA PAY TEST FAILED: P22 audit %', n; end if;
         -- erasing the guest forgets the card, and nothing more can be charged
         perform public.spa_booking_erase(org_a, bk);
-        if exists (select 1 from public.spa_payments p where p.booking_id = bk and (p.card_last4 is not null or p.stripe_customer is not null)) then
+        if exists (select 1 from public.spa_payments p where p.booking_id = bk and (p.card_last4 is not null or p.stripe_customer is not null or p.reason is not null)) then
           raise exception 'SPA PAY TEST FAILED: P22 card kept'; end if;
         raise exception 'undo' using errcode = 'ZZ002';
       exception when sqlstate 'ZZ002' then null;

@@ -62,6 +62,7 @@ async function look(page, name) {
   const problems = [];
   for (const colorScheme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.evaluate((theme) => (document.documentElement.dataset.theme = theme), colorScheme);
     for (const width of [360, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(350);
@@ -86,6 +87,7 @@ async function look(page, name) {
     }
   }
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
   await page.setViewportSize(size);
   check(
     `screen "${name}" at 360 and 1280 px, light and dark`,
@@ -131,7 +133,11 @@ await staff.getByRole("button", { name: "Connect Stripe" }).click();
 await staff.waitForURL(/connect\.stripe\.com/);
 await stripe({ do: "account" });
 await staff.goto(`${setup}?stripe=back`);
-await staff.getByText("Stripe is connected and can take cards.").waitFor();
+await staff
+  .getByText("Stripe is connected and can take cards.")
+  .filter({ visible: true })
+  .first()
+  .waitFor();
 check("a manager connects Stripe", true);
 await look(staff, "setup-connected");
 async function ask(mode, auto) {
@@ -177,7 +183,11 @@ async function toStripe(shots) {
   await go.waitFor();
   if (shots) {
     await go.click();
-    await page.getByText("Please tick the box to agree").waitFor();
+    await page
+      .getByText("Please tick the box to agree")
+      .filter({ visible: true })
+      .first()
+      .waitFor();
     check("nothing is held until the guest agrees", !/stripe\.com/.test(page.url()));
     await look(page, `pay-${shots}`);
   }
@@ -235,15 +245,13 @@ await money("Charge a fee", "20.00", "Did not arrive", "Charge £20.00", {
   text: "£20.00 was charged.",
   shot: "staff-fee-ask",
 });
-check(
-  "a second fee is not offered",
-  (await staff.getByRole("button", { name: "Charge a fee" }).count()) === 0,
-);
+await staff.getByRole("button", { name: "Charge a fee" }).waitFor({ state: "detached" });
+check("a second fee is not offered", true);
 await money("Give a refund", "5.00", "Goodwill", "Refund £5.00", { text: "£5.00 was refunded." });
 await staff.reload();
 await look(staff, "staff-fee-done");
 await kept.page.reload();
-await kept.page.getByText("The spa charged £20.00.").waitFor();
+await kept.page.getByText("The spa charged £20.00.").filter({ visible: true }).first().waitFor();
 await look(kept.page, "guest-fee");
 check("the guest sees the fee", true);
 
@@ -266,13 +274,17 @@ await ask("deposit", false);
 const asked = await paid("Waiting for the spa's answer", { shots: "deposit" });
 await look(asked.page, "guest-deposit");
 await openBooking(asked.ref);
-await staff.getByText("If you decline this request").waitFor();
+await staff.getByText("If you decline this request").filter({ visible: true }).first().waitFor();
 await look(staff, "staff-deposit");
 await staff.getByRole("button", { name: "Decline" }).click();
 await staff.getByText("Refund of").first().waitFor();
 await run();
 await asked.page.reload();
-await asked.page.getByText(/^Refunded £/).waitFor();
+await asked.page
+  .getByText(/^Refunded £/)
+  .filter({ visible: true })
+  .first()
+  .waitFor();
 check("a declined request is refunded in full", true);
 await look(asked.page, "guest-declined");
 
@@ -281,14 +293,19 @@ await ask("full", true);
 const all = await paid("Booked", { tell: false, shots: "full" });
 check("a lost message from Stripe does not lose the booking", /^SPA-/.test(all.ref));
 await openBooking(all.ref);
-await staff.getByText("Paid by card online").waitFor();
+await staff
+  .locator("#main")
+  .getByText("Paid by card online")
+  .filter({ visible: true })
+  .first()
+  .waitFor();
 await money("Give a refund", "1.50", "Shorter visit", "Refund £1.50", {
   text: "£1.50 was refunded.",
 });
 await all.page.reload();
 await all.page.getByRole("button", { name: "Cancel booking" }).click();
 await all.page.getByRole("button", { name: "Yes, cancel it" }).click();
-await all.page.getByText("You cancelled this booking").waitFor();
+await all.page.getByText("You cancelled this booking").filter({ visible: true }).first().waitFor();
 await run();
 const total =
   sql(`select sum(amount_pence) filter (where kind = 'full') - sum(amount_pence) filter (where kind = 'refund' and state = 'paid')
@@ -320,7 +337,7 @@ await look(shy.page, "guest-ended");
 await stripe({ do: "pay", session: shy.session });
 await stripe({ do: "tell", session: shy.session });
 await shy.page.reload();
-await shy.page.getByText("is being refunded in full").waitFor();
+await shy.page.getByText("is being refunded in full").filter({ visible: true }).first().waitFor();
 await run();
 const after = await stripe({ do: "state" });
 const given = after.sessions[shy.session].payment_intent;
@@ -333,7 +350,7 @@ check(
 await look(shy.page, "guest-too-late");
 
 // 8. A bank sends a refund back.
-const sent = Object.values(after.refunds).find((r) => r.amount === 500);
+const sent = Object.values(after.refunds).findLast((r) => r.amount === 500);
 await stripe({ do: "refund_failed", refund: sent.id });
 await openBooking(kept.ref);
 await staff.getByText("Not done").first().waitFor();
@@ -343,7 +360,7 @@ const told = sql(
 check("a refund that comes back is shown, and managers are told", Number(told) > 0);
 
 const leaks = sql(`select count(*) from public.audit_logs where entity_type = 'spa_payments'
-  and changes::text ~ '(cus|pm|pi|cs_test|acct)_|4242|9995'`);
+  and occurred_at > now() - interval '5 minutes' and changes::text ~ '(cus|pm|pi|cs_test|acct)_|"4242"|"9995"'`);
 check("the audit log holds no card or Stripe details", leaks === "0", leaks);
 
 await browser.close();

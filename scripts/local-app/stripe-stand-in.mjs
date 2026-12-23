@@ -127,7 +127,7 @@ export function stripeStandIn({ rpc, log }) {
   }
 
   const deps = {
-    stripeKey: "sk_test_local_stand_in_only",
+    stripeKey: "sk_test_localStandInOnlyNotARealKey",
     webhookSecret: WEBHOOK_SECRET,
     db: { rpc },
     fetch: pretendFetch,

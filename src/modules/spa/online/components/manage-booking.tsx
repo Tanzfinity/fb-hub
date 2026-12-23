@@ -322,8 +322,8 @@ function Paid({ booking: b }: { booking: GuestBooking }) {
       {p.mode === "deposit" && rest > 0 && b.status !== "cancelled" && b.status !== "no_show" ? (
         <p>{t("balance", { price: formatPence(rest) })}</p>
       ) : null}
-      {p.refund_pence > 0 ? <p>{t("refund", { price: formatPence(p.refund_pence) })}</p> : null}
       {p.fee_pence > 0 ? <p>{t("fee", { price: formatPence(p.fee_pence) })}</p> : null}
+      {p.refund_pence > 0 ? <p>{t("refund", { price: formatPence(p.refund_pence) })}</p> : null}
       <h3 className="mt-2 text-sm font-semibold">{t("termsTitle")}</h3>
       <p className="text-sm break-words">{p.terms}</p>
     </section>

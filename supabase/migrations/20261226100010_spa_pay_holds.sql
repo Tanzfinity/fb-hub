@@ -121,7 +121,7 @@ create index spa_payments_waiting_idx on public.spa_payments (created_at) where 
 -- the audit log says who, how much and why, and nothing about the card
 create trigger spa_payments_audit after insert or update or delete on public.spa_payments
   for each row execute function private.audit_row_change('organisation_id', 'card_brand', 'card_last4', 'card_exp_month',
-    'card_exp_year', 'stripe_session', 'stripe_payment_intent', 'stripe_customer', 'stripe_payment_method', 'stripe_refund');
+    'card_exp_year', 'stripe_account', 'stripe_session', 'stripe_payment_intent', 'stripe_customer', 'stripe_payment_method', 'stripe_refund');
 
 create function private.spa_payment_fixed()
 returns trigger
