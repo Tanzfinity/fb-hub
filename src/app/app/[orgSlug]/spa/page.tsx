@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CircleAlert,
   DoorOpen,
+  Globe,
   Hourglass,
   PoundSterling,
   Sparkles,
@@ -53,7 +54,7 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
   const supabase = await createClient();
   const today = londonToday();
   const canBook = can(ws, "spa.book");
-  const [appts, setup, staff, summary, toPost] = await Promise.all([
+  const [appts, setup, staff, summary, toPost, requests] = await Promise.all([
     loadAppointments(ws, supabase, current.id, londonWindow(today, 1)),
     loadSetupLists(ws, supabase, current.id),
     loadTherapists(ws, supabase),
@@ -68,6 +69,12 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
     canBook
       ? supabase.rpc("spa_to_post", { p_org: ws.organisation.id, p_location: current.id })
       : Promise.resolve({ data: [], error: null }),
+    supabase
+      .from("spa_bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", current.id)
+      .eq("status", "requested"),
   ]);
   const figures = (summary.data ?? null) as SpaSummary | null;
   const pct = (n: number | null | undefined) =>
@@ -101,7 +108,12 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
         description={t("description")}
       />
       <SpaTabs ws={ws} />
-      {appts.error || setup.failed || staff.failed || summary.error || toPost.error ? (
+      {appts.error ||
+      setup.failed ||
+      staff.failed ||
+      summary.error ||
+      toPost.error ||
+      requests.error ? (
         <Alert tone="danger">{ts("loadFailed")}</Alert>
       ) : null}
       <StatTileRow>
@@ -113,6 +125,19 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
           label={t("needsYou")}
           value={needs.length}
         />
+        {requests.count ? (
+          <StatTile
+            icon={Globe}
+            tone="warning"
+            label={t("onlineRequests")}
+            value={
+              <Link href={`${base}/bookings`} className="text-accent-text underline">
+                {requests.count}
+                <span className="sr-only"> {t("onlineRequestsOpen")}</span>
+              </Link>
+            }
+          />
+        ) : null}
       </StatTileRow>
       {figures ? (
         <StatTileRow>

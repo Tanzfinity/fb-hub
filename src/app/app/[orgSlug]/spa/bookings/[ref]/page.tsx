@@ -103,6 +103,7 @@ export default async function SpaBookingPage({
       <div className="flex flex-wrap gap-2">
         <Badge tone={WORD_TONE[word]}>{tf(`statuses.${word}`)}</Badge>
         <Badge tone="neutral">{t(`sources.${b.source}`)}</Badge>
+        {b.guest_cancelled_at ? <Badge tone="neutral">{t("guestCancelled")}</Badge> : null}
         {roomCharge ? (
           <Badge tone={b.posted_to_room_at ? "success" : "warning"}>
             {b.posted_to_room_at ? t("postedBadge") : t("notPostedBadge")}
@@ -204,6 +205,7 @@ export default async function SpaBookingPage({
                 bookingId={b.id}
                 arrived={item.lines.filter((l) => l.status === "checked_in").length}
                 statuses={next}
+                request={b.status === "requested"}
               />
             ) : null}
             {imported ? <p className="text-muted-foreground text-sm">{t("importedNote")}</p> : null}

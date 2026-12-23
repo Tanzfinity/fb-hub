@@ -4,8 +4,10 @@ import { CalendarX, DoorOpen, ScrollText, Sparkles, Wrench } from "lucide-react"
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { MfaRequired } from "@/components/mfa/mfa-required";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
+import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getCurrentProperty } from "@/core/properties";
@@ -163,6 +165,18 @@ export default async function SpaSetupPage({ params }: PageProps<"/app/[orgSlug]
           ) : (
             <MfaRequired next={`/app/${slug}/spa/setup`} title={t("mfaTitle")} />
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("onlineTitle")}</CardTitle>
+          <CardDescription>{t("onlineBody")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="secondary">
+            <Link href={`/app/${slug}/spa/setup/online`}>{t("onlineOpen")}</Link>
+          </Button>
         </CardContent>
       </Card>
 

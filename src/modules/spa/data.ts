@@ -482,7 +482,7 @@ export type SpaWaitlistContact = Pick<T<"spa_waitlist">, "id" | ContactColumns>;
 
 /** Every spa_bookings column signed-in users may select (no contact details, no cancel token). */
 const BOOKING_COLUMNS =
-  "id, organisation_id, location_id, department_id, ref, status, source, guest_name, guest_stay_ref, party_size, package_id, payment, total_pence, vat_pence, voucher_id, posted_to_room_at, created_by, created_at, updated_at, balance_method, confirmed_at";
+  "id, organisation_id, location_id, department_id, ref, status, source, guest_name, guest_stay_ref, party_size, package_id, payment, total_pence, vat_pence, voucher_id, posted_to_room_at, created_by, created_at, updated_at, balance_method, confirmed_at, guest_cancelled_at";
 /** Every spa_waitlist column signed-in users may select (no contact details). */
 const WAITLIST_COLUMNS =
   "id, organisation_id, location_id, department_id, on_date, treatment_id, package_id, earliest, latest, guest_name, status, created_by, created_at, updated_at";
@@ -503,7 +503,7 @@ export type BookingLine = Pick<
 
 /** Booking list columns: no email or phone (those show on the booking page only). */
 const BOOKING_LIST_COLUMNS =
-  "id, ref, status, source, guest_name, party_size, package_id, payment, total_pence, created_at, confirmed_at";
+  "id, ref, status, source, guest_name, party_size, package_id, payment, total_pence, created_at, confirmed_at, guest_cancelled_at";
 const LINE_COLUMNS =
   "id, starts_at, ends_at, status, treatment_id, therapist_id, room_id, guest_label, price_pence, booking_id";
 
@@ -520,6 +520,7 @@ export type BookingListItem = Pick<
   | "total_pence"
   | "created_at"
   | "confirmed_at"
+  | "guest_cancelled_at"
 > & { lines: BookingLine[] };
 
 /**
@@ -578,6 +579,30 @@ export async function loadBookingsForDay(
       a.ref.localeCompare(b.ref),
   );
   return { failed, bookings };
+}
+
+/** How many online requests the bookings page lists at once. */
+export const REQUESTS_SHOWN = 50;
+
+/** Bookings waiting for the spa's answer at a property, whatever their day, soonest first. */
+export async function loadRequests(ws: Workspace, supabase: Supabase, locationId: string) {
+  const { data, error } = await supabase
+    .from("spa_bookings")
+    .select(`${BOOKING_LIST_COLUMNS}, lines:spa_appointments(${LINE_COLUMNS})`)
+    .eq("organisation_id", ws.organisation.id)
+    .eq("location_id", locationId)
+    .eq("status", "requested")
+    .order("created_at")
+    .order("id")
+    .limit(200);
+  const first = (b: BookingListItem) => b.lines[0]?.starts_at ?? "";
+  const bookings = ((data ?? []) as unknown as BookingListItem[])
+    .map((b) => ({
+      ...b,
+      lines: [...b.lines].sort((x, y) => x.starts_at.localeCompare(y.starts_at)),
+    }))
+    .sort((a, b) => first(a).localeCompare(first(b)) || a.ref.localeCompare(b.ref));
+  return { failed: Boolean(error), bookings };
 }
 
 /**

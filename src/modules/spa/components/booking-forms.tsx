@@ -43,14 +43,21 @@ export async function BookingStatusButtons({
   bookingId,
   arrived,
   statuses,
+  request = false,
+  name,
 }: {
   orgSlug: string;
   bookingId: string;
   /** Guests the page shows as checked in: somebody who arrived since is not cancelled from it. */
   arrived: number;
   statuses: string[];
+  /** The booking is a request: refusing it is "Decline", not "Cancel". */
+  request?: boolean;
+  /** Names the booking for screen readers when several share a list. */
+  name?: string;
 }) {
   const t = await getTranslations("spa.bookings.to");
+  const tb = await getTranslations("spa.bookings");
   return (
     <div className="flex flex-wrap gap-2">
       {statuses.map((s) => (
@@ -59,8 +66,13 @@ export async function BookingStatusButtons({
           <SubmitButton
             size="md"
             variant={s === "cancelled" || s === "no_show" ? "secondary" : "primary"}
+            aria-label={
+              request && name
+                ? tb(s === "cancelled" ? "declineNamed" : "acceptNamed", { name })
+                : undefined
+            }
           >
-            {t(s as never)}
+            {request && s === "cancelled" ? tb("decline") : t(s as never)}
           </SubmitButton>
         </ActionForm>
       ))}

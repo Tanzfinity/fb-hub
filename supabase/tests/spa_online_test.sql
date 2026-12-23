@@ -155,7 +155,7 @@ begin
       raise exception 'SPA ONLINE TEST FAILED: O3 on without %', s; end if;
   end loop;
   foreach j in array array['{"privacy_url":"http://hotel.example.co.uk/p"}'::jsonb, '{"privacy_url":"javascript:alert(1)"}',
-      '{"slug":"Not a slug!"}', '{"accent":"red"}', '{"accent":"#fff;}"}', '{"theme":"pink"}', '{"days_ahead":0}', '{"days_ahead":181}',
+      '{"slug":"Not a slug!"}', '{"slug":"manage"}', '{"accent":"red"}', '{"accent":"#fff;}"}', '{"theme":"pink"}', '{"days_ahead":0}', '{"days_ahead":181}',
       '{"min_notice_hours":73}', '{"cancel_hours":169}', '{"daily_limit":0}', '{"phone":"<b>1</b>"}'] loop
     if not pg_temp.fails(format('select public.spa_save_online(%L, %L, %L)', org_a, loc, good || j), '22023') then
       raise exception 'SPA ONLINE TEST FAILED: O3 accepted %', j; end if;

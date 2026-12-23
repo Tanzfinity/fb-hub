@@ -37,6 +37,7 @@ export const CLIENT_NAMESPACES = [
   "rota",
   "settings",
   "spa",
+  "spaOnline",
   "stock",
   "time",
   "weather",

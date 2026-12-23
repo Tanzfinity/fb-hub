@@ -6,7 +6,8 @@
 
 alter table public.spa_settings
   add column online_enabled boolean not null default false,
-  add column online_slug text unique check (online_slug ~ '^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$'),
+  -- "manage" is the address of the guest's own booking page
+  add column online_slug text unique check (online_slug ~ '^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$' and online_slug <> 'manage'),
   add column online_days_ahead integer not null default 60 check (online_days_ahead between 1 and 180),
   add column online_min_notice_hours integer not null default 24 check (online_min_notice_hours between 0 and 72),
   add column online_cancel_hours integer not null default 24 check (online_cancel_hours between 0 and 168),

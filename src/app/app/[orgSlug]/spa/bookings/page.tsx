@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, Sparkles } from "lucide-react";
+import { CalendarDays, Globe, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
@@ -12,11 +12,17 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatLongDate, londonToday } from "@/core/time";
+import { addDays, formatDate, formatLongDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { BOOKING_WORDS, bookingWord, WORD_TONE } from "@/modules/spa/booking";
+import { BookingStatusButtons } from "@/modules/spa/components/booking-forms";
 import { ConfirmButton } from "@/modules/spa/components/confirm-button";
-import { loadBookingsForDay, loadSetupLists } from "@/modules/spa/data";
+import {
+  loadBookingsForDay,
+  loadRequests,
+  loadSetupLists,
+  REQUESTS_SHOWN,
+} from "@/modules/spa/data";
 import { londonTime } from "@/modules/spa/diary";
 import { dateSchema } from "@/modules/spa/schemas";
 
@@ -59,9 +65,10 @@ export default async function SpaBookingsPage({
     );
   }
   const supabase = await createClient();
-  const [list, setup] = await Promise.all([
+  const [list, setup, requests] = await Promise.all([
     loadBookingsForDay(ws, supabase, current.id, date, { status, source }),
     loadSetupLists(ws, supabase, current.id),
+    loadRequests(ws, supabase, current.id),
   ]);
   const treatmentName = new Map(setup.treatments.map((tr) => [tr.id, tr.name]));
   const failed = list.failed || setup.failed;
@@ -75,6 +82,75 @@ export default async function SpaBookingsPage({
         description={t("description")}
       />
       <SpaTabs ws={ws} />
+
+      {requests.failed ? (
+        <Alert tone="danger">{ts("loadFailed")}</Alert>
+      ) : requests.bookings.length ? (
+        <section aria-labelledby="spa-requests" className="flex flex-col gap-3">
+          <SectionHeading
+            id="spa-requests"
+            title={t("requestsTitle")}
+            description={t("requestsBody")}
+            count={requests.bookings.length}
+          />
+          <ListRows label={t("requestsTitle")}>
+            {requests.bookings.slice(0, REQUESTS_SHOWN).map((b) => {
+              const guest = b.guest_name ?? t("erasedGuest");
+              const first = b.lines[0];
+              return (
+                <li key={b.id} className="flex flex-col sm:flex-row sm:items-center">
+                  <div className="min-w-0 flex-1">
+                    <ListRow
+                      href={`${base}/bookings/${b.ref}`}
+                      icon={Globe}
+                      tone="warning"
+                      title={[
+                        first
+                          ? `${formatDate(londonToday(new Date(first.starts_at)))} ${londonTime(first.starts_at)}`
+                          : null,
+                        guest,
+                        b.ref,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      meta={[
+                        [
+                          ...new Set(
+                            b.lines.map((l) => treatmentName.get(l.treatment_id ?? "") ?? ""),
+                          ),
+                        ]
+                          .filter(Boolean)
+                          .join(", "),
+                        t("guests", { count: b.party_size }),
+                        formatPence(b.total_pence),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    />
+                  </div>
+                  {canBook ? (
+                    <div className="px-4 pb-3 sm:py-3 sm:pl-0">
+                      <BookingStatusButtons
+                        orgSlug={ws.organisation.slug}
+                        bookingId={b.id}
+                        arrived={0}
+                        statuses={["confirmed", "cancelled"]}
+                        request
+                        name={`${guest}, ${b.ref}`}
+                      />
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ListRows>
+          {requests.bookings.length > REQUESTS_SHOWN ? (
+            <p className="text-muted-foreground text-sm">
+              {t("requestsMore", { count: REQUESTS_SHOWN })}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       <form method="get" className="grid gap-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
         <Field id="spa-bk-date" label={t("date")}>
@@ -151,6 +227,7 @@ export default async function SpaBookingsPage({
                           .join(", "),
                         t("guests", { count: b.party_size }),
                         t(`sources.${b.source}`),
+                        b.guest_cancelled_at ? t("guestCancelled") : null,
                         formatPence(b.total_pence),
                       ]
                         .filter(Boolean)

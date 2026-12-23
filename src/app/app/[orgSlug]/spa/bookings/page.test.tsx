@@ -5,6 +5,7 @@ import messages from "@/messages/en-GB.json";
 
 const loadBookingsForDay = vi.hoisted(() => vi.fn());
 const loadBooking = vi.hoisted(() => vi.fn());
+const loadRequests = vi.hoisted(() => vi.fn());
 const permissions = vi.hoisted(() => new Set<string>());
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next-intl/server", () => ({
@@ -29,7 +30,9 @@ vi.mock("@/core/tenancy", () => ({
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 vi.mock("@/modules/spa/components/booking-forms", () => ({
   BOOKING_NEXT: {},
-  BookingStatusButtons: () => null,
+  BookingStatusButtons: ({ name, request }: { name?: string; request?: boolean }) => (
+    <i>{`ANSWER ${request ? name : ""}`}</i>
+  ),
   EraseForm: () => null,
   MarkPostedButton: () => null,
   RestoreVoucherButton: () => null,
@@ -43,6 +46,8 @@ vi.mock("@/modules/spa/components/confirm-button", () => ({
 vi.mock("@/modules/spa/data", () => ({
   loadBookingsForDay,
   loadBooking,
+  loadRequests,
+  REQUESTS_SHOWN: 50,
   loadSetupLists: async () => ({ failed: false, rooms: [], treatments: [] }),
   loadTherapists: async () => ({ failed: false, therapists: [] }),
 }));
@@ -97,6 +102,7 @@ const pills = (html: string) =>
 beforeEach(() => {
   permissions.clear();
   loadBooking.mockReset();
+  loadRequests.mockReset().mockResolvedValue({ failed: false, bookings: [] });
   loadBookingsForDay.mockReset();
   loadBookingsForDay.mockResolvedValue({
     failed: false,
@@ -128,6 +134,39 @@ describe("bookings list", () => {
     expect(loadBookingsForDay.mock.calls[0][4].status).toBe("booked");
     await list({ status: "nonsense" });
     expect(loadBookingsForDay.mock.calls[1][4].status).toBeUndefined();
+  });
+});
+
+describe("online requests", () => {
+  const request = { ...booking(6, "requested", null, ["booked"]), source: "online" };
+
+  it("are listed first with their day, whichever day is shown", async () => {
+    loadRequests.mockResolvedValue({ failed: false, bookings: [request] });
+    const html = await list({ date: "2027-03-01" });
+    expect(html).toContain("Waiting for your answer");
+    expect(html).toContain("22/12/2026 10:00 · Guest 6 · SPA-22226");
+    expect(html.indexOf("SPA-22226")).toBeLessThan(html.indexOf("SPA-22222"));
+  });
+
+  it("can be accepted or declined only with spa.book", async () => {
+    loadRequests.mockResolvedValue({ failed: false, bookings: [request] });
+    expect(await list()).not.toContain("ANSWER");
+    permissions.add("spa.book");
+    expect(await list()).toContain("ANSWER Guest 6, SPA-22226");
+  });
+
+  it("show nothing when there are none, and say so when they could not be read", async () => {
+    expect(await list()).not.toContain("Waiting for your answer");
+    loadRequests.mockResolvedValue({ failed: true, bookings: [] });
+    expect(await list()).toContain("could not");
+  });
+
+  it("say when the guest cancelled", async () => {
+    loadBookingsForDay.mockResolvedValue({
+      failed: false,
+      bookings: [{ ...booking(5, "cancelled", null, ["cancelled"]), guest_cancelled_at: AT }],
+    });
+    expect(await list()).toContain("Cancelled by guest");
   });
 });
 

@@ -19,6 +19,16 @@ describe("buildCsp", () => {
   });
 });
 
+describe("frame-ancestors", () => {
+  it("lists exactly the websites given, and otherwise none", () => {
+    const sites = ["https://hotel.co.uk", "https://www.hotel.co.uk"];
+    expect(buildCsp("n", false, undefined, sites).split("; ")).toContain(
+      "frame-ancestors https://hotel.co.uk https://www.hotel.co.uk",
+    );
+    expect(buildCsp("n", false, undefined, []).split("; ")).toContain("frame-ancestors 'none'");
+  });
+});
+
 describe("upgrade-insecure-requests on a local production server", () => {
   it("is left out for plain-http localhost, so the local build can be tested", () => {
     expect(buildCsp("n", false, "http://localhost:3000")).not.toContain(

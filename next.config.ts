@@ -7,7 +7,6 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
@@ -42,6 +41,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Every page but the spa booking screen for websites, which src/proxy.ts limits to the
+      // addresses that spa has listed (this older header cannot hold a list).
+      {
+        source: "/((?!embed/spa/).*)",
+        headers: [{ key: "X-Frame-Options", value: "DENY" }],
+      },
       // The service worker must always be re-checked so fixes reach devices quickly.
       {
         source: "/sw.js",

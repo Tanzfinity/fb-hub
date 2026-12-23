@@ -5,7 +5,13 @@
  * without the nonce, so injected <script> tags and inline handlers are blocked.
  * Styles keep 'unsafe-inline': React style attributes need it, and CSS cannot run code.
  */
-export function buildCsp(nonce: string, isDev: boolean, requestOrigin?: string): string {
+export function buildCsp(
+  nonce: string,
+  isDev: boolean,
+  requestOrigin?: string,
+  /** Websites that may show the page in a frame; only the spa booking screen passes any. */
+  frameAncestors: string[] = [],
+): string {
   // A production build served over plain http on this machine (local checks and e2e tests)
   // has no https to upgrade to; everywhere else, including Vercel, keeps the upgrade.
   const localHttp =
@@ -22,7 +28,7 @@ export function buildCsp(nonce: string, isDev: boolean, requestOrigin?: string):
     `connect-src 'self' ${supabaseOrigin} ${supabaseWs}`.trim(),
     "worker-src 'self'",
     "manifest-src 'self'",
-    "frame-ancestors 'none'",
+    `frame-ancestors ${frameAncestors.join(" ") || "'none'"}`,
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'",
