@@ -34,7 +34,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Everything except static assets and image optimisation.
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon.svg|embed/spa.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Everything except static assets and image optimisation. Under /embed/spa/ nothing is skipped:
+    // the header set here decides which websites may show that page.
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon.svg|embed/spa\\.js$|(?!embed/spa/).*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

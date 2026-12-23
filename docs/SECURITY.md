@@ -367,6 +367,17 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Spa blocks:** `spa_edit_block` needs `spa.block` where the block is, runs under the spa diary lock and requires `p_seen` (SP409 when stale). Refusals do not say whether a block exists.
 - Suites: `spa_department_access_test`, `department_rota_privacy_test`, `department_events_hk_test`, `department_action_centre_test`, `department_other_limits_test`, `checklist_departments_test`, `spa_diary_board_test`, `department_alerts_match_test`, `department_security_fixes_test`, `department_audits_food_safety_test`, `records_without_owner_test`.
 
+## 1ap. Spa online booking (23/12/2026; not applied to the live database)
+
+- **Seven anonymous functions** (`spa_public_menu`, `_times`, `_frame`, `_challenge`, `_request`, `_view`, `_cancel`). Visitors read no table. A spa that is off, unknown, archived, suspended or without the module gives the same answer. Staff names, room names and refusal reasons never reach a visitor.
+- **Framing exception.** Every page is sent with `frame-ancestors 'none'` and `X-Frame-Options: DENY`, except `/embed/spa/<name>`, which lists the websites that spa saved (exact `https` addresses, no wildcards). `src/proxy.ts` runs on every path under `/embed/spa/`; `proxy.test.ts` checks names such as `js-spa` and `x.png`. That page sets no cookie, and `/book/<name>` can never be framed.
+- **Abuse limits, all in the database** because anyone can call it directly: a proof-of-work check for each attempt (18 bits, 3 seconds to 2 hours old, used once even when the booking is refused); 3 bookings a day for an email; 20 unanswered requests; the spa's daily limit, with a ceiling of four times that for bookings made and cancelled; 60 fresh time calculations a minute.
+- **The email limit answers last,** so a wrong price or time cannot be used to ask whether an address has bookings. A complete, bookable request can still meet the limit.
+- **Private link:** 256 random bits after `#`, so it is not sent to servers or in referrers; only its SHA-256 hash is stored, unreadable to members and left out of the audit log.
+- **Page names** stay with the first business that opened them, so an old link cannot lead guests to someone else.
+- **Accepted for now:** somebody willing to solve many checks can still fill a spa's limits; guests are then told to call. A limit for each visitor belongs in the hosting firewall (LAUNCH_REMINDERS §7).
+- **Independent review 23/12/2026:** four important and four minor findings, all fixed on the branch except the accepted point above. Each important fix has a test that failed first.
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 

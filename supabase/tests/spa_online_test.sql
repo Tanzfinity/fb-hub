@@ -1,7 +1,7 @@
 -- Taventra Hub · Spa online booking tests (23/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-23-spa-online-booking.md.
 -- O1–O4 settings and website addresses; O5–O9 public menu, times and frame list; O10–O14 booking requests;
--- O15–O18 the guest's own booking, the Action Centre and retention.
+-- O15–O18 the guest's own booking, the Action Centre and retention; O19–O21 the security review of 23/12/2026.
 -- Self-rolling-back. success → "SPA ONLINE TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -15,7 +15,7 @@ declare
   -- d: a day inside the booking window; tests that need fixed dates pass their own "now"
   d date := (now() at time zone 'Europe/London')::date + 10;
   n int; npass int := 0; j jsonb; j2 jsonb; ts timestamptz[]; s text; t text; x timestamptz; bk uuid; k int;
-  tok text; tok2 text; t0 timestamptz; ms numeric;
+  req19 jsonb; tok text; tok2 text; t0 timestamptz; ms numeric;
   c_anon text := json_build_object('role', 'anon')::text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -46,6 +46,8 @@ begin
     set local role anon;
     r := public.spa_public_request(p_slug, p_payload, ch, sig, sol::text);
     reset role;
+    -- refusals after the form check come back as an answer, so that the spent check is kept (O19)
+    if r ? 'error' then raise exception 'refused' using errcode = r ->> 'error'; end if;
     return r;
   end $f$;
 
@@ -548,6 +550,88 @@ begin
   reset role;
   npass := npass + 1;
 
+  req19 := req || jsonb_build_object('key', 't:' || tr_th, 'total_pence', 3000, 'email', 'o19@example.com', 'starts_at', pg_temp.lon(d + 6, '09:00'));
+  -- O19 A form check is spent even when the booking is refused, so one solved check cannot be used to flood the diary
+  s := 'v1.' || floor(extract(epoch from now() - interval '1 minute'))::bigint || '.' || repeat('cd', 16);
+  k := 0;
+  while not private.access_challenge_solved(s, k::text, 6) loop k := k + 1; end loop;
+  t := private.access_challenge_sign(s);
+  set local role anon;
+  j2 := public.spa_public_request(slug, req19 || '{"total_pence":1}', s, t, k::text);
+  reset role;
+  if j2 <> '{"error":"SP409"}' then raise exception 'SPA ONLINE TEST FAILED: O19 refusal %', j2; end if;
+  if not pg_temp.fails(format('select public.spa_public_request(%L, %L, %L, %L, %L)', slug, req19, s, private.access_challenge_sign(s), k), '22023') then
+    raise exception 'SPA ONLINE TEST FAILED: O19 spent check used again'; end if;
+  -- a refused price or time never tells whether an address has bookings
+  begin
+    update public.spa_bookings set guest_email = 'busy@example.com', source = 'online', created_at = now() where organisation_id = org_a;
+    update public.spa_settings set online_daily_limit = 200 where location_id = loc;
+    update public.spa_bookings set status = 'confirmed' where organisation_id = org_a and status = 'requested';
+    if (select count(*) from public.spa_bookings where organisation_id = org_a) < 3
+       or not pg_temp.fails(format('select pg_temp.ask(%L, %L)', slug, req19 || '{"total_pence":1,"email":"busy@example.com"}'), 'SP409')
+       or not pg_temp.fails(format('select pg_temp.ask(%L, %L)', slug, req19 || '{"email":"busy@example.com"}'), 'SP429') then
+      raise exception 'SPA ONLINE TEST FAILED: O19 the email limit answers first'; end if;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  npass := npass + 1;
+
+  -- O20 Closing a spa's page is not cheap: days with nothing to work out do not count, recent answers are used when
+  -- the limit is reached, and bookings that staff decline stop counting towards the day
+  begin
+    delete from private.spa_public_slots;
+    set local role anon;
+    for k in 1..80 loop
+      perform public.spa_public_times(slug, d + 100 + k, 't:' || tr_th, 1);
+    end loop;
+    ts := public.spa_public_times(slug, d, 't:' || tr_th, 1);
+    reset role;
+    update private.spa_public_slots set computed_at = now() - interval '5 minutes';
+    insert into private.spa_public_slots (location_id, on_date, item_key, party, starts)
+    select loc, d + 200 + g, 'x', 1, '{}' from generate_series(1, 60) g;
+    set local role anon;
+    if cardinality(ts) = 0 or public.spa_public_times(slug, d, 't:' || tr_th, 1) <> ts then
+      raise exception 'SPA ONLINE TEST FAILED: O20 recent times not used'; end if;
+    reset role;
+    update private.spa_public_slots set computed_at = now() - interval '20 minutes' where item_key <> 'x';
+    if not pg_temp.fails(format('select public.spa_public_times(%L, %L, %L, 1)', slug, d, 't:' || tr_th), 'SP429') then
+      raise exception 'SPA ONLINE TEST FAILED: O20 old times used'; end if;
+    update public.spa_bookings set source = 'online', created_at = now(), status = 'cancelled', guest_email = 'x@example.com' where organisation_id = org_a;
+    select count(*) into n from public.spa_bookings where organisation_id = org_a;
+    update public.spa_settings set online_daily_limit = n where location_id = loc;
+    perform pg_temp.ask(slug, req19);
+    update public.spa_settings set online_daily_limit = n / 4 where location_id = loc;
+    if not pg_temp.fails(format('select pg_temp.ask(%L, %L)', slug, req19 || '{"email":"y@example.com"}'), 'SP429') then
+      raise exception 'SPA ONLINE TEST FAILED: O20 no ceiling'; end if;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  npass := npass + 1;
+
+  -- O21 Every offered time can be booked, whatever minute the spa opens; a page name stays with its first business
+  begin
+    update public.spa_opening_hours set opens = '09:10' where location_id = loc;
+    ts := private.spa_online_starts(slug, d + 7, 't:' || tr_th, 1, now());
+    if ts[1] <> pg_temp.lon(d + 7, '09:15') then raise exception 'SPA ONLINE TEST FAILED: O21 first time %', ts[1]; end if;
+    perform pg_temp.ask(slug, req19 || jsonb_build_object('starts_at', ts[1]));
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_save_online(org_a, loc, good || jsonb_build_object('slug', slug || '-new'));
+  reset role;
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  if not pg_temp.fails(format('select public.spa_save_online(%L, %L, %L)', org_b, loc_b, good), '23505') then
+    raise exception 'SPA ONLINE TEST FAILED: O21 a released page name was taken'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_save_online(org_a, loc, good);
+  reset role;
+  npass := npass + 1;
+
   -- O18 Erasing a guest ends the link; old worked-out times go
   update private.spa_public_slots set computed_at = now() - interval '2 days';
   perform private.spa_blank_booking_guest(bk);
@@ -556,6 +640,6 @@ begin
     raise exception 'SPA ONLINE TEST FAILED: O18 link or times kept'; end if;
   npass := npass + 1;
 
-  raise exception 'SPA ONLINE TESTS PASSED (%/18)', npass;
+  raise exception 'SPA ONLINE TESTS PASSED (%/21)', npass;
 end
 $t$;

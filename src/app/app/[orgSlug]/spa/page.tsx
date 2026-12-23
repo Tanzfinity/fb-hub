@@ -71,10 +71,11 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
       : Promise.resolve({ data: [], error: null }),
     supabase
       .from("spa_bookings")
-      .select("id", { count: "exact", head: true })
+      .select("id, lines:spa_appointments!inner(id)", { count: "exact", head: true })
       .eq("organisation_id", ws.organisation.id)
       .eq("location_id", current.id)
-      .eq("status", "requested"),
+      .eq("status", "requested")
+      .gt("lines.starts_at", new Date().toISOString()),
   ]);
   const figures = (summary.data ?? null) as SpaSummary | null;
   const pct = (n: number | null | undefined) =>

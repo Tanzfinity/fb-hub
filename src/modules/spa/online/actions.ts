@@ -55,7 +55,12 @@ export async function requestAction(input: unknown): Promise<Outcome<{ booked: B
     p_signature: d.signature,
     p_solution: d.solution,
   });
-  return error ? failed("request", error) : { ok: true, booked: data as Booked };
+  if (error) return failed("request", error);
+  // a refusal comes back as an answer, so that the spent form check is kept
+  const answer = data as Booked | { error: string };
+  return "error" in answer
+    ? failed("request", { code: answer.error })
+    : { ok: true, booked: answer };
 }
 
 export async function viewAction(

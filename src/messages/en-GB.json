@@ -8104,6 +8104,44 @@
           }
         }
       },
+      "take-spa-bookings-on-your-website": {
+        "title": "Take spa bookings on your website",
+        "summary": "Switch on online booking, put it on your own website and answer the requests that come in.",
+        "steps": {
+          "ready": {
+            "title": "Get the spa ready",
+            "body": "Guests are offered a time only when a therapist who gives the treatment is on a <b>published</b> shift, a room is free and the spa is open. Add opening hours and rooms in <b>Spa set-up</b>, give each treatment a price, and tick <b>Guests can book this online</b> on the ones you want to offer. The online booking page lists anything still missing."
+          },
+          "switchOn": {
+            "title": "Switch it on",
+            "body": "Open <b>Spa set-up</b>, then <b>Online booking</b>. Give a page name, a phone number for guests and the link to your own privacy notice, which must cover spa bookings. Choose how much notice you need, tick <b>Take bookings online</b> and press <b>Save booking rules</b>."
+          },
+          "website": {
+            "title": "List your website",
+            "body": "Under <b>Your website</b>, type the address and press <b>Save websites</b>. Only listed websites can show the booking screen inside a page. Leave <b>Add each address with and without www</b> ticked: visitors can arrive at either. A change can take a minute to work."
+          },
+          "add": {
+            "title": "Add it to a page",
+            "body": "Copy one of the codes and paste it into your website, or send it to whoever looks after the site. <b>Button</b> opens the booking page in a new tab and works on every website. <b>Booking screen in the page</b> puts the screen in your page and grows with it; the website must allow scripts. <b>Booking screen in a fixed box</b> is for websites that allow an iframe but no scripts."
+          },
+          "builders": {
+            "title": "Website builders",
+            "body": "We tried all three codes on plain test web pages, not in the website builders below; what follows comes from their own help pages in December 2026. <b>Squarespace:</b> scripts and iframes need the Core plan or higher; use the button on Basic. <b>WordPress.com:</b> scripts and iframes need a paid plan with hosting features; use the button on Free. <b>Wix:</b> pasted code runs in Wix's own closed box, where our test of a similar box showed nothing, so use the button. <b>Your own site or WordPress.org:</b> use the booking screen in the page. If it stays empty, use the button."
+          },
+          "requests": {
+            "title": "Answer requests",
+            "body": "A request holds the time in the diary straight away. It waits at the top of <b>Bookings</b> until someone presses <b>Accept</b> or <b>Decline</b>. The Action Centre and the spa dashboard also show what is waiting. No email is sent: the guest sees your answer on their private link, so call them if it is urgent. To skip this step, tick <b>Accept bookings without checking them</b>."
+          },
+          "guest": {
+            "title": "What the guest sees",
+            "body": "Guests choose a treatment, a day and a time, and give their name, email and phone number. They never see staff names, rooms or other bookings, and they are not asked about their health: that stays in person. They pay at the spa. At the end they get a private link that shows the booking and lets them cancel until your notice ends."
+          },
+          "off": {
+            "title": "Switch it off",
+            "body": "Untick <b>Take bookings online</b> and save. The screen on your website then says online booking is closed. Bookings already made stay in the diary."
+          }
+        }
+      },
       "spa-treatments-and-bookings": {
         "title": "Spa treatments and bookings",
         "summary": "Set up rooms and treatments, book guests into the diary, see your own day and record health consultations safely.",

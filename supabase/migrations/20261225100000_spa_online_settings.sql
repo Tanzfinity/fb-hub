@@ -56,6 +56,17 @@ create policy "Spa users can view spa_online_sites at their properties"
          or coalesce((organisation_id, location_id) in (select a.organisation_id, a.location_id from private.rls_assigned_locations() a), false))
   );
 
+-- A page name that has been open to guests stays with the first business that used it: old "Book now" links must never
+-- lead guests to somebody else. A removed business leaves the name unusable (organisation_id becomes null).
+create table private.spa_online_slugs (
+  slug text primary key,
+  organisation_id uuid references public.organisations (id) on delete set null,
+  first_used_at timestamptz not null default now()
+);
+create index spa_online_slugs_org_idx on private.spa_online_slugs (organisation_id);
+alter table private.spa_online_slugs enable row level security;
+revoke all on private.spa_online_slugs from public, anon, authenticated;
+
 -- What guests may book online: on, not archived, with a price; a package also needs every treatment in it to be
 -- a live one-guest treatment (the desk's package rule).
 create function private.spa_online_items(p_org uuid, p_location uuid)
@@ -96,8 +107,11 @@ begin
       raise exception 'Give a page name, a phone number and your privacy notice link before switching on.' using errcode = '22023';
     end if;
     if not exists (select 1 from private.spa_online_items(p_org, p_location)) then
-      raise exception 'Tick "online" on at least one treatment or package with a price first.' using errcode = '22023';
+      raise exception 'Tick "Guests can book this online" on at least one treatment or package with a price first.' using errcode = '22023';
     end if;
+  end if;
+  if exists (select 1 from private.spa_online_slugs n where n.slug = v_slug and n.organisation_id is distinct from p_org) then
+    raise exception 'Another spa uses this page name.' using errcode = '23505';
   end if;
   insert into public.spa_settings as s (location_id, organisation_id, online_enabled, online_slug, online_days_ahead,
     online_min_notice_hours, online_cancel_hours, online_auto_confirm, online_daily_limit, online_policy_text,
@@ -116,6 +130,9 @@ begin
         online_privacy_url = excluded.online_privacy_url, online_contact_phone = excluded.online_contact_phone,
         online_accent = excluded.online_accent, online_theme = excluded.online_theme,
         updated_by = excluded.updated_by, updated_at = now();
+  if v_on then
+    insert into private.spa_online_slugs (slug, organisation_id) values (v_slug, p_org) on conflict (slug) do nothing;
+  end if;
 exception
   when check_violation then
     raise exception 'One of the online booking settings is not valid.' using errcode = '22023';

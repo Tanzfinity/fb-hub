@@ -1,3 +1,4 @@
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -5,7 +6,7 @@ const updateSession = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/supabase/proxy", () => ({ updateSession }));
 
 const { NextResponse } = await import("next/server");
-const { proxy } = await import("./proxy");
+const { proxy, config } = await import("./proxy");
 const { frameSites, forgetFrameSites } = await import("./lib/frame-sites");
 
 const ask = async (path: string) => {
@@ -69,7 +70,34 @@ describe("who may frame a page", () => {
     const bad = answers({}, false);
     vi.stubGlobal("fetch", bad);
     await frameSites("ash-spa", 0);
-    await frameSites("ash-spa", 1);
+    await frameSites("ash-spa", 1000);
+    expect(bad).toHaveBeenCalledTimes(1);
+    await frameSites("ash-spa", 6000);
     expect(bad).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses the last good list for ten minutes when the database does not answer", async () => {
+    vi.stubGlobal("fetch", answers(["https://hotel.co.uk"]));
+    await frameSites("oak-spa", 0);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("timeout")));
+    expect(await frameSites("oak-spa", 70_000)).toEqual(["https://hotel.co.uk"]);
+    expect(await frameSites("oak-spa", 590_000)).toEqual(["https://hotel.co.uk"]);
+    expect(await frameSites("oak-spa", 700_000)).toEqual([]);
+  });
+
+  it("runs on every page under /embed/spa/, whatever its name, and skips only real files", () => {
+    const runs = (url: string) => unstable_doesMiddlewareMatch({ config, nextConfig: {}, url });
+    for (const url of [
+      "/embed/spa/js-spa",
+      "/embed/spa/jsmith-spa",
+      "/embed/spa/x.png",
+      "/book/oak",
+      "/",
+    ]) {
+      expect(runs(url), url).toBe(true);
+    }
+    for (const url of ["/embed/spa.js", "/icon-192.png", "/_next/static/a.js", "/favicon.ico"]) {
+      expect(runs(url), url).toBe(false);
+    }
   });
 });

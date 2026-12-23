@@ -262,6 +262,25 @@ grant execute on function public.spa_public_challenge() to anon, authenticated;
 create unique index spa_bookings_cancel_token_idx on public.spa_bookings (cancel_token_hash) where cancel_token_hash is not null;
 create index spa_bookings_online_idx on public.spa_bookings (location_id, created_at) where source = 'online';
 
+-- True when a spa takes no more online bookings for now: the day's limit, or 20 requests nobody has answered.
+-- Cancelled and declined bookings do not use up the day, but the four-times ceiling counts every one.
+create function private.spa_online_full(p_location uuid, p_limit integer)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select count(*) filter (where b.status <> 'cancelled' and b.created_at > now() - interval '1 day') >= p_limit
+      or count(*) filter (where b.created_at > now() - interval '1 day') >= p_limit * 4
+      or count(*) filter (where b.status = 'requested' and exists (
+           select 1 from public.spa_appointments a where a.booking_id = b.id and a.starts_at > now())) >= 20
+  from public.spa_bookings b
+  where b.location_id = p_location and b.source = 'online'
+    and (b.created_at > now() - interval '1 day' or b.status = 'requested');
+$$;
+revoke all on function private.spa_online_full(uuid, integer) from public, anon, authenticated;
+
 create function public.spa_public_request(p_slug text, p_payload jsonb, p_challenge text, p_signature text, p_solution text)
 returns jsonb
 language plpgsql
@@ -310,50 +329,59 @@ begin
   end if;
   perform private.challenge_spend(p_challenge, p_signature, p_solution, private.access_challenge_bits() + 1);
 
-  -- from here one booking at a time for this spa, staff and guests alike
+  -- From here a refusal is an answer, {"error": code}, and not an error: an error would undo the spent form check too,
+  -- and one solved check could then be sent again and again.
   begin
-    perform pg_advisory_xact_lock(hashtextextended('spa_diary:' || s.location_id::text, 0));
-  exception when lock_not_available then
-    raise exception 'The spa is busy just now.' using errcode = 'SP429';
+    -- counted before the wait as well, so a flood of refused requests does not hold up the diary
+    if private.spa_online_full(s.location_id, s.online_daily_limit) then
+      raise exception 'The spa cannot take more online bookings just now.' using errcode = 'SP429';
+    end if;
+    -- one booking at a time for this spa, staff and guests alike
+    begin
+      perform pg_advisory_xact_lock(hashtextextended('spa_diary:' || s.location_id::text, 0));
+    exception when lock_not_available then
+      raise exception 'The spa is busy just now.' using errcode = 'SP429';
+    end;
+    if private.spa_online_full(s.location_id, s.online_daily_limit) then
+      raise exception 'The spa cannot take more online bookings just now.' using errcode = 'SP429';
+    end if;
+
+    it := private.spa_online_item(s.organisation_id, s.location_id, v_key);
+    if it.treatment_ids is null or v_party not between it.party_min and it.party_max then
+      raise exception 'Choose something this spa offers online.' using errcode = '22023';
+    end if;
+    if it.price_pence * v_party <> v_total then
+      raise exception 'The price has changed.' using errcode = 'SP409';
+    end if;
+    if v_starts < now() + make_interval(hours => s.online_min_notice_hours)
+       or (v_starts at time zone 'Europe/London')::date > v_today + s.online_days_ahead
+       or extract(epoch from v_starts)::bigint % 900 <> 0
+       or not exists (select 1 from public.spa_opening_hours h where h.location_id = s.location_id) then
+      raise exception 'That time has gone.' using errcode = 'SP410';
+    end if;
+    v_lines := private.spa_online_allot(s.organisation_id, s.location_id, v_key, v_party, v_starts);
+    if v_lines is null then
+      raise exception 'That time has gone.' using errcode = 'SP410';
+    end if;
+    -- last, so that a price or time made to fail never tells whether an address has bookings here
+    if (select count(*) from public.spa_bookings b where b.location_id = s.location_id and b.source = 'online'
+          and b.created_at > now() - interval '1 day' and b.guest_email = v_email) >= 3 then
+      raise exception 'The spa cannot take more online bookings just now.' using errcode = 'SP429';
+    end if;
+
+    v_status := case when s.online_auto_confirm then 'confirmed' else 'requested' end;
+    -- only what is listed here is passed on: anything else in the form is dropped
+    v_made := private.spa_book_core(s.organisation_id, s.location_id, jsonb_build_object('guest_name', v_name,
+      'guest_email', v_email, 'guest_phone', v_phone, 'payment', 'unpaid', 'lines', v_lines,
+      'package_id', case when v_key like 'p:%' then substr(v_key, 3) end), 'online', v_status);
+    update public.spa_bookings set cancel_token_hash = encode(extensions.digest(v_token, 'sha256'), 'hex')
+    where id = (v_made ->> 'booking_id')::uuid;
+    -- the time is no longer free: the next visitor's list is worked out afresh
+    delete from private.spa_public_slots c where c.location_id = s.location_id
+      and c.on_date = (v_starts at time zone 'Europe/London')::date;
+  exception when sqlstate 'SP409' or sqlstate 'SP410' or sqlstate 'SP429' or sqlstate '22023' then
+    return jsonb_build_object('error', sqlstate);
   end;
-  if (select count(*) from public.spa_bookings b where b.location_id = s.location_id and b.source = 'online'
-        and b.created_at > now() - interval '1 day') >= s.online_daily_limit
-     or (select count(*) from public.spa_bookings b where b.location_id = s.location_id and b.source = 'online'
-           and b.created_at > now() - interval '1 day' and b.guest_email = v_email) >= 3
-     or (select count(*) from public.spa_bookings b where b.location_id = s.location_id and b.source = 'online'
-           and b.status = 'requested'
-           and exists (select 1 from public.spa_appointments a where a.booking_id = b.id and a.starts_at > now())) >= 20 then
-    raise exception 'The spa cannot take more online bookings just now.' using errcode = 'SP429';
-  end if;
-
-  it := private.spa_online_item(s.organisation_id, s.location_id, v_key);
-  if it.treatment_ids is null or v_party not between it.party_min and it.party_max then
-    raise exception 'Choose something this spa offers online.' using errcode = '22023';
-  end if;
-  if it.price_pence * v_party <> v_total then
-    raise exception 'The price has changed.' using errcode = 'SP409';
-  end if;
-  if v_starts < now() + make_interval(hours => s.online_min_notice_hours)
-     or (v_starts at time zone 'Europe/London')::date > v_today + s.online_days_ahead
-     or extract(epoch from v_starts)::bigint % 900 <> 0
-     or not exists (select 1 from public.spa_opening_hours h where h.location_id = s.location_id) then
-    raise exception 'That time has gone.' using errcode = 'SP410';
-  end if;
-  v_lines := private.spa_online_allot(s.organisation_id, s.location_id, v_key, v_party, v_starts);
-  if v_lines is null then
-    raise exception 'That time has gone.' using errcode = 'SP410';
-  end if;
-
-  v_status := case when s.online_auto_confirm then 'confirmed' else 'requested' end;
-  -- only what is listed here is passed on: anything else in the form is dropped
-  v_made := private.spa_book_core(s.organisation_id, s.location_id, jsonb_build_object('guest_name', v_name,
-    'guest_email', v_email, 'guest_phone', v_phone, 'payment', 'unpaid', 'lines', v_lines,
-    'package_id', case when v_key like 'p:%' then substr(v_key, 3) end), 'online', v_status);
-  update public.spa_bookings set cancel_token_hash = encode(extensions.digest(v_token, 'sha256'), 'hex')
-  where id = (v_made ->> 'booking_id')::uuid;
-  -- the time is no longer free: the next visitor's list is worked out afresh
-  delete from private.spa_public_slots c where c.location_id = s.location_id
-    and c.on_date = (v_starts at time zone 'Europe/London')::date;
   return jsonb_build_object('ref', v_made ->> 'ref', 'status', v_status, 'token', v_token);
 end;
 $$;

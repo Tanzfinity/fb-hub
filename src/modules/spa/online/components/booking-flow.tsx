@@ -125,8 +125,8 @@ export function BookingFlow({
       go({ type: "booked", booked: result.booked });
       return;
     }
-    // the check is spent, too old or could not be made: the next press works out a new one
-    if (result.error === "check" || !answer) proof.current = null;
+    // each check works once, refused or not: the next press works out a new one
+    proof.current = null;
     if (result.error === "price") router.refresh();
     if (result.error === "gone") moved.current = true;
     send({ type: "failed", error: result.error });

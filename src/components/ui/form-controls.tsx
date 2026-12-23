@@ -11,7 +11,7 @@ export function Label({ className, ...props }: React.ComponentProps<typeof Label
   );
 }
 
-export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...props }: React.ComponentProps<"input">) {
   return (
     <input
       className={cn(

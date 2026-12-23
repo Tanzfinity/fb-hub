@@ -37,6 +37,11 @@
 - Names in the code: `private.spa_online_allot` (plan: `spa_allot`), `private.spa_online_starts`, `private.spa_online_item(s)`. `spa_book_core` has no actor argument: it records whoever is signed in, and nobody for a website visitor. Severity 1 is the most urgent in the Action Centre, so an old request goes from 2 to 1.
 - Time to work out one day (5 rooms, 6 therapists, 40 bookings, local): 57 ms for a treatment, 91 ms for a package for two.
 
+- **Browser check:** one script, `scripts/local-app/embed-check.mjs`, replaces `e2e/spa-online.spec.ts` and `scripts/embed-check/`: it needs a database it can change, which the e2e specs do not have.
+- **Seventh migration** for the demo (`20261225100060`).
+- **Security review 23/12/2026:** refusals after the form check are answers; days outside the window are not counted; answers up to 15 minutes old are used when a spa is busy; cancelled bookings leave the daily limit but count towards a ceiling of four times it; start times fall on clock quarter-hours; a page name stays with its first business. Suite now 21 cases. The proof is not made harder as bookings rise: the check is issued before the spa is known.
+- **Wix:** its box refused the frame in our test of a similar box, so the guide recommends the button.
+
 ## What website builders allow (checked 23/12/2026)
 
 | Builder | Finding | Way to use |
@@ -88,11 +93,11 @@
 - `spa_save_online(p_org uuid, p_location uuid, p_payload jsonb) returns void` and `spa_save_online_sites(p_org uuid, p_location uuid, p_origins text[]) returns void` (`spa.manage`).
 - `private.spa_online_location(p_slug text) returns table(organisation_id uuid, location_id uuid)`: a row only when online booking is on, the property is live, and the business is not suspended and has the spa module granted and on. Uses the central entitlement data, never a plan name.
 
-- [ ] **Step 1: Write O1–O4.** O1 another business sees no `spa_online_sites` rows and gets 42501 from both saves; O2 `spa.book` alone gets 42501; anon has no table privilege. O3 switching on without a page name, phone, privacy link or priced online item → 22023; `http://`, a path, `*.hotel.co.uk` and an 11th address → 22023; a page name used elsewhere → 23505. O4 `spa_online_location` returns nothing for: off, module off, module ended, suspended, unknown name.
-- [ ] **Step 2: Run** `scripts/db-local/test.sh spa_online_test` → fails: column `online_enabled` does not exist.
-- [ ] **Step 3: Write the migration.**
-- [ ] **Step 4: Run** `scripts/db-local/test.sh spa_online_test spa_test spa_booking_test catalogue_test table_grants_test` → all pass. Update types; `pnpm typecheck` passes.
-- [ ] **Step 5: Commit** `Spa online: settings and website addresses`.
+- [x] **Step 1: Write O1–O4.** O1 another business sees no `spa_online_sites` rows and gets 42501 from both saves; O2 `spa.book` alone gets 42501; anon has no table privilege. O3 switching on without a page name, phone, privacy link or priced online item → 22023; `http://`, a path, `*.hotel.co.uk` and an 11th address → 22023; a page name used elsewhere → 23505. O4 `spa_online_location` returns nothing for: off, module off, module ended, suspended, unknown name.
+- [x] **Step 2: Run** `scripts/db-local/test.sh spa_online_test` → fails: column `online_enabled` does not exist.
+- [x] **Step 3: Write the migration.**
+- [x] **Step 4: Run** `scripts/db-local/test.sh spa_online_test spa_test spa_booking_test catalogue_test table_grants_test` → all pass. Update types; `pnpm typecheck` passes.
+- [x] **Step 5: Commit** `Spa online: settings and website addresses`.
 
 ### Task 2: Public menu, times and frame list
 
@@ -111,11 +116,11 @@
 - Times every 15 minutes, inside `online_min_notice_hours` and `online_days_ahead`.
 - **Protection:** times are reused for 60 seconds; a spa gets at most 60 fresh calculations a minute, then errcode `SP429`. Booking itself always checks live.
 
-- [ ] **Step 1: Write O5–O9.** O5 menu returns exactly the keys above, only online, unarchived, priced items. O6 no time offered for a therapist with no published shift, on leave or blocked; two guests need two therapists; 5 guests → 22023; four places of a session refused when three remain. O7 on 28/03/2027 and 31/10/2027 a 09:00–12:00 spa offers 09:00 London time once and never past closing. O8 the 61st fresh calculation in a minute → `SP429` for that spa and works for another. O9 as `anon`: the public functions run, `private.*` and every spa table do not; `spa_public_frame` returns only that spa's addresses, `{}` when off.
-- [ ] **Step 2: Run** → fails: function `spa_public_menu` does not exist.
-- [ ] **Step 3: Write the migration.**
-- [ ] **Step 4: Run** the Task 1 suites → pass. Record the time of one `spa_public_times` call for 5 rooms, 6 therapists and 40 bookings: under 300 ms locally, or reduce the work before going on.
-- [ ] **Step 5: Commit** `Spa online: menu and available times`.
+- [x] **Step 1: Write O5–O9.** O5 menu returns exactly the keys above, only online, unarchived, priced items. O6 no time offered for a therapist with no published shift, on leave or blocked; two guests need two therapists; 5 guests → 22023; four places of a session refused when three remain. O7 on 28/03/2027 and 31/10/2027 a 09:00–12:00 spa offers 09:00 London time once and never past closing. O8 the 61st fresh calculation in a minute → `SP429` for that spa and works for another. O9 as `anon`: the public functions run, `private.*` and every spa table do not; `spa_public_frame` returns only that spa's addresses, `{}` when off.
+- [x] **Step 2: Run** → fails: function `spa_public_menu` does not exist.
+- [x] **Step 3: Write the migration.**
+- [x] **Step 4: Run** the Task 1 suites → pass. Record the time of one `spa_public_times` call for 5 rooms, 6 therapists and 40 bookings: under 300 ms locally, or reduce the work before going on.
+- [x] **Step 5: Commit** `Spa online: menu and available times`.
 
 ### Task 3: Request a booking
 
@@ -129,11 +134,11 @@
 
 **Order inside:** resolve spa → validate → spend challenge → take the diary lock → count limits → `spa_allot` → `spa_book_core` with source `online`, status `requested` or `confirmed`. Slot gone: errcode `SP410`. Limit reached: `SP429`.
 
-- [ ] **Step 1: Write O10–O14.** O10 a good request makes a booking `requested`, source `online`, payment `unpaid`, correct total and VAT; auto-accept makes `confirmed`; unknown payload keys (`notes`, `payment`, `price_pence`) are ignored. O11 a second request for the last slot → `SP410`, nothing stored. O12 off, archived or below-notice between choosing and booking → refused, nothing stored. O13 fourth booking for an email, 21st unanswered request and `online_daily_limit` + 1 → `SP429`; used, unsolved, forged and 2-hour-old challenges → 22023. O14 token not in any table; `authenticated` cannot select `cancel_token_hash`; missing phone or bad email → 22023.
-- [ ] **Step 2: Run** → fails: function `spa_public_request` does not exist.
-- [ ] **Step 3: Write the migration.**
-- [ ] **Step 4: Run** the Task 1 suites plus `access_challenge_test spa_diary_board_test` → pass.
-- [ ] **Step 5: Commit** `Spa online: booking requests`.
+- [x] **Step 1: Write O10–O14.** O10 a good request makes a booking `requested`, source `online`, payment `unpaid`, correct total and VAT; auto-accept makes `confirmed`; unknown payload keys (`notes`, `payment`, `price_pence`) are ignored. O11 a second request for the last slot → `SP410`, nothing stored. O12 off, archived or below-notice between choosing and booking → refused, nothing stored. O13 fourth booking for an email, 21st unanswered request and `online_daily_limit` + 1 → `SP429`; used, unsolved, forged and 2-hour-old challenges → 22023. O14 token not in any table; `authenticated` cannot select `cancel_token_hash`; missing phone or bad email → 22023.
+- [x] **Step 2: Run** → fails: function `spa_public_request` does not exist.
+- [x] **Step 3: Write the migration.**
+- [x] **Step 4: Run** the Task 1 suites plus `access_challenge_test spa_diary_board_test` → pass.
+- [x] **Step 5: Commit** `Spa online: booking requests`.
 
 ### Task 4: Guest's own booking, Action Centre and retention
 
@@ -146,11 +151,11 @@
 - Action Centre kind `spa_online_request`: severity 2, 3 once 24 hours old or starting within 24 hours; holders of `spa.book` in the spa's department; department list `['spa']`; text is treatment and time only. Leaves when accepted, declined or past. Re-create the functions from their latest versions: `20261224010010` (`action_items_for`), `20261224020010` (`action_kind_departments`, `action_items_scoped`).
 - `private.spa_blank_booking_guest` also clears `cancel_token_hash`; the nightly job also deletes `spa_public_slots` rows older than a day. No new schedule.
 
-- [ ] **Step 1: Write O15–O18.** O15 a token shows only its booking; wrong, empty and expired tokens all give null; no contact details in the result. O16 cancel frees the slot, sets `guest_cancelled_at`; refused after `cancel_by`, after check-in and twice. O17 the item appears for spa staff, not for a kitchen member or another business, shows no guest name, and goes on accept. O18 purge and erase clear the token, after which the link gives null.
-- [ ] **Step 2: Run** → fails: function `spa_public_view` does not exist.
-- [ ] **Step 3: Write the three migrations and the app maps.**
-- [ ] **Step 4: Run all suites** `scripts/db-local/test.sh` → all pass, `SPA ONLINE TESTS PASSED (18/18)`; `pnpm test` passes.
-- [ ] **Step 5: Commit** `Spa online: guest view, cancel and Action Centre`.
+- [x] **Step 1: Write O15–O18.** O15 a token shows only its booking; wrong, empty and expired tokens all give null; no contact details in the result. O16 cancel frees the slot, sets `guest_cancelled_at`; refused after `cancel_by`, after check-in and twice. O17 the item appears for spa staff, not for a kitchen member or another business, shows no guest name, and goes on accept. O18 purge and erase clear the token, after which the link gives null.
+- [x] **Step 2: Run** → fails: function `spa_public_view` does not exist.
+- [x] **Step 3: Write the three migrations and the app maps.**
+- [x] **Step 4: Run all suites** `scripts/db-local/test.sh` → all pass, `SPA ONLINE TESTS PASSED (18/18)`; `pnpm test` passes.
+- [x] **Step 5: Commit** `Spa online: guest view, cancel and Action Centre`.
 
 ### Task 5: Guest booking screen
 
@@ -161,11 +166,11 @@
 **Screen:** four steps on one page: choose, date and time, your details, done. Dates and times are buttons usable by keyboard; a day with no times says so and offers "Next day". The done step shows the reference, "Requested" or "Booked", what happens next, and the private link with a Copy button. In `embed` mode there is no header or background, and the private link opens the hosted page in a new tab.
 **Private link:** `/book/manage#<token>`. The part after `#` is never sent in the page address, so it stays out of server logs; the page posts it in an action, sets `noindex` and `Referrer-Policy: no-referrer`.
 
-- [ ] **Step 1: Write failing tests:** slot gone keeps name, email and phone and reloads the times; `busy` and `closed` show the spa's phone; consultation line only when needed; couples item fixes the party at 2; £ total matches party × price; no time offered twice after a double click (one request sent); manage page with no `#` part says the link is incomplete.
-- [ ] **Step 2: Run** `pnpm test src/modules/spa/online` → fails: module not found.
-- [ ] **Step 3: Build it** with the existing components, DESIGN_SYSTEM tokens and messages under `spaOnline`. Accent goes in one CSS variable, used for buttons and the selected time only.
-- [ ] **Step 4: Run** the tests → pass. Browser: 360 px and 1280 px, light and dark, 0 axe violations, no sideways scroll.
-- [ ] **Step 5: Commit** `Spa online: guest booking screen`.
+- [x] **Step 1: Write failing tests:** slot gone keeps name, email and phone and reloads the times; `busy` and `closed` show the spa's phone; consultation line only when needed; couples item fixes the party at 2; £ total matches party × price; no time offered twice after a double click (one request sent); manage page with no `#` part says the link is incomplete.
+- [x] **Step 2: Run** `pnpm test src/modules/spa/online` → fails: module not found.
+- [x] **Step 3: Build it** with the existing components, DESIGN_SYSTEM tokens and messages under `spaOnline`. Accent goes in one CSS variable, used for buttons and the selected time only.
+- [x] **Step 4: Run** the tests → pass. Browser: 360 px and 1280 px, light and dark, 0 axe violations, no sideways scroll.
+- [x] **Step 5: Commit** `Spa online: guest booking screen`.
 
 ### Task 6: Website integration
 
@@ -178,22 +183,22 @@
 - `normaliseSite(input: string): {origin: string; pair: string | null} | null` (`pair` = the www / non-www partner); `accentIsReadable(hex: string): boolean` (≥ 4.5:1 with its text colour); `embedCodes(base: string, slug: string): {script: string; frame: string; button: string}`.
 - Set-up → Online booking: on/off, page name, rules, policy, privacy link, phone, colour, website addresses, the three codes with Copy, a preview, and a list of what still stops guests booking (no published shifts, no online items, mixed packages, £0 prices).
 
-- [ ] **Step 1: Write failing tests.** `normaliseSite('hotel.co.uk/spa')` → `https://hotel.co.uk` with pair `https://www.hotel.co.uk`; `http://`, `javascript:` and `*.` → null. `buildCsp` with two addresses lists exactly those; without → `'none'`. Proxy: unknown page name or database failure → `'none'`; `/app` and `/book` keep `'none'`; next.config still sends `DENY` to them. Script: two boxes make two frames; a message from another origin or another window is ignored; height 99999 → 5000; loading the script twice adds nothing.
-- [ ] **Step 2: Run** `pnpm test embed csp proxy` → fails.
-- [ ] **Step 3: Build it.** Read the bundled Next.js 16 docs on `headers` path matching first.
-- [ ] **Step 4: Run** the tests → pass; then `rm -rf .next && pnpm build`, and `curl -sI` on `/embed/spa/<slug>`, `/book/<slug>` and `/app` to confirm the headers.
-- [ ] **Step 5: Commit** `Spa online: booking on the business's website`.
+- [x] **Step 1: Write failing tests.** `normaliseSite('hotel.co.uk/spa')` → `https://hotel.co.uk` with pair `https://www.hotel.co.uk`; `http://`, `javascript:` and `*.` → null. `buildCsp` with two addresses lists exactly those; without → `'none'`. Proxy: unknown page name or database failure → `'none'`; `/app` and `/book` keep `'none'`; next.config still sends `DENY` to them. Script: two boxes make two frames; a message from another origin or another window is ignored; height 99999 → 5000; loading the script twice adds nothing.
+- [x] **Step 2: Run** `pnpm test embed csp proxy` → fails.
+- [x] **Step 3: Build it.** Read the bundled Next.js 16 docs on `headers` path matching first.
+- [x] **Step 4: Run** the tests → pass; then `rm -rf .next && pnpm build`, and `curl -sI` on `/embed/spa/<slug>`, `/book/<slug>` and `/app` to confirm the headers.
+- [x] **Step 5: Commit** `Spa online: booking on the business's website`.
 
 ### Task 7: Staff side, end-to-end checks and docs
 
 **Files:** Modify bookings list and booking page, spa overview, demo builder; create `e2e/spa-online.spec.ts`, `scripts/embed-check/` (plain pages acting as websites); docs.
 
-- [ ] **Step 1: Staff side.** Requests first in the bookings list, with Accept and Decline (existing `spa_set_booking_status`), "Online" and "Cancelled by guest" in words, and the count on the spa overview. Component tests first.
-- [ ] **Step 2: Real cross-site test.** Serve `scripts/embed-check` on another origin, listed and unlisted. In Chromium: script, framed page and button all book; the unlisted site shows nothing; no cookies are set; height follows the content; the booking appears in the diary; accept shows on the private link; cancel frees the time. Repeat inside a second, sandboxed frame, as Wix does, and record what must be listed.
-- [ ] **Step 3: Guides.** Help guide "Take spa bookings on your website" with steps per builder from the table above, saying plainly which were tried and which were only read about.
-- [ ] **Step 4: Docs.** CHANGELOG, DATABASE_SCHEMA, SECURITY (public functions, framing exception), ARCHITECTURE decision, DESIGN_SYSTEM (guest screen), COMPLIANCE_CHECKLIST §24 (guest contact details, who is the controller, privacy link), LAUNCH_REMINDERS (commercial hosting before any real website), CLAUDE.md suite list, ROADMAP and its checklist page. Demo builder gains rooms, therapists, prices and a demo page name; the demo is rebuilt only when the owner asks.
-- [ ] **Step 5: Full checks.** `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`, build, all SQL suites, then an independent security review of the public functions and the framing exception. Fix findings.
-- [ ] **Step 6: Commit**, push the side branch, report, and ask before the six live migrations and before publishing.
+- [x] **Step 1: Staff side.** Requests first in the bookings list, with Accept and Decline (existing `spa_set_booking_status`), "Online" and "Cancelled by guest" in words, and the count on the spa overview. Component tests first.
+- [x] **Step 2: Real cross-site test.** Serve `scripts/embed-check` on another origin, listed and unlisted. In Chromium: script, framed page and button all book; the unlisted site shows nothing; no cookies are set; height follows the content; the booking appears in the diary; accept shows on the private link; cancel frees the time. Repeat inside a second, sandboxed frame, as Wix does, and record what must be listed.
+- [x] **Step 3: Guides.** Help guide "Take spa bookings on your website" with steps per builder from the table above, saying plainly which were tried and which were only read about.
+- [x] **Step 4: Docs.** CHANGELOG, DATABASE_SCHEMA, SECURITY (public functions, framing exception), ARCHITECTURE decision, DESIGN_SYSTEM (guest screen), COMPLIANCE_CHECKLIST §24 (guest contact details, who is the controller, privacy link), LAUNCH_REMINDERS (commercial hosting before any real website), CLAUDE.md suite list, ROADMAP and its checklist page. Demo builder gains rooms, therapists, prices and a demo page name; the demo is rebuilt only when the owner asks.
+- [x] **Step 5: Full checks.** `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`, build, all SQL suites, then an independent security review of the public functions and the framing exception. Fix findings.
+- [x] **Step 6: Commit**, push the side branch, report, and ask before the six live migrations and before publishing.
 
 ## Later, not in this plan
 Email and text confirmations, deposits and card payment, online vouchers, choosing a therapist, a booking address on the business's own domain, website visit statistics, and other modules on the website.

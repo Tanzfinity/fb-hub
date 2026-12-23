@@ -586,6 +586,7 @@ export const REQUESTS_SHOWN = 50;
 
 /** Bookings waiting for the spa's answer at a property, whatever their day, soonest first. */
 export async function loadRequests(ws: Workspace, supabase: Supabase, locationId: string) {
+  const now = Date.now();
   const { data, error } = await supabase
     .from("spa_bookings")
     .select(`${BOOKING_LIST_COLUMNS}, lines:spa_appointments(${LINE_COLUMNS})`)
@@ -601,6 +602,8 @@ export async function loadRequests(ws: Workspace, supabase: Supabase, locationId
       ...b,
       lines: [...b.lines].sort((x, y) => x.starts_at.localeCompare(y.starts_at)),
     }))
+    // a request whose time has passed needs no answer; the Action Centre drops it too
+    .filter((b) => b.lines.some((l) => Date.parse(l.starts_at) > now))
     .sort((a, b) => first(a).localeCompare(first(b)) || a.ref.localeCompare(b.ref));
   return { failed: Boolean(error), bookings };
 }

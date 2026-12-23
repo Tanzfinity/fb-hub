@@ -134,7 +134,7 @@ end;
 $$;
 revoke all on function private.spa_online_allot(uuid, uuid, text, integer, timestamptz) from public, anon, authenticated;
 
--- Start times every quarter of an hour inside the spa's opening hours. A spa with no opening hours offers none:
+-- Start times on every clock quarter-hour inside the spa's opening hours (a spa that opens at 09:10 starts at 09:15). A spa with no opening hours offers none:
 -- without them nothing would stop a session at any time of day.
 create function private.spa_online_starts(p_slug text, p_on date, p_key text, p_party integer, p_now timestamptz)
 returns timestamptz[]
@@ -166,7 +166,7 @@ begin
   for h in select o.opens, o.closes from public.spa_opening_hours o
            where o.location_id = s.location_id and o.organisation_id = s.organisation_id
              and o.weekday = extract(isodow from p_on)::integer order by o.opens loop
-    v_local := p_on + h.opens;
+    v_local := date_bin('15 minutes', p_on + h.opens + interval '15 minutes' - interval '1 microsecond', timestamp '2000-01-01');
     while v_local < p_on + h.closes loop
       v_start := v_local at time zone 'Europe/London';
       -- the second test skips the hour that does not exist when the clocks go forward
@@ -242,10 +242,17 @@ as $$
 declare
   v_loc uuid;
   v_starts timestamptz[];
+  v_last timestamptz[];
+  v_today date := (now() at time zone 'Europe/London')::date;
 begin
   select l.location_id into v_loc from private.spa_online_location(p_slug) l;
   if v_loc is null then
     raise exception 'Online booking is not open.' using errcode = 'SP404';
+  end if;
+  -- a day outside the booking window has no times: nothing to work out, keep or count
+  if p_on is null or p_on < v_today
+     or p_on > v_today + (select s.online_days_ahead from public.spa_settings s where s.location_id = v_loc) then
+    return private.spa_online_starts(p_slug, p_on, p_key, p_party, now());
   end if;
   select c.starts into v_starts from private.spa_public_slots c
   where c.location_id = v_loc and c.on_date = p_on and c.item_key = p_key and c.party = p_party
@@ -253,23 +260,30 @@ begin
   if found then
     return v_starts;
   end if;
+  -- when the spa is busy, the last answer is used for up to 15 minutes: booking always checks the diary itself
+  select c.starts into v_last from private.spa_public_slots c
+  where c.location_id = v_loc and c.on_date = p_on and c.item_key = p_key and c.party = p_party
+    and c.computed_at > now() - interval '15 minutes';
   -- one calculation at a time for a spa, at most 60 a minute, so a flood here cannot slow the rest of the database
   begin
     perform pg_advisory_xact_lock(hashtextextended('spa_times:' || v_loc::text, 0));
   exception when lock_not_available then
+    if v_last is not null then
+      return v_last;
+    end if;
     raise exception 'Too many people are looking at times just now.' using errcode = 'SP429';
   end;
   if (select count(*) from private.spa_public_slots c
       where c.location_id = v_loc and c.computed_at > now() - interval '1 minute') >= 60 then
+    if v_last is not null then
+      return v_last;
+    end if;
     raise exception 'Too many people are looking at times just now.' using errcode = 'SP429';
   end if;
   v_starts := private.spa_online_starts(p_slug, p_on, p_key, p_party, now());
-  -- days outside the booking window are answered but not kept, so the table stays small
-  if p_on between current_date - 1 and current_date + 181 then
-    insert into private.spa_public_slots as c (location_id, on_date, item_key, party, starts)
-    values (v_loc, p_on, p_key, p_party, v_starts)
-    on conflict (location_id, on_date, item_key, party) do update set starts = excluded.starts, computed_at = now();
-  end if;
+  insert into private.spa_public_slots as c (location_id, on_date, item_key, party, starts)
+  values (v_loc, p_on, p_key, p_party, v_starts)
+  on conflict (location_id, on_date, item_key, party) do update set starts = excluded.starts, computed_at = now();
   return v_starts;
 end;
 $$;

@@ -16,6 +16,7 @@ scripts/local-app/start.sh                     # database, demo data, API, produ
 node scripts/local-app/visit.mjs               # sign in as three managers and open four pages
 node scripts/local-app/calls.mjs               # database and Auth calls per page view
 node scripts/local-app/check.mjs               # check the stand-in itself
+node scripts/local-app/embed-check.mjs         # spa online booking on another website, start to finish
 scripts/local-app/stop.sh                      # stop; delete the database and passwords
 ```
 

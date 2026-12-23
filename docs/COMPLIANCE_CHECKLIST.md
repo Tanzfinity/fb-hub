@@ -336,7 +336,8 @@ Built on the local harness only; the migrations are not yet on the live database
 - [x] **Blocked time (22/12/2026, local harness only).** A block can name a therapist and hold a short reason, which could say something personal about them (for example an absence). The form asks for no health or personal details, the reason stays out of the audit log, and old blocks are deleted by the nightly job after the period in `guest_retention_months` (default 24). [V] `spa_diary_board_test.sql` O.
 - [x] **Confirmed date (22/12/2026, local harness only).** Bookings record when a guest confirmed; the guest export includes the date but not who recorded it. [V] `spa_diary_board_test.sql` E.
 - [ ] **Colleagues' email addresses.** Anyone in a business can read colleagues' sign-in addresses, which is more than they need. Plan: `docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`; needs owner approval.
-- [ ] **Before Phase 2 (online booking).** The public booking page will need the business's privacy notice linked on the page, the abuse limits from the design (§4.6) and a commercial hosting plan before launch (LAUNCH_REMINDERS). Not built. [A]
+- [x] **Online booking: notice, limits and minimum data (23/12/2026, built, not live).** The page links the business's own privacy notice, which is required before switching on; guests give a name, email and phone number only, and are told no health details are needed online. Abuse limits are in the database. Erasing a guest ends their private link. [V] `spa_online_test.sql` O3, O13, O14, O18–O20.
+- [ ] **Online booking: before a real business uses it.** The business's privacy notice must cover online spa bookings, its booking and cancellation wording must be its own, and hosting must be commercial (LAUNCH_REMINDERS §7). [A]
 
 - **ICO:**
   - [Data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee)

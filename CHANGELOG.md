@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Spa online booking (23/12/2026, owner approved; built on a side branch, not live)
+
+- **Guests can book a spa from the business's own website.** Spa set-up → Online booking gives a link, a button, a booking screen that sits inside the page, and a fixed box for sites that allow no scripts. Only the websites a spa lists can show the screen inside a page. Off for every spa until someone with `spa.manage` switches it on.
+- **Requests or straight in.** By default a request holds the time and waits for staff to accept or decline it, on Bookings, the spa dashboard and the Action Centre. A spa can accept bookings automatically instead.
+- **Guests see free times only,** worked out from published therapist shifts, rooms, opening hours and the diary. They get a private link to see or cancel the booking. No sign-in, no health questions, no card payment, no email.
+- **Package price for more than one guest:** a package booked for two is now saved at twice the price. The booking panel already showed that total, but the saved booking held one price. No live package booking existed when this was checked on 23/12/2026.
+- **Demo:** the showcase spa gets two weeks of published therapist shifts, online booking and two waiting requests at the next rebuild.
+- Seven database changes, `20261225100000` to `20261225100060`: **not applied to the live database.** Apply them before the new app.
+
 ## Small fixes (23/12/2026, owner request; live 23/12/2026)
 
 - **Staff email addresses (first of two releases):** supervisors, managers, HR and the owner see colleagues' addresses; other staff see only their own. People with no name saved show as "Unnamed colleague" everywhere, including exports, notifications and the clock-in tablet, never as an address. The second release closes the column in the database.

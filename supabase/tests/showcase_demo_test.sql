@@ -3,7 +3,7 @@
 -- unnoticed. Here every such warning is made an error (inside this rolled-back transaction).
 -- Not tied to the time of day: it checks which records exist, never "today's" ones.
 -- LOCAL HARNESS AND CI ONLY: it builds a whole business (about 9 s); never run it on live.
--- Self-rolling-back. success → "SHOWCASE DEMO TESTS PASSED (4/4)".
+-- Self-rolling-back. success → "SHOWCASE DEMO TESTS PASSED (4/5)".
 do $t$
 declare
   r record; v_def text; v_login uuid := gen_random_uuid(); v_org uuid; v text; n int; fails text[] := '{}'; npass int := 0;
@@ -38,7 +38,7 @@ begin
     select organisation_id into v_org from private.showcase_demo;
   exception when others then
     get stacked diagnostics v = pg_exception_context;
-    raise exception E'SHOWCASE DEMO TESTS FAILED (%/4):\n  S2 a step failed: % [%]%', npass, sqlerrm, split_part(v, E'\n', 1),
+    raise exception E'SHOWCASE DEMO TESTS FAILED (%/5):\n  S2 a step failed: % [%]%', npass, sqlerrm, split_part(v, E'\n', 1),
       coalesce(E'\n  ' || nullif(array_to_string(fails, E'\n  '), ''), '');
   end;
   if v_org is not null and n > 0 then npass := npass + 1; else fails := fails || 'S2 no business, or no warnings to watch'::text; end if;
@@ -68,6 +68,15 @@ begin
     and (select count(distinct department_id) from public.checklist_templates where organisation_id = v_org) >= 3 then npass := npass + 1;
   else fails := fails || 'S4 the stocktakes or the checklists'' departments'::text; end if;
 
-  if cardinality(fails) > 0 then raise exception E'SHOWCASE DEMO TESTS FAILED (%/4):\n  %', npass, array_to_string(fails, E'\n  '); end if;
-  raise exception 'SHOWCASE DEMO TESTS PASSED (%/4)', npass;
+  -- S5 the spa takes bookings online: a menu, two requests waiting, and times on most of the coming days
+  select count(*) into n from generate_series(private.org_today(v_org) + 2, private.org_today(v_org) + 13, interval '1 day') d(day)
+  where cardinality(private.spa_online_starts('oakmere-spa', d.day::date,
+    (select 't:' || t.id from public.spa_treatments t where t.organisation_id = v_org and t.name = 'Swedish massage'), 1, now())) > 0;
+  if n >= 8 and jsonb_array_length(public.spa_public_menu('oakmere-spa') -> 'items') = 7
+    and (select count(*) from public.spa_bookings where organisation_id = v_org and source = 'online' and status = 'requested') = 2
+    then npass := npass + 1;
+  else fails := fails || format('S5 spa online: %s days with times', n); end if;
+
+  if cardinality(fails) > 0 then raise exception E'SHOWCASE DEMO TESTS FAILED (%/5):\n  %', npass, array_to_string(fails, E'\n  '); end if;
+  raise exception 'SHOWCASE DEMO TESTS PASSED (%/5)', npass;
 end $t$;
