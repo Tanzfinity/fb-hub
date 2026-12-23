@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** draft for the owner's approval, 23/12/2026. Nothing is built.
+**Status:** approved by the owner 23/12/2026, D1–D7 as recommended, with a place left for card payments (own plan: `2026-12-23-spa-online-payments.md`). Built on `claude/spa-online-booking`; nothing goes live without approval.
 
 **Goal:** guests book a spa treatment or spa day from the business's own website, with real availability, no sign-in and no card payment, and the booking lands in the spa diary.
 
@@ -23,6 +23,19 @@
 | D5 | Can guests cancel online? | Yes, up to a notice the spa sets (24 hours to start). |
 | D6 | How is it added to a website? | Three ways: booking screen inside the page (one line of code), a framed page (for builders that refuse scripts), or a "Book now" button. |
 | D7 | Does it match the website's look? | Light or dark, and one accent colour the spa picks, refused if text on it would be hard to read. |
+
+**Place for payments:** `spa_public_menu` returns `payment: 'none'`, and `BookingFlow` builds its steps from a list, so a payment step can go between "your details" and "done" without changing the others. No payment columns, settings or wording are added now.
+
+## Rulings made while building
+
+- **Package price for several guests:** each guest pays the package price. Staff screens already showed that total, but the booking was saved at one package price; the shared booking code now saves what the screen shows. No live booking has used a package yet, so nothing past changes. A menu price is always per person, so `price_per` was dropped.
+- **Couples packages:** the set-up screen accepts only one-guest treatments in a package, so a package holding a couples treatment is not offered online.
+- **Price seen is price paid:** the request sends the total the guest saw; if the spa has changed it, nothing is booked (`SP409`) and the new price is shown.
+- **Treatment rooms are never shared by strangers:** an online guest gets a treatment room only when nobody else is in it. Thermal rooms are shared by places.
+- **A spa with no opening hours offers no online times.**
+- **Accepting a request the guest has just cancelled is refused** (`spa_set_booking_status` checks again as it writes).
+- Names in the code: `private.spa_online_allot` (plan: `spa_allot`), `private.spa_online_starts`, `private.spa_online_item(s)`. `spa_book_core` has no actor argument: it records whoever is signed in, and nobody for a website visitor. Severity 1 is the most urgent in the Action Centre, so an old request goes from 2 to 1.
+- Time to work out one day (5 rooms, 6 therapists, 40 bookings, local): 57 ms for a treatment, 91 ms for a package for two.
 
 ## What website builders allow (checked 23/12/2026)
 
@@ -86,7 +99,7 @@
 **Files:** Create `20261225100010_spa_online_availability.sql`. Append O5–O9. Modify `catalogue_test.sql` (allowed anon functions).
 
 **Produces:**
-- `spa_public_menu(p_slug text) returns jsonb`: `{spa, phone, policy, privacy_url, accent, theme, days_ahead, demo, items:[{key, kind:'treatment'|'package', name, category, description, inclusions, minutes, price_pence, price_per:'person'|'booking', party_min, party_max, consultation}]}`; null when unavailable. `key` is `t:<uuid>` or `p:<uuid>`.
+- `spa_public_menu(p_slug text) returns jsonb`: `{spa, phone, policy, privacy_url, accent, theme, days_ahead, demo, payment:'none', items:[{key, kind:'treatment'|'package', name, category, description, inclusions, minutes, price_pence, price_per:'person'|'booking', party_min, party_max, consultation}]}`; null when unavailable. `key` is `t:<uuid>` or `p:<uuid>`.
 - `spa_public_times(p_slug text, p_on date, p_key text, p_party int) returns timestamptz[]`.
 - `spa_public_frame(p_slug text) returns text[]`.
 - `private.spa_allot(p_org uuid, p_location uuid, p_key text, p_party int, p_starts timestamptz) returns jsonb`: the lines (`treatment_id, room_id, therapist_id | therapist_ids, starts_at, guest_label`) or null.

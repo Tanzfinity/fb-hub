@@ -1629,6 +1629,7 @@
       "spa_clash": "Spa booking clash",
       "spa_unmapped_code": "Imported spa treatment code not matched",
       "spa_waitlist_match": "Spa slot free for a waiting guest",
+      "spa_online_request": "Online spa booking to accept or decline",
       "qualification_missing": "Required qualification missing",
       "qualification_expired": "Required qualification expired",
       "new_starter_checkin": "New starter check-in due"

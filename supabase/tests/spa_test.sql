@@ -189,7 +189,9 @@ begin
     end if;
   end loop;
   select string_agg(p.proname, ',') into s from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
-  where ns.nspname = 'public' and p.proname like 'spa\_%' and has_function_privilege('anon', p.oid, 'execute');
+  where ns.nspname = 'public' and p.proname like 'spa\_%'
+    and p.proname not like 'spa\_public\_%'  -- the website booking functions, listed one by one in catalogue_test
+    and has_function_privilege('anon', p.oid, 'execute');
   if s is not null then raise exception 'SPA TEST FAILED: S4 anon can run %', s; end if;
   npass := npass + 1;
 

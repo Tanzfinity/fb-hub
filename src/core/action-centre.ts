@@ -79,6 +79,7 @@ const AREA_OF: Record<string, ActionArea> = {
   spa_clash: "work",
   spa_unmapped_code: "work",
   spa_waitlist_match: "work",
+  spa_online_request: "work",
   stocktake_approval: "work",
   stocktake_open: "work",
   dish_gp_below_target: "work",

@@ -70,6 +70,7 @@ const AREA_OF_KIND: Record<string, NeedsYouKey> = {
   spa_clash: "rooms",
   spa_unmapped_code: "rooms",
   spa_waitlist_match: "rooms",
+  spa_online_request: "rooms",
 };
 
 const MAX_ITEMS = 4;

@@ -44,6 +44,7 @@ describe("Action Centre filters", () => {
       "spa_clash",
       "spa_unmapped_code",
       "spa_waitlist_match",
+      "spa_online_request",
     ]) {
       expect(areaOf(kind)).toBe("work");
     }

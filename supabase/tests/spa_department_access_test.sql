@@ -195,6 +195,8 @@ begin
     ('spa_consult_log', format('%L, %L', '2026-01-01', '2040-01-01')),
     ('spa_save_settings', format('%L, %L, 10', loc, dep_rest)),
     ('spa_save_booking_settings', format('%L, 5, 24', loc)),
+    ('spa_save_online', format('%L, %L', loc, '{"enabled":false}')),
+    ('spa_save_online_sites', format('%L, %L', loc, '{}')),
     ('spa_set_consultations', format('%L, false, null, false', loc)),
     ('spa_save_room', format('null, %L, %L, %L, false', loc, 'X', 'treatment')),
     ('spa_save_room', format('%L, %L, %L, %L, true', room, loc, 'X', 'treatment')),
@@ -220,10 +222,11 @@ begin
     ('spa_unblock_time', format('%L', blk)),
     ('spa_book_many', format('%L, %L, %L, %L, %L', loc, tr2, room, '2035-01-02 10:00+00', '[{"guest_name":"X","guests":1}]'))
   ) x(name, args);
-  -- a new spa_* function must be added above (spa_waitlist_contact and spa_my_locations are checked on their own)
+  -- a new spa_* function must be added above (spa_waitlist_contact and spa_my_locations are checked on their own; the spa_public_* ones
+  -- are for website visitors, not staff: spa_online_test)
   select string_agg(p.proname, ', ') into k from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
   where ns.nspname = 'public' and p.proname like 'spa\_%' and p.proname not in ('spa_waitlist_contact', 'spa_my_locations')
-    and p.proname not in (select name from pg_temp.spa_calls);
+    and p.proname not like 'spa\_public\_%' and p.proname not in (select name from pg_temp.spa_calls);
   if k is not null then bad := bad || ('functions not covered: ' || k); end if;
 
   -- The matrix, in each state of the link. "in" people read the appointment, the settings and the voucher.

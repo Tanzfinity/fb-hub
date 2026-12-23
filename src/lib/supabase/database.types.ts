@@ -1232,6 +1232,10 @@ export type Database = {
         consult_retention_months: number | null; dpia_signed_off_at: string | null; dpia_signed_off_by: string | null;
         consult_idle_minutes: number; updated_by: string | null; updated_at: string;
         default_turnover_minutes: number; guest_retention_months: number;
+        online_enabled: boolean; online_slug: string | null; online_days_ahead: number; online_min_notice_hours: number;
+        online_cancel_hours: number; online_auto_confirm: boolean; online_daily_limit: number;
+        online_policy_text: string | null; online_privacy_url: string | null; online_contact_phone: string | null;
+        online_accent: string | null; online_theme: "light" | "dark";
       }>;
       spa_rooms: Tbl<{
         id: string; organisation_id: string; location_id: string; name: string;
@@ -1287,6 +1291,10 @@ export type Database = {
         created_at: string; updated_at: string; booking_id: string; guest_label: string | null;
         price_pence: number | null; vat_rate_bp: number | null;
       }>;
+      spa_online_sites: Tbl<{
+        id: string; organisation_id: string; location_id: string; origin: string; created_by: string | null;
+        created_at: string;
+      }>;
       spa_bookings: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null; ref: string;
         status: "requested" | "confirmed" | "checked_in" | "completed" | "cancelled" | "no_show";
@@ -1296,7 +1304,7 @@ export type Database = {
         total_pence: number; vat_pence: number; voucher_id: string | null; posted_to_room_at: string | null;
         cancel_token_hash: string | null; created_by: string | null; created_at: string; updated_at: string;
         balance_method: "unpaid" | "desk" | "room_charge" | null; confirmed_at: string | null;
-        confirmed_by: string | null;
+        confirmed_by: string | null; guest_cancelled_at: string | null;
       }>;
       spa_blocks: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null;
@@ -2539,6 +2547,30 @@ export type Database = {
         Args: { p_org: string; p_location: string; p_turnover: number; p_retention: number };
         Returns: undefined;
       };
+      spa_save_online: { Args: { p_org: string; p_location: string; p_payload: Json }; Returns: undefined };
+      spa_save_online_sites: {
+        Args: { p_org: string; p_location: string; p_origins: string[] };
+        Returns: undefined;
+      };
+      spa_public_menu: { Args: { p_slug: string }; Returns: Json };
+      spa_public_times: {
+        Args: { p_slug: string; p_on: string; p_key: string; p_party: number };
+        Returns: string[];
+      };
+      spa_public_frame: { Args: { p_slug: string }; Returns: string[] };
+      spa_public_challenge: { Args: Record<string, never>; Returns: Json };
+      spa_public_request: {
+        Args: {
+          p_slug: string;
+          p_payload: Json;
+          p_challenge: string;
+          p_signature: string;
+          p_solution: string;
+        };
+        Returns: Json;
+      };
+      spa_public_view: { Args: { p_token: string }; Returns: Json };
+      spa_public_cancel: { Args: { p_token: string }; Returns: undefined };
       spa_save_package: {
         Args: { p_org: string; p_id: string | null; p_location: string; p_payload: Json };
         Returns: string;
