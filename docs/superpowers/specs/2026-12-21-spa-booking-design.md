@@ -122,3 +122,11 @@ A reviewer read this design as the builder. My calls on its questions (owner may
 - **Couples treatments: two therapists, price per person.** A `guests = 2` treatment creates two appointment rows (one per guest, each with its own therapist) in the same capacity-2+ room at the same time; `price_pence` is per person, so the booking total is twice the price.
 - **VAT: prices include VAT, rate stored.** `spa_treatments` and `spa_packages` gain `vat_rate_bp` (basis points, default 2000 = 20%, 0–10000); appointments snapshot it with the price. Reports show gross and net.
 - **Thermal and day-pass sessions: in Phase 1.** `spa_treatments` gains `needs_therapist` (default true). When false, appointments have no therapist (the check constraint and `spa_check_booking_parts` allow a null therapist only for such treatments), each guest counts one place against room capacity, and equipment rules still apply. Utilisation for these rooms is place-minutes booked ÷ capacity × open minutes.
+
+## 8. Website integration (owner, 23/12/2026)
+The owner asked that online spa booking integrates on each business's own website. Proposed design, for approval with `docs/superpowers/plans/2026-12-23-spa-online-booking.md`:
+- The §4.6 guest screen is served twice: as a hosted page, and as a page that other sites may frame. Only website addresses the spa has listed may frame it; every other Taventra page still refuses framing.
+- Three ways to add it: a script with a placeholder, a plain iframe, or a button linking to the hosted page (works wherever a link does).
+- Light or dark, plus one accent colour with a contrast check. No cookies or tracking.
+- Changes to §4.6: phone is required (nothing can be emailed yet); requests hold the slot; the system picks therapist and room; the private link carries the token after `#`.
+- A real business's website may use it only once hosting allows commercial use.
