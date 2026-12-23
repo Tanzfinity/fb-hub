@@ -61,22 +61,45 @@ export default async function EquipmentPage({
   }
 
   const supabase = await createClient();
-  const [setup, { data: equipment }] = await Promise.all([
+  const [setup, { data: equipment, error }, departmentRows, homes] = await Promise.all([
     setupAccess(ws, current.id),
     supabase
       .from("fs_equipment")
-      .select("id, name, kind, min_c, max_c")
+      .select("id, name, kind, min_c, max_c, department_id")
       .eq("organisation_id", ws.organisation.id)
       .eq("location_id", current.id)
       .is("archived_at", null)
       .order("name"),
+    supabase
+      .from("departments")
+      .select("id, name, location_id, archived_at")
+      .eq("organisation_id", ws.organisation.id)
+      .order("name")
+      .limit(1000),
+    supabase.rpc("fs_equipment_departments", { p_organisation_id: ws.organisation.id }),
   ]);
+  const departments = departmentRows.error ? null : (departmentRows.data ?? []);
+  const choices =
+    departments?.filter(
+      (d) => !d.archived_at && (d.location_id === null || d.location_id === current.id),
+    ) ?? null;
+  /** The department as chosen, even when it is archived or no longer at this property. */
+  const departmentName = (id: string) => {
+    const d = departments?.find((x) => x.id === id);
+    if (!d) return t(departments ? "equipment.departmentElsewhere" : "notLoaded");
+    return d.archived_at ? t("equipment.departmentArchived", { name: d.name }) : d.name;
+  };
+  // A department with nobody to deal with an alert: everyone is told instead, and the list says so.
+  const told = homes.error ? null : new Set((homes.data ?? []).map((h) => h.equipment_id));
 
   return (
     <div className="flex flex-col gap-6">
       {header}
       <SetupNote access={setup} />
       {setup.allowed ? <Alert tone="info">{t("equipment.limitsNote")}</Alert> : null}
+      {departmentRows.error || homes.error ? (
+        <Alert tone="warning">{t("equipment.departmentsLoadFailed")}</Alert>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -86,7 +109,9 @@ export default async function EquipmentPage({
           ) : null}
         </CardHeader>
         <CardContent>
-          {(equipment ?? []).length ? (
+          {error ? (
+            <Alert tone="danger">{t("loadFailed")}</Alert>
+          ) : (equipment ?? []).length ? (
             <ul className="divide-border flex flex-col divide-y">
               {(equipment ?? []).map((e) => (
                 <li key={e.id} className="flex flex-col gap-2 py-4">
@@ -95,7 +120,7 @@ export default async function EquipmentPage({
                       <ActionForm action={updateEquipment} className="gap-3">
                         <input type="hidden" name="orgSlug" value={slug} />
                         <input type="hidden" name="equipmentId" value={e.id} />
-                        <div className="grid gap-3 sm:grid-cols-[2fr_1.5fr_1fr_1fr_auto] sm:items-end">
+                        <div className="grid gap-3 sm:grid-cols-2 sm:items-end xl:grid-cols-[2fr_1.5fr_1.75fr_1fr_1fr_auto]">
                           <div className="flex flex-col gap-1.5">
                             <Label htmlFor={`eq-name-${e.id}`}>{t("equipment.fields.name")}</Label>
                             <Input
@@ -117,6 +142,31 @@ export default async function EquipmentPage({
                               ))}
                             </Select>
                           </div>
+                          {choices ? (
+                            <div className="flex flex-col gap-1.5">
+                              <Label htmlFor={`eq-dept-${e.id}`}>
+                                {t("equipment.fields.department")}
+                              </Label>
+                              <Select
+                                id={`eq-dept-${e.id}`}
+                                name="departmentId"
+                                defaultValue={e.department_id ?? ""}
+                              >
+                                <option value="">{t("equipment.noDepartment")}</option>
+                                {choices.map((d) => (
+                                  <option key={d.id} value={d.id}>
+                                    {d.name}
+                                  </option>
+                                ))}
+                                {e.department_id &&
+                                !choices.some((d) => d.id === e.department_id) ? (
+                                  <option value={e.department_id}>
+                                    {departmentName(e.department_id)}
+                                  </option>
+                                ) : null}
+                              </Select>
+                            </div>
+                          ) : null}
                           <div className="flex flex-col gap-1.5">
                             <Label htmlFor={`eq-min-${e.id}`}>
                               {t("equipment.fields.minShort")}
@@ -168,9 +218,13 @@ export default async function EquipmentPage({
                       <span className="text-muted-foreground text-sm">
                         {t(`kinds.${e.kind}`)} · {t("limits.label")}:{" "}
                         {describeLimits(e.min_c, e.max_c, limitWords)}
+                        {e.department_id ? ` · ${departmentName(e.department_id)}` : null}
                       </span>
                     </span>
                   )}
+                  {e.department_id && told && !told.has(e.id) ? (
+                    <p className="text-warning text-sm">{t("equipment.departmentFallback")}</p>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -189,7 +243,7 @@ export default async function EquipmentPage({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <EquipmentAddForm orgSlug={slug} locationId={current.id} />
+            <EquipmentAddForm orgSlug={slug} locationId={current.id} departments={choices} />
           </CardContent>
         </Card>
       ) : null}

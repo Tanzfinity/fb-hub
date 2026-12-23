@@ -31,6 +31,12 @@ export function fakeSupabase(results: Record<string, FakeResult>) {
   return {
     from: query,
     rpc: query,
-    storage: { from: () => ({ createSignedUrls: async () => ({ data: [], error: null }) }) },
+    // No file ever gets a link: what a page shows when signing fails.
+    storage: {
+      from: () => ({
+        createSignedUrls: async () => ({ data: [], error: null }),
+        createSignedUrl: async () => ({ data: null, error: { message: "failed" } }),
+      }),
+    },
   };
 }

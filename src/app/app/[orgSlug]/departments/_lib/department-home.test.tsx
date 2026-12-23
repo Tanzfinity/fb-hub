@@ -314,9 +314,44 @@ describe("cards", () => {
   it.each(KINDS)("%s: every card that reads says so when its read fails", async (kind) => {
     db.answer = () => ({ data: null, error: { code: "57014", message: "timeout" } });
     const html = await render(dept({ kind }));
-    // Procedures and the manager's links read nothing.
-    const reading = cardsForKind(kind).filter((k) => k !== "procedures");
-    expect(failures(html)).toBe(reading.length);
+    // Procedures and the manager's links read nothing. Whether the department has equipment of its
+    // own could not be read either, so its food safety card is there to say so.
+    const reading = new Set([...cardsForKind(kind), "food_safety"]);
+    reading.delete("procedures");
+    expect(failures(html)).toBe(reading.size);
+  });
+
+  it("counts a department's own equipment, and the kitchen's without it", async () => {
+    const homes = [{ equipment_id: "e1", department_id: "d1", department_kind: "bar" }];
+    const answers: Record<string, unknown[]> = {
+      fs_equipment_departments: homes,
+      fs_equipment: [
+        { id: "e1", name: "Bottle fridge" },
+        { id: "e2", name: "Walk-in" },
+      ],
+      fs_temperature_logs: [{ id: "t1", equipment_id: "e1", in_range: false }],
+    };
+    db.answer = (what) => ({ data: answers[what] ?? [], error: null, count: 0 });
+    const bar = await render(dept({ kind: "bar" }));
+    expect(bar).toContain('data-card="food_safety"');
+    expect(bar).toContain("Temperatures: 1 of 1 checked today.");
+    expect(bar).toContain("1 reading out of range today.");
+    expect(bar).not.toContain("Walk-in");
+    expect(bar).not.toContain(messages.departmentHome.foodSafety.noCleaning);
+
+    const kitchen = await render(dept({ id: "d2", kind: "kitchen" }));
+    expect(kitchen).toContain("Temperatures: 0 of 1 checked today.");
+    expect(kitchen).toContain("Not checked yet: Walk-in");
+    expect(kitchen).toContain("1 piece of equipment counted in other departments.");
+    expect(kitchen).not.toContain("out of range today");
+
+    // Nothing of its own, or no department on it any more: no card, and the kitchen counts it.
+    expect(await render(dept({ id: "d2", kind: "foh" }))).not.toContain('data-card="food_safety"');
+    answers.fs_equipment_departments = [];
+    expect(await render(dept({ kind: "bar" }))).not.toContain('data-card="food_safety"');
+    const all = await render(dept({ id: "d2", kind: "kitchen" }));
+    expect(all).toContain("Temperatures: 1 of 2 checked today.");
+    expect(all).toContain("1 reading out of range today.");
   });
 
   it("a thrown read fails only its own card", async () => {
@@ -334,7 +369,7 @@ describe("cards", () => {
     db.answer = () => ({ data: null, error: { code: "57014", message: "timeout" } });
     const html = await render(dept({ kind: "other" }));
     const reading = cardsForKind("other", true).filter((k) => k !== "procedures");
-    expect(failures(html)).toBe(reading.length);
+    expect(failures(html)).toBe(reading.length + 1); // and food safety, as above
   });
 
   it("a thermal session needs no therapist, and arrivals say whether they are confirmed", async () => {

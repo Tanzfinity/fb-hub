@@ -8,7 +8,7 @@ import { AllergenTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -34,25 +34,28 @@ export default async function AllergenIngredientsPage({
   const base = `/app/${ws.organisation.slug}/allergens`;
 
   const supabase = await createClient();
-  const [{ data: ingredients }, { data: suppliers }] = await Promise.all([
-    fetchAll((from, to) =>
+  const [{ data: ingredients, error }, { data: suppliers, error: suppliersError }] =
+    await Promise.all([
+      fetchAll((from, to) =>
+        supabase
+          .from("allergen_ingredients")
+          .select("id, name, supplier_id, product_code, spec_path, checked_at")
+          .eq("organisation_id", ws.organisation.id)
+          .is("archived_at", null)
+          .order("name")
+          .order("id")
+          .range(from, to),
+      ),
       supabase
-        .from("allergen_ingredients")
-        .select("id, name, supplier_id, product_code, spec_path, checked_at")
+        .from("allergen_suppliers")
+        .select("id, name")
         .eq("organisation_id", ws.organisation.id)
         .is("archived_at", null)
-        .order("name")
-        .order("id")
-        .range(from, to),
-    ),
-    supabase
-      .from("allergen_suppliers")
-      .select("id, name")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
-  ]);
+        .order("name"),
+    ]);
   const supplierName = new Map((suppliers ?? []).map((s) => [s.id, s.name]));
+  const supplierOf = (id: string | null) =>
+    id ? (suppliersError ? t("ingredients.supplierNotLoaded") : supplierName.get(id)) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -63,9 +66,13 @@ export default async function AllergenIngredientsPage({
       />
       <AllergenTabs ws={ws} />
 
+      {suppliersError ? <Alert tone="danger">{t("ingredients.suppliersLoadFailed")}</Alert> : null}
+
       <Card>
         <CardContent className="pt-3 sm:pt-3">
-          {(ingredients ?? []).length ? (
+          {error ? (
+            <Alert tone="danger">{t("loadFailed")}</Alert>
+          ) : (ingredients ?? []).length ? (
             <ul className="divide-border flex flex-col divide-y">
               {(ingredients ?? []).map((i) => (
                 <li key={i.id}>
@@ -76,9 +83,7 @@ export default async function AllergenIngredientsPage({
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="font-semibold">{i.name}</span>
                       <span className="text-muted-foreground text-sm">
-                        {[i.supplier_id ? supplierName.get(i.supplier_id) : null, i.product_code]
-                          .filter(Boolean)
-                          .join(" · ")}
+                        {[supplierOf(i.supplier_id), i.product_code].filter(Boolean).join(" · ")}
                       </span>
                     </span>
                     {i.spec_path ? <Badge tone="neutral">{t("ingredients.hasSpec")}</Badge> : null}
@@ -104,7 +109,8 @@ export default async function AllergenIngredientsPage({
         </CardContent>
       </Card>
 
-      {canManage ? (
+      {/* Without the suppliers the form could only save "no supplier". */}
+      {canManage && !suppliersError ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("ingredients.addHeading")}</CardTitle>

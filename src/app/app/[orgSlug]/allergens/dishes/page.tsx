@@ -9,7 +9,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -33,7 +33,7 @@ export default async function AllergenDishesPage({
   const base = `/app/${ws.organisation.slug}/allergens`;
 
   const supabase = await createClient();
-  const { data: recipes } = await supabase
+  const { data: recipes, error } = await supabase
     .from("allergen_recipes")
     .select("id, name, category, is_sub_recipe, approved_version_id, review_since")
     .eq("organisation_id", ws.organisation.id)
@@ -86,7 +86,13 @@ export default async function AllergenDishesPage({
           <CardTitle>{t("dishes.dishesHeading")}</CardTitle>
         </CardHeader>
         <CardContent>
-          {dishes.length ? list(dishes) : <EmptyState icon={ChefHat} title={t("dishes.empty")} />}
+          {error ? (
+            <Alert tone="danger">{t("loadFailed")}</Alert>
+          ) : dishes.length ? (
+            list(dishes)
+          ) : (
+            <EmptyState icon={ChefHat} title={t("dishes.empty")} />
+          )}
         </CardContent>
       </Card>
 

@@ -1,7 +1,7 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { ShieldAlert } from "lucide-react";
-import { Badge } from "@/components/ui/feedback";
+import { Alert, Badge } from "@/components/ui/feedback";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { can, type Workspace } from "@/core/tenancy";
@@ -9,9 +9,10 @@ import { can, type Workspace } from "@/core/tenancy";
 /** Dashboard card: approved dishes, dishes needing review and dishes not yet approved. */
 export async function AllergenChangesWidget({ workspace }: { workspace: Workspace }) {
   const t = await getTranslations("app.dashboard");
+  const ta = await getTranslations("allergens");
   const tw = await getTranslations("widgets");
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("allergen_recipes")
     .select("approved_version_id, review_since")
     .eq("organisation_id", workspace.organisation.id)
@@ -35,7 +36,11 @@ export async function AllergenChangesWidget({ workspace }: { workspace: Workspac
         {review ? <Badge tone="warning">{t("allergenReview", { count: review })}</Badge> : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-2 text-sm">
-        <p>{t("allergenApproved", { count: approved })}</p>
+        {error ? (
+          <Alert tone="danger">{ta("loadFailed")}</Alert>
+        ) : (
+          <p>{t("allergenApproved", { count: approved })}</p>
+        )}
         {manager && unapproved ? (
           <p className="text-muted-foreground">{t("allergenUnapproved", { count: unapproved })}</p>
         ) : null}

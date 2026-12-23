@@ -294,6 +294,7 @@ export default async function TemperaturesPage({
                           <PhotoLink
                             url={l.photo_path ? photos.get(l.photo_path) : undefined}
                             label={t("photo.view")}
+                            missing={l.photo_path ? t("photo.notLoaded") : undefined}
                           />
                         </span>
                       </TableCell>

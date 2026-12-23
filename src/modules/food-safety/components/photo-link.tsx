@@ -1,8 +1,20 @@
 import { Camera } from "lucide-react";
 
-/** Opens a record's photo evidence (a signed link that expires after 10 minutes). */
-export function PhotoLink({ url, label }: { url: string | null | undefined; label: string }) {
-  if (!url) return null;
+/**
+ * Opens a record's photo evidence (a signed link that expires after 10 minutes). `missing` is what
+ * to say when the record has a photo but its link could not be made, so evidence never vanishes.
+ */
+export function PhotoLink({
+  url,
+  label,
+  missing,
+}: {
+  url: string | null | undefined;
+  label: string;
+  missing?: string;
+}) {
+  if (!url)
+    return missing ? <span className="text-muted-foreground text-sm">{missing}</span> : null;
   return (
     <a
       href={url}

@@ -5,12 +5,33 @@ import {
   isoWeekday,
   plannedHours,
   temperatureSummary,
+  withoutElsewhere,
 } from "./today";
 
 describe("Today screen helpers", () => {
   it("gives ISO weekdays", () => {
     expect(isoWeekday("2026-12-07")).toBe(1); // Monday
     expect(isoWeekday("2026-12-06")).toBe(7); // Sunday
+  });
+
+  it("leaves out another department's equipment and its readings, never equipment with none", () => {
+    const homes = [
+      { equipment_id: "bar", department_id: "d1", department_kind: "bar" },
+      { equipment_id: "mine", department_id: "d2", department_kind: "kitchen" },
+    ];
+    const readings = ["bar", "none", "removed"].map((id) => ({ equipment_id: id }));
+    expect(
+      withoutElsewhere(
+        [{ id: "bar" }, { id: "mine" }, { id: "none" }],
+        readings,
+        homes,
+        (h) => h.department_id !== "d2",
+      ),
+    ).toEqual({
+      equipment: [{ id: "mine" }, { id: "none" }],
+      logs: [{ equipment_id: "none" }, { equipment_id: "removed" }],
+      left: 1,
+    });
   });
 
   it("summarises temperatures, cleaning and checklists", () => {

@@ -432,6 +432,11 @@ function HubCardView({
               {t("outOfRange", { count: data.temperatures.problem })}
             </Badge>
           ) : null}
+          {data.temperaturesElsewhere ? (
+            <p className="text-muted-foreground text-sm">
+              {t("cards.temperatures.elsewhere", { count: data.temperaturesElsewhere })}
+            </p>
+          ) : null}
         </Shell>
       );
     case "cleaning":

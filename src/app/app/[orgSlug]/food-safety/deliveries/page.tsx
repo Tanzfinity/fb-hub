@@ -14,14 +14,11 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime, londonToday } from "@/core/time";
 import { recordDelivery } from "@/modules/food-safety/actions";
-import {
-  DeliverySupplierField,
-  type DeliverySupplierOption,
-} from "@/modules/food-safety/components/delivery-supplier-field";
+import { DeliverySupplierField } from "@/modules/food-safety/components/delivery-supplier-field";
 import { OutcomeFields } from "@/modules/food-safety/components/outcome-fields";
 import { PhotoField } from "@/modules/food-safety/components/photo-field";
 import { PhotoLink } from "@/modules/food-safety/components/photo-link";
-import { loadNames, signPhotos } from "@/modules/food-safety/data";
+import { loadNamesResult, signPhotos } from "@/modules/food-safety/data";
 import { formatCelsius } from "@/modules/food-safety/format";
 import { loadDeliverySuppliers } from "@/modules/food-safety/suppliers/data";
 import { worksAt } from "@/core/property-limits";
@@ -70,7 +67,7 @@ export default async function DeliveriesPage({
 
   const supabase = await createClient();
   const today = londonToday();
-  const [{ data: deliveries }, supplierOptions, canAddSupplier] = await Promise.all([
+  const [{ data: deliveries, error }, supplierList, canAddSupplier] = await Promise.all([
     supabase
       .from("fs_deliveries")
       .select(
@@ -82,7 +79,7 @@ export default async function DeliveriesPage({
       .limit(30),
     canRecord
       ? loadDeliverySuppliers(supabase, ws.organisation.id)
-      : Promise.resolve([] as DeliverySupplierOption[]),
+      : Promise.resolve({ failed: false, suppliers: [] }),
     // A typed name joins the shared list only for people who may change it (food safety or stock).
     canRecord
       ? setupAccess(ws, null).then(
@@ -91,8 +88,8 @@ export default async function DeliveriesPage({
         )
       : Promise.resolve(false),
   ]);
-  const [names, photos] = await Promise.all([
-    loadNames(
+  const [{ names, failed: namesFailed }, photos] = await Promise.all([
+    loadNamesResult(
       supabase,
       (deliveries ?? []).map((d) => d.recorded_by),
     ),
@@ -101,6 +98,8 @@ export default async function DeliveriesPage({
       (deliveries ?? []).map((d) => d.photo_path),
     ),
   ]);
+  const signedBy = (id: string | null) =>
+    names.get(id ?? "") ?? (id && namesFailed ? t("notLoaded") : null);
   const yesNo = (v: boolean) => (v ? t("deliveries.ok") : t("deliveries.notOk"));
 
   return (
@@ -121,7 +120,8 @@ export default async function DeliveriesPage({
               <input type="hidden" name="locationId" value={current.id} />
               <ClientIdField />
               <DeliverySupplierField
-                suppliers={supplierOptions}
+                suppliers={supplierList.suppliers}
+                listFailed={supplierList.failed}
                 today={today}
                 canAddSupplier={canAddSupplier}
               />
@@ -209,7 +209,9 @@ export default async function DeliveriesPage({
           <CardTitle>{t("deliveries.recentTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
-          {(deliveries ?? []).length ? (
+          {error ? (
+            <Alert tone="danger">{t("loadFailed")}</Alert>
+          ) : (deliveries ?? []).length ? (
             <ul className="divide-border flex flex-col divide-y">
               {(deliveries ?? []).map((d) => (
                 <li key={d.id} className="flex flex-col gap-1 py-3">
@@ -232,7 +234,7 @@ export default async function DeliveriesPage({
                         : null,
                       `${t("deliveries.packagingShort")}: ${yesNo(d.packaging_ok)}`,
                       `${t("deliveries.datesShort")}: ${yesNo(d.dates_ok)}`,
-                      names.get(d.recorded_by ?? ""),
+                      signedBy(d.recorded_by),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -251,6 +253,7 @@ export default async function DeliveriesPage({
                   <PhotoLink
                     url={d.photo_path ? photos.get(d.photo_path) : undefined}
                     label={t("photo.view")}
+                    missing={d.photo_path ? t("photo.notLoaded") : undefined}
                   />
                 </li>
               ))}

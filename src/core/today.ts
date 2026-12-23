@@ -24,6 +24,33 @@ export function temperatureSummary(
   };
 }
 
+/** Which department a piece of equipment belongs to (`fs_equipment_departments`). */
+export type EquipmentHome = {
+  equipment_id: string;
+  department_id: string;
+  department_kind: string;
+};
+
+/**
+ * Equipment and its readings without those `elsewhere` says belong to another department.
+ * Equipment with no department is everyone's, so it always stays.
+ */
+export function withoutElsewhere<E extends { id: string }, L extends { equipment_id: string }>(
+  equipment: E[],
+  logs: L[],
+  homes: EquipmentHome[],
+  elsewhere: (h: EquipmentHome) => boolean,
+) {
+  const away = new Set(homes.filter(elsewhere).map((h) => h.equipment_id));
+  const kept = equipment.filter((e) => !away.has(e.id));
+  return {
+    equipment: kept,
+    logs: logs.filter((l) => !away.has(l.equipment_id)),
+    /** How many are counted in another department. */
+    left: equipment.length - kept.length,
+  };
+}
+
 /** Cleaning due today: signed off (on time or late) against the total, and missed. */
 export function cleaningSummary(rows: { status: string }[]): CountSummary {
   return {

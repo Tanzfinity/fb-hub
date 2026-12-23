@@ -29,6 +29,7 @@ const db = vi.hoisted(() => ({
   rows: [] as { id: string }[],
   error: null as { code: string; message: string } | null,
   inserted: [] as unknown[],
+  updated: [] as unknown[],
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -45,7 +46,7 @@ vi.mock("@/lib/supabase/server", () => ({
           ),
       };
       for (const k of ["select", "eq", "ilike", "order", "limit"]) query[k] = () => query;
-      query.update = () => ((write = true), query);
+      query.update = (row: unknown) => ((write = true), db.updated.push(row), query);
       query.insert = (row: unknown) => ((write = true), db.inserted.push(row), query);
       query.maybeSingle = () => ((single = true), query);
       return query;
@@ -73,6 +74,7 @@ describe("changing what belongs to the kitchen", () => {
     db.rows = [];
     db.error = null;
     db.inserted = [];
+    db.updated = [];
   });
 
   it.each([
@@ -103,6 +105,24 @@ describe("changing what belongs to the kitchen", () => {
     const refused = await run();
     expect(refused.status).toBe("error");
     expect(refused.message).toMatch(/for the kitchen/);
+  });
+
+  it("changes the department of equipment only when the form asks", async () => {
+    db.rows = [{ id: ID }];
+    // A page opened before the field existed, or whose departments did not load.
+    await food.updateEquipment({}, form(fridge));
+    await food.updateEquipment({}, form({ ...fridge, departmentId: "" }));
+    await food.updateEquipment({}, form({ ...fridge, departmentId: ID }));
+    await food.addEquipment({}, form({ ...fridge, departmentId: ID }));
+    expect(db.updated[0]).not.toHaveProperty("department_id");
+    expect(db.updated.slice(1)).toEqual([
+      expect.objectContaining({ department_id: null }),
+      expect.objectContaining({ department_id: ID }),
+    ]);
+    expect(db.inserted).toEqual([expect.objectContaining({ department_id: ID })]);
+    const bad = await food.updateEquipment({}, form({ ...fridge, departmentId: "x" }));
+    expect(bad.status).toBe("error");
+    expect(db.updated).toHaveLength(3);
   });
 
   it("records a delivery with a new supplier's name when the list is not theirs to change", async () => {
