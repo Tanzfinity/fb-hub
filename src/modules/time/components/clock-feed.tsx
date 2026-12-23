@@ -2,7 +2,7 @@ import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
+import { Alert, Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
@@ -15,7 +15,7 @@ export async function ClockFeed({ ws }: { ws: Workspace }) {
   const { current } = await getCurrentProperty(ws);
   if (!current) return null;
   const supabase = await createClient();
-  const [{ data }, team] = await Promise.all([
+  const [{ data, error }, team] = await Promise.all([
     supabase
       .from("time_entries")
       .select("id, membership_id, clock_in_at, clock_out_at, shift_id")
@@ -38,7 +38,11 @@ export async function ClockFeed({ ws }: { ws: Workspace }) {
         <CardTitle>{t("title")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 text-sm">
-        {data?.length ? (
+        {error ? (
+          <Alert tone="danger" live={false}>
+            {t("loadFailed")}
+          </Alert>
+        ) : data?.length ? (
           <ul className="flex flex-col gap-1.5">
             {data.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-2">

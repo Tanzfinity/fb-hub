@@ -129,6 +129,7 @@ export default async function TimesheetsPage({
   const candidates = fromRota.error ? [] : (fromRota.data ?? []);
   const toCreate = candidates.filter((c) => c.state === "create");
   const alreadyDone = candidates.length - toCreate.length;
+  const costFailed = didFail(rotaCost?.error ?? null) || didFail(clockedCost?.error ?? null);
   const costDays =
     rotaCost && clockedCost && !rotaCost.error && !clockedCost.error
       ? Array.from({ length: 7 }, (_, i) => {
@@ -271,6 +272,10 @@ export default async function TimesheetsPage({
           </ul>
         </Alert>
       ) : null}
+
+      {photos ? null : <Alert tone="warning">{t("photosLoadFailed")}</Alert>}
+
+      {costFailed ? <Alert tone="danger">{t("cost.loadFailed")}</Alert> : null}
 
       {costDays ? (
         <Card>

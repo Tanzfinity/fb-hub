@@ -4,13 +4,18 @@ import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en-GB.json";
+import { getWorkspace } from "@/core/tenancy";
 import { FAILED, fakeSupabase, type FakeResult } from "@/test/fake-supabase";
 
 /**
  * A failed database read must never look like "nothing here". Each page runs with its real loaders
  * on a stand-in client whose reads can be made to fail one at a time.
  */
-const state = vi.hoisted(() => ({ client: {} as unknown, team: [] as unknown[] }));
+const state = vi.hoisted(() => ({
+  client: {} as unknown,
+  team: [] as unknown[],
+  seesPay: false,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -49,9 +54,12 @@ vi.mock("@/core/tenancy", () => ({
   requirePermission: () => {},
   getWorkspace: async () => ({
     organisation: { id: "o1", slug: "test", name: "Test" },
-    user: { id: "u1", aal: "aal1" },
+    user: { id: "u1", aal: state.seesPay ? "aal2" : "aal1" },
     membershipId: "m-me",
-    enabledModules: new Set(["allergens", "food_safety", "incidents", "rota", "time_attendance"]),
+    enabledModules: new Set([
+      ...["allergens", "food_safety", "incidents", "rota", "time_attendance"],
+      ...(state.seesPay ? ["hr_pay"] : []),
+    ]),
   }),
 }));
 vi.mock("@/core/kitchen-boards", () => ({
@@ -115,6 +123,7 @@ import { GET as timesheetExport } from "./rota/timesheets/export/route";
 import TimesheetsPage from "./rota/timesheets/page";
 import SpaAppointmentPage from "./spa/appointments/[id]/page";
 import TreatmentsPage from "./spa/treatments/page";
+import { ClockFeed } from "@/modules/time/components/clock-feed";
 
 type Results = Record<string, FakeResult>;
 type AnyPage = (props: never) => Promise<ReactNode>;
@@ -823,6 +832,44 @@ describe("timesheets", () => {
     expect(await render(TimesheetsPage, week)).not.toContain(sheets.youngLoadFailed);
     const out = await render(TimesheetsPage, { ...week, rota_young_workers: FAILED });
     expect(out).toContain(sheets.youngLoadFailed);
+  });
+
+  it("says so when the cost comparison fails to load, and nothing when it is refused", async () => {
+    state.seesPay = true;
+    try {
+      expect(await render(TimesheetsPage, {})).not.toContain(sheets.cost.loadFailed);
+      for (const read of ["labour_cost", "labour_cost_actual"]) {
+        const out = await render(TimesheetsPage, { [read]: FAILED });
+        expect(out).toContain(sheets.cost.loadFailed);
+        expect(out).not.toContain("£0.00");
+        const refused = { data: null, error: { code: "42501" } };
+        expect(await render(TimesheetsPage, { [read]: refused })).not.toContain(
+          sheets.cost.loadFailed,
+        );
+      }
+    } finally {
+      state.seesPay = false;
+    }
+  });
+
+  it("says so when the clock photos fail to load", async () => {
+    expect(await render(TimesheetsPage, {})).not.toContain(sheets.photosLoadFailed);
+    expect(await render(TimesheetsPage, { clock_photos: FAILED })).toContain(
+      sheets.photosLoadFailed,
+    );
+  });
+
+  it("does not say nobody has clocked in when today's clock-ins fail to load", async () => {
+    const feed = messages.app.dashboard.clockFeed;
+    const ws = await getWorkspace("test");
+    const show = async (results: Results) => {
+      state.client = fakeSupabase(results);
+      return html(await ClockFeed({ ws }));
+    };
+    expect(await show({})).toContain(feed.empty);
+    const out = await show({ time_entries: FAILED });
+    expect(out).toContain(feed.loadFailed);
+    expect(out).not.toContain(feed.empty);
   });
 
   it("does not say clocking is not set up when the clock's status fails to load", async () => {

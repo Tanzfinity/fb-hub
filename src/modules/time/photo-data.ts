@@ -9,8 +9,8 @@ const LINK_SECONDS = 3600;
 /**
  * Clock photos for a property's week, grouped by time entry, with signed links (one
  * hour). RLS and the bucket's policy limit them to the person and their time managers.
- * Returns null if they can't be read, so the page leaves the photos out rather than
- * showing "No photo" by mistake.
+ * Returns null if they can't be read, so the page says so rather than showing "No photo"
+ * by mistake.
  */
 export async function loadClockPhotos(
   orgId: string,

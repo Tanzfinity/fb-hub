@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import type { ReactNode } from "react";
 import { prerender } from "react-dom/static";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en-GB.json";
 
 type Answer = { data: unknown; error: unknown; count?: number | null };
@@ -149,6 +149,10 @@ async function render(
 
 /** The number of times a card or panel says it could not load. */
 const failures = (html: string) => html.split(messages.departmentHome.loadFailed).length - 1;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   db.answer = () => ({ data: [], error: null, count: 0 });
@@ -374,6 +378,8 @@ describe("cards", () => {
 
   it("a thermal session needs no therapist, and arrivals say whether they are confirmed", async () => {
     parts.link = { ok: true, locationId: "l1" };
+    // Noon, so "in half an hour" is still the same day whenever the tests run.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-22T12:00:00Z") });
     const start = new Date(Date.now() + 30 * 60_000).toISOString();
     const end = new Date(Date.now() + 90 * 60_000).toISOString();
     const booking = (id: string, over: object) => ({

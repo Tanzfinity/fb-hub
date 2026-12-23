@@ -342,6 +342,7 @@
         "onShift": "On shift",
         "noShift": "No shift",
         "empty": "Nobody has clocked in yet today.",
+        "loadFailed": "Today's clock-ins could not be loaded. Refresh the page to try again.",
         "open": "Open timesheets"
       },
       "weeklyCost": {
@@ -5181,6 +5182,7 @@
       "csv": "Download (CSV)",
       "approveAll": "{count, plural, one {Approve # entry} other {Approve # entries}}",
       "allApproved": "Nothing to approve",
+      "photosLoadFailed": "The clock-in photos could not be loaded. Refresh the page to try again.",
       "youngLoadFailed": "We could not check who is under 18 this week, so their break warnings may be missing. Refresh the page to try again.",
       "noShowsTitle": "{count, plural, one {# shift with nobody clocked in} other {# shifts with nobody clocked in}}",
       "totals": "{paid} paid · {scheduled} on the rota",
@@ -5230,6 +5232,7 @@
       "autoApproved": "Approved automatically",
       "cost": {
         "title": "Rota against clocked cost",
+        "loadFailed": "The cost comparison could not be loaded. Refresh the page to try again.",
         "hint": "Estimated cost of the published rota and of clocked time this week. Salaried people count at salary ÷ 52 ÷ contracted hours. Totals only.",
         "day": "Day",
         "rota": "Rota",
