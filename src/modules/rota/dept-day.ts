@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { can, type Workspace } from "@/core/tenancy";
@@ -72,11 +73,10 @@ type ShiftRow = {
 type ProfileName = {
   full_name: string | null;
   preferred_name: string | null;
-  email: string | null;
 };
 
 const SHIFT_COLUMNS =
-  "id, location_id, department_id, membership_id, starts_at, ends_at, break_minutes, break_start, role_label, status, is_training, changed_since_publish, published_version, member:memberships!shifts_membership_id_organisation_id_fkey(profile:profiles!memberships_user_id_fkey(full_name, preferred_name, email))";
+  "id, location_id, department_id, membership_id, starts_at, ends_at, break_minutes, break_start, role_label, status, is_training, changed_since_publish, published_version, member:memberships!shifts_membership_id_organisation_id_fkey(profile:profiles!memberships_user_id_fkey(full_name, preferred_name))";
 
 function failed(what: string, error: { code?: string; message?: string } | null) {
   console.error(`department rota ${what} failed`, error?.code ?? "", error?.message ?? "");
@@ -113,6 +113,7 @@ export const loadDeptRotaDay = cache(
     // Shifts last at most 16 hours (a database rule), so nothing older can still be running.
     const since = new Date(Date.parse(start) - 16 * 3600_000).toISOString();
     const supabase = await createClient();
+    const t = await getTranslations("common");
 
     let shiftsQuery = supabase
       .from("shifts")
@@ -163,7 +164,11 @@ export const loadDeptRotaDay = cache(
           id: seen.id,
           locationId: seen.location_id,
           membershipId: seen.membership_id,
-          name: seen.membership_id ? p?.preferred_name || p?.full_name || p?.email || null : null,
+          name: seen.membership_id
+            ? p
+              ? p.preferred_name || p.full_name || t("unnamedColleague")
+              : null
+            : null,
           startsAt: seen.starts_at,
           endsAt: seen.ends_at,
           breakMinutes: seen.break_minutes,

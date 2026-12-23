@@ -26,6 +26,7 @@ export default async function DeletedPeoplePage({
   const workspace = await getWorkspace(orgSlug);
   if (!can(workspace, "people.manage")) notFound();
   const t = await getTranslations("settings.people");
+  const tc = await getTranslations("common");
   const supabase = await createClient();
   const orgId = workspace.organisation.id;
 
@@ -80,7 +81,7 @@ export default async function DeletedPeoplePage({
                   <span className="text-sm">
                     {t("deletedOn", {
                       date: formatDate(r.deleted_at),
-                      by: r.deleted_by_name ?? t("unknown"),
+                      by: r.deleted_by_name ?? tc("unnamedColleague"),
                     })}
                     {r.joined_at
                       ? ` · ${t("deletedJoined", { date: formatDate(r.joined_at) })}`

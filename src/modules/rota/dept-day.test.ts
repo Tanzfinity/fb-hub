@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Workspace } from "@/core/tenancy";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 
 type Result = { data: unknown; error: { code: string; message: string } | null };
 const db = vi.hoisted(() => ({ results: {} as Record<string, unknown>, calls: [] as unknown[][] }));
@@ -55,7 +56,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   is_training: false,
   changed_since_publish: false,
   published_version: null,
-  member: { profile: { full_name: "Sam Example", preferred_name: null, email: "s@example.test" } },
+  member: { profile: { full_name: "Sam Example", preferred_name: null } },
   ...over,
 });
 const load = (w = ws(), day = DAY, loc: string | null = "loc") =>
@@ -75,6 +76,20 @@ describe("loadDeptRotaDay", () => {
     const { data } = await load();
     expect(db.calls.map((c) => c[0])).toEqual(["shifts", "staffing_requirements"]);
     expect(data?.shifts[0]).toMatchObject({ name: "Sam Example", breakStart: "13:00" });
+  });
+
+  it("says when somebody on shift has no name, and never asks for an email address", async () => {
+    db.results.shifts = {
+      data: [
+        row({ member: { profile: { full_name: null, preferred_name: "" } } }),
+        row({ id: "s2", member: null }),
+        row({ id: "s3", membership_id: null, member: null }),
+      ],
+      error: null,
+    };
+    const { data } = await load();
+    expect(data?.shifts.map((s) => s.name)).toEqual(["unnamedColleague", null, null]);
+    expect(JSON.stringify(db.calls)).not.toContain("email");
   });
 
   it.each(["shifts", "staffing_requirements"])(

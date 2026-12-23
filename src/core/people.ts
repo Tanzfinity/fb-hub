@@ -1,11 +1,12 @@
 import "server-only";
 import { cache } from "react";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { reachesPerson } from "./department-access";
 import { can, type Workspace } from "./tenancy";
 
-export type Person = { userId: string; name: string; email: string | null; roleId: string };
+export type Person = { userId: string; name: string; roleId: string };
 
 type MemberRow = { id: string; user_id: string; role_id: string };
 
@@ -25,7 +26,8 @@ const activeMemberships = cache(async (orgId: string): Promise<MemberRow[]> => {
 });
 
 /**
- * Active members with display names (RLS: only the caller's organisation).
+ * Active members with display names (RLS: only the caller's organisation). Someone with no name is
+ * "Unnamed colleague", never their email address; for addresses see `staffEmails()`.
  * Cached per request: several widgets on one page use it.
  */
 export const listPeople = cache(async (ws: Workspace): Promise<Person[]> => {
@@ -34,8 +36,9 @@ export const listPeople = cache(async (ws: Workspace): Promise<Person[]> => {
   const ids = (memberships ?? []).map((m) => m.user_id);
   if (ids.length === 0) return [];
   const { data: profiles } = await fetchInChunks(ids, 200, (chunk) =>
-    supabase.from("profiles").select("id, full_name, preferred_name, email").in("id", chunk),
+    supabase.from("profiles").select("id, full_name, preferred_name").in("id", chunk),
   );
+  const t = await getTranslations("common");
   const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
   return (memberships ?? [])
     .map((m) => {
@@ -43,8 +46,7 @@ export const listPeople = cache(async (ws: Workspace): Promise<Person[]> => {
       return {
         userId: m.user_id,
         roleId: m.role_id,
-        email: p?.email ?? null,
-        name: p?.preferred_name || p?.full_name || p?.email || "—",
+        name: p?.preferred_name || p?.full_name || t("unnamedColleague"),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));

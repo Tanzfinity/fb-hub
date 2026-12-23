@@ -26,6 +26,7 @@ import { EmptyState } from "@/components/ui/feedback";
 import { searchHref, type SearchKind } from "@/core/search";
 import { searchRecords } from "@/core/search-records";
 import { listTeam } from "@/core/people";
+import { staffEmails } from "@/core/staff-emails";
 import { can, getWorkspace } from "@/core/tenancy";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -118,14 +119,19 @@ export default async function SearchPage({
       });
     }
     const needle = q.toLowerCase();
+    const reach = (team ?? []).filter((p) => p.inReach);
+    // Supervisors and managers can also find people by email address.
+    const emails = await staffEmails(
+      ws,
+      reach.map((p) => p.membershipId),
+    );
     groups.push({
       key: "people",
-      hits: (team ?? [])
+      hits: reach
         .filter(
           (p) =>
-            p.inReach &&
-            (p.name.toLowerCase().includes(needle) ||
-              (p.email ?? "").toLowerCase().includes(needle)),
+            p.name.toLowerCase().includes(needle) ||
+            (emails.get(p.membershipId) ?? "").toLowerCase().includes(needle),
         )
         .slice(0, 8)
         .map((p) => ({

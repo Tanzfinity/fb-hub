@@ -11,6 +11,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/core/schemas";
+import { staffEmails } from "@/core/staff-emails";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import {
@@ -37,6 +38,7 @@ export default async function MemberPage({
   if (!can(workspace, "people.manage") || !uuidSchema.safeParse(membershipId).success) notFound();
   if (membershipId === workspace.membershipId) notFound();
   const t = await getTranslations("settings.people");
+  const tc = await getTranslations("common");
   const slug = workspace.organisation.slug;
 
   const supabase = await createClient();
@@ -56,10 +58,11 @@ export default async function MemberPage({
     { data: assignments },
     { data: departments },
     { data: positions },
+    emails,
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select("full_name, preferred_name, email")
+      .select("full_name, preferred_name")
       .eq("id", member.user_id)
       .maybeSingle(),
     getAssignableRoles(workspace),
@@ -83,6 +86,7 @@ export default async function MemberPage({
       .select("id, name, archived_at")
       .eq("organisation_id", workspace.organisation.id)
       .order("name"),
+    staffEmails(workspace, [member.id]),
   ]);
 
   const currentRole = roles.find((r) => r.id === member.role_id);
@@ -95,7 +99,7 @@ export default async function MemberPage({
   const departmentName = new Map((departments ?? []).map((d) => [d.id, d.name] as const));
   // One position per property they work at (only properties that are not archived).
   const positionRows = (assignments ?? []).filter((a) => locationName.has(a.location_id));
-  const name = profile?.preferred_name || profile?.full_name || profile?.email || t("unknown");
+  const name = profile?.preferred_name || profile?.full_name || tc("unnamedColleague");
   // Left: access ended after their last day. Leaving: an end date still to come.
   const left = member.status === "suspended" && member.ends_on !== null;
   const leaving = member.status === "active" && member.ends_on !== null;
@@ -122,8 +126,12 @@ export default async function MemberPage({
         ) : null}
       </div>
       <p className="text-muted-foreground -mt-4 text-sm">
-        {profile?.email}
-        {member.starts_on ? ` · ${t("startedOn", { date: formatDate(member.starts_on) })}` : ""}
+        {[
+          emails.get(member.id),
+          member.starts_on ? t("startedOn", { date: formatDate(member.starts_on) }) : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
 
       {left ? (

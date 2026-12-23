@@ -21,9 +21,13 @@ import {
   requirePermission,
   type Workspace,
 } from "@/core/tenancy";
-import { PEOPLE_IMPORT_MAX_ROWS, parsePeopleRows } from "@/core/people-import";
+import {
+  PEOPLE_IMPORT_MAX_ROWS,
+  parsePeopleRows,
+  type PeopleImportContext,
+} from "@/core/people-import";
 import { readSpreadsheet, SpreadsheetError } from "@/lib/spreadsheet";
-import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { removeHeaderPhotos } from "@/core/header-photos";
 import { positionChanges } from "./people/positions";
 import { workplaceChanges } from "./people/workplaces";
@@ -303,22 +307,13 @@ export async function inviteMember(_: ActionResult, fd: FormData) {
     });
     if (!departments.success || (departments.data.length > 0 && !locationId)) invalid(t);
 
-    // Already a member? (profiles are visible for people who share an organisation)
-    const { data: existing } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("email", email)
-      .maybeSingle();
-    if (existing) {
-      const { data: member } = await supabase
-        .from("memberships")
-        .select("id")
-        .eq("organisation_id", ws.organisation.id)
-        .eq("user_id", existing.id)
-        .is("deleted_at", null) // someone deleted can be invited back
-        .maybeSingle();
-      if (member) throw new ActionError(t("people.alreadyMember"));
-    }
+    // Already a member? (someone deleted can be invited back)
+    const { data: taken, error: takenError } = await supabase.rpc("staff_email_taken", {
+      p_org: ws.organisation.id,
+      p_emails: [email],
+    });
+    if (takenError) dbError(t, takenError);
+    if (taken?.length) throw new ActionError(t("people.alreadyMember"));
 
     // A new link replaces any open invitation for the same email. Both steps run
     // in one transaction, so a failed insert leaves the old link working.
@@ -931,7 +926,7 @@ async function readPeopleImport(fd: FormData, { ws, supabase, t }: Ctx) {
     throw new ActionError(t(`people.import.file.${code}`));
   }
   const orgId = ws.organisation.id;
-  const [roles, locations, departments, positions, memberships, invitations] = await Promise.all([
+  const [roles, locations, departments, positions, invitations] = await Promise.all([
     getAssignableRoles(ws),
     supabase
       .from("locations")
@@ -955,15 +950,6 @@ async function readPeopleImport(fd: FormData, { ws, supabase, t }: Ctx) {
       .is("archived_at", null),
     fetchAll((a, b) =>
       supabase
-        .from("memberships")
-        .select("id, user_id")
-        .eq("organisation_id", orgId)
-        .is("deleted_at", null)
-        .order("id")
-        .range(a, b),
-    ),
-    fetchAll((a, b) =>
-      supabase
         .from("invitations")
         .select("id, email")
         .eq("organisation_id", orgId)
@@ -974,16 +960,10 @@ async function readPeopleImport(fd: FormData, { ws, supabase, t }: Ctx) {
         .range(a, b),
     ),
   ]);
-  for (const r of [locations, departments, positions, memberships, invitations]) {
+  for (const r of [locations, departments, positions, invitations]) {
     if (r.error) dbError(t, r.error);
   }
-  const { data: profiles, error } = await fetchInChunks(
-    (memberships.data ?? []).map((m) => m.user_id),
-    200,
-    (chunk) => supabase.from("profiles").select("email").in("id", chunk),
-  );
-  if (error) dbError(t, error);
-  return parsePeopleRows(cells, {
+  const context: PeopleImportContext = {
     roles: roles
       .filter((r) => !r.archived_at)
       .map((r) => ({ id: r.id, key: r.key, name: r.name, assignable: r.assignable })),
@@ -993,9 +973,20 @@ async function readPeopleImport(fd: FormData, { ws, supabase, t }: Ctx) {
       d.location_id ? [{ id: d.id, name: d.name, locationId: d.location_id }] : [],
     ),
     positions: positions.data ?? [],
-    memberEmails: new Set((profiles ?? []).map((p) => (p.email ?? "").toLowerCase())),
+    memberEmails: new Set(),
     invitedEmails: new Set((invitations.data ?? []).map((i) => i.email.toLowerCase())),
-  });
+  };
+  // Which of the file's usable addresses are already in the team? Only those are asked about.
+  const usable = parsePeopleRows(cells, context).rows.filter((r) => r.status !== "problem");
+  if (usable.length > 0) {
+    const { data: taken, error } = await supabase.rpc("staff_email_taken", {
+      p_org: orgId,
+      p_emails: usable.map((r) => r.email),
+    });
+    if (error) dbError(t, error);
+    context.memberEmails = new Set(taken ?? []);
+  }
+  return parsePeopleRows(cells, context);
 }
 
 /** Shows what an uploaded staff list would do. Nothing is saved. */

@@ -93,6 +93,7 @@ export async function reportBase(
   },
 ): Promise<Omit<ReportFile, "sections">> {
   const t = await getTranslations("reportScreens.common");
+  const tc = await getTranslations("common");
   const { ws, scope } = ctx;
   const meta: [string, string][] = [];
   if (o.usesProperty !== false) meta.push([t("property"), scope.propertyLabel]);
@@ -105,7 +106,8 @@ export async function reportBase(
   meta.push([
     t("producedBy"),
     t("producedByValue", {
-      name: ws.user.fullName || ws.user.email || t("you"),
+      // The file is passed on to other people, so never their email address.
+      name: ws.user.fullName || tc("unnamedColleague"),
       at: londonStamp(ctx.generatedAt),
     }),
   ]);

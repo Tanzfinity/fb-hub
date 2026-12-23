@@ -1,4 +1,5 @@
 import "server-only";
+import { getTranslations } from "next-intl/server";
 import type { Supabase } from "@/core/server-action";
 import type { Workspace } from "@/core/tenancy";
 import { addDays, londonLocalToIso } from "@/core/time";
@@ -21,11 +22,12 @@ async function loadNames(supabase: Supabase, ids: (string | null | undefined)[])
   if (!unique.length) return { names: new Map<string, string>(), failed: false };
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, full_name, preferred_name, email")
+    .select("id, full_name, preferred_name")
     .in("id", unique);
+  const t = await getTranslations("common");
   return {
     names: new Map(
-      (data ?? []).map((p) => [p.id, p.preferred_name || p.full_name || p.email || "—"]),
+      (data ?? []).map((p) => [p.id, p.preferred_name || p.full_name || t("unnamedColleague")]),
     ),
     failed: Boolean(error),
   };
