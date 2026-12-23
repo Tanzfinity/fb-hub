@@ -1236,6 +1236,12 @@ export type Database = {
         online_cancel_hours: number; online_auto_confirm: boolean; online_daily_limit: number;
         online_policy_text: string | null; online_privacy_url: string | null; online_contact_phone: string | null;
         online_accent: string | null; online_theme: "light" | "dark";
+        online_pay: "none" | "guarantee" | "deposit" | "full"; online_deposit_percent: number;
+        online_fee_percent: number; online_pay_set_at: string | null;
+      }>;
+      spa_pay_accounts: Tbl<{
+        location_id: string; organisation_id: string; stripe_account: string; charges_enabled: boolean;
+        livemode: boolean; created_at: string; updated_at: string;
       }>;
       spa_rooms: Tbl<{
         id: string; organisation_id: string; location_id: string; name: string;
@@ -2552,6 +2558,13 @@ export type Database = {
         Args: { p_org: string; p_location: string; p_origins: string[] };
         Returns: undefined;
       };
+      spa_save_pay: {
+        Args: {
+          p_org: string; p_location: string; p_mode: string; p_deposit_percent: number; p_fee_percent: number;
+        };
+        Returns: undefined;
+      };
+      spa_pay_connect_begin: { Args: { p_org: string; p_location: string }; Returns: string };
       spa_public_menu: { Args: { p_slug: string }; Returns: Json };
       spa_public_times: {
         Args: { p_slug: string; p_on: string; p_key: string; p_party: number };

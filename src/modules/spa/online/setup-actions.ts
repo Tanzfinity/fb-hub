@@ -1,12 +1,15 @@
 "use server";
 
 import type { PostgrestError } from "@supabase/supabase-js";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { publicEnv } from "@/lib/env";
+import { siteOrigin } from "@/lib/site-origin";
 import { accentIsReadable } from "./accent";
 import { sitesFromText } from "./embed";
-import { ONLINE_FIELDS, onlineSettingsSchema } from "./settings";
+import { isStripePage, ONLINE_FIELDS, onlineSettingsSchema, paySettingsSchema } from "./settings";
 
 const manage = { namespace: "spa.online", module: "spa", permissions: ["spa.manage"] } as const;
 
@@ -78,6 +81,66 @@ export async function saveOnlineSitesAction(_: ActionResult, fd: FormData) {
       });
       if (error) return refused(error, t("errors.taken"));
       return { message: t("sitesSaved") };
+    },
+  );
+}
+
+export async function savePayAction(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { ...manage, permissions: [...manage.permissions] },
+    async ({ ws, supabase, t }) => {
+      const parsed = paySettingsSchema.safeParse(Object.fromEntries(fd));
+      if (!parsed.success) {
+        const field = String(parsed.error.issues[0]?.path[0]);
+        if (field.endsWith("Percent")) throw new ActionError(t("pay.errors.percent"));
+        return invalidInput();
+      }
+      const d = parsed.data;
+      const { error } = await supabase.rpc("spa_save_pay", {
+        p_org: ws.organisation.id,
+        p_location: d.locationId,
+        p_mode: d.mode,
+        p_deposit_percent: d.depositPercent,
+        p_fee_percent: d.feePercent,
+      });
+      if (error) return refused(error, t("pay.unavailable"));
+      return { message: t("pay.saved") };
+    },
+  );
+}
+
+/** Opens Stripe's sign-up page. The spa-pay Edge Function makes it; the ticket proves who asked. */
+export async function connectStripeAction(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { ...manage, permissions: [...manage.permissions] },
+    async ({ ws, supabase, t, base }) => {
+      const location = z.uuid().safeParse(fd.get("locationId"));
+      if (!location.success) return invalidInput();
+      const { data: ticket, error } = await supabase.rpc("spa_pay_connect_begin", {
+        p_org: ws.organisation.id,
+        p_location: location.data,
+      });
+      if (error) return throwDbError(error);
+      const answer = await fetch(`${publicEnv.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/spa-pay`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "connect",
+          ticket,
+          back: `${await siteOrigin()}${base}/spa/setup/online`,
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(40_000),
+      })
+        .then(async (res) =>
+          res.ok ? ((await res.json()) as { url?: string; ready?: true }) : null,
+        )
+        .catch(() => null);
+      if (answer?.ready) return { message: t("pay.ready") };
+      if (!isStripePage(answer?.url)) throw new ActionError(t("pay.unavailable"));
+      redirect(answer.url);
     },
   );
 }

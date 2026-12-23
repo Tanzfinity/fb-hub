@@ -29,3 +29,30 @@ export const onlineSettingsSchema = z.object({
 });
 export const ONLINE_FIELDS = Object.keys(onlineSettingsSchema.shape);
 export type OnlineField = keyof z.infer<typeof onlineSettingsSchema>;
+
+export const PAY_MODES = ["none", "guarantee", "deposit", "full"] as const;
+export type PayMode = (typeof PAY_MODES)[number];
+/** What to ask guests for. The database checks it again, with whether Stripe is ready. */
+export const paySettingsSchema = z.object({
+  locationId: z.uuid(),
+  mode: z.enum(PAY_MODES),
+  depositPercent: z.coerce.number().int().min(1).max(100),
+  feePercent: z.coerce.number().int().min(0).max(50),
+});
+
+export type StripeState = "none" | "unfinished" | "ready";
+export const stripeState = (account: { charges_enabled: boolean } | null): StripeState =>
+  !account ? "none" : account.charges_enabled ? "ready" : "unfinished";
+
+/** The choice shown first: a card guarantee once Stripe is ready, until the business has chosen. */
+export const shownPayMode = (
+  state: StripeState,
+  s: { online_pay: PayMode; online_pay_set_at: string | null } | null,
+): PayMode => (s?.online_pay_set_at ? s.online_pay : state === "ready" ? "guarantee" : "none");
+
+/** Stripe's own pages only: the address goes straight into the browser. */
+export const isStripePage = (value: unknown): value is string =>
+  typeof value === "string" &&
+  URL.canParse(value) &&
+  new URL(value).protocol === "https:" &&
+  new URL(value).hostname.endsWith(".stripe.com");

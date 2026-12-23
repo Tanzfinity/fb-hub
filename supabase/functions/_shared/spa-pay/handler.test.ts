@@ -1,0 +1,225 @@
+import { createHmac } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+import { handle, type Deps } from "./handler";
+
+const NOW = 1_798_000_000;
+const SECRET = "whsec_for_tests";
+const TICKET = "3f2b8c1e-5d4a-4b7c-9e6f-0a1b2c3d4e5f";
+const LOCATION = "7a1b8c1e-5d4a-4b7c-9e6f-0a1b2c3d4e5f";
+const BACK = "https://app.example.test/app/oak/spa/setup/online";
+
+type Reply = { status?: number; body: unknown };
+
+function setup(
+  options: {
+    key?: string;
+    rpc?: Record<string, unknown>;
+    stripe?: Record<string, Reply>;
+  } = {},
+) {
+  const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
+    void args;
+    if (!(name in (options.rpc ?? {}))) throw new Error(`unexpected rpc ${name}`);
+    return { data: options.rpc![name], error: null };
+  });
+  const calls: { key: string; init: RequestInit; form: URLSearchParams }[] = [];
+  const fetch = vi.fn(async (url: string, init: RequestInit) => {
+    const key = `${init.method} ${url.replace("https://api.stripe.com", "")}`;
+    calls.push({ key, init, form: new URLSearchParams(String(init.body ?? "")) });
+    const reply = options.stripe?.[key];
+    if (!reply) throw new Error(`unexpected call ${key}`);
+    return new Response(JSON.stringify(reply.body), { status: reply.status ?? 200 });
+  });
+  const log = vi.fn();
+  const deps: Deps = {
+    stripeKey: options.key ?? "sk_test_abc",
+    webhookSecret: SECRET,
+    db: { rpc },
+    fetch,
+    now: () => NOW,
+    log,
+  };
+  return { deps, rpc, fetch, calls, log };
+}
+
+const post = (body: unknown, headers: Record<string, string> = {}) =>
+  new Request("https://x.test/functions/v1/spa-pay", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+
+const sign = (body: string, at = NOW, secret = SECRET) =>
+  `t=${at},v1=${createHmac("sha256", secret).update(`${at}.${body}`).digest("hex")}`;
+
+const connect = { action: "connect", ticket: TICKET, back: BACK };
+const claimed = (stripe_account: string | null) => ({
+  spa_pay_connect_claim: [
+    { organisation_id: "o", location_id: LOCATION, business_name: "Oak & Co", stripe_account },
+  ],
+});
+
+describe("spa-pay keys", () => {
+  it.each(["sk_live_abc", "rk_test_abc", "", "xsk_test_abc"])(
+    "refuses to work with the key %j, and calls nobody",
+    async (key) => {
+      const s = setup({ key });
+      const body = JSON.stringify({ type: "account.updated" });
+      for (const req of [post(connect), post(body, { "stripe-signature": sign(body) })]) {
+        expect((await handle(req, s.deps)).status).toBe(500);
+      }
+      expect(s.fetch).not.toHaveBeenCalled();
+      expect(s.rpc).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("connect", () => {
+  it("creates an account the business runs itself, and returns Stripe's sign-up page", async () => {
+    const s = setup({
+      rpc: { ...claimed(null), spa_pay_account_save: "acct_New123" },
+      stripe: {
+        "POST /v1/accounts": { body: { id: "acct_New123", charges_enabled: false } },
+        "POST /v1/account_links": { body: { url: "https://connect.stripe.com/setup/x" } },
+      },
+    });
+    const res = await handle(post(connect), s.deps);
+    expect(await res.json()).toEqual({ url: "https://connect.stripe.com/setup/x" });
+    expect(Object.fromEntries(s.calls[0].form)).toEqual({
+      country: "GB",
+      "business_profile[name]": "Oak & Co",
+      "controller[stripe_dashboard][type]": "full",
+      "controller[fees][payer]": "account",
+      "controller[losses][payments]": "stripe",
+      "controller[requirement_collection]": "stripe",
+    });
+    expect(new Headers(s.calls[0].init.headers).get("Idempotency-Key")).toBe(`account:${LOCATION}`);
+    expect(s.rpc).toHaveBeenCalledWith("spa_pay_account_save", {
+      p_location: LOCATION,
+      p_account: "acct_New123",
+      p_charges_enabled: false,
+    });
+    expect(Object.fromEntries(s.calls[1].form)).toEqual({
+      account: "acct_New123",
+      type: "account_onboarding",
+      return_url: `${BACK}?stripe=back`,
+      refresh_url: `${BACK}?stripe=again`,
+    });
+  });
+
+  it("does not start again for an account that is ready", async () => {
+    const s = setup({
+      rpc: { ...claimed("acct_Old123"), spa_pay_account_state: true },
+      stripe: {
+        "GET /v1/accounts/acct_Old123": { body: { id: "acct_Old123", charges_enabled: true } },
+      },
+    });
+    expect(await (await handle(post(connect), s.deps)).json()).toEqual({ ready: true });
+    expect(s.rpc).toHaveBeenCalledWith("spa_pay_account_state", {
+      p_account: "acct_Old123",
+      p_charges_enabled: true,
+    });
+  });
+
+  it("refuses a ticket the database does not know", async () => {
+    const s = setup({ rpc: { spa_pay_connect_claim: [] } });
+    expect((await handle(post(connect), s.deps)).status).toBe(403);
+    expect(s.fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { ...connect, ticket: "x" },
+    { ...connect, back: "javascript:alert(1)" },
+    { ...connect, back: "http://evil.example" },
+    { ...connect, back: "https://user@evil.example" },
+    { action: "other" },
+    "not json",
+  ])("refuses %j without using the ticket", async (body) => {
+    const s = setup();
+    expect((await handle(post(body), s.deps)).status).toBe(400);
+    expect(s.rpc).not.toHaveBeenCalled();
+  });
+
+  it("answers 502 when Stripe refuses, and logs no names", async () => {
+    const s = setup({
+      rpc: claimed(null),
+      stripe: {
+        "POST /v1/accounts": {
+          status: 400,
+          body: { error: { type: "invalid_request_error", code: "bad", message: "Oak & Co" } },
+        },
+      },
+    });
+    expect((await handle(post(connect), s.deps)).status).toBe(502);
+    expect(JSON.stringify(s.log.mock.calls)).not.toContain("Oak");
+    expect(JSON.stringify(s.log.mock.calls)).toContain("invalid_request_error");
+  });
+});
+
+describe("messages from Stripe", () => {
+  const event = JSON.stringify({
+    id: "evt_1",
+    type: "account.updated",
+    account: "acct_Old123",
+    livemode: false,
+    data: { object: { id: "acct_Old123", charges_enabled: false } },
+  });
+
+  it("asks Stripe for the account as it is now, not as the message says", async () => {
+    const s = setup({
+      rpc: { spa_pay_account_state: true },
+      stripe: {
+        "GET /v1/accounts/acct_Old123": { body: { id: "acct_Old123", charges_enabled: true } },
+      },
+    });
+    const res = await handle(post(event, { "stripe-signature": sign(event) }), s.deps);
+    expect(res.status).toBe(200);
+    expect(s.rpc).toHaveBeenCalledWith("spa_pay_account_state", {
+      p_account: "acct_Old123",
+      p_charges_enabled: true,
+    });
+  });
+
+  it("forgets an account the business has disconnected", async () => {
+    const gone = event.replace("account.updated", "account.application.deauthorized");
+    const s = setup({ rpc: { spa_pay_account_state: true } });
+    expect((await handle(post(gone, { "stripe-signature": sign(gone) }), s.deps)).status).toBe(200);
+    expect(s.rpc).toHaveBeenCalledWith("spa_pay_account_state", {
+      p_account: "acct_Old123",
+      p_charges_enabled: null,
+    });
+  });
+
+  it("accepts either signature while a secret is being changed", async () => {
+    const s = setup({ rpc: { spa_pay_account_state: true } });
+    const gone = event.replace("account.updated", "account.application.deauthorized");
+    const header = sign(gone, NOW, "old").replace("v1=", "v1=00,v1=") + `,${sign(gone).slice(13)}`;
+    expect((await handle(post(gone, { "stripe-signature": header }), s.deps)).status).toBe(200);
+  });
+
+  it.each([
+    ["a changed body", event.replace("evt_1", "evt_2"), sign(event)],
+    ["another secret", event, sign(event, NOW, "whsec_other")],
+    ["an old signature", event, sign(event, NOW - 301)],
+    ["a signature from the future", event, sign(event, NOW + 301)],
+    ["no v1", event, `t=${NOW},v0=${sign(event).split("v1=")[1]}`],
+    ["rubbish", event, "rubbish"],
+  ])("answers 400 to %s and touches nothing", async (_name, body, signature) => {
+    const s = setup();
+    expect((await handle(post(body, { "stripe-signature": signature }), s.deps)).status).toBe(400);
+    expect(s.rpc).not.toHaveBeenCalled();
+    expect(s.fetch).not.toHaveBeenCalled();
+  });
+
+  it("ignores live events and kinds it does not use", async () => {
+    for (const body of [
+      event.replace('"livemode":false', '"livemode":true'),
+      event.replace("account.updated", "payout.paid"),
+    ]) {
+      const s = setup();
+      const res = await handle(post(body, { "stripe-signature": sign(body) }), s.deps);
+      expect(await res.json()).toEqual({ ignored: true });
+      expect(s.rpc).not.toHaveBeenCalled();
+    }
+  });
+});

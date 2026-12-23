@@ -15197,6 +15197,41 @@
         "taken": "Another spa uses this page name. Choose another.",
         "site": "This is not a website address: {site}. Use, for example, https://www.example.co.uk",
         "tooManySites": "List up to 10 website addresses."
+      },
+      "pay": {
+        "title": "Card payments",
+        "body": "Ask online guests for a card. The money goes straight to your business's own Stripe account.",
+        "test": "Test mode: no real card is charged and no money moves.",
+        "states": {
+          "none": "Stripe is not connected.",
+          "unfinished": "Stripe has not finished its checks yet.",
+          "ready": "Stripe is connected and can take cards."
+        },
+        "connect": "Connect Stripe",
+        "continue": "Continue with Stripe",
+        "check": "Check the connection",
+        "connectHint": "Opens Stripe's own page, where your business signs up or signs in. Stripe charges your business its card fees.",
+        "expired": "Stripe's page had expired. Press the button to open a new one.",
+        "ready": "Stripe is ready.",
+        "unavailable": "Card payments are not available yet. Nothing was changed.",
+        "ask": "What to ask guests for",
+        "modes": {
+          "none": "Nothing",
+          "guarantee": "Card guarantee: nothing is taken when they book",
+          "deposit": "Deposit",
+          "full": "Full payment"
+        },
+        "suggested": "Card guarantee is suggested. Guests are not asked for a card until you save.",
+        "deposit": "Deposit (% of the price)",
+        "depositHint": "1 to 100. Used only when you ask for a deposit.",
+        "fee": "Most you may charge (% of the price)",
+        "feeHint": "0 to 50. For a late cancellation or no-show on a card guarantee. A manager decides each time; nothing is charged automatically. It should be a fair estimate of what the spa loses.",
+        "acceptHint": "If you decline a paid request, the guest is refunded in full and Stripe may keep its fee. Accepting bookings without checking them avoids this.",
+        "save": "Save card payments",
+        "saved": "Card payments saved.",
+        "errors": {
+          "percent": "Enter a deposit of 1 to 100 and a fee of 0 to 50."
+        }
       }
     }
   },

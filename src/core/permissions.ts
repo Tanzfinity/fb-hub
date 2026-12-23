@@ -74,6 +74,7 @@ export const PERMISSIONS = [
   "spa.block",
   "spa.manage",
   "spa.consult",
+  "spa.charge",
   "fnb.prep",
   "fnb.prep_manage",
   "fnb.eighty_six",

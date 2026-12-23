@@ -18,7 +18,9 @@ import {
   OnlineSettingsForm,
   OnlineSitesForm,
 } from "@/modules/spa/online/components/online-settings";
+import { PaySettings } from "@/modules/spa/online/components/pay-settings";
 import { onlineBlockers } from "@/modules/spa/online/embed";
+import { stripeState } from "@/modules/spa/online/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("spa.online");
@@ -28,6 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Online booking for the current property: the rules, the business's websites and the codes to paste. */
 export default async function SpaOnlinePage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/spa/setup/online">) {
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
@@ -48,7 +51,7 @@ export default async function SpaOnlinePage({
     );
   }
   const supabase = await createClient();
-  const [setup, booking, sites, staff, base] = await Promise.all([
+  const [setup, booking, sites, account, staff, base, { stripe }] = await Promise.all([
     loadSetupLists(ws, supabase, current.id),
     loadBookingSetup(ws, supabase, current.id, londonToday()),
     supabase
@@ -57,8 +60,15 @@ export default async function SpaOnlinePage({
       .eq("organisation_id", org)
       .eq("location_id", current.id)
       .order("origin"),
+    supabase
+      .from("spa_pay_accounts")
+      .select("charges_enabled")
+      .eq("organisation_id", org)
+      .eq("location_id", current.id)
+      .maybeSingle(),
     loadTherapists(ws, supabase),
     siteOrigin(),
+    searchParams,
   ]);
   const shifts = await supabase
     .from("shifts")
@@ -73,7 +83,10 @@ export default async function SpaOnlinePage({
     .gt("starts_at", new Date().toISOString())
     .limit(1);
   const failed =
-    setup.failed || booking.failed || staff.failed || Boolean(sites.error || shifts.error);
+    setup.failed ||
+    booking.failed ||
+    staff.failed ||
+    Boolean(sites.error || account.error || shifts.error);
   const s = setup.settings;
   const blockers = failed
     ? []
@@ -113,6 +126,21 @@ export default async function SpaOnlinePage({
             </CardHeader>
             <CardContent>
               <OnlineSettingsForm orgSlug={slug} locationId={current.id} settings={s} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("pay.title")}</CardTitle>
+              <CardDescription>{t("pay.body")}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <PaySettings
+                orgSlug={slug}
+                locationId={current.id}
+                settings={s}
+                state={stripeState(account.data)}
+                expired={stripe === "again"}
+              />
             </CardContent>
           </Card>
           <Card>
