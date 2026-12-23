@@ -196,6 +196,35 @@ describe("DiaryBoard", () => {
     expect(reader).not.toContain("<button");
   });
 
+  it("shows a block past midnight on both days, cut at the edge, with its true times", () => {
+    const night = {
+      id: "k1",
+      room_id: "th",
+      therapist_id: null,
+      starts_at: at("22:00"),
+      ends_at: "2026-12-23T02:00:00Z",
+      reason: "Deep clean",
+    };
+    const box = (html: string) => {
+      const li = html.split("<li ").find((x) => x.includes('data-block="k1"'))!;
+      return [li, ...[...li.matchAll(/(?:top|height):([\d.]+)/g)].map((m) => Number(m[1]))];
+    };
+    const [first, top, height] = box(render({ blocks: [night], dayEnd: "24:00" }));
+    expect(first).toContain("22:00 to 02:00 next day");
+    expect([top, height]).toEqual([13 * 96, 2 * 96]);
+    expect(first).toContain("border-b-0");
+    expect(first).toContain("<button");
+    const day2 = { blocks: [night], day: "2026-12-23", dayStart: "00:00" };
+    const [second, top2, height2] = box(render(day2));
+    expect(second).toContain("22:00 the day before to 02:00");
+    expect([top2, height2]).toEqual([0, 2 * 96]);
+    expect(second).toContain("border-t-0");
+    expect(second).toContain("<button");
+    const [reader] = box(render({ ...day2, can: { book: true, block: false, manage: false } }));
+    expect(reader).toContain("22:00 the day before to 02:00");
+    expect(reader).not.toContain("<button");
+  });
+
   it("lists blocked time that a booking lies over, where it can still be reached", () => {
     const blocks = [
       {

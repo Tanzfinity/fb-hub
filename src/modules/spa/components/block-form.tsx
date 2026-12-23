@@ -1,6 +1,6 @@
 "use client";
 
-// Block time in the diary for rooms and therapists, and take a block away again. The database
+// Block time in the diary for rooms and therapists, change one block, and take it away again. The database
 // refuses a block over bookings; only then does a separate "Block anyway" appear, and any change
 // to the form takes it away, so it always answers the question just asked.
 import { useEffect, useId, useRef, useState } from "react";
@@ -12,8 +12,16 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
 import type { ActionResult } from "@/core/action-result";
-import { blockTimeAction, unblockTimeAction } from "../diary-actions";
-import { MAX_BLOCK_REASON, toggleAll, type FormRoom } from "../diary-schemas";
+import { formatLongDate, isoToLondonLocal } from "@/core/time";
+import type { DiaryBlock } from "../diary";
+import { blockTimeAction, editBlockAction, unblockTimeAction } from "../diary-actions";
+import {
+  blockEndDate,
+  blockSeen,
+  MAX_BLOCK_REASON,
+  toggleAll,
+  type FormRoom,
+} from "../diary-schemas";
 
 export type BlockFormProps = {
   orgSlug: string;
@@ -24,13 +32,34 @@ export type BlockFormProps = {
   rooms: FormRoom[];
   therapists: { id: string; name: string }[];
   /** Filled in when the form opens from a column or a time in the diary. Times are "HH:MM". */
-  prefill?: { roomIds?: string[]; therapistIds?: string[]; from?: string; to?: string };
+  prefill?: {
+    roomIds?: string[];
+    therapistIds?: string[];
+    from?: string;
+    to?: string;
+    nextDay?: boolean;
+  };
+  /** The block to change, as the diary shows it. A block is one room or one therapist. */
+  edit?: DiaryBlock;
   /** After the block is saved, e.g. to close a dialog. */
   onSuccess?: () => void;
+  /** The block is not as this screen shows it: read the diary again. */
+  onStale?: () => void;
 };
 
-const isOverlap = (r: ActionResult) =>
-  r.status === "error" && Boolean((r.data as { overlap?: boolean } | undefined)?.overlap);
+const refusedFor = (r: ActionResult, why: "overlap" | "stale") =>
+  r.status === "error" && Boolean((r.data as Record<string, boolean> | undefined)?.[why]);
+
+/**
+ * The form's own values for a block: the day it starts on, whichever day it was opened from. An end
+ * at midnight needs no tick, as in a new block.
+ */
+function valuesOf(b: DiaryBlock) {
+  const [date, from] = isoToLondonLocal(b.starts_at).split("T");
+  const [endDate, to] = isoToLondonLocal(b.ends_at).split("T");
+  return { date, from, to, nextDay: endDate > date && to !== "00:00" };
+}
+const inWords = (date: string) => formatLongDate(new Date(`${date}T12:00:00Z`));
 
 export function BlockForm({
   orgSlug,
@@ -39,18 +68,30 @@ export function BlockForm({
   rooms,
   therapists,
   prefill,
+  edit,
   onSuccess,
+  onStale,
 }: BlockFormProps) {
   const t = useTranslations("spa.diaryForms.block");
+  const te = useTranslations("spa.diaryForms.edit");
+  const tp = useTranslations("spa.diaryForms.errors");
   const uid = useId();
   const [roomIds, setRoomIds] = useState<string[]>(prefill?.roomIds ?? []);
   const [therapistIds, setTherapistIds] = useState<string[]>(prefill?.therapistIds ?? []);
-  const [when, setWhen] = useState({
-    date,
-    from: prefill?.from ?? "",
-    to: prefill?.to ?? "",
-  });
-  const [reason, setReason] = useState("");
+  const [target, setTarget] = useState(
+    edit?.room_id ? `room:${edit.room_id}` : `therapist:${edit?.therapist_id}`,
+  );
+  const [when, setWhen] = useState(
+    edit
+      ? () => valuesOf(edit)
+      : {
+          date,
+          from: prefill?.from ?? "",
+          to: prefill?.to ?? "",
+          nextDay: prefill?.nextDay ?? false,
+        },
+  );
+  const [reason, setReason] = useState(edit?.reason ?? "");
   /** The database's words when bookings are in the way; null once anything changes. */
   const [overlap, setOverlap] = useState<string | null>(null);
 
@@ -62,19 +103,52 @@ export function BlockForm({
     .map((kind) => ({ kind, ids: rooms.filter((r) => r.kind === kind).map((r) => r.id) }))
     .filter((g) => g.ids.length > 0);
   const save = async (prev: ActionResult, fd: FormData): Promise<ActionResult> => {
-    const result = await blockTimeAction(prev, fd);
-    const over = isOverlap(result) ? (result.message ?? null) : null;
+    const result = await (edit ? editBlockAction : blockTimeAction)(prev, fd);
+    if (refusedFor(result, "stale")) onStale?.();
+    const over = refusedFor(result, "overlap") ? (result.message ?? null) : null;
     setOverlap(over);
     // Asked beside "Block anyway" below, so it is not said above the fields as well.
     return over ? { status: "error" } : result;
   };
   const saved = () => {
-    setRoomIds([]);
-    setTherapistIds([]);
-    setReason("");
+    if (!edit) {
+      setRoomIds([]);
+      setTherapistIds([]);
+      setReason("");
+    }
     onSuccess?.();
   };
+  const endDate = when.date && when.to ? blockEndDate(when.date, when.to, when.nextDay) : when.date;
+  const span =
+    !when.date || !when.from || !when.to
+      ? null
+      : endDate > when.date
+        ? t("span", {
+            start: inWords(when.date),
+            from: when.from,
+            end: inWords(endDate),
+            to: when.to,
+          })
+        : when.to <= when.from
+          ? tp("endBeforeStart")
+          : null;
 
+  const choice = (kind: "room" | "therapist", item: { id: string; name: string }) => {
+    const value = `${kind}:${item.id}`;
+    return (
+      <label key={value} className="flex min-h-11 items-center gap-2 text-sm">
+        <input
+          type="radio"
+          name="target"
+          value={value}
+          checked={target === value}
+          onChange={() => change(() => setTarget(value))}
+          className="size-5 shrink-0"
+        />
+        <span className="min-w-0 break-words">{item.name}</span>
+      </label>
+    );
+  };
   const tick = (
     name: "rooms" | "therapists",
     item: { id: string; name: string },
@@ -98,8 +172,21 @@ export function BlockForm({
     <ActionForm action={save} onSuccess={saved}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="locationId" value={locationId} />
+      {edit ? (
+        <>
+          <input type="hidden" name="blockId" value={edit.id} />
+          <input type="hidden" name="seen" value={JSON.stringify(blockSeen(edit))} />
+          <fieldset className="flex min-w-0 flex-col gap-2">
+            <legend className="mb-2 text-[13px] font-semibold">{te("targets")}</legend>
+            <div className="grid gap-x-4 sm:grid-cols-2">
+              {rooms.map((r) => choice("room", r))}
+              {therapists.map((p) => choice("therapist", p))}
+            </div>
+          </fieldset>
+        </>
+      ) : null}
 
-      {rooms.length ? (
+      {!edit && rooms.length ? (
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-2 text-[13px] font-semibold">{t("rooms")}</legend>
           {groups.length ? (
@@ -127,7 +214,7 @@ export function BlockForm({
           </div>
         </fieldset>
       ) : null}
-      {therapists.length ? (
+      {!edit && therapists.length ? (
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-2 text-[13px] font-semibold">{t("therapists")}</legend>
           <div className="grid gap-x-4 sm:grid-cols-2">
@@ -167,6 +254,27 @@ export function BlockForm({
           />
         </Field>
       </div>
+      <div className="flex flex-col gap-1">
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            name="nextDay"
+            value="1"
+            checked={when.nextDay}
+            onChange={() => change(() => setWhen({ ...when, nextDay: !when.nextDay }))}
+            className="size-5 shrink-0"
+          />
+          <span className="min-w-0 break-words">
+            {when.date
+              ? t("nextDayOn", { day: inWords(blockEndDate(when.date, "", true)) })
+              : t("nextDay")}
+          </span>
+        </label>
+        {/* Always in the page, so what appears in it is announced. */}
+        <p aria-live="polite" className="text-muted-foreground text-sm empty:hidden">
+          {span}
+        </p>
+      </div>
       <Field
         id={`${uid}-reason`}
         label={t("reason")}
@@ -184,7 +292,7 @@ export function BlockForm({
 
       {/* First submit button in the form, so Enter never means "Block anyway". */}
       <SubmitButton size="md" className="self-start">
-        {t("submit")}
+        {edit ? te("submit") : t("submit")}
       </SubmitButton>
       {overlap ? (
         <div className="flex flex-col gap-3">
@@ -208,14 +316,17 @@ export function BlockForm({
 
 export type UnblockButtonProps = {
   orgSlug: string;
-  blockId: string;
+  /** The block as the diary shows it. */
+  block: DiaryBlock;
   /** What is blocked and when, in words: "Sauna, 14:00 to 15:00". Shown in the question. */
   label: string;
   onSuccess?: () => void;
+  /** As in the block form. */
+  onStale?: () => void;
 };
 
 /** Takes a block away: one press asks, the second does it. */
-export function UnblockButton({ orgSlug, blockId, label, onSuccess }: UnblockButtonProps) {
+export function UnblockButton({ orgSlug, block, label, onSuccess, onStale }: UnblockButtonProps) {
   const t = useTranslations("spa.diaryForms.unblock");
   const [asking, setAsking] = useState(false);
   const uid = useId();
@@ -243,10 +354,16 @@ export function UnblockButton({ orgSlug, blockId, label, onSuccess }: UnblockBut
         {t("ask")}
       </Button>
     );
+  const remove = async (prev: ActionResult, fd: FormData) => {
+    const result = await unblockTimeAction(prev, fd);
+    if (refusedFor(result, "stale")) onStale?.();
+    return result;
+  };
   return (
-    <ActionForm action={unblockTimeAction} onSuccess={onSuccess}>
+    <ActionForm action={remove} onSuccess={onSuccess}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
-      <input type="hidden" name="blockId" value={blockId} />
+      <input type="hidden" name="blockId" value={block.id} />
+      <input type="hidden" name="seen" value={JSON.stringify(blockSeen(block))} />
       <p id={`${uid}-q`} className="text-sm">
         {t("question", { label })}
       </p>

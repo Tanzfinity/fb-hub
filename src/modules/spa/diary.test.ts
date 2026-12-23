@@ -4,6 +4,8 @@ import {
   areaProblem,
   assignLanes,
   bookingTone,
+  blockEdges,
+  blockTimes,
   coveredBlocks,
   canMove,
   closedBands,
@@ -420,6 +422,54 @@ describe("startsWithin and overlaps", () => {
     const late = { starts_at: "2026-12-21T22:00:00+00:00", ends_at: midnight };
     expect(overlaps(late, monday)).toBe(true);
     expect(overlaps(late, tuesday)).toBe(false);
+  });
+});
+
+describe("a block that runs past midnight", () => {
+  const words = (key: string, { time }: { time: string }) =>
+    `${time} ${key === "nextDay" ? "next day" : "the day before"}`;
+  const on = (starts_at: string, ends_at: string, day: string) => {
+    const b = { starts_at, ends_at };
+    const { from, to } = blockTimes(b, day, words);
+    return [from, to, dayMinutes(starts_at, day), dayMinutes(ends_at, day)];
+  };
+  it("says its true times on both days and is drawn inside each", () => {
+    const night = ["2026-12-22T22:00:00+00:00", "2026-12-23T02:00:00+00:00"] as const;
+    expect(on(...night, "2026-12-22")).toEqual(["22:00", "02:00 next day", 1320, 1440]);
+    expect(on(...night, "2026-12-23")).toEqual(["22:00 the day before", "02:00", 0, 120]);
+  });
+  it("ends at 24:00 on its own day when it ends at midnight", () => {
+    const evening = ["2026-07-01T17:00:00Z", "2026-07-01T23:00:00Z"] as const;
+    expect(on(...evening, "2026-07-01")).toEqual(["18:00", "24:00", 1080, 1440]);
+    expect(blockEdges({ starts_at: evening[0], ends_at: evening[1] }, "2026-07-01")).toEqual({
+      before: false,
+      after: false,
+    });
+  });
+  it.each([
+    ["forward in March", "2027-03-27T22:00:00Z", "2027-03-28T05:00:00Z", "2027-03-27", 7],
+    ["back in October", "2027-10-30T21:00:00Z", "2027-10-31T06:00:00Z", "2027-10-30", 9],
+  ])("reads the wall clock on the night the clocks go %s", (_, start, end, day, hours) => {
+    expect((Date.parse(end) - Date.parse(start)) / 3_600_000).toBe(hours);
+    const next = day.replace(/\d\d$/, (d) => String(Number(d) + 1));
+    expect(on(start, end, day)).toEqual(["22:00", "06:00 next day", 1320, 1440]);
+    expect(on(start, end, next)).toEqual(["22:00 the day before", "06:00", 0, 360]);
+  });
+  it("stops a drop on either day", () => {
+    const block = {
+      id: "k",
+      room_id: "r1",
+      therapist_id: null,
+      starts_at: "2026-12-22T22:00:00Z",
+      ends_at: "2026-12-23T02:00:00Z",
+      reason: null,
+    };
+    const drop = (start: number, day: string) =>
+      areaProblem({ therapistId: null, roomId: "r1" }, start, 60, day, [block], []);
+    expect(drop(1275, "2026-12-22")).toBe("blocked");
+    expect(drop(1260, "2026-12-22")).toBeNull();
+    expect(drop(105, "2026-12-23")).toBe("blocked");
+    expect(drop(120, "2026-12-23")).toBeNull();
   });
 });
 

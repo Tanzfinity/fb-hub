@@ -15,7 +15,13 @@ import {
   type SpaDay,
   type SpaDayAppointment,
 } from "../dept-day";
-import { bookingTone, missesTherapist, type DiaryAppointment, type DiaryRoom } from "../diary";
+import {
+  bookingTone,
+  hasColumn,
+  missesTherapist,
+  type DiaryAppointment,
+  type DiaryRoom,
+} from "../diary";
 import { ToneBadge } from "./booking-tone";
 import { DiaryBoard, type DiaryBoardProps } from "./diary-board";
 import { DiaryKey } from "./diary-grid";
@@ -86,7 +92,10 @@ export async function TodayDiaryPanel({
   const nameOf = (p: { name: string | null }) => p.name ?? t("nameUnknown");
   const unassigned = live.filter(missesTherapist).length;
 
-  const { dayStart, dayEnd } = diaryHours(data, live);
+  const { dayStart, dayEnd } = diaryHours(
+    { ...data, blocks: data.blocks.filter((b) => hasColumn(b, "therapist", data.rooms)) },
+    live,
+  );
   // Phones start on the hour that is an hour before now, but never leave less than four hours.
   const phoneHour = Math.max(
     Number(dayStart.slice(0, 2)),

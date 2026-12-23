@@ -8125,7 +8125,7 @@
           },
           "block": {
             "title": "Block time (managers)",
-            "body": "Select an empty time, or the three dots beside a therapist or room, and choose <b>Block this time</b>. You can block several rooms or therapists at once, up to 24 hours. If bookings are in the way, the diary says how many and asks before it blocks; those bookings are then marked as clashes. Do not put health or personal details in the reason."
+            "body": "Select an empty time, or the three dots beside a therapist or room, and choose <b>Block this time</b>. You can block several rooms or therapists at once, up to 24 hours. For a block that runs past midnight, tick <b>Ends the next day</b>: it shows on both days. To change or remove a block, select it in the diary. If bookings are in the way, the diary says how many and asks before it blocks; those bookings are then marked as clashes. Do not put health or personal details in the reason."
           },
           "several": {
             "title": "Add several thermal bookings at once",
@@ -14177,6 +14177,9 @@
         "from": "From",
         "to": "To",
         "toHint": "00:00 is midnight at the end of the day.",
+        "nextDay": "Ends the next day",
+        "nextDayOn": "Ends the next day, {day}",
+        "span": "Blocked from {start} at {from} until {end} at {to}.",
         "reason": "Reason",
         "optional": "optional",
         "reasonHint": "For example \"Deep clean\". Everyone who sees the diary can read it: no guest names or health details.",
@@ -14185,6 +14188,13 @@
         "overlap": "{count, plural, one {There is # booking in that time. Move it first, or block anyway.} other {There are # bookings in that time. Move them first, or block anyway.}}",
         "anywayBody": "If you block anyway, the bookings stay in the diary and are flagged as clashes for someone to move.",
         "done": "{count, plural, one {Time blocked.} other {Time blocked in # columns of the diary.}}"
+      },
+      "edit": {
+        "targets": "Room or therapist",
+        "submit": "Save changes",
+        "done": "Blocked time changed.",
+        "stale": "Somebody else has changed this blocked time since you opened it. Nothing was changed. Close this and open the block again to see how it is now.",
+        "gone": "That block has been removed, or it is not yours to change. Nothing was changed. The diary now shows what is there."
       },
       "unblock": {
         "ask": "Remove block",
@@ -14230,9 +14240,11 @@
       },
       "errors": {
         "targets": "Choose at least one room or therapist to block.",
+        "target": "Choose the room or therapist to block.",
         "tooManyTargets": "Block up to 30 rooms and therapists at once.",
         "when": "Give the date and time.",
-        "endBeforeStart": "The end must be after the start.",
+        "endBeforeStart": "The end must be after the start. If it ends after midnight, tick “Ends the next day”.",
+        "tooLong": "A block can be up to 24 hours. Choose an earlier end, or untick “Ends the next day”.",
         "noSuchTime": "The clocks change that night, so that time does not exist. Choose another.",
         "reason": "The reason is up to 80 characters.",
         "treatment": "Choose a session.",
@@ -14989,6 +15001,9 @@
       "full": "Full",
       "blocked": "Blocked",
       "blockedTime": "{from}–{to}",
+      "blockedAcross": "{from} to {to}",
+      "nextDay": "{time} next day",
+      "dayBefore": "{time} the day before",
       "alsoBlocked": "Also blocked",
       "blockLine": "{name}: {from} to {to}",
       "blockLineReason": "{name}: {from} to {to}, {reason}",
@@ -15002,6 +15017,9 @@
       "blockHere": "Block this time",
       "manyHere": "Add several bookings",
       "blockTitle": "Block time",
+      "editBlock": "Change block",
+      "editBlockNamed": "Change block: {label}",
+      "editBlockTitle": "Change blocked time",
       "unblockTitle": "Blocked time",
       "manyTitle": "Add several bookings",
       "close": "Close",

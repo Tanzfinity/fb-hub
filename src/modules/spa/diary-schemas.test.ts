@@ -5,6 +5,7 @@ import {
   moveGroupSchema,
   parseBlockForm,
   parseBookManyForm,
+  parseEditBlockForm,
   roomsFor,
   toggleAll,
   type FormRoom,
@@ -47,6 +48,96 @@ const manyProblem = (over: Fields) => {
   const r = parseBookManyForm(form({ ...many, ...over }));
   return r.ok ? "ok" : r.problem;
 };
+
+describe("a block past midnight", () => {
+  const times = (over: Fields) => {
+    const r = parseBlockForm(form({ ...block, ...over }));
+    return r.ok ? [r.value.startsAt, r.value.endsAt] : r.problem;
+  };
+  it("ends on the next day when that is ticked", () => {
+    expect(times({ from: "22:00", to: "02:00", nextDay: "1" })).toEqual([
+      "2026-12-22T22:00:00.000Z",
+      "2026-12-23T02:00:00.000Z",
+    ]);
+    const midnight = ["2026-12-22T22:00:00.000Z", "2026-12-23T00:00:00.000Z"];
+    expect(times({ from: "22:00", to: "00:00", nextDay: "1" })).toEqual(midnight);
+    expect(times({ from: "22:00", to: "00:00" })).toEqual(midnight);
+  });
+  it("is up to 24 hours, and never ends before it starts", () => {
+    expect(times({ from: "22:00", to: "22:00", nextDay: "1" })).toHaveLength(2);
+    expect(times({ from: "22:00", to: "22:01", nextDay: "1" })).toEqual({ key: "tooLong" });
+    expect(times({ from: "22:00", to: "02:00" })).toEqual({ key: "endBeforeStart" });
+  });
+  it("follows the London clock on the nights it changes", () => {
+    const night = { from: "22:00", to: "06:00", nextDay: "1" };
+    expect(times({ ...night, date: "2027-03-27" })).toEqual([
+      "2027-03-27T22:00:00.000Z",
+      "2027-03-28T05:00:00.000Z",
+    ]);
+    expect(times({ ...night, date: "2027-10-30" })).toEqual([
+      "2027-10-30T21:00:00.000Z",
+      "2027-10-31T06:00:00.000Z",
+    ]);
+    expect(times({ ...night, date: "2027-03-27", to: "01:30" })).toEqual({ key: "noSuchTime" });
+  });
+});
+
+describe("parseEditBlockForm", () => {
+  const seen = {
+    startsAt: "2027-10-31T00:30:00+00:00",
+    endsAt: "2027-10-31T03:00:00+00:00",
+    roomId: id(2),
+    therapistId: null,
+    reason: null,
+  };
+  const edit: Fields = {
+    blockId: id(9),
+    seen: JSON.stringify(seen),
+    target: `therapist:${id(4)}`,
+    date: "2027-10-31",
+    from: "01:30",
+    to: "03:00",
+    reason: " Training ",
+  };
+  const read = (over: Fields) => parseEditBlockForm(form({ ...edit, ...over }));
+  it("reads one room or therapist, and what was seen", () => {
+    expect(read({})).toEqual({
+      ok: true,
+      value: {
+        blockId: id(9),
+        roomId: null,
+        therapistId: id(4),
+        startsAt: seen.startsAt,
+        endsAt: seen.endsAt,
+        reason: "Training",
+        force: false,
+        seen,
+      },
+    });
+    expect(read({ target: `room:${id(3)}`, force: "1" })).toMatchObject({
+      value: { roomId: id(3), therapistId: null, force: true },
+    });
+  });
+  it("keeps the first 01:30 of the night the clocks go back when it is not changed", () => {
+    expect(read({ to: "04:00" })).toMatchObject({
+      value: { startsAt: seen.startsAt, endsAt: "2027-10-31T04:00:00.000Z" },
+    });
+  });
+  it("refuses what is missing or made up", () => {
+    expect(read({ target: "" })).toEqual({ ok: false, problem: { key: "target" } });
+    for (const over of [
+      { target: "room:x" },
+      { target: `guest:${id(1)}` },
+      { blockId: "x" },
+      { seen: "" },
+      { seen: "{" },
+      { seen: "{}" },
+    ] as Fields[])
+      expect(read(over)).toEqual({ ok: false, problem: "invalid" });
+    expect(read({ to: "01:00" })).toEqual({ ok: false, problem: { key: "endBeforeStart" } });
+    expect(read({ reason: "x".repeat(81) })).toEqual({ ok: false, problem: { key: "reason" } });
+  });
+});
 
 describe("parseBlockForm", () => {
   it("reads rooms and therapists, London times and a trimmed reason", () => {

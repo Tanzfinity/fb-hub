@@ -11,10 +11,12 @@ import {
 } from "@/core/server-action";
 import type { Json } from "@/lib/supabase/database.types";
 import {
+  blockSeenRow,
   confirmBookingSchema,
   moveGroupSchema,
   parseBlockForm,
   parseBookManyForm,
+  parseEditBlockForm,
   seenRows,
   unblockSchema,
   type DiaryFormProblem,
@@ -91,6 +93,26 @@ export async function moveGroupAction(
 }
 
 /**
+ * P0001 is the block functions' "There are N bookings in that time" and nothing else. Only the
+ * number is taken from it, so that one booking reads "There is 1 booking".
+ */
+function overlap(error: PostgrestError, t: Translate): ActionResult {
+  const count = Number(/\d+/.exec(error.message)?.[0]);
+  return {
+    status: "error",
+    message: count ? t("block.overlap", { count }) : error.message,
+    data: { overlap: true },
+  };
+}
+
+/** The block is not as this person's screen shows it: the form reads the diary again behind it. */
+const stale = (message: string): ActionResult => ({
+  status: "error",
+  message,
+  data: { stale: true },
+});
+
+/**
  * Blocks rooms and therapists for a time. When bookings are in the way and `force` was not sent,
  * the error carries `data.overlap`, so the form can offer "Block anyway".
  */
@@ -109,16 +131,7 @@ export async function blockTimeAction(_: ActionResult, fd: FormData): Promise<Ac
       p_reason: d.reason,
       p_force: d.force,
     });
-    // P0001 is this function's "There are N bookings in that time" and nothing else. Only the
-    // number is taken from it, so that one booking reads "There is 1 booking".
-    if (error?.code === "P0001" && !d.force) {
-      const count = Number(/\d+/.exec(error.message)?.[0]);
-      return {
-        status: "error",
-        message: count ? t("block.overlap", { count }) : error.message,
-        data: { overlap: true },
-      };
-    }
+    if (error?.code === "P0001" && !d.force) return overlap(error, t);
     if (error) return spaDbError(error);
     return {
       message: t("block.done", { count: (data ?? []).length }),
@@ -127,14 +140,45 @@ export async function blockTimeAction(_: ActionResult, fd: FormData): Promise<Ac
   });
 }
 
+/** Changes one block: its time, its room or therapist, its reason. Refused if a colleague has since. */
+export async function editBlockAction(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return runAction(fd, block, async ({ ws, supabase, t }) => {
+    const parsed = parseEditBlockForm(fd);
+    if (!parsed.ok) return refuse(parsed.problem, t);
+    const d = parsed.value;
+    const { error } = await supabase.rpc("spa_edit_block", {
+      p_org: ws.organisation.id,
+      p_block: d.blockId,
+      p_room: d.roomId,
+      p_therapist: d.therapistId,
+      p_starts_at: d.startsAt,
+      p_ends_at: d.endsAt,
+      p_reason: d.reason,
+      p_force: d.force,
+      p_seen: blockSeenRow(d.seen),
+    });
+    if (error?.code === "P0001" && !d.force) return overlap(error, t);
+    if (error?.code === "SP409") return stale(t("edit.stale"));
+    // 42501 is a block that is not there any more, or not theirs: the words fit both.
+    if (error?.code === "42501") return stale(t("edit.gone"));
+    if (error) return spaDbError(error);
+    return { message: t("edit.done") };
+  });
+}
+
 export async function unblockTimeAction(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return runAction(fd, block, async ({ ws, supabase, t }) => {
-    const parsed = unblockSchema.safeParse({ blockId: fd.get("blockId") });
+    const parsed = unblockSchema.safeParse({
+      blockId: fd.get("blockId"),
+      seen: fd.get("seen"),
+    });
     if (!parsed.success) return invalidInput();
     const { error } = await supabase.rpc("spa_unblock_time", {
       p_org: ws.organisation.id,
       p_block: parsed.data.blockId,
+      ...(parsed.data.seen ? { p_seen: blockSeenRow(parsed.data.seen) } : {}),
     });
+    if (error?.code === "SP409") return stale(t("edit.stale"));
     // The function answers 42501 for a block that is not there, and for one that is not theirs, so
     // the words fit both. Not an error: the page refreshes and shows what is there now.
     if (error?.code === "42501") return { message: t("unblock.gone") };

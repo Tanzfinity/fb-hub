@@ -160,6 +160,8 @@ function BoardDialog({
     // The browser would choose Close. A form still being fetched has the focus once it is here.
     const first = () => {
       const el =
+        // Of a set of choices, the one that is chosen: as Tab would do.
+        body.current!.querySelector<HTMLElement>("input[type=radio]:checked") ??
         body.current!.querySelector<HTMLElement>(FIELD) ??
         body.current!.querySelector<HTMLElement>("button");
       el?.focus();
@@ -200,15 +202,21 @@ function BoardDialog({
   );
 }
 
+/** Blocks time, or with `edit` changes one block. */
 export function BlockDialog({
   onClose,
+  onSaved = onClose,
   rooms,
   ...props
-}: Omit<BlockFormProps, "onSuccess" | "rooms"> & { rooms: DiaryRoom[]; onClose: () => void }) {
+}: Omit<BlockFormProps, "onSuccess" | "rooms"> & {
+  rooms: DiaryRoom[];
+  onClose: () => void;
+  onSaved?: () => void;
+}) {
   const t = useTranslations("spa.board");
   return (
-    <BoardDialog title={t("blockTitle")} wide onClose={onClose}>
-      <BlockForm {...props} rooms={rooms} onSuccess={onClose} />
+    <BoardDialog title={t(props.edit ? "editBlockTitle" : "blockTitle")} wide onClose={onClose}>
+      <BlockForm {...props} rooms={rooms} onSuccess={onSaved} />
     </BoardDialog>
   );
 }
@@ -218,13 +226,17 @@ export function UnblockDialog({
   block,
   label,
   onClose,
+  onEdit,
   onRemoved,
+  onStale,
 }: {
   orgSlug: string;
   block: DiaryBlock;
   label: string;
   onClose: () => void;
+  onEdit: () => void;
   onRemoved: () => void;
+  onStale: () => void;
 }) {
   const t = useTranslations("spa.board");
   return (
@@ -234,7 +246,22 @@ export function UnblockDialog({
           {label}
           {block.reason ? ` · ${block.reason}` : null}
         </p>
-        <UnblockButton orgSlug={orgSlug} blockId={block.id} label={label} onSuccess={onRemoved} />
+        <Button
+          type="button"
+          size="md"
+          className="self-start pointer-coarse:h-11"
+          aria-label={t("editBlockNamed", { label })}
+          onClick={onEdit}
+        >
+          {t("editBlock")}
+        </Button>
+        <UnblockButton
+          orgSlug={orgSlug}
+          block={block}
+          label={label}
+          onSuccess={onRemoved}
+          onStale={onStale}
+        />
       </div>
     </BoardDialog>
   );

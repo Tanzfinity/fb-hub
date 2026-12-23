@@ -7,9 +7,11 @@ vi.mock("../diary-actions", () => ({
   blockTimeAction: vi.fn(),
   bookManyAction: vi.fn(),
   confirmBookingAction: vi.fn(),
+  editBlockAction: vi.fn(),
   unblockTimeAction: vi.fn(),
 }));
 
+import type { DiaryBlock } from "../diary";
 import { BlockForm, UnblockButton } from "./block-form";
 import { ConfirmButton } from "./confirm-button";
 import { RowPayment, ThermalForm, type ThermalFormProps } from "./thermal-form";
@@ -73,10 +75,102 @@ describe("BlockForm", () => {
   });
 });
 
+const block = (over: Partial<DiaryBlock> = {}): DiaryBlock => ({
+  id: "b1",
+  room_id: "r2",
+  therapist_id: null,
+  starts_at: "2026-12-22T22:00:00+00:00",
+  ends_at: "2026-12-23T02:00:00+00:00",
+  reason: "Deep clean",
+  ...over,
+});
+
+describe("BlockForm, past midnight", () => {
+  const form = (prefill: React.ComponentProps<typeof BlockForm>["prefill"]) =>
+    render(
+      <BlockForm
+        orgSlug="test"
+        locationId="l1"
+        date="2026-12-22"
+        rooms={rooms}
+        therapists={[]}
+        prefill={prefill}
+      />,
+    );
+  it("names the next day beside its box, and says the whole time in words", () => {
+    const plain = form({ from: "14:00", to: "15:00" });
+    checkLabels(plain);
+    expect(plain).toContain("Ends the next day, Wednesday 23 December");
+    expect(plain).not.toContain("Blocked from");
+    expect(form({ from: "22:00", to: "02:00", nextDay: true })).toContain(
+      "Blocked from Tuesday 22 December at 22:00 until Wednesday 23 December at 02:00.",
+    );
+    expect(form({ from: "22:00", to: "00:00" })).toContain("until Wednesday 23 December at 00:00.");
+  });
+  it("says at once that an earlier end needs the box", () => {
+    expect(form({ from: "22:00", to: "02:00" })).toContain(
+      "The end must be after the start. If it ends after midnight, tick “Ends the next day”.",
+    );
+  });
+});
+
+describe("BlockForm, changing a block", () => {
+  const form = (edit: DiaryBlock, date = "2026-12-22") =>
+    render(
+      <BlockForm
+        orgSlug="test"
+        locationId="l1"
+        date={date}
+        rooms={rooms}
+        therapists={[{ id: "p1", name: "Ivy" }]}
+        edit={edit}
+      />,
+    );
+  const input = (html: string, name: string) =>
+    html.match(new RegExp(`<input[^>]*name="${name}"[^>]*>`))?.[0] ?? "";
+  it("fills in the block as it is, whichever day it was opened from", () => {
+    for (const date of ["2026-12-22", "2026-12-23"]) {
+      const html = form(block(), date);
+      checkLabels(html);
+      expect(input(html, "date")).toContain('value="2026-12-22"');
+      expect(input(html, "from")).toContain('value="22:00"');
+      expect(input(html, "to")).toContain('value="02:00"');
+      expect(input(html, "nextDay")).toContain("checked");
+      expect(input(html, "reason")).toContain('value="Deep clean"');
+      expect(html).toContain("Save changes");
+    }
+    expect(input(form(block({ ends_at: "2026-12-23T00:00:00+00:00" })), "nextDay")).not.toContain(
+      "checked",
+    );
+  });
+  it("offers one room or therapist, and sends the block as it was seen", () => {
+    const html = form(block({ room_id: null, therapist_id: "p1" }));
+    expect(html.match(/name="target"/g)).toHaveLength(4);
+    expect(html).not.toMatch(/name="(rooms|therapists)"|aria-pressed/);
+    expect(
+      html.match(
+        /<input[^>]*checked=""[^>]*value="therapist:p1"|<input[^>]*value="therapist:p1"[^>]*checked=""/,
+      ),
+    ).not.toBeNull();
+    const seen = JSON.parse(
+      input(html, "seen")
+        .match(/value="([^"]*)"/)![1]
+        .replaceAll("&quot;", '"'),
+    );
+    expect(seen).toEqual({
+      startsAt: "2026-12-22T22:00:00+00:00",
+      endsAt: "2026-12-23T02:00:00+00:00",
+      roomId: null,
+      therapistId: "p1",
+      reason: "Deep clean",
+    });
+  });
+});
+
 describe("UnblockButton", () => {
   it("asks before it removes anything", () => {
     const html = render(
-      <UnblockButton orgSlug="test" blockId="b1" label="Sauna, 14:00 to 15:00" />,
+      <UnblockButton orgSlug="test" block={block()} label="Sauna, 14:00 to 15:00" />,
     );
     expect(html).toContain('aria-label="Remove block: Sauna, 14:00 to 15:00"');
     expect(html).not.toContain("<form");
