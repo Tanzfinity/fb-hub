@@ -8,7 +8,7 @@ import type { GuestBooking, OnlineItem, PublicMenu } from "../types";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {} }) }));
 vi.mock("../actions", () => ({}));
 
-const { BookingFlow, DetailsStep, DoneStep, WhenStep } = await import("./booking-flow");
+const { BookingFlow, DetailsStep, DoneStep, PayStep, WhenStep } = await import("./booking-flow");
 const { ManageView } = await import("./manage-booking");
 
 const html = (node: React.ReactNode) =>
@@ -59,7 +59,9 @@ const state: FlowState = {
   guest: { name: "", email: "", phone: "" },
   sending: false,
   error: null,
+  quote: null,
   booked: null,
+  payUrl: null,
 };
 const details = (s: Partial<FlowState>, i: Partial<OnlineItem> = {}, m: Partial<PublicMenu> = {}) =>
   html(
@@ -137,6 +139,39 @@ describe("details", () => {
   });
 });
 
+describe("the card step", () => {
+  const terms = "I agree that Oak Spa may charge this card up to £40.00.";
+  const pay = (mode: "guarantee" | "deposit", amount: number) =>
+    html(
+      <PayStep
+        state={{ ...state, step: "pay" }}
+        item={item}
+        startsAt={at}
+        quote={{ mode, amount_pence: amount, agreed_pence: 4000, terms }}
+        menu={{ ...menu, payment: mode }}
+        onBack={nothing}
+        onAgree={nothing}
+      />,
+    );
+  it("shows the amount, the spa's rules and an unticked box with the exact words", () => {
+    const page = pay("deposit", 4000);
+    expect(page).toContain("To pay now: £40.00");
+    expect(page).toContain("Arrive early.");
+    expect(page).toContain(terms);
+    expect(page).toMatch(/<input[^>]*type="checkbox"/);
+    expect(page).not.toMatch(/<input[^>]*checked/);
+    expect(page).toContain("Continue to Stripe");
+  });
+  it("says nothing is taken for a guarantee", () => {
+    expect(pay("guarantee", 0)).toContain("Nothing to pay now");
+  });
+  it("counts as a step and is announced in the details", () => {
+    const page = details({}, {}, { payment: "guarantee" });
+    expect(page).toContain("You will be asked for a card. Nothing is taken when you book.");
+    expect(page).toContain(">Continue<");
+  });
+});
+
 describe("done", () => {
   const done = (status: "requested" | "confirmed", mode: "page" | "embed") =>
     html(
@@ -199,5 +234,37 @@ describe("the guest's own booking", () => {
     const ended = { status: "cancelled", can_cancel: false } as const;
     expect(of({ ...ended, cancelled_by: "guest" })).toContain("You cancelled this booking");
     expect(of({ ...ended, cancelled_by: "spa" })).toContain("The spa declined or cancelled");
+  });
+
+  const payment = {
+    mode: "deposit" as const,
+    amount_pence: 2000,
+    terms_amount_pence: 2000,
+    terms: "I agree to pay a deposit.",
+    refund_pence: 0,
+    fee_pence: 0,
+  };
+  it("does not call a held time booked, and offers to finish or let it go", () => {
+    const page = of({ status: "awaiting_payment", ref: null, hold_until: at, payment });
+    expect(page).toContain("It is not booked until Stripe confirms your card.");
+    expect(page).toContain("Continue to Stripe");
+    expect(page).toContain("Let this time go");
+    expect(page).not.toContain("Paid £");
+  });
+  it("offers another time once the hold has gone, and says a late payment is returned", () => {
+    const gone = { ref: null, slug: "oak-spa", can_cancel: false, payment } as const;
+    const ended = of({ ...gone, status: "payment_ended" });
+    expect(ended).toContain("nothing was taken");
+    expect(ended).toContain('href="/book/oak-spa"');
+    expect(of({ ...gone, status: "payment_refunded" })).toContain(
+      "£20.00 is being refunded in full.",
+    );
+  });
+  it("shows what was paid, what is left, and money returned", () => {
+    const page = of({ status: "confirmed", payment: { ...payment, refund_pence: 500 } });
+    expect(page).toContain("Paid £20.00.");
+    expect(page).toContain("To pay at the spa: £60.00.");
+    expect(page).toContain("Refunded £5.00.");
+    expect(page).toContain("I agree to pay a deposit.");
   });
 });

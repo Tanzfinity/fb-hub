@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { formatPence } from "@/core/money";
 import { accentStyle } from "../accent";
-import { cancelAction, viewAction } from "../actions";
+import { cancelAction, startAction, viewAction } from "../actions";
 import { dateText, timeText } from "../flow";
 import type { GuestBooking, OnlineError } from "../types";
 
@@ -20,12 +20,34 @@ const onHash = (changed: () => void) => {
   return () => window.removeEventListener("hashchange", changed);
 };
 
-/** Reads the private part of the link in the browser: it is never in a page address the server logs. */
-export function ManageBooking() {
-  const token = useSyncExternalStore(
+/** Stripe's page opened beside this one, during the booking itself. */
+export type PayLink = { href: string; newTab: boolean };
+
+/** While a card is awaited, the page looks again by itself. */
+const LOOK_AGAIN_MS = 4000;
+
+/**
+ * Reads the private part of the link in the browser: it is never in a page address the server logs.
+ * During a booking the link is not in the address yet, so it is passed in.
+ */
+export function ManageBooking({
+  token: given,
+  payLink,
+}: {
+  token?: string;
+  payLink?: PayLink;
+} = {}) {
+  const hash = useSyncExternalStore(
     onHash,
     () => window.location.hash.slice(1),
     () => null,
+  );
+  const token = given ?? hash;
+  // Stripe sends the guest back with ?card=done; its message to us can take a few seconds more
+  const returned = useSyncExternalStore(
+    onHash,
+    () => new URLSearchParams(window.location.search).get("card") === "done",
+    () => false,
   );
   const [answer, setAnswer] = useState<{ token: string; shown: Shown } | null>(null);
   const [error, setError] = useState<OnlineError | null>(null);
@@ -46,6 +68,15 @@ export function ManageBooking() {
     if (token) void load(token);
   }, [token, load]);
 
+  const status = answer?.shown.state === "booking" ? answer.shown.booking.status : null;
+  useEffect(() => {
+    if (!token || status !== "awaiting_payment") return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load(token);
+    }, LOOK_AGAIN_MS);
+    return () => clearInterval(timer);
+  }, [token, status, load]);
+
   const shown: Shown =
     token === ""
       ? { state: "incomplete" }
@@ -56,7 +87,17 @@ export function ManageBooking() {
     <ManageView
       shown={shown}
       error={error}
+      returned={returned && !given}
+      payLink={payLink}
       onRetry={() => token && void load(token)}
+      onPay={async () => {
+        if (!token) return;
+        setError(null);
+        const r = await startAction(token).catch(() => ({ ok: false, error: "payment" }) as const);
+        if (r.ok) return window.location.assign(r.url);
+        setError(r.error);
+        await load(token);
+      }}
       onCancel={async () => {
         if (!token) return;
         setError(null);
@@ -71,17 +112,29 @@ export function ManageBooking() {
 export function ManageView({
   shown,
   error,
+  returned = false,
+  payLink,
   onRetry,
+  onPay,
   onCancel,
 }: {
   shown: Shown;
   error: OnlineError | null;
+  /** The guest has just come back from Stripe's page. */
+  returned?: boolean;
+  payLink?: PayLink;
   onRetry: () => void;
+  onPay?: () => Promise<void>;
   onCancel: () => Promise<void>;
 }) {
   const t = useTranslations("spaOnline");
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const run = async (action?: () => Promise<void>) => {
+    setBusy(true);
+    await action?.();
+    setBusy(false);
+  };
   if (shown.state === "loading") {
     return (
       <p role="status" className="text-muted-foreground flex items-center gap-2">
@@ -123,8 +176,13 @@ export function ManageView({
         <Badge tone={b.status === "confirmed" ? "success" : "neutral"}>{status}</Badge>
       </div>
       <p>
-        <span className="text-muted-foreground">{t("done.reference")}</span>{" "}
-        <span className="font-semibold">{b.ref}</span>, {t("guestCount", { count: b.party })}
+        {b.ref ? (
+          <>
+            <span className="text-muted-foreground">{t("done.reference")}</span>{" "}
+            <span className="font-semibold">{b.ref}</span>,{" "}
+          </>
+        ) : null}
+        {t("guestCount", { count: b.party })}
       </p>
       <ul className="flex flex-col gap-2">
         {(b.items ?? []).map((i) => (
@@ -134,11 +192,58 @@ export function ManageView({
           </li>
         ))}
       </ul>
-      {b.status === "cancelled" ? null : (
+      {b.status === "cancelled" || !b.ref ? null : (
         <p>
-          {t("total", { price: formatPence(b.total_pence) })}. {t("payAtSpa")}
+          {t("total", { price: formatPence(b.total_pence) })}.{" "}
+          {!b.payment || b.payment.mode === "guarantee" ? t("payAtSpa") : null}
         </p>
       )}
+      {b.ref ? <Paid booking={b} /> : null}
+      {b.status === "awaiting_payment" ? (
+        <div className="flex flex-col items-start gap-3">
+          <p>
+            {returned
+              ? t("manage.checking")
+              : t("manage.awaitingBody", { time: timeText(b.hold_until ?? b.cancel_by) })}
+          </p>
+          {returned ? null : payLink ? (
+            <Button asChild>
+              <a
+                href={payLink.href}
+                {...(payLink.newTab ? { target: "_blank", rel: "noopener" } : {})}
+              >
+                {t("card.link")}
+                {payLink.newTab ? <span className="sr-only"> ({t("newTab")})</span> : null}
+              </a>
+            </Button>
+          ) : (
+            <Button type="button" disabled={busy} onClick={() => run(onPay)}>
+              {t("pay.go")}
+            </Button>
+          )}
+          {returned ? null : (
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => run(onCancel)}>
+              {t("manage.letGo")}
+            </Button>
+          )}
+        </div>
+      ) : null}
+      {b.status === "payment_ended" || b.status === "payment_refunded" ? (
+        <div className="flex flex-col items-start gap-3">
+          <p>
+            {b.status === "payment_ended"
+              ? t("manage.endedBody")
+              : t("manage.refundedBody", {
+                  price: b.payment?.amount_pence ? formatPence(b.payment.amount_pence) : "none",
+                })}
+          </p>
+          {b.slug ? (
+            <Button asChild variant="secondary">
+              <a href={`/book/${b.slug}`}>{t("manage.again")}</a>
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       {b.policy ? (
         <section className="flex flex-col gap-1 text-sm">
           <h3 className="font-semibold">{t("policyTitle")}</h3>
@@ -156,9 +261,7 @@ export function ManageView({
                 variant="destructive"
                 disabled={busy}
                 onClick={async () => {
-                  setBusy(true);
-                  await onCancel();
-                  setBusy(false);
+                  await run(onCancel);
                   setAsking(false);
                 }}
               >
@@ -185,5 +288,29 @@ export function ManageView({
         <p>{t("manage.call", { phone: b.phone })}</p>
       ) : null}
     </div>
+  );
+}
+
+/** What was agreed, paid, given back or charged. */
+function Paid({ booking: b }: { booking: GuestBooking }) {
+  const t = useTranslations("spaOnline.manage");
+  const p = b.payment;
+  if (!p) return null;
+  const rest = b.total_pence - p.amount_pence;
+  return (
+    <section className="flex flex-col gap-1">
+      <p className="font-semibold">
+        {p.mode === "guarantee"
+          ? t("guaranteed", { price: formatPence(p.terms_amount_pence) })
+          : t("paid", { price: formatPence(p.amount_pence) })}
+      </p>
+      {p.mode === "deposit" && rest > 0 && b.status !== "cancelled" && b.status !== "no_show" ? (
+        <p>{t("balance", { price: formatPence(rest) })}</p>
+      ) : null}
+      {p.refund_pence > 0 ? <p>{t("refund", { price: formatPence(p.refund_pence) })}</p> : null}
+      {p.fee_pence > 0 ? <p>{t("fee", { price: formatPence(p.fee_pence) })}</p> : null}
+      <h3 className="mt-2 text-sm font-semibold">{t("termsTitle")}</h3>
+      <p className="text-sm break-words">{p.terms}</p>
+    </section>
   );
 }

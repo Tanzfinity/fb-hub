@@ -13,6 +13,8 @@ export const timesSchema = z.object({
   on: z.iso.date(),
 });
 
+export const quoteSchema = timesSchema.omit({ on: true });
+
 /** The same rules as spa_public_request, so a mistake is shown beside its field. */
 export const guestSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -34,6 +36,9 @@ export const requestSchema = guestSchema.extend({
   party,
   startsAt: z.iso.datetime({ offset: true }),
   totalPence: z.number().int().positive(),
+  /** What the guest ticked, sent back exactly as shown; missing when no card is asked for. */
+  agreedPence: z.number().int().positive().optional(),
+  agreedTerms: z.string().max(1200).optional(),
   challenge: z.string().max(100),
   signature: z.string().max(100),
   solution: z.string().regex(/^[0-9]{1,12}$/),

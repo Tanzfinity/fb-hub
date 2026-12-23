@@ -1,5 +1,12 @@
 /** What a website visitor may see and send. Mirrors the spa_public_* functions (20261225100010 to 100030). */
 
+export type CardMode = "guarantee" | "deposit" | "full";
+
+/** The amounts and the exact words for one booking, worked out by the database. */
+export type Quote =
+  | { mode: "none"; amount_pence: 0; agreed_pence: 0; terms: null }
+  | { mode: CardMode; amount_pence: number; agreed_pence: number; terms: string };
+
 export type OnlineItem = {
   /** t:<treatment id> or p:<package id> */
   key: string;
@@ -30,8 +37,8 @@ export type PublicMenu = {
   /** True when staff accept each booking; false when bookings are confirmed at once. */
   request: boolean;
   demo: boolean;
-  /** Place for card payments: docs/superpowers/plans/2026-12-23-spa-online-payments.md */
-  payment: "none";
+  /** What guests are asked for; "none" also while the spa's Stripe account cannot take payments. */
+  payment: "none" | CardMode;
   items: OnlineItem[];
 };
 
@@ -42,18 +49,43 @@ export type GuestBooking = {
   accent: string | null;
   theme: "light" | "dark" | null;
   demo: boolean;
-  ref: string;
-  status: "requested" | "confirmed" | "completed" | "cancelled" | "no_show";
+  /** null until there is a booking */
+  ref: string | null;
+  status:
+    | "requested"
+    | "confirmed"
+    | "completed"
+    | "cancelled"
+    | "no_show"
+    | "awaiting_payment"
+    | "payment_ended"
+    | "payment_refunded";
   party: number;
   total_pence: number;
   items: { name: string; starts_at: string; minutes: number }[] | null;
   cancel_by: string;
   can_cancel: boolean;
   cancelled_by: "guest" | "spa" | null;
+  /** The spa's page name, only while there is no booking yet. */
+  slug?: string | null;
+  hold_until?: string;
+  payment?: {
+    mode: CardMode;
+    amount_pence: number;
+    terms_amount_pence: number;
+    terms: string;
+    refund_pence: number;
+    fee_pence: number;
+  } | null;
 };
 
 export type OnlineError =
-  "gone" | "busy" | "closed" | "price" | "check" | "late" | "invalid" | "generic";
+  "gone" | "busy" | "closed" | "price" | "check" | "late" | "payment" | "invalid" | "generic";
 
 export type Outcome<T> = ({ ok: true } & T) | { ok: false; error: OnlineError };
-export type Booked = { ref: string; status: "requested" | "confirmed"; token: string };
+/** `ref` is missing while the time is only held for a payment. */
+export type Booked = {
+  ref?: string;
+  status: "requested" | "confirmed" | "awaiting_payment";
+  token: string;
+};

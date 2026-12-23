@@ -1,9 +1,12 @@
 /** The guest's booking, step by step. No React and no network here, so every rule can be tested. */
-import type { Booked, OnlineError, OnlineItem } from "./types";
+import type { Booked, OnlineError, OnlineItem, PublicMenu, Quote } from "./types";
 
-/** In order. A payment step would go between "details" and "done". */
-export const STEPS = ["choose", "when", "details"] as const;
-export type Step = (typeof STEPS)[number] | "done";
+/** In order. "pay" is only for spas that ask for a card. */
+export const STEPS = ["choose", "when", "details", "pay"] as const;
+/** "card": the time is held and the guest is on Stripe's page. */
+export type Step = (typeof STEPS)[number] | "card" | "done";
+export const stepsFor = (payment: PublicMenu["payment"]) =>
+  payment === "none" ? STEPS.slice(0, 3) : STEPS;
 export type Guest = { name: string; email: string; phone: string };
 
 export type FlowState = {
@@ -18,7 +21,11 @@ export type FlowState = {
   guest: Guest;
   sending: boolean;
   error: OnlineError | null;
+  /** What the guest has to agree to, once their details are in. */
+  quote: Quote | null;
   booked: Booked | null;
+  /** Stripe's page for this guest */
+  payUrl: string | null;
 };
 
 export type FlowEvent =
@@ -31,7 +38,8 @@ export type FlowEvent =
   | { type: "back"; step: Step }
   | { type: "send" }
   | { type: "failed"; error: OnlineError }
-  | { type: "booked"; booked: Booked };
+  | { type: "quote"; quote: Quote }
+  | { type: "booked"; booked: Booked; payUrl?: string };
 
 export const startFlow = (today: string): FlowState => ({
   step: "choose",
@@ -43,7 +51,9 @@ export const startFlow = (today: string): FlowState => ({
   guest: { name: "", email: "", phone: "" },
   sending: false,
   error: null,
+  quote: null,
   booked: null,
+  payUrl: null,
 });
 
 const within = (item: OnlineItem, party: number) =>
@@ -66,6 +76,8 @@ export function flowReducer(s: FlowState, e: FlowEvent): FlowState {
       return { ...s, guest: e.guest };
     case "back":
       return { ...s, step: e.step, error: null };
+    case "quote":
+      return { ...s, sending: false, step: "pay", quote: e.quote };
     case "send":
       return s.sending ? s : { ...s, sending: true, error: null };
     case "failed":
@@ -74,7 +86,14 @@ export function flowReducer(s: FlowState, e: FlowEvent): FlowState {
         : // a new price is chosen again from the refreshed list, never accepted silently
           { ...s, sending: false, error: e.error, step: e.error === "price" ? "choose" : s.step };
     case "booked":
-      return { ...s, sending: false, error: null, step: "done", booked: e.booked };
+      return {
+        ...s,
+        sending: false,
+        error: null,
+        step: e.payUrl ? "card" : "done",
+        booked: e.booked,
+        payUrl: e.payUrl ?? null,
+      };
   }
 }
 

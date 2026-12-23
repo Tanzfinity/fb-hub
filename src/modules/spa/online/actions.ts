@@ -4,8 +4,9 @@
 // functions, because anyone can call those directly.
 import type { AccessChallenge } from "@/lib/proof-of-work";
 import { visitorClient } from "./data";
-import { errorFrom, requestSchema, timesSchema, tokenSchema } from "./schemas";
-import type { Booked, GuestBooking, Outcome } from "./types";
+import { callSpaPay } from "./pay-call";
+import { errorFrom, quoteSchema, requestSchema, timesSchema, tokenSchema } from "./schemas";
+import type { Booked, GuestBooking, Outcome, Quote } from "./types";
 
 const failed = (what: string, error: { code?: string; message?: string }) => {
   const word = errorFrom(error);
@@ -31,6 +32,30 @@ export async function timesAction(input: {
   return error ? failed("times", error) : { ok: true, times: data ?? [] };
 }
 
+/** The amounts and the words a guest has to agree to, or mode "none". */
+export async function quoteAction(input: {
+  slug: string;
+  key: string;
+  party: number;
+}): Promise<Outcome<{ quote: Quote }>> {
+  const parsed = quoteSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  const { slug, key, party } = parsed.data;
+  const { data, error } = await visitorClient().rpc("spa_public_quote", {
+    p_slug: slug,
+    p_key: key,
+    p_party: party,
+  });
+  return error ? failed("quote", error) : { ok: true, quote: data as Quote };
+}
+
+/** The address of Stripe's page for a time held under this private link. */
+export async function startAction(token: string): Promise<Outcome<{ url: string }>> {
+  if (!tokenSchema.safeParse(token).success) return { ok: false, error: "payment" };
+  const answer = await callSpaPay({ action: "start", token }, "/book/manage");
+  return answer?.url ? { ok: true, url: answer.url } : { ok: false, error: "payment" };
+}
+
 export async function challengeAction(): Promise<Outcome<{ challenge: AccessChallenge }>> {
   const { data, error } = await visitorClient().rpc("spa_public_challenge");
   return error ? failed("challenge", error) : { ok: true, challenge: data as AccessChallenge };
@@ -50,6 +75,7 @@ export async function requestAction(input: unknown): Promise<Outcome<{ booked: B
       name: d.name,
       email: d.email,
       phone: d.phone,
+      ...(d.agreedTerms ? { agreed_pence: d.agreedPence, agreed_terms: d.agreedTerms } : {}),
     },
     p_challenge: d.challenge,
     p_signature: d.signature,

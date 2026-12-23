@@ -5,11 +5,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
-import { publicEnv } from "@/lib/env";
-import { siteOrigin } from "@/lib/site-origin";
 import { accentIsReadable } from "./accent";
 import { sitesFromText } from "./embed";
-import { isStripePage, ONLINE_FIELDS, onlineSettingsSchema, paySettingsSchema } from "./settings";
+import { callSpaPay } from "./pay-call";
+import { ONLINE_FIELDS, onlineSettingsSchema, paySettingsSchema } from "./settings";
 
 const manage = { namespace: "spa.online", module: "spa", permissions: ["spa.manage"] } as const;
 
@@ -123,23 +122,9 @@ export async function connectStripeAction(_: ActionResult, fd: FormData) {
         p_location: location.data,
       });
       if (error) return throwDbError(error);
-      const answer = await fetch(`${publicEnv.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/spa-pay`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "connect",
-          ticket,
-          back: `${await siteOrigin()}${base}/spa/setup/online`,
-        }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(40_000),
-      })
-        .then(async (res) =>
-          res.ok ? ((await res.json()) as { url?: string; ready?: true }) : null,
-        )
-        .catch(() => null);
+      const answer = await callSpaPay({ action: "connect", ticket }, `${base}/spa/setup/online`);
       if (answer?.ready) return { message: t("pay.ready") };
-      if (!isStripePage(answer?.url)) throw new ActionError(t("pay.unavailable"));
+      if (!answer?.url) throw new ActionError(t("pay.unavailable"));
       redirect(answer.url);
     },
   );

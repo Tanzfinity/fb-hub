@@ -2565,6 +2565,7 @@ export type Database = {
         Returns: undefined;
       };
       spa_pay_connect_begin: { Args: { p_org: string; p_location: string }; Returns: string };
+      spa_public_quote: { Args: { p_slug: string; p_key: string; p_party: number }; Returns: Json };
       spa_public_menu: { Args: { p_slug: string }; Returns: Json };
       spa_public_times: {
         Args: { p_slug: string; p_on: string; p_key: string; p_party: number };

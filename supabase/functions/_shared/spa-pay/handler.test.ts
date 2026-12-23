@@ -171,7 +171,11 @@ const hold = {
   terms: "I agree to pay £20.00",
   expires_at: "2026-12-23T12:32:00+00:00",
 };
-const PAGE = { id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1", status: "open" };
+const PAGE = {
+  id: "cs_test_1",
+  url: "https://checkout.stripe.com/c/pay/cs_test_1",
+  status: "open",
+};
 
 describe("start", () => {
   it("opens one payment page on the business's own account, for the amount in the database", async () => {
@@ -191,7 +195,7 @@ describe("start", () => {
       customer_email: "sam@example.test",
       expires_at: String(Date.parse(hold.expires_at) / 1000),
       locale: "en-GB",
-      success_url: `${MANAGE}#${TOKEN}`,
+      success_url: `${MANAGE}?card=done#${TOKEN}`,
       cancel_url: `${MANAGE}#${TOKEN}`,
       "custom_text[submit][message]": hold.terms,
       "line_items[0][quantity]": "1",

@@ -15324,7 +15324,8 @@
     "steps": {
       "choose": "Choose a treatment",
       "when": "Choose a date and time",
-      "details": "Your details"
+      "details": "Your details",
+      "pay": "Card"
     },
     "stepOf": "Step {n} of {total}",
     "back": "Back",
@@ -15379,7 +15380,8 @@
       "check": "The form check ran out. Press the button again in a few seconds.",
       "late": "This booking can no longer be cancelled online. Please call {phone}.",
       "invalid": "Something in the booking is not right. Check it, or call {phone}.",
-      "generic": "Something went wrong and nothing was booked. Try again, or call {phone}."
+      "generic": "Something went wrong and nothing was booked. Try again, or call {phone}.",
+      "payment": "Stripe's page could not be opened and nothing was taken. Try again in a minute, or call {phone}."
     },
     "done": {
       "requested": "Request sent",
@@ -15410,7 +15412,10 @@
         "completed": "Completed",
         "no_show": "Missed",
         "cancelledByGuest": "You cancelled this booking",
-        "cancelledBySpa": "The spa declined or cancelled this booking"
+        "cancelledBySpa": "The spa declined or cancelled this booking",
+        "awaiting_payment": "Waiting for your card",
+        "payment_ended": "Not booked",
+        "payment_refunded": "Not booked"
       },
       "cancel": "Cancel booking",
       "cancelAsk": "Cancel this booking? This cannot be undone.",
@@ -15418,7 +15423,39 @@
       "cancelNo": "Keep it",
       "cancelBy": "You can cancel online until {when}.",
       "callToCancel": "To change or cancel, call {phone}.",
-      "call": "Call {phone}"
+      "call": "Call {phone}",
+      "awaitingBody": "Your time is held until {time}. It is not booked until Stripe confirms your card.",
+      "checking": "Checking with Stripe. This can take a few seconds.",
+      "letGo": "Let this time go",
+      "endedBody": "The time is no longer held and nothing was taken. You can choose another time.",
+      "refundedBody": "Your card details came after the time had gone. {price, select, none {Your card will not be charged.} other {{price} is being refunded in full.}}",
+      "again": "Choose another time",
+      "paid": "Paid {price}.",
+      "guaranteed": "Card saved. The most the spa may charge is {price}.",
+      "balance": "To pay at the spa: {price}.",
+      "refund": "Refunded {price}. It can take 5 to 10 days to reach your account.",
+      "fee": "The spa charged {price}.",
+      "termsTitle": "What you agreed"
+    },
+    "payNext": {
+      "guarantee": "You will be asked for a card. Nothing is taken when you book.",
+      "deposit": "You will be asked to pay a deposit by card.",
+      "full": "You will be asked to pay by card."
+    },
+    "continue": "Continue",
+    "pay": {
+      "now": "To pay now: {price}",
+      "nothing": "Nothing to pay now",
+      "agree": "Please tick the box to agree before you continue.",
+      "stripe": "You give your card details on Stripe's own page. The spa and this website never see your card number.",
+      "hold": "Your time is held for you for about 30 minutes while you do this.",
+      "go": "Continue to Stripe"
+    },
+    "card": {
+      "title": "Finish on Stripe's page",
+      "opening": "Opening Stripe's page.",
+      "link": "Open Stripe's page",
+      "linkBody": "Save this link. It shows your booking and lets you cancel. No email is sent, and the link is shown only once."
     }
   }
 }

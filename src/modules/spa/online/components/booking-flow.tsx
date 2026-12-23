@@ -11,7 +11,14 @@ import { Field, Input, Select } from "@/components/ui/form-controls";
 import { formatPence } from "@/core/money";
 import { solveChallenge } from "@/lib/proof-of-work";
 import { cn } from "@/lib/utils";
-import { challengeAction, requestAction, timesAction } from "../actions";
+import {
+  cancelAction,
+  challengeAction,
+  quoteAction,
+  requestAction,
+  startAction,
+  timesAction,
+} from "../actions";
 import {
   addDays,
   byPartOfDay,
@@ -19,7 +26,7 @@ import {
   dayIso,
   flowReducer,
   startFlow,
-  STEPS,
+  stepsFor,
   timeText,
   totalPence,
   weekFrom,
@@ -27,7 +34,8 @@ import {
   type Guest,
 } from "../flow";
 import { guestErrors, type GuestField } from "../schemas";
-import type { OnlineItem, PublicMenu } from "../types";
+import type { OnlineItem, PublicMenu, Quote } from "../types";
+import { ManageBooking } from "./manage-booking";
 
 type Proof = { challenge: string; signature: string; solution: string };
 
@@ -93,18 +101,33 @@ export function BookingFlow({
   }, [loading, itemKey, s.party, s.on, slug]);
 
   // The form check is worked out while the guest types.
+  const filling = s.step === "details" || s.step === "pay";
   useEffect(() => {
-    if (s.step !== "details" || proof.current) return;
+    if (!filling || proof.current) return;
     const ctrl = new AbortController();
     proof.current = newProof(ctrl.signal).catch(() => null);
     return () => {
       ctrl.abort();
       proof.current = null;
     };
-  }, [s.step]);
+  }, [filling]);
 
-  async function submit(guest: Guest) {
-    if (s.sending || !s.item || !s.startsAt) return;
+  /** The details are in: straight to booking, or first the terms when the spa asks for a card. */
+  async function next(guest: Guest) {
+    if (s.sending || !s.item) return;
+    if (menu.payment === "none") return submit(guest);
+    send({ type: "guest", guest });
+    send({ type: "send" });
+    const r = await quoteAction({ slug, key: s.item.key, party: s.party }).catch(
+      () => ({ ok: false, error: "generic" }) as const,
+    );
+    if (!r.ok) send({ type: "failed", error: r.error });
+    else if (r.quote.mode === "none") await submit(guest);
+    else go({ type: "quote", quote: r.quote });
+  }
+
+  async function submit(guest: Guest, quote?: Quote) {
+    if (!s.item || !s.startsAt) return;
     send({ type: "guest", guest });
     send({ type: "send" });
     const answer = await (proof.current ??= newProof(new AbortController().signal).catch(
@@ -117,12 +140,28 @@ export function BookingFlow({
           party: s.party,
           startsAt: s.startsAt,
           totalPence: totalPence(s),
+          ...(quote?.terms ? { agreedPence: quote.agreed_pence, agreedTerms: quote.terms } : {}),
           ...guest,
           ...answer,
         }).catch(() => ({ ok: false, error: "generic" }) as const)
       : ({ ok: false, error: "generic" } as const);
-    if (result.ok) {
+    if (result.ok && result.booked.status !== "awaiting_payment") {
       go({ type: "booked", booked: result.booked });
+      return;
+    }
+    if (result.ok) {
+      const { token } = result.booked;
+      const page = await startAction(token).catch(() => ({ ok: false }) as const);
+      if (page.ok) {
+        go({ type: "booked", booked: result.booked, payUrl: page.url });
+        // inside a business's website the guest opens Stripe with a link: it cannot be shown in a frame
+        if (mode === "page") window.location.assign(page.url);
+        return;
+      }
+      // nobody can pay, so the time is not kept from others
+      await cancelAction(token).catch(() => null);
+      proof.current = null;
+      send({ type: "failed", error: "payment" });
       return;
     }
     // each check works once, refused or not: the next press works out a new one
@@ -132,18 +171,21 @@ export function BookingFlow({
     send({ type: "failed", error: result.error });
   }
 
-  const step = STEPS.indexOf(s.step as (typeof STEPS)[number]);
+  const steps: readonly string[] = stepsFor(menu.payment);
+  const step = steps.indexOf(s.step);
   const title =
     s.step === "done"
       ? t(s.booked?.status === "confirmed" ? "done.confirmed" : "done.requested")
-      : t(`steps.${s.step}`);
+      : s.step === "card"
+        ? t("card.title")
+        : t(`steps.${s.step}`);
   return (
     <div className="flex flex-col gap-5">
       {menu.demo ? <Alert live={false}>{t("demo")}</Alert> : null}
       <header className="flex flex-col gap-1">
         {step >= 0 ? (
           <p className="text-muted-foreground text-sm">
-            {t("stepOf", { n: step + 1, total: STEPS.length })}
+            {t("stepOf", { n: step + 1, total: steps.length })}
           </p>
         ) : null}
         <h2 ref={heading} tabIndex={-1} className="text-xl font-bold outline-none">
@@ -183,8 +225,30 @@ export function BookingFlow({
             send({ type: "guest", guest });
             go({ type: "back", step: "when" });
           }}
-          onSubmit={submit}
+          onSubmit={(guest) => void next(guest)}
         />
+      ) : null}
+      {s.step === "pay" && s.item && s.startsAt && s.quote && s.quote.mode !== "none" ? (
+        <PayStep
+          state={s}
+          item={s.item}
+          startsAt={s.startsAt}
+          quote={s.quote}
+          menu={menu}
+          onBack={() => go({ type: "back", step: "details" })}
+          onAgree={() => {
+            if (!s.sending) void submit(s.guest, s.quote ?? undefined);
+          }}
+        />
+      ) : null}
+      {s.step === "card" && s.booked && s.payUrl ? (
+        <div className="flex flex-col gap-6">
+          <ManageBooking
+            token={s.booked.token}
+            payLink={{ href: s.payUrl, newTab: mode === "embed" }}
+          />
+          <PrivateLink token={s.booked.token} mode={mode} body={t("card.linkBody")} />
+        </div>
       ) : null}
       {s.step === "done" && s.booked && s.item && s.startsAt ? (
         <DoneStep state={s} item={s.item} startsAt={s.startsAt} booked={s.booked} mode={mode} />
@@ -499,7 +563,8 @@ export function DetailsStep({
       <div className="flex flex-col gap-2">
         <p className="font-semibold">{t("total", { price: formatPence(totalPence(s)) })}</p>
         <p className="text-muted-foreground text-sm">
-          {t("payAtSpa")} {menu.request ? t("requestNote") : null}
+          {menu.payment === "none" ? t("payAtSpa") : t(`payNext.${menu.payment}`)}{" "}
+          {menu.request ? t("requestNote") : null}
         </p>
         <Button
           type="submit"
@@ -508,9 +573,94 @@ export function DetailsStep({
           aria-disabled={s.sending || undefined}
         >
           {s.sending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {s.sending ? t("sending") : t(menu.request ? "sendRequest" : "bookNow")}
+          {s.sending
+            ? t("sending")
+            : t(menu.payment !== "none" ? "continue" : menu.request ? "sendRequest" : "bookNow")}
         </Button>
       </div>
+    </form>
+  );
+}
+
+/** The amount, the spa's rules and the words the guest agrees to, before anything is held. */
+export function PayStep({
+  state: s,
+  item,
+  startsAt,
+  quote,
+  menu,
+  onBack,
+  onAgree,
+}: {
+  state: FlowState;
+  item: OnlineItem;
+  startsAt: string;
+  quote: Exclude<Quote, { mode: "none" }>;
+  menu: PublicMenu;
+  onBack: () => void;
+  onAgree: () => void;
+}) {
+  const t = useTranslations("spaOnline");
+  const [agreed, setAgreed] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
+  const missing = asked && !agreed;
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setAsked(true);
+        if (agreed) onAgree();
+        else box.current?.focus();
+      }}
+    >
+      <Chosen onBack={onBack}>
+        {item.name}, {dateText(startsAt)}, {timeText(startsAt)},{" "}
+        {t("guestCount", { count: s.party })}
+      </Chosen>
+      <div className="flex flex-col gap-1">
+        <p>{t("total", { price: formatPence(totalPence(s)) })}</p>
+        <p className="text-lg font-semibold">
+          {quote.amount_pence > 0
+            ? t("pay.now", { price: formatPence(quote.amount_pence) })
+            : t("pay.nothing")}
+        </p>
+      </div>
+      {menu.policy ? (
+        <section className="flex flex-col gap-1 text-sm">
+          <h3 className="font-semibold">{t("policyTitle")}</h3>
+          <p className="break-words whitespace-pre-line">{menu.policy}</p>
+        </section>
+      ) : null}
+      <div className="flex flex-col gap-2">
+        <label className="flex min-h-11 cursor-pointer items-start gap-3">
+          <input
+            ref={box}
+            type="checkbox"
+            required
+            checked={agreed}
+            onChange={(e) => setAgreed(e.target.checked)}
+            aria-invalid={missing || undefined}
+            aria-describedby={missing ? "spa-online-agree-error" : undefined}
+            className="accent-cta mt-0.5 size-6 shrink-0"
+          />
+          <span className="break-words">{quote.terms}</span>
+        </label>
+        {missing ? (
+          <p id="spa-online-agree-error" role="alert" className="text-danger text-sm">
+            {t("pay.agree")}
+          </p>
+        ) : null}
+      </div>
+      <p className="text-muted-foreground text-sm">
+        {t("pay.stripe")} {t("pay.hold")} {menu.request ? t("requestNote") : null}
+      </p>
+      <Button type="submit" size="lg" className="self-start" aria-disabled={s.sending || undefined}>
+        {s.sending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+        {s.sending ? t("sending") : t("pay.go")}
+      </Button>
     </form>
   );
 }
@@ -529,10 +679,6 @@ export function DoneStep({
   mode: "page" | "embed";
 }) {
   const t = useTranslations("spaOnline");
-  const [copied, setCopied] = useState(false);
-  const box = useRef<HTMLInputElement>(null);
-  const path = `/book/manage#${booked.token}`;
-  const link = typeof window === "undefined" ? path : new URL(path, window.location.origin).href;
   return (
     <div className="flex flex-col gap-5">
       <p>{t(booked.status === "confirmed" ? "done.confirmedBody" : "done.requestedBody")}</p>
@@ -545,37 +691,57 @@ export function DoneStep({
         {t("guestCount", { count: s.party })}
       </p>
       {item.consultation ? <p className="text-sm">{t("consultation")}</p> : null}
-      <section className="flex flex-col gap-3">
-        <h3 className="font-semibold">{t("done.linkTitle")}</h3>
-        <p className="text-sm">{t("done.linkBody")}</p>
-        <Input ref={box} readOnly value={link} aria-label={t("done.linkTitle")} />
-        <div className="flex flex-wrap gap-3">
-          <Button
-            type="button"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(link);
-                setCopied(true);
-              } catch {
-                // some websites do not let a frame copy: the guest can copy the selected link
-                box.current?.select();
-              }
-            }}
-          >
-            {copied ? <Check aria-hidden /> : null}
-            {t(copied ? "done.copied" : "done.copy")}
-          </Button>
-          <Button asChild variant="secondary">
-            <a href={link} {...(mode === "embed" ? { target: "_blank", rel: "noopener" } : {})}>
-              {t("done.open")}
-              {mode === "embed" ? <span className="sr-only"> ({t("newTab")})</span> : null}
-            </a>
-          </Button>
-        </div>
-        <p role="status" className="sr-only">
-          {copied ? t("done.copied") : ""}
-        </p>
-      </section>
+      <PrivateLink token={booked.token} mode={mode} body={t("done.linkBody")} />
     </div>
+  );
+}
+
+/** The link that shows and cancels the booking. It is shown once and kept nowhere. */
+function PrivateLink({
+  token,
+  mode,
+  body,
+}: {
+  token: string;
+  mode: "page" | "embed";
+  body: string;
+}) {
+  const t = useTranslations("spaOnline");
+  const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
+  const path = `/book/manage#${token}`;
+  const link = typeof window === "undefined" ? path : new URL(path, window.location.origin).href;
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="font-semibold">{t("done.linkTitle")}</h3>
+      <p className="text-sm">{body}</p>
+      <Input ref={box} readOnly value={link} aria-label={t("done.linkTitle")} />
+      <div className="flex flex-wrap gap-3">
+        <Button
+          type="button"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(link);
+              setCopied(true);
+            } catch {
+              // some websites do not let a frame copy: the guest can copy the selected link
+              box.current?.select();
+            }
+          }}
+        >
+          {copied ? <Check aria-hidden /> : null}
+          {t(copied ? "done.copied" : "done.copy")}
+        </Button>
+        <Button asChild variant="secondary">
+          <a href={link} {...(mode === "embed" ? { target: "_blank", rel: "noopener" } : {})}>
+            {t("done.open")}
+            {mode === "embed" ? <span className="sr-only"> ({t("newTab")})</span> : null}
+          </a>
+        </Button>
+      </div>
+      <p role="status" className="sr-only">
+        {copied ? t("done.copied") : ""}
+      </p>
+    </section>
   );
 }

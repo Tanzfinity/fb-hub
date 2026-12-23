@@ -428,7 +428,7 @@ security definer
 set search_path = ''
 as $$
   select jsonb_build_object('spa', l.name, 'phone', s.online_contact_phone, 'policy', s.online_policy_text,
-    'accent', s.online_accent, 'theme', s.online_theme, 'demo', o.is_demo, 'ref', null,
+    'accent', s.online_accent, 'theme', s.online_theme, 'demo', o.is_demo, 'slug', s.online_slug, 'ref', null,
     'status', case when h.outcome = 'refunded' then 'payment_refunded' when h.hold_until > now() then 'awaiting_payment'
                    else 'payment_ended' end,
     'party', h.party, 'total_pence', h.total_pence,

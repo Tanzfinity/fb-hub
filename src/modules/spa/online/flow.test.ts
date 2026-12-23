@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { addDays, byPartOfDay, flowReducer, startFlow, totalPence, weekFrom } from "./flow";
+import {
+  addDays,
+  byPartOfDay,
+  flowReducer,
+  startFlow,
+  stepsFor,
+  totalPence,
+  weekFrom,
+} from "./flow";
 import type { OnlineItem } from "./types";
 
 const single: OnlineItem = {
@@ -76,6 +84,37 @@ describe("the booking steps", () => {
     expect(flowReducer(sending, { type: "booked", booked })).toMatchObject({
       step: "done",
       booked,
+    });
+  });
+});
+
+describe("the card step", () => {
+  const quote = {
+    mode: "deposit",
+    amount_pence: 2000,
+    agreed_pence: 2000,
+    terms: "I agree",
+  } as const;
+
+  it("is counted only when the spa asks for a card", () => {
+    expect(stepsFor("none")).toHaveLength(3);
+    expect(stepsFor("guarantee")).toHaveLength(4);
+  });
+
+  it("shows the terms first, and is done only when there is a booking", () => {
+    const pay = flowReducer(flowReducer(ready(), { type: "send" }), { type: "quote", quote });
+    expect(pay).toMatchObject({ step: "pay", sending: false, quote, guest });
+    const held = { status: "awaiting_payment" as const, token: "x" };
+    const card = flowReducer(pay, { type: "booked", booked: held, payUrl: "https://x.stripe.com" });
+    expect(card).toMatchObject({ step: "card", booked: held });
+  });
+
+  it("stays on the terms when Stripe's page cannot be opened", () => {
+    const pay = flowReducer(ready(), { type: "quote", quote });
+    expect(flowReducer(pay, { type: "failed", error: "payment" }).step).toBe("pay");
+    expect(flowReducer(pay, { type: "failed", error: "gone" })).toMatchObject({
+      step: "when",
+      guest,
     });
   });
 });

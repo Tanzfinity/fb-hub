@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("./data", () => ({ visitorClient: () => ({ rpc }) }));
 
-const { requestAction } = await import("./actions");
+const callSpaPay = vi.hoisted(() => vi.fn());
+vi.mock("./pay-call", () => ({ callSpaPay }));
+
+const { requestAction, startAction } = await import("./actions");
 
 const input = {
   slug: "oak-spa",
@@ -37,5 +40,27 @@ describe("requestAction", () => {
     const booked = { ref: "SPA-1", status: "requested", token: "x" };
     rpc.mockResolvedValue({ data: booked, error: null });
     expect(await requestAction(input)).toEqual({ ok: true, booked });
+  });
+
+  it("sends back what the guest agreed to, and nothing about a card otherwise", async () => {
+    rpc.mockResolvedValue({ data: { status: "requested", token: "x" }, error: null });
+    await requestAction(input);
+    expect(rpc.mock.calls[0][1].p_payload).not.toHaveProperty("agreed_terms");
+    await requestAction({ ...input, agreedPence: 4000, agreedTerms: "I agree" });
+    expect(rpc.mock.calls[1][1].p_payload).toMatchObject({
+      agreed_pence: 4000,
+      agreed_terms: "I agree",
+    });
+  });
+});
+
+describe("startAction", () => {
+  it("asks for Stripe's page only with a whole private link", async () => {
+    expect(await startAction("short")).toEqual({ ok: false, error: "payment" });
+    expect(callSpaPay).not.toHaveBeenCalled();
+    callSpaPay.mockResolvedValueOnce({ url: "https://checkout.stripe.com/x" });
+    expect(await startAction("a".repeat(43))).toMatchObject({ ok: true });
+    callSpaPay.mockResolvedValueOnce(null);
+    expect(await startAction("a".repeat(43))).toEqual({ ok: false, error: "payment" });
   });
 });

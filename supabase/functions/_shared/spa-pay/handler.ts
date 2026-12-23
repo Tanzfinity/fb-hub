@@ -155,7 +155,7 @@ async function start(body: Record<string, unknown>, deps: Ready): Promise<Respon
     customer_email: hold.guest_email,
     expires_at: String(Math.floor(Date.parse(hold.expires_at) / 1000)),
     locale: "en-GB",
-    success_url: link,
+    success_url: `${back.href}?card=done#${body.token}`,
     cancel_url: link,
     "custom_text[submit][message]": hold.terms,
   };
