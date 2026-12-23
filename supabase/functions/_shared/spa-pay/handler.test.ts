@@ -232,6 +232,21 @@ describe("start", () => {
     expect(await (await handle(post(start), s.deps)).json()).toEqual({ url: PAGE.url });
   });
 
+  it("settles a page that is already finished instead of opening it again", async () => {
+    const s = setup({
+      rpc: {
+        spa_pay_start_claim: [{ ...hold, stripe_session: "cs_test_1" }],
+        spa_pay_result: "done",
+      },
+      stripe: {
+        "GET /v1/checkout/sessions/cs_test_1": { body: { ...PAGE, url: null, status: "complete" } },
+        [SESSION_GET]: { body: PAID },
+      },
+    });
+    expect((await handle(post(start), s.deps)).status).toBe(409);
+    expect(s.rpc.mock.calls[1][1]).toMatchObject({ p_type: "completed" });
+  });
+
   it("knows no ended or unknown time, and asks Stripe nothing", async () => {
     const s = setup({ rpc: { spa_pay_start_claim: [] } });
     expect((await handle(post(start), s.deps)).status).toBe(404);
@@ -245,6 +260,138 @@ describe("start", () => {
       expect((await handle(post({ ...start, ...change }), s.deps)).status).toBe(400);
     },
   );
+});
+
+const SESSION_GET =
+  "GET /v1/checkout/sessions/cs_test_1?expand[]=payment_intent.payment_method&expand[]=setup_intent.payment_method";
+const card = { brand: "visa", last4: "4242", exp_month: 8, exp_year: 2030, fingerprint: "secret" };
+const PAID = {
+  id: "cs_test_1",
+  status: "complete",
+  mode: "payment",
+  payment_status: "paid",
+  amount_total: 2000,
+  customer: null,
+  payment_intent: { id: "pi_1", payment_method: { id: "pm_1", card } },
+  setup_intent: null,
+};
+const paidDetails = {
+  amount_pence: 2000,
+  payment_intent: "pi_1",
+  customer: null,
+  payment_method: "pm_1",
+  card_brand: "visa",
+  card_last4: "4242",
+  card_exp_month: 8,
+  card_exp_year: 2030,
+};
+const pageEvent = (type = "checkout.session.completed", id = "cs_test_1") =>
+  JSON.stringify({
+    id: "evt_9",
+    type,
+    account: "acct_Old123",
+    livemode: false,
+    // what the message says about money is never used
+    data: { object: { id, amount_total: 1, payment_status: "paid", status: "complete" } },
+  });
+const send = (body: string, s: ReturnType<typeof setup>) =>
+  handle(post(body, { "stripe-signature": sign(body) }), s.deps);
+
+describe("a finished page", () => {
+  it("is read again from Stripe, on that account, and given to the database", async () => {
+    const s = setup({
+      rpc: { spa_pay_result: "done" },
+      stripe: { [SESSION_GET]: { body: PAID } },
+    });
+    expect((await send(pageEvent(), s)).status).toBe(200);
+    expect(new Headers(s.calls[0].init.headers).get("Stripe-Account")).toBe("acct_Old123");
+    expect(s.rpc).toHaveBeenCalledWith("spa_pay_result", {
+      p_event: "evt_9",
+      p_account: "acct_Old123",
+      p_session: "cs_test_1",
+      p_type: "completed",
+      p_details: paidDetails,
+    });
+  });
+
+  it("keeps the saved card and its customer for a guarantee", async () => {
+    const s = setup({
+      rpc: { spa_pay_result: "done" },
+      stripe: {
+        [SESSION_GET]: {
+          body: {
+            ...PAID,
+            mode: "setup",
+            payment_status: "no_payment_required",
+            amount_total: null,
+            customer: "cus_1",
+            payment_intent: null,
+            setup_intent: { status: "succeeded", payment_method: { id: "pm_1", card } },
+          },
+        },
+      },
+    });
+    await send(pageEvent(), s);
+    expect(s.rpc.mock.calls[0][1].p_details).toEqual({
+      ...paidDetails,
+      amount_pence: 0,
+      payment_intent: null,
+      customer: "cus_1",
+    });
+  });
+
+  it("frees the time when the page has closed", async () => {
+    const s = setup({
+      rpc: { spa_pay_result: "done" },
+      stripe: { [SESSION_GET]: { body: { ...PAID, status: "expired", payment_status: "unpaid" } } },
+    });
+    await send(pageEvent("checkout.session.expired"), s);
+    expect(s.rpc.mock.calls[0][1]).toMatchObject({ p_type: "expired", p_details: null });
+  });
+
+  it.each([
+    { status: "open", payment_status: "unpaid" },
+    { status: "complete", payment_status: "unpaid" },
+  ])("books nothing while Stripe says %j", async (change) => {
+    const s = setup({ stripe: { [SESSION_GET]: { body: { ...PAID, ...change } } } });
+    expect((await send(pageEvent(), s)).status).toBe(200);
+    expect(s.rpc).not.toHaveBeenCalled();
+  });
+
+  it("asks Stripe to send the message again when the database cannot be reached", async () => {
+    const s = setup({ stripe: { [SESSION_GET]: { body: PAID } } });
+    s.rpc.mockResolvedValueOnce({ data: null, error: { code: "40P01" } as never });
+    expect((await send(pageEvent(), s)).status).toBe(500);
+  });
+
+  it("never puts a strange page id in an address", async () => {
+    const s = setup();
+    expect((await send(pageEvent(undefined, "../accounts"), s)).status).toBe(200);
+    expect(s.fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("check", () => {
+  it("settles a page whose message never came, for a guest who has come back", async () => {
+    const s = setup({
+      rpc: {
+        spa_pay_check_claim: [{ stripe_account: "acct_Old123", stripe_session: "cs_test_1" }],
+        spa_pay_result: "done",
+      },
+      stripe: { [SESSION_GET]: { body: PAID } },
+    });
+    expect(await (await handle(post({ action: "check", token: TOKEN }), s.deps)).json()).toEqual({
+      ok: true,
+    });
+    expect(s.rpc.mock.calls[1][1]).toMatchObject({ p_event: null, p_type: "completed" });
+  });
+
+  it("asks Stripe nothing for a settled or unknown link", async () => {
+    const s = setup({ rpc: { spa_pay_check_claim: [] } });
+    expect((await handle(post({ action: "check", token: TOKEN }), s.deps)).status).toBe(200);
+    expect((await handle(post({ action: "check", token: "x" }), s.deps)).status).toBe(400);
+    expect(s.fetch).not.toHaveBeenCalled();
+  });
 });
 
 describe("messages from Stripe", () => {

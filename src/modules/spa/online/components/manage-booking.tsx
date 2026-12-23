@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { formatPence } from "@/core/money";
 import { accentStyle } from "../accent";
-import { cancelAction, startAction, viewAction } from "../actions";
+import { cancelAction, checkAction, startAction, viewAction } from "../actions";
 import { dateText, timeText } from "../flow";
 import type { GuestBooking, OnlineError } from "../types";
 
@@ -25,6 +25,8 @@ export type PayLink = { href: string; newTab: boolean };
 
 /** While a card is awaited, the page looks again by itself. */
 const LOOK_AGAIN_MS = 4000;
+/** Looks before the page says that it is taking longer than usual: about 20 seconds. */
+const SLOW_AFTER = 5;
 
 /**
  * Reads the private part of the link in the browser: it is never in a page address the server logs.
@@ -54,28 +56,36 @@ export function ManageBooking({
 
   const load = useCallback(async (value: string) => {
     const r = await viewAction(value).catch(() => ({ ok: false }) as const);
-    setAnswer({
-      token: value,
-      shown: !r.ok
-        ? { state: "failed" }
-        : r.booking
-          ? { state: "booking", booking: r.booking }
-          : { state: "gone" },
-    });
+    const shown: Shown = !r.ok
+      ? { state: "failed" }
+      : r.booking
+        ? { state: "booking", booking: r.booking }
+        : { state: "gone" };
+    setAnswer({ token: value, shown });
+    return shown;
   }, []);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the answer arrives after the call
     if (token) void load(token);
   }, [token, load]);
 
+  const cameBack = returned && !given;
+  const [slow, setSlow] = useState(false);
   const status = answer?.shown.state === "booking" ? answer.shown.booking.status : null;
   useEffect(() => {
     if (!token || status !== "awaiting_payment") return;
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void load(token);
-    }, LOOK_AGAIN_MS);
+    let n = 0;
+    const look = async () => {
+      if (document.visibilityState !== "visible") return;
+      n += 1;
+      // now and then Stripe itself is asked, in case its message to us was lost
+      if (cameBack && n % SLOW_AFTER === 1) await checkAction(token).catch(() => null);
+      if (n === SLOW_AFTER) setSlow(true);
+      await load(token);
+    };
+    const timer = setInterval(() => void look(), LOOK_AGAIN_MS);
     return () => clearInterval(timer);
-  }, [token, status, load]);
+  }, [token, status, load, cameBack]);
 
   const shown: Shown =
     token === ""
@@ -87,7 +97,8 @@ export function ManageBooking({
     <ManageView
       shown={shown}
       error={error}
-      returned={returned && !given}
+      returned={cameBack}
+      slow={slow}
       payLink={payLink}
       onRetry={() => token && void load(token)}
       onPay={async () => {
@@ -95,8 +106,9 @@ export function ManageBooking({
         setError(null);
         const r = await startAction(token).catch(() => ({ ok: false, error: "payment" }) as const);
         if (r.ok) return window.location.assign(r.url);
-        setError(r.error);
-        await load(token);
+        // the page may already be finished: then the booking itself is the answer
+        const now = await load(token);
+        if (now.state !== "booking" || now.booking.status === "awaiting_payment") setError(r.error);
       }}
       onCancel={async () => {
         if (!token) return;
@@ -113,6 +125,7 @@ export function ManageView({
   shown,
   error,
   returned = false,
+  slow = false,
   payLink,
   onRetry,
   onPay,
@@ -122,6 +135,8 @@ export function ManageView({
   error: OnlineError | null;
   /** The guest has just come back from Stripe's page. */
   returned?: boolean;
+  /** Stripe has not answered for longer than usual. */
+  slow?: boolean;
   payLink?: PayLink;
   onRetry: () => void;
   onPay?: () => Promise<void>;
@@ -203,7 +218,7 @@ export function ManageView({
         <div className="flex flex-col items-start gap-3">
           <p>
             {returned
-              ? t("manage.checking")
+              ? t(slow ? "manage.slow" : "manage.checking", { phone: b.phone ?? "" })
               : t("manage.awaitingBody", { time: timeText(b.hold_until ?? b.cancel_by) })}
           </p>
           {returned ? null : payLink ? (

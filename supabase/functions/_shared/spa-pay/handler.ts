@@ -2,6 +2,7 @@
 // Trusts nothing in a request beyond what the database or Stripe's signature confirms.
 //  * {"action":"connect"}: a single-use ticket (public.spa_pay_connect_begin) → Stripe's sign-up page.
 //  * {"action":"start"}: the guest's private link → Stripe's page for their card.
+//  * {"action":"check"}: the guest's private link → asks Stripe how their page ended, in case its message was lost.
 //  * A Stripe-Signature header: a message from Stripe.
 // Logs hold ids, outcomes and Stripe's own codes: never names, tickets, tokens, keys or card details.
 import { isTestKey, signedByStripe, stripe, StripeError, type Fetch } from "./stripe.ts";
@@ -25,6 +26,7 @@ type Ready = Deps & { stripeKey: string; webhookSecret: string };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const ACCOUNT = /^acct_[A-Za-z0-9]{6,60}$/;
+const SESSION = /^cs_(test|live)_[A-Za-z0-9]{1,200}$/;
 const MAX_BODY = 512 * 1024;
 
 class DbError extends Error {
@@ -142,9 +144,9 @@ async function start(body: Record<string, unknown>, deps: Ready): Promise<Respon
       `/v1/checkout/sessions/${hold.stripe_session}`,
       { account: hold.stripe_account },
     );
-    return open.status === "open" && open.url
-      ? reply(200, { url: open.url })
-      : reply(409, { error: open.status });
+    if (open.status === "open" && open.url) return reply(200, { url: open.url });
+    await settle(deps, hold.stripe_account, hold.stripe_session, null);
+    return reply(409, { error: open.status });
   }
   // the secret part stays after the #, so our own server never logs it
   const link = `${back.href}#${body.token}`;
@@ -178,7 +180,74 @@ async function start(body: Record<string, unknown>, deps: Ready): Promise<Respon
   return reply(200, { url: page.url });
 }
 
-type StripeEvent = { id?: unknown; type?: unknown; account?: unknown; livemode?: unknown };
+type Method = {
+  id: string;
+  card?: { brand: string; last4: string; exp_month: number; exp_year: number };
+};
+type Finished = Omit<Session, "url"> & {
+  mode: "payment" | "setup";
+  payment_status: string;
+  amount_total: number | null;
+  customer: string | null;
+  payment_intent: { id: string; payment_method: Method | null } | null;
+  setup_intent: { status: string; payment_method: Method | null } | null;
+};
+
+/** Asks Stripe how a page ended and gives the answer to the database, which decides what it means. */
+async function settle(deps: Ready, account: string, session: string, event: string | null) {
+  // messages can be late, repeated or out of order, so nothing in them is used but the page's id
+  const page = await stripe<Finished>(
+    deps,
+    "GET",
+    `/v1/checkout/sessions/${session}?expand[]=payment_intent.payment_method&expand[]=setup_intent.payment_method`,
+    { account },
+  );
+  const setup = page.mode === "setup";
+  const complete =
+    page.status === "complete" &&
+    (setup ? page.setup_intent?.status === "succeeded" : page.payment_status === "paid");
+  if (!complete && page.status !== "expired") return;
+  const method = (setup ? page.setup_intent : page.payment_intent)?.payment_method;
+  await rpc<string>(deps, "spa_pay_result", {
+    p_event: event,
+    p_account: account,
+    p_session: session,
+    p_type: complete ? "completed" : "expired",
+    p_details: complete
+      ? {
+          amount_pence: setup ? 0 : page.amount_total,
+          payment_intent: page.payment_intent?.id ?? null,
+          customer: page.customer,
+          payment_method: method?.id ?? null,
+          card_brand: method?.card?.brand ?? null,
+          card_last4: method?.card?.last4 ?? null,
+          card_exp_month: method?.card?.exp_month ?? null,
+          card_exp_year: method?.card?.exp_year ?? null,
+        }
+      : null,
+  });
+}
+
+async function check(body: Record<string, unknown>, deps: Ready): Promise<Response> {
+  if (typeof body.token !== "string" || !TOKEN.test(body.token)) {
+    return reply(400, { error: "body" });
+  }
+  const [page] = await rpc<{ stripe_account: string; stripe_session: string }[]>(
+    deps,
+    "spa_pay_check_claim",
+    { p_token: body.token },
+  );
+  if (page) await settle(deps, page.stripe_account, page.stripe_session, null);
+  return reply(200, { ok: true });
+}
+
+type StripeEvent = {
+  id?: unknown;
+  type?: unknown;
+  account?: unknown;
+  livemode?: unknown;
+  data?: { object?: { id?: unknown } };
+};
 
 async function message(body: string, signature: string, deps: Ready): Promise<Response> {
   if (!(await signedByStripe(body, signature, deps.webhookSecret, deps.now()))) {
@@ -195,6 +264,15 @@ async function message(body: string, signature: string, deps: Ready): Promise<Re
         p_account: event.account,
         p_charges_enabled: now.charges_enabled === true,
       });
+      return reply(200, { ok: true });
+    }
+    case "checkout.session.completed":
+    case "checkout.session.expired": {
+      const id = event.data?.object?.id;
+      if (typeof id !== "string" || !SESSION.test(id) || typeof event.id !== "string") {
+        return reply(200, { ignored: true });
+      }
+      await settle(deps, event.account, id, event.id);
       return reply(200, { ok: true });
     }
     case "account.application.deauthorized":
@@ -232,6 +310,7 @@ export async function handle(req: Request, given: Deps): Promise<Response> {
     action = String(body.action).slice(0, 20);
     if (action === "connect") return await connect(body, deps);
     if (action === "start") return await start(body, deps);
+    if (action === "check") return await check(body, deps);
     return reply(400, { error: "action" });
   } catch (e) {
     if (e instanceof StripeError) {

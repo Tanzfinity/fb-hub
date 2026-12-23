@@ -1,6 +1,6 @@
 -- Taventra Hub · Spa online payments tests (23/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-23-spa-online-payments.md.
--- P1–P4 Stripe accounts and what to ask for. P5–P10 the card step and the hold.
+-- P1–P4 Stripe accounts and what to ask for. P5–P10 the card step and the hold. P11–P15 what Stripe tells us.
 -- Self-rolling-back. success → "SPA PAY TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -15,7 +15,7 @@ declare
   d date := (now() at time zone 'Europe/London')::date + 10;
   n int; npass int := 0; j jsonb; j2 jsonb; ts timestamptz[]; s text; t text; x timestamptz; bk uuid; k int;
   req19 jsonb; tok text; tok2 text; t0 timestamptz; ms numeric;
-  tick uuid; rec record; acct text;
+  tick uuid; rec record; acct text; paid jsonb; s2 text; i int;
   c_anon text := json_build_object('role', 'anon')::text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -423,6 +423,123 @@ begin
     raise exception 'SPA PAY TEST FAILED: P10 card in the audit log'; end if;
   npass := npass + 1;
 
-  raise exception 'SPA PAY TESTS PASSED (%/10)', npass;
+  -- P11–P15 share one held time with a deposit of £20.00 and Stripe's page open
+  perform set_config('request.jwt.claims', c_o, true);
+  delete from public.spa_payments where organisation_id = org_a;
+  perform public.spa_save_pay(org_a, loc, 'deposit', 25, 50);
+  j := public.spa_public_quote(slug, 't:' || tr1, 1);
+  req := req || jsonb_build_object('starts_at', pg_temp.lon(d, '12:00'), 'email', 'kim@example.test', 'agreed_pence', 2000, 'agreed_terms', j ->> 'terms');
+  tok := pg_temp.ask(slug, req) ->> 'token';
+  s := 'cs_test_late' || sfx;
+  perform public.spa_pay_start_save((select c.hold_id from public.spa_pay_start_claim(tok) c), s);
+  paid := '{"amount_pence":2000,"payment_intent":"pi_1","customer":null,"payment_method":"pm_1","card_brand":"visa","card_last4":"4242","card_exp_month":8,"card_exp_year":2030}';
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+  -- P14 A message about another business's account, or a page we do not know, changes nothing
+  if public.spa_pay_result('evt_0', 'acct_Other1234', s, 'completed', paid) <> 'unknown'
+     or public.spa_pay_result('evt_0', acct, 'cs_test_other', 'completed', paid) <> 'unknown'
+     or not pg_temp.fails(format('select public.spa_pay_result(''evt_0'', %L, %L, ''completed'', %L)', acct, s, paid || '{"amount_pence":1}'), '22023')
+     or public.spa_public_view(tok) ->> 'status' <> 'awaiting_payment'
+     or exists (select 1 from public.spa_payments where organisation_id = org_a) then raise exception 'SPA PAY TEST FAILED: P14'; end if;
+  npass := npass + 1;
+
+  -- P11 The same message twice, or another one about the same page: one booking and one payment
+  begin
+    if public.spa_pay_result('evt_1', acct, s, 'completed', paid) <> 'done' or public.spa_pay_result('evt_1', acct, s, 'completed', paid) <> 'repeat'
+       or public.spa_pay_result('evt_2', acct, s, 'completed', paid) <> 'repeat' or public.spa_pay_result('evt_3', acct, s, 'expired', null) <> 'repeat'
+       or public.spa_pay_result(null, acct, s, 'completed', paid) <> 'repeat' then raise exception 'SPA PAY TEST FAILED: P11 answers'; end if;
+    select p.* into rec from public.spa_payments p where p.organisation_id = org_a;
+    if (select count(*) from public.spa_payments where organisation_id = org_a) <> 1 or rec.kind <> 'deposit' or rec.state <> 'paid' or rec.amount_pence <> 2000
+       or rec.card_last4 <> '4242' or rec.terms_text <> j ->> 'terms' or rec.agreed_at <> now() or rec.stripe_payment_intent <> 'pi_1' then
+      raise exception 'SPA PAY TEST FAILED: P11 payment %', rec; end if;
+    j2 := public.spa_public_view(tok);
+    if j2 ->> 'status' <> 'confirmed' or j2 ->> 'ref' is null or (j2 #>> '{payment,amount_pence}')::int <> 2000 or not (j2 ->> 'can_cancel')::boolean then
+      raise exception 'SPA PAY TEST FAILED: P11 view %', j2; end if;
+    if (select (b.guest_name, b.guest_email, b.source, b.total_pence, b.created_by is null) from public.spa_bookings b where b.id = rec.booking_id)
+         is distinct from ('Sam Hill'::text, 'kim@example.test'::text, 'online'::text, 8000, true)
+       or exists (select 1 from private.spa_pay_hold_lines l join private.spa_pay_holds h on h.id = l.hold_id where h.booking_id = rec.booking_id)
+       or exists (select 1 from private.spa_pay_holds h where h.booking_id = rec.booking_id and h.details is not null)
+       or exists (select 1 from public.spa_appointments a where a.booking_id = rec.booking_id and a.clash) then raise exception 'SPA PAY TEST FAILED: P11 booking'; end if;
+    -- old messages are forgotten after 90 days
+    update private.spa_pay_events set received_at = now() - interval '91 days';
+    perform private.spa_guest_purge((now() at time zone 'Europe/London')::date);
+    if exists (select 1 from private.spa_pay_events) then raise exception 'SPA PAY TEST FAILED: P11 events kept'; end if;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  npass := npass + 1;
+
+  -- P12 The page closed without a card: the time is free, and no payment or booking is left
+  begin
+    s2 := public.spa_pay_result('evt_1', acct, s, 'expired', null);
+    if s2 <> 'done' or public.spa_public_view(tok) ->> 'status' <> 'payment_ended'
+       or exists (select 1 from private.spa_pay_hold_lines l where l.starts_at = pg_temp.lon(d, '12:00'))
+       or exists (select 1 from public.spa_payments where organisation_id = org_a) then raise exception 'SPA PAY TEST FAILED: P12'; end if;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  npass := npass + 1;
+
+  -- P13 Paid after the hold ended: kept while the time is free, else refunded in full with no booking
+  foreach t in array array['free', 'therapist taken', 'full', 'let go', 'past', 'price'] loop
+    begin
+      update private.spa_pay_holds set hold_until = now() - interval '1 minute' where stripe_session = s;
+      update private.spa_pay_hold_lines l set hold_until = now() - interval '1 minute' from private.spa_pay_holds h where h.id = l.hold_id and h.stripe_session = s;
+      perform set_config('request.jwt.claims', c_o, true);
+      if t in ('therapist taken', 'full') then
+        for x, bk in select l.starts_at, m from private.spa_pay_hold_lines l join private.spa_pay_holds h on h.id = l.hold_id, unnest(array[mt, mt2]) m
+            where h.stripe_session = s and (t = 'full' or m = l.therapist_id) loop
+          perform public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Desk', 'lines', jsonb_build_array(
+            jsonb_build_object('treatment_id', tr1, 'therapist_id', bk, 'room_id', case when bk = mt then room1 else room2 end, 'starts_at', x))));
+        end loop;
+      elsif t = 'let go' then
+        update private.spa_pay_holds set hold_until = now() + interval '9 minutes' where stripe_session = s;
+        perform public.spa_public_cancel(tok);
+      elsif t = 'past' then
+        update private.spa_pay_holds set starts_at = now() - interval '1 minute' where stripe_session = s;
+      elsif t = 'price' then
+        update public.spa_treatments set price_pence = 9900 where id = tr1;
+      end if;
+      perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+      s2 := public.spa_pay_result('evt_1', acct, s, 'completed', paid);
+      select count(*) filter (where p.kind = 'deposit' and p.state = 'paid'), count(*) filter (where p.kind = 'refund' and p.state = 'waiting' and p.amount_pence = 2000),
+             count(p.booking_id) into n, k, i from public.spa_payments p where p.organisation_id = org_a;
+      if t in ('free', 'therapist taken', 'price') then
+        if s2 <> 'done' or (n, k, i) <> (1, 0, 1) or public.spa_public_view(tok) ->> 'status' <> 'confirmed'
+           or (public.spa_public_view(tok) ->> 'total_pence')::int <> 8000 then raise exception 'SPA PAY TEST FAILED: P13 % % % % %', t, s2, n, k, i; end if;
+      else
+        if s2 <> 'refund' or (n, k, i) <> (1, 1, 0) or exists (select 1 from public.spa_bookings b where b.organisation_id = org_a and b.source = 'online') then
+          raise exception 'SPA PAY TEST FAILED: P13 % % % % %', t, s2, n, k, i; end if;
+        if t <> 'past' and (public.spa_public_view(tok) ->> 'status' <> 'payment_refunded'
+             or (public.spa_public_view(tok) #>> '{payment,refund_pence}')::int <> 2000) then raise exception 'SPA PAY TEST FAILED: P13 % view', t; end if;
+        if public.spa_pay_result('evt_2', acct, s, 'completed', paid) <> 'repeat' then raise exception 'SPA PAY TEST FAILED: P13 % twice', t; end if;
+      end if;
+      raise exception 'undo' using errcode = 'ZZ001';
+    exception when sqlstate 'ZZ001' then null;
+    end;
+  end loop;
+  npass := npass + 1;
+
+  -- P15 Confirmed or a request, as the spa has chosen; a saved card is kept for a later fee
+  begin
+    update public.spa_settings set online_auto_confirm = false where location_id = loc;
+    update private.spa_pay_holds set mode = 'guarantee', amount_pence = 0 where stripe_session = s;
+    s2 := public.spa_pay_result('evt_1', acct, s, 'completed', paid || '{"amount_pence":0,"payment_intent":null,"customer":"cus_1"}');
+    if s2 <> 'done' or public.spa_public_view(tok) ->> 'status' <> 'requested'
+       or (select (p.kind, p.state, p.stripe_customer, p.stripe_payment_method) from public.spa_payments p where p.organisation_id = org_a)
+          is distinct from ('guarantee'::text, 'saved'::text, 'cus_1'::text, 'pm_1'::text) then raise exception 'SPA PAY TEST FAILED: P15'; end if;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  -- a guest who has come back can ask for the page to be checked, with the whole private link only
+  if (select c.stripe_session from public.spa_pay_check_claim(tok) c) <> s or exists (select 1 from public.spa_pay_check_claim(repeat('a', 43))) then
+    raise exception 'SPA PAY TEST FAILED: P15 check'; end if;
+  foreach s2 in array array['public.spa_pay_result(text,text,text,text,jsonb)', 'public.spa_pay_check_claim(text)'] loop
+    if has_function_privilege('anon', s2, 'execute') or has_function_privilege('authenticated', s2, 'execute')
+       or not has_function_privilege('service_role', s2, 'execute') then raise exception 'SPA PAY TEST FAILED: P15 grant on %', s2; end if;
+  end loop;
+  npass := npass + 1;
+
+  raise exception 'SPA PAY TESTS PASSED (%/15)', npass;
 end
 $t$;

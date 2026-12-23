@@ -15381,7 +15381,7 @@
       "late": "This booking can no longer be cancelled online. Please call {phone}.",
       "invalid": "Something in the booking is not right. Check it, or call {phone}.",
       "generic": "Something went wrong and nothing was booked. Try again, or call {phone}.",
-      "payment": "Stripe's page could not be opened and nothing was taken. Try again in a minute, or call {phone}."
+      "payment": "Stripe's page could not be opened. Try again in a minute, or call {phone}."
     },
     "done": {
       "requested": "Request sent",
@@ -15435,7 +15435,8 @@
       "balance": "To pay at the spa: {price}.",
       "refund": "Refunded {price}. It can take 5 to 10 days to reach your account.",
       "fee": "The spa charged {price}.",
-      "termsTitle": "What you agreed"
+      "termsTitle": "What you agreed",
+      "slow": "Stripe is taking longer than usual. Keep this page open, or save its address and come back. Do not pay again. If nothing changes, call {phone}."
     },
     "payNext": {
       "guarantee": "You will be asked for a card. Nothing is taken when you book.",

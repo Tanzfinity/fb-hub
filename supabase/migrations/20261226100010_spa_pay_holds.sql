@@ -32,7 +32,7 @@ create table private.spa_pay_holds (
   stripe_session text unique,
   hold_until timestamptz not null,
   created_at timestamptz not null default now(),
-  outcome text check (outcome in ('booked', 'refunded')),
+  outcome text check (outcome in ('booked', 'refunded', 'ended')),
   booking_id uuid references public.spa_bookings (id) on delete cascade,
   check ((mode = 'guarantee') = (amount_pence = 0)),
   check (coalesce(outcome, '') <> 'booked' or booking_id is not null)
@@ -731,8 +731,8 @@ begin
   select f.booking_id, b.location_id into v_booking, v_location
   from private.spa_booking_by_token(p_token) f join public.spa_bookings b on b.id = f.booking_id;
   if v_booking is null then
-    -- a time held for a payment is let go; a payment that still arrives is dealt with when it does
-    update private.spa_pay_holds h set hold_until = now()
+    -- a time held for a payment is let go; without its details a payment that still arrives is refunded, never booked
+    update private.spa_pay_holds h set hold_until = now(), details = null
     where p_token ~ '^[A-Za-z0-9_-]{43}$' and h.token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex')
       and h.outcome is null and h.hold_until > now()
     returning h.id, h.location_id into v_booking, v_location;
@@ -798,6 +798,11 @@ begin
   update private.spa_pay_holds h set details = null, guest_email = null
   where h.created_at < now() - interval '1 day' and (h.details is not null or h.guest_email is not null);
   delete from private.spa_pay_holds h where h.created_at < now() - interval '30 days';
+  delete from private.spa_pay_events e where e.received_at < now() - interval '90 days';
+  -- a payment that came too late and went back has no booking to be blanked with
+  update public.spa_payments p set card_brand = null, card_last4 = null, card_exp_month = null, card_exp_year = null,
+    stripe_customer = null, stripe_payment_method = null, updated_at = now()
+  where p.booking_id is null and p.created_at < now() - interval '30 days' and (p.card_last4 is not null or p.stripe_customer is not null);
   return n;
 end;
 $function$;

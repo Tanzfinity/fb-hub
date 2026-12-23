@@ -56,6 +56,11 @@ export async function startAction(token: string): Promise<Outcome<{ url: string 
   return answer?.url ? { ok: true, url: answer.url } : { ok: false, error: "payment" };
 }
 
+/** Has Stripe asked how this guest's page ended. The booking itself is then read as usual. */
+export async function checkAction(token: string): Promise<void> {
+  if (tokenSchema.safeParse(token).success) await callSpaPay({ action: "check", token });
+}
+
 export async function challengeAction(): Promise<Outcome<{ challenge: AccessChallenge }>> {
   const { data, error } = await visitorClient().rpc("spa_public_challenge");
   return error ? failed("challenge", error) : { ok: true, challenge: data as AccessChallenge };
