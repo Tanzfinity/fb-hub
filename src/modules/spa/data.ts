@@ -7,6 +7,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/lib/supabase/database.types";
 import { contactOutcome, wordFilter, type BookingWord } from "./booking";
 import type { DiaryAppointment, DiaryBlock, DiaryRoom, DiaryTreatment } from "./diary";
+import { PAYMENT_COLUMNS, type SpaPayment } from "./online/payments";
 import type { ConsultQuestion } from "./schemas";
 
 type T<N extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][N]["Row"];
@@ -629,7 +630,7 @@ export async function loadBooking(
   if (error) return "failed" as const;
   if (!b) return null;
   const booking = b as unknown as SpaBooking;
-  const [lines, pkg, voucher, redemptions, contact] = await Promise.all([
+  const [lines, pkg, voucher, redemptions, contact, payments] = await Promise.all([
     supabase
       .from("spa_appointments")
       .select(LINE_COLUMNS)
@@ -657,6 +658,16 @@ export async function loadBooking(
     withContact
       ? supabase.rpc("spa_booking_contact", { p_org: org, p_booking: booking.id })
       : Promise.resolve({ data: null, error: null }),
+    // only a booking made online can have a card behind it
+    booking.source === "online"
+      ? supabase
+          .from("spa_payments")
+          .select(PAYMENT_COLUMNS)
+          .eq("organisation_id", org)
+          .eq("booking_id", booking.id)
+          .order("created_at")
+          .order("id")
+      : Promise.resolve({ data: null, error: null }),
   ]);
   // spa.book in another department: the contact call is refused (42501); show none, not an error.
   const guestContact = contactOutcome(
@@ -664,11 +675,17 @@ export async function loadBooking(
   );
   return {
     failed: Boolean(
-      lines.error || pkg.error || voucher.error || redemptions.error || guestContact.failed,
+      lines.error ||
+      pkg.error ||
+      voucher.error ||
+      redemptions.error ||
+      payments.error ||
+      guestContact.failed,
     ),
     booking,
     contact: guestContact.contact as SpaBookingContact | null,
     lines: (lines.data ?? []) as BookingLine[],
+    payments: (payments.data ?? []) as SpaPayment[],
     packageName: (pkg.data as { name: string } | null)?.name ?? null,
     voucher: voucher.data as Pick<
       SpaVoucher,

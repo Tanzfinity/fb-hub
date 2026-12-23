@@ -29,6 +29,7 @@ import { ConfirmButton } from "@/modules/spa/components/confirm-button";
 import { ExportButton } from "@/modules/spa/components/export-button";
 import { loadBooking, loadSetupLists, loadTherapists } from "@/modules/spa/data";
 import { londonTime } from "@/modules/spa/diary";
+import { BookingPayment } from "@/modules/spa/online/components/booking-payment";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("spa.bookings");
@@ -163,7 +164,11 @@ export default async function SpaBookingPage({
               <dt className="text-muted-foreground">{t("package")}</dt>
               <dd>{item.packageName ?? t("none")}</dd>
               <dt className="text-muted-foreground">{t("payment")}</dt>
-              <dd>{t(`payments.${b.payment}`)}</dd>
+              <dd>
+                {item.payments.some((p) => p.kind === "deposit" || p.kind === "full")
+                  ? t("payments.online")
+                  : t(`payments.${b.payment}`)}
+              </dd>
               <dt className="text-muted-foreground">{t("total")}</dt>
               <dd>
                 {t("totalWithVat", {
@@ -219,6 +224,13 @@ export default async function SpaBookingPage({
             ) : null}
           </CardContent>
         </Card>
+
+        <BookingPayment
+          orgSlug={ws.organisation.slug}
+          booking={b}
+          payments={item.payments}
+          canCharge={can(ws, "spa.charge")}
+        />
 
         <Card>
           <CardHeader>

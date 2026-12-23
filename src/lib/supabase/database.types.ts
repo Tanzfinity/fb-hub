@@ -1243,6 +1243,14 @@ export type Database = {
         location_id: string; organisation_id: string; stripe_account: string; charges_enabled: boolean;
         livemode: boolean; created_at: string; updated_at: string;
       }>;
+      spa_payments: Tbl<{
+        id: string; organisation_id: string; location_id: string; department_id: string | null; booking_id: string | null;
+        parent_id: string | null; kind: "guarantee" | "deposit" | "full" | "fee" | "refund"; amount_pence: number;
+        state: "waiting" | "paid" | "saved" | "failed"; reason: string | null; failure_code: string | null;
+        terms_text: string | null; terms_amount_pence: number | null; terms_notice_hours: number | null; agreed_at: string | null;
+        released_at: string | null; card_brand: string | null; card_last4: string | null; card_exp_month: number | null;
+        card_exp_year: number | null; created_by: string | null; created_at: string; updated_at: string;
+      }>;
       spa_rooms: Tbl<{
         id: string; organisation_id: string; location_id: string; name: string;
         kind: "treatment" | "nail_bar" | "thermal" | "other"; archived_at: string | null; created_by: string | null;
@@ -2565,6 +2573,8 @@ export type Database = {
         Returns: undefined;
       };
       spa_pay_connect_begin: { Args: { p_org: string; p_location: string }; Returns: string };
+      spa_pay_fee: { Args: { p_org: string; p_booking: string; p_amount_pence: number; p_reason: string }; Returns: string };
+      spa_pay_refund: { Args: { p_org: string; p_booking: string; p_amount_pence: number; p_reason: string }; Returns: string };
       spa_public_quote: { Args: { p_slug: string; p_key: string; p_party: number }; Returns: Json };
       spa_public_menu: { Args: { p_slug: string }; Returns: Json };
       spa_public_times: {

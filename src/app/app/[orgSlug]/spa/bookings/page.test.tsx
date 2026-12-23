@@ -37,6 +37,7 @@ vi.mock("@/modules/spa/components/booking-forms", () => ({
   MarkPostedButton: () => null,
   RestoreVoucherButton: () => null,
 }));
+vi.mock("@/modules/spa/online/components/booking-payment", () => ({ BookingPayment: () => null }));
 vi.mock("@/modules/spa/components/export-button", () => ({ ExportButton: () => null }));
 vi.mock("@/modules/spa/components/confirm-button", () => ({
   ConfirmButton: ({ confirmed, name }: { confirmed: boolean; name?: string }) => (
@@ -180,6 +181,7 @@ describe("booking page", () => {
       packageName: null,
       voucher: null,
       redemptions: [],
+      payments: [],
     });
 
   it("uses the same words for the booking and its appointments, with the date confirmed", async () => {

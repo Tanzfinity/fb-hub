@@ -1,4 +1,4 @@
--- Taventra Hub · Spa online payments 1/3: Stripe accounts and what to ask guests for (owner approved 23/12/2026).
+-- Taventra Hub · Spa online payments 1/4: Stripe accounts and what to ask guests for (owner approved 23/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-23-spa-online-payments.md. Tests: supabase/tests/spa_pay_test.sql (P1–P4).
 --  * public.spa_pay_accounts: the business's own Stripe account for a spa. Its id is not a secret; no key is kept here.
 --  * spa_settings gains what a guest is asked for: nothing (the start), a card guarantee, a deposit or full payment.

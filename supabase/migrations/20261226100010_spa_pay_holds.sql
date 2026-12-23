@@ -1,4 +1,4 @@
--- Taventra Hub · Spa online payments 2/3: the card step and the 35-minute hold.
+-- Taventra Hub · Spa online payments 2/4: the card step and the 35-minute hold.
 -- Plan: docs/superpowers/plans/2026-12-23-spa-online-payments.md. Tests: supabase/tests/spa_pay_test.sql (P5–P10).
 --  * A guest who has to give a card holds the time (private.spa_pay_holds) and has no booking until Stripe confirms.
 --    So nothing unpaid can reach a staff list, a report or the Action Centre. The slot rule counts held times.

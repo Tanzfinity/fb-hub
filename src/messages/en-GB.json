@@ -14801,7 +14801,8 @@
         "desk": "Paid at the desk",
         "room_charge": "Charge to room",
         "voucher": "Voucher",
-        "mixed": "Voucher and another way"
+        "mixed": "Voucher and another way",
+        "online": "Paid by card online"
       },
       "total": "Total",
       "totalWithVat": "{total} (includes {vat} VAT)",
@@ -15232,6 +15233,67 @@
         "errors": {
           "percent": "Enter a deposit of 1 to 100 and a fee of 0 to 50."
         }
+      }
+    },
+    "payments": {
+      "title": "Card",
+      "card": "{brand} card ending {last4}",
+      "cardGone": "the card (details removed)",
+      "theGuest": "the guest",
+      "saved": "Saved: {card}. Nothing has been taken.",
+      "paid": "Paid {price} with {card}.",
+      "balance": "To pay at the spa: {price}.",
+      "declineRefunds": "If you decline this request, the guest is refunded in full automatically.",
+      "released": "No fee can be charged: the request was declined or the guest cancelled in time.",
+      "agreedTitle": "What the guest agreed",
+      "agreedAt": "Agreed {when}",
+      "history": "Fees and refunds",
+      "kinds": {
+        "fee": "Fee of {price}",
+        "refund": "Refund of {price}"
+      },
+      "states": {
+        "waiting": "Being sent",
+        "paid": "Done",
+        "failed": "Not done"
+      },
+      "failures": {
+        "funds": "There was not enough money on the card.",
+        "expired": "The card has expired or been cancelled.",
+        "authentication": "The guest's bank wants the guest to approve it, so it cannot be charged this way. Ask the guest to pay another way.",
+        "alreadyRefunded": "Stripe says this was refunded already. Check your Stripe account.",
+        "notConfirmed": "Stripe did not answer. Check your Stripe account before you do anything else.",
+        "declined": "The guest's bank refused the card.",
+        "other": "Stripe refused it. Your Stripe account shows why."
+      },
+      "amount": "Amount (£)",
+      "reason": "Reason",
+      "reasonHint": "Kept with the booking. Do not write anything about the guest's health.",
+      "reasonGiven": "Reason: {reason}",
+      "review": "Review",
+      "cancel": "Cancel",
+      "back": "Back",
+      "fee": {
+        "open": "Charge a fee",
+        "most": "Up to {price}, as the guest agreed. 30p at least.",
+        "ask": "Charge {price} to {guest}, {card}?",
+        "confirm": "Charge {price}",
+        "done": "{price} was charged.",
+        "waiting": "The fee of {price} is being sent to Stripe.",
+        "failed": "The fee of {price} was not paid. {why}"
+      },
+      "refund": {
+        "open": "Give a refund",
+        "most": "Up to {price}.",
+        "ask": "Refund {price} to {guest}, {card}?",
+        "confirm": "Refund {price}",
+        "done": "{price} was refunded. It can take 5 to 10 days to reach the guest.",
+        "waiting": "The refund of {price} is being sent to Stripe.",
+        "failed": "The refund of {price} was not made. {why}"
+      },
+      "errors": {
+        "amount": "Enter an amount within the limit, such as 25.00.",
+        "reason": "Give a reason (up to 300 characters)."
       }
     }
   },

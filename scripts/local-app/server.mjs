@@ -1,4 +1,4 @@
-// The local stand-in for a Supabase project's API: /rest/v1, /auth/v1 and /storage/v1 on one
+// The local stand-in for a Supabase project's API: /rest/v1, /auth/v1, /storage/v1 and the spa-pay function on one
 // port of 127.0.0.1, in front of the scripts/db-local database. LOCAL TEST ONLY (README.md).
 import fs from "node:fs";
 import http from "node:http";
@@ -15,6 +15,7 @@ import {
   statusFor,
 } from "./rest.mjs";
 import { Storage, StorageError } from "./storage.mjs";
+import { stripeStandIn } from "./stripe-stand-in.mjs";
 
 const need = (name) => {
   if (!process.env[name]) throw new Error(`${name} is not set; use scripts/local-app/start.sh`);
@@ -239,6 +240,40 @@ async function storageRequest(request, url, body, entry, timing) {
   }
 }
 
+/** The spa-pay Edge Function's own code, in front of a pretend Stripe. Its database calls are service_role's. */
+const spaPay = stripeStandIn({
+  log: (fields) => console.log(JSON.stringify(fields)),
+  async rpc(name, args) {
+    const request = { method: "POST", path: `/rpc/${name}`, headers: {} };
+    try {
+      const planned = plan(schema, {
+        ...request,
+        resource: `rpc/${name}`,
+        searchParams: new URLSearchParams(),
+        body: JSON.stringify(args),
+      });
+      const { text } = await run(restPool, schema, planned, { role: "service_role" }, request, {});
+      return { data: text ? JSON.parse(text) : null, error: null };
+    } catch (error) {
+      console.error(`spa-pay ${name}: ${error.code} ${error.message}`);
+      return { data: null, error: { code: error.code } };
+    }
+  },
+});
+async function functionRequest(request, url, body, entry) {
+  Object.assign(entry, { type: "function", name: url.pathname.slice("/functions/v1/".length) });
+  if (entry.name !== "spa-pay") {
+    console.error(`UNSUPPORTED ${request.method} ${url.pathname}`);
+    return { status: 501, text: JSON.stringify({ message: "Not part of the local stand-in" }) };
+  }
+  const answer = await spaPay.call(body.toString("utf8"));
+  return {
+    status: answer.status,
+    headers: { "content-type": "application/json" },
+    text: await answer.text(),
+  };
+}
+
 /** /__local/*: used by ctl.mjs and by preload.mjs in the app's server. */
 async function control(request, url, body) {
   const action = url.pathname.slice("/__local/".length);
@@ -254,7 +289,8 @@ async function control(request, url, body) {
       hanging.forEach((release) => release());
       hanging.clear();
     }
-  } else if (action === "reload") schema = await loadSchema(adminPool);
+  } else if (action === "stripe") return spaPay.act(json);
+  else if (action === "reload") schema = await loadSchema(adminPool);
   else if (action === "reset-log") fs.writeFileSync(LOG_FILE, "", { mode: 0o600 });
   else return null;
   return { ok: true, faults: Object.fromEntries(faults) };
@@ -299,7 +335,12 @@ const server = http.createServer(async (request, response) => {
       });
     }
 
-    const service = { "/rest/v1/": rest, "/auth/v1/": authRequest, "/storage/v1/": storageRequest };
+    const service = {
+      "/rest/v1/": rest,
+      "/auth/v1/": authRequest,
+      "/storage/v1/": storageRequest,
+      "/functions/v1/": functionRequest,
+    };
     const handler = Object.entries(service).find(([prefix]) =>
       url.pathname.startsWith(prefix),
     )?.[1];

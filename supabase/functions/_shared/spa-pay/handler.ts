@@ -3,6 +3,8 @@
 //  * {"action":"connect"}: a single-use ticket (public.spa_pay_connect_begin) → Stripe's sign-up page.
 //  * {"action":"start"}: the guest's private link → Stripe's page for their card.
 //  * {"action":"check"}: the guest's private link → asks Stripe how their page ended, in case its message was lost.
+//  * {"action":"run"}: sends the fees and refunds that are waiting in the database (public.spa_pay_run_claim). The caller
+//    says nothing about money: at most the id of one row to send now.
 //  * A Stripe-Signature header: a message from Stripe.
 // Logs hold ids, outcomes and Stripe's own codes: never names, tickets, tokens, keys or card details.
 import { isTestKey, signedByStripe, stripe, StripeError, type Fetch } from "./stripe.ts";
@@ -208,7 +210,7 @@ async function settle(deps: Ready, account: string, session: string, event: stri
     (setup ? page.setup_intent?.status === "succeeded" : page.payment_status === "paid");
   if (!complete && page.status !== "expired") return;
   const method = (setup ? page.setup_intent : page.payment_intent)?.payment_method;
-  await rpc<string>(deps, "spa_pay_result", {
+  const result = await rpc<string>(deps, "spa_pay_result", {
     p_event: event,
     p_account: account,
     p_session: session,
@@ -226,6 +228,101 @@ async function settle(deps: Ready, account: string, session: string, event: stri
         }
       : null,
   });
+  // the refund is written down already: if it cannot be sent now, the database asks again
+  if (result === "refund") await send(deps, null).catch(() => null);
+}
+
+type Waiting = {
+  payment_id: string;
+  kind: "fee" | "refund";
+  amount_pence: number;
+  stripe_account: string;
+  payment_intent: string | null;
+  customer: string | null;
+  payment_method: string | null;
+  booking_ref: string | null;
+};
+
+const text = (value: unknown) => (typeof value === "string" ? value.slice(0, 60) : null);
+
+function move(deps: Ready, row: Waiting) {
+  const call = {
+    account: row.stripe_account,
+    // the row's own id: the same row can never move money twice
+    idempotencyKey: `${row.kind}:${row.payment_id}`,
+  };
+  const amount = String(row.amount_pence);
+  return row.kind === "refund"
+    ? stripe<{ id: string; status: string }>(deps, "POST", "/v1/refunds", {
+        ...call,
+        form: { payment_intent: row.payment_intent ?? "", amount },
+      })
+    : stripe<{ id: string; status: string }>(deps, "POST", "/v1/payment_intents", {
+        ...call,
+        form: {
+          amount,
+          currency: "gbp",
+          customer: row.customer ?? "",
+          payment_method: row.payment_method ?? "",
+          "payment_method_types[0]": "card",
+          off_session: "true",
+          confirm: "true",
+          description: `Spa cancellation or no-show fee, ${row.booking_ref ?? ""}`,
+        },
+      });
+}
+
+/** Sends one named row, or everything that is due. One failure never stops the rest. */
+async function send(deps: Ready, payment: string | null) {
+  const rows = await rpc<Waiting[]>(deps, "spa_pay_run_claim", { p_payment: payment });
+  for (const row of rows) {
+    const save = (p_state: "paid" | "failed", p_ref: string | null, p_code: string | null) =>
+      rpc(deps, "spa_pay_run_save", { p_payment: row.payment_id, p_state, p_ref, p_code });
+    try {
+      const done = await move(deps, row);
+      // a refund is "pending" while the bank works on it; refund.failed tells us if it comes back
+      const ok =
+        done.status === "succeeded" || (row.kind === "refund" && done.status === "pending");
+      await save(ok ? "paid" : "failed", done.id, ok ? null : done.status);
+    } catch (e) {
+      const code = e instanceof StripeError ? e.code || e.type : "";
+      const refused =
+        e instanceof StripeError &&
+        [400, 402, 404].includes(e.status) &&
+        // the first try may have worked: this only says that the second one looked different
+        e.type !== "idempotency_error";
+      deps.log({
+        fn: "spa-pay",
+        action: "run",
+        payment: row.payment_id,
+        outcome: refused ? "refused" : "will_retry",
+        status: e instanceof StripeError ? e.status : undefined,
+        code,
+      });
+      if (refused) await save("failed", null, code);
+    }
+  }
+}
+
+async function run(body: Record<string, unknown>, deps: Ready): Promise<Response> {
+  const payment = body.payment ?? null;
+  if (payment !== null && (typeof payment !== "string" || !UUID.test(payment))) {
+    return reply(400, { error: "body" });
+  }
+  await send(deps, payment);
+  if (payment === null) {
+    const pages = await rpc<{ stripe_account: string; stripe_session: string }[]>(
+      deps,
+      "spa_pay_open_pages",
+      {},
+    );
+    for (const p of pages) {
+      await settle(deps, p.stripe_account, p.stripe_session, null).catch(() =>
+        deps.log({ fn: "spa-pay", action: "run", outcome: "page_not_settled" }),
+      );
+    }
+  }
+  return reply(200, { ok: true });
 }
 
 async function check(body: Record<string, unknown>, deps: Ready): Promise<Response> {
@@ -246,7 +343,7 @@ type StripeEvent = {
   type?: unknown;
   account?: unknown;
   livemode?: unknown;
-  data?: { object?: { id?: unknown } };
+  data?: { object?: { id?: unknown; failure_reason?: unknown } };
 };
 
 async function message(body: string, signature: string, deps: Ready): Promise<Response> {
@@ -275,6 +372,13 @@ async function message(body: string, signature: string, deps: Ready): Promise<Re
       await settle(deps, event.account, id, event.id);
       return reply(200, { ok: true });
     }
+    case "refund.failed":
+      await rpc(deps, "spa_pay_refund_failed", {
+        p_account: event.account,
+        p_refund: text(event.data?.object?.id),
+        p_code: text(event.data?.object?.failure_reason),
+      });
+      return reply(200, { ok: true });
     case "account.application.deauthorized":
       await rpc(deps, "spa_pay_account_state", {
         p_account: event.account,
@@ -295,15 +399,15 @@ export async function handle(req: Request, given: Deps): Promise<Response> {
   const deps = given as Ready;
   if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY)
     return reply(413, { error: "size" });
-  const text = await req.text();
-  if (text.length > MAX_BODY) return reply(413, { error: "size" });
+  const raw = await req.text();
+  if (raw.length > MAX_BODY) return reply(413, { error: "size" });
   const signature = req.headers.get("stripe-signature");
   let action = "message";
   try {
-    if (signature !== null) return await message(text, signature, deps);
+    if (signature !== null) return await message(raw, signature, deps);
     let body: Record<string, unknown>;
     try {
-      body = Object(JSON.parse(text));
+      body = Object(JSON.parse(raw));
     } catch {
       return reply(400, { error: "body" });
     }
@@ -311,6 +415,7 @@ export async function handle(req: Request, given: Deps): Promise<Response> {
     if (action === "connect") return await connect(body, deps);
     if (action === "start") return await start(body, deps);
     if (action === "check") return await check(body, deps);
+    if (action === "run") return await run(body, deps);
     return reply(400, { error: "action" });
   } catch (e) {
     if (e instanceof StripeError) {

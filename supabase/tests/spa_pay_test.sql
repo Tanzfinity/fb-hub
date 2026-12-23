@@ -1,6 +1,6 @@
 -- Taventra Hub · Spa online payments tests (23/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-23-spa-online-payments.md.
--- P1–P4 Stripe accounts and what to ask for. P5–P10 the card step and the hold. P11–P15 what Stripe tells us.
+-- P1–P4 Stripe accounts and what to ask for. P5–P10 the card step and the hold. P11–P15 what Stripe tells us. P16–P22 fees and refunds.
 -- Self-rolling-back. success → "SPA PAY TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -15,7 +15,7 @@ declare
   d date := (now() at time zone 'Europe/London')::date + 10;
   n int; npass int := 0; j jsonb; j2 jsonb; ts timestamptz[]; s text; t text; x timestamptz; bk uuid; k int;
   req19 jsonb; tok text; tok2 text; t0 timestamptz; ms numeric;
-  tick uuid; rec record; acct text; paid jsonb; s2 text; i int;
+  tick uuid; rec record; acct text; paid jsonb; s2 text; i int; fee text; fid uuid;
   c_anon text := json_build_object('role', 'anon')::text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -540,6 +540,158 @@ begin
   end loop;
   npass := npass + 1;
 
-  raise exception 'SPA PAY TESTS PASSED (%/15)', npass;
+  -- P16–P19, P22 A fee: only for a no-show or a late cancellation, only up to what was agreed, by the right person, once
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  begin
+    update private.spa_pay_holds set mode = 'guarantee', amount_pence = 0, terms_amount_pence = 4000 where stripe_session = s;
+    perform public.spa_pay_result('evt_1', acct, s, 'completed', paid || '{"amount_pence":0,"payment_intent":null,"customer":"cus_1"}');
+    select p.booking_id into bk from public.spa_payments p where p.organisation_id = org_a;
+    fee := format('select public.spa_pay_fee(%L, %L, %%s, %%L)', org_a, bk);
+    perform set_config('request.jwt.claims', c_o, true);
+    if not pg_temp.fails(format(fee, 4000, 'Did not arrive'), '22023') then raise exception 'SPA PAY TEST FAILED: P17 fee before the visit'; end if;
+    begin
+      perform public.spa_set_booking_status(org_a, bk, 'cancelled');
+      if not pg_temp.fails(format(fee, 4000, 'x'), '22023') or (select p.released_at from public.spa_payments p where p.booking_id = bk) is null
+         or (select count(*) from public.spa_payments where booking_id = bk) <> 1 then raise exception 'SPA PAY TEST FAILED: P17 fee after a cancellation in time'; end if;
+      raise exception 'undo' using errcode = 'ZZ002';
+    exception when sqlstate 'ZZ002' then null;
+    end;
+    begin
+      update public.spa_bookings set status = 'requested' where id = bk;
+      update public.spa_appointments set starts_at = now() + interval '2 hours', ends_at = now() + interval '3 hours' where booking_id = bk;
+      perform public.spa_set_booking_status(org_a, bk, 'cancelled');
+      if not pg_temp.fails(format(fee, 4000, 'x'), '22023') then raise exception 'SPA PAY TEST FAILED: P17 fee for a declined request'; end if;
+      raise exception 'undo' using errcode = 'ZZ002';
+    exception when sqlstate 'ZZ002' then null;
+    end;
+    foreach t in array array['cancelled', 'no_show'] loop
+      begin
+        update public.spa_appointments set starts_at = now() + interval '2 hours', ends_at = now() + interval '3 hours' where booking_id = bk;
+        perform public.spa_set_booking_status(org_a, bk, t);
+        foreach s2 in array array['4001, ''x''', '29, ''x''', 'null, ''x''', '100, '' ''', '100, null'] loop
+          if not pg_temp.fails(format('select public.spa_pay_fee(%L, %L, %s)', org_a, bk, s2), '22023') then raise exception 'SPA PAY TEST FAILED: P16 took %', s2; end if;
+        end loop;
+        foreach s2 in array array[c_m, c_t, c_k, c_b] loop
+          perform set_config('request.jwt.claims', s2, true);
+          if not pg_temp.fails(format(fee, 4000, 'x'), '42501') or not pg_temp.fails(replace(format(fee, 1, 'x'), 'pay_fee', 'pay_refund'), '42501') then
+            raise exception 'SPA PAY TEST FAILED: P18 %', s2; end if;
+        end loop;
+        perform set_config('request.jwt.claims', c_o, true);
+        set local role authenticated;
+        fid := public.spa_pay_fee(org_a, bk, 3500, ' Did not arrive ');
+        reset role;
+        if not pg_temp.fails(format(fee, 100, 'x'), '23505') then raise exception 'SPA PAY TEST FAILED: P19 second fee'; end if;
+        select * into rec from public.spa_pay_run_claim(fid);
+        if rec.kind <> 'fee' or rec.amount_pence <> 3500 or rec.customer <> 'cus_1' or rec.payment_method <> 'pm_1' or rec.stripe_account <> acct
+           or rec.booking_ref is null or exists (select 1 from public.spa_pay_run_claim(fid)) or exists (select 1 from public.spa_pay_run_claim(null)) then
+          raise exception 'SPA PAY TEST FAILED: P19 claim %', rec; end if;
+        -- a refused card can be tried again, by a person; an unanswered one cannot
+        perform public.spa_pay_run_save(fid, 'failed', null, 'card_declined');
+        if (select p.failure_code from public.spa_payments p where p.id = fid) <> 'card_declined' then raise exception 'SPA PAY TEST FAILED: P19 refused'; end if;
+        fid := public.spa_pay_fee(org_a, bk, 3500, 'Second try');
+        perform public.spa_pay_run_save(fid, 'paid', 'pi_fee', null);
+        perform public.spa_pay_run_save(fid, 'failed', null, 'late answer');
+        if (select (p.state, p.stripe_payment_intent) from public.spa_payments p where p.id = fid) is distinct from ('paid'::text, 'pi_fee'::text) then
+          raise exception 'SPA PAY TEST FAILED: P19 paid'; end if;
+        -- a fee can be given back, and never more than it
+        if not pg_temp.fails(replace(format(fee, 3501, 'x'), 'pay_fee', 'pay_refund'), '22023') then raise exception 'SPA PAY TEST FAILED: P20 fee refund'; end if;
+        perform public.spa_pay_refund(org_a, bk, 3500, 'Goodwill');
+        if (public.spa_public_view(tok) #>> '{payment,fee_pence}')::int <> 3500 then raise exception 'SPA PAY TEST FAILED: P19 guest view'; end if;
+        select count(*) into n from public.audit_logs a where a.organisation_id = org_a and a.entity_type = 'spa_payments' and a.action = 'insert'
+          and a.actor_id = uo and a.changes ->> 'kind' = 'fee' and a.changes ->> 'amount_pence' = '3500' and a.changes ->> 'reason' = 'Did not arrive';
+        if n <> 1 or exists (select 1 from public.audit_logs a where a.organisation_id = org_a and a.entity_type = 'spa_payments'
+             and a.changes::text ~ '4242|cus_1|pm_1|pi_fee|visa') then raise exception 'SPA PAY TEST FAILED: P22 audit %', n; end if;
+        -- erasing the guest forgets the card, and nothing more can be charged
+        perform public.spa_booking_erase(org_a, bk);
+        if exists (select 1 from public.spa_payments p where p.booking_id = bk and (p.card_last4 is not null or p.stripe_customer is not null)) then
+          raise exception 'SPA PAY TEST FAILED: P22 card kept'; end if;
+        raise exception 'undo' using errcode = 'ZZ002';
+      exception when sqlstate 'ZZ002' then null;
+      end;
+    end loop;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  npass := npass + 5;
+
+  -- P20, P21 Refunds: by themselves when declined, unanswered or cancelled in time; else a manager decides, never past what was paid
+  begin
+    perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+    perform public.spa_pay_result('evt_1', acct, s, 'completed', paid);
+    select p.booking_id into bk from public.spa_payments p where p.organisation_id = org_a;
+    -- counts the calls instead of making them
+    perform set_config('spap.woken', '0', true);
+    create or replace function private.spa_pay_wake() returns void language plpgsql security definer set search_path = '' as
+      $w$ begin perform set_config('spap.woken', (current_setting('spap.woken')::int + 1)::text, true); end $w$;
+    foreach t in array array['guest', 'staff', 'declined', 'unanswered', 'late', 'no_show', 'part'] loop
+      begin
+        perform set_config('request.jwt.claims', c_o, true);
+        if t in ('late', 'no_show', 'declined', 'unanswered') then
+          update public.spa_appointments set starts_at = now() + interval '2 hours', ends_at = now() + interval '3 hours' where booking_id = bk;
+        end if;
+        if t in ('declined', 'unanswered') then update public.spa_bookings set status = 'requested' where id = bk; end if;
+        if t = 'part' then perform public.spa_pay_refund(org_a, bk, 500, 'Shorter treatment'); end if;
+        if t = 'guest' then perform public.spa_public_cancel(tok);
+        elsif t = 'unanswered' then
+          perform private.spa_pay_sweep();
+          if exists (select 1 from public.spa_payments where booking_id = bk and kind = 'refund') then raise exception 'SPA PAY TEST FAILED: P21 too early'; end if;
+          update public.spa_appointments set starts_at = now() - interval '1 hour', ends_at = now() where booking_id = bk;
+          perform private.spa_pay_sweep();
+          perform private.spa_pay_sweep();
+        else perform public.spa_set_booking_status(org_a, bk, case t when 'no_show' then t else 'cancelled' end);
+        end if;
+        select count(*), coalesce(sum(p.amount_pence), 0) into n, k from public.spa_payments p where p.booking_id = bk and p.kind = 'refund' and p.state = 'waiting';
+        if (n, k) <> (case when t in ('late', 'no_show') then 0 when t = 'part' then 2 else 1 end, case when t in ('late', 'no_show') then 0 else 2000 end) then
+          raise exception 'SPA PAY TEST FAILED: P21 % % %', t, n, k; end if;
+        if t = 'late' then
+          perform public.spa_pay_refund(org_a, bk, 1500, 'Half');
+          if not pg_temp.fails(format('select public.spa_pay_refund(%L, %L, 501, ''x'')', org_a, bk), '22023')
+             or not pg_temp.fails(format('select public.spa_pay_refund(%L, %L, 0, ''x'')', org_a, bk), '22023')
+             or not pg_temp.fails(format('select public.spa_pay_fee(%L, %L, 100, ''x'')', org_a, bk), '22023') then raise exception 'SPA PAY TEST FAILED: P20 too much'; end if;
+          select * into rec from public.spa_pay_run_claim(null);
+          if rec.payment_intent <> 'pi_1' or rec.amount_pence <> 1500 or rec.kind <> 'refund' then raise exception 'SPA PAY TEST FAILED: P20 claim %', rec; end if;
+          perform public.spa_pay_run_save(rec.payment_id, 'paid', 're_1', null);
+          if not pg_temp.fails(format('select public.spa_pay_refund(%L, %L, 501, ''x'')', org_a, bk), '22023') then raise exception 'SPA PAY TEST FAILED: P20 after paying'; end if;
+          -- a refund the bank sends back is told to whoever can deal with it, and its amount can be refunded again
+          perform public.spa_pay_refund_failed('acct_Other1234', 're_1', 'expired_or_canceled_card');
+          if (select p.state from public.spa_payments p where p.id = rec.payment_id) <> 'paid' then raise exception 'SPA PAY TEST FAILED: P20 other account'; end if;
+          perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+          perform public.spa_pay_refund_failed(acct, 're_1', 'expired_or_canceled_card');
+          if (select array_agg(x.recipient_id) from public.notifications x where x.organisation_id = org_a and x.kind = 'spa.refund_failed') is distinct from array[uo] then
+            raise exception 'SPA PAY TEST FAILED: P20 told'; end if;
+          perform set_config('request.jwt.claims', c_o, true);
+          fid := public.spa_pay_refund(org_a, bk, 2000, 'Again');
+          -- with no answer for 20 hours it is not sent again, and a person is told
+          update public.spa_payments set state = 'waiting' where id = fid;
+          alter table public.spa_payments disable trigger spa_payments_fixed;
+          update public.spa_payments set created_at = now() - interval '21 hours' where id = fid;
+          alter table public.spa_payments enable trigger spa_payments_fixed;
+          if exists (select 1 from public.spa_pay_run_claim(fid)) then raise exception 'SPA PAY TEST FAILED: P20 sent late'; end if;
+          perform private.spa_pay_sweep();
+          if (select p.failure_code from public.spa_payments p where p.id = fid) <> 'not_confirmed' then raise exception 'SPA PAY TEST FAILED: P20 not confirmed'; end if;
+        elsif t in ('guest', 'staff') then
+          if current_setting('spap.woken')::int <> 1 then
+            raise exception 'SPA PAY TEST FAILED: P21 nobody asked to send it'; end if;
+        end if;
+        raise exception 'undo' using errcode = 'ZZ002';
+      exception when sqlstate 'ZZ002' then null;
+      end;
+    end loop;
+    raise exception 'undo' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end;
+  -- Stripe pages nobody told us about are looked at after the hold, not again for 10 minutes
+  update private.spa_pay_holds set hold_until = now() - interval '1 minute' where stripe_session = s;
+  if (select count(*) from public.spa_pay_open_pages() c where c.stripe_session = s) <> 1 then raise exception 'SPA PAY TEST FAILED: P21 open page'; end if;
+  if exists (select 1 from public.spa_pay_open_pages()) then raise exception 'SPA PAY TEST FAILED: P21 looked at twice'; end if;
+  foreach s2 in array array['public.spa_pay_run_claim(uuid)', 'public.spa_pay_run_save(uuid,text,text,text)', 'public.spa_pay_refund_failed(text,text,text)', 'public.spa_pay_open_pages()'] loop
+    if has_function_privilege('anon', s2, 'execute') or has_function_privilege('authenticated', s2, 'execute')
+       or not has_function_privilege('service_role', s2, 'execute') then raise exception 'SPA PAY TEST FAILED: P21 grant on %', s2; end if;
+  end loop;
+  if has_function_privilege('anon', 'public.spa_pay_fee(uuid,uuid,integer,text)', 'execute') or has_function_privilege('anon', 'public.spa_pay_refund(uuid,uuid,integer,text)', 'execute') then
+    raise exception 'SPA PAY TEST FAILED: P18 grant'; end if;
+  npass := npass + 2;
+
+  raise exception 'SPA PAY TESTS PASSED (%/22)', npass;
 end
 $t$;

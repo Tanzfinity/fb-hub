@@ -394,6 +394,161 @@ describe("check", () => {
   });
 });
 
+const PAYMENT = "9c1b8c1e-5d4a-4b7c-9e6f-0a1b2c3d4e5f";
+const refund = {
+  payment_id: PAYMENT,
+  kind: "refund",
+  amount_pence: 1500,
+  stripe_account: "acct_Old123",
+  payment_intent: "pi_1",
+  customer: null,
+  payment_method: "pm_1",
+  booking_ref: "SPA-7K3P9",
+};
+const fee = { ...refund, kind: "fee", payment_intent: null, customer: "cus_1" };
+const run = { action: "run", payment: PAYMENT };
+const money = (row: object, stripe: Record<string, Reply>) =>
+  setup({ rpc: { spa_pay_run_claim: [row], spa_pay_run_save: null }, stripe });
+const saved = (s: ReturnType<typeof setup>) =>
+  s.rpc.mock.calls.find(([name]) => name === "spa_pay_run_save")?.[1];
+
+describe("run", () => {
+  it("sends a refund with its own id, so that sending it twice returns the money once", async () => {
+    const s = money(refund, { "POST /v1/refunds": { body: { id: "re_1", status: "succeeded" } } });
+    expect(await (await handle(post(run), s.deps)).json()).toEqual({ ok: true });
+    const headers = new Headers(s.calls[0].init.headers);
+    expect(headers.get("Idempotency-Key")).toBe(`refund:${PAYMENT}`);
+    expect(headers.get("Stripe-Account")).toBe("acct_Old123");
+    expect(Object.fromEntries(s.calls[0].form)).toEqual({ payment_intent: "pi_1", amount: "1500" });
+    expect(saved(s)).toEqual({
+      p_payment: PAYMENT,
+      p_state: "paid",
+      p_ref: "re_1",
+      p_code: null,
+    });
+  });
+
+  it("charges the saved card for a fee, for the amount in the database", async () => {
+    const s = money(fee, {
+      "POST /v1/payment_intents": { body: { id: "pi_2", status: "succeeded" } },
+    });
+    await handle(post({ ...run, amount_pence: 1 }), s.deps);
+    expect(new Headers(s.calls[0].init.headers).get("Idempotency-Key")).toBe(`fee:${PAYMENT}`);
+    expect(Object.fromEntries(s.calls[0].form)).toEqual({
+      amount: "1500",
+      currency: "gbp",
+      customer: "cus_1",
+      payment_method: "pm_1",
+      "payment_method_types[0]": "card",
+      off_session: "true",
+      confirm: "true",
+      description: "Spa cancellation or no-show fee, SPA-7K3P9",
+    });
+    expect(saved(s)).toMatchObject({ p_state: "paid", p_ref: "pi_2" });
+  });
+
+  it.each([
+    [402, "card_error", "insufficient_funds"],
+    [400, "invalid_request_error", "charge_already_refunded"],
+  ])("records Stripe's %i as not paid, with its code only", async (status, type, code) => {
+    const s = money(fee, {
+      "POST /v1/payment_intents": {
+        status,
+        body: { error: { type, code, message: "Sam Hill's card" } },
+      },
+    });
+    expect((await handle(post(run), s.deps)).status).toBe(200);
+    expect(saved(s)).toEqual({
+      p_payment: PAYMENT,
+      p_state: "failed",
+      p_ref: null,
+      p_code: code,
+    });
+    expect(JSON.stringify(s.log.mock.calls)).not.toContain("Sam");
+  });
+
+  // the money may or may not have moved, or the fault is ours: the same request is sent again later
+  it.each([
+    [401, ""],
+    [403, ""],
+    [409, ""],
+    [429, ""],
+    [500, ""],
+    [400, "idempotency_error"],
+  ])("leaves the row waiting on a %i %s", async (status, type) => {
+    const s = money(fee, { "POST /v1/payment_intents": { status, body: { error: { type } } } });
+    expect((await handle(post(run), s.deps)).status).toBe(200);
+    expect(saved(s)).toBeUndefined();
+  });
+
+  it("leaves the row waiting when Stripe cannot be reached, and goes on to the next", async () => {
+    const other = { ...refund, payment_id: LOCATION };
+    const s = setup({
+      rpc: { spa_pay_run_claim: [fee, other], spa_pay_run_save: null, spa_pay_open_pages: [] },
+      stripe: { "POST /v1/refunds": { body: { id: "re_1", status: "pending" } } },
+    });
+    await handle(post({ action: "run" }), s.deps);
+    expect(s.rpc.mock.calls.filter(([n]) => n === "spa_pay_run_save")).toHaveLength(1);
+    expect(saved(s)).toMatchObject({ p_payment: LOCATION, p_state: "paid" });
+  });
+
+  it("with no payment named, also settles pages Stripe never told us about", async () => {
+    const s = setup({
+      rpc: {
+        spa_pay_run_claim: [],
+        spa_pay_open_pages: [{ stripe_account: "acct_Old123", stripe_session: "cs_test_1" }],
+        spa_pay_result: "done",
+      },
+      stripe: { [SESSION_GET]: { body: PAID } },
+    });
+    await handle(post({ action: "run" }), s.deps);
+    expect(s.rpc).toHaveBeenCalledWith(
+      "spa_pay_result",
+      expect.objectContaining({ p_type: "completed" }),
+    );
+  });
+
+  it("refuses a payment that is not an id", async () => {
+    const s = setup();
+    expect((await handle(post({ action: "run", payment: "x" }), s.deps)).status).toBe(400);
+    expect(s.rpc).not.toHaveBeenCalled();
+  });
+
+  it("sends a refund at once when a guest paid too late, and still answers Stripe if it cannot", async () => {
+    const s = setup({
+      rpc: { spa_pay_result: "refund", spa_pay_run_claim: [refund], spa_pay_run_save: null },
+      stripe: {
+        [SESSION_GET]: { body: PAID },
+        "POST /v1/refunds": { body: { id: "re_1", status: "succeeded" } },
+      },
+    });
+    expect((await send(pageEvent(), s)).status).toBe(200);
+    expect(saved(s)).toMatchObject({ p_state: "paid" });
+    const broken = setup({
+      rpc: { spa_pay_result: "refund" },
+      stripe: { [SESSION_GET]: { body: PAID } },
+    });
+    expect((await send(pageEvent(), broken)).status).toBe(200);
+  });
+
+  it("hears of a refund that a bank sent back", async () => {
+    const body = JSON.stringify({
+      id: "evt_5",
+      type: "refund.failed",
+      account: "acct_Old123",
+      livemode: false,
+      data: { object: { id: "re_1", failure_reason: "expired_or_canceled_card" } },
+    });
+    const s = setup({ rpc: { spa_pay_refund_failed: null } });
+    expect((await send(body, s)).status).toBe(200);
+    expect(s.rpc).toHaveBeenCalledWith("spa_pay_refund_failed", {
+      p_account: "acct_Old123",
+      p_refund: "re_1",
+      p_code: "expired_or_canceled_card",
+    });
+  });
+});
+
 describe("messages from Stripe", () => {
   const event = JSON.stringify({
     id: "evt_1",

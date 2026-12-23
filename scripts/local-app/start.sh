@@ -59,7 +59,8 @@ if [[ "$SEED" == 1 ]]; then "$LOCAL_APP_DIR/seed.sh"; fi
 app_environment
 
 # 2. The Supabase stand-in
-node "$LOCAL_APP_DIR/server.mjs" >"$LOCAL_APP_RUN_DIR/api.log" 2>&1 </dev/null &
+# (it runs the spa-pay function's TypeScript as it is)
+node --experimental-transform-types --disable-warning=ExperimentalWarning "$LOCAL_APP_DIR/server.mjs" >"$LOCAL_APP_RUN_DIR/api.log" 2>&1 </dev/null &
 echo $! >"$API_PID"
 wait_for "API stand-in" "http://127.0.0.1:$LOCAL_API_PORT/__local/health" "$API_PID" \
   "$LOCAL_APP_RUN_DIR/api.log"
