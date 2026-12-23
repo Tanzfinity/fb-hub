@@ -8134,11 +8134,45 @@
           },
           "guest": {
             "title": "What the guest sees",
-            "body": "Guests choose a treatment, a day and a time, and give their name, email and phone number. They never see staff names, rooms or other bookings, and they are not asked about their health: that stays in person. They pay at the spa. At the end they get a private link that shows the booking and lets them cancel until your notice ends."
+            "body": "Guests choose a treatment, a day and a time, and give their name, email and phone number. They never see staff names, rooms or other bookings, and they are not asked about their health: that stays in person. They pay at the spa, unless you ask for a card. At the end they get a private link that shows the booking and lets them cancel until your notice ends."
           },
           "off": {
             "title": "Switch it off",
             "body": "Untick <b>Take bookings online</b> and save. The screen on your website then says online booking is closed. Bookings already made stay in the diary."
+          }
+        }
+      },
+      "take-payments-for-online-spa-bookings": {
+        "title": "Take payments for online spa bookings",
+        "summary": "Connect Stripe, choose what guests are asked for, and charge a fee or give a refund.",
+        "steps": {
+          "connect": {
+            "title": "Connect Stripe",
+            "body": "Open <b>Spa set-up</b>, then <b>Online booking</b>, and press <b>Connect Stripe</b>. Your business signs up or signs in on Stripe's own page. Guests' money goes to your business's own Stripe account, and Stripe charges your business its fees. Card payments are in <b>test mode</b> for now: no real card is charged and no money moves."
+          },
+          "choose": {
+            "title": "Choose what to ask for",
+            "body": "<b>Card guarantee</b> saves the guest's card and takes nothing when they book. <b>Deposit</b> takes part of the price and <b>Full payment</b> takes all of it. Set the most you may charge for a late cancellation or no-show as a fair estimate of what the spa loses. Guests are not asked for a card until you press <b>Save card payments</b>."
+          },
+          "guest": {
+            "title": "What the guest sees",
+            "body": "Before paying, the guest sees the amount and ticks a box to agree to your terms. They give their card on Stripe's page, never on yours. Their time is held for about 30 minutes meanwhile, and it does not show as a booking until Stripe confirms the card. If the card comes too late and the time has gone, they are refunded in full."
+          },
+          "answer": {
+            "title": "Accept or decline",
+            "body": "If you decline a request, or do not answer before its time comes, the guest is refunded in full. A guest who cancels before your notice ends is refunded in full too. Stripe may keep its own fee on a refund. Accepting bookings without checking them avoids this."
+          },
+          "fee": {
+            "title": "Charge a fee",
+            "body": "On a card guarantee, a fee is possible only after you mark a <b>No-show</b> or the booking is cancelled after your notice. Open the booking and press <b>Charge a fee</b>. Give an amount up to what the guest agreed and a reason, then confirm. Nothing is ever charged automatically, and a booking can be charged once. If the bank refuses the card, you see why and can try again."
+          },
+          "refund": {
+            "title": "Give a refund",
+            "body": "Open the booking and press <b>Give a refund</b>. You can refund part or all of what was paid, with a reason. It can take 5 to 10 days to reach the guest. Only people allowed to charge and refund spa guests see these buttons."
+          },
+          "problems": {
+            "title": "If something goes wrong",
+            "body": "<b>Not done</b> beside a refund or fee means no money moved, or Stripe did not answer; the line below says which. If it says Stripe did not answer, check your Stripe account before you do anything else. If a guest disputes a payment with their bank, answer it in your Stripe account."
           }
         }
       },

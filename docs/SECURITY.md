@@ -378,6 +378,16 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Accepted for now:** somebody willing to solve many checks can still fill a spa's limits; guests are then told to call. A limit for each visitor belongs in the hosting firewall (LAUNCH_REMINDERS §7).
 - **Independent review 23/12/2026:** four important and four minor findings, all fixed on the branch except the accepted point above. Each important fix has a test that failed first.
 
+## 1aq. Spa online payments (built 23/12/2026; NOT live)
+
+- **Card details never reach Taventra Hub.** Guests type them on Stripe's own page. We keep the card's brand, last four digits and expiry month, and Stripe's ids, which no signed-in user can read.
+- **One place talks to Stripe:** the `spa-pay` Edge Function (JWT check off). It refuses any key that is not a test key. Callers prove themselves with a single-use two-minute ticket (connect), the guest's private link (start, check) or Stripe's signature (messages). `run` needs no proof because it takes no instructions: it only sends rows already in the database.
+- **Stripe's messages are not believed:** only the page's id is used, and Stripe is asked how the page ended. Late, repeated and out-of-order messages give the same result.
+- **Money cannot move twice.** The database writes a fee or refund first, under a lock, and its id is Stripe's idempotency key. A row with no answer for 20 hours is never sent again; a person is asked to look in Stripe.
+- **Refunds together never pass what was paid.** A fee needs `spa.charge`, a reason, a no-show or late cancellation, and is capped at what the guest agreed to. The agreed wording and amounts cannot be changed afterwards.
+- **Audit log:** who, how much and why. No card or Stripe details.
+- **Erasing a guest** clears the card details and typed reasons here, so no fee can follow. Stripe keeps its own record in the business's account. The audit log keeps reasons, so staff are told not to name guests in them.
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 

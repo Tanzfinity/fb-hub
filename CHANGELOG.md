@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Spa online payments (23/12/2026, owner approved; built in test mode on a separate branch, NOT live)
+
+- **Card guarantee, deposit or full payment** for online spa bookings, through each business's own Stripe account. Spa set-up → Online booking → Card payments. Off until a manager connects Stripe and saves a choice; card guarantee is suggested.
+- **Guests agree first, then give their card on Stripe's page.** The time is held for about 30 minutes and is not a booking until Stripe confirms the card. A card that comes after the time has gone is refunded in full.
+- **Refunds by themselves** when a request is declined or never answered, or a guest cancels before the notice ends.
+- **Fees are a person's decision:** `spa.charge`, a reason, up to what the guest agreed, only after a no-show or late cancellation, once.
+- **The booking page for staff has a Card section** with what was agreed, paid, charged and refunded, and plain reasons when Stripe refuses.
+- Four database changes, `20261226100000` to `20261226100030`, and the `spa-pay` Edge Function: on the local test database only. Checked with a pretend Stripe (`scripts/local-app/pay-check.mjs`), not yet with Stripe itself.
+
 ## Spa online booking (23/12/2026, owner approved; live 23/12/2026)
 
 - **Guests can book a spa from the business's own website.** Spa set-up → Online booking gives a link, a button, a booking screen that sits inside the page, and a fixed box for sites that allow no scripts. Only the websites a spa lists can show the screen inside a page. Off for every spa until someone with `spa.manage` switches it on.

@@ -28,6 +28,7 @@ _Last updated: 01/12/2026 · Total budget: **£100** · Approved spend to date: 
 | Domain | `fbhub.co.uk` or similar | Registrar | ~£10–£15/year | Do not purchase without approval; check trademark/availability first. |
 | Legal review | Terms, privacy notice, DPA, liability wording | Solicitor / template service | Unknown — likely exceeds budget | Required before commercial launch. |
 | Stripe | Billing | Pay-as-you-go fees per transaction | No fixed fee | Prepared, not activated. |
+| Stripe (spa bookings) | Guests' card payments to each business's own account | Paid by the business, not Taventra; check Stripe's Connect pricing before live mode | £0 in test mode | Built in test mode, not live (23/12/2026). |
 | Translation API | Multilingual content | Various | Usage-based | Not permitted without approval. |
 | Error monitoring | Sentry free tier | £0 | Verify commercial terms of free tier | Optional, Phase 8. |
 | AI service (Anthropic API) | Live answers for the Assistant (Phase 8A) | Pay per use, by tokens | Not estimated here; re-check current prices before any request | **Not activated (04/12/2026).** The Assistant runs in practice mode at £0. Needs an approved monthly budget, an account with a spend limit and a key added by the owner. The in-app monthly limit (default 300 answers) caps use per business. |

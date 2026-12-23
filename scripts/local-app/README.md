@@ -17,6 +17,7 @@ node scripts/local-app/visit.mjs               # sign in as three managers and o
 node scripts/local-app/calls.mjs               # database and Auth calls per page view
 node scripts/local-app/check.mjs               # check the stand-in itself
 node scripts/local-app/embed-check.mjs         # spa online booking on another website, start to finish
+node scripts/local-app/pay-check.mjs           # spa card payments with a pretend Stripe, start to finish
 scripts/local-app/stop.sh                      # stop; delete the database and passwords
 ```
 
@@ -102,7 +103,8 @@ node scripts/local-app/ctl.mjs clear
 - **What decides access is real.** Each request is one transaction as `authenticator` with the token's role, claims and that role's `statement_timeout`; RLS, grants and functions are the repository's own migrations. Answers stop at 1,000 rows, as live.
 - **Auth is a stand-in** (`auth.mjs`): password sign-in, refresh, get and update user, sign-out and authenticator apps, with ES256 tokens the app verifies locally. No sign-up, email links, password reset, anonymous demo, one-time codes, rate limits or CAPTCHA: these answer 501. The signing key is made at each start, so everyone is signed out by a restart.
 - **Storage is a stand-in** (`storage.mjs`): RLS decides, bucket size and type limits apply, and seeded photos with no file are served as a grey placeholder. No image resizing, copy, move or replace.
-- **No Edge Functions, Realtime, scheduled jobs, push or email.** The clock-tablet photo upload fails here.
+- **One Edge Function: `spa-pay`,** its own code in front of a pretend Stripe (`stripe-stand-in.mjs`), which has not been compared with the real one. Nothing calls it by itself: `pay-check.mjs` asks for `run`.
+- **No other Edge Functions, Realtime, scheduled jobs, push or email.** The clock-tablet photo upload fails here.
 - **The app's server can reach only this machine.** `preload.mjs` blocks every other address, and `.env.local` is overridden, so the weather and AI services never answer. The build itself may fetch the Google fonts. The browser is not blocked, but the app's Content-Security-Policy limits it to the app and the stand-in.
 - **The business is marked as a demo**: the demo banner shows and HR & Pay is off, as in the live showcase.
 - **Times are not live times.** The database is local, small and has fsync off, there is no network between the parts, and no Nano-size limits. Use counts, and before-and-after on the same machine; do not quote milliseconds as live speed.
