@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { addDays, isoToLondonLocal, londonLocalToIso } from "@/core/time";
 import { PAYMENTS } from "./booking";
+import type { DiaryBlock } from "./diary";
 import { dateSchema, timeSchema } from "./schemas";
 
 export const MAX_BLOCK_TARGETS = 30;
@@ -48,15 +49,55 @@ export const seenRows = (seen: MoveGroupInput["seen"]) =>
     room_id: s.roomId,
   }));
 
-export const unblockSchema = z.object({ blockId: z.uuid() });
+/** A block as the person changing or removing it saw it: refused if it is different now. */
+export const blockSeenSchema = z.object({
+  startsAt: z.iso.datetime({ offset: true }),
+  endsAt: z.iso.datetime({ offset: true }),
+  roomId: z.uuid().nullable(),
+  therapistId: z.uuid().nullable(),
+  reason: z.string().nullable(),
+});
+export type BlockSeen = z.infer<typeof blockSeenSchema>;
+export const blockSeen = (b: DiaryBlock): BlockSeen => ({
+  startsAt: b.starts_at,
+  endsAt: b.ends_at,
+  roomId: b.room_id,
+  therapistId: b.therapist_id,
+  reason: b.reason,
+});
+/** `p_seen` of the block functions. */
+export const blockSeenRow = (s: BlockSeen) => ({
+  starts_at: s.startsAt,
+  ends_at: s.endsAt,
+  room_id: s.roomId,
+  therapist_id: s.therapistId,
+  reason: s.reason,
+});
+/** The `seen` field of the block forms, written by `JSON.stringify(blockSeen(block))`. */
+const seenField = z
+  .string()
+  .transform((v, ctx) => {
+    try {
+      return JSON.parse(v) as unknown;
+    } catch {
+      ctx.addIssue({ code: "custom", message: "seen" });
+      return z.NEVER;
+    }
+  })
+  .pipe(blockSeenSchema);
+
+/** `seen` may be missing: a page opened before this was added does not send it. */
+export const unblockSchema = z.object({ blockId: z.uuid(), seen: seenField.nullable() });
 
 /** What is wrong with a form: `key` names a message under spa.diaryForms.errors. */
 export type DiaryFormProblem = {
   key:
     | "targets"
+    | "target"
     | "tooManyTargets"
     | "when"
     | "endBeforeStart"
+    | "tooLong"
     | "noSuchTime"
     | "reason"
     | "treatment"
@@ -102,6 +143,36 @@ export type BlockInput = {
   force: boolean;
 };
 
+/** The day a block ends on: the next one when that is ticked, or when it ends at midnight. */
+export const blockEndDate = (date: string, to: string, nextDay: boolean) =>
+  nextDay || to === "00:00" ? addDays(date, 1) : date;
+
+/**
+ * The start and end of a block form. A time left as it was (`seen`) keeps its exact instant, which
+ * matters in the hour that comes twice in October.
+ */
+function readBlockTimes(
+  fd: FormData,
+  seen?: BlockSeen,
+): Parsed<{ startsAt: string; endsAt: string }> {
+  const [date, from, to] = [text(fd, "date"), text(fd, "from"), text(fd, "to")];
+  if (
+    !dateSchema.safeParse(date).success ||
+    !timeSchema.safeParse(from).success ||
+    !timeSchema.safeParse(to).success
+  )
+    return no("when");
+  const endDate = blockEndDate(date, to, text(fd, "nextDay") === "1");
+  if (endDate === date && to <= from) return no("endBeforeStart");
+  if (endDate !== date && to > from) return no("tooLong");
+  const instant = (day: string, time: string, was?: string) =>
+    was && isoToLondonLocal(was) === `${day}T${time}` ? was : londonInstant(day, time);
+  const startsAt = instant(date, from, seen?.startsAt);
+  const endsAt = instant(endDate, to, seen?.endsAt);
+  if (!startsAt || !endsAt) return no("noSuchTime");
+  return { ok: true, value: { startsAt, endsAt } };
+}
+
 /** Reads the block form. An end of 00:00 is midnight at the end of the day. */
 export function parseBlockForm(fd: FormData): Parsed<BlockInput> {
   const locationId = text(fd, "locationId");
@@ -111,17 +182,8 @@ export function parseBlockForm(fd: FormData): Parsed<BlockInput> {
   const targets = rooms.length + therapists.length;
   if (targets < 1) return no("targets");
   if (targets > MAX_BLOCK_TARGETS) return no("tooManyTargets");
-  const [date, from, to] = [text(fd, "date"), text(fd, "from"), text(fd, "to")];
-  if (
-    !dateSchema.safeParse(date).success ||
-    !timeSchema.safeParse(from).success ||
-    !timeSchema.safeParse(to).success
-  )
-    return no("when");
-  if (to !== "00:00" && to <= from) return no("endBeforeStart");
-  const startsAt = londonInstant(date, from);
-  const endsAt = londonInstant(to === "00:00" ? addDays(date, 1) : date, to);
-  if (!startsAt || !endsAt) return no("noSuchTime");
+  const times = readBlockTimes(fd);
+  if (!times.ok) return times;
   const reason = text(fd, "reason");
   if (reason.length > MAX_BLOCK_REASON) return no("reason");
   return {
@@ -130,10 +192,43 @@ export function parseBlockForm(fd: FormData): Parsed<BlockInput> {
       locationId,
       rooms,
       therapists,
-      startsAt,
-      endsAt,
+      ...times.value,
       reason: reason || null,
       force: text(fd, "force") === "1",
+    },
+  };
+}
+
+export type EditBlockInput = Pick<BlockInput, "startsAt" | "endsAt" | "reason" | "force"> & {
+  blockId: string;
+  roomId: string | null;
+  therapistId: string | null;
+  seen: BlockSeen;
+};
+
+/** Reads the form that changes one block: `target` is one "room:<id>" or "therapist:<id>". */
+export function parseEditBlockForm(fd: FormData): Parsed<EditBlockInput> {
+  const blockId = text(fd, "blockId");
+  const seen = seenField.safeParse(fd.get("seen"));
+  if (!isUuid(blockId) || !seen.success) return invalid;
+  const target = text(fd, "target");
+  if (!target) return no("target");
+  const [kind, id] = target.split(":");
+  if ((kind !== "room" && kind !== "therapist") || !isUuid(id ?? "")) return invalid;
+  const times = readBlockTimes(fd, seen.data);
+  if (!times.ok) return times;
+  const reason = text(fd, "reason");
+  if (reason.length > MAX_BLOCK_REASON) return no("reason");
+  return {
+    ok: true,
+    value: {
+      blockId,
+      roomId: kind === "room" ? id : null,
+      therapistId: kind === "therapist" ? id : null,
+      ...times.value,
+      reason: reason || null,
+      force: text(fd, "force") === "1",
+      seen: seen.data,
     },
   };
 }

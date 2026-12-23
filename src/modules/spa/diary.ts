@@ -1,5 +1,5 @@
 // Spa & Wellness: pure helpers for the diary board and the consultation panel.
-import { isoToLondonLocal, londonLocalToIso } from "@/core/time";
+import { addDays, isoToLondonLocal, londonLocalToIso } from "@/core/time";
 
 export type DiaryAppointment = {
   id: string;
@@ -476,6 +476,47 @@ export function coveredBlocks(blocks: DiaryBlock[], columns: DiaryColumn[]): Set
       .filter((c) => c.id !== null && c.id === (b.room_id ?? b.therapist_id))
       .some((c) => c.appointments.some((a) => overlaps(b, { start: a.starts_at, end: a.ends_at })));
   return new Set(blocks.filter(under).map((b) => b.id));
+}
+
+/** Whether a block has a column of its own in this view: else it is said in words under the diary. */
+export const hasColumn = (
+  b: Pick<DiaryBlock, "room_id" | "therapist_id">,
+  by: "therapist" | "room",
+  rooms: Pick<DiaryRoom, "id" | "kind">[],
+) =>
+  by === "room"
+    ? b.room_id !== null
+    : b.therapist_id !== null || rooms.some((r) => r.id === b.room_id && r.kind === "thermal");
+
+/**
+ * Whether a block goes on past the start or the end of London day `day`. An end at midnight is the
+ * end of its own day.
+ */
+export function blockEdges(b: Pick<DiaryBlock, "starts_at" | "ends_at">, day: string) {
+  const end = isoToLondonLocal(b.ends_at);
+  return {
+    before: isoToLondonLocal(b.starts_at).slice(0, 10) < day,
+    after: end.slice(0, 10) > day && end !== `${addDays(day, 1)}T00:00`,
+  };
+}
+
+/**
+ * A block's true start and end in words, on the board of London day `day`: "22:00" and "02:00 next
+ * day", or "22:00 the day before" and "02:00". It is a day long at most, so it reaches no further.
+ */
+export function blockTimes(
+  b: Pick<DiaryBlock, "starts_at" | "ends_at">,
+  day: string,
+  t: (key: "dayBefore" | "nextDay", values: { time: string }) => string,
+): { from: string; to: string } {
+  const { before, after } = blockEdges(b, day);
+  const from = isoToLondonLocal(b.starts_at).slice(11);
+  const to = isoToLondonLocal(b.ends_at).slice(11);
+  return {
+    from: before ? t("dayBefore", { time: from }) : from,
+    // At the end of the day shown, midnight is 24:00.
+    to: after ? t("nextDay", { time: to }) : dayMinutes(b.ends_at, day) === 1440 ? "24:00" : to,
+  };
 }
 
 /** Whether a booking starts on London day `day`; one that began the evening before only ends on it. */

@@ -14,6 +14,8 @@ import {
   applyMove,
   areaProblem,
   assignLanes,
+  blockEdges,
+  blockTimes,
   bookingTone,
   canMove,
   CARD_MIN,
@@ -114,7 +116,7 @@ type Open =
       start: number | null;
     }
   | { kind: "move"; card: DiaryCard }
-  | { kind: "unblock"; block: DiaryBlock; name: string };
+  | { kind: "unblock" | "editBlock"; block: DiaryBlock; name: string };
 
 /**
  * The spa diary for one day: a column per therapist or room, bookings in their status colour with
@@ -391,10 +393,7 @@ export function DiaryBoard({
   const elsewhere = blocks.filter(
     (b) => covered.has(b.id) || !columnIds.has(b.room_id ?? b.therapist_id),
   );
-  const blockTimes = (b: DiaryBlock) => ({
-    from: hhmm(dayMinutes(b.starts_at, day)),
-    to: hhmm(dayMinutes(b.ends_at, day)),
-  });
+  const timesOf = (b: DiaryBlock) => blockTimes(b, day, t);
   // One that began the evening before is moved from the day it is on.
   const mayMove = (a: DiaryAppointment) => can.book && canMove(a) && startsOn(a, day);
   const movable = current.some(mayMove);
@@ -566,7 +565,9 @@ export function DiaryBoard({
                               block={b}
                               top={topOf(dayMinutes(b.starts_at, day))}
                               bottom={topOf(dayMinutes(b.ends_at, day))}
-                              times={blockTimes(b)}
+                              limit={topOf(to)}
+                              edges={blockEdges(b, day)}
+                              times={timesOf(b)}
                               name={name}
                               onOpen={
                                 can.block
@@ -648,7 +649,7 @@ export function DiaryBoard({
           <p className="font-semibold">{t("alsoBlocked")}</p>
           <ul className="text-muted-foreground flex flex-wrap items-center gap-x-6">
             {elsewhere.map((b) => {
-              const line = { name: blockName(b), ...blockTimes(b) };
+              const line = { name: blockName(b), ...timesOf(b) };
               const text = b.reason
                 ? t("blockLineReason", { ...line, reason: b.reason })
                 : t("blockLine", line);
@@ -765,7 +766,11 @@ export function DiaryBoard({
               open.column.kind === "therapist" && open.column.id ? [open.column.id] : [],
             ...(open.start === null
               ? {}
-              : { from: hhmm(open.start), to: hhmm(Math.min(1439, open.start + 60)) }),
+              : {
+                  from: hhmm(open.start),
+                  to: hhmm((open.start + 60) % 1440),
+                  nextDay: open.start + 60 > 1440,
+                }),
           }}
           onClose={() => shut()}
         />
@@ -789,12 +794,45 @@ export function DiaryBoard({
         <UnblockDialog
           orgSlug={orgSlug}
           block={open.block}
-          label={t("blockLabel", { name: open.name, ...blockTimes(open.block) })}
+          label={t("blockLabel", { name: open.name, ...timesOf(open.block) })}
           onClose={() => shut()}
+          // The same opener takes the focus back when that dialog closes.
+          onEdit={() => setOpen({ ...open, kind: "editBlock" })}
+          onStale={() => router.refresh()}
           // The block is gone, and what opened this with it: its column's button is next to it.
           onRemoved={() => {
             const id = open.block.room_id ?? open.block.therapist_id;
             shut(() => boxRef.current?.querySelector<HTMLElement>(`[data-more="${id}"]`) ?? null);
+          }}
+        />
+      ) : null}
+      {open?.kind === "editBlock" ? (
+        <BlockDialog
+          orgSlug={orgSlug}
+          locationId={locationId}
+          date={day}
+          edit={open.block}
+          // Its own room or therapist stays a choice after it is no longer used here.
+          rooms={withOwn(liveRooms, open.block.room_id, (id) => ({
+            id,
+            name: open.name,
+            kind: "other",
+            capacity: 1,
+          }))}
+          therapists={withOwn(livePeople, open.block.therapist_id, (id) => ({
+            id,
+            name: open.name,
+          }))}
+          onStale={() => router.refresh()}
+          onClose={() => shut()}
+          // It may have moved to another column, or another day.
+          onSaved={() => {
+            const { id } = open.block;
+            shut(
+              () =>
+                boxRef.current?.querySelector<HTMLElement>(`[data-block="${id}"] button`) ??
+                opener.current,
+            );
           }}
         />
       ) : null}
@@ -823,6 +861,12 @@ export function DiaryBoard({
   );
 }
 
+/** `list`, and the one with this id made up from what is known of it when it is not there. */
+const withOwn = <T extends { id: string }>(
+  list: T[],
+  id: string | null,
+  make: (id: string) => T,
+) => (!id || list.some((x) => x.id === id) ? list : [...list, make(id)]);
 const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 /** Widths in rem: a column, one of several bookings side by side, and the places-used strip. */
 const COLUMN_REM = 13;
@@ -898,6 +942,8 @@ function Block({
   block,
   top,
   bottom,
+  limit,
+  edges,
   times,
   name,
   onOpen,
@@ -905,7 +951,10 @@ function Block({
   block: DiaryBlock;
   top: number;
   bottom: number;
-  times: { from: string; to: string };
+  /** Where the hours shown end. */
+  limit: number;
+  edges: ReturnType<typeof blockEdges>;
+  times: ReturnType<typeof blockTimes>;
   name: string;
   onOpen?: (e: React.MouseEvent<HTMLElement>) => void;
 }) {
@@ -914,11 +963,16 @@ function Block({
   const className = cn(
     BLOCK_CLASS,
     "flex h-full w-full items-start overflow-hidden rounded-sm border-2 p-0.5 text-left text-xs leading-4",
+    // Open at the edge of the day that it runs past.
+    edges.before && top <= 0 && "rounded-t-none border-t-0",
+    edges.after && bottom >= limit && "rounded-b-none border-b-0",
   );
   const body = (
     <span className="bg-ink text-ink-foreground max-h-full overflow-hidden rounded-md px-1.5 break-words">
       <span className="font-semibold">{t("blocked")}</span>{" "}
-      <span className="tabular-nums">{t("blockedTime", times)}</span>
+      <span className="tabular-nums">
+        {t(edges.before || edges.after ? "blockedAcross" : "blockedTime", times)}
+      </span>
       {block.reason ? ` · ${block.reason}` : null}
     </span>
   );

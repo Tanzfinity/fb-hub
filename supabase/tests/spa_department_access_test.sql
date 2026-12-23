@@ -215,6 +215,8 @@ begin
       (select jsonb_agg(jsonb_build_object('id', x.id, 'starts_at', x.starts_at, 'therapist_id', x.therapist_id, 'room_id', x.room_id))
        from public.spa_appointments x where x.id = ap))),
     ('spa_block_time', format('%L, array[%L]::uuid[], null, %L, %L, null, true', loc, room, '2035-01-02 10:00+00', '2035-01-02 11:00+00')),
+    ('spa_edit_block', format('%L, %L, null, %L, %L, null, true, %L', blk, room, '2035-06-01 12:00+01', '2035-06-01 13:00+01',
+      (select to_jsonb(x) from public.spa_blocks x where x.id = blk))),
     ('spa_unblock_time', format('%L', blk)),
     ('spa_book_many', format('%L, %L, %L, %L, %L', loc, tr2, room, '2035-01-02 10:00+00', '[{"guest_name":"X","guests":1}]'))
   ) x(name, args);

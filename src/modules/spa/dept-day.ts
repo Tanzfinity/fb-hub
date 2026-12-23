@@ -8,6 +8,7 @@ import { DIARY_COLUMNS, fromDiaryRow, loadDiaryFrame, londonWindow, type DiaryRo
 import {
   isLive,
   londonTime,
+  dayMinutes,
   startsOn,
   type DiaryAppointment,
   type DiaryBlock,
@@ -402,9 +403,13 @@ export function therapistTime(day: SpaDay, now: number, minMinutes = 15): Therap
   });
 }
 
-/** The hours the calendar covers: 08:00 to 20:00, stretched to fit bookings, shifts and opening hours. */
+/**
+ * The hours the calendar covers: 08:00 to 20:00, stretched to fit bookings, shifts and opening hours.
+ * Blocked time stretches them only when none of it would show: a room closed all day, or from
+ * closing time on, does not need the night drawn.
+ */
 export function diaryHours(
-  day: Pick<SpaDay, "day" | "shifts"> & Partial<Pick<SpaDay, "openHours">>,
+  day: Pick<SpaDay, "day" | "shifts"> & Partial<Pick<SpaDay, "openHours" | "blocks">>,
   appointments: DiaryAppointment[],
 ): { dayStart: string; dayEnd: string } {
   const { start, end } = londonWindow(day.day, 1);
@@ -425,6 +430,13 @@ export function diaryHours(
   for (const h of day.openHours ?? []) {
     first = Math.min(first, Number(h.opens.slice(0, 2)));
     last = Math.max(last, Math.ceil(Number(h.closes.slice(0, 2)) + Number(h.closes.slice(3)) / 60));
+  }
+  const [shownFrom, shownTo] = [first * 60, last * 60];
+  for (const b of day.blocks ?? []) {
+    const from = dayMinutes(b.starts_at, day.day);
+    const to = dayMinutes(b.ends_at, day.day);
+    if (to <= shownFrom) first = Math.min(first, Math.floor(from / 60));
+    if (from >= shownTo) last = Math.max(last, Math.ceil(to / 60));
   }
   const hhmm = (h: number) => `${String(h).padStart(2, "0")}:00`;
   return { dayStart: hhmm(first), dayEnd: hhmm(last) };

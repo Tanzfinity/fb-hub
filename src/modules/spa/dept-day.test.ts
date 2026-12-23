@@ -397,6 +397,24 @@ describe("therapistTime", () => {
     expect(gaps(d)).toEqual(["09:00-12:00", "13:00-17:00"]);
   });
 
+  it("takes out blocked time that began the night before or goes on past midnight", () => {
+    const block = (id: string, starts_at: string, ends_at: string) => ({
+      id,
+      therapist_id: "p1",
+      room_id: null,
+      starts_at,
+      ends_at,
+      reason: null,
+    });
+    const d = spaDay({
+      blocks: [
+        block("k1", "2026-12-21T22:00:00Z", `${DAY}T10:00:00Z`),
+        block("k2", `${DAY}T16:00:00Z`, "2026-12-23T02:00:00Z"),
+      ],
+    });
+    expect(gaps(d)).toEqual(["10:00-16:00"]);
+  });
+
   it("takes appointments, turnover and the planned break out of the shift", () => {
     const d = spaDay({
       appointments: [appt("a", "10:00", "11:00", { turnoverMinutes: 15 })],
@@ -463,5 +481,17 @@ describe("diaryHours", () => {
       ]),
     ).toEqual({ dayStart: "06:00", dayEnd: "24:00" });
     expect(diaryHours(spaDay(), [appt("a", "20:00", "21:15")]).dayEnd).toBe("22:00");
+  });
+  it("is stretched for blocked time only when none of it would show", () => {
+    const hours = (starts_at: string, ends_at: string, day = DAY) => {
+      const block = { id: "k", room_id: "r", therapist_id: null, reason: null, starts_at, ends_at };
+      const h = diaryHours({ ...spaDay({ blocks: [block] }), day }, []);
+      return `${h.dayStart}-${h.dayEnd}`;
+    };
+    expect(hours(`${DAY}T22:00:00Z`, "2026-12-23T02:00:00Z")).toBe("08:00-24:00");
+    expect(hours(`${DAY}T22:00:00Z`, "2026-12-23T02:00:00Z", "2026-12-23")).toBe("00:00-20:00");
+    expect(hours(`${DAY}T06:30:00Z`, `${DAY}T08:00:00Z`)).toBe("06:00-20:00");
+    expect(hours(`${DAY}T00:00:00Z`, "2026-12-23T00:00:00Z")).toBe("08:00-20:00");
+    expect(hours(`${DAY}T19:00:00Z`, "2026-12-23T06:00:00Z")).toBe("08:00-20:00");
   });
 });

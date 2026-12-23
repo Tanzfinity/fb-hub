@@ -33,11 +33,11 @@ import {
 } from "@/modules/spa/data";
 import { diaryHours } from "@/modules/spa/dept-day";
 import {
+  blockTimes,
   bookingTone,
   clashes,
-  dayMinutes,
   diaryCards,
-  hhmm,
+  hasColumn,
   londonTime,
   overlaps,
   startsWithin,
@@ -146,7 +146,16 @@ export default async function SpaDiaryPage({
     needsYou.filter((x) => x.problems.includes("noTherapist")).map((x) => x.appointment.id),
   );
   const openHours = frame?.hoursOn(date) ?? null;
-  const { dayStart, dayEnd } = diaryHours({ day: date, shifts: null, openHours }, appointments);
+  const blocks = frame?.blocks ?? [];
+  const { dayStart, dayEnd } = diaryHours(
+    {
+      day: date,
+      shifts: null,
+      openHours,
+      blocks: blocks.filter((b) => hasColumn(b, by, setup.rooms)),
+    },
+    appointments,
+  );
   const step = view === "week" ? 7 : 1;
   const defaultTurnover = setup.settings?.default_turnover_minutes ?? 0;
   const bookAt = (o: Record<string, string | undefined>) =>
@@ -227,7 +236,7 @@ export default async function SpaDiaryPage({
             day={date}
             by={by}
             appointments={appointments}
-            blocks={frame?.blocks ?? []}
+            blocks={blocks}
             therapists={people}
             rooms={setup.rooms.map((r) => ({
               id: r.id,
@@ -252,7 +261,7 @@ export default async function SpaDiaryPage({
           {Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => {
             const window = londonWindow(d, 1);
             const list = diaryCards(appointments.filter((a) => startsWithin(a, window)));
-            const blocked = (frame?.blocks ?? []).filter((b) => overlaps(b, window));
+            const blocked = blocks.filter((b) => overlaps(b, window));
             return (
               <section key={d} aria-labelledby={`spa-day-${d}`} className="flex flex-col gap-2">
                 <SectionHeading
@@ -303,8 +312,7 @@ export default async function SpaDiaryPage({
                             (b.room_id
                               ? roomName.get(b.room_id)
                               : therapistName.get(b.therapist_id ?? "")) ?? tb("nameUnknown"),
-                          from: hhmm(dayMinutes(b.starts_at, d)),
-                          to: hhmm(dayMinutes(b.ends_at, d)),
+                          ...blockTimes(b, d, tb),
                         };
                         return b.reason
                           ? tb("blockLineReason", { ...line, reason: b.reason })

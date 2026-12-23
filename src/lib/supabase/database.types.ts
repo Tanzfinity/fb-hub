@@ -2579,7 +2579,16 @@ export type Database = {
         };
         Returns: string[];
       };
-      spa_unblock_time: { Args: { p_org: string; p_block: string }; Returns: undefined };
+      spa_edit_block: {
+        Args: {
+          p_org: string; p_block: string; p_room: string | null; p_therapist: string | null;
+          p_starts_at: string; p_ends_at: string; p_reason: string | null; p_force: boolean; p_seen: Json;
+        };
+        Returns: undefined;
+      };
+      spa_unblock_time: {
+        Args: { p_org: string; p_block: string; p_seen?: Json | null }; Returns: undefined;
+      };
       spa_book_many: {
         Args: {
           p_org: string; p_location: string; p_treatment: string; p_room: string; p_starts_at: string;

@@ -35,6 +35,7 @@ const {
   blockTimeAction,
   bookManyAction,
   confirmBookingAction,
+  editBlockAction,
   moveGroupAction,
   unblockTimeAction,
 } = await import("./diary-actions");
@@ -48,6 +49,29 @@ function form(fields: Record<string, string>) {
   return fd;
 }
 const block = { locationId: id(1), rooms: id(2), date: "2026-12-22", from: "14:00", to: "15:00" };
+const seen = {
+  startsAt: "2026-12-22T14:00:00+00:00",
+  endsAt: "2026-12-22T15:00:00+00:00",
+  roomId: id(2),
+  therapistId: null,
+  reason: "Deep clean",
+};
+const seenRow = {
+  starts_at: seen.startsAt,
+  ends_at: seen.endsAt,
+  room_id: id(2),
+  therapist_id: null,
+  reason: "Deep clean",
+};
+const edit = {
+  blockId: id(9),
+  seen: JSON.stringify(seen),
+  target: `therapist:${id(4)}`,
+  date: "2026-12-22",
+  from: "22:00",
+  to: "02:00",
+  nextDay: "1",
+};
 const many = {
   locationId: id(1),
   treatmentId: id(2),
@@ -119,6 +143,27 @@ const ACTIONS = [
         p_ends_at: "2026-12-22T15:00:00.000Z",
         p_reason: null,
         p_force: false,
+      },
+    ],
+  },
+  {
+    name: "editBlockAction",
+    needs: "spa.block",
+    run: () => editBlockAction({}, form(edit)),
+    bad: () => editBlockAction({}, form({ ...edit, seen: "" })),
+    data: null,
+    call: [
+      "spa_edit_block",
+      {
+        p_org: "org-1",
+        p_block: id(9),
+        p_room: null,
+        p_therapist: id(4),
+        p_starts_at: "2026-12-22T22:00:00.000Z",
+        p_ends_at: "2026-12-23T02:00:00.000Z",
+        p_reason: null,
+        p_force: false,
+        p_seen: seenRow,
       },
     ],
   },
@@ -208,7 +253,9 @@ describe.each(ACTIONS)("$name", ({ needs, run, bad, data, call }) => {
     expect(await run()).toMatchObject(
       call[0] === "spa_unblock_time"
         ? { status: "success", message: messages.spa.diaryForms.unblock.gone }
-        : { status: "error", message: messages.actions.forbidden },
+        : call[0] === "spa_edit_block"
+          ? { status: "error", message: messages.spa.diaryForms.edit.gone, data: { stale: true } }
+          : { status: "error", message: messages.actions.forbidden },
     );
   });
 });
@@ -228,6 +275,35 @@ describe("details", () => {
       status: "success",
     });
     expect(state.rpc.mock.calls.map((c) => c[1].p_force)).toEqual([false, true]);
+  });
+
+  it("asks the same before a changed block covers bookings", async () => {
+    state.rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: OVERLAP } });
+    expect(await editBlockAction({}, form(edit))).toMatchObject({
+      status: "error",
+      message: OVERLAP,
+      data: { overlap: true },
+    });
+    state.rpc.mockResolvedValue({ data: null, error: null });
+    expect(await editBlockAction({}, form({ ...edit, force: "1" }))).toMatchObject({
+      status: "success",
+      message: "Blocked time changed.",
+    });
+    expect(state.rpc.mock.calls.map((c) => c[1].p_force)).toEqual([false, true]);
+  });
+
+  it("changes or removes nothing when a colleague has changed the block since", async () => {
+    state.rpc.mockResolvedValue({ data: null, error: { code: "SP409", message: "x" } });
+    const told = { status: "error", message: messages.spa.diaryForms.edit.stale };
+    expect(await editBlockAction({}, form(edit))).toMatchObject({ ...told, data: { stale: true } });
+    expect(await unblockTimeAction({}, form({ blockId: id(9), seen: edit.seen }))).toMatchObject({
+      ...told,
+      data: { stale: true },
+    });
+    expect(state.rpc.mock.calls[1]).toEqual([
+      "spa_unblock_time",
+      { p_org: "org-1", p_block: id(9), p_seen: seenRow },
+    ]);
   });
 
   it("says one booking in the singular", async () => {

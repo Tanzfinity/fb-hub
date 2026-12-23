@@ -1,7 +1,7 @@
 -- Taventra Hub · Spa diary board: blocked time, confirming, group moves and several thermal bookings at once (22/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-22-spa-diary-board.md, task S1.
 -- P permission · T table · X access · B blocks · C confirming · G group moves · M several bookings · D clock-change days and
--- closing time · W waitlist · R people and rooms that go · E a guest's export · O old blocks go with the retention job · S changes from a stale screen. Each letter's checks are counted together.
+-- closing time · W waitlist · K changing a block · N blocks past midnight · R people and rooms that go · E a guest's export · O old blocks go with the retention job · S changes from a stale screen. Each letter's checks are counted together.
 -- Self-rolling-back. success → "SPA DIARY BOARD TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -34,6 +34,11 @@ begin
       and x.treatment_id = a.treatment_id and x.room_id is not distinct from a.room_id and x.starts_at = a.starts_at
       and x.status in ('booked', 'checked_in') and x.source = 'manual')
     where a.id = p_id
+  $f$;
+  -- what a block is now: what an up-to-date screen sends
+  create function pg_temp.block_seen(p_id uuid) returns jsonb language sql stable security definer as $f$
+    select to_jsonb(b) - array['id', 'organisation_id', 'location_id', 'department_id', 'created_by', 'created_at']
+    from public.spa_blocks b where b.id = p_id
   $f$;
   -- a London wall-clock time
   create function pg_temp.lt(p text) returns timestamptz language sql stable as $f$
@@ -176,7 +181,8 @@ begin
   end if;
   foreach k in array array['public.spa_confirm_booking(uuid,uuid,boolean)', 'public.spa_move_group(uuid,uuid,uuid,uuid,timestamptz,jsonb)',
       'public.spa_move(uuid,uuid,uuid,uuid,timestamptz,jsonb)', 'public.spa_set_status(uuid,uuid,text,text)', 'public.spa_set_booking_status(uuid,uuid,text,integer)',
-      'public.spa_block_time(uuid,uuid,uuid[],uuid[],timestamptz,timestamptz,text,boolean)', 'public.spa_unblock_time(uuid,uuid)',
+      'public.spa_block_time(uuid,uuid,uuid[],uuid[],timestamptz,timestamptz,text,boolean)', 'public.spa_unblock_time(uuid,uuid,jsonb)',
+      'public.spa_edit_block(uuid,uuid,uuid,uuid,timestamptz,timestamptz,text,boolean,jsonb)',
       'public.spa_book_many(uuid,uuid,uuid,uuid,timestamptz,jsonb)'] loop
     if to_regprocedure(k) is null then bad := bad || ('T: missing ' || k);
     elsif has_function_privilege('anon', k, 'execute') or not has_function_privilege('authenticated', k, 'execute')
@@ -230,6 +236,9 @@ begin
       ('many', format('select public.spa_book_many(%L, %L, %L, %L, %L, %L)', org, loc, tt, rt, pg_temp.lt('2035-01-08 10:00'), '[{"guest_name":"X","guests":1}]')),
       ('block', format('select public.spa_block_time(%L, %L, array[%L]::uuid[], null, %L, %L, null, false)', org, loc, r2, pg_temp.lt('2035-01-08 10:00'), pg_temp.lt('2035-01-08 11:00'))),
       ('unblock', format('select public.spa_unblock_time(%L, %L)', org, bl)),
+      ('edit', format('select public.spa_edit_block(%L, %L, %L, null, %L, %L, null, false, pg_temp.block_seen(%2$L))', org, bl, r2, pg_temp.lt('2035-01-08 16:00'), pg_temp.lt('2035-01-08 17:00'))),
+      ('edit2', format('select public.spa_edit_block(%L, %L, %L, null, %L, %L, null, false, pg_temp.block_seen(%2$L))', org, bl_l, r_l, pg_temp.lt('2035-01-08 16:00'), pg_temp.lt('2035-01-08 17:00'))),
+      ('other org edit', format('select public.spa_edit_block(%L, %L, %L, null, %L, %L, null, false, pg_temp.block_seen(%2$L))', org_b, bl, r_b, pg_temp.lt('2035-01-08 16:00'), pg_temp.lt('2035-01-08 17:00'))),
       ('block2', format('select public.spa_block_time(%L, %L, array[%L]::uuid[], null, %L, %L, null, false)', org, loc2, r_l, pg_temp.lt('2035-01-08 14:00'), pg_temp.lt('2035-01-08 15:00'))),
       ('unblock2', format('select public.spa_unblock_time(%L, %L)', org, bl_l)),
       ('many2', format('select public.spa_book_many(%L, %L, %L, %L, %L, %L)', org, loc2, t_l, r_l, pg_temp.lt('2035-01-08 16:00'), '[{"guest_name":"X","guests":1}]')),
@@ -237,9 +246,9 @@ begin
     loop
       s := pg_temp.try(q);
       if (s = 'allowed') is distinct from (case
-            when k = 'other org' then false
+            when k like 'other org%' then false
             when who = 'o' then true
-            when who = 'sm' then k not in ('block2', 'unblock2', 'many2')
+            when who = 'sm' then k not in ('block2', 'unblock2', 'many2', 'edit2')
             when who in ('th', 'rc') then k in ('confirm', 'move', 'many')
             else false end)
          or (s <> 'allowed' and s not like '42501%') then
@@ -638,6 +647,184 @@ begin
   reset role;
   if cardinality(bad) = before then npass := npass + 1; end if;
 
+  -- K changing a block: one row, one room or therapist. Nothing it did not have to ask before is asked again.
+  before := cardinality(bad);
+  perform pg_temp.act((u ->> 'o')::uuid);
+  set local role authenticated;
+  bl := (public.spa_block_time(org, loc, array[r1], null, pg_temp.lt('2035-02-12 10:00'), pg_temp.lt('2035-02-12 11:00'), 'First', false))[1];
+  reset role;
+  perform pg_temp.act((u ->> 'sm')::uuid);
+  set local role authenticated;
+  j := pg_temp.block_seen(bl);
+  -- over its own old time, to another kind of place, with another reason
+  perform public.spa_edit_block(org, bl, null, (m ->> 'th')::uuid, pg_temp.lt('2035-02-12 10:30'), pg_temp.lt('2035-02-12 12:00'), '  Training ', false, j);
+  if (select count(*) from public.spa_blocks b where b.id = bl and b.room_id is null and b.therapist_id = (m ->> 'th')::uuid
+        and b.starts_at = pg_temp.lt('2035-02-12 10:30') and b.ends_at = pg_temp.lt('2035-02-12 12:00') and b.reason = 'Training'
+        and b.department_id = dep_spa and b.created_by = (u ->> 'o')::uuid) <> 1
+     or (select count(*) from public.spa_blocks b where (b.starts_at at time zone 'Europe/London')::date = date '2035-02-12') <> 1 then
+    bad := bad || 'K: the change was not stored on the same block'::text;
+  end if;
+  -- the old place is free and the new one is not
+  s := pg_temp.try(format('select public.spa_book(%L,%L,%L,%L,%L,%L,''X'',null)', org, loc, tr, m ->> 't2', r1, pg_temp.lt('2035-02-12 10:00')));
+  k := pg_temp.try(format('select public.spa_book(%L,%L,%L,%L,%L,%L,''X'',null)', org, loc, tr, m ->> 'th', r2, pg_temp.lt('2035-02-12 11:30')));
+  if s <> 'allowed' or k <> '22023 That time is blocked in the diary.' then bad := bad || format('K: old place %s, new place %s', s, k); end if;
+  -- a second person whose screen still shows the first version, in whole or in any one part
+  for k, q in select * from (values
+    ('the first version', j::text),
+    ('start', (pg_temp.block_seen(bl) || jsonb_build_object('starts_at', pg_temp.lt('2035-02-12 10:00')))::text),
+    ('end', (pg_temp.block_seen(bl) || jsonb_build_object('ends_at', pg_temp.lt('2035-02-12 11:00')))::text),
+    ('place', (pg_temp.block_seen(bl) || jsonb_build_object('therapist_id', m ->> 't2'))::text),
+    ('reason', (pg_temp.block_seen(bl) || '{"reason":"First"}')::text),
+    ('no reason', (pg_temp.block_seen(bl) - 'reason')::text)) x(a, b)
+  loop
+    s := pg_temp.try(format('select public.spa_edit_block(%L,%L,%L,null,%L,%L,''Mine'',true,%L)', org, bl, r2, pg_temp.lt('2035-02-12 14:00'), pg_temp.lt('2035-02-12 15:00'), q));
+    if s <> 'SP409 Somebody else has changed this blocked time since you opened it. Nothing was changed.' then bad := bad || format('K: stale %s: %s', k, s); end if;
+    s := pg_temp.try(format('select public.spa_unblock_time(%L,%L,%L)', org, bl, q));
+    if s not like 'SP409%' then bad := bad || format('K: removing with a stale %s: %s', k, s); end if;
+  end loop;
+  foreach q in array array['null', '''[]''', '''"x"'''] loop
+    s := pg_temp.try(format('select public.spa_edit_block(%L,%L,%L,null,%L,%L,null,false,%s)', org, bl, r2, pg_temp.lt('2035-02-12 14:00'), pg_temp.lt('2035-02-12 15:00'), q));
+    if s not like '22023%' then bad := bad || format('K: seen %s: %s', q, s); end if;
+  end loop;
+  -- removing: with what is there now, and as the app that is live until this one sends it
+  s := pg_temp.try(format('select public.spa_unblock_time(%L,%L,pg_temp.block_seen(%2$L))', org, bl));
+  k := pg_temp.try(format('select public.spa_unblock_time(p_org => %L, p_block => %L)', org, bl));
+  if s <> 'allowed' or k <> 'allowed' then bad := bad || format('K: removing: %s, %s', s, k); end if;
+  -- what a changed block may be: as for a new one
+  for k, q in select x.n, format('select public.spa_edit_block(%L,%L,%s,%s,%s,%s,%s,false,pg_temp.block_seen(%2$L))', org, bl, x.r, x.t, x.f, x.e, x.why)
+    from (values
+      ('no target', 'null', 'null', quote_literal(pg_temp.lt('2035-02-12 14:00')), quote_literal(pg_temp.lt('2035-02-12 15:00')), 'null'),
+      ('two targets', quote_literal(r1), quote_literal(m ->> 'th'), quote_literal(pg_temp.lt('2035-02-12 14:00')), quote_literal(pg_temp.lt('2035-02-12 15:00')), 'null'),
+      ('a room of the lodge', quote_literal(r_l), 'null', quote_literal(pg_temp.lt('2035-02-12 14:00')), quote_literal(pg_temp.lt('2035-02-12 15:00')), 'null'),
+      ('another business''s room', quote_literal(r_b), 'null', quote_literal(pg_temp.lt('2035-02-12 14:00')), quote_literal(pg_temp.lt('2035-02-12 15:00')), 'null'),
+      ('someone who does no treatment', 'null', quote_literal(m ->> 'rm'), quote_literal(pg_temp.lt('2035-02-12 14:00')), quote_literal(pg_temp.lt('2035-02-12 15:00')), 'null'),
+      ('four minutes', quote_literal(r1), 'null', quote_literal(pg_temp.lt('2035-02-12 14:00')), quote_literal(pg_temp.lt('2035-02-12 14:04')), 'null'),
+      ('backwards', quote_literal(r1), 'null', quote_literal(pg_temp.lt('2035-02-12 14:00')), quote_literal(pg_temp.lt('2035-02-12 13:00')), 'null'),
+      ('over a day', quote_literal(r1), 'null', quote_literal(pg_temp.lt('2035-02-12 14:00')), quote_literal(pg_temp.lt('2035-02-13 14:01')), 'null'),
+      ('no end', quote_literal(r1), 'null', quote_literal(pg_temp.lt('2035-02-12 14:00')), 'null', 'null'),
+      ('for ever', quote_literal(r1), 'null', quote_literal(pg_temp.lt('2035-02-12 14:00')), quote_literal('infinity'), 'null'),
+      ('a long reason', quote_literal(r1), 'null', quote_literal(pg_temp.lt('2035-02-12 14:00')), quote_literal(pg_temp.lt('2035-02-12 15:00')), quote_literal(repeat('x', 81)))) x(n, r, t, f, e, why)
+  loop
+    s := pg_temp.try(q);
+    if s not like '22023%' then bad := bad || format('K: %s: %s', k, s); end if;
+  end loop;
+  -- exactly on top of another block of the same room: the diary would hide one under the other
+  bl_l := (public.spa_block_time(org, loc, array[r2], null, pg_temp.lt('2035-02-12 16:00'), pg_temp.lt('2035-02-12 17:00'), null, false))[1];
+  s := pg_temp.try(format('select public.spa_edit_block(%L,%L,%L,null,%L,%L,null,false,pg_temp.block_seen(%2$L))', org, bl, r2, pg_temp.lt('2035-02-12 16:00'), pg_temp.lt('2035-02-12 17:00')));
+  if s <> '22023 That room or therapist is already blocked for exactly that time.' then bad := bad || ('K: a second copy: ' || s); end if;
+  -- over bookings: refused with how many, then forced; a clash goes when the block moves off it
+  a1 := public.spa_book(org, loc, tr, (m ->> 't2')::uuid, r1, pg_temp.lt('2035-02-13 10:00'), 'Under', null);
+  q := format('select public.spa_edit_block(%L,%L,%L,null,%L,%L,null,false,pg_temp.block_seen(%2$L))', org, bl, r1, pg_temp.lt('2035-02-13 10:30'), pg_temp.lt('2035-02-13 11:30'));
+  s := pg_temp.try(q);
+  if s <> 'P0001 There are 1 bookings in that time. Move them first, or block anyway.' then bad := bad || ('K: over a booking: ' || s); end if;
+  perform public.spa_edit_block(org, bl, r1, null, pg_temp.lt('2035-02-13 10:30'), pg_temp.lt('2035-02-13 11:30'), null, true, pg_temp.block_seen(bl));
+  if not (select clash from public.spa_appointments where id = a1) then bad := bad || 'K: a forced change marks no clash'::text; end if;
+  s := pg_temp.try(format('select public.spa_edit_block(%L,%L,%L,null,%L,%L,''Words only'',false,pg_temp.block_seen(%2$L))', org, bl, r1, pg_temp.lt('2035-02-13 10:30'), pg_temp.lt('2035-02-13 11:30')));
+  if s <> 'allowed' then bad := bad || ('K: changing only the reason asks about bookings again: ' || s); end if;
+  perform public.spa_edit_block(org, bl, r1, null, pg_temp.lt('2035-02-13 14:00'), pg_temp.lt('2035-02-13 15:00'), null, false, pg_temp.block_seen(bl));
+  if (select clash from public.spa_appointments where id = a1) then bad := bad || 'K: the clash stays after the block has moved'::text; end if;
+  reset role;
+  -- a room no longer used keeps its block and the block can still be changed; no block can be moved to that room
+  update public.spa_rooms set archived_at = now() where id = r2;
+  perform pg_temp.act((u ->> 'sm')::uuid);
+  set local role authenticated;
+  s := pg_temp.try(format('select public.spa_edit_block(%L,%L,%L,null,%L,%L,null,false,pg_temp.block_seen(%2$L))', org, bl_l, r2, pg_temp.lt('2035-02-12 16:30'), pg_temp.lt('2035-02-12 17:00')));
+  k := pg_temp.try(format('select public.spa_edit_block(%L,%L,%L,null,%L,%L,null,false,pg_temp.block_seen(%2$L))', org, bl, r2, pg_temp.lt('2035-02-12 14:00'), pg_temp.lt('2035-02-12 15:00')));
+  if s <> 'allowed' or k <> '22023 Choose a room.' then bad := bad || format('K: an archived room: %s, %s', s, k); end if;
+  -- gone since
+  j := pg_temp.block_seen(bl_l);
+  perform public.spa_unblock_time(org, bl_l, j);
+  s := pg_temp.try(format('select public.spa_edit_block(%L,%L,%L,null,%L,%L,null,false,%L)', org, bl_l, r1, pg_temp.lt('2035-02-12 14:00'), pg_temp.lt('2035-02-12 15:00'), j));
+  if s not like '42501%' then bad := bad || ('K: changing a removed block: ' || s); end if;
+  reset role;
+  update public.spa_rooms set archived_at = null where id = r2;
+  -- the audit log says who changed what, never the reason
+  if not exists (select 1 from public.audit_logs where entity_type = 'spa_blocks' and entity_id = bl and action = 'update'
+                 and actor_id = (u ->> 'sm')::uuid and changes ? 'starts_at' and changes ? 'therapist_id')
+     or exists (select 1 from public.audit_logs where entity_type = 'spa_blocks' and organisation_id = org and changes ? 'reason') then
+    bad := bad || 'K: the audit log of a change'::text;
+  end if;
+  if cardinality(bad) = before then npass := npass + 1; end if;
+
+  -- N past midnight. This spa now has no opening hours, so that it can be booked at night. Room 1, th and the suite are
+  -- blocked from 20:00 until 08:00: an ordinary night, and the nights the clocks change (29/03 and 25/10/2036).
+  before := cardinality(bad);
+  delete from public.spa_opening_hours where location_id = loc;
+  perform pg_temp.act((u ->> 'sm')::uuid);
+  set local role authenticated;
+  for k, n in select * from (values ('2035-02-19', 12), ('2036-03-29', 11), ('2036-10-25', 13)) x(d, h) loop
+    ids := public.spa_block_time(org, loc, array[r1, rt], array[(m ->> 'th')::uuid], pg_temp.lt(k || ' 20:00'), pg_temp.lt((k::date + 1) || ' 08:00'), 'Night', false);
+    if (select count(*) from public.spa_blocks where id = any (ids) and ends_at - starts_at = make_interval(hours => n)) <> 3 then
+      bad := bad || format('N: %s is not %s hours', k, n);
+    end if;
+    a1 := public.spa_book(org, loc, tr, (m ->> 't2')::uuid, r2, pg_temp.lt(k || ' 12:00'), 'Mover', null);
+    for who, at_, s in select * from (values
+      ('19:00', pg_temp.lt(k || ' 19:00'), 'yes'), ('19:30', pg_temp.lt(k || ' 19:30'), 'no'), ('23:30', pg_temp.lt(k || ' 23:30'), 'no'),
+      ('00:15', pg_temp.lt((k::date + 1) || ' 00:15'), 'no'), ('01:30 GMT', ((k::date + 1) || ' 01:30+00')::timestamptz, 'no'),
+      ('07:30', pg_temp.lt((k::date + 1) || ' 07:30'), 'no'), ('08:00', pg_temp.lt((k::date + 1) || ' 08:00'), 'yes')) x(a, b, c)
+    loop
+      foreach q in array array[
+        format('select public.spa_book(%L,%L,%L,%L,%L,%L,''X'',null)', org, loc, tr, m ->> 't2', r1, at_),
+        format('select public.spa_book(%L,%L,%L,%L,%L,%L,''X'',null)', org, loc, tr, m ->> 'th', r2, at_),
+        format('select public.spa_book_booking(%L,%L,%L)', org, loc, jsonb_build_object('guest_name', 'X', 'lines',
+          jsonb_build_array(jsonb_build_object('treatment_id', tr, 'therapist_id', m ->> 't2', 'room_id', r1, 'starts_at', at_)))),
+        format('select public.spa_move(%L,%L,%L,%L,%L)', org, a1, m ->> 't2', r1, at_),
+        format('select public.spa_move_group(%L,%L,%L,%L,%L,pg_temp.seen(%2$L))', org, a1, m ->> 'th', r2, at_),
+        format('select public.spa_book_many(%L,%L,%L,%L,%L,%L)', org, loc, tt, rt, at_ - case when who = '19:00' then interval '1 hour' else interval '0' end, '[{"guest_name":"X","guests":2}]')]
+      loop
+        q := q || ' → ' || pg_temp.try(q);
+        if (s = 'yes' and q not like '% → allowed') or (s = 'no' and q not like '% → 22023 That time is blocked in the diary.') then
+          bad := bad || format('N: %s %s: %s', k, who, q);
+        end if;
+      end loop;
+    end loop;
+    -- free times on both days (07:00 to 22:00 with no opening hours): a massage of an hour, a thermal session of two
+    for q, at_, s in select * from (values ('evening', pg_temp.lt(k), '19:00'), ('morning', pg_temp.lt((k::date + 1)::text), '08:00')) x(a, b, c) loop
+      select string_agg(to_char(v.starts_at at time zone 'Europe/London', 'HH24:MI'), ',') into who
+      from public.spa_availability(org, loc, (at_ at time zone 'Europe/London')::date, tr) v
+      where ((m ->> 'th')::uuid = any (v.therapist_ids) or r1 = any (v.room_ids))
+        and case when q = 'evening' then v.starts_at > pg_temp.lt(k || ' 19:00') else v.starts_at < pg_temp.lt((k::date + 1) || ' 08:00') end;
+      select count(*) into n2 from public.spa_availability(org, loc, (at_ at time zone 'Europe/London')::date, tr) v
+      where v.starts_at = at_ + (s || ':00')::interval + case when q = 'evening' then interval '0' else pg_temp.lt((k::date + 1) || ' 08:00') - at_ - interval '8 hours' end
+        and (m ->> 'th')::uuid = any (v.therapist_ids) and r1 = any (v.room_ids);
+      if who is not null or n2 <> 1 then bad := bad || format('N: free times %s %s: %s inside, %s at the edge', k, q, coalesce(who, 'none'), n2); end if;
+      select count(*) into n2 from public.spa_availability(org, loc, (at_ at time zone 'Europe/London')::date, tt) v
+      where case when q = 'evening' then v.starts_at > pg_temp.lt(k || ' 18:00') else v.starts_at < pg_temp.lt((k::date + 1) || ' 08:00') end;
+      if n2 <> 0 then bad := bad || format('N: free thermal times %s %s: %s', k, q, n2); end if;
+    end loop;
+    -- the same block, changed: still past midnight, a day long at most on the London clock
+    s := pg_temp.try(format('select public.spa_edit_block(%L,%L,%L,null,%L,%L,null,false,pg_temp.block_seen(%2$L))', org, ids[1], r1, pg_temp.lt(k || ' 22:00'), pg_temp.lt((k::date + 1) || ' 22:00')));
+    if s <> 'allowed' then bad := bad || format('N: 24 hours from %s: %s', k, s); end if;
+    s := pg_temp.try(format('select public.spa_edit_block(%L,%L,%L,null,%L,%L,null,false,pg_temp.block_seen(%2$L))', org, ids[1], r1, pg_temp.lt(k || ' 22:00'), pg_temp.lt((k::date + 1) || ' 22:05')));
+    if s <> '22023 Block between 5 minutes and 24 hours.' then bad := bad || format('N: over 24 hours from %s: %s', k, s); end if;
+    s := pg_temp.try(format('select public.spa_edit_block(%L,%L,%L,null,%L,%L,null,false,pg_temp.block_seen(%2$L))', org, ids[1], r1, pg_temp.lt(k || ' 22:00'), pg_temp.lt(k || ' 02:00')));
+    if s <> '22023 The end must be after the start.' then bad := bad || format('N: an end before the start on %s: %s', k, s); end if;
+  end loop;
+  -- bookings on both sides of midnight: counted, marked, and cleared when the block ends before the second
+  a1 := public.spa_book(org, loc, tr, (m ->> 't2')::uuid, r1, pg_temp.lt('2035-02-26 22:30'), 'Late', null);
+  a2 := public.spa_book(org, loc, tr, (m ->> 't2')::uuid, r1, pg_temp.lt('2035-02-27 01:00'), 'Early', null);
+  s := pg_temp.try(format('select public.spa_block_time(%L,%L,array[%L]::uuid[],null,%L,%L,null,false)', org, loc, r1, pg_temp.lt('2035-02-26 22:00'), pg_temp.lt('2035-02-27 02:00')));
+  if s not like 'P0001 There are 2 bookings%' then bad := bad || ('N: over bookings on both days: ' || s); end if;
+  ids := public.spa_block_time(org, loc, array[r1], null, pg_temp.lt('2035-02-26 22:00'), pg_temp.lt('2035-02-27 02:00'), null, true);
+  select count(*) into n from public.spa_appointments where clash and id in (a1, a2);
+  perform public.spa_edit_block(org, ids[1], r1, null, pg_temp.lt('2035-02-26 22:00'), pg_temp.lt('2035-02-27 00:30'), null, true, pg_temp.block_seen(ids[1]));
+  select count(*) into n2 from public.spa_appointments where clash and id in (a1, a2);
+  if n <> 2 or n2 <> 1 then bad := bad || format('N: clashes %s, then %s', n, n2); end if;
+  perform public.spa_unblock_time(org, ids[1]);
+  -- the waitlist: cancelled slots on both days that the night block now covers are not offered
+  for at_ in select x from unnest(array[pg_temp.lt('2035-02-26 22:30'), pg_temp.lt('2035-02-27 01:00')]) x loop
+    who := (select a.id from public.spa_appointments a where a.id in (a1, a2) and a.starts_at = at_)::text;
+    perform public.spa_set_status(org, who::uuid, 'cancelled');
+    perform public.spa_save_waitlist(org, null, loc, jsonb_build_object('on_date', (at_ at time zone 'Europe/London')::date, 'guest_name', 'Wanda', 'treatment_id', tr));
+    select count(*) into n from public.action_centre(org) c where c.kind = 'spa_waitlist_match';
+    ids := public.spa_block_time(org, loc, array[r1], null, pg_temp.lt('2035-02-26 22:00'), pg_temp.lt('2035-02-27 02:00'), null, true);
+    select count(*) into n2 from public.action_centre(org) c where c.kind = 'spa_waitlist_match';
+    if n - n2 < 1 or n2 <> 1 then bad := bad || format('N: waitlist at %s: %s offers before, %s after', at_, n, n2); end if;
+    perform public.spa_unblock_time(org, ids[1]);
+  end loop;
+  reset role;
+  if cardinality(bad) = before then npass := npass + 1; end if;
+
   -- R a therapist or a member of staff who is removed: their blocks go; what they made or confirmed stays, unnamed
   before := cardinality(bad);
   perform pg_temp.act((u ->> 'rc')::uuid);
@@ -689,8 +876,8 @@ begin
   if cardinality(bad) = before then npass := npass + 1; end if;
 
   if cardinality(bad) > 0 then
-    raise exception 'SPA DIARY BOARD TEST FAILED (% of 13 passed): %', npass, array_to_string(bad, ' | ');
+    raise exception 'SPA DIARY BOARD TEST FAILED (% of 15 passed): %', npass, array_to_string(bad, ' | ');
   end if;
-  raise exception 'SPA DIARY BOARD TESTS PASSED (%/13)', npass;
+  raise exception 'SPA DIARY BOARD TESTS PASSED (%/15)', npass;
 end
 $t$;
