@@ -318,7 +318,9 @@ export async function hasOwnEquipment(ws: Workspace, deptId: string): Promise<bo
   if (!cardAllowed("food_safety", ws)) return false;
   if (!can(ws, "food_safety.record") && !can(ws, "food_safety.manage")) return false;
   try {
-    return (await loadEquipmentHomes(ws.organisation.id)).some((h) => h.department_id === deptId);
+    return (await loadEquipmentHomes(ws.organisation.id)).some(
+      (h) => h.in_use && h.department_id === deptId,
+    );
   } catch (e) {
     if (isNextControlFlow(e)) throw e;
     return true;

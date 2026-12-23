@@ -326,7 +326,9 @@ describe("cards", () => {
   });
 
   it("counts a department's own equipment, and the kitchen's without it", async () => {
-    const homes = [{ equipment_id: "e1", department_id: "d1", department_kind: "bar" }];
+    const homes = [
+      { equipment_id: "e1", department_id: "d1", department_kind: "bar", in_use: true },
+    ];
     const answers: Record<string, unknown[]> = {
       fs_equipment_departments: homes,
       fs_equipment: [
@@ -351,6 +353,9 @@ describe("cards", () => {
 
     // Nothing of its own, or no department on it any more: no card, and the kitchen counts it.
     expect(await render(dept({ id: "d2", kind: "foh" }))).not.toContain('data-card="food_safety"');
+    // Its only fridge taken out of use: no card either.
+    answers.fs_equipment_departments = homes.map((h) => ({ ...h, in_use: false }));
+    expect(await render(dept({ kind: "bar" }))).not.toContain('data-card="food_safety"');
     answers.fs_equipment_departments = [];
     expect(await render(dept({ kind: "bar" }))).not.toContain('data-card="food_safety"');
     const all = await render(dept({ id: "d2", kind: "kitchen" }));

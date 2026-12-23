@@ -16,8 +16,8 @@ describe("Today screen helpers", () => {
 
   it("leaves out another department's equipment and its readings, never equipment with none", () => {
     const homes = [
-      { equipment_id: "bar", department_id: "d1", department_kind: "bar" },
-      { equipment_id: "mine", department_id: "d2", department_kind: "kitchen" },
+      { equipment_id: "bar", department_id: "d1", department_kind: "bar", in_use: true },
+      { equipment_id: "mine", department_id: "d2", department_kind: "kitchen", in_use: true },
     ];
     const readings = ["bar", "none", "removed"].map((id) => ({ equipment_id: id }));
     expect(

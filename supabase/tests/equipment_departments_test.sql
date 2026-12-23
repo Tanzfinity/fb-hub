@@ -1,7 +1,7 @@
 -- Taventra Hub · Food safety equipment with a department (migrations 20261224020000 and 20261224020010):
 -- who may name which department, whose alerts a reading appears in, and that nobody loses one silently.
 -- The business's clock is set to mid-afternoon, so nothing depends on the time of day.
--- Self-rolling-back. success → "EQUIPMENT DEPARTMENTS TESTS PASSED (18/18)". Development database only.
+-- Self-rolling-back. success → "EQUIPMENT DEPARTMENTS TESTS PASSED (20/20)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -138,6 +138,30 @@ begin
   end loop;
   passed := passed + 1;
 
+  -- Q19 a missing reading is only the department's own when somebody there may also record one: with a role
+  --     that deals with alerts but does not record, everybody sees it, and a bad reading is still theirs
+  begin
+    insert into public.roles (organisation_id, key, name) values (org, 'eqd_lead', 'EQD lead') returning id into e;
+    insert into public.role_permissions (organisation_id, role_id, permission_key)
+    select org, e, rp.permission_key from public.role_permissions rp
+    join public.roles t on t.id = rp.role_id and t.organisation_id = org and t.key = 'department_manager'
+    where rp.permission_key <> 'food_safety.record';
+    update public.memberships set role_id = e where organisation_id = org and user_id = us;
+    foreach u in array array[uk, ur, ub, uo] loop
+      if pg_temp.as_user(u, format(c_items, org)) not like '%temperature_missing:Spa%' then
+        raise exception using errcode = 'P0003', message = format('person %s does not see it', array_position(everyone, u));
+      end if;
+    end loop;
+    if pg_temp.as_user(uk, format(c_items, org)) like '%:Bar%' then raise exception using errcode = 'P0003', message = 'the bar''s too'; end if;
+    if (select array_agg(m order by m) from private.members_to_tell_equipment(org, e_spa, loc) m)
+       is distinct from (select array_agg(m order by m) from unnest(array[uo, ud, us]) m) then
+      raise exception using errcode = 'P0003', message = 'who is told of a bad reading';
+    end if;
+    raise exception using errcode = 'UU001';
+  exception when sqlstate 'UU001' then null;
+    when sqlstate 'P0003' then raise exception 'EQUIPMENT DEPARTMENTS TEST FAILED: Q19 %', sqlerrm; end;
+  passed := passed + 1;
+
   -- Q6 logging a reading is not narrowed: the restaurant's waiter and manager log the bar's fridge, and
   --    everybody at the property reads every reading and all the equipment
   foreach e in array array[e_none, e_bar, e_spa] loop
@@ -245,6 +269,16 @@ begin
   end loop;
   passed := passed + 1;
 
+  -- Q20 equipment taken out of use keeps its department (its open alerts stay there) but is marked so
+  begin
+    update public.fs_equipment set archived_at = now() where id = e_bar;
+    v := pg_temp.as_user(uk, format('select string_agg(x.in_use::text, '','' order by x.equipment_id = %L desc, x.in_use) from public.fs_equipment_departments(%L) x', e_bar, org));
+    if v <> 'false,true,true' then raise exception using errcode = 'P0003', message = v; end if;
+    raise exception using errcode = 'UU001';
+  exception when sqlstate 'UU001' then null;
+    when sqlstate 'P0003' then raise exception 'EQUIPMENT DEPARTMENTS TEST FAILED: Q20 %', sqlerrm; end;
+  passed := passed + 1;
+
   -- Q15 nobody outside the business learns ids, and nothing is open to anon or callable round the rules
   v := pg_temp.as_user(ux, format('select count(*) from private.equipment_alerts(%L)', org));
   if v <> '0'
@@ -279,5 +313,5 @@ begin
   if n < 2 then raise exception 'EQUIPMENT DEPARTMENTS TEST FAILED: Q18 % audit row(s)', n; end if;
   passed := passed + 1;
 
-  raise exception 'EQUIPMENT DEPARTMENTS TESTS PASSED (%/18)', passed;
+  raise exception 'EQUIPMENT DEPARTMENTS TESTS PASSED (%/20)', passed;
 end $t$;

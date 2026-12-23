@@ -5,35 +5,38 @@
 
 -- Whose equipment, when that counts: the department is current, is at the equipment's property (or covers
 -- every property), and somebody in it there can deal with an alert. Otherwise there is no row and everyone
--- is told, so an alert is never lost with an archived or empty department.
+-- is told, so an alert is never lost with an archived or empty department. can_check: somebody of these may
+-- also record a reading, without which nobody in the department is shown a missing one.
 create function private.fs_equipment_homes(p_org uuid)
-returns table (equipment_id uuid, location_id uuid, department_id uuid, department_kind text)
+returns table (equipment_id uuid, location_id uuid, department_id uuid, department_kind text, can_check boolean, in_use boolean)
 language sql
 stable security definer
 set search_path = ''
 as $$
-  select e.id, e.location_id, d.id, d.kind
+  select e.id, e.location_id, d.id, d.kind, who.can_check, e.archived_at is null
   from public.fs_equipment e
   join public.departments d on d.id = e.department_id and d.organisation_id = e.organisation_id
     and d.archived_at is null and (d.location_id is null or d.location_id = e.location_id)
-  where e.organisation_id = p_org
-    and exists (
-      select 1
-      from public.employee_assignments ea
-      join public.memberships m on m.id = ea.membership_id and m.status = 'active'
-      join public.role_permissions rp on rp.role_id = m.role_id and rp.permission_key = 'actions.resolve'
-      where ea.department_id = d.id and ea.location_id = e.location_id)
+  cross join lateral (
+    select count(*) > 0 as anyone, coalesce(bool_or(exists (
+      select 1 from public.role_permissions rc
+      where rc.role_id = m.role_id and rc.permission_key = 'food_safety.record')), false) as can_check
+    from public.employee_assignments ea
+    join public.memberships m on m.id = ea.membership_id and m.status = 'active'
+    join public.role_permissions rp on rp.role_id = m.role_id and rp.permission_key = 'actions.resolve'
+    where ea.department_id = d.id and ea.location_id = e.location_id) who
+  where e.organisation_id = p_org and who.anyone
 $$;
 revoke all on function private.fs_equipment_homes(uuid) from public, anon, authenticated;
 
 -- The same for the app's department pages, limited to the equipment the person may already read.
 create function public.fs_equipment_departments(p_organisation_id uuid)
-returns table (equipment_id uuid, department_id uuid, department_kind text)
+returns table (equipment_id uuid, department_id uuid, department_kind text, in_use boolean)
 language sql
 stable security definer
 set search_path = ''
 as $$
-  select h.equipment_id, h.department_id, h.department_kind
+  select h.equipment_id, h.department_id, h.department_kind, h.in_use
   from private.fs_equipment_homes(p_organisation_id) h
   where p_organisation_id in (select private.rls_module_orgs('food_safety'))
     and (p_organisation_id in (select private.rls_permission_orgs('locations.access_all'))
@@ -89,12 +92,12 @@ begin
   v_today := private.org_today(p_org);
   return query
   with homes as materialized (
-    select h.equipment_id, exists (
+    select h.equipment_id, h.can_check, exists (
       select 1 from private.my_department_scope(p_org) s
       where s.department_id = h.department_id and s.location_id = h.location_id) as theirs
     from private.fs_equipment_homes(p_org) h
   )
-  select md5('temperature_missing:' || h.equipment_id || ':' || v_today)::uuid, h.theirs from homes h
+  select md5('temperature_missing:' || h.equipment_id || ':' || v_today)::uuid, h.theirs from homes h where h.can_check
   union all
   select ca.id, h.theirs
   from public.corrective_actions ca

@@ -2932,7 +2932,12 @@ export type Database = {
       };
       fs_equipment_departments: {
         Args: { p_organisation_id: string };
-        Returns: { equipment_id: string; department_id: string; department_kind: string }[];
+        Returns: {
+          equipment_id: string;
+          department_id: string;
+          department_kind: string;
+          in_use: boolean;
+        }[];
       };
       fs_purge_expired: { Args: { p_org: string; p_dry_run?: boolean }; Returns: Json };
       fs_set_supplier_status: {

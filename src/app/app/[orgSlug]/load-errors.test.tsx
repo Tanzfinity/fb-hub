@@ -574,7 +574,9 @@ describe("food safety equipment", () => {
       { id: "d2", name: "Elsewhere kitchen", location_id: "l2", archived_at: null },
     ],
   });
-  const home = { data: [{ equipment_id: fridge.id, department_id: "d1", department_kind: "bar" }] };
+  const home = {
+    data: [{ equipment_id: fridge.id, department_id: "d1", department_kind: "bar", in_use: true }],
+  };
 
   it("offers the property's departments and marks the one chosen", async () => {
     const out = await render(EquipmentPage, {
