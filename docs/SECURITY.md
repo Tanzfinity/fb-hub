@@ -367,7 +367,7 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Spa blocks:** `spa_edit_block` needs `spa.block` where the block is, runs under the spa diary lock and requires `p_seen` (SP409 when stale). Refusals do not say whether a block exists.
 - Suites: `spa_department_access_test`, `department_rota_privacy_test`, `department_events_hk_test`, `department_action_centre_test`, `department_other_limits_test`, `checklist_departments_test`, `spa_diary_board_test`, `department_alerts_match_test`, `department_security_fixes_test`, `department_audits_food_safety_test`, `records_without_owner_test`.
 
-## 1ap. Spa online booking (23/12/2026; not applied to the live database)
+## 1ap. Spa online booking (live 23/12/2026)
 
 - **Seven anonymous functions** (`spa_public_menu`, `_times`, `_frame`, `_challenge`, `_request`, `_view`, `_cancel`). Visitors read no table. A spa that is off, unknown, archived, suspended or without the module gives the same answer. Staff names, room names and refusal reasons never reach a visitor.
 - **Framing exception.** Every page is sent with `frame-ancestors 'none'` and `X-Frame-Options: DENY`, except `/embed/spa/<name>`, which lists the websites that spa saved (exact `https` addresses, no wildcards). `src/proxy.ts` runs on every path under `/embed/spa/`; `proxy.test.ts` checks names such as `js-spa` and `x.png`. That page sets no cookie, and `/book/<name>` can never be framed.

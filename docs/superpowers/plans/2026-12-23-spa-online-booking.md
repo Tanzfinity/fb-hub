@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** approved by the owner 23/12/2026, D1–D7 as recommended, with a place left for card payments (own plan: `2026-12-23-spa-online-payments.md`). Built on `claude/spa-online-booking`; nothing goes live without approval.
+**Status:** approved by the owner 23/12/2026, D1–D7 as recommended, with a place left for card payments (own plan: `2026-12-23-spa-online-payments.md`). Live 23/12/2026 with the owner's approval.
 
 **Goal:** guests book a spa treatment or spa day from the business's own website, with real availability, no sign-in and no card payment, and the booking lands in the spa diary.
 

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** draft for the owner, 23/12/2026. Nothing is built, no Stripe account exists and nothing has been spent.
+**Status:** approved by the owner 23/12/2026, P1–P7 as recommended, in test mode on a separate branch. Nothing is live, no Stripe account exists and nothing has been spent.
 
 **Goal:** a spa can ask online guests for a card guarantee, a deposit or full payment, paid straight into the business's own Stripe account.
 
