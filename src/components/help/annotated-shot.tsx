@@ -3,12 +3,12 @@ import { Maximize2 } from "lucide-react";
 import type { Shot } from "@/help/guides";
 import { cn } from "@/lib/utils";
 
-/** A number in a teal circle, as on the screenshots. Used in the step text too. */
+/** A number in a plum circle, as on the screenshots. Used in the step text too. */
 export function MarkerBadge({ n, className }: { n: number; className?: string }) {
   return (
     <span
       className={cn(
-        "bg-accent text-accent-foreground ring-surface inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ring-2",
+        "ring-surface inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-(--marker) text-xs font-bold text-(--marker-foreground) tabular-nums ring-2",
         className,
       )}
     >
@@ -66,7 +66,7 @@ export function AnnotatedShot({
             {shot.markers.map((m) => (
               <div
                 key={m.n}
-                className="border-accent absolute rounded-md border-[3px] shadow-[0_0_0_3px_rgb(255_255_255/0.7)]"
+                className="absolute rounded-md border-[3px] border-(--marker) shadow-[0_0_0_3px_rgb(255_255_255/0.7)]"
                 style={{ left: `${m.x}%`, top: `${m.y}%`, width: `${m.w}%`, height: `${m.h}%` }}
               >
                 <MarkerBadge

@@ -23,7 +23,10 @@ export default async function SuspendedPage({ params }: PageProps<"/suspended/[s
   const info = data as { name: string; reason: string | null; since: string } | null;
   if (!info) notFound();
   return (
-    <div className="flex min-h-full flex-1 flex-col items-center px-4 py-12">
+    <div
+      data-look="sunrise-colours"
+      className="flex min-h-full flex-1 flex-col items-center px-4 py-12"
+    >
       <Link href="/app" className="mb-8" aria-label="Taventra Hub">
         <Logo />
       </Link>

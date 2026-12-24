@@ -1,10 +1,11 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /*
- * Sunrise is the look of the signed-in app only (design 2026-12-23, section 8). These checks keep
- * it away from public pages, printed pages, the logo and the rota's own colours.
+ * Sunrise is the look of the signed-in app (design 2026-12-23, section 8), and its colours are also
+ * those of the public pages (owner, 24/12/2026). These checks keep it away from spa booking, the
+ * clock-in tablet, printed pages, the logo and the rota's own colours.
  */
 const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
 const css = read("src/app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -50,9 +51,12 @@ const today = (dark: boolean) => {
 };
 
 const LOOK = ':has([data-look="sunrise"])';
-const LIGHT = `:root${LOOK}`;
-const DARK = `:root[data-theme="dark"]${LOOK}`;
-const DEVICE = `:root:not([data-theme="light"])${LOOK}`;
+const COLOURS = ':has([data-look="sunrise-colours"])';
+/** The app's look and the public pages' colours are one block, so they cannot drift apart. */
+const both = (root: string) => `${root}${COLOURS},\n  ${root}${LOOK}`;
+const LIGHT = both(":root");
+const DARK = both(':root[data-theme="dark"]');
+const DEVICE = both(':root:not([data-theme="light"])');
 
 describe("the Sunrise layer", () => {
   it("has two identical dark blocks", () => {
@@ -89,6 +93,65 @@ describe("the Sunrise layer", () => {
       "src/app/account/terms/page.tsx",
     ])
       expect(read(file), file).toContain('data-look="sunrise"');
+  });
+});
+
+describe("the Sunrise colours on public pages", () => {
+  const PUBLIC = [
+    "src/app/(auth)/layout.tsx", // sign-in, sign-up, passwords, request access
+    "src/app/onboarding/page.tsx",
+    "src/app/verify/page.tsx",
+    "src/app/invite/[token]/page.tsx",
+    "src/app/suspended/[slug]/page.tsx",
+    "src/app/not-found.tsx",
+    "src/app/demo/page.tsx",
+    "src/app/help/layout.tsx",
+    "src/components/site/public-shell.tsx", // legal, integrations
+  ];
+
+  it("are switched on by exactly these files", () => {
+    const users = readdirSync(join(process.cwd(), "src"), { recursive: true, encoding: "utf8" })
+      .filter((f) => f.endsWith(".tsx"))
+      .map((f) => join("src", f))
+      .filter((f) => read(f).includes('data-look="sunrise-colours"'));
+    expect(users.sort()).toEqual([...PUBLIC].sort());
+  });
+
+  it("change no corner or button size: each one goes back to today's value", () => {
+    const back = one(`body${COLOURS}:not(${LOOK})`).vars;
+    const shape = [...one(LIGHT).vars.keys()].filter((n) =>
+      /^--(radius|button)-|^--(font|leading)/.test(n),
+    );
+    expect(shape.length).toBeGreaterThan(10);
+    expect([...back.keys()].sort()).toEqual(shape.sort());
+    for (const name of shape) expect(back.get(name), name).toBe(today(false).get(name));
+  });
+
+  it("take the parts only these pages have from Sunrise's own values", () => {
+    const own = one(`:root${COLOURS}`).vars;
+    const sunrise = one(LIGHT).vars;
+    expect(own.get("--panel")).toBe(sunrise.get("--ink"));
+    expect(own.get("--panel-foreground")).toBe(sunrise.get("--ink-foreground"));
+    expect(own.get("--marker")).toBe(sunrise.get("--primary"));
+    expect(own.get("--marker-foreground")).toBe(sunrise.get("--primary-foreground"));
+    expect(sunrise.get("--accent")).toBe("#f2b79a");
+    expect(own.get("--panel-glow")).toBe("rgb(242 183 154 / 0.3)"); // the same colour
+    // The lines are the rose --highlight, not the peach: peach crossings behind words are too light.
+    const allowed = ["--ink", "--primary-hover", "--highlight"].map((n) => sunrise.get(n));
+    const lines = readFileSync(join(process.cwd(), "public/auth/panel-lines-sunrise.svg"), "utf8");
+    const used = new Set(lines.toLowerCase().match(/#[0-9a-f]{6}/g));
+    expect([...used].sort()).toEqual([...allowed].sort());
+  });
+
+  it("reach .brand-navy pages: its own colours are for paper only", () => {
+    const sunrise = one(LIGHT).vars;
+    const rulesFor = rules.filter((r) => /(^|\s)\.brand-navy$/.test(r.selector));
+    expect(rulesFor).toHaveLength(4);
+    for (const r of rulesFor) {
+      const colours = [...r.vars.keys()].filter((n) => sunrise.has(n) && !n.startsWith("--radius"));
+      if (r.at.includes("@media print")) expect(colours.length).toBeGreaterThan(30);
+      else expect(colours, `${r.at} ${r.selector}`).toEqual([]);
+    }
   });
 });
 
@@ -130,5 +193,16 @@ describe("the logo", () => {
     expect(today(false).get("--logo-hub")).toBe("#1c64ad");
     expect(today(true).get("--logo-word")).toBe("#eaf3fb");
     expect(today(true).get("--logo-hub")).toBe("#7cbcf5");
+  });
+
+  it("keeps its colours on help, legal, integrations and demo", () => {
+    const words = (selector: string) =>
+      rules
+        .filter((x) => x.selector === selector && x.vars.has("--logo-hub"))
+        .map((x) => ["word", "hub", "hub-bright"].map((n) => x.vars.get(`--logo-${n}`)));
+    expect(words(".brand-navy")).toEqual([["#14263d", "#137a71", "#21a397"]]);
+    const dark = [["#eaf3fb", "#3cc2b6", "#1c9b91"]];
+    expect(words(':root[data-theme="dark"] .brand-navy')).toEqual(dark);
+    expect(words(':root:not([data-theme="light"]) .brand-navy')).toEqual(dark);
   });
 });

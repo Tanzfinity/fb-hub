@@ -240,6 +240,59 @@ describe.each(ALL)("%s theme contrast", (theme) => {
   });
 });
 
+// Public pages in the Sunrise colours (owner, 24/12/2026): the parts only they have.
+describe("Sunrise colours on public pages", () => {
+  const own = tokens(':root:has\\(\\[data-look="sunrise-colours"\\]\\)');
+  const get = (name: string) => own.get(name) ?? "";
+
+  it("the sign-in panel's words are readable on its ground, lines and glow (≥4.5:1)", () => {
+    const accent = colour("sunrise light", "accent");
+    // The drawing lies over the panel at 55%, the peach glow over both at up to 30%.
+    const drawn = mixOver(colour("sunrise light", "primary-hover"), get("--panel"), 0.55);
+    for (const ground of [get("--panel"), drawn]) {
+      expect(contrastRatio(get("--panel-foreground"), ground)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(accent, ground)).toBeGreaterThanOrEqual(4.5);
+      const glow = mixOver(accent, ground, 0.3);
+      expect(contrastRatio(get("--panel-foreground"), glow)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("the numbers on help pictures are readable and stand out on the light pictures", () => {
+    expect(contrastRatio(get("--marker-foreground"), get("--marker"))).toBeGreaterThanOrEqual(4.5);
+    for (const name of ["surface", "background", "box-peach", "box-mauve"])
+      expect(
+        contrastRatio(get("--marker"), colour("sunrise light", name)),
+        name,
+      ).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each([
+    ["sunrise light", "\\n\\.brand-navy"],
+    ["sunrise dark", ':root\\[data-theme="dark"\\] \\.brand-navy'],
+  ] as const)("help's own --info is readable on its tint in %s", (theme, block) => {
+    const info = tokens(block).get("--info") ?? "";
+    for (const ground of ["surface", "background"]) {
+      const tint = mixOver(info, colour(theme, ground), 0.08);
+      expect(contrastRatio(info, tint)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(colour(theme, "foreground"), tint)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("the logo is readable on the public headers and grounds (≥4.5:1)", () => {
+    for (const [theme, block] of [
+      ["sunrise light", "\\n\\.brand-navy"],
+      ["sunrise dark", ':root\\[data-theme="dark"\\] \\.brand-navy'],
+    ] as const)
+      for (const logo of [tokens(block), themes[theme]])
+        for (const word of ["--logo-word", "--logo-hub"])
+          for (const ground of ["header", "background", "surface"])
+            expect(
+              contrastRatio(logo.get(word) ?? "", colour(theme, ground)),
+              `${theme} ${word} on ${ground}`,
+            ).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe("dark blocks", () => {
   it("the device-preference block matches the forced dark block", () => {
     expect([...tokens(':root:not\\(\\[data-theme="light"\\]\\)')]).toEqual([

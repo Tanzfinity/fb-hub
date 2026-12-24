@@ -5,12 +5,12 @@ import { BrandPanel } from "./brand-panel";
 
 /**
  * Sign-in, sign-up, password and request-access pages (owner-approved board, 09/12/2026):
- * the form on a plain surface on the left, the navy brand panel on the right from 1024 px.
+ * the form on a plain surface on the left, the dark brand panel on the right from 1024 px.
  * Cards inside the form column sit flat on the surface.
  */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="bg-surface flex min-h-full flex-1">
+    <div data-look="sunrise-colours" className="bg-surface flex min-h-full flex-1">
       <div className="flex min-w-0 flex-1 flex-col px-4 py-8 sm:px-10 lg:max-w-[640px] lg:flex-none lg:basis-[46%] lg:px-16 xl:px-20">
         <Link href="/" aria-label="Taventra Hub home" className="self-start">
           <Logo />

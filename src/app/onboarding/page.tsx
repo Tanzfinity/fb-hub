@@ -22,7 +22,10 @@ export default async function OnboardingPage() {
   const { data: allowed } = await supabase.rpc("can_create_organisation");
   const t = await getTranslations("access.pending");
   return (
-    <div className="flex min-h-full flex-1 flex-col items-center px-4 py-10 sm:py-16">
+    <div
+      data-look="sunrise-colours"
+      className="flex min-h-full flex-1 flex-col items-center px-4 py-10 sm:py-16"
+    >
       <Link href="/" className="mb-8" aria-label="Taventra Hub home">
         <Logo />
       </Link>

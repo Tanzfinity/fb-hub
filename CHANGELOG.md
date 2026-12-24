@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Sunrise on the other public pages (24/12/2026, not live yet)
+
+- **Sign-in and the pages around it, invitations, help, legal, integrations, the demo entry and "Page not found" wear the Sunrise colours**, light and dark, to match the landing page and the app: cream ground and header, plum buttons and links, peach strips. The dark panel beside sign-in is plum with rose lines and a peach glow; the numbers on help pictures are plum.
+- Colours only: layout, lettering, corners, wording, links and forms are unchanged. Buttons lose their glossy edge and cards their blue shadow, as in the app.
+- The logo and the partner logos keep their colours. The landing page, the signed-in app, spa booking pages, the clock-in tablet and printed pages are unchanged.
+
 ## Sunrise landing page (24/12/2026, owner approved; live 24/12/2026)
 
 - **The public landing page wears the Sunrise colours** (owner request): cream ground, the cream to peach to lilac band behind the opening section, plum buttons and links, peach, lilac and cream feature cards, and plum bands. Layout, wording, links, forms and movement are unchanged, and the page still stays light when someone has saved the dark theme.

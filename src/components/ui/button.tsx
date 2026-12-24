@@ -11,8 +11,8 @@ const buttonVariants = cva(
         /**
          * The page's main action: solid `--cta` (deep teal; plum in the signed-in app) with
          * the rim and shadow of `glass-rim`; every other button is `glass-button`. Heights and
-         * corners come from tokens, so the signed-in app has 44 px, 10 px buttons. On the public site `.brand-navy` points `--cta` at its navy primary,
-         * and `.brand-navy .glass-rim` drops the shadow there.
+         * corners come from tokens, so the signed-in app has 44 px, 10 px buttons. Public pages take the same plum
+         * and keep their own sizes; `.brand-navy .glass-rim` drops the shadow there.
          */
         primary: "glass-rim bg-cta text-cta-foreground hover:bg-cta-hover",
         /** The same as `primary`: kept so older pages need no change. */

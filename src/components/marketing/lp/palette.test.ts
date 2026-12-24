@@ -70,16 +70,17 @@ describe("landing page palette", () => {
   });
 
   it("keeps the public site's value for everything Sunrise does not colour", () => {
-    // The logo words are written out here, so the page's new text colours cannot reach them.
+    // The logo words are written out, so a page's text colours cannot reach them.
     const written = new Map([
       ["--logo-word", "#14263d"], // the public site's text colour in its header
-      ["--logo-hub", publicSite.get("--accent-text")],
-      ["--logo-hub-bright", publicSite.get("--accent")],
+      ["--logo-hub", "#137a71"],
+      ["--logo-hub-bright", "#21a397"],
     ]);
     let checked = 0;
     for (const [name, value] of pinned) {
       if (!publicSite.has(name) || (sunrise.has(name) && !SHAPE.test(name))) continue;
-      expect(value, name).toBe(written.get(name) ?? publicSite.get(name));
+      expect(value, name).toBe(publicSite.get(name));
+      if (written.has(name)) expect(value, name).toBe(written.get(name));
       checked += 1;
     }
     expect(checked).toBeGreaterThan(10);

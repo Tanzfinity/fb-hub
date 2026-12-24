@@ -25,7 +25,10 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
   if (!factor) redirect(`/account/security?next=${encodeURIComponent(next)}`);
 
   return (
-    <div className="flex min-h-full flex-1 flex-col items-center px-4 py-12">
+    <div
+      data-look="sunrise-colours"
+      className="flex min-h-full flex-1 flex-col items-center px-4 py-12"
+    >
       <Link href="/app" className="mb-8" aria-label="Taventra Hub">
         <Logo />
       </Link>

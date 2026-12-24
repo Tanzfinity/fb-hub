@@ -6,7 +6,7 @@ const CARD =
 
 /**
  * The sign-in pages' brand panel (owner-approved board, 09/12/2026: "modern corporate").
- * Navy, faint flowing lines, the promise, a small arrangement of app cards marked as an
+ * Sunrise's dark plum, faint flowing lines, the promise, a small arrangement of app cards marked as an
  * example, and three facts that are true of the service (database in London, two-step
  * sign-in, access by role). Decorative apart from the heading, so the cards are hidden from
  * assistive technology. No stock photos.
@@ -18,11 +18,11 @@ export async function BrandPanel() {
     <div className="bg-panel text-panel-foreground relative flex h-full flex-col overflow-hidden rounded-3xl p-12 [--ring:var(--accent)] xl:p-16">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[url(/auth/panel-lines.svg)] bg-cover bg-center opacity-55"
+        className="pointer-events-none absolute inset-0 bg-(image:--panel-lines) bg-cover bg-center opacity-55"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-32 -right-32 size-[32rem] rounded-full bg-[radial-gradient(circle,rgb(32_214_190/0.3),transparent_70%)]"
+        className="pointer-events-none absolute -top-32 -right-32 size-[32rem] rounded-full bg-[radial-gradient(circle,var(--panel-glow),transparent_70%)]"
       />
 
       <div className="relative max-w-xl">

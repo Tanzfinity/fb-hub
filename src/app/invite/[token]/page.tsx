@@ -96,7 +96,10 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
   }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col items-center justify-center px-4 py-10 sm:py-16">
+    <div
+      data-look="sunrise-colours"
+      className="flex min-h-full flex-1 flex-col items-center justify-center px-4 py-10 sm:py-16"
+    >
       <Link href="/" className="mb-8" aria-label="Taventra Hub home">
         <Logo />
       </Link>

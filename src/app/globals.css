@@ -11,8 +11,8 @@
  * no attribute ("System" choice) the device preference decides. Set before first
  * paint by the script in layout.tsx.
  *
- * The public site (landing, help, legal, integrations, demo) keeps the navy identity
- * through the .brand-navy scope below (owner decision, 07/12/2026).
+ * Help, legal, integrations and demo take their shape and lettering from the .brand-navy scope
+ * below. On screen, every public page outside spa booking has the Sunrise colours (end of this file).
  */
 
 :root {
@@ -51,6 +51,8 @@
   --ink-muted: #9db4c2;
   --panel: #102c40; /* sign-in brand panel, dark in both themes */
   --panel-foreground: #eaf4f2;
+  --panel-glow: rgb(32 214 190 / 0.3);
+  --panel-lines: url("/auth/panel-lines.svg");
   --ai-surface: #ffffff; /* Manager assistant panel */
   --ai-edge: #a9c9ea; /* Manager Assistant button edge */
   --ai-chip: #dcebfa; /* AI label tint */
@@ -407,47 +409,21 @@
   }
 }
 
-/* Public site: the navy identity approved on 06/12/2026, with Inter and its own radii. */
+/*
+ * Help, legal, integrations and demo: Inter, their own corners, the logo and the two tones Sunrise
+ * does not colour. On screen their other colours are Sunrise's (data-look="sunrise-colours", end of
+ * this file); paper keeps the navy values of 06/12/2026.
+ */
 .brand-navy {
-  --frame: #f4f6f8; /* = --background */
-  --card-edge: #e2e8f0; /* = --border: public pages keep bordered cards */
-  --shadow-card: 0 1px 2px rgb(11 26 46 / 0.05); /* = --shadow-md */
-  --background: #f4f6f8;
-  --surface: #ffffff;
-  --surface-muted: #edf1f5;
-  --table-head: #f4f7fa;
-  --tint: #e7f5f3;
-  --tint-foreground: #0f5f58;
-  --border: #e2e8f0;
-  --input: #7d8ca3;
-  --foreground: #172435;
-  --muted-foreground: #5a6a7e;
-  --primary: #14263d;
-  --primary-hover: #1e3653;
-  --primary-foreground: #ffffff;
-  --accent: #21a397;
-  --accent-foreground: #101a29;
-  --accent-text: #137a71;
-  --highlight: #1c9b91;
-  --ink: #14263d;
-  --ink-foreground: #e6ecf3;
-  --ink-muted: #a8b6c7;
-  --success: #127250;
-  --warning: #a5410c;
-  --danger: #b23b3b;
-  --danger-foreground: #ffffff;
   --info: #2b6399;
   --leave: #6b3fa8;
   --logo-plate: #ffffff;
-  --logo-word: currentColor;
-  --logo-hub: var(--accent-text);
-  --logo-hub-bright: var(--accent);
-  --ring: #1c9b91;
-  --sea-glass: #8fd3cb;
+  /* The logo keeps its colours. */
+  --logo-word: #14263d;
+  --logo-hub: #137a71;
+  --logo-hub-bright: #21a397;
   --navy-deep: #0e1b2c;
   --shadow-sm: none;
-  --shadow-md: 0 1px 2px rgb(11 26 46 / 0.05);
-  --shadow-lg: 0 12px 32px rgb(20 38 61 / 0.12), 0 2px 6px rgb(20 38 61 / 0.06);
   --shadow-glow: none;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -459,83 +435,65 @@
   --radius-button: 10px;
   --radius-card-phone: 16px;
   font-family: var(--font-sans);
-  /* The app's main-action colour follows the public site's navy primary here. */
-  --cta: var(--primary);
-  --cta-hover: var(--primary-hover);
-  --cta-foreground: var(--primary-foreground);
+}
+@media print {
+  .brand-navy {
+    --frame: #f4f6f8; /* = --background */
+    --card-edge: #e2e8f0; /* = --border: public pages keep bordered cards */
+    --shadow-card: 0 1px 2px rgb(11 26 46 / 0.05); /* = --shadow-md */
+    --background: #f4f6f8;
+    --surface: #ffffff;
+    --surface-muted: #edf1f5;
+    --table-head: #f4f7fa;
+    --tint: #e7f5f3;
+    --tint-foreground: #0f5f58;
+    --border: #e2e8f0;
+    --input: #7d8ca3;
+    --foreground: #172435;
+    --muted-foreground: #5a6a7e;
+    --primary: #14263d;
+    --primary-hover: #1e3653;
+    --primary-foreground: #ffffff;
+    --accent: #21a397;
+    --accent-foreground: #101a29;
+    --accent-text: #137a71;
+    --highlight: #1c9b91;
+    --ink: #14263d;
+    --ink-foreground: #e6ecf3;
+    --ink-muted: #a8b6c7;
+    --success: #127250;
+    --warning: #a5410c;
+    --danger: #b23b3b;
+    --danger-foreground: #ffffff;
+    --ring: #1c9b91;
+    --sea-glass: #8fd3cb;
+    --shadow-md: 0 1px 2px rgb(11 26 46 / 0.05);
+    --shadow-lg: 0 12px 32px rgb(20 38 61 / 0.12), 0 2px 6px rgb(20 38 61 / 0.06);
+    --cta: var(--primary);
+    --cta-hover: var(--primary-hover);
+    --cta-foreground: var(--primary-foreground);
+    --marker: var(--accent);
+    --marker-foreground: var(--accent-foreground);
+  }
 }
 
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .brand-navy {
-    --background: #101a29;
-    --frame: #101a29;
-    --card-edge: #344357;
-    --shadow-card: none;
-    --surface: #1b293b;
-    --surface-muted: #22344b;
-    --table-head: #22344b;
-    --tint: #173a3e;
-    --tint-foreground: #8fe0d6;
-    --border: #344357;
-    --input: #6b7c93;
-    --foreground: #f1f5f9;
-    --muted-foreground: #a8b6c7;
-    --primary: #2bb5a9;
-    --primary-hover: #3cc2b6;
-    --primary-foreground: #101a29;
-    --accent: #1c9b91;
-    --accent-foreground: #101a29;
-    --accent-text: #3cc2b6;
-    --highlight: #1c9b91;
-    --ink: #0d1725;
-    --ink-foreground: #e6ecf3;
-    --ink-muted: #a8b6c7;
-    --success: #4cc895;
-    --warning: #e89a6f;
-    --danger: #f08585;
-    --danger-foreground: #101a29;
     --info: #79aee3;
     --leave: #b79af0;
-    --ring: #1c9b91;
-    --shadow-md: none;
-    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
+    --logo-word: #eaf3fb;
+    --logo-hub: #3cc2b6;
+    --logo-hub-bright: #1c9b91;
   }
 }
 
 @media screen {
   :root[data-theme="dark"] .brand-navy {
-    --background: #101a29;
-    --frame: #101a29;
-    --card-edge: #344357;
-    --shadow-card: none;
-    --surface: #1b293b;
-    --surface-muted: #22344b;
-    --table-head: #22344b;
-    --tint: #173a3e;
-    --tint-foreground: #8fe0d6;
-    --border: #344357;
-    --input: #6b7c93;
-    --foreground: #f1f5f9;
-    --muted-foreground: #a8b6c7;
-    --primary: #2bb5a9;
-    --primary-hover: #3cc2b6;
-    --primary-foreground: #101a29;
-    --accent: #1c9b91;
-    --accent-foreground: #101a29;
-    --accent-text: #3cc2b6;
-    --highlight: #1c9b91;
-    --ink: #0d1725;
-    --ink-foreground: #e6ecf3;
-    --ink-muted: #a8b6c7;
-    --success: #4cc895;
-    --warning: #e89a6f;
-    --danger: #f08585;
-    --danger-foreground: #101a29;
     --info: #79aee3;
     --leave: #b79af0;
-    --ring: #1c9b91;
-    --shadow-md: none;
-    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
+    --logo-word: #eaf3fb;
+    --logo-hub: #3cc2b6;
+    --logo-hub-bright: #1c9b91;
   }
 }
 
@@ -697,18 +655,10 @@
   }
 }
 
-/* Public pages: the page behind a .brand-navy page (overscroll) is navy, not the mint ground. */
-body:has(.brand-navy) {
-  background: #f4f6f8;
-}
-@media screen and (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) body:has(.brand-navy) {
-    background: #101a29;
-  }
-}
-@media screen {
-  :root[data-theme="dark"] body:has(.brand-navy) {
-    background: #101a29;
+/* On paper, the ground behind a .brand-navy page is its own grey, not the app's. */
+@media print {
+  body:has(.brand-navy) {
+    background: #f4f6f8;
   }
 }
 
@@ -830,7 +780,7 @@ body:has(.brand-navy) {
     font-weight: 600;
     color: var(--muted-foreground);
   }
-  /* The public site keeps its capital teal label. */
+  /* These public pages keep their capital label. */
   .brand-navy .eyebrow {
     font-size: 0.75rem;
     font-weight: 700;
@@ -1285,7 +1235,7 @@ body:has(.brand-navy) {
     color-mix(in srgb, var(--danger) 85%, black) 100%
   );
 }
-/* The public site keeps its flat navy buttons. */
+/* These public pages keep flat buttons. */
 .brand-navy .glass-rim {
   box-shadow: none;
 }
@@ -1389,7 +1339,8 @@ body:has([data-phone-overview]) [data-phone-context] {
 /*
  * Sunrise (owner, 23-24/12/2026): the look of the signed-in app. It applies only on screen, and
  * only while an element marked data-look="sunrise" is on the page (the workspace shell and the
- * account pages), so public, booking, kiosk and printed pages keep the values above. Values:
+ * account pages). Public pages marked data-look="sunrise-colours" take the colours but keep their
+ * own shape and lettering. Booking, kiosk and printed pages keep the values above. Values:
  * docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md, section 8. A token set here in
  * light must be set in both dark blocks too (src/lib/sunrise-scope.test.ts).
  */
@@ -1401,6 +1352,7 @@ body:has([data-phone-overview]) [data-phone-context] {
     --font-serif: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     line-height: 1.45;
   }
+  :root:has([data-look="sunrise-colours"]),
   :root:has([data-look="sunrise"]) {
     /* Page and boxes */
     --background: #fffbf7;
@@ -1512,6 +1464,7 @@ body:has([data-phone-overview]) [data-phone-context] {
     --glass-shadow-near: transparent;
     --glass-shadow-far: transparent;
   }
+  :root[data-theme="dark"]:has([data-look="sunrise-colours"]),
   :root[data-theme="dark"]:has([data-look="sunrise"]) {
     /* Page and boxes */
     --background: #1e141b;
@@ -1625,6 +1578,7 @@ body:has([data-phone-overview]) [data-phone-context] {
   }
 }
 @media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):has([data-look="sunrise-colours"]),
   :root:not([data-theme="light"]):has([data-look="sunrise"]) {
     /* Page and boxes */
     --background: #1e141b;
@@ -1735,6 +1689,39 @@ body:has([data-phone-overview]) [data-phone-context] {
     --glass-highlight: transparent;
     --glass-shadow-near: transparent;
     --glass-shadow-far: transparent;
+  }
+}
+
+/*
+ * Public pages in the Sunrise colours: sign-in and the other account pages, invitations, help,
+ * legal, integrations, demo and "page not found". First the parts only they have; every value is
+ * one of Sunrise's own, the same in light and dark (the sign-in panel is always dark, and the help
+ * pictures are always light). Then the corners and button sizes these pages had before.
+ */
+@media screen {
+  :root:has([data-look="sunrise-colours"]) {
+    --panel: #3f2434; /* light --ink */
+    --panel-foreground: #ffffff;
+    --panel-glow: rgb(242 183 154 / 0.3); /* --accent */
+    --panel-lines: url("/auth/panel-lines-sunrise.svg");
+    --marker: #7b3f66; /* light --primary */
+    --marker-foreground: #ffffff;
+  }
+  body:has([data-look="sunrise-colours"]):not(:has([data-look="sunrise"])) {
+    --radius-sm: 12px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --radius-xl: 20px;
+    --radius-2xl: 1rem;
+    --radius-button: 999px;
+    --radius-card-phone: 20px;
+    --radius-box: 20px;
+    --radius-panel: 26px;
+    --radius-pick: 999px;
+    --button-h: 2.5rem;
+    --button-h-sm: 2.25rem;
+    --button-text: 0.875rem;
+    --button-x: 1.25rem;
   }
 }
 
