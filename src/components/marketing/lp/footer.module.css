@@ -1,7 +1,7 @@
 .closing {
   padding-block: 88px;
-  background: var(--lp-navy);
-  color: #ffffff;
+  background: var(--foreground);
+  color: var(--cta-foreground);
   text-align: center;
 }
 .closingTitle {
@@ -11,12 +11,12 @@
   letter-spacing: -0.02em;
 }
 .closingAccent {
-  color: #5ee0cf;
+  color: var(--accent);
 }
 .closingBody {
   max-width: 56ch;
   margin: 18px auto 0;
-  color: #d5e2ef;
+  color: var(--box-mauve);
   font-size: 1.0625rem;
   line-height: 1.6;
 }
@@ -28,22 +28,22 @@
   margin-top: 32px;
 }
 .closingPrimary {
-  background: #ffffff;
+  background: var(--surface);
   box-shadow: 0 12px 26px -12px rgb(0 0 0 / 0.5);
-  color: var(--lp-cta);
+  color: var(--accent-text);
 }
 .closingSecondary {
-  border: 1.5px solid #ffffff;
-  color: #ffffff;
+  border: 1.5px solid var(--cta-foreground);
+  color: var(--cta-foreground);
 }
 .closingPrimary:focus-visible,
 .closingSecondary:focus-visible {
-  outline-color: #ffffff;
+  outline-color: var(--cta-foreground);
 }
 .footer {
   padding-block: 64px 32px;
-  background: #ffffff;
-  color: var(--lp-ink);
+  background: var(--background);
+  color: var(--foreground);
 }
 .grid {
   display: grid;
@@ -59,12 +59,12 @@
 }
 .phoneTitle {
   margin: 20px 0 4px;
-  color: var(--lp-navy);
+  color: var(--foreground);
   font-weight: 700;
 }
 .small {
   margin: 0;
-  color: var(--lp-muted);
+  color: var(--muted-foreground);
   font-size: 0.875rem;
   line-height: 1.55;
 }
@@ -75,7 +75,7 @@
 }
 .heading {
   margin: 0 0 12px;
-  color: var(--lp-navy);
+  color: var(--foreground);
   font-size: 1rem;
   font-weight: 700;
 }
@@ -90,7 +90,7 @@
   display: inline-flex;
   min-height: 26px;
   align-items: center;
-  color: var(--lp-blue);
+  color: var(--accent-text);
   font-size: 0.9375rem;
   text-decoration: none;
 }
@@ -98,7 +98,7 @@
   text-decoration: underline;
 }
 .column a:focus-visible {
-  outline: 3px solid var(--lp-blue);
+  outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
 .bottom {
@@ -106,8 +106,8 @@
   gap: 12px;
   margin-top: 48px;
   padding-top: 24px;
-  border-top: 1px solid var(--lp-line);
-  color: var(--lp-muted);
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
   font-size: 0.8125rem;
 }
 .bottom p {

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Sunrise landing page (24/12/2026, owner approved; live 24/12/2026)
+
+- **The public landing page wears the Sunrise colours** (owner request): cream ground, the cream to peach to lilac band behind the opening section, plum buttons and links, peach, lilac and cream feature cards, and plum bands. Layout, wording, links, forms and movement are unchanged, and the page still stays light when someone has saved the dark theme.
+- **The three phone screens are retaken** in the new look, from the fictional Oakmere demo on a local copy.
+- The logo keeps its colours. Sign-in, help, legal, integrations, demo and booking pages are unchanged.
+
 ## Sunrise and simpler menus (24/12/2026, owner approved; live 24/12/2026)
 
 - **New look:** the owner's Sunrise colours and lettering in the signed-in app, light and dark. The rota grid keeps its design and department colours. The logo, public site, booking pages, clock-in tablet and printed pages are unchanged.

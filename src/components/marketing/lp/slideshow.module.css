@@ -16,18 +16,18 @@
   height: 44px;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--lp-line);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--surface);
   box-shadow: var(--lp-shadow-white);
-  color: var(--lp-blue);
+  color: var(--accent-text);
   cursor: pointer;
 }
 .round:focus-visible,
 .pause:focus-visible,
 .row:focus-visible,
 .dot:focus-visible {
-  outline: 3px solid var(--lp-blue);
+  outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
 .row {
@@ -75,13 +75,13 @@
   width: 10px;
   height: 10px;
   border-radius: 999px;
-  background: #b3d9f2;
+  background: var(--ai-edge);
   content: "";
   transform: translate(-50%, -50%);
 }
 .dot[aria-current="true"]::after {
   width: 24px;
-  background: var(--lp-blue);
+  background: var(--primary);
 }
 @media (min-width: 768px) {
   .controls {

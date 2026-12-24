@@ -1,4 +1,4 @@
-# Design System — Sunrise (signed-in app), navy and turquoise (public site)
+# Design System — Sunrise (signed-in app and landing page), navy and turquoise (other public pages)
 
 _Last updated: 15/12/2026 (rota board section, then notice buttons, view picker and Day drag; landing style in the app, section A00). Earlier 09/12/2026 (owner's leaf logo: three turquoise leaves forming a "T"; real app screenshots in the landing device frames). Earlier 09/12/2026 (owner: no yellow anywhere — cool light ground #F1F5F8, orange warnings, Brown department colour, turquoise logo dot). Earlier: 08/12/2026 (Stage N1 tokens: navy redesign). Earlier: 07/12/2026 · Status: **adopted** (owner approved the mint identity on 07/12/2026; tokens and shared components landed in Stage 1 of the mint redesign, `docs/superpowers/plans/2026-12-07-mint-redesign.md`). The visual reference is the approved design canvas (Rules board). The earlier "Modern Enterprise" navy palette now lives only in the public-site scope (see "Public site" below)._
 
@@ -6,7 +6,7 @@ _Last updated: 15/12/2026 (rota board section, then notice buttons, view picker 
 
 ## A000. Sunrise: the signed-in app (owner approved 24/12/2026)
 
-These rules win over every older section below, inside `/app/[orgSlug]` and the two account pages. The public site, booking pages, clock-in tablet, admin pages and print are unchanged. Spec: `docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md`. The owner's drawings are binding: copy them, add nothing.
+These rules win over every older section below, inside `/app/[orgSlug]` and the two account pages. The landing page takes the same light colours (see "Public site" below). Other public pages, booking pages, clock-in tablet, admin pages and print are unchanged. Spec: `docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md`. The owner's drawings are binding: copy them, add nothing.
 
 - **Scope:** `data-look="sunrise"` on the layout switches the token block in `globals.css` (light, dark, and dark by system; `src/lib/sunrise-scope.test.ts` keeps the copies equal). `.rota-classic` gives the rota its own colours back.
 - **Page:** `PageHeader` with a title, one quiet line and at most one plum button; then one row of `LinkTabs`; then boxes. No banner panels, cards in cards, symbols, pills or progress bars.
@@ -115,10 +115,14 @@ The week rota follows the owner's FINAL-rota board (canvas v26). Plan: `docs/sup
 - **Drag on the Day view (15/12/2026, owner):** on desktop, managers drag a shift bar along the timeline to move it (15-minute steps; the length and break move with it) or onto another person's row to give it to them. A time chip shows while dragging; Escape cancels. Moves wait in a save bar ("N unsaved changes", Review and save, Discard) and go through the usual review dialog. Locked weeks, cancelled shifts and departments the manager does not plan cannot be dragged. Phones keep the list; selecting a bar still opens the shift.
 - **Busy days note:** rota managers only, worked out from real data (`src/modules/rota/busy-days.ts`). A day counts as busy if it has a confirmed event or its dinners are at least 25% above the week's average. It now shows as the "Busy: …" notice button. It lists at most 3 days and names the department with the fewest people on the busiest evening. "Add a shift" opens on the busiest day. The note is hidden when no day is busy.
 
-### Public site (navy, owner decision 07/12/2026)
-The landing page, `/help`, `/legal`, `/integrations` and `/demo` keep the navy identity approved on 06/12/2026 until they are redesigned separately:
+### Public site (landing page in Sunrise, owner 24/12/2026; the rest navy, owner decision 07/12/2026)
+`/help`, `/legal`, `/integrations` and `/demo` keep the navy identity approved on 06/12/2026 until they are redesigned separately:
 - **`.brand-navy`** in `globals.css` re-declares the navy colour values (light and dark), Inter (`--font-inter`, not preloaded) and the old radii (10/12/16/20px, buttons 10px). It is on the help layout, `PublicShell` (legal, integrations) and `/demo`.
-- **Landing page root (`.page`)** in `src/components/marketing/landing.module.css` pins the same light values, so a saved dark theme cannot darken it; `landing-palette.test.ts` checks it matches `.brand-navy`.
+- **Landing page root (`.page`)** in `src/components/marketing/lp/lp.module.css` pins the light Sunrise colours, so a saved dark theme cannot darken it. It does not use `data-look="sunrise"`, which would also change the shape of cards and buttons. `lp/palette.test.ts` checks every colour against the Sunrise block in `globals.css`, and that shape, lettering and logo colours still match the other public pages. Its rules use Sunrise tokens only (no loose colours):
+  - header `--header`, opening section `--home-band`, section grounds `--background` and `--sky`, feature cards `--box-peach`, `--box-mauve` and `--box-cream` with `--strip-1` to `--strip-4`;
+  - plum bands `--band`, closing band `--ink`, photo circles `--home-band` (plain cream in the opening section);
+  - derived from Sunrise for this page: `--lp-deep` (the phone band, ink to plum) and the raised shadows `--lp-shadow-*`.
+- **Phone screens** (`public/marketing/shots/`, 780 × 1688) are real screens of the Oakmere demo at 390 × 844. Retake them when the app's look changes.
 - Device drawings use `--hw-*`, screens inside them `--screen-*`; `--navy-deep` and the navy `--sea-glass` exist only in these scopes.
 
 ## B. Type, shape, theme (current)

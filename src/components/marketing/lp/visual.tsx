@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { AppCard, type AppCardData } from "./app-card";
 import styles from "./sections.module.css";
 
-/** A cut-out photo inside a blue circle, with two app cards below the face. No glow or shadow. */
+/** A cut-out photo inside a sunrise circle, with two app cards below the face. No glow or shadow. */
 export function PhotoVisual({ photo, cards }: { photo: string; cards: AppCardData[] }) {
   return (
     <div className={styles.visual}>

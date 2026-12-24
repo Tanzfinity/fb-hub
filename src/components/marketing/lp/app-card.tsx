@@ -41,10 +41,10 @@ export function AppCard({
             <span
               className={
                 b.tone === "blue"
-                  ? styles.fillBlue
+                  ? styles.fillPlum
                   : b.tone === "amber"
                     ? styles.fillAmber
-                    : styles.fillTeal
+                    : styles.fillRose
               }
               style={{ width: `${b.pct}%` }}
             />

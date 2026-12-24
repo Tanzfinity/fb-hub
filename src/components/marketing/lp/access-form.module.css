@@ -6,10 +6,10 @@
   min-height: 640px;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--lp-line);
+  border: 1px solid var(--border);
   border-radius: 20px;
-  background: #ffffff;
-  box-shadow: var(--lp-shadow-card);
-  color: var(--lp-muted);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--muted-foreground);
   font-size: 0.9375rem;
 }

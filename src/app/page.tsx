@@ -92,7 +92,7 @@ export default async function HomePage() {
       <main id="main" className="flex-1">
         <Hero copy={copy.hero} cards={[copy.cards.opening, copy.cards.waiting2] as AppCardData[]} />
 
-        <section id="features" aria-labelledby="features-title" className={lp.skyBand}>
+        <section id="features" aria-labelledby="features-title" className={lp.sunriseToSky}>
           <div className={lp.wrap}>
             <h2 id="features-title" className={lp.title}>
               {copy.slides.title}

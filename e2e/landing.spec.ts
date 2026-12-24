@@ -136,11 +136,11 @@ test.describe("Landing page", () => {
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     const body = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(body).toBe("rgb(255, 255, 255)");
+    expect(body).toBe("rgb(255, 251, 247)");
     const heading = await page
       .getByRole("heading", { level: 1 })
       .evaluate((el) => getComputedStyle(el).color);
-    expect(heading).toBe("rgb(20, 38, 61)");
+    expect(heading).toBe("rgb(63, 36, 52)");
   });
 
   for (const width of [360, 1440]) {

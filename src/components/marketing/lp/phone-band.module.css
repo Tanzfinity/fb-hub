@@ -1,8 +1,8 @@
 /* Phone band (22/12/2026): a rounded dark panel with three phones. It sits between two bands that
-   both meet in --lp-sky, so its surround is the same colour and there is no hard line. */
+   both meet in --sky, so its surround is the same colour and there is no hard line. */
 .inset {
   padding-inline: 8px;
-  background: var(--lp-sky);
+  background: var(--sky);
 }
 .band {
   display: grid;
@@ -10,13 +10,13 @@
   overflow: hidden;
   padding: 48px 20px 0;
   border-radius: 28px;
-  background: linear-gradient(120deg, var(--lp-navy) 0%, #1b4f7f 58%, var(--lp-cta) 100%);
-  color: #ffffff;
+  background: var(--lp-deep);
+  color: var(--cta-foreground);
 }
 .title {
   margin: 0;
   max-width: 18em;
-  color: #ffffff;
+  color: var(--cta-foreground);
   font-family: inherit;
   font-size: clamp(2rem, 1.2rem + 2.8vw, 3.5rem);
   font-weight: 700;
@@ -27,7 +27,7 @@
 .lead {
   margin: 18px 0 0;
   max-width: 40ch;
-  color: #e6f0fa;
+  color: var(--box-mauve);
   font-size: 1.0625rem;
   line-height: 1.6;
 }
@@ -45,7 +45,7 @@
   display: none;
 }
 .phones:focus-visible {
-  outline: 3px solid #ffffff;
+  outline: 3px solid var(--cta-foreground);
   outline-offset: -3px;
 }
 .item {
@@ -55,7 +55,7 @@
 }
 .name {
   margin: 0 0 14px;
-  color: #ffffff;
+  color: var(--cta-foreground);
   font-size: 1rem;
   font-weight: 700;
 }
@@ -65,10 +65,10 @@
   overflow: hidden;
   padding: 3%;
   border-radius: 15% / 7%;
-  background: var(--lp-navy);
+  background: var(--foreground);
   box-shadow:
-    0 2px 6px -2px rgb(20 38 61 / 0.12),
-    0 40px 80px -36px rgb(20 38 61 / 0.45);
+    0 2px 6px -2px rgb(63 36 52 / 0.12),
+    0 40px 80px -36px rgb(63 36 52 / 0.45);
 }
 .screen {
   display: block;

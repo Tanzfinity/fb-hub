@@ -4,31 +4,25 @@
 .title {
   margin: 0 auto;
   max-width: 22ch;
-  color: var(--lp-navy);
+  color: var(--foreground);
   font-size: clamp(2.25rem, 1.3rem + 4.6vw, 4.25rem);
   font-weight: 800;
   line-height: 1.06;
   letter-spacing: -0.035em;
 }
-.blue,
-.teal {
+.plum {
+  background-image: linear-gradient(90deg, var(--primary), var(--primary-hover));
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
-}
-.blue {
-  background-image: linear-gradient(90deg, var(--lp-blue), #137f9a);
-}
-.teal {
-  background-image: linear-gradient(90deg, #146fa9, var(--lp-cta));
 }
 .kicker {
   display: inline-block;
   margin: 24px 0 0;
   padding: 4px 10px;
   border-radius: 6px;
-  background: var(--lp-mist);
-  color: var(--lp-blue);
+  background: var(--surface);
+  color: var(--accent-text);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -45,10 +39,10 @@
   margin-top: 32px;
 }
 .outline {
-  border: 1.5px solid var(--lp-cta);
-  background: #ffffff;
+  border: 1.5px solid var(--cta);
+  background: var(--surface);
   box-shadow: var(--lp-shadow-white);
-  color: var(--lp-cta);
+  color: var(--accent-text);
 }
 .points {
   display: flex;
@@ -58,7 +52,7 @@
   margin: 44px 0 0;
   padding: 0;
   list-style: none;
-  color: var(--lp-ink);
+  color: var(--foreground);
   font-size: 0.9375rem;
   font-weight: 500;
 }
@@ -74,8 +68,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: #e2f5f1;
-  color: var(--lp-cta);
+  background: var(--surface);
+  color: var(--accent-text);
 }
 @media (max-width: 479px) {
   .buttons > * {
@@ -101,9 +95,13 @@
   text-align: center;
 }
 .text .body {
+  color: var(--foreground);
   margin-inline: auto;
 }
+/* The hero stands on the sunrise band itself, so its photo circle is plain cream. */
 .visual {
+  --photo-circle: var(--background);
+  --photo-ring: var(--surface);
   display: none;
 }
 @media (min-width: 1024px) {

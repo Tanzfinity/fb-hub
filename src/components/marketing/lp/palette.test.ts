@@ -53,47 +53,103 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const LP = {
-  "--lp-sky": "#DDEFF9",
-  "--lp-mist": "#EAF5FC",
-  "--lp-navy": "#14263D",
-  "--lp-ink": "#22364F",
-  "--lp-muted": "#52657C",
-  "--lp-blue": "#1F6BB8",
-  "--lp-teal": "#0E9F8E",
-  "--lp-cta": "#0A7266",
-  "--lp-line": "#CFE5F5",
-};
+/** Shape, lettering and logo tokens: the landing keeps the ones all public pages share. */
+const SHAPE = /^--(radius|font|logo|button|rim)-/;
+const isHex = (v: string | undefined): v is string => /^#[0-9a-f]{6}$/i.test(v ?? "");
 
 describe("landing page palette", () => {
-  const light = tokens(block(globals, "(?:^|\\n)\\.brand-navy"));
+  const sunrise = tokens(block(globals, ':root:has\\(\\[data-look="sunrise"\\]\\)'));
+  const publicSite = tokens(block(globals, "(?:^|\\n)\\.brand-navy"));
   const pinned = css ? tokens(block(css, "(?:^|\\n)\\.page")) : new Map<string, string>();
+  const get = (name: string) => pinned.get(name) ?? "";
 
-  it("pins every light token to exactly its light value", () => {
-    expect(pinned.size).toBeGreaterThan(20);
-    for (const [name, value] of pinned) {
-      if (!light.has(name)) continue;
-      expect(value, name).toBe(light.get(name));
-    }
+  it("pins every Sunrise colour to exactly its light value", () => {
+    const shared = [...pinned.keys()].filter((n) => sunrise.has(n) && !SHAPE.test(n));
+    expect(shared.length).toBeGreaterThan(50);
+    for (const name of shared) expect(pinned.get(name), name).toBe(sunrise.get(name));
   });
 
-  it("pins every token that a dark block overrides", () => {
-    const missing = [...darkOverrides()].filter((n) => light.has(n) && !pinned.has(n));
+  it("keeps the public site's value for everything Sunrise does not colour", () => {
+    // The logo words are written out here, so the page's new text colours cannot reach them.
+    const written = new Map([
+      ["--logo-word", "#14263d"], // the public site's text colour in its header
+      ["--logo-hub", publicSite.get("--accent-text")],
+      ["--logo-hub-bright", publicSite.get("--accent")],
+    ]);
+    let checked = 0;
+    for (const [name, value] of pinned) {
+      if (!publicSite.has(name) || (sunrise.has(name) && !SHAPE.test(name))) continue;
+      expect(value, name).toBe(written.get(name) ?? publicSite.get(name));
+      checked += 1;
+    }
+    expect(checked).toBeGreaterThan(10);
+  });
+
+  it("pins every public token that a dark block overrides", () => {
+    const missing = [...darkOverrides()].filter((n) => publicSite.has(n) && !pinned.has(n));
     expect(missing).toEqual([]);
   });
 
-  it("declares the approved landing colours", () => {
-    for (const [name, value] of Object.entries(LP))
-      expect(pinned.get(name)?.toLowerCase(), name).toBe(value.toLowerCase());
+  it("uses only tokens it pins, so a saved dark theme reaches none of them", () => {
+    const dir = join(root, "src/components/marketing/lp");
+    const own = new Set([...pinned.keys(), "--font-jakarta", "--font-inter"]);
+    const all = readdirSync(dir)
+      .filter((f) => f.endsWith(".css"))
+      .map((f) => readFileSync(join(dir, f), "utf8"))
+      .join("\n");
+    // Set by a landing rule itself (the hero's photo circle, the phones' rise).
+    for (const m of all.matchAll(/(--[\w-]+)\s*:/g)) own.add(m[1]);
+    const used = [...all.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]);
+    expect(used.length).toBeGreaterThan(100);
+    expect(used.filter((n) => !own.has(n))).toEqual([]);
+  });
+
+  it("has no loose colours outside the token block", () => {
+    const dir = join(root, "src/components/marketing/lp");
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".css"))) {
+      const source = readFileSync(join(dir, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      const rules =
+        file === "lp.module.css"
+          ? source.replace(block(source, "(?:^|\\n)\\.page"), "").replace(/:global[^}]*\}/, "")
+          : source;
+      expect(rules, file).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    }
+  });
+
+  it("paints the ground behind the page in the page's own cream", () => {
+    expect(css).toMatch(
+      new RegExp(`:global\\(body\\):has\\(\\.page\\) \\{\\s*background: ${get("--background")}`),
+    );
   });
 
   it("keeps text readable (at least 4.5:1)", () => {
-    for (const text of [LP["--lp-navy"], LP["--lp-ink"], LP["--lp-muted"]]) {
-      for (const bg of ["#FFFFFF", LP["--lp-mist"], LP["--lp-sky"]]) {
-        expect(contrast(text, bg), `${text} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    const stops = (name: string) => get(name).match(/#[0-9a-f]{6}/gi) ?? [];
+    const pairs: [string, string[]][] = [
+      [
+        "--foreground",
+        ["--background", "--surface", "--sky", "--header", "--box-peach", "--box-cream"],
+      ],
+      ["--muted-foreground", ["--background", "--surface", "--sky", "--box-peach", "--box-mauve"]],
+      ["--accent-text", ["--background", "--surface", "--sky", "--box-peach", "--box-mauve"]],
+      ["--success", ["--surface", "--success-tint"]],
+      ["--cta-foreground", ["--cta", "--cta-hover", "--ink"]],
+      ["--box-mauve", ["--primary", "--primary-hover", "--ink"]], // leads on the plum bands
+      ["--accent", ["--ink"]], // "Calmer"
+      ["--logo-hub", ["--header", "--background"]],
+    ];
+    for (const [text, grounds] of pairs)
+      for (const ground of grounds) {
+        expect(isHex(get(text)) && isHex(get(ground)), `${text} on ${ground}`).toBe(true);
+        expect(contrast(get(text), get(ground)), `${text} on ${ground}`).toBeGreaterThanOrEqual(
+          4.5,
+        );
       }
+    expect(stops("--home-band")).toHaveLength(3);
+    for (const stop of stops("--home-band")) {
+      expect(contrast(get("--foreground"), stop), `text on ${stop}`).toBeGreaterThanOrEqual(4.5);
+      // The plum headline words are large text.
+      expect(contrast(get("--primary"), stop), `plum on ${stop}`).toBeGreaterThanOrEqual(3);
     }
-    expect(contrast("#FFFFFF", LP["--lp-cta"])).toBeGreaterThanOrEqual(4.5);
   });
 
   it("has no radial glows in any landing stylesheet", () => {

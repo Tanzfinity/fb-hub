@@ -7,7 +7,7 @@ import type { LandingCopy } from "./copy";
 import lp from "./lp.module.css";
 import styles from "./sections.module.css";
 
-/** The blue "Talk to us" band with the second request-access form. */
+/** The plum "Talk to us" band with the second request-access form. */
 export function TalkBand({ copy, form }: { copy: LandingCopy["talk"]; form: ReactNode }) {
   return (
     <section id="talk" aria-labelledby="talk-title" className={styles.talk}>

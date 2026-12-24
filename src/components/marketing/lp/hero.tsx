@@ -19,15 +19,15 @@ export function Hero({ copy, cards }: { copy: LandingCopy["hero"]; cards: AppCar
     { key: "hardware", icon: Plus, text: copy.points.hardware },
   ];
   return (
-    <section aria-labelledby="hero-title" className={cn(lp.toWhite, styles.hero)}>
+    <section aria-labelledby="hero-title" className={cn(lp.sunriseBand, styles.hero)}>
       <div className={cn(lp.wrap, styles.grid)}>
         <div className={styles.text}>
           <h1 id="hero-title" className={styles.title}>
-            <span className={styles.blue}>{copy.a}</span>
+            <span className={styles.plum}>{copy.a}</span>
             {copy.sep1}
-            <span className={styles.teal}>{copy.b}</span>
+            <span className={styles.plum}>{copy.b}</span>
             {copy.sep2}
-            <span className={styles.blue}>{copy.c}</span>
+            <span className={styles.plum}>{copy.c}</span>
             {copy.end}
           </h1>
           <p className={styles.kicker}>{copy.kicker}</p>
