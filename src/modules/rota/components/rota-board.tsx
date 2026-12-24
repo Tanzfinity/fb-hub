@@ -1344,7 +1344,10 @@ export function RotaBoard(props: RotaBoardProps) {
     <>
       {legend.map(([cls, label]) => (
         <span key={label} className="flex items-center gap-1.5">
-          <span className={cn("inline-block size-3.5 shrink-0 rounded-sm", cls)} aria-hidden />
+          <span
+            className={cn("rota-classic inline-block size-3.5 shrink-0 rounded-sm", cls)}
+            aria-hidden
+          />
           {label}
         </span>
       ))}
