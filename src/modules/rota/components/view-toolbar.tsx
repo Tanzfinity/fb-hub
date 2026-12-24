@@ -7,7 +7,8 @@ import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
 import { deptClass } from "@/core/department-colours";
 import { cn } from "@/lib/utils";
 import { pillParam } from "../head";
-import { MoreSection, moreItem } from "./more-menu";
+import { moreItem } from "./more-item";
+import { MoreSection } from "./more-menu";
 import { headButton } from "./head-button";
 
 /**

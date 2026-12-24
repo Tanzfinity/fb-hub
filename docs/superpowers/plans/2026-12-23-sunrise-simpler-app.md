@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** waiting for the owner's approval. No app code may change before it.
+**Status:** approved by the owner 24/12/2026, with T1–T6 of spec §10 agreed and T7–T9 left as they are. Built natively, one review at the end. Publishing needs a separate go-ahead.
 
 **Goal:** a manager sees on one screen what needs them and what is on today, and reaches any page from plain word menus, in the Sunrise colours.
 

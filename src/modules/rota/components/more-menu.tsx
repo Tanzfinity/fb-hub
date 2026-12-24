@@ -5,10 +5,6 @@ import { ChevronDown } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/** A menu row: a link or button inside a {@link MoreMenu}. */
-export const moreItem =
-  "hover:bg-surface-muted focus-visible:ring-ring flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm font-medium focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50 sm:min-h-9 [&_svg]:size-4 [&_svg]:shrink-0";
-
 /**
  * The rota's "More" menu (and the small menus in the tools bar): a disclosure that works without
  * script, closed again by Escape or a click outside it. Its content can be server-rendered.

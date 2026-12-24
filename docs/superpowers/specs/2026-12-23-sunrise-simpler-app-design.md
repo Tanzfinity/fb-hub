@@ -1,6 +1,6 @@
 # Sunrise: a simpler, tidier Taventra Hub
 
-**Status:** look, layout and menus approved by the owner 23/12/2026. This document waits for approval. Nothing is built.
+**Status:** approved by the owner: look, layout and menus 23/12/2026; this document, with T1–T6 of §10, 24/12/2026. Being built on the side branch; nothing is live.
 
 **Drawings:** canvas "Taventra Hub: simpler layout", page "Sunrise, chosen" (light and dark, computer and phone).
 

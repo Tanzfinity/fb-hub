@@ -8,23 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/client";
+import type { CopyLabel } from "../licence-copy-labels";
 import { openLicenceCopy, setLicenceCopy } from "../licence-actions";
 import { LICENCE_BUCKET, LICENCE_FILE_TYPES, checkLicenceFile } from "../licence-schemas";
-
-export const COPY_LABELS = [
-  "noFile",
-  "fileType",
-  "fileSize",
-  "upload",
-  "copyError",
-  "openCopy",
-  "noCopy",
-  "copyField",
-  "copyHint",
-  "replaceCopy",
-  "uploadCopy",
-] as const;
-type CopyLabel = (typeof COPY_LABELS)[number];
 
 /**
  * The scanned copy: opens it through a one-minute link, and (with regulatory.licences) uploads a
