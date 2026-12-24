@@ -45,7 +45,7 @@ export function BottomSheet({
         if (e.target === e.currentTarget) onClose();
       }}
       className={cn(
-        "bg-surface text-foreground fixed inset-x-0 top-auto bottom-0 m-0 max-h-[88dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl p-0 shadow-[0_-12px_40px_rgb(16_44_64/0.25)] backdrop:bg-[rgb(16_44_64/0.45)] backdrop:backdrop-blur-[2px] md:hidden",
+        "bg-surface text-foreground fixed inset-x-0 top-auto bottom-0 m-0 max-h-[88dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl p-0 shadow-[0_-12px_40px_rgb(63_36_52/0.25)] backdrop:bg-[rgb(63_36_52/0.45)] backdrop:backdrop-blur-[2px] md:hidden",
         className,
       )}
     >

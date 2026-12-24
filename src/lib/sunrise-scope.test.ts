@@ -1,11 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /*
  * Sunrise is the look of the signed-in app (design 2026-12-23, section 8), and its colours are also
- * those of the public pages (owner, 24/12/2026). These checks keep it away from spa booking, the
- * clock-in tablet, printed pages, the logo and the rota's own colours.
+ * those of every other page (owner, 24/12/2026). These checks keep it away from printed pages, the
+ * logo and the rota's own colours.
  */
 const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
 const css = read("src/app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -107,6 +107,12 @@ describe("the Sunrise colours on public pages", () => {
     "src/app/demo/page.tsx",
     "src/app/help/layout.tsx",
     "src/components/site/public-shell.tsx", // legal, integrations
+    "src/app/admin/layout.tsx",
+    "src/app/error.tsx",
+    "src/app/kiosk/[token]/page.tsx",
+    "src/modules/time/components/kiosk.tsx",
+    "src/modules/spa/online/components/guest-shell.tsx",
+    "src/app/embed/spa/[slug]/page.tsx",
   ];
 
   it("are switched on by exactly these files", () => {
@@ -115,6 +121,28 @@ describe("the Sunrise colours on public pages", () => {
       .map((f) => join("src", f))
       .filter((f) => read(f).includes('data-look="sunrise-colours"'));
     expect(users.sort()).toEqual([...PUBLIC].sort());
+  });
+
+  it("leave no page without Sunrise except the redirects", () => {
+    const pages = readdirSync(join(process.cwd(), "src/app"), { recursive: true, encoding: "utf8" })
+      .filter((f) => /(^|\/)page\.tsx$/.test(f))
+      .map((f) => join("src/app", f));
+    const marked = (f: string) =>
+      /data-look=|PublicShell|GuestShell|<LandingPage|lp\//.test(read(f));
+    const covered = (page: string) => {
+      const parts = page.split("/");
+      if (marked(page)) return true;
+      for (let i = parts.length - 1; i > 1; i--) {
+        const layout = [...parts.slice(0, i), "layout.tsx"].join("/");
+        if (existsSync(join(process.cwd(), layout)) && marked(layout)) return true;
+      }
+      return false;
+    };
+    // These two only send the person on; they never draw anything.
+    expect(pages.filter((f) => !covered(f)).sort()).toEqual([
+      "src/app/app/page.tsx",
+      "src/app/clock/[code]/page.tsx",
+    ]);
   });
 
   it("change no corner or button size: each one goes back to today's value", () => {
@@ -163,9 +191,9 @@ describe(".rota-classic", () => {
     const device = one(':root:not([data-theme="light"]) .rota-classic').vars;
     expect([...device]).toEqual([...forced]);
     const [l, d] = [today(false), today(true)];
-    // New tokens have no colours of their own outside Sunrise, and no rota view uses them.
+    // New tokens have no colours of their own outside Sunrise; no rota view uses them or --sidebar.
     const own =
-      /^--(header|header-foreground|home-band|box-\w+|count|count-foreground|search-hint)$/;
+      /^--(header|header-foreground|home-band|box-\w+|count|count-foreground|search-hint|sidebar[\w-]*)$/;
     for (const name of one(LIGHT).vars.keys()) {
       if (own.test(name)) continue;
       expect(light.get(name), name).toBe(l.get(name));

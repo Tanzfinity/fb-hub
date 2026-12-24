@@ -134,7 +134,7 @@ describe.each(ALL)("%s theme contrast", (theme) => {
   // The spa diary: words on each status colour, and the card's edge against the diary behind it.
   it.each([
     ["diary-booked", "diary-booked-edge"],
-    ["diary-confirmed", "info"],
+    ["diary-confirmed", "diary-confirmed-edge"],
     ["diary-checked-in", "success"],
   ])("spa diary --%s is readable, with its edge --%s at 3:1 or more", (fill, edge) => {
     expect(contrastRatio(colour(theme, "foreground"), colour(theme, fill))).toBeGreaterThanOrEqual(
@@ -266,17 +266,17 @@ describe("Sunrise colours on public pages", () => {
       ).toBeGreaterThanOrEqual(3);
   });
 
-  it.each([
-    ["sunrise light", "\\n\\.brand-navy"],
-    ["sunrise dark", ':root\\[data-theme="dark"\\] \\.brand-navy'],
-  ] as const)("help's own --info is readable on its tint in %s", (theme, block) => {
-    const info = tokens(block).get("--info") ?? "";
-    for (const ground of ["surface", "background"]) {
-      const tint = mixOver(info, colour(theme, ground), 0.08);
-      expect(contrastRatio(info, tint)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(colour(theme, "foreground"), tint)).toBeGreaterThanOrEqual(4.5);
-    }
-  });
+  it.each(["sunrise light", "sunrise dark"] as const)(
+    "help tips and notices are readable on their --info tint in %s",
+    (theme) => {
+      const info = colour(theme, "info");
+      for (const ground of ["surface", "background"]) {
+        const tint = mixOver(info, colour(theme, ground), 0.09);
+        expect(contrastRatio(info, tint)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(colour(theme, "foreground"), tint)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
 
   it("the logo is readable on the public headers and grounds (≥4.5:1)", () => {
     for (const [theme, block] of [

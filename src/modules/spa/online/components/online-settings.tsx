@@ -9,7 +9,7 @@ import { embedCodes, type Blocker } from "../embed";
 import { saveOnlineAction, saveOnlineSitesAction } from "../setup-actions";
 import { CopyText } from "./copy-text";
 
-const DEFAULT_ACCENT = "#0a7266";
+const DEFAULT_ACCENT = "#7b3f66";
 
 function Tick({
   name,

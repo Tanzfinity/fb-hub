@@ -1,8 +1,8 @@
 import { contrastRatio } from "@/lib/contrast";
 
-/** The two text colours a button in the spa's own colour can have (tokens: white and --foreground). */
+/** The two text colours a button in the spa's own colour can have (white, and Sunrise's darkest ground). */
 const LIGHT = "#ffffff";
-const DARK = "#14263d";
+const DARK = "#1e141b";
 
 export const textOnAccent = (hex: string) =>
   contrastRatio(LIGHT, hex) >= contrastRatio(DARK, hex) ? LIGHT : DARK;

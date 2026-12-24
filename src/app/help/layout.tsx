@@ -13,7 +13,7 @@ export default async function HelpLayout({ children }: LayoutProps<"/help">) {
       className="brand-navy bg-background flex min-h-full flex-1 flex-col"
     >
       <header className="border-border bg-header border-b">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-4 sm:gap-3 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Link href="/" className="shrink-0">
               <Logo />
@@ -26,16 +26,16 @@ export default async function HelpLayout({ children }: LayoutProps<"/help">) {
               {t("nav.home")}
             </Link>
           </div>
-          <nav aria-label={t("nav.label")} className="flex items-center gap-2">
+          <nav aria-label={t("nav.label")} className="flex items-center gap-1 sm:gap-2">
             <Button
               asChild
               variant="ghost"
               size="sm"
-              className="text-foreground hover:bg-surface-muted font-semibold"
+              className="text-foreground hover:bg-surface-muted px-0 font-semibold sm:px-4"
             >
               <Link href="/sign-in">{t("nav.signIn")}</Link>
             </Button>
-            <Button asChild variant="primary" size="sm">
+            <Button asChild variant="primary" size="sm" className="px-2.5 sm:px-4">
               <Link href="/demo?start=1">{t("nav.demo")}</Link>
             </Button>
           </nav>

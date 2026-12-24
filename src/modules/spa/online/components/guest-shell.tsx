@@ -19,6 +19,7 @@ export async function GuestShell({
       <ThemeScript theme={theme} nonce={nonce} />
       <main
         id="main"
+        data-look="sunrise-colours"
         style={accentStyle(accent)}
         className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8"
       >

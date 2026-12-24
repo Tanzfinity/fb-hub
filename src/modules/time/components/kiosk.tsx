@@ -298,7 +298,10 @@ export function Kiosk({
   const time = londonTime(now);
 
   return (
-    <main className="bg-sidebar text-sidebar-foreground flex min-h-dvh flex-col gap-6 p-6 sm:p-10">
+    <main
+      data-look="sunrise-colours"
+      className="bg-sidebar text-sidebar-foreground flex min-h-dvh flex-col gap-6 p-6 sm:p-10"
+    >
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sidebar-muted text-sm font-medium tracking-wide uppercase">

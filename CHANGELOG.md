@@ -6,7 +6,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 - **Sign-in and the pages around it, invitations, help, legal, integrations, the demo entry and "Page not found" wear the Sunrise colours**, light and dark, to match the landing page and the app: cream ground and header, plum buttons and links, peach strips. The dark panel beside sign-in is plum with rose lines and a peach glow; the numbers on help pictures are plum.
 - Colours only: layout, lettering, corners, wording, links and forms are unchanged. Buttons lose their glossy edge and cards their blue shadow, as in the app.
-- The logo and the partner logos keep their colours. The landing page, the signed-in app, spa booking pages, the clock-in tablet and printed pages are unchanged.
+- The logo and the partner logos keep their colours. The landing page, the rota board and printed pages are unchanged.
+- **Admin pages, spa guest booking (page, website embed and "manage my booking"), the clock-in tablet and the general error page** wear them too, and so does the shade over a Home header photo. A spa's own button colour still wins. The browser bar and the installed app's opening screen follow.
+- **Information notes, tips and small "New" or "Demo" labels** are mauve everywhere instead of the old blue. The rota and the spa diary's "confirmed" keep their blue.
+- **Tick boxes and round choices** take the button colour; several turned the browser's own blue when ticked.
+- **Help on phones:** "Sign in" no longer touches the logo.
 
 ## Spa treatments kept per property, clearer Events list on phones (24/12/2026, not live yet)
 

@@ -6,7 +6,7 @@ _Last updated: 15/12/2026 (rota board section, then notice buttons, view picker 
 
 ## A000. Sunrise: the signed-in app (owner approved 24/12/2026)
 
-These rules win over every older section below, inside `/app/[orgSlug]` and the two account pages. The public pages take the same colours but keep their own shape (see "Public site" below). Booking pages, clock-in tablet, admin pages and print are unchanged. Spec: `docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md`. The owner's drawings are binding: copy them, add nothing.
+These rules win over every older section below, inside `/app/[orgSlug]` and the two account pages. The public pages take the same colours but keep their own shape (see "Public site" below). From 24/12/2026 the admin pages, spa booking pages and embed, the clock-in tablet and the general error page take the colours too (`data-look="sunrise-colours"`); a spa's own button colour still wins. The rota board keeps its own look and print is unchanged. Spec: `docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md`. The owner's drawings are binding: copy them, add nothing.
 
 - **Scope:** `data-look="sunrise"` on the layout switches the token block in `globals.css` (light, dark, and dark by system; `src/lib/sunrise-scope.test.ts` keeps the copies equal). `.rota-classic` gives the rota its own colours back.
 - **Page:** `PageHeader` with a title, one quiet line and at most one plum button; then one row of `LinkTabs`; then boxes. No banner panels, cards in cards, symbols, pills or progress bars.

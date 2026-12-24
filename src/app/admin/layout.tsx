@@ -10,7 +10,10 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   await requireAdmin();
   const t = await getTranslations("platformAdmin");
   return (
-    <div className="flex min-h-full flex-1 flex-col items-center px-4 py-8">
+    <div
+      data-look="sunrise-colours"
+      className="flex min-h-full flex-1 flex-col items-center px-4 py-8"
+    >
       <div className="flex w-full max-w-5xl flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/app" aria-label="Taventra Hub">

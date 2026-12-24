@@ -30,7 +30,12 @@ export default async function EmbedSpaPage({ params }: PageProps<"/embed/spa/[sl
   return (
     <FrameHeight>
       <ThemeScript theme={menu?.theme ?? "light"} nonce={h.get("x-nonce") ?? undefined} />
-      <main id="main" style={accentStyle(menu?.accent ?? null)} className="p-4">
+      <main
+        id="main"
+        data-look="sunrise-colours"
+        style={accentStyle(menu?.accent ?? null)}
+        className="p-4"
+      >
         <h1 className="sr-only">{menu ? t("title", { spa: menu.spa }) : t("closedTitle")}</h1>
         {menu ? (
           <BookingFlow slug={slug} menu={menu} mode="embed" today={londonToday()} />

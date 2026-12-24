@@ -23,7 +23,10 @@ export default async function KioskPage({ params }: PageProps<"/kiosk/[token]">)
   const info = data as Info | null;
   if (!info) {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-lg items-center p-6">
+      <main
+        data-look="sunrise-colours"
+        className="mx-auto flex min-h-dvh max-w-lg items-center p-6"
+      >
         <Alert tone="warning" title={t("invalidTitle")}>
           {t("invalid")}
         </Alert>

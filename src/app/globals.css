@@ -107,6 +107,7 @@
   --diary-confirmed: #cbe5fc;
   --diary-checked-in: #c6ecd0;
   --info: #1f5f99;
+  --diary-confirmed-edge: #1f5f99;
   --leave: #6b3fa8; /* people on leave (rota, dashboard) */
   /* Plate behind vendor logos on /integrations: light in both themes so dark logos stay
      readable. Not redefined in dark mode on purpose. */
@@ -249,6 +250,7 @@
     --diary-confirmed: #1c5488;
     --diary-checked-in: #1b5a3a;
     --info: #8cc4f0;
+    --diary-confirmed-edge: #8cc4f0;
     --leave: #c4aaf5;
     --logo-word: #eaf3fb;
     --logo-hub: #7cbcf5;
@@ -367,6 +369,7 @@
     --diary-confirmed: #1c5488;
     --diary-checked-in: #1b5a3a;
     --info: #8cc4f0;
+    --diary-confirmed-edge: #8cc4f0;
     --leave: #c4aaf5;
     --logo-word: #eaf3fb;
     --logo-hub: #7cbcf5;
@@ -415,7 +418,6 @@
  * this file); paper keeps the navy values of 06/12/2026.
  */
 .brand-navy {
-  --info: #2b6399;
   --leave: #6b3fa8;
   --logo-plate: #ffffff;
   /* The logo keeps its colours. */
@@ -438,6 +440,7 @@
 }
 @media print {
   .brand-navy {
+    --info: #2b6399;
     --frame: #f4f6f8; /* = --background */
     --card-edge: #e2e8f0; /* = --border: public pages keep bordered cards */
     --shadow-card: 0 1px 2px rgb(11 26 46 / 0.05); /* = --shadow-md */
@@ -479,7 +482,6 @@
 
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .brand-navy {
-    --info: #79aee3;
     --leave: #b79af0;
     --logo-word: #eaf3fb;
     --logo-hub: #3cc2b6;
@@ -489,7 +491,6 @@
 
 @media screen {
   :root[data-theme="dark"] .brand-navy {
-    --info: #79aee3;
     --leave: #b79af0;
     --logo-word: #eaf3fb;
     --logo-hub: #3cc2b6;
@@ -542,6 +543,7 @@
   --color-danger-solid: var(--danger-solid);
   --color-danger-solid-foreground: var(--danger-solid-foreground);
   --color-info: var(--info);
+  --color-diary-confirmed-edge: var(--diary-confirmed-edge);
   --color-leave: var(--leave);
   --color-logo-plate: var(--logo-plate);
   --color-logo-word: var(--logo-word);
@@ -630,6 +632,11 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     line-height: 1.55;
+  }
+
+  /* Tick boxes and round choices: never the browser's own blue */
+  input {
+    accent-color: var(--primary);
   }
 
   h1,
@@ -894,6 +901,7 @@
     --diary-confirmed: #cbe5fc;
     --diary-checked-in: #c6ecd0;
     --info: #1f5f99;
+    --diary-confirmed-edge: #1f5f99;
     --leave: #6b3fa8;
     --logo-word: #14263d;
     --logo-hub: #1c64ad;
@@ -1340,7 +1348,8 @@ body:has([data-phone-overview]) [data-phone-context] {
  * Sunrise (owner, 23-24/12/2026): the look of the signed-in app. It applies only on screen, and
  * only while an element marked data-look="sunrise" is on the page (the workspace shell and the
  * account pages). Public pages marked data-look="sunrise-colours" take the colours but keep their
- * own shape and lettering. Booking, kiosk and printed pages keep the values above. Values:
+ * own shape and lettering; so do the admin pages, spa booking and the clock-in tablet. Printed pages
+ * keep the values above. Values:
  * docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md, section 8. A token set here in
  * light must be set in both dark blocks too (src/lib/sunrise-scope.test.ts).
  */
@@ -1379,6 +1388,12 @@ body:has([data-phone-overview]) [data-phone-context] {
     --count: #c42b23;
     --count-foreground: #ffffff;
     --search-hint: #757575;
+    /* Dark panels: the clock-in tablet, and the shade over a Home header photo */
+    --sidebar: #3f2434;
+    --sidebar-foreground: #ffffff;
+    --sidebar-muted: #cbb3bf;
+    --sidebar-active: #f2b79a;
+    --sidebar-active-foreground: #3f2434;
     /* Text */
     --foreground: #3f2434;
     --muted-foreground: #6c5663;
@@ -1417,6 +1432,7 @@ body:has([data-phone-overview]) [data-phone-context] {
     --rim-shadow-hover: none;
     --tint-ink: #7b3f66;
     /* States (always with a word or an icon) */
+    --info: #7b3f66;
     --success: #0b6b4f;
     --success-tint: #e1f3e6;
     --warning: #9a3d0c;
@@ -1491,6 +1507,12 @@ body:has([data-phone-overview]) [data-phone-context] {
     --count: #c42b23;
     --count-foreground: #ffffff;
     --search-hint: #cbb3bf;
+    /* Dark panels: the clock-in tablet, and the shade over a Home header photo */
+    --sidebar: #241820;
+    --sidebar-foreground: #f8ecee;
+    --sidebar-muted: #cbb3bf;
+    --sidebar-active: #f2b79a;
+    --sidebar-active-foreground: #2b1524;
     /* Text */
     --foreground: #f8ecee;
     --muted-foreground: #cbb3bf;
@@ -1529,6 +1551,7 @@ body:has([data-phone-overview]) [data-phone-context] {
     --rim-shadow-hover: none;
     --tint-ink: #e6a9ce;
     /* States (always with a word or an icon) */
+    --info: #e6a9ce;
     --success: #9be0b4;
     --success-tint: #213b2c;
     --warning: #ffbd8f;
@@ -1605,6 +1628,12 @@ body:has([data-phone-overview]) [data-phone-context] {
     --count: #c42b23;
     --count-foreground: #ffffff;
     --search-hint: #cbb3bf;
+    /* Dark panels: the clock-in tablet, and the shade over a Home header photo */
+    --sidebar: #241820;
+    --sidebar-foreground: #f8ecee;
+    --sidebar-muted: #cbb3bf;
+    --sidebar-active: #f2b79a;
+    --sidebar-active-foreground: #2b1524;
     /* Text */
     --foreground: #f8ecee;
     --muted-foreground: #cbb3bf;
@@ -1643,6 +1672,7 @@ body:has([data-phone-overview]) [data-phone-context] {
     --rim-shadow-hover: none;
     --tint-ink: #e6a9ce;
     /* States (always with a word or an icon) */
+    --info: #e6a9ce;
     --success: #9be0b4;
     --success-tint: #213b2c;
     --warning: #ffbd8f;
@@ -1829,6 +1859,7 @@ body:has([data-phone-overview]) [data-phone-context] {
  * changes goes back to its value above. On the grid, day, phone, chart and range views only.
  */
 .rota-classic {
+  --info: #1f5f99;
   --background: #eaf5fc;
   --ground: #eaf5fc;
   --frame: #f7fbfe;
@@ -1931,6 +1962,7 @@ body:has([data-phone-overview]) [data-phone-context] {
 }
 @media screen {
   :root[data-theme="dark"] .rota-classic {
+    --info: #8cc4f0;
     --background: #0d1d30;
     --ground: #0d1d30;
     --frame: #0f2135;
@@ -2003,6 +2035,7 @@ body:has([data-phone-overview]) [data-phone-context] {
 }
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .rota-classic {
+    --info: #8cc4f0;
     --background: #0d1d30;
     --ground: #0d1d30;
     --frame: #0f2135;

@@ -10,7 +10,7 @@ import type { BookingTone } from "../diary";
  */
 export const TONE_CLASS: Record<BookingTone, string> = {
   booked: "border-diary-booked-edge bg-diary-booked text-foreground",
-  confirmed: "border-info bg-diary-confirmed text-foreground",
+  confirmed: "border-diary-confirmed-edge bg-diary-confirmed text-foreground",
   checked_in: "border-success bg-diary-checked-in text-foreground",
   completed: "border-input border-l-success bg-surface text-foreground border-l-[6px]",
   // Quieter by colour, not opacity, so the words keep 4.5:1.
