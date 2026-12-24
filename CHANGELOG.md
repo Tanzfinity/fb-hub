@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Sunrise on the other public pages (24/12/2026, not live yet)
+## Sunrise on the other public pages (24/12/2026, live 24/12/2026)
 
 - **Sign-in and the pages around it, invitations, help, legal, integrations, the demo entry and "Page not found" wear the Sunrise colours**, light and dark, to match the landing page and the app: cream ground and header, plum buttons and links, peach strips. The dark panel beside sign-in is plum with rose lines and a peach glow; the numbers on help pictures are plum.
 - Colours only: layout, lettering, corners, wording, links and forms are unchanged. Buttons lose their glossy edge and cards their blue shadow, as in the app.
@@ -12,7 +12,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Tick boxes and round choices** take the button colour; several turned the browser's own blue when ticked.
 - **Help on phones:** "Sign in" no longer touches the logo.
 
-## Spa treatments kept per property, clearer Events list on phones (24/12/2026, not live yet)
+## Spa treatments kept per property, clearer Events list on phones (24/12/2026, live 24/12/2026)
 
 - **Fixed:** saving "Who does what" at one property removed those people's treatments at every other property. Each save now changes only the property on screen, and needs spa set-up rights at that property alone. Migration `20261227100000_spa_who_does_what_property`; `spa_test.sql` S21 (21/21).
 - **Events list on phones:** the title has the full width of the row, under the date and time, so long names are no longer split mid-word. Computers look the same.
