@@ -143,7 +143,7 @@ These follow from the approved drawings, but change what people see:
 2. **The bell and the Regulatory button** leave the header. Notifications are in My work, under Updates; Regulatory is in Safety & Compliance. Phone alerts do not change.
 3. **Today's page** leaves the menu, because Home now does that job. Its address still works.
 4. **Area dashboards** no longer open from the menus. Their figures show in Reports under "Figures by area". Old links still work.
-5. **Header pictures:** Home starts with the Sunrise band. Anyone who chose a picture can switch it back on in Customise. No picture is deleted.
+5. **Header pictures:** Home starts with the Sunrise band. Anyone who chose a picture can switch it back on in Customise. No picture is deleted. The nine drawn pictures are redrawn in the Sunrise colours (24/12/2026; not live until the owner has seen them): same scenes, white text at 4.5:1 or more wherever it sits.
 6. **More pages in the menus:** pages such as Waste, Waitlist and Licences were only reachable from inside other pages. They now show, only to people already allowed to open them.
 7. **"Checks" also holds repairs, tasks and stock,** as it is the group for everything that is not an approval or about the team.
 
