@@ -1,8 +1,8 @@
 import { getTranslations } from "next-intl/server";
-import { LayoutTemplate } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input, Label } from "@/components/ui/form-controls";
+import { cn } from "@/lib/utils";
 import { saveTemplate } from "../planning-actions";
 
 /** Save this week as a template; templates are used from the board's Build week window. */
@@ -12,23 +12,26 @@ export async function TemplatesPanel({
   week,
   templates,
   canSave,
+  tucked = false,
 }: {
   orgSlug: string;
   locationId: string;
   week: string;
   templates: { id: string; name: string }[];
   canSave: boolean;
+  /** On a computer, show nothing until the board's Templates button opens it. */
+  tucked?: boolean;
 }) {
   const t = await getTranslations("rota.templates");
   return (
     <details
       id="templates"
-      className="bg-surface shadow-card scroll-mt-24 rounded-(--radius-box) border border-(--card-edge)"
+      className={cn(
+        "bg-surface scroll-mt-24 rounded-(--radius-box) border border-(--card-edge)",
+        tucked && "md:[&:not([open])]:hidden",
+      )}
     >
-      <summary className="flex cursor-pointer items-center gap-2 p-4 font-semibold">
-        <LayoutTemplate className="size-4" aria-hidden />
-        {t("title")}
-      </summary>
+      <summary className="cursor-pointer p-4 font-semibold">{t("title")}</summary>
       <div className="border-border grid gap-6 border-t p-4 md:grid-cols-2">
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold">{t("use")}</h3>
@@ -56,7 +59,7 @@ export async function TemplatesPanel({
               required
               placeholder={t("nameHint")}
             />
-            <SubmitButton size="sm" variant="secondary" className="h-11 self-start sm:h-9">
+            <SubmitButton variant="secondary" className="self-start">
               {t("save")}
             </SubmitButton>
           </ActionForm>

@@ -13,7 +13,6 @@ import {
   saveTreatmentAction,
   setConsultationsAction,
   setStatusAction,
-  setTherapistTreatmentsAction,
 } from "../actions";
 import type { Person, SpaRoom, SpaTreatment } from "../data";
 import { questionsToText, type ConsultQuestion } from "../schemas";
@@ -112,10 +111,10 @@ export async function StatusButtons({
   const t = await getTranslations("spa.status");
   return (
     <div className="flex flex-wrap gap-2">
-      {statuses.map((s) => (
+      {statuses.map((s, i) => (
         <ActionForm key={s} action={setStatusAction} className="contents">
           <Hidden values={{ orgSlug, appointmentId, status: s, seen: status }} />
-          <SubmitButton size="md" variant={s === "cancelled" ? "secondary" : "primary"}>
+          <SubmitButton size="md" variant={i === 0 && s !== "cancelled" ? "primary" : "secondary"}>
             {t(`to.${s}` as never)}
           </SubmitButton>
         </ActionForm>
@@ -310,45 +309,6 @@ export async function TreatmentForm({
       ) : null}
       <SubmitButton size="md" className="self-start">
         {treatment ? t("save") : t("add")}
-      </SubmitButton>
-    </ActionForm>
-  );
-}
-
-/** Which treatments one person does (a person with any is a therapist). */
-export async function TherapistLinksForm({
-  orgSlug,
-  person,
-  treatments,
-  linked,
-}: {
-  orgSlug: string;
-  person: Person;
-  treatments: SpaTreatment[];
-  linked: Set<string>;
-}) {
-  const t = await getTranslations("spa.treatments");
-  return (
-    <ActionForm action={setTherapistTreatmentsAction}>
-      <Hidden values={{ orgSlug, membershipId: person.id }} />
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-semibold">{person.name}</legend>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
-          {treatments.map((tr) => (
-            <label key={tr.id} className="flex min-h-11 items-center gap-2 text-sm sm:min-h-0">
-              <input
-                type="checkbox"
-                name="treatments"
-                value={tr.id}
-                defaultChecked={linked.has(tr.id)}
-              />
-              {tr.name}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <SubmitButton size="md" variant="secondary" className="self-start">
-        {t("saveLinks")}
       </SubmitButton>
     </ActionForm>
   );

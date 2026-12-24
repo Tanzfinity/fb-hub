@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ListChecks } from "lucide-react";
 import { useSharedNeeds } from "@/components/app-shell/needs-provider";
 import { needsStore, type NeedsState } from "@/components/app-shell/needs-store";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge, Skeleton } from "@/components/ui/feedback";
+import { Alert, Skeleton } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
-import { ListRow, ListRows } from "@/components/ui/list-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { ListRow } from "@/components/ui/list-row";
 import { actionRowView } from "@/core/action-centre";
 import { overdueLabel } from "@/core/late-by";
 import { whenSettled } from "./when-settled";
@@ -110,31 +109,31 @@ export function NeedsView({
         : "";
 
   return (
-    <Card role="region" aria-labelledby={HEADING}>
-      <CardHeader
-        className="pb-3"
-        action={
-          <Link
-            href={actionsUrl}
-            className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
-          >
-            {words.seeAll}
-          </Link>
-        }
-      >
-        <CardTitle id={HEADING} tabIndex={-1} className="flex items-center gap-2 outline-none">
-          <ListChecks className="text-accent-text size-5" aria-hidden />
-          {words.title}
-          {!failed && open.length ? <Badge tone="neutral">{open.length}</Badge> : null}
-        </CardTitle>
-        <p className="text-muted-foreground text-sm">{words.intro}</p>
-      </CardHeader>
-      <CardContent className="flex flex-col items-start gap-3">
+    <TintBox
+      heading="h2"
+      id={HEADING}
+      tabIndex={-1}
+      aria-label={words.title}
+      className="outline-none"
+      title={words.title}
+      count={!failed && open.length ? open.length : undefined}
+      tone="cream"
+      description={words.intro}
+      action={
+        <Link
+          href={actionsUrl}
+          className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
+        >
+          {words.seeAll}
+        </Link>
+      }
+    >
+      <div className="border-border border-t">
         <p role="status" className="sr-only">
           {said}
         </p>
         {failed ? (
-          <>
+          <div className="flex flex-col items-start gap-3 px-5 py-4">
             <Alert tone="warning" live={false} className="w-full">
               {words.failed}
             </Alert>
@@ -148,40 +147,41 @@ export function NeedsView({
             >
               {retrying ? words.tryingAgain : words.tryAgain}
             </Button>
-          </>
+          </div>
         ) : state.status !== "ready" ? (
-          <div data-needs="loading" className="flex w-full flex-col gap-2">
+          <div data-needs="loading" className="flex w-full flex-col gap-2 px-5 py-4">
             <p className="text-muted-foreground text-sm">{words.loading}</p>
             <Skeleton className="h-14 w-full rounded-[14px]" />
             <Skeleton className="h-14 w-full rounded-[14px]" />
           </div>
         ) : open.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{words.empty}</p>
+          <p className="text-muted-foreground px-5 py-2.5">{words.empty}</p>
         ) : (
-          <ListRows label={words.title} className="w-full">
+          <ul aria-label={words.title} className="divide-border divide-y">
             {open.slice(0, SHOWN).map((i) => {
               const view = actionRowView(i, now);
               return (
-                <ListRow
-                  key={`${i.kind}:${i.ref_id}`}
-                  href={i.link}
-                  tone={view.tone}
-                  fullTitle
-                  title={
-                    t.has(`kinds.${i.kind}` as never)
-                      ? `${t(`kinds.${i.kind}` as never)}: ${i.title}`
-                      : i.title
-                  }
-                  meta={[view.late ? overdueLabel(view.late, tc) : null, i.detail]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  status={{ label: t(`severity.${i.severity}` as never), tone: view.pill }}
-                />
+                <li key={`${i.kind}:${i.ref_id}`}>
+                  <ListRow
+                    href={i.link}
+                    tone={view.tone}
+                    fullTitle
+                    title={
+                      t.has(`kinds.${i.kind}` as never)
+                        ? `${t(`kinds.${i.kind}` as never)}: ${i.title}`
+                        : i.title
+                    }
+                    meta={[view.late ? overdueLabel(view.late, tc) : null, i.detail]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    status={{ label: t(`severity.${i.severity}` as never), tone: view.pill }}
+                  />
+                </li>
               );
             })}
-          </ListRows>
+          </ul>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </TintBox>
   );
 }

@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Download, FileSearch, Loader2, Send } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Field, Input } from "@/components/ui/form-controls";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
@@ -81,7 +81,7 @@ export function ImportForm({ orgSlug }: { orgSlug: string }) {
     return (
       <div className="flex flex-col gap-4" role="status">
         <Alert tone="success">{sent.message}</Alert>
-        <h2 className="text-base font-semibold">{t("linksTitle")}</h2>
+        <h3 className="font-semibold">{t("linksTitle")}</h3>
         <p className="text-muted-foreground text-sm">{t("linksHelp")}</p>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -93,7 +93,6 @@ export function ImportForm({ orgSlug }: { orgSlug: string }) {
               ])
             }
           >
-            <Download aria-hidden />
             {t("downloadLinks")}
           </Button>
           <Button type="button" variant="secondary" onClick={() => window.location.reload()}>
@@ -137,7 +136,6 @@ export function ImportForm({ orgSlug }: { orgSlug: string }) {
         className="self-start"
         onClick={() => saveCsv(t("templateFile"), TEMPLATE)}
       >
-        <Download aria-hidden />
         {t("template")}
       </Button>
       <Field id="people-import-file" label={t("file.label")}>
@@ -150,7 +148,6 @@ export function ImportForm({ orgSlug }: { orgSlug: string }) {
         />
       </Field>
       <SubmitButton className="self-start" variant="secondary">
-        <FileSearch aria-hidden />
         {t("check")}
       </SubmitButton>
 
@@ -166,9 +163,9 @@ export function ImportForm({ orgSlug }: { orgSlug: string }) {
 
       {fresh && data.problems.length === 0 ? (
         <section aria-labelledby="people-import-preview" className="flex flex-col gap-3">
-          <h2 id="people-import-preview" className="text-base font-semibold">
+          <h3 id="people-import-preview" className="font-semibold">
             {t("previewTitle")}
-          </h2>
+          </h3>
           {checkedFile ? (
             <p className="text-muted-foreground text-sm break-all">
               {t("checkedFile", { name: checkedFile.name })}
@@ -209,7 +206,7 @@ export function ImportForm({ orgSlug }: { orgSlug: string }) {
                     .join(" – ")}
                 </span>
                 {r.issues.length > 0 ? (
-                  <ul className="text-danger list-disc pl-5 text-sm">
+                  <ul className="list-disc pl-5 text-sm text-(--danger-text)">
                     {r.issues.map((i) => (
                       <li key={i}>{t(`issues.${i}`)}</li>
                     ))}
@@ -232,7 +229,7 @@ export function ImportForm({ orgSlug }: { orgSlug: string }) {
                 startTransition(() => sendAction(fd));
               }}
             >
-              {sending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
+              {sending ? <Loader2 className="animate-spin" aria-hidden /> : null}
               {t("send", { count: toSend })}
             </Button>
           ) : null}

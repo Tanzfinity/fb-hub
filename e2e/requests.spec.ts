@@ -56,7 +56,7 @@ test("Requests: holiday, unavailability, question and answer, review", async ({ 
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
     await grantAllModules(page, slug);
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -91,7 +91,7 @@ test("Requests: holiday, unavailability, question and answer, review", async ({ 
     await phone.getByRole("button", { name: "Send request" }).click();
     await expect(phone.getByText(/already have leave booked or requested/)).toBeVisible();
 
-    await phone.locator("summary").filter({ hasText: "Request unavailability" }).click();
+    await phone.goto(`/app/${slug}/requests?new=unavailability`);
     await phone.locator("#un-from").fill(plusDays(25));
     await phone.locator("#un-to").fill(plusDays(26));
     await phone.locator("#un-note").fill("College exams");
@@ -111,6 +111,7 @@ test("Requests: holiday, unavailability, question and answer, review", async ({ 
       page.getByRole("heading", { name: "Holiday and unavailability requests" }),
     ).toBeVisible();
     const item = page.getByRole("listitem").filter({ hasText: "09:00–13:00" });
+    await item.locator("summary").filter({ hasText: "note" }).click();
     await item.getByLabel("Note for the person").fill("Could you do the afternoon instead?");
     await item.getByRole("button", { name: "Ask a question" }).click();
     await expect(page.getByText("Question sent.")).toBeVisible();
@@ -129,6 +130,7 @@ test("Requests: holiday, unavailability, question and answer, review", async ({ 
   await test.step("the owner approves with an internal note the person never sees", async () => {
     await page.goto(`/app/${slug}/approvals/requests`);
     const item = page.getByRole("listitem").filter({ hasText: "09:00–13:00" });
+    await item.locator("summary").filter({ hasText: "note" }).click();
     await item.getByLabel("Note for the person").fill("Approved, hope it goes well");
     await item.getByLabel("Internal note").fill("Cover with agency chef");
     await item.getByRole("button", { name: "Approve" }).click();

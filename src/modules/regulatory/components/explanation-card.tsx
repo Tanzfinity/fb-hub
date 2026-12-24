@@ -1,5 +1,5 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { formatDate } from "@/core/time";
 import { readerAnchorId } from "../anchor-id";
 import type { Explanation } from "../analysis/explanation";
@@ -62,14 +62,14 @@ export function ExplanationCard({
     ) : null;
 
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-4 p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-base font-bold">{labels.title}</h2>
-          <Badge tone={method === "ai_live" ? "info" : "neutral"}>
-            {method === "ai_live" ? labels.live : labels.practice}
-          </Badge>
-        </div>
+    <TintBox
+      heading="h2"
+      tone="mauve"
+      title={labels.title}
+      description={method === "ai_live" ? labels.live : labels.practice}
+    >
+      <BoxBody>
+        <p className="text-muted-foreground text-sm">{labels.infoOnly}</p>
         {list(labels.points, fields.points)}
         {list(labels.duties, fields.duties)}
         {fields.dates.length ? (
@@ -100,8 +100,7 @@ export function ExplanationCard({
             </ul>
           </div>
         ) : null}
-        <p className="text-muted-foreground text-xs">{labels.infoOnly}</p>
-      </CardContent>
-    </Card>
+      </BoxBody>
+    </TintBox>
   );
 }

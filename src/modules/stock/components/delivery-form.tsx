@@ -3,11 +3,11 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Plus, X } from "lucide-react";
 import { useNotice } from "@/components/forms/notices";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
+import Link from "@/components/ui/link";
 import { bookDelivery } from "../actions";
 import { MAX_DELIVERY_LINES, type StockUnit } from "../constants";
 
@@ -32,14 +32,18 @@ export function DeliveryForm({
   items,
   suppliers,
   manager,
+  cancelHref,
 }: {
   orgSlug: string;
   locationId: string;
   items: Item[];
   suppliers: { id: string; name: string }[];
   manager: boolean;
+  /** Where the form closes to. */
+  cancelHref: string;
 }) {
   const t = useTranslations("stock");
+  const tc = useTranslations("common");
   const notice = useNotice();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -160,7 +164,7 @@ export function DeliveryForm({
           return (
             <div
               key={line.key}
-              className="border-border flex flex-wrap items-end gap-3 rounded-md border p-3"
+              className="border-border flex flex-wrap items-end gap-3 border-b pb-3"
             >
               <div className="flex min-w-48 flex-1 flex-col gap-1">
                 <Label htmlFor={`del-item-${line.key}`}>{t("deliveries.lineItem", { n })}</Label>
@@ -204,11 +208,11 @@ export function DeliveryForm({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
+                  size="sm"
                   onClick={() => removeLine(line.key)}
                   aria-label={t("deliveries.removeLine", { n })}
                 >
-                  <X aria-hidden />
+                  {t("remove")}
                 </Button>
               ) : null}
             </div>
@@ -222,15 +226,19 @@ export function DeliveryForm({
             className="self-start"
             onClick={addLine}
           >
-            <Plus aria-hidden />
             {t("deliveries.addLine")}
           </Button>
         ) : null}
       </fieldset>
-      {manager ? <p className="text-muted-foreground text-xs">{t("deliveries.costHint")}</p> : null}
-      <Button type="submit" className="self-start" disabled={pending}>
-        {pending ? t("saving") : t("deliveries.save")}
-      </Button>
+      {manager ? <p className="text-muted-foreground text-sm">{t("deliveries.costHint")}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={pending}>
+          {pending ? t("saving") : t("deliveries.save")}
+        </Button>
+        <Button asChild variant="secondary">
+          <Link href={cancelHref}>{tc("cancel")}</Link>
+        </Button>
+      </div>
     </form>
   );
 }

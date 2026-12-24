@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { FileText } from "lucide-react";
+import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
@@ -118,7 +117,6 @@ export default async function AllergenIngredientPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("ingredient.title")}
         title={ingredient.name}
         back={{ href: `${base}/ingredients`, label: t("ingredients.title") }}
       />
@@ -133,12 +131,13 @@ export default async function AllergenIngredientPage({
         </Alert>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("ingredient.allergensHeading")}</CardTitle>
-          <CardDescription>{t("ingredient.allergensDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <TintBox
+        heading="h2"
+        tone="peach"
+        title={t("ingredient.allergensHeading")}
+        description={t("ingredient.allergensDescription")}
+      >
+        <BoxBody className="pt-0">
           {/* Without the saved answers the form would show "not checked" and saving would wipe them. */}
           {rowsError ? (
             <Alert tone="danger">{t("loadFailed")}</Alert>
@@ -151,47 +150,56 @@ export default async function AllergenIngredientPage({
                   const status = row?.status ?? "not_checked";
                   const kinds = ALLERGEN_KINDS[key] ?? [];
                   return (
-                    <fieldset key={key} className="flex flex-col gap-3 py-4" disabled={!canManage}>
+                    <fieldset
+                      key={key}
+                      className="grid gap-x-6 gap-y-1 py-3 lg:grid-cols-[12rem_auto_minmax(0,1fr)] lg:items-center"
+                      disabled={!canManage}
+                    >
                       <legend className="sr-only">{t(`names.${key}`)}</legend>
                       <span aria-hidden className="font-semibold">
                         {t(`names.${key}`)}
                       </span>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-x-5">
                         {INGREDIENT_STATUSES.map((s) => (
                           <label
                             key={s}
-                            className="border-input has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border-[1.5px] px-3 text-sm has-focus-visible:outline-2"
+                            className="flex min-h-11 cursor-pointer items-center gap-2 has-checked:font-bold"
                           >
                             <input
                               type="radio"
                               name={`status_${key}`}
                               value={s}
                               defaultChecked={status === s}
-                              className="accent-primary size-4"
+                              className="accent-primary size-5"
                             />
                             {t(`statuses.${s}`)}
                           </label>
                         ))}
                       </div>
                       {kinds.length ? (
-                        <div className="flex flex-col gap-2">
+                        <div className="flex flex-wrap items-center gap-x-5 lg:col-span-2 lg:col-start-2 lg:row-start-2">
                           <span className="text-muted-foreground text-sm">
                             {t("ingredient.whichKinds")}
                           </span>
-                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                            {kinds.map((k) => (
-                              <CheckboxTile
-                                key={k}
+                          {kinds.map((k) => (
+                            <label
+                              key={k}
+                              className="flex min-h-11 cursor-pointer items-center gap-2 has-checked:font-bold"
+                            >
+                              <input
+                                type="checkbox"
                                 name={`kinds_${key}`}
                                 value={k}
-                                label={t(`kinds.${k}`)}
                                 defaultChecked={row?.kinds.includes(k)}
+                                className="accent-primary size-5"
                               />
-                            ))}
-                          </div>
+                              {t(`kinds.${k}`)}
+                            </label>
+                          ))}
                         </div>
                       ) : null}
                       <Input
+                        className="lg:col-start-3 lg:row-start-1"
                         name={`note_${key}`}
                         maxLength={300}
                         defaultValue={row?.note ?? ""}
@@ -203,163 +211,174 @@ export default async function AllergenIngredientPage({
                 })}
               </div>
               {canManage ? (
-                <SubmitButton className="self-start">{t("ingredient.saveAllergens")}</SubmitButton>
+                <SubmitButton size="md" className="self-start">
+                  {t("ingredient.saveAllergens")}
+                </SubmitButton>
               ) : null}
             </ActionForm>
           )}
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("ingredient.specHeading")}</CardTitle>
-          <CardDescription>{t("ingredient.specDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {specUrl ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <Button asChild variant="secondary">
-                <a href={specUrl} target="_blank" rel="noopener noreferrer">
-                  <FileText aria-hidden />
-                  {t("ingredient.specView")}
-                </a>
-              </Button>
+      <TintBox heading="h2" tone="mauve" title={t("ingredient.title")}>
+        <OpenRows>
+          <OpenRow
+            title={t("ingredient.specHeading")}
+            meta={t("ingredient.specDescription")}
+            open={Boolean(ingredient.spec_path)}
+          >
+            <div className="flex flex-col gap-4">
+              {specUrl ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button asChild variant="secondary">
+                    <a href={specUrl} target="_blank" rel="noopener noreferrer">
+                      {t("ingredient.specView")}
+                    </a>
+                  </Button>
+                  {canManage ? (
+                    <ActionForm action={setIngredientSpec} className="gap-0">
+                      {hidden}
+                      <input type="hidden" name="specPath" value="" />
+                      <SubmitButton variant="ghost" size="md">
+                        {t("ingredient.specRemove")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
+                </div>
+              ) : ingredient.spec_path ? (
+                <Alert tone="danger">{t("ingredient.specLoadFailed")}</Alert>
+              ) : (
+                <p className="text-muted-foreground text-sm">{t("ingredient.noSpec")}</p>
+              )}
               {canManage ? (
-                <ActionForm action={setIngredientSpec} className="gap-0">
-                  {hidden}
-                  <input type="hidden" name="specPath" value="" />
-                  <SubmitButton variant="ghost" size="md">
-                    {t("ingredient.specRemove")}
-                  </SubmitButton>
-                </ActionForm>
+                <SpecUpload
+                  orgSlug={ws.organisation.slug}
+                  orgId={org}
+                  ingredientId={ingredient.id}
+                />
               ) : null}
             </div>
-          ) : ingredient.spec_path ? (
-            <Alert tone="danger">{t("ingredient.specLoadFailed")}</Alert>
-          ) : (
-            <p className="text-muted-foreground text-sm">{t("ingredient.noSpec")}</p>
-          )}
-          {canManage ? (
-            <SpecUpload orgSlug={ws.organisation.slug} orgId={org} ingredientId={ingredient.id} />
-          ) : null}
-        </CardContent>
-      </Card>
+          </OpenRow>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("ingredient.usedInHeading")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {usedInError || recipesError ? (
-            <Alert tone="danger">{t("loadFailed")}</Alert>
-          ) : (recipes ?? []).length ? (
-            <ul className="flex flex-col gap-1 text-sm">
-              {(recipes ?? []).map((r) => (
-                <li key={r.id}>
-                  <Link href={`${base}/dishes/${r.id}`} className="font-medium hover:underline">
-                    {r.name}
-                  </Link>
-                  {r.is_sub_recipe ? (
-                    <span className="text-muted-foreground"> · {t("status.subRecipe")}</span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground text-sm">{t("ingredient.notUsed")}</p>
-          )}
-        </CardContent>
-      </Card>
-
-      {canManage ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("ingredient.detailsHeading")}</CardTitle>
-            <CardDescription>{t("ingredient.detailsDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {/* Without the suppliers the form would save "no supplier". */}
-            {suppliersError ? (
+          <OpenRow
+            title={t("ingredient.usedInHeading")}
+            word={usedInError || recipesError ? undefined : (recipes ?? []).length}
+            open={Boolean(usedInError || recipesError)}
+          >
+            {usedInError || recipesError ? (
               <Alert tone="danger">{t("loadFailed")}</Alert>
+            ) : (recipes ?? []).length ? (
+              <ul className="flex flex-col">
+                {(recipes ?? []).map((r) => (
+                  <li key={r.id}>
+                    <Link
+                      href={`${base}/dishes/${r.id}`}
+                      className="inline-flex min-h-11 items-center font-semibold hover:underline"
+                    >
+                      {r.name}
+                    </Link>
+                    {r.is_sub_recipe ? (
+                      <span className="text-muted-foreground"> · {t("status.subRecipe")}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
             ) : (
-              <ActionForm action={updateIngredient}>
-                {hidden}
-                <Field id="ingredient-name" label={t("fields.name")}>
-                  <Input
-                    name="name"
-                    required
-                    minLength={2}
-                    maxLength={120}
-                    defaultValue={ingredient.name}
-                  />
-                </Field>
-                <Field
-                  id="ingredient-supplier"
-                  label={t("fields.supplier")}
-                  optionalLabel={t("optional")}
-                >
-                  <Select name="supplierId" defaultValue={ingredient.supplier_id ?? ""}>
-                    <option value="">{t("fields.noSupplier")}</option>
-                    {(suppliers ?? []).map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field
-                  id="ingredient-code"
-                  label={t("fields.productCode")}
-                  optionalLabel={t("optional")}
-                >
-                  <Input
-                    name="productCode"
-                    maxLength={60}
-                    defaultValue={ingredient.product_code ?? ""}
-                  />
-                </Field>
-                <Field
-                  id="ingredient-source"
-                  label={t("fields.source")}
-                  hint={t("fields.sourceHint")}
-                >
-                  <Select name="source" defaultValue={ingredient.source ?? ""}>
-                    <option value="">{t("fields.noSource")}</option>
-                    {INGREDIENT_SOURCES.map((s) => (
-                      <option key={s} value={s}>
-                        {t(`sources.${s}`)}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field
-                  id="ingredient-text"
-                  label={t("fields.ingredientsText")}
-                  hint={t("fields.ingredientsTextHint")}
-                  optionalLabel={t("optional")}
-                >
-                  <Textarea
-                    name="ingredientsText"
-                    maxLength={4000}
-                    rows={4}
-                    defaultValue={ingredient.ingredients_text ?? ""}
-                  />
-                </Field>
-                <SubmitButton size="md" className="self-start">
-                  {t("save")}
-                </SubmitButton>
-              </ActionForm>
+              <p className="text-muted-foreground text-sm">{t("ingredient.notUsed")}</p>
             )}
-            <ActionForm action={archiveIngredient} className="border-border border-t pt-4">
-              {hidden}
-              <p className="text-muted-foreground text-sm">{t("ingredient.archiveHint")}</p>
-              <SubmitButton variant="secondary" size="md" className="self-start">
-                {t("ingredient.archive")}
-              </SubmitButton>
-            </ActionForm>
-          </CardContent>
-        </Card>
-      ) : null}
+          </OpenRow>
+
+          {canManage ? (
+            <OpenRow
+              title={t("ingredient.detailsHeading")}
+              meta={t("ingredient.detailsDescription")}
+              open={Boolean(suppliersError)}
+            >
+              <div className="flex max-w-3xl flex-col gap-4">
+                {/* Without the suppliers the form would save "no supplier". */}
+                {suppliersError ? (
+                  <Alert tone="danger">{t("loadFailed")}</Alert>
+                ) : (
+                  <ActionForm action={updateIngredient}>
+                    {hidden}
+                    <Field id="ingredient-name" label={t("fields.name")}>
+                      <Input
+                        name="name"
+                        required
+                        minLength={2}
+                        maxLength={120}
+                        defaultValue={ingredient.name}
+                      />
+                    </Field>
+                    <Field
+                      id="ingredient-supplier"
+                      label={t("fields.supplier")}
+                      optionalLabel={t("optional")}
+                    >
+                      <Select name="supplierId" defaultValue={ingredient.supplier_id ?? ""}>
+                        <option value="">{t("fields.noSupplier")}</option>
+                        {(suppliers ?? []).map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field
+                      id="ingredient-code"
+                      label={t("fields.productCode")}
+                      optionalLabel={t("optional")}
+                    >
+                      <Input
+                        name="productCode"
+                        maxLength={60}
+                        defaultValue={ingredient.product_code ?? ""}
+                      />
+                    </Field>
+                    <Field
+                      id="ingredient-source"
+                      label={t("fields.source")}
+                      hint={t("fields.sourceHint")}
+                    >
+                      <Select name="source" defaultValue={ingredient.source ?? ""}>
+                        <option value="">{t("fields.noSource")}</option>
+                        {INGREDIENT_SOURCES.map((s) => (
+                          <option key={s} value={s}>
+                            {t(`sources.${s}`)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field
+                      id="ingredient-text"
+                      label={t("fields.ingredientsText")}
+                      hint={t("fields.ingredientsTextHint")}
+                      optionalLabel={t("optional")}
+                    >
+                      <Textarea
+                        name="ingredientsText"
+                        maxLength={4000}
+                        rows={4}
+                        defaultValue={ingredient.ingredients_text ?? ""}
+                      />
+                    </Field>
+                    <SubmitButton size="md" variant="secondary" className="self-start">
+                      {t("save")}
+                    </SubmitButton>
+                  </ActionForm>
+                )}
+                <ActionForm action={archiveIngredient} className="border-border border-t pt-4">
+                  {hidden}
+                  <p className="text-muted-foreground text-sm">{t("ingredient.archiveHint")}</p>
+                  <SubmitButton variant="secondary" size="md" className="self-start">
+                    {t("ingredient.archive")}
+                  </SubmitButton>
+                </ActionForm>
+              </div>
+            </OpenRow>
+          ) : null}
+        </OpenRows>
+      </TintBox>
     </div>
   );
 }

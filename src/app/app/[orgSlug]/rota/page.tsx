@@ -1013,6 +1013,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           id="add-shift"
           label={t("addShift")}
           defaultOpen={allWeekShifts.length === 0}
+          tucked={view === "week"}
         >
           <ShiftForm
             orgSlug={slug}
@@ -1034,6 +1035,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           week={monday}
           templates={data.templates}
           canSave={allWeekShifts.length > 0}
+          tucked={view === "week"}
         />
       ) : null}
 

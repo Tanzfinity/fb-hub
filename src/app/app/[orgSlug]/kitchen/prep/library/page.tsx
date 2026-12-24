@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { ClipboardList } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
+import { ListRows } from "../../../_hubs/list-rows";
+import { BoxBody, OpenRow } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { DepartmentLimitPage } from "@/components/department-limit";
@@ -29,13 +32,16 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The prep items (par levels) each day's list is built from. Managers only. */
 export default async function PrepLibraryPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/kitchen/prep/library">) {
   const { orgSlug } = await params;
+  const adding = (await searchParams).new === "item";
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "daily_operations");
   requirePermission(ws, "fnb.prep_manage");
   const t = await getTranslations("fnb");
   const slug = ws.organisation.slug;
+  const base = `/app/${slug}/kitchen/prep/library`;
   const back = { href: `/app/${slug}/kitchen/prep`, label: t("prep.back") };
 
   const { current } = await getCurrentProperty(ws);
@@ -73,83 +79,84 @@ export default async function PrepLibraryPage({
         title={t("prep.libraryTitle")}
         description={t("prep.libraryDescription")}
         back={back}
+        actions={
+          adding ? undefined : (
+            <Button asChild>
+              <Link href={`${base}?new=item#new-item`}>{t("prep.addItem")}</Link>
+            </Button>
+          )
+        }
       />
       {library.failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
-      <Card>
-        <CardContent className="pt-6">
-          <h2 className="mb-4 text-base font-bold">{t("prep.addItem")}</h2>
-          <ItemForm idPrefix="new" {...formProps} />
-        </CardContent>
-      </Card>
+      {adding ? (
+        <TintBox
+          heading="h2"
+          id="new-item"
+          title={t("prep.addItem")}
+          tone="peach"
+          className="scroll-mt-24"
+        >
+          <BoxBody>
+            <ItemForm idPrefix="new" cancel={base} {...formProps} />
+          </BoxBody>
+        </TintBox>
+      ) : null}
 
-      {!library.failed && active.length === 0 ? (
-        <EmptyState
-          icon={ClipboardList}
-          title={t("prep.noLibrary")}
-          body={t("prep.noLibraryBody")}
-        />
+      {!library.failed && active.length + archived.length === 0 ? (
+        <EmptyState title={t("prep.noLibrary")} body={t("prep.noLibraryBody")} />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ListRows tone="mauve" title={t("prep.libraryTitle")} count={active.length}>
+          {!library.failed && active.length === 0 ? (
+            <EmptyState title={t("prep.noLibrary")} body={t("prep.noLibraryBody")} />
+          ) : null}
           {active.map((item) => (
-            <li key={item.id}>
-              <details className="border-border bg-surface rounded-2xl border p-4">
-                <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="font-semibold">{item.name}</span>
-                  <span className="text-muted-foreground text-sm">
-                    {[
-                      item.section,
-                      item.par_quantity !== null
-                        ? t("prep.par", {
-                            quantity: Number(item.par_quantity),
-                            unit: t(`units.${item.unit as (typeof PREP_UNITS)[number]}`),
-                          })
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </summary>
-                <div className="mt-4 flex flex-col gap-4">
-                  <ItemForm item={item} idPrefix={item.id} {...formProps} />
-                  <ActionForm action={archivePrepItem}>
-                    <input type="hidden" name="orgSlug" value={slug} />
-                    <input type="hidden" name="itemId" value={item.id} />
-                    <input type="hidden" name="archive" value="1" />
-                    <SubmitButton size="sm" variant="secondary" className="self-start">
-                      {t("prep.archive")}
-                    </SubmitButton>
-                  </ActionForm>
-                </div>
-              </details>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {archived.length ? (
-        <section aria-labelledby="prep-archived" className="flex flex-col gap-3">
-          <h2 id="prep-archived" className="text-base font-bold">
-            {t("prep.archived")}
-          </h2>
-          <ul className="border-border bg-surface divide-border divide-y rounded-2xl border">
-            {archived.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center gap-3 p-4">
-                <span className="flex-1 font-semibold">{item.name}</span>
-                <Badge tone="draft">{t("prep.archived")}</Badge>
+            <OpenRow
+              key={item.id}
+              title={item.name}
+              meta={[
+                item.section,
+                item.par_quantity !== null
+                  ? t("prep.par", {
+                      quantity: Number(item.par_quantity),
+                      unit: t(`units.${item.unit as (typeof PREP_UNITS)[number]}`),
+                    })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            >
+              <div className="flex flex-col gap-4">
+                <ItemForm item={item} idPrefix={item.id} {...formProps} />
                 <ActionForm action={archivePrepItem}>
                   <input type="hidden" name="orgSlug" value={slug} />
                   <input type="hidden" name="itemId" value={item.id} />
-                  <input type="hidden" name="archive" value="0" />
-                  <SubmitButton size="sm" variant="secondary">
-                    {t("prep.restore")}
+                  <input type="hidden" name="archive" value="1" />
+                  <SubmitButton size="sm" variant="secondary" className="self-start">
+                    {t("prep.archive")}
                   </SubmitButton>
                 </ActionForm>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+              </div>
+            </OpenRow>
+          ))}
+          {archived.map((item) => (
+            <li key={item.id} className="flex min-h-14 flex-wrap items-center gap-3 px-5 py-2">
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold break-words">{item.name}</span>
+                <span className="text-muted-foreground text-sm">{t("prep.archived")}</span>
+              </span>
+              <ActionForm action={archivePrepItem}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="itemId" value={item.id} />
+                <input type="hidden" name="archive" value="0" />
+                <SubmitButton size="sm" variant="secondary">
+                  {t("prep.restore")}
+                </SubmitButton>
+              </ActionForm>
+            </li>
+          ))}
+        </ListRows>
+      )}
     </div>
   );
 }
@@ -160,14 +167,17 @@ async function ItemForm({
   departments,
   slug,
   locationId,
+  cancel,
 }: {
   item?: PrepItem;
   idPrefix: string;
   departments: Department[];
   slug: string;
   locationId: string;
+  /** Where "Cancel" goes: the page without the form. */
+  cancel?: string;
 }) {
-  const t = await getTranslations("fnb");
+  const [t, tc] = await Promise.all([getTranslations("fnb"), getTranslations("common")]);
   const id = (f: string) => `item-${idPrefix}-${f}`;
   return (
     <ActionForm action={savePrepItem}>
@@ -224,9 +234,16 @@ async function ItemForm({
           <Input name="sort" type="number" min={0} max={10000} defaultValue={item?.sort ?? ""} />
         </Field>
       </div>
-      <SubmitButton size="md" className="self-start">
-        {t("prep.save")}
-      </SubmitButton>
+      <div className="flex flex-wrap gap-2">
+        <SubmitButton size="md" variant={item ? "secondary" : "primary"}>
+          {t("prep.save")}
+        </SubmitButton>
+        {cancel ? (
+          <Button asChild variant="secondary">
+            <Link href={cancel}>{tc("cancel")}</Link>
+          </Button>
+        ) : null}
+      </div>
     </ActionForm>
   );
 }

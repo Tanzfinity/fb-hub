@@ -43,8 +43,8 @@ const who = (modules: string[] = ALL_MODULES, perms: string[] = []) => ({
   permissions: new Set(perms),
 });
 const everything = () => who(ALL_MODULES, ALL_PERMISSIONS);
-const keys = (kind: string, w = who(), manages = false, spa = false) =>
-  departmentCards(kind, w, manages, spa).map((c) => c.key);
+const keys = (kind: string, w = who(), spa = false) =>
+  departmentCards(kind, w, spa).map((c) => c.key);
 
 describe("department pages: cards by kind", () => {
   it("a kitchen gets food safety and allergens; a bar gets stock but not food safety", () => {
@@ -72,7 +72,7 @@ describe("department pages: cards by kind", () => {
   });
 
   it("each kind starts with the work its manager opens the page for", () => {
-    const first = (kind: string, spa = false) => keys(kind, everything(), false, spa).slice(0, 5);
+    const first = (kind: string, spa = false) => keys(kind, everything(), spa).slice(0, 5);
     expect(first("foh")).toEqual(["covers", "events", "briefings", "eighty_six", "allergens"]);
     expect(first("kitchen")).toEqual(["prep", "food_safety", "allergens", "eighty_six", "stock"]);
     expect(first("bar").slice(0, 3)).toEqual(["stock", "eighty_six", "refusals"]);
@@ -85,7 +85,7 @@ describe("department pages: cards by kind", () => {
 
   it("a department linked to a spa gets the spa cards, whatever its kind", () => {
     for (const kind of ["other", "management", "foh"])
-      expect(keys(kind, everything(), false, true).slice(0, 7), kind).toEqual([
+      expect(keys(kind, everything(), true).slice(0, 7), kind).toEqual([
         "spa_arrivals",
         "spa_gaps",
         "spa_waitlist",
@@ -99,7 +99,7 @@ describe("department pages: cards by kind", () => {
 
   it("spa cards need the module and a spa permission; charges need spa.book", () => {
     const spa = (perms: string[], modules = ALL_MODULES) =>
-      keys("other", who(modules, perms), false, true).filter((k) => k.startsWith("spa_"));
+      keys("other", who(modules, perms), true).filter((k) => k.startsWith("spa_"));
     expect(spa(["spa.view"])).toEqual(["spa_arrivals", "spa_gaps", "spa_waitlist", "spa_clashes"]);
     expect(spa(["spa.consult"])).toEqual(["spa_arrivals", "spa_gaps", "spa_clashes"]);
     expect(spa(["spa.book"])).toContain("spa_charges");
@@ -108,8 +108,8 @@ describe("department pages: cards by kind", () => {
   });
 
   it("who is on shift is a card for a spa only: elsewhere the first panel is the rota", () => {
-    expect(keys("other", who(["rota"], ["rota.view"]), false, true)).toEqual(["on_shift"]);
-    expect(keys("other", who(["rota"]), false, true)).toEqual([]);
+    expect(keys("other", who(["rota"], ["rota.view"]), true)).toEqual(["on_shift"]);
+    expect(keys("other", who(["rota"]), true)).toEqual([]);
     for (const kind of ["kitchen", "foh", "bar", "other"])
       expect(keys(kind, everything()), kind).not.toContain("on_shift");
   });
@@ -123,22 +123,22 @@ describe("department pages: cards by kind", () => {
     expect(covers(["rota"], ["events.manage"])).toBe(false);
   });
 
-  it("the manage links come last, and only for someone who runs the department", () => {
-    expect(keys("bar", who(["tasks"]), true)).toEqual(["tasks", "manage"]);
-    expect(keys("bar", who(["tasks"]), false)).toEqual(["tasks"]);
+  it("has no boxes that only hold links the menus have (owner, 24/12/2026)", () => {
+    expect(DEPARTMENT_CARD_KEYS).not.toContain("manage");
+    expect(DEPARTMENT_CARD_KEYS).not.toContain("procedures");
   });
 });
 
 describe("layouts saved before the department home", () => {
-  const allowed = departmentCards("kitchen", everything(), true);
+  const allowed = departmentCards("kitchen", everything());
   const none = { doc: null, mandatoryKeys: ["manage"], source: null };
 
   it("keep their order, ignore cards that are gone, and get the new ones after", () => {
     const shown = layoutFor(allowed, none, {
-      order: ["manage", "issues", "on_shift", "long_gone", "tasks"],
+      order: ["manage", "issues", "procedures", "on_shift", "tasks"],
       hidden: ["allergens", "on_shift", "long_gone"],
     }).map((c) => c.key);
-    expect(shown.slice(0, 3)).toEqual(["manage", "issues", "tasks"]);
+    expect(shown.slice(0, 2)).toEqual(["issues", "tasks"]);
     expect(shown).toEqual(expect.arrayContaining(["prep", "eighty_six", "food_safety"]));
     expect(shown).not.toContain("allergens");
     expect(shown).not.toContain("on_shift");
@@ -164,7 +164,7 @@ describe("records with no department (whole property)", () => {
         "events",
         "management",
         "other",
-      ].filter((k) => (keys(k, everything(), true) as string[]).includes(key));
+      ].filter((k) => (keys(k, everything()) as string[]).includes(key));
     expect(kindsWith("jobs")).toEqual(["maintenance"]);
     expect(kindsWith("services")).toEqual(["maintenance"]);
     expect(kindsWith("faults")).toEqual(["housekeeping"]);

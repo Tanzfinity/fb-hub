@@ -2,10 +2,12 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, Check, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { Alert } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
+import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { saveTemplate } from "../actions";
 import {
   AUDIT_CATEGORIES,
@@ -16,7 +18,8 @@ import {
   type QuestionDraft,
 } from "../constants";
 
-type Row = QuestionDraft & { key: string };
+/** `isNew`: opened for the first answer; what is typed later must not close it. */
+type Row = QuestionDraft & { key: string; isNew?: boolean };
 
 export type TemplateDraft = {
   templateId: string | null;
@@ -55,7 +58,7 @@ export function TemplateEditor({
   // counters rather than random values.
   const nextKey = useRef(initial.questions.length);
   const [rows, setRows] = useState<Row[]>(() =>
-    initial.questions.map((q, i) => ({ ...q, key: `q${i}` })),
+    initial.questions.map((q, i) => ({ ...q, key: `q${i}`, isNew: !q.label })),
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, startSave] = useTransition();
@@ -74,6 +77,7 @@ export function TemplateEditor({
       ...r,
       {
         key: `q${nextKey.current++}`,
+        isNew: true,
         section: r[r.length - 1]?.section ?? t("defaultSection"),
         label: "",
         guidance: null,
@@ -113,248 +117,256 @@ export function TemplateEditor({
   return (
     <form
       className="flex flex-col gap-6"
+      // A field to fix may be in a closed row: open it, so the browser can go to it and say why.
+      onInvalidCapture={(e) => {
+        const row = (e.target as HTMLElement).closest("details");
+        if (row) row.open = true;
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         save();
       }}
     >
-      <section className="bg-surface shadow-card flex flex-col gap-4 rounded-(--radius-box) border border-(--card-edge) p-4 sm:p-6">
-        <h2 className="text-lg font-semibold">{t("detailsTitle")}</h2>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="tpl-name">{t("name")}</Label>
-          <Input
-            id="tpl-name"
-            required
-            minLength={2}
-            maxLength={120}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="tpl-description">
-            {t("description")}
-            <span className="text-muted-foreground ml-1 font-normal">({t("optional")})</span>
-          </Label>
-          <Textarea
-            id="tpl-description"
-            rows={2}
-            maxLength={1000}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+      <TintBox heading="h2" tone="peach" title={t("detailsTitle")}>
+        <BoxBody>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="tpl-category">{t("category")}</Label>
-            <Select
-              id="tpl-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value as AuditCategory)}
-            >
-              {AUDIT_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {ta(`categories.${c}`)}
-                </option>
-              ))}
-            </Select>
+            <Label htmlFor="tpl-name">{t("name")}</Label>
+            <Input
+              id="tpl-name"
+              required
+              minLength={2}
+              maxLength={120}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="tpl-location">{t("property")}</Label>
-            <Select
-              id="tpl-location"
-              value={locationId}
-              onChange={(e) => setLocationId(e.target.value)}
-            >
-              {canAllProperties || !locationId ? (
-                <option value="" disabled={!canAllProperties}>
-                  {t("allProperties")}
-                </option>
-              ) : null}
-              {locations.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </Select>
+            <Label htmlFor="tpl-description">
+              {t("description")}
+              <span className="text-muted-foreground ml-1 font-normal">({t("optional")})</span>
+            </Label>
+            <Textarea
+              id="tpl-description"
+              rows={2}
+              maxLength={1000}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
           </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="tpl-frequency">{t("frequency")}</Label>
-            <Select
-              id="tpl-frequency"
-              value={frequency}
-              onChange={(e) => setFrequency(e.target.value as AuditFrequency)}
-              aria-describedby="tpl-frequency-hint"
-            >
-              {AUDIT_FREQUENCIES.map((f) => (
-                <option key={f} value={f}>
-                  {ta(`frequencies.${f}`)}
-                </option>
-              ))}
-            </Select>
-            <p id="tpl-frequency-hint" className="text-muted-foreground text-xs">
-              {t("frequencyHint")}
-            </p>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="tpl-pass">{t("passMark")}</Label>
-            <div className="flex items-center gap-2">
-              <Input
-                id="tpl-pass"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={100}
-                required
-                className="w-28"
-                value={passMark}
-                onChange={(e) => setPassMark(e.target.value)}
-                aria-describedby="tpl-pass-hint"
-              />
-              <span aria-hidden>%</span>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="tpl-category">{t("category")}</Label>
+              <Select
+                id="tpl-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value as AuditCategory)}
+              >
+                {AUDIT_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {ta(`categories.${c}`)}
+                  </option>
+                ))}
+              </Select>
             </div>
-            <p id="tpl-pass-hint" className="text-muted-foreground text-xs">
-              {t("passMarkHint")}
-            </p>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="tpl-location">{t("property")}</Label>
+              <Select
+                id="tpl-location"
+                value={locationId}
+                onChange={(e) => setLocationId(e.target.value)}
+              >
+                {canAllProperties || !locationId ? (
+                  <option value="" disabled={!canAllProperties}>
+                    {t("allProperties")}
+                  </option>
+                ) : null}
+                {locations.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="tpl-frequency">{t("frequency")}</Label>
+              <Select
+                id="tpl-frequency"
+                value={frequency}
+                onChange={(e) => setFrequency(e.target.value as AuditFrequency)}
+                aria-describedby="tpl-frequency-hint"
+              >
+                {AUDIT_FREQUENCIES.map((f) => (
+                  <option key={f} value={f}>
+                    {ta(`frequencies.${f}`)}
+                  </option>
+                ))}
+              </Select>
+              <p id="tpl-frequency-hint" className="text-muted-foreground text-xs">
+                {t("frequencyHint")}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="tpl-pass">{t("passMark")}</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="tpl-pass"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={100}
+                  required
+                  className="w-28"
+                  value={passMark}
+                  onChange={(e) => setPassMark(e.target.value)}
+                  aria-describedby="tpl-pass-hint"
+                />
+                <span aria-hidden>%</span>
+              </div>
+              <p id="tpl-pass-hint" className="text-muted-foreground text-xs">
+                {t("passMarkHint")}
+              </p>
+            </div>
           </div>
-        </div>
-      </section>
+        </BoxBody>
+      </TintBox>
 
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold">{t("questionsTitle")}</h2>
-            <p className="text-muted-foreground text-sm">
-              {t("questionsHint", { count: rows.length, weight: totalWeight })}
-            </p>
-          </div>
-        </div>
-        <ol className="flex flex-col gap-3">
+      <TintBox
+        heading="h2"
+        tone="mauve"
+        title={t("questionsTitle")}
+        description={t("questionsHint", { count: rows.length, weight: totalWeight })}
+      >
+        <OpenRows className="rounded-none">
           {rows.map((row, i) => (
-            <li
+            <OpenRow
               key={row.key}
-              className="bg-surface shadow-card flex flex-col gap-3 rounded-(--radius-box) border border-(--card-edge) p-4 sm:p-5"
+              open={row.isNew || undefined}
+              title={`${i + 1}. ${row.label || t("untitled")}`}
+              meta={[
+                row.section,
+                ta("weight", { weight: row.weight }),
+                row.critical ? t("critical") : null,
+                row.photo_on_fail ? t("photoOnFail") : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground text-sm font-semibold">
-                  {t("questionNo", { n: i + 1 })}
-                </span>
-                <span className="flex gap-1">
+              <div className="flex flex-col gap-4">
+                <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor={`q-section-${row.key}`}>{t("section")}</Label>
+                    <Input
+                      id={`q-section-${row.key}`}
+                      required
+                      maxLength={80}
+                      value={row.section}
+                      onChange={(e) => update(row.key, { section: e.target.value })}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor={`q-weight-${row.key}`}>{t("weight")}</Label>
+                    <Input
+                      id={`q-weight-${row.key}`}
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={10}
+                      required
+                      value={row.weight}
+                      onChange={(e) => update(row.key, { weight: Number(e.target.value) })}
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor={`q-label-${row.key}`}>{t("question")}</Label>
+                  <Input
+                    id={`q-label-${row.key}`}
+                    required
+                    minLength={2}
+                    maxLength={300}
+                    value={row.label}
+                    onChange={(e) => update(row.key, { label: e.target.value })}
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor={`q-guidance-${row.key}`}>
+                    {t("guidance")}
+                    <span className="text-muted-foreground ml-1 font-normal">
+                      ({t("optional")})
+                    </span>
+                  </Label>
+                  <Input
+                    id={`q-guidance-${row.key}`}
+                    maxLength={500}
+                    value={row.guidance ?? ""}
+                    onChange={(e) => update(row.key, { guidance: e.target.value })}
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Toggle
+                    checked={row.critical}
+                    onChange={(v) => update(row.key, { critical: v })}
+                    label={t("critical")}
+                    hint={t("criticalHint")}
+                  />
+                  <Toggle
+                    checked={row.photo_on_fail}
+                    onChange={(v) => update(row.key, { photo_on_fail: v })}
+                    label={t("photoOnFail")}
+                    hint={t("photoOnFailHint")}
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon"
+                    variant="secondary"
                     disabled={i === 0}
                     onClick={() => move(i, -1)}
                     aria-label={t("moveUp", { n: i + 1 })}
                   >
-                    <ArrowUp aria-hidden />
+                    {t("moveUpShort")}
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon"
+                    variant="secondary"
                     disabled={i === rows.length - 1}
                     onClick={() => move(i, 1)}
                     aria-label={t("moveDown", { n: i + 1 })}
                   >
-                    <ArrowDown aria-hidden />
+                    {t("moveDownShort")}
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon"
+                    variant="secondary"
                     disabled={rows.length === 1}
                     onClick={() => setRows((r) => r.filter((x) => x.key !== row.key))}
                     aria-label={t("remove", { n: i + 1 })}
                   >
-                    <Trash2 aria-hidden />
+                    {t("removeShort")}
                   </Button>
-                </span>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor={`q-section-${row.key}`}>{t("section")}</Label>
-                  <Input
-                    id={`q-section-${row.key}`}
-                    required
-                    maxLength={80}
-                    value={row.section}
-                    onChange={(e) => update(row.key, { section: e.target.value })}
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor={`q-weight-${row.key}`}>{t("weight")}</Label>
-                  <Input
-                    id={`q-weight-${row.key}`}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={10}
-                    required
-                    value={row.weight}
-                    onChange={(e) => update(row.key, { weight: Number(e.target.value) })}
-                  />
                 </div>
               </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={`q-label-${row.key}`}>{t("question")}</Label>
-                <Input
-                  id={`q-label-${row.key}`}
-                  required
-                  minLength={2}
-                  maxLength={300}
-                  value={row.label}
-                  onChange={(e) => update(row.key, { label: e.target.value })}
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={`q-guidance-${row.key}`}>
-                  {t("guidance")}
-                  <span className="text-muted-foreground ml-1 font-normal">({t("optional")})</span>
-                </Label>
-                <Input
-                  id={`q-guidance-${row.key}`}
-                  maxLength={500}
-                  value={row.guidance ?? ""}
-                  onChange={(e) => update(row.key, { guidance: e.target.value })}
-                />
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <Toggle
-                  checked={row.critical}
-                  onChange={(v) => update(row.key, { critical: v })}
-                  label={t("critical")}
-                  hint={t("criticalHint")}
-                />
-                <Toggle
-                  checked={row.photo_on_fail}
-                  onChange={(v) => update(row.key, { photo_on_fail: v })}
-                  label={t("photoOnFail")}
-                  hint={t("photoOnFailHint")}
-                />
-              </div>
-            </li>
+            </OpenRow>
           ))}
-        </ol>
-        <Button
-          type="button"
-          variant="secondary"
-          className="self-start"
-          disabled={rows.length >= MAX_QUESTIONS}
-          onClick={add}
-        >
-          <Plus aria-hidden />
-          {t("addQuestion")}
-        </Button>
-      </section>
+        </OpenRows>
+        <BoxBody>
+          <Button
+            type="button"
+            variant="secondary"
+            className="self-start"
+            disabled={rows.length >= MAX_QUESTIONS}
+            onClick={add}
+          >
+            {t("addQuestion")}
+          </Button>
+        </BoxBody>
+      </TintBox>
 
       {initial.templateId ? (
         <p className="text-muted-foreground text-sm">{t("versionHint")}</p>
       ) : null}
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <Button type="submit" size="lg" className="w-full sm:w-auto sm:self-start" disabled={saving}>
-        {saving ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
         {t("save")}
       </Button>
     </form>

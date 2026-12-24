@@ -4,7 +4,6 @@ import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
-import { Printer, QrCode, Tablet } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,7 +41,7 @@ export default async function ClockingSetupPage({
   const slug = ws.organisation.slug;
   if (!current) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} />
         <Alert tone="info">{tr("noProperty")}</Alert>
       </div>
@@ -66,7 +65,7 @@ export default async function ClockingSetupPage({
       : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
@@ -90,12 +89,7 @@ export default async function ClockingSetupPage({
               <input type="hidden" name="locationId" value={current.id} />
               <fieldset className="grid min-w-0 gap-3 sm:col-span-2 sm:grid-cols-2">
                 <legend className="mb-2 text-sm font-medium">{t("method")}</legend>
-                {(
-                  [
-                    ["qr", QrCode],
-                    ["kiosk", Tablet],
-                  ] as const
-                ).map(([m, Icon]) => (
+                {(["qr", "kiosk"] as const).map((m) => (
                   <label
                     key={m}
                     className="border-input bg-surface has-checked:border-primary has-checked:bg-tint flex cursor-pointer gap-3 rounded-md border-[1.5px] p-4"
@@ -108,10 +102,7 @@ export default async function ClockingSetupPage({
                       className="mt-1"
                     />
                     <span className="min-w-0">
-                      <span className="flex items-center gap-2 font-semibold">
-                        <Icon className="size-4" aria-hidden />
-                        {t(`methods.${m}`)}
-                      </span>
+                      <span className="block font-semibold">{t(`methods.${m}`)}</span>
                       <span className="text-muted-foreground block text-sm">
                         {t(`methods.${m}Hint`)}
                       </span>
@@ -174,9 +165,7 @@ export default async function ClockingSetupPage({
                 />
               </div>
               {mayChange ? (
-                <SubmitButton size="md" className="sm:justify-self-start">
-                  {t("save")}
-                </SubmitButton>
+                <SubmitButton className="sm:justify-self-start">{t("save")}</SubmitButton>
               ) : null}
             </fieldset>
           </ActionForm>
@@ -186,10 +175,7 @@ export default async function ClockingSetupPage({
       {settings && method === "qr" && qrSvg ? (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <QrCode className="text-accent-text size-5" aria-hidden />
-              {t("qrTitle")}
-            </CardTitle>
+            <CardTitle>{t("qrTitle")}</CardTitle>
             <CardDescription>{t("qrHint")}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -200,9 +186,8 @@ export default async function ClockingSetupPage({
               dangerouslySetInnerHTML={{ __html: qrSvg }}
             />
             <div className="flex flex-col gap-3">
-              <Button asChild variant="secondary" size="sm" className="h-11 sm:h-9">
+              <Button asChild variant="secondary" size="md" className="self-start">
                 <Link href={`/app/${slug}/rota/clocking/poster`} target="_blank">
-                  <Printer aria-hidden />
                   {t("printPoster")}
                 </Link>
               </Button>
@@ -211,16 +196,16 @@ export default async function ClockingSetupPage({
                   <ActionForm action={rotateQr}>
                     <input type="hidden" name="orgSlug" value={slug} />
                     <input type="hidden" name="locationId" value={current.id} />
-                    <SubmitButton size="sm" className="h-11 sm:h-9" variant="ghost">
+                    <SubmitButton size="md" variant="ghost">
                       {t("rotate")}
                     </SubmitButton>
                   </ActionForm>
-                  <p className="text-muted-foreground text-xs">{t("rotateHint")}</p>
+                  <p className="text-muted-foreground text-sm">{t("rotateHint")}</p>
                 </>
               ) : null}
-              <p className="text-muted-foreground text-xs break-all">
+              <p className="text-muted-foreground text-sm break-all">
                 {t("qrLink")}{" "}
-                <a href={qrUrl ?? ""} className="text-primary underline">
+                <a href={qrUrl ?? ""} className="text-accent-text underline">
                   {qrUrl}
                 </a>
               </p>
@@ -232,10 +217,7 @@ export default async function ClockingSetupPage({
       {settings && method === "kiosk" ? (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Tablet className="text-accent-text size-5" aria-hidden />
-              {t("kioskTitle")}
-            </CardTitle>
+            <CardTitle>{t("kioskTitle")}</CardTitle>
             <CardDescription>
               {settings.kiosk_created_at
                 ? t("kioskMade", { when: formatDateTime(settings.kiosk_created_at) })

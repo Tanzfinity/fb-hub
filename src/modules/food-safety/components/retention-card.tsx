@@ -1,7 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Select } from "@/components/ui/form-controls";
 import { formatDate } from "@/core/time";
@@ -33,12 +34,14 @@ export async function RetentionCard({
   const total = preview ? preview.temperatures + preview.deliveries + preview.signoffs : 0;
 
   return (
-    <Card className="print:hidden">
-      <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
-        <CardDescription>{t("description")}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
+    <TintBox
+      heading="h2"
+      tone="mauve"
+      title={t("title")}
+      description={t("description")}
+      className="print:hidden"
+    >
+      <BoxBody className="gap-6">
         {/* Keyed on the saved value so the select shows it after the form resets. */}
         <ActionForm
           key={months ?? "all"}
@@ -94,7 +97,7 @@ export async function RetentionCard({
             </p>
           )
         ) : null}
-      </CardContent>
-    </Card>
+      </BoxBody>
+    </TintBox>
   );
 }

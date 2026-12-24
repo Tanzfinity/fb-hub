@@ -124,6 +124,7 @@ test("allergen chart and function sheet print dark text on white in the dark the
     const eventUrl = page.url().split("?")[0];
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.getByText("Confirmed", { exact: true }).first()).toBeVisible();
+    await page.goto(`${eventUrl}?tab=sheet`);
     await page.getByRole("button", { name: "Issue to the team" }).click();
     await expect(page.getByText(/Function sheet issued/)).toBeVisible();
 

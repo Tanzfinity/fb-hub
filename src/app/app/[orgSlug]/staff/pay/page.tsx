@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Download } from "lucide-react";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { ShowMoreRows } from "@/components/ui/show-more";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { formatPence } from "@/core/money";
@@ -53,15 +54,17 @@ export default async function PayPage({
   const base = `/app/${ws.organisation.slug}/staff`;
   const self = `${base}/pay`;
 
+  const timeOn = ws.enabledModules.has("time_attendance");
+  // A period in the address is always for the payroll export (it came from its form).
+  const view = timeOn && (sp.view === "payroll" || sp.run === "1") ? "payroll" : "rates";
   const header = (
     <>
       <PageHeader
-        eyebrow={t("payPage.eyebrow")}
         title={t("payPage.title")}
         description={t("payPage.description")}
         actions={
           ws.enabledModules.has("rota") ? (
-            <Button asChild variant="secondary" size="sm">
+            <Button asChild variant="secondary">
               <Link href={`${self}/sickness`}>{t("sickness.link")}</Link>
             </Button>
           ) : null
@@ -74,7 +77,7 @@ export default async function PayPage({
     return (
       <div className="flex flex-col gap-6">
         {header}
-        <MfaRequired next={self} />
+        <MfaRequired next={view === "payroll" ? `${self}?view=payroll` : self} />
       </div>
     );
   }
@@ -90,7 +93,10 @@ export default async function PayPage({
   const [team, { properties }, current, payroll, checks] = await Promise.all([
     listTeam(ws),
     getCurrentProperty(ws),
-    supabase.rpc("pay_current", { p_org: ws.organisation.id }),
+    // Reading the rates is recorded in the HR access log, so only when they are shown.
+    view === "rates"
+      ? supabase.rpc("pay_current", { p_org: ws.organisation.id })
+      : Promise.resolve({ data: null }),
     showExport ? loadPayroll(supabase, ws, from, to, loc || null) : null,
     showExport ? loadPayrollChecks(supabase, ws, from, to, loc || null) : null,
   ]);
@@ -113,55 +119,70 @@ export default async function PayPage({
   return (
     <div className="flex flex-col gap-6">
       {header}
+      {timeOn ? (
+        <LinkTabs
+          label={t("payPage.title")}
+          tabs={[
+            { href: self, label: t("payPage.ratesTitle"), active: view === "rates" },
+            {
+              href: `${self}?view=payroll`,
+              label: t("payroll.title"),
+              active: view === "payroll",
+            },
+          ]}
+        />
+      ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("payPage.ratesTitle")}</CardTitle>
-          <CardDescription>{t("payPage.ratesHint")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <tr>
-                  <TableHead>{t("payPage.person")}</TableHead>
-                  <TableHead>{t("pay.amount")}</TableHead>
-                  <TableHead>{t("pay.from")}</TableHead>
-                </tr>
-              </TableHeader>
-              <TableBody>
-                {team.map((m) => {
-                  const r = rate.get(m.membershipId);
-                  return (
-                    <TableRow key={m.membershipId}>
-                      <TableCell>
-                        <Link
-                          href={`${base}/${m.membershipId}`}
-                          className="text-primary font-medium hover:underline"
-                        >
-                          {m.name}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        {r ? (
-                          t(r.pay_type === "salary" ? "pay.perYear" : "pay.perHour", {
-                            amount: formatPence(r.amount_pence),
-                          })
-                        ) : (
-                          <span className="text-muted-foreground">{t("payPage.noRate")}</span>
-                        )}
-                      </TableCell>
-                      <TableCell>{r ? formatDate(r.effective_from) : ""}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableScroll>
-        </CardContent>
-      </Card>
+      {view === "rates" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("payPage.ratesTitle")}</CardTitle>
+            <CardDescription>{t("payPage.ratesHint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TableScroll>
+              <Table>
+                <TableHeader>
+                  <tr>
+                    <TableHead>{t("payPage.person")}</TableHead>
+                    <TableHead>{t("pay.amount")}</TableHead>
+                    <TableHead>{t("pay.from")}</TableHead>
+                  </tr>
+                </TableHeader>
+                <ShowMoreRows as="tbody" columns={3}>
+                  {team.map((m) => {
+                    const r = rate.get(m.membershipId);
+                    return (
+                      <TableRow key={m.membershipId}>
+                        <TableCell>
+                          <Link
+                            href={`${base}/${m.membershipId}?tab=pay`}
+                            className="text-accent-text font-medium hover:underline"
+                          >
+                            {m.name}
+                          </Link>
+                        </TableCell>
+                        <TableCell>
+                          {r ? (
+                            t(r.pay_type === "salary" ? "pay.perYear" : "pay.perHour", {
+                              amount: formatPence(r.amount_pence),
+                            })
+                          ) : (
+                            <span className="text-muted-foreground">{t("payPage.noRate")}</span>
+                          )}
+                        </TableCell>
+                        <TableCell>{r ? formatDate(r.effective_from) : ""}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </ShowMoreRows>
+              </Table>
+            </TableScroll>
+          </CardContent>
+        </Card>
+      ) : null}
 
-      {ws.enabledModules.has("time_attendance") ? (
+      {view === "payroll" ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("payroll.title")}</CardTitle>
@@ -231,12 +252,12 @@ export default async function PayPage({
                   </Alert>
                 ) : null}
                 {showsMinWage ? (
-                  <p className="text-muted-foreground text-xs">{t("checks.notLegalAdvice")}</p>
+                  <p className="text-muted-foreground text-sm">{t("checks.notLegalAdvice")}</p>
                 ) : null}
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-sm">
                   <Link
                     href={`/app/${ws.organisation.slug}/rota/timesheets`}
-                    className="text-primary font-semibold hover:underline"
+                    className="text-accent-text font-semibold hover:underline"
                   >
                     {t("checks.fixLink")}
                   </Link>
@@ -298,7 +319,7 @@ export default async function PayPage({
                               {r.holidayRatePence !== null ? (
                                 <>
                                   {formatPence(r.holidayPence)}
-                                  <span className="text-muted-foreground block text-xs">
+                                  <span className="text-muted-foreground block text-sm">
                                     {t("payroll.holidayRate", {
                                       amount: formatPence(r.holidayRatePence),
                                       weeks: r.holidayWeeks ?? 0,
@@ -314,7 +335,7 @@ export default async function PayPage({
                             <TableCell>
                               {t(`payroll.basis.${r.holidayBasis}`)}
                               {r.rolledUpPence ? (
-                                <span className="text-muted-foreground block text-xs">
+                                <span className="text-muted-foreground block text-sm">
                                   {t("payroll.rolledUp", { amount: formatPence(r.rolledUpPence) })}
                                 </span>
                               ) : null}
@@ -335,13 +356,12 @@ export default async function PayPage({
                   </TableScroll>
                   {blocking.length || checks?.error ? (
                     <p className="flex flex-wrap items-center gap-2 text-sm">
-                      <Badge tone="danger">{t("checks.blocked")}</Badge>
+                      <strong className="text-(--danger-text)">{t("checks.blocked")}</strong>
                       {t("checks.blockedHint")}
                     </p>
                   ) : (
                     <Button asChild variant="secondary" className="self-start">
                       <a href={`${self}/export?${query}`} download>
-                        <Download aria-hidden />
                         {t("payroll.csv")}
                       </a>
                     </Button>
@@ -351,10 +371,10 @@ export default async function PayPage({
                 <EmptyState title={t("payroll.empty")} />
               )
             ) : null}
-            <p className="text-muted-foreground text-xs">{t("payroll.disclaimer")}</p>
-            <p className="text-muted-foreground text-xs">{t("payroll.holidayNote")}</p>
-            <p className="text-muted-foreground text-xs">{t("payroll.holidayRateNote")}</p>
-            <p className="text-muted-foreground text-xs">{t("payroll.sspNote")}</p>
+            <p className="text-muted-foreground text-sm">{t("payroll.disclaimer")}</p>
+            <p className="text-muted-foreground text-sm">{t("payroll.holidayNote")}</p>
+            <p className="text-muted-foreground text-sm">{t("payroll.holidayRateNote")}</p>
+            <p className="text-muted-foreground text-sm">{t("payroll.sspNote")}</p>
           </CardContent>
         </Card>
       ) : null}

@@ -16,7 +16,6 @@ import type { PermissionKey } from "@/core/permissions";
  */
 
 export const DEPARTMENT_CARD_KEYS = [
-  "manage",
   "on_shift",
   "tasks",
   "briefings",
@@ -26,7 +25,6 @@ export const DEPARTMENT_CARD_KEYS = [
   "allergens",
   "stock",
   "events",
-  "procedures",
   "covers",
   "eighty_six",
   "refusals",
@@ -60,7 +58,6 @@ const SPA: Gate = {
 
 /** A list means any one of its gates is enough. */
 const GATES: Record<DepartmentCardKey, Gate | readonly Gate[]> = {
-  manage: { modules: [] },
   on_shift: ROTA,
   tasks: { modules: ["tasks"] },
   briefings: { modules: ["briefings"] },
@@ -70,7 +67,6 @@ const GATES: Record<DepartmentCardKey, Gate | readonly Gate[]> = {
   allergens: { modules: ["allergens"] },
   stock: { modules: ["stock"], anyOf: ["stock.count", "stock.manage"] },
   events: { modules: ["events"] },
-  procedures: { modules: ["sop_library"] },
   // As public.rota_covers() allows.
   covers: [ROTA, { modules: ["events"], anyOf: ["events.view", "events.manage"] }],
   eighty_six: { modules: ["daily_operations"] },
@@ -94,12 +90,7 @@ const GATES: Record<DepartmentCardKey, Gate | readonly Gate[]> = {
 };
 
 /** The generic set: any kind without its own (other, management, and kinds added later). */
-export const GENERIC_CARDS: readonly DepartmentCardKey[] = [
-  "tasks",
-  "briefings",
-  "issues",
-  "procedures",
-];
+export const GENERIC_CARDS: readonly DepartmentCardKey[] = ["tasks", "briefings", "issues"];
 
 /**
  * Kinds with a set of their own, in the order the page shows them by default. "On shift" is only
@@ -115,41 +106,13 @@ const KIND_CARDS: Record<string, readonly DepartmentCardKey[]> = {
     "tasks",
     "issues",
     "briefings",
-    "procedures",
   ],
-  foh: [
-    "covers",
-    "events",
-    "briefings",
-    "eighty_six",
-    "allergens",
-    "tasks",
-    "issues",
-    "procedures",
-  ],
-  bar: [
-    "stock",
-    "eighty_six",
-    "refusals",
-    "tasks",
-    "issues",
-    "briefings",
-    "allergens",
-    "procedures",
-  ],
-  housekeeping: ["rooms", "faults", "lost_property", "tasks", "issues", "briefings", "procedures"],
-  maintenance: ["jobs", "services", "tasks", "issues", "briefings", "procedures"],
-  reception: [
-    "arrivals",
-    "rooms",
-    "handovers",
-    "events",
-    "tasks",
-    "issues",
-    "briefings",
-    "procedures",
-  ],
-  events: ["events", "events_upcoming", "tasks", "briefings", "allergens", "issues", "procedures"],
+  foh: ["covers", "events", "briefings", "eighty_six", "allergens", "tasks", "issues"],
+  bar: ["stock", "eighty_six", "refusals", "tasks", "issues", "briefings", "allergens"],
+  housekeeping: ["rooms", "faults", "lost_property", "tasks", "issues", "briefings"],
+  maintenance: ["jobs", "services", "tasks", "issues", "briefings"],
+  reception: ["arrivals", "rooms", "handovers", "events", "tasks", "issues", "briefings"],
+  events: ["events", "events_upcoming", "tasks", "briefings", "allergens", "issues"],
 };
 
 const SPA_CARDS: readonly DepartmentCardKey[] = [
@@ -162,11 +125,7 @@ const SPA_CARDS: readonly DepartmentCardKey[] = [
   "tasks",
   "briefings",
   "issues",
-  "procedures",
 ];
-
-/** Cards that cannot be hidden on a department page (the manager's controls). */
-export const DEPARTMENT_MANDATORY: readonly DepartmentCardKey[] = ["manage"];
 
 export function cardsForKind(kind: string, spa = false): readonly DepartmentCardKey[] {
   if (spa) return SPA_CARDS;
@@ -189,12 +148,11 @@ export function cardAllowed(key: DepartmentCardKey, who: DepartmentCardSubject):
 
 /**
  * The cards a person may have on one department's page: the kind's (or the spa's) set, each
- * passing its gate, then the manage links for people who run the department.
+ * passing its gate. Links to other pages are in the menus, so no card only holds links.
  */
 export function departmentCards(
   kind: string,
   who: DepartmentCardSubject,
-  manages: boolean,
   spa = false,
   /** The department has fridges or other checked equipment of its own. */
   equipment = false,
@@ -203,7 +161,6 @@ export function departmentCards(
   const keys: DepartmentCardKey[] = [
     ...own,
     ...(equipment && !own.includes("food_safety") ? (["food_safety"] as const) : []),
-    ...(manages ? (["manage"] as const) : []),
   ];
   return keys.filter((key) => cardAllowed(key, who)).map((key) => ({ key }));
 }

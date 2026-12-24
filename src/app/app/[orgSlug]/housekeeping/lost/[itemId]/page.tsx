@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { Alert } from "@/components/ui/feedback";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
@@ -17,12 +18,7 @@ import {
   LostOutcomeForms,
   LostOwnerForm,
 } from "@/modules/housekeeping/components/lost-forms";
-import {
-  CLOSED_LOST_STATUSES,
-  isPastKeeping,
-  lostStatusTone,
-  type LostStatus,
-} from "@/modules/housekeeping/lost";
+import { CLOSED_LOST_STATUSES, isPastKeeping, type LostStatus } from "@/modules/housekeeping/lost";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("housekeeping.lost");
@@ -79,77 +75,44 @@ export default async function LostItemPage({
   const ownerRow = owner.data?.[0];
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: base, label: t("lost.back") }}
         eyebrow={t(`lost.categories.${item.category}` as "lost.categories.other")}
         title={item.description}
       />
 
-      <Card>
-        <CardContent className="flex flex-col gap-3 pt-5 sm:pt-6">
-          <div className="flex flex-wrap gap-2">
-            <Badge tone={lostStatusTone(status)}>{t(`lost.statuses.${status}`)}</Badge>
-            {past ? <Badge tone="danger">{t("lost.pastDate")}</Badge> : null}
-          </div>
-          <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-            <dt className="text-muted-foreground">{t("lost.foundWhen")}</dt>
-            <dd>
-              {[formatDateTime(item.found_at), displayName(people, item.found_by)]
+      <TintBox heading="h2" tone="peach" title={t("lost.detailsTitle")}>
+        <FactRows
+          facts={[
+            { label: t("lost.status"), value: t(`lost.statuses.${status}`) },
+            {
+              label: t("lost.foundWhen"),
+              value: [formatDateTime(item.found_at), displayName(people, item.found_by)]
                 .filter(Boolean)
-                .join(" · ")}
-            </dd>
-            <dt className="text-muted-foreground">{t("lost.where")}</dt>
-            <dd>{place}</dd>
-            <dt className="text-muted-foreground">{t("lost.keptIn")}</dt>
-            <dd>{item.storage_location ?? t("lost.notRecorded")}</dd>
-            <dt className="text-muted-foreground">{t("lost.keepUntilLabel")}</dt>
-            <dd>{formatDate(item.dispose_after)}</dd>
-            {item.closed_at ? (
-              <>
-                <dt className="text-muted-foreground">{t("lost.closed")}</dt>
-                <dd>
-                  {[formatDateTime(item.closed_at), displayName(people, item.closed_by)]
+                .join(" · "),
+            },
+            { label: t("lost.where"), value: place },
+            { label: t("lost.keptIn"), value: item.storage_location ?? t("lost.notRecorded") },
+            {
+              label: t("lost.keepUntilLabel"),
+              value: [formatDate(item.dispose_after), past ? t("lost.pastDate") : null]
+                .filter(Boolean)
+                .join(" · "),
+              alert: past,
+            },
+            item.closed_at
+              ? {
+                  label: t("lost.closed"),
+                  value: [formatDateTime(item.closed_at), displayName(people, item.closed_by)]
                     .filter(Boolean)
-                    .join(" · ")}
-                </dd>
-              </>
-            ) : null}
-          </dl>
-          {item.close_note ? <Alert tone="info">{item.close_note}</Alert> : null}
-        </CardContent>
-      </Card>
-
-      {open && manager ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("lost.outcomeTitle")}</CardTitle>
-            <CardDescription>{t("lost.outcomeBody")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <LostOutcomeForms
-              orgSlug={slug}
-              itemId={item.id}
-              statuses={
-                status === "claimed"
-                  ? ["returned", "handed_to_police"]
-                  : ["claimed", "returned", "handed_to_police"]
-              }
-            />
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {open && canDispose ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("lost.disposeTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <LostDisposeForm orgSlug={slug} itemId={item.id} />
-          </CardContent>
-        </Card>
-      ) : null}
+                    .join(" · "),
+                }
+              : null,
+            item.close_note ? { label: t("lost.outcomeNote"), value: item.close_note } : null,
+          ]}
+        />
+      </TintBox>
 
       {limited ? (
         <HousekeepingLimit failed={cover.failed} />
@@ -157,27 +120,49 @@ export default async function LostItemPage({
         <Alert tone="info">{t("departmentLimits.ownerDetails")}</Alert>
       ) : null}
 
-      {ownerDetails ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("lost.ownerTitle")}</CardTitle>
-            <CardDescription>{t("lost.ownerBody")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {owner.error ? (
-              <Alert tone="danger">{t("lost.ownerFailed")}</Alert>
-            ) : (
-              <LostOwnerForm
-                orgSlug={slug}
-                itemId={item.id}
-                values={{
-                  name: ownerRow?.owner_name ?? "",
-                  contact: ownerRow?.owner_contact ?? "",
-                }}
-              />
-            )}
-          </CardContent>
-        </Card>
+      {(open && (manager || canDispose)) || ownerDetails ? (
+        <TintBox heading="h2" tone="mauve" title={t("lost.changeTitle")}>
+          <OpenRows>
+            {open && manager ? (
+              <OpenRow title={t("lost.outcomeTitle")} meta={t("lost.outcomeBody")}>
+                <LostOutcomeForms
+                  orgSlug={slug}
+                  itemId={item.id}
+                  statuses={
+                    status === "claimed"
+                      ? ["returned", "handed_to_police"]
+                      : ["claimed", "returned", "handed_to_police"]
+                  }
+                />
+              </OpenRow>
+            ) : null}
+            {open && canDispose ? (
+              <OpenRow title={t("lost.disposeTitle")}>
+                <LostDisposeForm orgSlug={slug} itemId={item.id} />
+              </OpenRow>
+            ) : null}
+            {ownerDetails ? (
+              <OpenRow
+                title={t("lost.ownerTitle")}
+                meta={t("lost.ownerBody")}
+                open={Boolean(owner.error)}
+              >
+                {owner.error ? (
+                  <Alert tone="danger">{t("lost.ownerFailed")}</Alert>
+                ) : (
+                  <LostOwnerForm
+                    orgSlug={slug}
+                    itemId={item.id}
+                    values={{
+                      name: ownerRow?.owner_name ?? "",
+                      contact: ownerRow?.owner_contact ?? "",
+                    }}
+                  />
+                )}
+              </OpenRow>
+            ) : null}
+          </OpenRows>
+        </TintBox>
       ) : null}
     </div>
   );

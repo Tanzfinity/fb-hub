@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
-import { SectionHeading } from "@/components/ui/section-heading";
+import Link from "@/components/ui/link";
+import { ListRows } from "@/components/ui/list-row";
+import { BoxBody, OpenRow } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
@@ -22,20 +24,23 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Spa packages at the current property (spa managers): spa days and bundles at one price. */
 export default async function SpaPackagesPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/spa/packages">) {
   const { orgSlug } = await params;
+  const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "spa");
   requirePermission(ws, "spa.manage");
   const t = await getTranslations("spa.packages");
   const ts = await getTranslations("spa");
+  const tc = await getTranslations("common");
   const slug = ws.organisation.slug;
   const { current } = await getCurrentProperty(ws);
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} />
-        <EmptyState icon={Sparkles} title={ts("noProperty")} />
+        <EmptyState title={ts("noProperty")} />
       </div>
     );
   }
@@ -47,58 +52,60 @@ export default async function SpaPackagesPage({
   const treatments = setup.treatments.filter((tr) => !tr.archived_at);
   const names = new Map(setup.treatments.map((tr) => [tr.id, tr.name]));
 
+  const base = `/app/${slug}/spa/packages`;
+  const adding = treatments.length > 0 && sp.new === "1";
+
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          treatments.length && !adding ? (
+            <Button asChild>
+              <Link href={`${base}?new=1`}>{t("addTitle")}</Link>
+            </Button>
+          ) : undefined
+        }
+      />
       <SpaTabs ws={ws} />
       {setup.failed || booking.failed ? <Alert tone="danger">{ts("loadFailed")}</Alert> : null}
 
-      <section aria-labelledby="spa-packages" className="flex flex-col gap-3">
-        <SectionHeading
-          id="spa-packages"
-          title={t("listTitle")}
-          count={booking.packages.filter((p) => !p.archived_at).length}
-        />
-        {booking.packages.length ? null : (
-          <p className="text-muted-foreground text-sm">{t("empty")}</p>
-        )}
-        {booking.packages.map((p) => (
-          <Card key={p.id}>
-            <CardHeader>
-              <CardTitle>{p.name}</CardTitle>
-              <CardDescription>
-                {[
-                  formatPence(p.price_pence),
-                  p.items.map((id) => names.get(id) ?? "—").join(", "),
-                  p.archived_at ? t("archived") : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+      {adding ? (
+        <TintBox heading="h2" tone="mauve" title={t("addTitle")}>
+          <BoxBody>
+            <PackageForm
+              orgSlug={slug}
+              locationId={current.id}
+              pkg={null}
+              treatments={treatments}
+            />
+            <Button asChild variant="secondary" className="self-start">
+              <Link href={base}>{tc("cancel")}</Link>
+            </Button>
+          </BoxBody>
+        </TintBox>
+      ) : null}
+
+      <ListRows
+        title={t("listTitle")}
+        count={booking.packages.filter((p) => !p.archived_at).length}
+      >
+        {booking.packages.length ? (
+          booking.packages.map((p) => (
+            <OpenRow
+              key={p.id}
+              title={p.name}
+              meta={p.items.map((id) => names.get(id) ?? "—").join(", ")}
+              word={p.archived_at ? t("archived") : formatPence(p.price_pence)}
+            >
               <PackageForm orgSlug={slug} locationId={current.id} pkg={p} treatments={treatments} />
-            </CardContent>
-          </Card>
-        ))}
-        {treatments.length ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("addTitle")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <PackageForm
-                orgSlug={slug}
-                locationId={current.id}
-                pkg={null}
-                treatments={treatments}
-              />
-            </CardContent>
-          </Card>
+            </OpenRow>
+          ))
         ) : (
-          <p className="text-muted-foreground text-sm">{t("treatmentFirst")}</p>
+          <EmptyState title={treatments.length ? t("empty") : t("treatmentFirst")} />
         )}
-      </section>
+      </ListRows>
     </div>
   );
 }

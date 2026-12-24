@@ -46,7 +46,7 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page

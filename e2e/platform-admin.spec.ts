@@ -59,7 +59,7 @@ test("Platform admin: businesses, suspension and module grants", async ({ browse
     await page.waitForURL(`**/app/${slug}`);
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page

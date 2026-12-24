@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, X } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
@@ -56,6 +55,7 @@ export function CostingLinesForm({
 }) {
   const t = useTranslations("stock.costing.section");
   const tu = useTranslations("stock.units");
+  const ts = useTranslations("stock");
   const itemById = new Map(items.map((i) => [i.id, i]));
   const [rows, setRows] = useState<Row[]>(() =>
     lines.map((l, i) => ({
@@ -177,11 +177,11 @@ export function CostingLinesForm({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
+                size="sm"
                 onClick={() => remove(row.key)}
                 aria-label={t("remove", { n })}
               >
-                <X aria-hidden />
+                {ts("remove")}
               </Button>
             </div>
           );
@@ -193,13 +193,11 @@ export function CostingLinesForm({
           <div className="flex flex-wrap gap-2">
             {items.length ? (
               <Button type="button" variant="secondary" size="sm" onClick={() => add("item")}>
-                <Plus aria-hidden />
                 {t("addItem")}
               </Button>
             ) : null}
             {subRecipes.length ? (
               <Button type="button" variant="secondary" size="sm" onClick={() => add("sub")}>
-                <Plus aria-hidden />
                 {t("addSub")}
               </Button>
             ) : null}

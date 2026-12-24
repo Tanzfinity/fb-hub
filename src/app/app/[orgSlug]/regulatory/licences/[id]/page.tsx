@@ -4,14 +4,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert } from "@/components/ui/feedback";
+import { BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import Link from "@/components/ui/link";
 import { listTeam } from "@/core/people";
 import { ForbiddenError } from "@/core/permissions";
 import { listMyProperties } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
+import { cn } from "@/lib/utils";
 import { ConditionList } from "@/modules/regulatory/components/condition-list";
 import { LicenceCopy } from "@/modules/regulatory/components/licence-copy";
 import { COPY_LABELS } from "@/modules/regulatory/licence-copy-labels";
@@ -86,72 +88,64 @@ export default async function LicencePage({
         title={`${t(`licences.types.${licence.type}`)}${licence.reference ? ` · ${licence.reference}` : ""}`}
         back={{ href: `${root}/licences`, label: t("licences.title") }}
       />
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={licence.status === "active" ? "success" : "neutral"}>
-              {t(`licences.statuses.${licence.status}`)}
-            </Badge>
-            {due ? (
-              <Badge
-                tone={due.daysLeft < 0 ? "overdue" : due.daysLeft <= 60 ? "dueSoon" : "neutral"}
-              >
-                {due.daysLeft < 0
-                  ? t("licences.duePassed", { date: formatDate(due.on) })
-                  : t(`licences.due.${due.kind}`, { date: formatDate(due.on) })}
-              </Badge>
-            ) : null}
-          </div>
-          <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            {facts.map(([label, value]) => (
-              <div key={label} className="flex flex-col gap-0.5">
-                <dt className="text-muted-foreground text-xs font-semibold">{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          {licence.notes ? <p className="text-sm whitespace-pre-line">{licence.notes}</p> : null}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-5">
-          <h2 className="text-base font-bold">{t("licences.conditionsTitle")}</h2>
-          <ConditionList
-            orgSlug={ws.organisation.slug}
-            licenceId={licence.id}
-            conditions={conditions}
-            options={options}
-            canEdit={manage}
-          />
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardContent className="flex flex-col gap-3 p-5">
-            <h2 className="text-base font-bold">{t("licences.lawTitle")}</h2>
-            {items.length === 0 ? (
-              <p className="text-muted-foreground text-sm">{t("licences.noLaw")}</p>
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {items.map((i) => (
-                  <li key={i.id}>
-                    <Link
-                      href={`${root}/item/${i.id}`}
-                      className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
-                    >
-                      {i.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex flex-col gap-3 p-5">
-            <h2 className="text-base font-bold">{t("licences.copyTitle")}</h2>
+      <TintBox
+        heading="h2"
+        tone="peach"
+        title={t("licences.factsTitle")}
+        count={
+          due ? (
+            <span
+              className={cn(
+                due.daysLeft <= 60 && "font-bold",
+                due.daysLeft <= 14 && "text-(--danger-text)",
+              )}
+            >
+              {due.daysLeft < 0
+                ? t("licences.duePassed", { date: formatDate(due.on) })
+                : t(`licences.due.${due.kind}`, { date: formatDate(due.on) })}
+            </span>
+          ) : undefined
+        }
+      >
+        <FactRows
+          facts={[
+            {
+              label: t("licences.fields.status"),
+              value: t(`licences.statuses.${licence.status}`),
+            },
+            ...facts.map(([label, value]) => ({ label, value })),
+            {
+              label: t("licences.lawTitle"),
+              value:
+                items.length === 0 ? (
+                  <span className="text-muted-foreground font-normal">{t("licences.noLaw")}</span>
+                ) : (
+                  <ul>
+                    {items.map((i) => (
+                      <li key={i.id}>
+                        <Link
+                          href={`${root}/item/${i.id}`}
+                          className="text-accent-text inline-flex min-h-11 items-center hover:underline sm:min-h-0"
+                        >
+                          {i.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ),
+            },
+          ]}
+        />
+        {licence.notes ? (
+          <BoxBody>
+            <p className="whitespace-pre-line">{licence.notes}</p>
+          </BoxBody>
+        ) : null}
+        <OpenRows>
+          <OpenRow
+            title={t("licences.copyTitle")}
+            meta={licence.file_path ? undefined : t("licences.noCopy")}
+          >
             <LicenceCopy
               orgSlug={ws.organisation.slug}
               orgId={ws.organisation.id}
@@ -169,29 +163,34 @@ export default async function LicencePage({
                 ) as Record<(typeof COPY_LABELS)[number], string>
               }
             />
-          </CardContent>
-        </Card>
-      </div>
+          </OpenRow>
+          {manage ? (
+            <OpenRow title={t("licences.editTitle")}>
+              <LicenceForm
+                orgSlug={ws.organisation.slug}
+                properties={properties.filter((p) => limits.covers("licences", p.id))}
+                people={team.map((m) => ({ membershipId: m.membershipId, name: m.name }))}
+                licence={licence}
+              />
+            </OpenRow>
+          ) : null}
+        </OpenRows>
+      </TintBox>
 
-      {manage ? (
-        <Card>
-          <CardContent className="p-5">
-            <details>
-              <summary className="min-h-11 cursor-pointer content-center font-semibold">
-                {t("licences.editTitle")}
-              </summary>
-              <div className="mt-3">
-                <LicenceForm
-                  orgSlug={ws.organisation.slug}
-                  properties={properties.filter((p) => limits.covers("licences", p.id))}
-                  people={team.map((m) => ({ membershipId: m.membershipId, name: m.name }))}
-                  licence={licence}
-                />
-              </div>
-            </details>
-          </CardContent>
-        </Card>
-      ) : null}
+      <TintBox
+        heading="h2"
+        tone="mauve"
+        title={t("licences.conditionsTitle")}
+        count={conditions.length}
+      >
+        <ConditionList
+          orgSlug={ws.organisation.slug}
+          licenceId={licence.id}
+          conditions={conditions}
+          options={options}
+          canEdit={manage}
+        />
+      </TintBox>
       <p className="text-muted-foreground text-xs">{t("notLegalAdvice")}</p>
     </div>
   );

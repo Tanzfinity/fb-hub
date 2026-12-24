@@ -22,7 +22,7 @@ export async function HousekeepingLimitPage({
 }) {
   const th = await getTranslations("housekeeping");
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader back={{ href: back, label: th("title") }} title={title} />
       <HousekeepingLimit failed={failed} />
     </div>

@@ -1,18 +1,17 @@
 import { getTranslations } from "next-intl/server";
-import { ModePill } from "@/components/assistant/assistant-panel";
 import Link from "@/components/ui/link";
 import { can, type Workspace } from "@/core/tenancy";
 import { legalPaths } from "@/legal/links";
 import type { Mode } from "../constants";
 
 /** Text links in the note: 44px tall so they are easy to tap on phones. */
-const BANNER_LINK = "text-primary inline-flex min-h-11 items-center font-semibold underline";
+const BANNER_LINK = "text-accent-text inline-flex min-h-11 items-center font-semibold underline";
 
 /**
  * Says whether answers come from practice mode or the AI service, as a quiet note inside the
- * assistant surface: the mode as a tint pill (`ModePill`), what it means, the AI notice and (for
- * managers in practice mode) the settings link. Inside `AskPanel` the pill sits beside the
- * panel title instead (`pill={false}`).
+ * assistant box: the mode in bold, what it means, the AI notice and (for
+ * managers in practice mode) the settings link. Inside `AskPanel` the mode sits beside the
+ * box title instead (`pill={false}`).
  */
 export async function ModeBanner({
   ws,
@@ -25,10 +24,10 @@ export async function ModeBanner({
 }) {
   const t = await getTranslations("assistant");
   return (
-    <div className="flex flex-col gap-1 text-sm">
+    <div className="flex flex-col gap-1">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {pill ? (
-          <ModePill label={mode === "live" ? t("banner.liveTitle") : t("banner.practiceTitle")} />
+          <strong>{mode === "live" ? t("banner.liveTitle") : t("banner.practiceTitle")}</strong>
         ) : null}
         <span className="text-muted-foreground">
           {mode === "live" ? t("banner.live") : t("banner.practice")}

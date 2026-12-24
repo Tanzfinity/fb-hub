@@ -1,9 +1,10 @@
 import { getTranslations } from "next-intl/server";
-import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Badge } from "@/components/ui/feedback";
 import { formatPence } from "@/core/money";
 import { formatDate } from "@/core/time";
+import { TintBox } from "@/components/ui/tint-box";
+import { cn } from "@/lib/utils";
 import {
   change,
   foodSafetyMeasures,
@@ -12,7 +13,6 @@ import {
   type LabourRow,
 } from "@/modules/reporting/insights";
 import { percent, type Report } from "@/modules/reporting/report";
-import { Stat } from "./stat";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
   Table,
@@ -24,16 +24,26 @@ import {
   TableRowHead,
 } from "@/components/ui/data-table";
 
-type Unit = "pct" | "count" | "hours" | "money";
+type Unit = "pct" | "count" | "decimal" | "hours" | "minutes" | "money";
 
-export type TrendRow = {
+/** One figure of a report: this period, the one before when it is known, and a quiet note. */
+export type FigureRow = {
   key: string;
   label: string;
+  /** What the figure is made of: "320 of 351", "Budget 400 h". */
+  note?: string | null;
   current: number | null;
-  previous: number | null;
-  goodWhen: "up" | "down" | "neutral";
+  /** Left out for figures that only exist as they are now. */
+  previous?: number | null;
+  goodWhen?: "up" | "down" | "neutral";
   unit: Unit;
+  /** Red: something was missed, late or out of range. */
+  alert?: boolean;
 };
+export type FigureGroup = { key: string; title?: string; rows: FigureRow[] };
+
+export type CostState =
+  { kind: "shown"; pence: number } | { kind: "verify" } | { kind: "tooLong" } | { kind: "hidden" };
 
 type T = Awaited<ReturnType<typeof getTranslations<"reports">>>;
 
@@ -41,6 +51,7 @@ function fmt(t: T, unit: Unit, n: number | null): string {
   if (n === null) return "—";
   if (unit === "pct") return `${n}%`;
   if (unit === "hours") return t("hours", { n });
+  if (unit === "minutes") return t("minutes", { n });
   if (unit === "money") return formatPence(n);
   return String(n);
 }
@@ -54,261 +65,321 @@ function fmtDelta(t: T, unit: Unit, d: number): string {
   return `${sign}${abs}`;
 }
 
-/** This period against the one before it, one row per measure. */
-export async function TrendsCard({
-  rows,
+/**
+ * Every figure of one part of the report, once: this period against the one before it. The one
+ * table replaces the small boxes that repeated the same numbers (design 2026-12-23, section 7).
+ */
+export async function FiguresTable({
+  title,
+  groups,
   previous,
   partial,
+  children,
 }: {
-  rows: TrendRow[];
+  title: string;
+  groups: FigureGroup[];
   previous: { from: string; to: string } | null;
   /** The previous period starts before the business started using Taventra Hub. */
   partial: boolean;
+  /** Notes that belong to these figures. */
+  children?: React.ReactNode;
 }) {
   const t = await getTranslations("reports");
+  const columns = previous ? 4 : 2;
   return (
-    <Card className="lg:col-span-2">
-      <CardHeader>
-        <CardTitle>{t("trends.title")}</CardTitle>
-        <CardDescription>
-          {previous
-            ? t("trends.hint", { from: formatDate(previous.from), to: formatDate(previous.to) })
-            : t("trends.none")}
-        </CardDescription>
-      </CardHeader>
-      {previous ? (
-        <CardContent className="flex flex-col gap-3">
-          {partial ? <p className="text-muted-foreground text-xs">{t("trends.partial")}</p> : null}
-          <TableScroll>
-            <Table className="min-w-[32rem]">
-              <caption className="sr-only">{t("trends.title")}</caption>
-              <TableHeader>
-                <tr>
-                  <TableHead>{t("trends.measure")}</TableHead>
-                  <TableHead className="text-right">{t("trends.thisPeriod")}</TableHead>
+    <TintBox
+      heading="h2"
+      title={title}
+      tone="peach"
+      description={
+        previous
+          ? `${t("trends.hint", { from: formatDate(previous.from), to: formatDate(previous.to) })}${
+              partial ? ` ${t("trends.partial")}` : ""
+            }`
+          : t("trends.none")
+      }
+    >
+      <TableScroll className="border-border border-t">
+        <Table className={previous ? "min-w-[34rem]" : undefined}>
+          <caption className="sr-only">{title}</caption>
+          <TableHeader>
+            <tr>
+              <TableHead className="pl-5">{t("trends.measure")}</TableHead>
+              <TableHead className="text-right last:pr-5">{t("trends.thisPeriod")}</TableHead>
+              {previous ? (
+                <>
                   <TableHead className="text-right">{t("trends.previousPeriod")}</TableHead>
-                  <TableHead className="text-right">{t("trends.change")}</TableHead>
+                  <TableHead className="pr-5 text-right">{t("trends.change")}</TableHead>
+                </>
+              ) : null}
+            </tr>
+          </TableHeader>
+          <TableBody>
+            {groups.flatMap((g) => [
+              g.title ? (
+                <tr key={g.key}>
+                  <th
+                    scope="colgroup"
+                    colSpan={columns}
+                    className="border-border bg-surface-muted text-muted-foreground border-b px-5 py-2 text-left text-sm font-semibold"
+                  >
+                    {g.title}
+                  </th>
                 </tr>
-              </TableHeader>
-              <TableBody>
-                {rows.map((r) => {
-                  const c = change(r.current, r.previous, r.goodWhen);
-                  const Icon = !c || c.delta === 0 ? Minus : c.delta > 0 ? ArrowUp : ArrowDown;
-                  const tone =
-                    c?.tone === "good" ? "success" : c?.tone === "bad" ? "danger" : "neutral";
-                  return (
-                    <TableRow key={r.key}>
-                      <TableRowHead className="font-normal">{r.label}</TableRowHead>
-                      <TableCell className="text-right font-semibold tabular-nums">
-                        {fmt(t, r.unit, r.current)}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground text-right tabular-nums">
-                        {fmt(t, r.unit, r.previous)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {c ? (
-                          <Badge tone={tone}>
-                            <Icon aria-hidden />
-                            {fmtDelta(t, r.unit, c.delta)}
-                            {c.tone === "good" || c.tone === "bad" || c.tone === "same" ? (
-                              <span>· {t(`trends.tone.${c.tone}`)}</span>
-                            ) : null}
-                          </Badge>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableScroll>
-        </CardContent>
+              ) : null,
+              ...g.rows.map((r) => {
+                const c = change(r.current, r.previous ?? null, r.goodWhen ?? "neutral");
+                return (
+                  <TableRow key={`${g.key}-${r.key}`}>
+                    <TableRowHead className="pl-5">
+                      {r.label}
+                      {r.note ? (
+                        <span className="text-muted-foreground block text-sm font-normal">
+                          {r.note}
+                        </span>
+                      ) : null}
+                    </TableRowHead>
+                    <TableCell
+                      className={cn(
+                        "text-right font-bold tabular-nums last:pr-5",
+                        r.alert && "text-(--danger-text)",
+                      )}
+                    >
+                      {fmt(t, r.unit, r.current)}
+                    </TableCell>
+                    {previous ? (
+                      <>
+                        <TableCell className="text-muted-foreground text-right tabular-nums">
+                          {fmt(t, r.unit, r.previous ?? null)}
+                        </TableCell>
+                        <TableCell className="pr-5 text-right">
+                          {c ? (
+                            <Badge
+                              tone={
+                                c.tone === "good"
+                                  ? "success"
+                                  : c.tone === "bad"
+                                    ? "danger"
+                                    : "neutral"
+                              }
+                            >
+                              {fmtDelta(t, r.unit, c.delta)}
+                              {c.tone === "good" || c.tone === "bad" || c.tone === "same" ? (
+                                <span>· {t(`trends.tone.${c.tone}`)}</span>
+                              ) : null}
+                            </Badge>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                      </>
+                    ) : null}
+                  </TableRow>
+                );
+              }),
+            ])}
+          </TableBody>
+        </Table>
+      </TableScroll>
+      {children ? (
+        <div className="border-border text-muted-foreground flex flex-col gap-2 border-t px-5 py-3 text-sm">
+          {children}
+        </div>
       ) : null}
-    </Card>
+    </TintBox>
   );
 }
 
-export type CostState =
-  { kind: "shown"; pence: number } | { kind: "verify" } | { kind: "tooLong" } | { kind: "hidden" };
-
-/** Rota hours against budget, clocked hours against the rota, and labour against forecast sales. */
-export async function LabourCard({ row, cost }: { row: LabourRow; cost: CostState }) {
+/** Rota hours against budget and clocked hours against the rota; the money side is separate. */
+export async function labourFigures(
+  row: LabourRow,
+  before: LabourRow | null,
+  cost: CostState,
+): Promise<{ team: FigureRow[]; costs: FigureRow[] }> {
   const t = await getTranslations("reports");
   const m = labourMeasures(row, cost.kind === "shown" ? cost.pence : null);
+  const b = before ? labourMeasures(before) : null;
   // Not theirs to see is not the same as not set.
   const limited =
     row.property_totals === false
       ? (await getTranslations("rota.departmentLimits"))("wholeProperty")
       : null;
-  const pct = (n: number | null) => (n === null ? null : `${n}%`);
-  return (
-    <Card className="lg:col-span-2">
-      <CardHeader>
-        <CardTitle>{t("labour.title")}</CardTitle>
-        <CardDescription>{t("labour.hint")}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <Stat
-            label={t("labour.planned")}
-            value={t("hours", { n: m.plannedHours })}
-            note={
-              m.budgetHours !== null
-                ? t("labour.ofBudget", {
-                    budget: m.budgetHours,
-                    pct: pct(m.plannedVsBudget) ?? "—",
-                  })
-                : (limited ?? t("labour.noBudget"))
-            }
-          />
-          <Stat
-            label={t("labour.worked")}
-            value={m.workedHours === null ? "—" : t("hours", { n: m.workedHours })}
-            note={
-              m.workedVsPlanned !== null
-                ? t("labour.ofPlanned", { pct: m.workedVsPlanned })
-                : t("labour.noWorked")
-            }
-          />
-          <Stat
-            label={t("labour.openShifts")}
-            value={String(row.open_shifts)}
-            note={t("labour.training", { n: Math.round((row.training_minutes / 60) * 10) / 10 })}
-          />
-          <Stat
-            label={t("labour.salesPerHour")}
-            value={m.salesPerHourPence === null ? "—" : formatPence(m.salesPerHourPence)}
-            note={
-              m.salesBasis === "actual"
-                ? t("labour.actualSales", {
-                    sales: formatPence(row.actual_sales_pence ?? 0),
-                    days: row.actual_days ?? 0,
-                  })
-                : row.forecast_sales_pence === null
-                  ? (limited ?? t("labour.noForecast"))
-                  : t("labour.forecastSales", {
-                      sales: formatPence(row.forecast_sales_pence),
-                      days: row.forecast_days,
-                    })
-            }
-          />
-          <Stat
-            label={t("labour.coversPerHour")}
-            value={m.coversPerHour === null ? "—" : String(m.coversPerHour)}
-            note={
-              m.salesBasis === "actual"
-                ? row.actual_covers == null
-                  ? null
-                  : t("labour.actualCovers", { n: row.actual_covers })
-                : row.forecast_covers === null
-                  ? limited
-                  : t("labour.forecastCovers", { n: row.forecast_covers })
-            }
-          />
-        </div>
-        {cost.kind === "shown" ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <Stat
-              label={t("labour.cost")}
-              value={formatPence(cost.pence)}
-              note={t("labour.costNote")}
-            />
-            <Stat
-              label={t("labour.labourPercent")}
-              value={m.labourPercent === null ? "—" : `${m.labourPercent}%`}
-              note={
-                m.salesBasis === "actual"
-                  ? t("labour.labourPercentActual")
-                  : t("labour.labourPercentNote")
-              }
-            />
-            <Stat
-              label={t("labour.costVsBudget")}
-              value={pct(m.costVsBudget) ?? "—"}
-              note={
-                row.budget_cost_pence === null
-                  ? (limited ?? t("labour.noBudget"))
-                  : t("labour.costBudget", { budget: formatPence(row.budget_cost_pence) })
-              }
-            />
-          </div>
-        ) : cost.kind === "verify" ? (
-          <Alert tone="info">{t("labour.costVerify")}</Alert>
-        ) : cost.kind === "tooLong" ? (
-          <Alert tone="info">{t("labour.costTooLong")}</Alert>
-        ) : null}
-        <p className="text-muted-foreground text-xs">
-          {m.usesWorked ? t("labour.perHourWorked") : t("labour.perHourPlanned")}{" "}
-          {t("labour.visibility")}
-        </p>
-      </CardContent>
-    </Card>
-  );
+  const team: FigureRow[] = [
+    {
+      key: "lp",
+      label: t("labour.planned"),
+      note:
+        m.budgetHours !== null
+          ? t("labour.ofBudget", {
+              budget: m.budgetHours,
+              pct: m.plannedVsBudget === null ? "—" : `${m.plannedVsBudget}%`,
+            })
+          : (limited ?? t("labour.noBudget")),
+      unit: "hours",
+      current: m.plannedHours,
+      previous: b?.plannedHours,
+    },
+    {
+      key: "lw",
+      label: t("labour.worked"),
+      note:
+        m.workedVsPlanned !== null
+          ? t("labour.ofPlanned", { pct: m.workedVsPlanned })
+          : t("labour.noWorked"),
+      unit: "hours",
+      current: m.workedHours,
+      previous: b?.workedHours,
+    },
+    {
+      key: "open",
+      label: t("labour.openShifts"),
+      note: t("labour.training", { n: Math.round((row.training_minutes / 60) * 10) / 10 }),
+      unit: "count",
+      current: row.open_shifts,
+    },
+  ];
+  const costs: FigureRow[] = [
+    {
+      key: "ls",
+      label: t("labour.salesPerHour"),
+      note:
+        m.salesBasis === "actual"
+          ? t("labour.actualSales", {
+              sales: formatPence(row.actual_sales_pence ?? 0),
+              days: row.actual_days ?? 0,
+            })
+          : row.forecast_sales_pence === null
+            ? (limited ?? t("labour.noForecast"))
+            : t("labour.forecastSales", {
+                sales: formatPence(row.forecast_sales_pence),
+                days: row.forecast_days,
+              }),
+      unit: "money",
+      goodWhen: "up",
+      current: m.salesPerHourPence,
+      previous: b?.salesPerHourPence,
+    },
+    {
+      key: "lc",
+      label: t("labour.coversPerHour"),
+      note:
+        m.salesBasis === "actual"
+          ? row.actual_covers == null
+            ? null
+            : t("labour.actualCovers", { n: row.actual_covers })
+          : row.forecast_covers === null
+            ? limited
+            : t("labour.forecastCovers", { n: row.forecast_covers }),
+      unit: "decimal",
+      current: m.coversPerHour,
+    },
+  ];
+  if (cost.kind === "shown")
+    costs.push(
+      {
+        key: "cost",
+        label: t("labour.cost"),
+        note: t("labour.costNote"),
+        unit: "money",
+        current: cost.pence,
+      },
+      {
+        key: "pct",
+        label: t("labour.labourPercent"),
+        note:
+          m.salesBasis === "actual"
+            ? t("labour.labourPercentActual")
+            : t("labour.labourPercentNote"),
+        unit: "pct",
+        current: m.labourPercent,
+      },
+      {
+        key: "vs",
+        label: t("labour.costVsBudget"),
+        note:
+          row.budget_cost_pence === null
+            ? (limited ?? t("labour.noBudget"))
+            : t("labour.costBudget", { budget: formatPence(row.budget_cost_pence) }),
+        unit: "pct",
+        current: m.costVsBudget,
+      },
+    );
+  return { team, costs };
 }
 
 /** What was recorded for food safety. Not a hygiene rating or proof of compliance. */
-export async function FoodSafetyCard({ row }: { row: FoodSafetyRow }) {
+export async function foodSafetyFigures(
+  row: FoodSafetyRow,
+  before: FoodSafetyRow | null,
+): Promise<FigureRow[]> {
   const t = await getTranslations("reports");
   const m = foodSafetyMeasures(row);
-  const pct = (n: number | null) => (n === null ? "—" : `${n}%`);
-  return (
-    <Card className="lg:col-span-2">
-      <CardHeader>
-        <CardTitle>{t("foodSafety.title")}</CardTitle>
-        <CardDescription>{t("foodSafety.hint")}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Stat
-            label={t("foodSafety.equipmentChecked")}
-            value={pct(m.loggedPercent)}
-            note={t("ofDue", { done: row.equipment_days_logged, due: row.equipment_days })}
-          />
-          <Stat
-            label={t("foodSafety.outOfRange")}
-            value={String(row.out_of_range)}
-            note={t("foodSafety.ofReadings", { n: row.readings, pct: pct(m.outOfRangePercent) })}
-          />
-          <Stat
-            label={t("foodSafety.cleaning")}
-            value={pct(m.cleaningPercent)}
-            note={t("foodSafety.cleaningNote", {
-              done: row.cleaning_done,
-              late: row.cleaning_late,
-              missed: row.cleaning_missed,
-            })}
-          />
-          <Stat
-            label={t("foodSafety.deliveries")}
-            value={String(row.deliveries)}
-            note={t("foodSafety.deliveryIssues", {
-              rejected: row.deliveries_rejected,
-              issue: row.deliveries_with_issue,
-            })}
-          />
-          <Stat
-            label={t("foodSafety.incidents")}
-            value={String(row.incidents)}
-            note={t("issues.openNow", { n: row.incidents_open })}
-          />
-          <Stat
-            label={t("foodSafety.actions")}
-            value={String(row.actions_opened)}
-            note={t("foodSafety.actionsNote", {
-              resolved: row.actions_resolved,
-              median:
-                row.actions_median_hours === null
-                  ? "—"
-                  : t("hours", { n: row.actions_median_hours }),
-            })}
-          />
-        </div>
-        <p className="text-muted-foreground text-xs">{t("foodSafety.disclaimer")}</p>
-      </CardContent>
-    </Card>
-  );
+  const b = before ? foodSafetyMeasures(before) : null;
+  return [
+    {
+      key: "eq",
+      label: t("foodSafety.equipmentChecked"),
+      note: t("ofDue", { done: row.equipment_days_logged, due: row.equipment_days }),
+      unit: "pct",
+      goodWhen: "up",
+      current: m.loggedPercent,
+      previous: b?.loggedPercent,
+    },
+    {
+      key: "oor",
+      label: t("foodSafety.outOfRange"),
+      note: t("foodSafety.ofReadings", {
+        n: row.readings,
+        pct: m.outOfRangePercent === null ? "—" : `${m.outOfRangePercent}%`,
+      }),
+      unit: "count",
+      goodWhen: "down",
+      alert: row.out_of_range > 0,
+      current: row.out_of_range,
+      previous: before?.out_of_range,
+    },
+    {
+      key: "cln",
+      label: t("foodSafety.cleaning"),
+      note: t("foodSafety.cleaningNote", {
+        done: row.cleaning_done,
+        late: row.cleaning_late,
+        missed: row.cleaning_missed,
+      }),
+      unit: "pct",
+      goodWhen: "up",
+      current: m.cleaningPercent,
+      previous: b?.cleaningPercent,
+    },
+    {
+      key: "del",
+      label: t("foodSafety.deliveries"),
+      note: t("foodSafety.deliveryIssues", {
+        rejected: row.deliveries_rejected,
+        issue: row.deliveries_with_issue,
+      }),
+      unit: "count",
+      current: row.deliveries,
+    },
+    {
+      key: "inc",
+      label: t("foodSafety.incidents"),
+      note: t("issues.openNow", { n: row.incidents_open }),
+      unit: "count",
+      current: row.incidents,
+    },
+    {
+      key: "act",
+      label: t("foodSafety.actions"),
+      note: t("foodSafety.actionsNote", {
+        resolved: row.actions_resolved,
+        median:
+          row.actions_median_hours === null ? "—" : t("hours", { n: row.actions_median_hours }),
+      }),
+      unit: "count",
+      current: row.actions_opened,
+    },
+  ];
 }
 
 export type ComparisonRow = {
@@ -332,7 +403,7 @@ export async function ComparisonCard({
   const cell = "text-right tabular-nums";
   const head = "text-right";
   return (
-    <Card className="lg:col-span-2">
+    <Card>
       <CardHeader>
         <CardTitle>{t("compare.title")}</CardTitle>
         <CardDescription>{t("compare.hint")}</CardDescription>

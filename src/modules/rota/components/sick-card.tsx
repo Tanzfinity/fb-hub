@@ -1,5 +1,4 @@
 import { useTranslations } from "next-intl";
-import { Thermometer } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,10 +23,7 @@ export function SickCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Thermometer className="size-5" aria-hidden />
-          {open ? t("reportedTitle") : t("title")}
-        </CardTitle>
+        <CardTitle>{open ? t("reportedTitle") : t("title")}</CardTitle>
         <CardDescription>
           {open
             ? t(open.status === "approved" ? "confirmed" : "waiting", {

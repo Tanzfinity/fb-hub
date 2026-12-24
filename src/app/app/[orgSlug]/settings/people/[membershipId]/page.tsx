@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
@@ -23,6 +24,7 @@ import {
   updateMemberPositions,
   updateMemberRole,
 } from "../../actions";
+import { Tick } from "../../_parts/tick";
 import { DepartmentPicker } from "../department-picker";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,6 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function MemberPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/settings/people/[membershipId]">) {
   const { orgSlug, membershipId } = await params;
   const workspace = await getWorkspace(orgSlug);
@@ -104,76 +107,190 @@ export default async function MemberPage({
   const left = member.status === "suspended" && member.ends_on !== null;
   const leaving = member.status === "active" && member.ends_on !== null;
 
+  const base = `/app/${slug}/settings/people/${member.id}`;
+  // Leaving holds only changes, so someone who may not make them is not shown an empty tab.
+  const tabs = ["details", "access", "departments", ...(canEditRole ? ["leaving"] : [])] as const;
+  const { tab: tabParam } = await searchParams;
+  const tab = tabs.find((x) => x === tabParam) ?? "details";
+
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href={`/app/${slug}/settings/people`}
-        className="text-primary flex items-center gap-1 text-sm font-semibold hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {t("backToPeople")}
-      </Link>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-2xl font-semibold">{name}</h2>
-        <Badge tone="info">{currentRole?.name}</Badge>
-        {left ? (
-          <Badge tone="neutral">{t("statusLeft", { date: formatDate(member.ends_on!) })}</Badge>
-        ) : member.status === "suspended" ? (
-          <Badge tone="danger">{t("statusSuspended")}</Badge>
-        ) : leaving ? (
-          <Badge tone="warning">{t("statusLeaving", { date: formatDate(member.ends_on!) })}</Badge>
-        ) : null}
-      </div>
-      <p className="text-muted-foreground -mt-4 text-sm">
-        {[
+      <PageHeader
+        back={{ href: `/app/${slug}/settings/people`, label: t("backToPeople") }}
+        title={name}
+        eyebrow={[
+          currentRole?.name,
           emails.get(member.id),
           member.starts_on ? t("startedOn", { date: formatDate(member.starts_on) }) : null,
         ]
           .filter(Boolean)
           .join(" · ")}
-      </p>
+        actions={
+          left ? (
+            <Badge tone="neutral">{t("statusLeft", { date: formatDate(member.ends_on!) })}</Badge>
+          ) : member.status === "suspended" ? (
+            <Badge tone="danger">{t("statusSuspended")}</Badge>
+          ) : leaving ? (
+            <Badge tone="warning">
+              {t("statusLeaving", { date: formatDate(member.ends_on!) })}
+            </Badge>
+          ) : undefined
+        }
+      />
 
       {left ? (
         <Alert tone="info">{t("leftExplainer", { date: formatDate(member.ends_on!) })}</Alert>
       ) : null}
-
       {!canEditRole ? <Alert tone="info">{t("cannotEditHigherRole")}</Alert> : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("roleTitle")}</CardTitle>
-            <CardDescription>{t("roleDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ActionForm action={updateMemberRole}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="membershipId" value={member.id} />
-              <Field id="member-role" label={t("role")}>
-                <Select name="roleId" defaultValue={member.role_id} disabled={!canEditRole}>
-                  {roles
-                    .filter((r) => r.assignable || r.id === member.role_id)
-                    .map((r) => (
-                      <option key={r.id} value={r.id} disabled={!r.assignable}>
-                        {r.name}
-                      </option>
-                    ))}
-                </Select>
-              </Field>
-              {canEditRole ? (
-                <SubmitButton className="self-start">{t("saveRole")}</SubmitButton>
-              ) : null}
-            </ActionForm>
-          </CardContent>
-        </Card>
+      <LinkTabs
+        label={t("tabs.label")}
+        tabs={tabs.map((x) => ({
+          href: x === "details" ? base : `${base}?tab=${x}`,
+          label: t(`tabs.${x as "details"}`),
+          active: x === tab,
+        }))}
+      />
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("locationsTitle")}</CardTitle>
-            <CardDescription>{t("locationsDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      {tab === "details" ? (
+        <>
+          <TintBox
+            heading="h2"
+            title={t("positionsTitle")}
+            description={t("positionsDescription")}
+            tone="peach"
+          >
+            <BoxBody>
+              {positionRows.length === 0 ? (
+                <p className="text-muted-foreground text-sm">{t("positionsNeedProperty")}</p>
+              ) : (
+                <ActionForm action={updateMemberPositions}>
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="membershipId" value={member.id} />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {positionRows.map((a) => (
+                      <Field
+                        key={a.id}
+                        id={`position-${a.id}`}
+                        label={
+                          a.department_id && departmentName.has(a.department_id)
+                            ? t("positionAt", {
+                                property: locationName.get(a.location_id)!,
+                                department: departmentName.get(a.department_id)!,
+                              })
+                            : locationName.get(a.location_id)!
+                        }
+                      >
+                        <Select
+                          name={`position_${a.id}`}
+                          defaultValue={a.job_position_id ?? ""}
+                          disabled={!canEditRole}
+                        >
+                          <option value="">{t("noPosition")}</option>
+                          {(positions ?? [])
+                            // An archived position only while they still hold it.
+                            .filter((p) => !p.archived_at || p.id === a.job_position_id)
+                            .map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.archived_at ? t("positionArchived", { name: p.name }) : p.name}
+                              </option>
+                            ))}
+                        </Select>
+                      </Field>
+                    ))}
+                  </div>
+                  {canEditRole ? (
+                    <SubmitButton className="self-start">{t("savePositions")}</SubmitButton>
+                  ) : null}
+                </ActionForm>
+              )}
+            </BoxBody>
+          </TintBox>
+          <TintBox
+            heading="h2"
+            title={t("requestHistory.title")}
+            description={t("requestHistory.description")}
+            tone="mauve"
+          >
+            <BoxBody>
+              <Button asChild variant="secondary" className="self-start">
+                <a href={`/app/${slug}/settings/people/${member.id}/requests-export`} download>
+                  {t("requestHistory.download")}
+                </a>
+              </Button>
+            </BoxBody>
+          </TintBox>
+        </>
+      ) : null}
+
+      {tab === "access" ? (
+        <>
+          <TintBox
+            heading="h2"
+            title={t("roleTitle")}
+            description={t("roleDescription")}
+            tone="peach"
+          >
+            <BoxBody>
+              <ActionForm action={updateMemberRole}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="membershipId" value={member.id} />
+                <Field id="member-role" label={t("role")}>
+                  <Select name="roleId" defaultValue={member.role_id} disabled={!canEditRole}>
+                    {roles
+                      .filter((r) => r.assignable || r.id === member.role_id)
+                      .map((r) => (
+                        <option key={r.id} value={r.id} disabled={!r.assignable}>
+                          {r.name}
+                        </option>
+                      ))}
+                  </Select>
+                </Field>
+                {canEditRole ? (
+                  <SubmitButton className="self-start">{t("saveRole")}</SubmitButton>
+                ) : null}
+              </ActionForm>
+            </BoxBody>
+          </TintBox>
+          {canEditRole && !left ? (
+            <TintBox
+              heading="h2"
+              title={t("accessTitle")}
+              description={
+                member.status === "active" ? t("suspendDescription") : t("reactivateDescription")
+              }
+              tone="mauve"
+            >
+              <BoxBody>
+                <ActionForm action={setMemberStatus}>
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="membershipId" value={member.id} />
+                  <input
+                    type="hidden"
+                    name="status"
+                    value={member.status === "active" ? "suspended" : "active"}
+                  />
+                  <SubmitButton
+                    variant={member.status === "active" ? "destructive" : "primary"}
+                    className="self-start"
+                  >
+                    {member.status === "active" ? t("suspend") : t("reactivate")}
+                  </SubmitButton>
+                </ActionForm>
+              </BoxBody>
+            </TintBox>
+          ) : null}
+        </>
+      ) : null}
+
+      {tab === "departments" ? (
+        <TintBox
+          heading="h2"
+          title={t("locationsTitle")}
+          description={t("locationsDescription")}
+          tone="peach"
+        >
+          <BoxBody>
             <ActionForm action={updateMemberLocations}>
               <input type="hidden" name="orgSlug" value={slug} />
               <input type="hidden" name="membershipId" value={member.id} />
@@ -187,9 +304,9 @@ export default async function MemberPage({
                     return (
                       <fieldset
                         key={l.id}
-                        className="border-border flex flex-col gap-1 rounded-md border p-3"
+                        className="border-border flex flex-col gap-1 border-t pt-3 first:border-t-0 first:pt-0"
                       >
-                        <legend className="px-1 text-sm font-semibold">{l.name}</legend>
+                        <legend className="float-left mb-1 w-full font-semibold">{l.name}</legend>
                         <input type="hidden" name={`assign_${l.id}`} value="1" />
                         <DepartmentPicker
                           idPrefix={`assign-${l.id}`}
@@ -222,192 +339,79 @@ export default async function MemberPage({
                 <SubmitButton className="self-start">{t("saveLocations")}</SubmitButton>
               ) : null}
             </ActionForm>
-          </CardContent>
-        </Card>
-      </div>
+          </BoxBody>
+        </TintBox>
+      ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("positionsTitle")}</CardTitle>
-          <CardDescription>{t("positionsDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {positionRows.length === 0 ? (
-            <p className="text-muted-foreground text-sm">{t("positionsNeedProperty")}</p>
-          ) : (
-            <ActionForm action={updateMemberPositions}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="membershipId" value={member.id} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                {positionRows.map((a) => (
-                  <Field
-                    key={a.id}
-                    id={`position-${a.id}`}
-                    label={
-                      a.department_id && departmentName.has(a.department_id)
-                        ? t("positionAt", {
-                            property: locationName.get(a.location_id)!,
-                            department: departmentName.get(a.department_id)!,
-                          })
-                        : locationName.get(a.location_id)!
-                    }
-                  >
-                    <Select
-                      name={`position_${a.id}`}
-                      defaultValue={a.job_position_id ?? ""}
-                      disabled={!canEditRole}
-                    >
-                      <option value="">{t("noPosition")}</option>
-                      {(positions ?? [])
-                        // An archived position only while they still hold it.
-                        .filter((p) => !p.archived_at || p.id === a.job_position_id)
-                        .map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.archived_at ? t("positionArchived", { name: p.name }) : p.name}
-                          </option>
-                        ))}
-                    </Select>
+      {tab === "leaving" ? (
+        <>
+          <TintBox
+            heading="h2"
+            title={t("datesTitle")}
+            description={t("datesDescription")}
+            tone="peach"
+          >
+            <BoxBody>
+              <ActionForm action={setMemberDates}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="membershipId" value={member.id} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field id="member-starts-on" label={t("startDate")}>
+                    <Input type="date" name="startsOn" defaultValue={member.starts_on ?? ""} />
                   </Field>
-                ))}
-              </div>
-              {canEditRole ? (
-                <SubmitButton className="self-start">{t("savePositions")}</SubmitButton>
-              ) : null}
-            </ActionForm>
-          )}
-        </CardContent>
-      </Card>
-
-      {canEditRole ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("datesTitle")}</CardTitle>
-            <CardDescription>{t("datesDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ActionForm action={setMemberDates}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="membershipId" value={member.id} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field id="member-starts-on" label={t("startDate")}>
-                  <Input type="date" name="startsOn" defaultValue={member.starts_on ?? ""} />
+                  <Field id="member-ends-on" label={t("endDate")} hint={t("endDateHint")}>
+                    <Input type="date" name="endsOn" defaultValue={member.ends_on ?? ""} />
+                  </Field>
+                </div>
+                {!left ? <Tick name="endNow" value="yes" label={t("endNow")} /> : null}
+                <SubmitButton className="self-start">{t("saveDates")}</SubmitButton>
+              </ActionForm>
+            </BoxBody>
+          </TintBox>
+          {left ? (
+            <TintBox
+              heading="h2"
+              title={t("reactivateTitle")}
+              description={t("reactivateLeftDescription")}
+              tone="mauve"
+            >
+              <BoxBody>
+                <ActionForm action={reactivateMember}>
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="membershipId" value={member.id} />
+                  <Field
+                    id="reactivate-starts-on"
+                    label={t("newStartDate")}
+                    hint={t("newStartDateHint")}
+                  >
+                    <Input type="date" name="startsOn" />
+                  </Field>
+                  <SubmitButton className="self-start">{t("reactivate")}</SubmitButton>
+                </ActionForm>
+              </BoxBody>
+            </TintBox>
+          ) : null}
+          <TintBox
+            heading="h2"
+            title={t("deleteTitle")}
+            description={t("deleteDescription")}
+            tone="cream"
+          >
+            <BoxBody>
+              <ActionForm action={deleteMember}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="membershipId" value={member.id} />
+                <Field id="delete-reason" label={t("deleteReason")} hint={t("deleteReasonHint")}>
+                  <Textarea name="reason" maxLength={500} rows={2} />
                 </Field>
-                <Field id="member-ends-on" label={t("endDate")} hint={t("endDateHint")}>
-                  <Input type="date" name="endsOn" defaultValue={member.ends_on ?? ""} />
-                </Field>
-              </div>
-              {!left ? (
-                <label className="flex items-start gap-3 text-sm">
-                  <input
-                    type="checkbox"
-                    name="endNow"
-                    value="yes"
-                    className="accent-primary mt-1 size-4"
-                  />
-                  <span>{t("endNow")}</span>
-                </label>
-              ) : null}
-              <SubmitButton className="self-start">{t("saveDates")}</SubmitButton>
-            </ActionForm>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {canEditRole && left ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("reactivateTitle")}</CardTitle>
-            <CardDescription>{t("reactivateLeftDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ActionForm action={reactivateMember}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="membershipId" value={member.id} />
-              <Field
-                id="reactivate-starts-on"
-                label={t("newStartDate")}
-                hint={t("newStartDateHint")}
-              >
-                <Input type="date" name="startsOn" />
-              </Field>
-              <SubmitButton className="self-start">{t("reactivate")}</SubmitButton>
-            </ActionForm>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {canEditRole && !left ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("accessTitle")}</CardTitle>
-            <CardDescription>
-              {member.status === "active" ? t("suspendDescription") : t("reactivateDescription")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ActionForm action={setMemberStatus}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="membershipId" value={member.id} />
-              <input
-                type="hidden"
-                name="status"
-                value={member.status === "active" ? "suspended" : "active"}
-              />
-              <SubmitButton
-                variant={member.status === "active" ? "destructive" : "primary"}
-                className="self-start"
-              >
-                {member.status === "active" ? t("suspend") : t("reactivate")}
-              </SubmitButton>
-            </ActionForm>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("requestHistory.title")}</CardTitle>
-          <CardDescription>{t("requestHistory.description")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button asChild variant="secondary" className="self-start">
-            <a href={`/app/${slug}/settings/people/${member.id}/requests-export`} download>
-              <Download aria-hidden />
-              {t("requestHistory.download")}
-            </a>
-          </Button>
-        </CardContent>
-      </Card>
-
-      {canEditRole ? (
-        <Card className="border-danger/30">
-          <CardHeader>
-            <CardTitle>{t("deleteTitle")}</CardTitle>
-            <CardDescription>{t("deleteDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ActionForm action={deleteMember}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="membershipId" value={member.id} />
-              <Field id="delete-reason" label={t("deleteReason")} hint={t("deleteReasonHint")}>
-                <Textarea name="reason" maxLength={500} rows={2} />
-              </Field>
-              <label className="flex items-start gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  name="confirm"
-                  value="yes"
-                  required
-                  className="accent-primary mt-1 size-4"
-                />
-                <span>{t("deleteConfirm", { name })}</span>
-              </label>
-              <SubmitButton variant="destructive" className="self-start">
-                {t("deletePerson")}
-              </SubmitButton>
-            </ActionForm>
-          </CardContent>
-        </Card>
+                <Tick name="confirm" value="yes" required label={t("deleteConfirm", { name })} />
+                <SubmitButton variant="destructive" className="self-start">
+                  {t("deletePerson")}
+                </SubmitButton>
+              </ActionForm>
+            </BoxBody>
+          </TintBox>
+        </>
       ) : null}
     </div>
   );

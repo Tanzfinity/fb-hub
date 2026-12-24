@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +9,6 @@ import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { FileText } from "lucide-react";
 import { eventsWorkspace } from "@/modules/events/access";
 import { IssuedSheet } from "@/modules/events/components/issued-sheet";
 import { sheetMenuState } from "@/modules/events/components/menu-section";
@@ -87,7 +85,7 @@ export default async function EventSheetPage({
   const sheetPath = `${base}/${event.id}/sheet${chosen && chosen.version !== latest ? `?v=${chosen.version}` : ""}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{
           href: sheetBackHref(base, event.id, reader),
@@ -111,15 +109,19 @@ export default async function EventSheetPage({
                 guests: guestsToCater(snap),
                 labels: {
                   email: t("share.email"),
-                  emailHint: t("share.emailHint"),
                   pdf: t("share.pdf"),
-                  pdfHint: t("share.pdfHint"),
                 },
               }}
             />
           ) : undefined
         }
       />
+      {writer && chosen && snap ? (
+        // Under the title, not beside it: beside it the words squeezed the title.
+        <p id={`share-hint-${event.id}`} className="text-muted-foreground -mt-2 print:hidden">
+          {t("share.emailHint")} {t("share.pdfHint")}
+        </p>
+      ) : null}
       {sp.issued ? (
         <Alert tone="success" className="print:hidden">
           {t("sheet.issuedNow")}
@@ -134,21 +136,19 @@ export default async function EventSheetPage({
         </Alert>
       ) : null}
       {sheetViewState(chosen) === "sheet" && chosen ? (
-        <Card className="print:border-0 print:shadow-none">
-          <CardContent className="pt-6 print:p-0">
-            <IssuedSheet
-              snapshot={snap as SheetSnapshot}
-              version={chosen.version}
-              issuedAt={chosen.issued_at}
-              issuedBy={displayName(people, chosen.issued_by) || null}
-              changeNote={chosen.change_note}
-              orgSlug={ws.organisation.slug}
-              menu={sheetMenuState(menuRef, menuRow)}
-            />
-          </CardContent>
-        </Card>
+        <div className="border-border bg-surface rounded-(--radius-box) border p-5 print:border-0 print:p-0">
+          <IssuedSheet
+            snapshot={snap as SheetSnapshot}
+            version={chosen.version}
+            issuedAt={chosen.issued_at}
+            issuedBy={displayName(people, chosen.issued_by) || null}
+            changeNote={chosen.change_note}
+            orgSlug={ws.organisation.slug}
+            menu={sheetMenuState(menuRef, menuRow)}
+          />
+        </div>
       ) : (
-        <EmptyState icon={FileText} title={t("sheet.noneTitle")} body={t("sheet.notIssued")} />
+        <EmptyState title={t("sheet.noneTitle")} body={t("sheet.notIssued")} />
       )}
       {sheetViewState(chosen) === "sheet" &&
       chosen &&

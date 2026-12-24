@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronDown, UserX } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
+import { RowPanel } from "@/components/forms/row-panel";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -50,12 +51,17 @@ type LeaveType = {
 };
 
 /** Leave types, bank holidays and leave or absences recorded by managers. */
-export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug]/rota/leave">) {
+export default async function RotaLeavePage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/rota/leave">) {
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "rota");
   if (!can(ws, "rota.manage")) notFound();
+  const sp = await searchParams;
   const t = await getTranslations("rota.leave");
+  const tc = await getTranslations("common");
   const tr = await getTranslations("rota");
   const ta = await getTranslations("absence.report");
   const supabase = await createClient();
@@ -114,7 +120,7 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
 
   const typeFields = (x: LeaveType | null, prefix: string) => (
     <>
-      <div className="flex flex-col gap-2 sm:col-span-2">
+      <div className="flex flex-col gap-2">
         <Label htmlFor={`${prefix}-name`}>{t("fields.name")}</Label>
         <Input id={`${prefix}-name`} name="name" required maxLength={60} defaultValue={x?.name} />
       </div>
@@ -140,7 +146,7 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
           defaultValue={x ? Number(x.pay_multiplier) : 1}
           aria-describedby={`${prefix}-mult-hint`}
         />
-        <p id={`${prefix}-mult-hint`} className="text-muted-foreground text-xs">
+        <p id={`${prefix}-mult-hint`} className="text-muted-foreground text-sm">
           {t("fields.multiplierHint")}
         </p>
       </div>
@@ -187,11 +193,11 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
           defaultValue={x?.reason_prompt ?? ""}
           aria-describedby={`${prefix}-prompt-hint`}
         />
-        <p id={`${prefix}-prompt-hint`} className="text-muted-foreground text-xs">
+        <p id={`${prefix}-prompt-hint`} className="text-muted-foreground text-sm">
           {t("fields.reasonPromptHint")}
         </p>
       </div>
-      <div className="flex flex-col gap-2 sm:col-span-2">
+      <div className="flex flex-col gap-2">
         <Label htmlFor={`${prefix}-att`}>{t("fields.attendance")}</Label>
         <Select id={`${prefix}-att`} name="attendanceKind" defaultValue={x?.attendance_kind ?? ""}>
           <option value="">{t("attendance.none")}</option>
@@ -202,310 +208,327 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
     </>
   );
 
+  const TABS = ["record", "types", "bank"] as const;
+  const tab = TABS.find((k) => k === sp.tab) ?? "record";
+  const at = (k: string) => `/app/${slug}/rota/leave?tab=${k}`;
+  const adding = orgWide && sp.new === "1";
+
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
         back={{ href: `/app/${slug}/rota`, label: tr("backToRota") }}
         actions={
           <Button asChild variant="secondary">
-            <Link href={`/app/${slug}/rota/absence`}>
-              <UserX aria-hidden />
-              {ta("open")}
-            </Link>
+            <Link href={`/app/${slug}/rota/absence`}>{ta("open")}</Link>
           </Button>
         }
       />
+      <LinkTabs
+        label={t("title")}
+        tabs={TABS.map((k) => ({ href: at(k), label: t(`tabs.${k}`), active: k === tab }))}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("record.title")}</CardTitle>
-          <CardDescription>{t("record.hint")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          <ActionForm action={recordLeave} className="grid gap-4 sm:grid-cols-2">
-            <input type="hidden" name="orgSlug" value={slug} />
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="rec-person">{t("record.person")}</Label>
-              <Select id="rec-person" name="membershipId" required defaultValue="">
-                <option value="" disabled>
-                  {t("record.choose")}
-                </option>
-                {people.map((p) => (
-                  <option key={p.membershipId} value={p.membershipId}>
-                    {p.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="rec-type">{t("record.type")}</Label>
-              <Select id="rec-type" name="typeId" required defaultValue="">
-                <option value="" disabled>
-                  {t("record.choose")}
-                </option>
-                {active.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="rec-from">{t("record.from")}</Label>
-              <Input id="rec-from" name="startsOn" type="date" required defaultValue={today} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="rec-to">{t("record.to")}</Label>
-              <Input id="rec-to" name="endsOn" type="date" required defaultValue={today} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="rec-hours">{t("record.hours")}</Label>
-              <Input
-                id="rec-hours"
-                name="hours"
-                type="number"
-                min={0.25}
-                max={24}
-                step={0.25}
-                aria-describedby="rec-hours-hint"
-              />
-              <p id="rec-hours-hint" className="text-muted-foreground text-xs">
-                {t("record.hoursHint")}
-              </p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="rec-note">{t("record.note")}</Label>
-              <Input id="rec-note" name="note" maxLength={300} aria-describedby="rec-note-hint" />
-              <p id="rec-note-hint" className="text-muted-foreground text-xs">
-                {t("record.noteHint")}
-              </p>
-            </div>
-            <div className="flex flex-col gap-1 sm:col-span-2">
-              <label className="border-border flex min-h-11 items-start gap-2 rounded-md border p-3 text-sm">
-                <input
-                  type="checkbox"
-                  name="confirmCover"
-                  className="accent-primary mt-0.5 size-4"
-                  aria-describedby="rec-cover-hint"
-                />
-                {t("record.confirmCover")}
-              </label>
-              <p id="rec-cover-hint" className="text-muted-foreground text-xs">
-                {t("record.confirmCoverHint")}
-              </p>
-            </div>
-            <SubmitButton className="sm:justify-self-start">{t("record.submit")}</SubmitButton>
-          </ActionForm>
-          {(recorded.data ?? []).length ? (
-            <div className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold">{t("record.recent")}</h3>
-              <ul className="divide-border flex flex-col divide-y">
-                {(recorded.data ?? []).map((l) => (
-                  <li
-                    key={l.id}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm"
-                  >
-                    <span className="font-medium">{personName.get(l.membership_id) ?? "—"}</span>
-                    <span>{typeName.get(l.leave_type_id)}</span>
-                    <span className="text-muted-foreground tabular-nums">
-                      {formatDate(l.starts_on)}
-                      {l.ends_on !== l.starts_on ? ` – ${formatDate(l.ends_on)}` : ""}
-                    </span>
-                    <ActionForm action={withdrawRecordedLeave} className="ml-auto">
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="leaveId" value={l.id} />
-                      <SubmitButton size="sm" variant="ghost">
-                        {t("record.withdraw")}
-                      </SubmitButton>
-                    </ActionForm>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("types.title")}</CardTitle>
-          <CardDescription>{orgWide ? t("types.hint") : t("orgWideOnly")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <Alert tone="info">{t("types.noHealth")}</Alert>
-          <ul className="flex flex-col gap-2">
-            {allTypes.map((x) => (
-              <li key={x.id}>
-                <details className="group border-border rounded-md border">
-                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 text-sm [&::-webkit-details-marker]:hidden">
-                    <span className="font-semibold">{x.name}</span>
-                    <Badge tone={x.pay_type === "paid" ? "success" : "neutral"}>
-                      {payLabel(x)}
-                    </Badge>
-                    {x.uses_allowance ? <Badge tone="info">{t("badges.allowance")}</Badge> : null}
-                    {!x.needs_approval ? <Badge>{t("badges.noApproval")}</Badge> : null}
-                    {!x.staff_can_request ? <Badge>{t("badges.managerOnly")}</Badge> : null}
-                    {x.archived_at ? <Badge tone="warning">{t("badges.archived")}</Badge> : null}
-                    {orgWide ? (
-                      <ChevronDown
-                        className="ml-auto size-4 transition-transform group-open:rotate-180"
-                        aria-hidden
-                      />
-                    ) : null}
-                  </summary>
-                  {orgWide ? (
-                    <div className="border-border flex flex-col gap-4 border-t p-4">
-                      <ActionForm action={saveLeaveType} className="grid gap-4 sm:grid-cols-2">
-                        <input type="hidden" name="orgSlug" value={slug} />
-                        <input type="hidden" name="typeId" value={x.id} />
-                        {typeFields(x, x.id)}
-                        <SubmitButton className="sm:justify-self-start">
-                          {t("types.save")}
-                        </SubmitButton>
-                      </ActionForm>
-                      <div className="flex flex-wrap gap-2">
-                        <ActionForm action={archiveLeaveType}>
-                          <input type="hidden" name="orgSlug" value={slug} />
-                          <input type="hidden" name="typeId" value={x.id} />
-                          <input type="hidden" name="restore" value={x.archived_at ? "1" : "0"} />
-                          <SubmitButton size="sm" variant="secondary">
-                            {x.archived_at ? t("types.restore") : t("types.archive")}
-                          </SubmitButton>
-                        </ActionForm>
-                        <ActionForm action={deleteLeaveType}>
-                          <input type="hidden" name="orgSlug" value={slug} />
-                          <input type="hidden" name="typeId" value={x.id} />
-                          <SubmitButton size="sm" variant="ghost">
-                            {t("types.delete")}
-                          </SubmitButton>
-                        </ActionForm>
-                      </div>
-                    </div>
-                  ) : null}
-                </details>
-              </li>
-            ))}
-          </ul>
-          {orgWide ? (
-            <details className="group border-border rounded-md border">
-              <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-                {t("types.add")}
-                <ChevronDown
-                  className="size-4 transition-transform group-open:rotate-180"
-                  aria-hidden
-                />
-              </summary>
-              <div className="border-border border-t p-4">
-                <ActionForm action={addLeaveType} className="grid gap-4 sm:grid-cols-2">
-                  <input type="hidden" name="orgSlug" value={slug} />
-                  {typeFields(null, "new-type")}
-                  <SubmitButton className="sm:justify-self-start">{t("types.add")}</SubmitButton>
-                </ActionForm>
-              </div>
-            </details>
-          ) : null}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("bank.title")}</CardTitle>
-          <CardDescription>{orgWide ? t("bank.hint") : t("orgWideOnly")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          <ActionForm action={saveLeaveSettings} className="grid gap-4 sm:grid-cols-2">
-            <input type="hidden" name="orgSlug" value={slug} />
-            <fieldset className="contents" disabled={!orgWide}>
+      {tab === "record" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("record.title")}</CardTitle>
+            <CardDescription>{t("record.hint")}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-6">
+            <ActionForm action={recordLeave} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <input type="hidden" name="orgSlug" value={slug} />
               <div className="flex flex-col gap-2">
-                <Label htmlFor="bh-region">{t("bank.region")}</Label>
-                <Select id="bh-region" name="region" defaultValue={region}>
-                  {BANK_HOLIDAY_REGIONS.map((r) => (
-                    <option key={r} value={r}>
-                      {t(`regions.${r}`)}
+                <Label htmlFor="rec-person">{t("record.person")}</Label>
+                <Select id="rec-person" name="membershipId" required defaultValue="">
+                  <option value="" disabled>
+                    {t("record.choose")}
+                  </option>
+                  {people.map((p) => (
+                    <option key={p.membershipId} value={p.membershipId}>
+                      {p.name}
                     </option>
                   ))}
                 </Select>
               </div>
               <div className="flex flex-col gap-2">
-                <Label htmlFor="leave-day-hours">{t("bank.dayHours")}</Label>
+                <Label htmlFor="rec-type">{t("record.type")}</Label>
+                <Select id="rec-type" name="typeId" required defaultValue="">
+                  <option value="" disabled>
+                    {t("record.choose")}
+                  </option>
+                  {active.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="rec-from">{t("record.from")}</Label>
+                <Input id="rec-from" name="startsOn" type="date" required defaultValue={today} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="rec-to">{t("record.to")}</Label>
+                <Input id="rec-to" name="endsOn" type="date" required defaultValue={today} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="rec-hours">{t("record.hours")}</Label>
                 <Input
-                  id="leave-day-hours"
-                  name="leaveDayHours"
+                  id="rec-hours"
+                  name="hours"
                   type="number"
                   min={0.25}
                   max={24}
                   step={0.25}
-                  defaultValue={leaveDayHours}
-                  aria-describedby="leave-day-hours-hint"
+                  aria-describedby="rec-hours-hint"
                 />
-                <p id="leave-day-hours-hint" className="text-muted-foreground text-xs">
-                  {t("bank.dayHoursHint")}
+                <p id="rec-hours-hint" className="text-muted-foreground text-sm">
+                  {t("record.hoursHint")}
                 </p>
               </div>
-              <SubmitButton className="sm:justify-self-start">
-                {t("bank.saveSettings")}
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="rec-note">{t("record.note")}</Label>
+                <Input id="rec-note" name="note" maxLength={300} aria-describedby="rec-note-hint" />
+                <p id="rec-note-hint" className="text-muted-foreground text-sm">
+                  {t("record.noteHint")}
+                </p>
+              </div>
+              <div className="flex flex-col gap-1 sm:col-span-full">
+                <label className="flex min-h-11 items-center gap-3">
+                  <input
+                    type="checkbox"
+                    name="confirmCover"
+                    className="accent-primary size-5"
+                    aria-describedby="rec-cover-hint"
+                  />
+                  {t("record.confirmCover")}
+                </label>
+                <p id="rec-cover-hint" className="text-muted-foreground text-sm">
+                  {t("record.confirmCoverHint")}
+                </p>
+              </div>
+              <SubmitButton className="sm:col-span-full sm:justify-self-start">
+                {t("record.submit")}
               </SubmitButton>
-            </fieldset>
-          </ActionForm>
+            </ActionForm>
+            {(recorded.data ?? []).length ? (
+              <div className="flex flex-col gap-2">
+                <h3 className="font-semibold">{t("record.recent")}</h3>
+                <ul className="divide-border flex flex-col divide-y">
+                  {(recorded.data ?? []).map((l) => (
+                    <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                      <span className="font-medium">{personName.get(l.membership_id) ?? "—"}</span>
+                      <span>{typeName.get(l.leave_type_id)}</span>
+                      <span className="text-muted-foreground tabular-nums">
+                        {formatDate(l.starts_on)}
+                        {l.ends_on !== l.starts_on ? ` – ${formatDate(l.ends_on)}` : ""}
+                      </span>
+                      <ActionForm action={withdrawRecordedLeave} className="ml-auto">
+                        <input type="hidden" name="orgSlug" value={slug} />
+                        <input type="hidden" name="leaveId" value={l.id} />
+                        <SubmitButton size="md" variant="ghost">
+                          {t("record.withdraw")}
+                        </SubmitButton>
+                      </ActionForm>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
-          {orgWide ? (
-            <div className="flex flex-wrap gap-2">
-              {[year, year + 1].map((y) => (
-                <ActionForm key={y} action={addStandardBankHolidays}>
-                  <input type="hidden" name="orgSlug" value={slug} />
-                  <input type="hidden" name="year" value={y} />
-                  <SubmitButton size="sm" variant="secondary">
-                    {t("bank.addStandard", { year: y })}
-                  </SubmitButton>
-                </ActionForm>
-              ))}
-            </div>
-          ) : null}
-          <Alert tone="warning">{t("bank.check")}</Alert>
-
-          {(holidays.data ?? []).length ? (
+      {tab === "types" ? (
+        <Card>
+          <CardHeader
+            action={
+              orgWide && !adding ? (
+                <Button asChild variant="secondary" size="md">
+                  <Link href={`${at("types")}&new=1`}>{t("types.add")}</Link>
+                </Button>
+              ) : undefined
+            }
+          >
+            <CardTitle>{t("types.title")}</CardTitle>
+            <CardDescription>{orgWide ? t("types.hint") : t("orgWideOnly")}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <Alert tone="info">{t("types.noHealth")}</Alert>
+            {adding ? (
+              <ActionForm
+                action={addLeaveType}
+                className="border-border grid gap-4 border-b pb-6 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                <input type="hidden" name="orgSlug" value={slug} />
+                {typeFields(null, "new-type")}
+                <div className="flex flex-wrap gap-2 sm:col-span-full">
+                  <SubmitButton>{t("types.add")}</SubmitButton>
+                  <Button asChild variant="secondary">
+                    <Link href={at("types")}>{tc("cancel")}</Link>
+                  </Button>
+                </div>
+              </ActionForm>
+            ) : null}
             <ul className="divide-border flex flex-col divide-y">
-              {(holidays.data ?? []).map((h) => (
-                <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
-                  <span className="w-24 tabular-nums">{formatDate(h.holiday_on)}</span>
-                  <span className="font-medium">{h.name}</span>
+              {allTypes.map((x) => (
+                <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                  <div className="min-w-0 flex-1 basis-60">
+                    <p className="font-semibold">{x.name}</p>
+                    <p className="text-muted-foreground text-sm">
+                      {[
+                        payLabel(x),
+                        x.uses_allowance ? t("badges.allowance") : null,
+                        x.needs_approval ? null : t("badges.noApproval"),
+                        x.staff_can_request ? null : t("badges.managerOnly"),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  {x.archived_at ? <span className="font-bold">{t("badges.archived")}</span> : null}
                   {orgWide ? (
-                    <ActionForm action={removeBankHoliday} className="ml-auto">
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="holidayId" value={h.id} />
-                      <SubmitButton size="sm" variant="ghost">
-                        {t("bank.remove")}
-                      </SubmitButton>
-                    </ActionForm>
+                    <RowPanel id={`type-${x.id}`} label={t("types.edit")} name={x.name}>
+                      <div className="flex flex-col gap-4 pt-2 pb-4">
+                        <ActionForm
+                          action={saveLeaveType}
+                          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                        >
+                          <input type="hidden" name="orgSlug" value={slug} />
+                          <input type="hidden" name="typeId" value={x.id} />
+                          {typeFields(x, x.id)}
+                          <SubmitButton className="sm:col-span-full sm:justify-self-start">
+                            {t("types.save")}
+                          </SubmitButton>
+                        </ActionForm>
+                        <div className="flex flex-wrap gap-2">
+                          <ActionForm action={archiveLeaveType}>
+                            <input type="hidden" name="orgSlug" value={slug} />
+                            <input type="hidden" name="typeId" value={x.id} />
+                            <input type="hidden" name="restore" value={x.archived_at ? "1" : "0"} />
+                            <SubmitButton size="md" variant="secondary">
+                              {x.archived_at ? t("types.restore") : t("types.archive")}
+                            </SubmitButton>
+                          </ActionForm>
+                          <ActionForm action={deleteLeaveType}>
+                            <input type="hidden" name="orgSlug" value={slug} />
+                            <input type="hidden" name="typeId" value={x.id} />
+                            <SubmitButton size="md" variant="ghost">
+                              {t("types.delete")}
+                            </SubmitButton>
+                          </ActionForm>
+                        </div>
+                      </div>
+                    </RowPanel>
                   ) : null}
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="text-muted-foreground text-sm">{t("bank.none")}</p>
-          )}
+          </CardContent>
+        </Card>
+      ) : null}
 
-          {orgWide ? (
-            <ActionForm
-              action={addBankHoliday}
-              className="grid gap-4 sm:grid-cols-[auto_1fr_auto] sm:items-end"
-            >
+      {tab === "bank" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("bank.title")}</CardTitle>
+            <CardDescription>{orgWide ? t("bank.hint") : t("orgWideOnly")}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-6">
+            <ActionForm action={saveLeaveSettings} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="orgSlug" value={slug} />
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="bh-date">{t("bank.date")}</Label>
-                <Input id="bh-date" name="date" type="date" required />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="bh-name">{t("bank.name")}</Label>
-                <Input id="bh-name" name="name" required maxLength={60} />
-              </div>
-              <SubmitButton variant="secondary">{t("bank.add")}</SubmitButton>
+              <fieldset className="contents" disabled={!orgWide}>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="bh-region">{t("bank.region")}</Label>
+                  <Select id="bh-region" name="region" defaultValue={region}>
+                    {BANK_HOLIDAY_REGIONS.map((r) => (
+                      <option key={r} value={r}>
+                        {t(`regions.${r}`)}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="leave-day-hours">{t("bank.dayHours")}</Label>
+                  <Input
+                    id="leave-day-hours"
+                    name="leaveDayHours"
+                    type="number"
+                    min={0.25}
+                    max={24}
+                    step={0.25}
+                    defaultValue={leaveDayHours}
+                    aria-describedby="leave-day-hours-hint"
+                  />
+                  <p id="leave-day-hours-hint" className="text-muted-foreground text-sm">
+                    {t("bank.dayHoursHint")}
+                  </p>
+                </div>
+                <SubmitButton className="sm:justify-self-start">
+                  {t("bank.saveSettings")}
+                </SubmitButton>
+              </fieldset>
             </ActionForm>
-          ) : null}
-        </CardContent>
-      </Card>
+
+            {orgWide ? (
+              <div className="flex flex-wrap gap-2">
+                {[year, year + 1].map((y) => (
+                  <ActionForm key={y} action={addStandardBankHolidays}>
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="year" value={y} />
+                    <SubmitButton size="md" variant="secondary">
+                      {t("bank.addStandard", { year: y })}
+                    </SubmitButton>
+                  </ActionForm>
+                ))}
+              </div>
+            ) : null}
+            <Alert tone="warning">{t("bank.check")}</Alert>
+
+            {(holidays.data ?? []).length ? (
+              <ul className="divide-border flex flex-col divide-y">
+                {(holidays.data ?? []).map((h) => (
+                  <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                    <span className="w-24 tabular-nums">{formatDate(h.holiday_on)}</span>
+                    <span className="font-medium">{h.name}</span>
+                    {orgWide ? (
+                      <ActionForm action={removeBankHoliday} className="ml-auto">
+                        <input type="hidden" name="orgSlug" value={slug} />
+                        <input type="hidden" name="holidayId" value={h.id} />
+                        <SubmitButton size="md" variant="ghost">
+                          {t("bank.remove")}
+                        </SubmitButton>
+                      </ActionForm>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("bank.none")}</p>
+            )}
+
+            {orgWide ? (
+              <ActionForm
+                action={addBankHoliday}
+                className="grid gap-4 sm:grid-cols-[auto_1fr_auto] sm:items-end"
+              >
+                <input type="hidden" name="orgSlug" value={slug} />
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="bh-date">{t("bank.date")}</Label>
+                  <Input id="bh-date" name="date" type="date" required />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="bh-name">{t("bank.name")}</Label>
+                  <Input id="bh-name" name="name" required maxLength={60} />
+                </div>
+                <SubmitButton variant="secondary">{t("bank.add")}</SubmitButton>
+              </ActionForm>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

@@ -2,8 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Field, Input, Label, Select } from "@/components/ui/form-controls";
 import { Alert } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,8 @@ type ItemDraft = {
   max: string;
   unit: string;
   guidance: string;
+  /** Added in this visit: its row starts open. */
+  isNew?: boolean;
 };
 
 export type TemplateBuilderInitial = {
@@ -34,7 +36,7 @@ export type TemplateBuilderInitial = {
   frequency: (typeof FREQUENCIES)[number];
   weekdays: number[];
   dueTime: string | null;
-  items: Omit<ItemDraft, "key">[];
+  items: Omit<ItemDraft, "key" | "isNew">[];
 };
 
 export type TemplateDepartment = {
@@ -99,6 +101,7 @@ export function TemplateBuilder({
             max: "",
             unit: "",
             guidance: "",
+            isNew: true,
           },
         ],
   );
@@ -125,6 +128,7 @@ export function TemplateBuilder({
         max: kind === "temperature" ? "5" : "",
         unit: kind === "temperature" ? "°C" : "",
         guidance: "",
+        isNew: true,
       },
     ]);
 
@@ -150,7 +154,12 @@ export function TemplateBuilder({
   });
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form
+      action={action}
+      className="flex flex-col gap-6"
+      // A required box inside a closed row would stop the save without a word, so open its row.
+      onInvalidCapture={(e) => (e.target as Element).closest("details")?.setAttribute("open", "")}
+    >
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="payload" value={payload} />
       {state.status === "error" && state.message ? (
@@ -160,11 +169,8 @@ export function TemplateBuilder({
       ) : null}
       {versionNote ? <Alert tone="info">{versionNote}</Alert> : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("detailsTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+      <TintBox heading="h2" title={t("detailsTitle")} tone="peach">
+        <BoxBody className="grid sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field id="tpl-name" label={t("name")}>
               <Input
@@ -253,7 +259,7 @@ export function TemplateBuilder({
                       onClick={() =>
                         setWeekdays((w) => (on ? w.filter((x) => x !== d) : [...w, d].sort()))
                       }
-                      className="border-input hover:bg-surface-muted aria-pressed:bg-ink aria-pressed:text-ink-foreground aria-pressed:border-ink h-11 min-w-14 rounded-full border px-4 text-sm font-semibold"
+                      className="border-input hover:bg-surface-muted aria-pressed:bg-tint aria-pressed:text-tint-foreground aria-pressed:border-primary h-11 min-w-14 rounded-(--radius-button) border px-4 font-medium aria-pressed:font-bold"
                     >
                       {tc(`weekdaysShort.${d}`)}
                     </button>
@@ -262,56 +268,28 @@ export function TemplateBuilder({
               </div>
             </fieldset>
           ) : null}
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("checksTitle")}</CardTitle>
-          <CardDescription>{t("checksDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <ol className="flex flex-col gap-3">
-            {items.map((item, index) => (
-              <li key={item.key} className="border-border bg-background rounded-md border p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground text-sm font-semibold">
-                    {t("checkNumber", { number: index + 1 })}
-                  </span>
-                  <div className="flex gap-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => move(index, -1)}
-                      disabled={index === 0}
-                      aria-label={t("moveUp")}
-                    >
-                      <ArrowUp aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => move(index, 1)}
-                      disabled={index === items.length - 1}
-                      aria-label={t("moveDown")}
-                    >
-                      <ArrowDown aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setItems((list) => list.filter((i) => i.key !== item.key))}
-                      disabled={items.length === 1}
-                      aria-label={t("remove")}
-                    >
-                      <Trash2 aria-hidden />
-                    </Button>
-                  </div>
-                </div>
-                <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_12rem]">
+      <TintBox
+        heading="h2"
+        title={t("checksTitle")}
+        count={items.length}
+        tone="mauve"
+        description={t("checksDescription")}
+      >
+        <OpenRows>
+          {items.map((item, index) => (
+            <OpenRow
+              key={item.key}
+              open={item.isNew}
+              title={`${index + 1}. ${item.label || t("checkNumber", { number: index + 1 })}`}
+              meta={[tc(`kinds.${item.kind}`), item.required ? t("required") : tc("optional")].join(
+                " · ",
+              )}
+            >
+              <div className="flex flex-col gap-3">
+                <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
                   <Field id={`${item.key}-label`} label={t("checkLabel")}>
                     <Input
                       value={item.label}
@@ -335,7 +313,7 @@ export function TemplateBuilder({
                   </Field>
                 </div>
                 {item.kind === "temperature" || item.kind === "number" ? (
-                  <div className="mt-3 grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-3 gap-3">
                     <Field id={`${item.key}-min`} label={t("min")}>
                       <Input
                         inputMode="decimal"
@@ -359,7 +337,7 @@ export function TemplateBuilder({
                     </Field>
                   </div>
                 ) : null}
-                <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
                   <Field
                     id={`${item.key}-guidance`}
                     label={t("guidance")}
@@ -381,26 +359,49 @@ export function TemplateBuilder({
                     {t("required")}
                   </Label>
                 </div>
-              </li>
-            ))}
-          </ol>
-          <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => move(index, -1)}
+                    disabled={index === 0}
+                  >
+                    {t("moveUp")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => move(index, 1)}
+                    disabled={index === items.length - 1}
+                  >
+                    {t("moveDown")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setItems((list) => list.filter((i) => i.key !== item.key))}
+                    disabled={items.length === 1}
+                  >
+                    {t("remove")}
+                  </Button>
+                </div>
+              </div>
+            </OpenRow>
+          ))}
+        </OpenRows>
+        <BoxBody>
+          <div role="group" aria-labelledby="tpl-add" className="flex flex-wrap items-center gap-2">
+            <span id="tpl-add" className="font-semibold">
+              {t("add")}
+            </span>
             {CHECK_KINDS.map((k) => (
-              <Button
-                key={k}
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="h-11 sm:h-9"
-                onClick={() => add(k)}
-              >
-                <Plus aria-hidden />
+              <Button key={k} type="button" variant="secondary" onClick={() => add(k)}>
                 {tc(`kinds.${k}`)}
               </Button>
             ))}
           </div>
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
 
       <SubmitButton className="self-start">{t("save")}</SubmitButton>
     </form>

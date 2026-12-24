@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, Sparkles } from "lucide-react";
 import Link from "@/components/ui/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -59,7 +58,6 @@ export async function TodayDiaryPanel({
   );
   const title = (
     <CardTitle id="dept-spa-today" className="flex items-center gap-2">
-      <CalendarDays className="text-accent-text size-5" aria-hidden />
       {t("title")}
     </CardTitle>
   );
@@ -204,7 +202,7 @@ export async function TodayDiaryPanel({
             list={list}
           />
         ) : (
-          <EmptyState icon={Sparkles} title={t("emptyTitle")} body={t("emptyBody")} />
+          <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
         )}
         {cancelled.length ? (
           <details>

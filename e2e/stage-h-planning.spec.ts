@@ -104,7 +104,7 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -125,7 +125,7 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
   });
 
   await test.step("owner sets a staffing level and turns off swap approval", async () => {
-    await page.goto(`/app/${slug}/rota/planning`);
+    await page.goto(`/app/${slug}/rota/planning?tab=levels&new=1`);
     await expect(page.getByRole("heading", { name: "Staffing levels and settings" })).toBeVisible();
     // The staffing level form's day (opening hours below also list the days).
     await page.getByText("Fri", { exact: true }).first().click();
@@ -136,6 +136,7 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
     await expect(page.getByText("Staffing level saved.")).toBeVisible();
     await expect(page.getByText(/2 people · anyone/)).toBeVisible();
 
+    await page.goto(`/app/${slug}/rota/planning?tab=settings`);
     await page.getByText("Shift swaps need a manager's approval").click();
     await page.getByRole("button", { name: "Save settings" }).click();
     await expect(page.getByText("Rota settings saved.")).toBeVisible();

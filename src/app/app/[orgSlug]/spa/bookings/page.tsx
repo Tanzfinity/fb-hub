@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
@@ -8,7 +7,6 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -60,7 +58,7 @@ export default async function SpaBookingsPage({
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} />
-        <EmptyState icon={Sparkles} title={ts("noProperty")} />
+        <EmptyState title={ts("noProperty")} />
       </div>
     );
   }
@@ -72,7 +70,8 @@ export default async function SpaBookingsPage({
   ]);
   const treatmentName = new Map(setup.treatments.map((tr) => [tr.id, tr.name]));
   const failed = list.failed || setup.failed;
-  const linkClass = "text-accent-text min-h-11 content-center font-semibold sm:min-h-0";
+  const linkClass =
+    "text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline";
 
   return (
     <div className="flex flex-col gap-6">
@@ -82,14 +81,12 @@ export default async function SpaBookingsPage({
       {requests.failed ? (
         <Alert tone="danger">{ts("loadFailed")}</Alert>
       ) : requests.bookings.length ? (
-        <section aria-labelledby="spa-requests" className="flex flex-col gap-3">
-          <SectionHeading
-            id="spa-requests"
+        <>
+          <ListRows
             title={t("requestsTitle")}
             description={t("requestsBody")}
             count={requests.bookings.length}
-          />
-          <ListRows label={t("requestsTitle")}>
+          >
             {requests.bookings.slice(0, REQUESTS_SHOWN).map((b) => {
               const guest = b.guest_name ?? t("erasedGuest");
               const first = b.lines[0];
@@ -124,7 +121,7 @@ export default async function SpaBookingsPage({
                     />
                   </div>
                   {canBook ? (
-                    <div className="px-4 pb-3 sm:py-3 sm:pl-0">
+                    <div className="px-5 pb-3 sm:py-3 sm:pl-0">
                       <BookingStatusButtons
                         orgSlug={ws.organisation.slug}
                         bookingId={b.id}
@@ -144,10 +141,10 @@ export default async function SpaBookingsPage({
               {t("requestsMore", { count: REQUESTS_SHOWN })}
             </p>
           ) : null}
-        </section>
+        </>
       ) : null}
 
-      <form method="get" className="grid gap-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+      <form method="get" className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
         <Field id="spa-bk-date" label={t("date")}>
           <Input name="date" type="date" defaultValue={date} required />
         </Field>
@@ -175,7 +172,7 @@ export default async function SpaBookingsPage({
           {t("show")}
         </Button>
       </form>
-      <nav aria-label={t("dateNav")} className="flex flex-wrap items-center gap-4 text-sm">
+      <nav aria-label={t("dateNav")} className="flex flex-wrap items-center gap-x-5">
         <Link className={linkClass} href={href(addDays(date, -1))}>
           {t("prevDay")}
         </Link>
@@ -187,17 +184,12 @@ export default async function SpaBookingsPage({
         </Link>
       </nav>
 
-      <section aria-labelledby="spa-bookings" className="flex flex-col gap-3">
-        <SectionHeading
-          id="spa-bookings"
-          title={t("listTitle")}
-          count={failed ? undefined : list.bookings.length}
-        />
-        {failed ? (
-          <Alert tone="danger">{ts("loadFailed")}</Alert>
-        ) : list.bookings.length ? (
-          <ListRows label={t("listTitle")}>
-            {list.bookings.map((b) => {
+      {failed ? (
+        <Alert tone="danger">{ts("loadFailed")}</Alert>
+      ) : (
+        <ListRows title={t("listTitle")} count={list.bookings.length} tone="mauve">
+          {list.bookings.length ? (
+            list.bookings.map((b) => {
               const word = bookingWord(b);
               const guest = b.guest_name ?? t("erasedGuest");
               const canConfirm =
@@ -207,9 +199,6 @@ export default async function SpaBookingsPage({
                   <div className="min-w-0 flex-1">
                     <ListRow
                       href={`${base}/bookings/${b.ref}`}
-                      tone={
-                        b.status === "cancelled" || b.status === "no_show" ? "neutral" : "accent"
-                      }
                       title={`${b.lines[0] ? londonTime(b.lines[0].starts_at) : ""} · ${guest} · ${b.ref}`}
                       meta={[
                         [
@@ -236,17 +225,17 @@ export default async function SpaBookingsPage({
                       confirmed={Boolean(b.confirmed_at)}
                       name={`${guest}, ${b.ref}`}
                       size="sm"
-                      className="px-4 pb-3 sm:py-3 sm:pl-0"
+                      className="px-5 pb-3 sm:py-3 sm:pl-0"
                     />
                   ) : null}
                 </li>
               );
-            })}
-          </ListRows>
-        ) : (
-          <EmptyState icon={CalendarDays} title={t("emptyTitle")} body={t("emptyBody")} />
-        )}
-      </section>
+            })
+          ) : (
+            <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
+          )}
+        </ListRows>
+      )}
     </div>
   );
 }

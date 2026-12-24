@@ -4,12 +4,11 @@ import type { Metadata } from "next";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Download } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { HeroCard } from "@/components/ui/hero-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
+import { BoxBody, FactRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -18,19 +17,18 @@ import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time"
 import { percent, resolvePeriod, type Period, type Report } from "@/modules/reporting/report";
 import { DailyChart } from "@/modules/reporting/components/daily-chart";
 import { ReportPeriod } from "@/modules/reporting/components/report-period";
-import { Stat } from "@/modules/reporting/components/stat";
 import {
   ComparisonCard,
-  FoodSafetyCard,
-  LabourCard,
-  TrendsCard,
+  FiguresTable,
+  foodSafetyFigures,
+  labourFigures,
   type ComparisonRow,
   type CostState,
-  type TrendRow,
+  type FigureGroup,
+  type FigureRow,
 } from "@/modules/reporting/components/insight-cards";
 import {
   daysIn,
-  foodSafetyMeasures,
   labourMeasures,
   previousPeriod,
   sumFoodSafety,
@@ -43,6 +41,9 @@ import {
 
 /** Most properties shown side by side; more would make the table unreadable. */
 const MAX_COMPARE = 12;
+
+const TABS = ["operations", "food", "team", "costs"] as const;
+type Tab = (typeof TABS)[number];
 
 import { AuditReportCard, type AuditReport } from "@/modules/audits/components/audit-report-card";
 import { StockReportCard, type StockReport } from "@/modules/stock/components/stock-report-card";
@@ -190,130 +191,146 @@ export default async function ReportsSummaryPage({
         : { kind: "hidden" }
       : { kind: costState };
 
-  const trendRows: TrendRow[] = [];
-  if (r && rPrev) {
-    const add = (row: TrendRow) => trendRows.push(row);
-    if (m.has("daily_operations")) {
-      add({
-        key: "cl",
-        label: t("checklists.completed"),
-        unit: "pct",
-        goodWhen: "up",
-        current: percent(r.checklists.completed, r.checklists.due),
-        previous: percent(rPrev.checklists.completed, rPrev.checklists.due),
-      });
-      add({
-        key: "clt",
-        label: t("checklists.onTime"),
-        unit: "pct",
-        goodWhen: "up",
-        current: percent(r.checklists.on_time, r.checklists.due),
-        previous: percent(rPrev.checklists.on_time, rPrev.checklists.due),
-      });
-    }
-    if (fsTotal && fsPrevTotal) {
-      const a = foodSafetyMeasures(fsTotal);
-      const b = foodSafetyMeasures(fsPrevTotal);
-      add({
-        key: "eq",
-        label: t("foodSafety.equipmentChecked"),
-        unit: "pct",
-        goodWhen: "up",
-        current: a.loggedPercent,
-        previous: b.loggedPercent,
-      });
-      add({
-        key: "oor",
-        label: t("foodSafety.outOfRange"),
-        unit: "count",
-        goodWhen: "down",
-        current: fsTotal.out_of_range,
-        previous: fsPrevTotal.out_of_range,
-      });
-      add({
-        key: "cln",
-        label: t("foodSafety.cleaning"),
-        unit: "pct",
-        goodWhen: "up",
-        current: a.cleaningPercent,
-        previous: b.cleaningPercent,
-      });
-    }
-    if (m.has("tasks")) {
-      add({
-        key: "tk",
-        label: t("tasks.completed"),
-        unit: "count",
-        goodWhen: "up",
-        current: r.tasks.completed,
-        previous: rPrev.tasks.completed,
-      });
-      add({
-        key: "tkt",
-        label: t("tasks.onTime"),
-        unit: "pct",
-        goodWhen: "up",
-        current: percent(r.tasks.completed_on_time, r.tasks.completed_with_due),
-        previous: percent(rPrev.tasks.completed_on_time, rPrev.tasks.completed_with_due),
-      });
-    }
-    if (m.has("incidents")) {
-      add({
-        key: "is",
-        label: t("issues.reported"),
-        unit: "count",
-        goodWhen: "neutral",
-        current: r.issues.reported,
-        previous: rPrev.issues.reported,
-      });
-      add({
-        key: "ist",
-        label: t("issues.resolveTime"),
-        unit: "hours",
-        goodWhen: "down",
-        current: r.issues.median_hours_to_resolve,
-        previous: rPrev.issues.median_hours_to_resolve,
-      });
-    }
-    if (m.has("handovers")) {
-      add({
-        key: "ho",
-        label: t("handovers.acknowledged"),
-        unit: "pct",
-        goodWhen: "up",
-        current: percent(r.handovers.acknowledged, r.handovers.submitted),
-        previous: percent(rPrev.handovers.acknowledged, rPrev.handovers.submitted),
-      });
-    }
-    if (labTotal && labPrevTotal) {
-      const a = labourMeasures(labTotal);
-      const b = labourMeasures(labPrevTotal);
-      add({
-        key: "lp",
-        label: t("labour.planned"),
-        unit: "hours",
-        goodWhen: "neutral",
-        current: a.plannedHours,
-        previous: b.plannedHours,
-      });
-      add({
-        key: "lw",
-        label: t("labour.worked"),
-        unit: "hours",
-        goodWhen: "neutral",
-        current: a.workedHours,
-        previous: b.workedHours,
-      });
-      add({
-        key: "ls",
-        label: t("labour.salesPerHour"),
-        unit: "money",
-        goodWhen: "up",
-        current: a.salesPerHourPence,
-        previous: b.salesPerHourPence,
-      });
-    }
+  // Every figure once, in the table of the part it belongs to.
+  const groups: FigureGroup[] = [];
+  if (r) {
+    const add = (key: string, title: string, rows: FigureRow[]) =>
+      groups.push({ key, title, rows });
+    if (m.has("daily_operations"))
+      add("checklists", t("checklists.title"), [
+        {
+          key: "cl",
+          label: t("checklists.completed"),
+          note: t("hero.note", { done: r.checklists.completed, due: r.checklists.due }),
+          unit: "pct",
+          goodWhen: "up",
+          current: percent(r.checklists.completed, r.checklists.due),
+          previous: rPrev && percent(rPrev.checklists.completed, rPrev.checklists.due),
+        },
+        {
+          key: "clt",
+          label: t("checklists.onTime"),
+          unit: "pct",
+          goodWhen: "up",
+          current: percent(r.checklists.on_time, r.checklists.due),
+          previous: rPrev && percent(rPrev.checklists.on_time, rPrev.checklists.due),
+        },
+        {
+          key: "temp",
+          label: t("temperatures.outOfRange"),
+          note: t("temperatures.ofReadings", { n: r.temperatures.readings }),
+          unit: "count",
+          alert: r.temperatures.out_of_range > 0,
+          current: r.temperatures.out_of_range,
+        },
+        {
+          key: "fix",
+          label: t("corrective.resolveTime"),
+          note: t("corrective.counts", {
+            opened: r.corrective_actions.opened,
+            open: r.corrective_actions.open_now,
+          }),
+          unit: "hours",
+          current: r.corrective_actions.median_hours_to_resolve,
+        },
+      ]);
+    if (m.has("tasks"))
+      add("tasks", t("tasks.title"), [
+        {
+          key: "tk",
+          label: t("tasks.completed"),
+          note: t("tasks.created", { n: r.tasks.created }),
+          unit: "count",
+          goodWhen: "up",
+          current: r.tasks.completed,
+          previous: rPrev?.tasks.completed,
+        },
+        {
+          key: "tkt",
+          label: t("tasks.onTime"),
+          unit: "pct",
+          goodWhen: "up",
+          current: percent(r.tasks.completed_on_time, r.tasks.completed_with_due),
+          previous: rPrev && percent(rPrev.tasks.completed_on_time, rPrev.tasks.completed_with_due),
+        },
+        {
+          key: "tko",
+          label: t("tasks.overdueNow"),
+          unit: "count",
+          alert: r.tasks.overdue_now > 0,
+          current: r.tasks.overdue_now,
+        },
+      ]);
+    if (m.has("incidents"))
+      add("issues", t("issues.title"), [
+        {
+          key: "is",
+          label: t("issues.reported"),
+          note: t("issues.resolved", { n: r.issues.resolved }),
+          unit: "count",
+          goodWhen: "neutral",
+          current: r.issues.reported,
+          previous: rPrev?.issues.reported,
+        },
+        {
+          key: "ist",
+          label: t("issues.resolveTime"),
+          note: t("issues.openNow", { n: r.issues.open_now }),
+          unit: "hours",
+          goodWhen: "down",
+          current: r.issues.median_hours_to_resolve,
+          previous: rPrev?.issues.median_hours_to_resolve,
+        },
+      ]);
+    if (m.has("handovers"))
+      add("handovers", t("handovers.title"), [
+        {
+          key: "ho",
+          label: t("handovers.acknowledged"),
+          note: t("ofDue", { done: r.handovers.acknowledged, due: r.handovers.submitted }),
+          unit: "pct",
+          goodWhen: "up",
+          current: percent(r.handovers.acknowledged, r.handovers.submitted),
+          previous: rPrev && percent(rPrev.handovers.acknowledged, rPrev.handovers.submitted),
+        },
+        {
+          key: "hot",
+          label: t("handovers.ackTime"),
+          unit: "minutes",
+          current: r.handovers.median_minutes_to_acknowledge,
+        },
+      ]);
+    if (m.has("briefings"))
+      add("briefings", t("briefings.title"), [
+        {
+          key: "br",
+          label: t("briefings.published"),
+          unit: "count",
+          current: r.briefings.published,
+        },
+        {
+          key: "brr",
+          label: t("briefings.reads"),
+          unit: "count",
+          current: r.briefings.acknowledgements,
+        },
+      ]);
   }
+  const labFigures = labTotal ? await labourFigures(labTotal, labPrevTotal, cost) : null;
+  const foodFigures = fsTotal ? await foodSafetyFigures(fsTotal, fsPrevTotal) : null;
+
+  const tabs = TABS.filter(
+    (x) =>
+      x === "operations" ||
+      (x === "food" && (showFood || showAudits)) ||
+      (x === "team" && showLabour) ||
+      (x === "costs" && (showLabour || showStock || showEvents)),
+  );
+  const tab: Tab = tabs.find((x) => x === sp.tab) ?? "operations";
+  const figures = {
+    previous: rPrev && prev ? prev : null,
+    partial: !!prev && prev.from < since,
+  };
 
   const comparison: ComparisonRow[] = compareProps.map((p, i) => ({
     id: p.id,
@@ -323,29 +340,28 @@ export default async function ReportsSummaryPage({
     foodSafety: fsRows?.find((x) => x.location_id === p.id) ?? null,
   }));
 
-  const query = (p: Period, s: string) => {
+  const query = (p: Period, s: string, part?: Tab) => {
     const q = new URLSearchParams({ period: String(p) });
     if (p === "custom") {
       q.set("from", from);
       q.set("to", to);
     }
     if (s === "all") q.set("scope", "all");
+    if (part && part !== "operations") q.set("tab", part);
     return q.toString();
   };
-  const href = (p: Period, s: string) => `${base}?${query(p, s)}`;
-  const pct = (n: number | null) => (n === null ? "—" : `${n}%`);
-  const hours = (n: number | null) => (n === null ? "—" : t("hours", { n }));
+  const href = (p: Period, s: string, part: Tab = tab) => `${base}?${query(p, s, part)}`;
+  const labourNotes = labTotal ? labourMeasures(labTotal) : null;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("title")}
-        description={t("description")}
+        description={t("periodNote", { from: formatDate(r?.from ?? from), to: formatDate(to) })}
         actions={
           r ? (
             <Button asChild variant="secondary">
               <a href={`${reports}/export?${query(period, scope)}`} download>
-                <Download aria-hidden />
                 {t("download")}
               </a>
             </Button>
@@ -362,7 +378,10 @@ export default async function ReportsSummaryPage({
           to={to}
           since={since}
           today={today}
-          hidden={scope === "all" ? { scope: "all" } : {}}
+          hidden={{
+            ...(scope === "all" ? { scope: "all" } : {}),
+            ...(tab === "operations" ? {} : { tab }),
+          }}
         />
         {properties.length > 1 ? (
           <LinkTabs
@@ -377,25 +396,14 @@ export default async function ReportsSummaryPage({
         ) : null}
       </div>
 
-      <p className="text-muted-foreground text-sm">
-        {t("periodNote", { from: formatDate(r?.from ?? from), to: formatDate(to) })}{" "}
-        {t("sinceNote", { date: formatDate(since) })}
-      </p>
-
-      {r && m.has("daily_operations") ? (
-        <HeroCard
-          title={t("hero.title")}
-          period={
-            period === "custom"
-              ? `${formatDate(from)} – ${formatDate(to)}`
-              : period === "all"
-                ? t("sinceStart")
-                : t("lastDays", { n: period })
-          }
-          value={pct(percent(r.checklists.completed, r.checklists.due))}
-          note={t("hero.note", { done: r.checklists.completed, due: r.checklists.due })}
-          href="#checklists"
-          linkLabel={t("hero.link")}
+      {tabs.length > 1 ? (
+        <LinkTabs
+          label={t("tabs.label")}
+          tabs={tabs.map((x) => ({
+            href: href(period, scope, x),
+            label: t(`tabs.${x}`),
+            active: x === tab,
+          }))}
         />
       ) : null}
 
@@ -405,13 +413,13 @@ export default async function ReportsSummaryPage({
       ) : null}
       {!r ? (
         <Alert tone="warning">{t("error")}</Alert>
-      ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-          <TrendsCard
-            rows={trendRows}
-            previous={rPrev && prev ? prev : null}
-            partial={!!prev && prev.from < since}
-          />
+      ) : tab === "operations" ? (
+        <>
+          {groups.length ? (
+            <FiguresTable title={t("figuresTitle")} groups={groups} {...figures}>
+              {m.has("daily_operations") ? <p>{t("checklists.hint")}</p> : null}
+            </FiguresTable>
+          ) : null}
           {comparison.length > 1 ? (
             <ComparisonCard
               rows={comparison}
@@ -423,50 +431,15 @@ export default async function ReportsSummaryPage({
               }}
             />
           ) : null}
-          {labTotal ? <LabourCard row={labTotal} cost={cost} /> : null}
-          {fsTotal ? (
-            <div id="food-safety" className="scroll-mt-24">
-              <FoodSafetyCard row={fsTotal} />
-            </div>
-          ) : null}
-          {au ? (
-            <AuditReportCard
-              period={{ ...au, properties: mine(au.properties) ?? [] }}
-              trend={auTrend ? { ...auTrend, trend: mine(auTrend.trend) ?? [] } : null}
-            />
-          ) : null}
-          {stock ? (
-            <StockReportCard report={{ ...stock, properties: mine(stock.properties) ?? [] }} />
-          ) : null}
-          {events ? (
-            <EventsReportCard report={{ ...events, properties: mine(events.properties) ?? [] }} />
-          ) : null}
           {m.has("daily_operations") ? (
-            <Card id="checklists" className="scroll-mt-24 lg:col-span-2">
-              <CardHeader>
-                <CardTitle>{t("checklists.title")}</CardTitle>
-                <CardDescription>{t("checklists.hint")}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-6">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  <Stat
-                    label={t("checklists.onTime")}
-                    value={pct(percent(r.checklists.on_time, r.checklists.due))}
-                  />
-                  <Stat
-                    label={t("temperatures.outOfRange")}
-                    value={String(r.temperatures.out_of_range)}
-                    note={t("temperatures.ofReadings", { n: r.temperatures.readings })}
-                  />
-                  <Stat
-                    label={t("corrective.resolveTime")}
-                    value={hours(r.corrective_actions.median_hours_to_resolve)}
-                    note={t("corrective.counts", {
-                      opened: r.corrective_actions.opened,
-                      open: r.corrective_actions.open_now,
-                    })}
-                  />
-                </div>
+            <TintBox
+              id="checklists"
+              heading="h2"
+              title={t("checklists.overTime")}
+              tone="mauve"
+              className="scroll-mt-24"
+            >
+              <BoxBody className="gap-6">
                 <DailyChart
                   days={r.checklists.daily}
                   labels={{
@@ -489,12 +462,12 @@ export default async function ReportsSummaryPage({
                 />
                 {r.checklists.most_missed.length ? (
                   <div>
-                    <h3 className="mb-2 text-sm font-semibold">{t("checklists.mostMissed")}</h3>
-                    <ul className="flex flex-col gap-1 text-sm">
+                    <h3 className="font-bold">{t("checklists.mostMissed")}</h3>
+                    <ul className="divide-border divide-y">
                       {r.checklists.most_missed.map((x) => (
-                        <li key={x.name} className="flex justify-between gap-3">
+                        <li key={x.name} className="flex justify-between gap-3 py-2">
                           <span>{x.name}</span>
-                          <span className="text-muted-foreground tabular-nums">
+                          <span className="font-bold tabular-nums">
                             {t("missedOf", { missed: x.missed, due: x.due })}
                           </span>
                         </li>
@@ -502,106 +475,79 @@ export default async function ReportsSummaryPage({
                     </ul>
                   </div>
                 ) : null}
-              </CardContent>
-            </Card>
+              </BoxBody>
+            </TintBox>
           ) : null}
-
-          {m.has("tasks") ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("tasks.title")}</CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-3">
-                <Stat
-                  label={t("tasks.completed")}
-                  value={String(r.tasks.completed)}
-                  note={t("tasks.created", { n: r.tasks.created })}
-                />
-                <Stat
-                  label={t("tasks.onTime")}
-                  value={pct(percent(r.tasks.completed_on_time, r.tasks.completed_with_due))}
-                />
-                <Stat label={t("tasks.overdueNow")} value={String(r.tasks.overdue_now)} />
-              </CardContent>
-            </Card>
+          {m.has("incidents") && Object.keys(r.issues.by_kind).length ? (
+            <TintBox heading="h2" title={t("issues.byKind")} tone="cream">
+              <FactRows
+                facts={Object.entries(r.issues.by_kind)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([k, n]) => ({ label: ti(`kinds.${k}`), value: n }))}
+              />
+            </TintBox>
           ) : null}
-
-          {m.has("incidents") ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("issues.title")}</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <Stat
-                    label={t("issues.reported")}
-                    value={String(r.issues.reported)}
-                    note={t("issues.resolved", { n: r.issues.resolved })}
-                  />
-                  <Stat
-                    label={t("issues.resolveTime")}
-                    value={hours(r.issues.median_hours_to_resolve)}
-                    note={t("issues.openNow", { n: r.issues.open_now })}
-                  />
-                </div>
-                {Object.keys(r.issues.by_kind).length ? (
-                  <table className="w-full text-sm">
-                    <caption className="text-muted-foreground mb-1 text-left text-xs">
-                      {t("issues.byKind")}
-                    </caption>
-                    <tbody>
-                      {Object.entries(r.issues.by_kind)
-                        .sort((a, b) => b[1] - a[1])
-                        .map(([k, n]) => (
-                          <tr key={k} className="border-border border-t">
-                            <td className="py-1">{ti(`kinds.${k}`)}</td>
-                            <td className="py-1 text-right tabular-nums">{n}</td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                ) : null}
-              </CardContent>
-            </Card>
+        </>
+      ) : tab === "food" ? (
+        <>
+          {foodFigures ? (
+            <FiguresTable
+              title={t("foodSafety.title")}
+              groups={[{ key: "food", rows: foodFigures }]}
+              {...figures}
+            >
+              <p>{t("foodSafety.hint")}</p>
+              <p>{t("foodSafety.disclaimer")}</p>
+            </FiguresTable>
+          ) : showFood ? (
+            <Alert tone="warning">{t("error")}</Alert>
           ) : null}
-
-          {m.has("handovers") ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("handovers.title")}</CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-3">
-                <Stat
-                  label={t("handovers.acknowledged")}
-                  value={pct(percent(r.handovers.acknowledged, r.handovers.submitted))}
-                  note={t("ofDue", { done: r.handovers.acknowledged, due: r.handovers.submitted })}
-                />
-                <Stat
-                  label={t("handovers.ackTime")}
-                  value={
-                    r.handovers.median_minutes_to_acknowledge === null
-                      ? "—"
-                      : t("minutes", { n: r.handovers.median_minutes_to_acknowledge })
-                  }
-                />
-              </CardContent>
-            </Card>
+          {au ? (
+            <AuditReportCard
+              period={{ ...au, properties: mine(au.properties) ?? [] }}
+              trend={auTrend ? { ...auTrend, trend: mine(auTrend.trend) ?? [] } : null}
+            />
+          ) : showAudits ? (
+            <Alert tone="warning">{t("error")}</Alert>
           ) : null}
-
-          {m.has("briefings") ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("briefings.title")}</CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-3">
-                <Stat label={t("briefings.published")} value={String(r.briefings.published)} />
-                <Stat label={t("briefings.reads")} value={String(r.briefings.acknowledgements)} />
-              </CardContent>
-            </Card>
+        </>
+      ) : (
+        <>
+          {labFigures ? (
+            <FiguresTable
+              title={tab === "team" ? t("tabs.team") : t("labour.title")}
+              groups={[
+                { key: "labour", rows: tab === "team" ? labFigures.team : labFigures.costs },
+              ]}
+              {...figures}
+            >
+              {tab === "costs" && cost.kind === "verify" ? (
+                <Alert tone="info">{t("labour.costVerify")}</Alert>
+              ) : tab === "costs" && cost.kind === "tooLong" ? (
+                <Alert tone="info">{t("labour.costTooLong")}</Alert>
+              ) : null}
+              <p>{t("labour.hint")}</p>
+              <p>
+                {tab === "costs"
+                  ? `${labourNotes?.usesWorked ? t("labour.perHourWorked") : t("labour.perHourPlanned")} `
+                  : ""}
+                {t("labour.visibility")}
+              </p>
+            </FiguresTable>
+          ) : showLabour ? (
+            <Alert tone="warning">{t("error")}</Alert>
           ) : null}
-        </div>
+          {tab === "costs" && stock ? (
+            <StockReportCard report={{ ...stock, properties: mine(stock.properties) ?? [] }} />
+          ) : null}
+          {tab === "costs" && events ? (
+            <EventsReportCard report={{ ...events, properties: mine(events.properties) ?? [] }} />
+          ) : null}
+        </>
       )}
-      <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
+      <p className="text-muted-foreground text-sm">
+        {t("sinceNote", { date: formatDate(since) })} {t("disclaimer")}
+      </p>
     </div>
   );
 }

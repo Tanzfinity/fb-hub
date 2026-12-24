@@ -3,15 +3,16 @@ import { workspaceAt } from "@/core/department-limits";
 import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Download, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import Link from "@/components/ui/link";
+import { ListRows } from "../../_hubs/list-rows";
+import { BoxBody, OpenRow } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople, listTeam } from "@/core/people";
 import { ForbiddenError } from "@/core/permissions";
@@ -48,8 +49,10 @@ export default async function RefusalsPage({
   const holdsView = can(ws, "fnb.refusals_view");
   const record = can(ws, "fnb.refusals_record");
   if (!holdsView && !record) throw new ForbiddenError("fnb.refusals_record");
-  const t = await getTranslations("fnb");
+  const [t, tc] = await Promise.all([getTranslations("fnb"), getTranslations("common")]);
   const slug = ws.organisation.slug;
+  const base = `/app/${slug}/bar/refusals`;
+  const adding = sp.new === "refusal";
 
   const { current } = await getCurrentProperty(ws);
   if (!current) {
@@ -72,6 +75,10 @@ export default async function RefusalsPage({
     listPeople(ws),
     listTeam(ws),
   ]);
+  // The one a link names comes first, so it is never behind "Show more".
+  const rows = [...log.rows].sort(
+    (a, b) => Number(b.id === sp.refusal) - Number(a.id === sp.refusal),
+  );
   const nowLocal = isoToLondonLocal(new Date(now).toISOString()).slice(0, 16);
   const hidden = (name: string, value: string) => <input type="hidden" name={name} value={value} />;
 
@@ -81,24 +88,35 @@ export default async function RefusalsPage({
         title={t("refusals.title")}
         description={t("refusals.description")}
         actions={
-          view ? (
-            <Button asChild variant="secondary">
-              <a href={`/app/${slug}/bar/refusals/export?location=${current.id}`} download>
-                <Download aria-hidden />
-                {t("refusals.download")}
-              </a>
-            </Button>
-          ) : undefined
+          <>
+            {view ? (
+              <Button asChild variant="secondary">
+                <a href={`${base}/export?location=${current.id}`} download>
+                  {t("refusals.download")}
+                </a>
+              </Button>
+            ) : null}
+            {adding ? null : (
+              <Button asChild>
+                <Link href={`${base}?new=refusal#new-refusal`}>{t("refusals.record")}</Link>
+              </Button>
+            )}
+          </>
         }
       />
       {log.failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
       {limited("refusals") ? <DepartmentLimit area="refusals" failed={limits.failed} /> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
-        <Card className="self-start">
-          <CardContent className="pt-6">
-            <h2 className="mb-4 text-base font-bold">{t("refusals.record")}</h2>
-            <ActionForm action={recordRefusal}>
+      {adding ? (
+        <TintBox
+          heading="h2"
+          id="new-refusal"
+          title={t("refusals.record")}
+          tone="peach"
+          className="scroll-mt-24"
+        >
+          <BoxBody>
+            <ActionForm action={recordRefusal} className="max-w-3xl">
               {hidden("orgSlug", slug)}
               {hidden("locationId", current.id)}
               <Field id="ref-when" label={t("refusals.when")}>
@@ -161,118 +179,99 @@ export default async function RefusalsPage({
                   ))}
                 </Select>
               </Field>
-              <SubmitButton size="md" className="self-start">
-                {t("refusals.submit")}
-              </SubmitButton>
+              <div className="flex flex-wrap gap-2">
+                <SubmitButton size="md">{t("refusals.submit")}</SubmitButton>
+                <Button asChild variant="secondary">
+                  <Link href={base}>{tc("cancel")}</Link>
+                </Button>
+              </div>
             </ActionForm>
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
+      ) : null}
 
-        <section aria-labelledby="ref-list" className="flex flex-col gap-3">
-          <SectionHeading
-            id="ref-list"
-            title={view ? t("refusals.list") : t("refusals.listOwn")}
-            description={t("refusals.retention")}
-          />
-          {!log.failed && log.rows.length === 0 ? (
-            <p className="text-muted-foreground text-sm">{t("refusals.none")}</p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {log.rows.map((r) => {
-                const notes = log.notes.filter((n) => n.refusal_id === r.id);
-                const witness = memberName(team, r.witness_id);
-                const canNote = view || r.recorded_by === ws.user.id;
-                return (
-                  <li
-                    key={r.id}
-                    id={`refusal-${r.id}`}
-                    className={
-                      "border-border bg-surface flex scroll-mt-24 flex-col gap-3 rounded-2xl border p-4" +
-                      (sp.refusal === r.id ? " ring-accent ring-2" : "")
-                    }
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <p className="font-semibold">
-                          {t(`refusals.reasons.${r.reason}`)} ·{" "}
-                          {t(`refusals.products.${r.product}`)}
-                        </p>
-                        <p className="text-muted-foreground text-sm">
-                          {formatDateTime(r.occurred_at)} · {t(`refusals.areas.${r.area}`)} ·{" "}
-                          {r.id_type_seen
-                            ? t(`refusals.idTypes.${r.id_type_seen}`)
-                            : t("refusals.noId")}
-                        </p>
-                      </div>
-                      {r.reviewed_at ? (
-                        <Badge tone="success">{t("refusals.reviewed")}</Badge>
-                      ) : (
-                        <Badge tone="warning">{t("refusals.toReview")}</Badge>
-                      )}
-                    </div>
-                    {r.description ? <p className="text-sm">{r.description}</p> : null}
-                    <p className="text-muted-foreground text-sm">
-                      {t("refusals.recordedBy", {
-                        name: displayName(people, r.recorded_by) || "—",
-                      })}
-                      {witness ? ` · ${t("refusals.witnessedBy", { name: witness })}` : null}
-                      {r.reviewed_at
-                        ? ` · ${t("refusals.reviewedBy", {
-                            name: displayName(people, r.reviewed_by) || "—",
-                            when: formatDateTime(r.reviewed_at),
-                          })}`
-                        : null}
-                    </p>
-                    {notes.length ? (
-                      <div className="flex flex-col gap-1">
-                        <h3 className="text-sm font-bold">{t("refusals.notes")}</h3>
-                        <ul className="flex flex-col gap-1">
-                          {notes.map((n) => (
-                            <li key={n.id} className="text-sm">
-                              <span className="text-muted-foreground">
-                                {displayName(people, n.created_by) || "—"},{" "}
-                                {formatDateTime(n.created_at)}:
-                              </span>{" "}
-                              {n.body}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-                    {view && !r.reviewed_at ? (
-                      <ActionForm action={reviewRefusal}>
-                        {hidden("orgSlug", slug)}
-                        {hidden("refusalId", r.id)}
-                        <SubmitButton size="sm" variant="secondary" className="self-start">
-                          <ShieldCheck aria-hidden />
-                          {t("refusals.review")}
-                        </SubmitButton>
-                      </ActionForm>
-                    ) : null}
-                    {canNote ? (
-                      <details>
-                        <summary className="text-accent-text flex min-h-11 cursor-pointer items-center text-sm font-bold">
-                          {t("refusals.addNote")}
-                        </summary>
-                        <ActionForm action={addRefusalNote} className="mt-2">
-                          {hidden("orgSlug", slug)}
-                          {hidden("refusalId", r.id)}
-                          <Field id={`note-${r.id}`} label={t("refusals.noteLabel")}>
-                            <Textarea name="body" required maxLength={500} rows={2} />
-                          </Field>
-                          <SubmitButton size="sm" className="self-start">
-                            {t("refusals.saveNote")}
-                          </SubmitButton>
-                        </ActionForm>
-                      </details>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      </div>
+      <ListRows
+        tone="mauve"
+        title={view ? t("refusals.list") : t("refusals.listOwn")}
+        count={log.rows.length}
+        description={t("refusals.retention")}
+      >
+        {!log.failed && log.rows.length === 0 ? <EmptyState title={t("refusals.none")} /> : null}
+        {rows.map((r) => {
+          const notes = log.notes.filter((n) => n.refusal_id === r.id);
+          const witness = memberName(team, r.witness_id);
+          const canNote = view || r.recorded_by === ws.user.id;
+          return (
+            <OpenRow
+              key={r.id}
+              id={`refusal-${r.id}`}
+              open={sp.refusal === r.id}
+              title={`${t(`refusals.reasons.${r.reason}`)} · ${t(`refusals.products.${r.product}`)}`}
+              meta={[
+                formatDateTime(r.occurred_at),
+                t(`refusals.areas.${r.area}`),
+                r.id_type_seen ? t(`refusals.idTypes.${r.id_type_seen}`) : t("refusals.noId"),
+                r.description,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              word={r.reviewed_at ? t("refusals.reviewed") : t("refusals.toReview")}
+            >
+              <div className="flex flex-col gap-4">
+                <p className="text-muted-foreground text-sm">
+                  {t("refusals.recordedBy", {
+                    name: displayName(people, r.recorded_by) || "—",
+                  })}
+                  {witness ? ` · ${t("refusals.witnessedBy", { name: witness })}` : null}
+                  {r.reviewed_at
+                    ? ` · ${t("refusals.reviewedBy", {
+                        name: displayName(people, r.reviewed_by) || "—",
+                        when: formatDateTime(r.reviewed_at),
+                      })}`
+                    : null}
+                </p>
+                {notes.length ? (
+                  <div className="flex flex-col gap-1">
+                    <h3 className="text-sm font-bold">{t("refusals.notes")}</h3>
+                    <ul className="flex flex-col gap-1">
+                      {notes.map((n) => (
+                        <li key={n.id} className="text-sm">
+                          <span className="text-muted-foreground">
+                            {displayName(people, n.created_by) || "—"},{" "}
+                            {formatDateTime(n.created_at)}:
+                          </span>{" "}
+                          {n.body}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {view && !r.reviewed_at ? (
+                  <ActionForm action={reviewRefusal}>
+                    {hidden("orgSlug", slug)}
+                    {hidden("refusalId", r.id)}
+                    <SubmitButton size="sm" variant="secondary" className="self-start">
+                      {t("refusals.review")}
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null}
+                {canNote ? (
+                  <ActionForm action={addRefusalNote} className="max-w-3xl">
+                    {hidden("orgSlug", slug)}
+                    {hidden("refusalId", r.id)}
+                    <Field id={`note-${r.id}`} label={t("refusals.noteLabel")}>
+                      <Textarea name="body" required maxLength={500} rows={2} />
+                    </Field>
+                    <SubmitButton size="sm" variant="secondary" className="self-start">
+                      {t("refusals.saveNote")}
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null}
+              </div>
+            </OpenRow>
+          );
+        })}
+      </ListRows>
     </div>
   );
 }

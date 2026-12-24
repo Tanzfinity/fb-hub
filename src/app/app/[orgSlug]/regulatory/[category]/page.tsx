@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { LinkTabs } from "@/components/ui/link-tabs";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { ForbiddenError } from "@/core/permissions";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
@@ -89,7 +90,7 @@ export default async function AreaWorkspacePage({
         <>
           <WorkspaceFilterForm action={base} tab={tab} filters={filters} />
           {list.items.length === 0 ? (
-            <Card>
+            <TintBox heading="h2" tone="peach" title={t(`workspace.tabs.${tab}`)} count={0}>
               <EmptyState
                 title={
                   filtered
@@ -99,9 +100,15 @@ export default async function AreaWorkspacePage({
                       : t("workspace.emptyUpdates")
                 }
               />
-            </Card>
+            </TintBox>
           ) : (
-            <ItemList items={list.items} itemHref={`${root}/item`} />
+            <ItemList
+              title={t(`workspace.tabs.${tab}`)}
+              // On one page only: with more pages the number would be the page's, not the list's.
+              count={page === 1 && !list.hasMore ? list.items.length : undefined}
+              items={list.items}
+              itemHref={`${root}/item`}
+            />
           )}
           {page > 1 || list.hasMore ? (
             <nav
@@ -131,46 +138,40 @@ export default async function AreaWorkspacePage({
         </>
       ) : obligations ? (
         obligations.length === 0 ? (
-          <Card>
+          <TintBox heading="h2" tone="peach" title={t("workspace.tabs.obligations")} count={0}>
             <EmptyState
               title={t("workspace.emptyObligations")}
               body={t("workspace.obligationsHint")}
             />
-          </Card>
+          </TintBox>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ListRows title={t("workspace.tabs.obligations")} count={obligations.length}>
             {obligations.map((o) => (
-              <li key={o.id}>
-                <Card className="flex flex-col gap-2 p-4">
-                  <p className="text-[15px] font-semibold">{o.requirement}</p>
-                  <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                    <Link
-                      href={`${root}/item/${o.item_id}`}
-                      className="text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline"
-                    >
-                      {o.item_title}
-                    </Link>
-                    {o.review_due ? (
-                      <span>{t("workspace.reviewDue", { date: formatDate(o.review_due) })}</span>
-                    ) : null}
-                    <Badge tone={o.status === "action_required" ? "warning" : "neutral"}>
-                      {t(`workspace.obligationStatus.${o.status}`)}
-                    </Badge>
-                  </p>
-                </Card>
-              </li>
+              <ListRow
+                key={o.id}
+                href={`${root}/item/${o.item_id}`}
+                fullTitle
+                title={o.requirement}
+                meta={[
+                  o.item_title,
+                  o.review_due
+                    ? t("workspace.reviewDue", { date: formatDate(o.review_due) })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                status={{
+                  label: t(`workspace.obligationStatus.${o.status}`),
+                  tone: o.status === "action_required" ? "warning" : "neutral",
+                }}
+              />
             ))}
-          </ul>
+          </ListRows>
         )
       ) : (
-        <Card className="p-5">
-          <Link
-            href={`${root}/licences`}
-            className="text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline"
-          >
-            {t("workspace.licencesLink")}
-          </Link>
-        </Card>
+        <ListRows title={t("workspace.tabs.licences")}>
+          <ListRow href={`${root}/licences`} title={t("workspace.licencesLink")} />
+        </ListRows>
       )}
       <p className="text-muted-foreground text-xs">{t("notLegalAdvice")}</p>
       <p className="text-muted-foreground text-xs">{t("licence")}</p>

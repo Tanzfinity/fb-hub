@@ -1,24 +1,8 @@
 import { getTranslations } from "next-intl/server";
-import {
-  AlertTriangle,
-  CalendarDays,
-  ClipboardCheck,
-  Inbox,
-  PackageX,
-  PoundSterling,
-  ShieldAlert,
-  SprayCan,
-  Thermometer,
-  UserCheck,
-  Users,
-  UtensilsCrossed,
-  Wheat,
-  type LucideIcon,
-} from "lucide-react";
 import type { NavGroupKey } from "@/components/app-shell/nav-model";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "@/components/ui/link";
-import { StatTile } from "@/components/ui/stat-tile";
+import { TintBox } from "@/components/ui/tint-box";
+import { cn } from "@/lib/utils";
 import { formatPence } from "@/core/money";
 import {
   loadAllergenCounts,
@@ -37,27 +21,9 @@ import {
   AREA_FIGURE_SOURCES,
   areaFigures,
   type AreaFigure,
-  type AreaFigureKey,
   type FigureInputs,
   type FigureSource,
 } from "./figures";
-
-const ICON: Record<AreaFigureKey, LucideIcon> = {
-  checksDone: ClipboardCheck,
-  checksOverdue: AlertTriangle,
-  approvals: Inbox,
-  covers: UtensilsCrossed,
-  eventsToday: CalendarDays,
-  eventGuests: Users,
-  dishesApproved: Wheat,
-  onShift: UserCheck,
-  onLeave: CalendarDays,
-  labour: PoundSterling,
-  tempsOutOfRange: Thermometer,
-  incidentsOpen: ShieldAlert,
-  deliveriesRejected: PackageX,
-  cleaningMissed: SprayCan,
-};
 
 /** The same gate each loader checks before it queries. */
 const OPEN: Record<FigureSource, (ws: Workspace) => boolean> = {
@@ -135,53 +101,47 @@ export async function FiguresCard({ ctx, area }: { ctx: DashCtx; area: NavGroupK
   });
 
   const { show, note } = figureWords(t);
+  const tc = await getTranslations("common");
 
   return (
-    <Card className="h-full">
-      <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
-        <CardDescription>{t("hint")}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {figures.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t("none")}</p>
-        ) : (
-          <ul
-            aria-label={t("title")}
-            className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5"
-          >
-            {figures.map((f) => {
-              const tile = (
-                <StatTile
-                  icon={ICON[f.key]}
-                  tone="area"
-                  label={t(`labels.${f.key}`)}
-                  value={show(f)}
-                  unavailable={
-                    f.missing === "unavailable" ? "unavailable" : f.missing ? "noData" : undefined
-                  }
-                  footnote={note(f)}
-                  className="h-full"
-                />
-              );
-              return (
-                <li key={f.key} className="min-w-0">
-                  {f.href ? (
-                    <Link
-                      href={f.href}
-                      className="border-border hover:bg-surface-muted block h-full rounded-lg border transition-colors"
-                    >
-                      {tile}
-                    </Link>
-                  ) : (
-                    <div className="border-border h-full rounded-lg border">{tile}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
+    <TintBox heading="h2" title={t("title")} tone="mauve" description={t("hint")}>
+      {figures.length === 0 ? (
+        <p className="border-border text-muted-foreground border-t px-5 py-2.5">{t("none")}</p>
+      ) : (
+        <ul aria-label={t("title")} className="divide-border border-border divide-y border-t">
+          {figures.map((f) => {
+            const said = note(f);
+            const value = show(f);
+            const line = (
+              <>
+                <span>
+                  {t(`labels.${f.key}`)}
+                  {said ? <span className="text-muted-foreground text-sm"> · {said}</span> : null}
+                </span>
+                {f.missing || value === null ? (
+                  <span className="text-muted-foreground shrink-0">
+                    {tc(f.missing === "unavailable" ? "unavailable" : "noData")}
+                  </span>
+                ) : (
+                  <span className="shrink-0 font-bold tabular-nums">{value}</span>
+                )}
+              </>
+            );
+            const row = "flex min-h-11 items-center justify-between gap-3 px-5 py-2.5";
+            return (
+              <li key={f.key}>
+                {f.href ? (
+                  <Link href={f.href} className={cn(row, "hover:bg-surface-muted")}>
+                    {line}
+                  </Link>
+                ) : (
+                  <div className={row}>{line}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </TintBox>
   );
 }

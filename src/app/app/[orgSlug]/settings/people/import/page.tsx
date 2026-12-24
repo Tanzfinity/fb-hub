@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft } from "lucide-react";
-import Link from "@/components/ui/link";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { can, getWorkspace } from "@/core/tenancy";
 import { ImportForm } from "./import-form";
 
@@ -22,22 +22,16 @@ export default async function PeopleImportPage({
   const t = await getTranslations("settings.people.import");
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href={`/app/${workspace.organisation.slug}/settings/people`}
-        className="text-primary inline-flex items-center gap-1 self-start text-sm font-semibold hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {t("back")}
-      </Link>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("title")}</CardTitle>
-          <CardDescription>{t("description")}</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <PageHeader
+        back={{ href: `/app/${workspace.organisation.slug}/settings/people`, label: t("back") }}
+        title={t("title")}
+        description={t("description")}
+      />
+      <TintBox heading="h2" title={t("file.label")} tone="peach">
+        <BoxBody>
           <ImportForm orgSlug={workspace.organisation.slug} />
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
     </div>
   );
 }

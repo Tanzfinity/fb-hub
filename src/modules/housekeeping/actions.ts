@@ -70,7 +70,7 @@ export async function saveRoomType(_: ActionResult, fd: FormData) {
         p_standard_minutes: d.minutes,
       });
       if (error) await throwRefused(error);
-      if (d.roomTypeId) destination = `${base}/housekeeping/setup`;
+      if (d.roomTypeId) destination = `${base}/housekeeping/setup?tab=types`;
     },
   );
   if (destination && result.status === "success") redirect(destination);
@@ -125,7 +125,7 @@ export async function saveRoom(_: ActionResult, fd: FormData) {
         p_department_id: d.departmentId,
       });
       if (error) await throwRefused(error);
-      destination = `${base}/housekeeping/setup`;
+      destination = `${base}/housekeeping/setup?tab=rooms`;
     },
   );
   if (destination && result.status === "success") redirect(destination);
@@ -184,7 +184,7 @@ export async function setRoomArchived(_: ActionResult, fd: FormData) {
         p_archived: parsed.data.archived === "1",
       });
       if (error) await throwRefused(error);
-      if (parsed.data.archived === "1") destination = `${base}/housekeeping/setup`;
+      if (parsed.data.archived === "1") destination = `${base}/housekeeping/setup?tab=rooms`;
     },
   );
   if (destination && result.status === "success") redirect(destination);

@@ -84,11 +84,14 @@ export function TemperatureForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form onSubmit={onSubmit} className="flex w-full flex-col gap-3 md:w-80 md:shrink-0">
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <div className="flex items-end gap-2">
         <div className="flex flex-1 flex-col gap-1.5">
-          <Label htmlFor={id}>{t("readingFor", { name: equipment.name })}</Label>
+          {/* The row beside it already names the equipment. */}
+          <Label htmlFor={id} className="sr-only">
+            {t("readingFor", { name: equipment.name })}
+          </Label>
           <Input
             id={id}
             name="reading"
@@ -102,7 +105,13 @@ export function TemperatureForm({
             aria-invalid={outside || undefined}
           />
         </div>
-        <Button type="submit" size="md" disabled={pending} aria-busy={pending || undefined}>
+        <Button
+          type="submit"
+          size="md"
+          variant="secondary"
+          disabled={pending}
+          aria-busy={pending || undefined}
+        >
           {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
           {t("log")}
         </Button>

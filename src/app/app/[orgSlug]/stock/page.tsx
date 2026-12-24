@@ -2,29 +2,21 @@ import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import {
-  Calculator,
-  ChevronRight,
-  ClipboardList,
-  Package,
-  Plus,
-  Trash2,
-  Truck,
-} from "lucide-react";
+import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
+import { ListRows } from "../_hubs/list-rows";
+import { WordFilter } from "../_hubs/word-filter";
+import { ListRow } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { HeroCard } from "@/components/ui/hero-card";
 import { stockHeroShown } from "@/core/hero-figures";
 import { StockTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
+import { Label } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
 import { formatPence } from "@/core/money";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { cn } from "@/lib/utils";
 import {
-  LEVEL_TONE,
   STOCK_CATEGORIES,
   formatQuantity,
   stockLevel,
@@ -96,12 +88,16 @@ export default async function StockPage({
         description={manager ? t("descriptionManager") : t("descriptionStaff")}
         actions={
           manager ? (
-            <Button asChild>
-              <Link href={`${base}/items/new`}>
-                <Plus aria-hidden />
-                {t("items.new")}
-              </Link>
-            </Button>
+            <>
+              {ws.enabledModules.has("allergens") ? (
+                <Button asChild variant="secondary">
+                  <Link href={`${base}/costing`}>{t("costing.quickLink")}</Link>
+                </Button>
+              ) : null}
+              <Button asChild>
+                <Link href={`${base}/items/new`}>{t("items.new")}</Link>
+              </Button>
+            </>
           ) : null
         }
       />
@@ -117,206 +113,136 @@ export default async function StockPage({
         </Alert>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <QuickLink href={`${base}/waste`} icon={Trash2} label={t("quick.waste")} />
-        <QuickLink href={`${base}/deliveries`} icon={Truck} label={t("quick.delivery")} />
-        <QuickLink href={`${base}/stocktakes`} icon={ClipboardList} label={t("quick.count")} />
-        {manager ? (
-          <QuickLink href={`${base}/order`} icon={Package} label={t("quick.order")} />
-        ) : null}
-        {manager && ws.enabledModules.has("allergens") ? (
-          <QuickLink href={`${base}/costing`} icon={Calculator} label={t("costing.quickLink")} />
-        ) : null}
-      </div>
-
       {stockHeroShown({ archived: showArchived, failed }) ? (
-        <HeroCard
-          title={t("hero.title")}
-          value={lowCount}
-          unit={t("hero.of", { total: items.length })}
-          zeroNote={t("hero.none")}
-          href={href({ view: "low" })}
-          linkLabel={t("hero.link")}
-        />
+        <p>
+          <span className={lowCount ? "font-bold text-(--danger-text)" : "font-bold"}>
+            {lowCount ? `${lowCount} ${t("hero.of", { total: items.length })}` : t("hero.none")}
+          </span>
+          {lowCount ? ` ${t("hero.title").toLowerCase()}` : ""}
+          {stockValue !== null ? (
+            <>
+              {" · "}
+              {t("stats.value")} <span className="font-bold">{formatPence(stockValue)}</span>{" "}
+              <span className="text-muted-foreground">({t("stats.valueHint").toLowerCase()})</span>
+            </>
+          ) : null}
+        </p>
+      ) : stockValue !== null ? (
+        <p>
+          {t("stats.value")} <span className="font-bold">{formatPence(stockValue)}</span>{" "}
+          <span className="text-muted-foreground">({t("stats.valueHint").toLowerCase()})</span>
+        </p>
       ) : null}
 
-      <dl className="grid grid-cols-2 gap-3">
-        <Stat label={t("stats.items")} value={String(items.length)} />
-        {stockValue !== null ? (
-          <Stat
-            label={t("stats.value")}
-            value={formatPence(stockValue)}
-            hint={t("stats.valueHint")}
-          />
-        ) : null}
-      </dl>
-
-      <nav aria-label={t("filtersLabel")} className="flex flex-wrap gap-2">
-        <Chip href={href({ category: null })} active={!category}>
-          {t("allCategories")}
-        </Chip>
-        {STOCK_CATEGORIES.map((c) => (
-          <Chip key={c} href={href({ category: c })} active={category === c}>
-            {t(`categories.${c}`)}
-          </Chip>
-        ))}
-        <Chip href={href({ view: lowOnly ? null : "low" })} active={lowOnly}>
-          {t("lowOnly")}
-        </Chip>
-        {manager ? (
-          <Chip href={href({ archived: showArchived ? null : "1" })} active={showArchived}>
-            {t("archivedOnly")}
-          </Chip>
-        ) : null}
-      </nav>
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <form method="get" className="flex items-center gap-2">
+          {lowOnly ? <input type="hidden" name="view" value="low" /> : null}
+          {showArchived ? <input type="hidden" name="archived" value="1" /> : null}
+          <Label htmlFor="stock-category">{t("items.category")}</Label>
+          <AutoSubmitSelect
+            id="stock-category"
+            name="category"
+            defaultValue={category ?? ""}
+            key={category ?? ""}
+            className="w-auto"
+          >
+            <option value="">{t("allCategories")}</option>
+            {STOCK_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {t(`categories.${c}`)}
+              </option>
+            ))}
+          </AutoSubmitSelect>
+          <noscript>
+            <Button type="submit" variant="secondary">
+              {t("showItems")}
+            </Button>
+          </noscript>
+        </form>
+        <WordFilter
+          label={t("showItems")}
+          options={[
+            {
+              href: href({ view: null, archived: null }),
+              label: t("allCategories"),
+              active: !lowOnly && !showArchived,
+            },
+            {
+              href: href({ view: lowOnly ? null : "low" }),
+              label: t("lowOnly"),
+              active: lowOnly,
+            },
+            ...(manager
+              ? [
+                  {
+                    href: href({ archived: showArchived ? null : "1" }),
+                    label: t("archivedOnly"),
+                    active: showArchived,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </div>
 
       {failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
-      {shown.length === 0 ? (
-        <EmptyState
-          icon={Package}
-          title={items.length === 0 ? t("items.noneTitle") : t("items.noneFiltered")}
-          body={items.length === 0 ? (manager ? t("items.noneManager") : t("items.noneStaff")) : ""}
-          action={
-            items.length === 0 && manager ? (
-              <Button asChild>
-                <Link href={`${base}/items/new`}>
-                  <Plus aria-hidden />
-                  {t("items.new")}
-                </Link>
-              </Button>
-            ) : null
-          }
-        />
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <ul className="divide-border divide-y">
-              {shown.map((item) => {
-                const level = stockLevel(item);
-                return (
-                  <li key={item.id}>
-                    <Link
-                      href={`${base}/items/${item.id}`}
-                      className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                    >
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="truncate font-semibold">{item.name}</span>
-                        <span className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
-                          <span>{t(`categories.${item.category}`)}</span>
-                          {item.storage_area ? <span>· {item.storage_area}</span> : null}
-                          {item.reorder_level !== null ? (
-                            <span>
-                              ·{" "}
-                              {t("items.levels", {
-                                reorder: formatQuantity(item.reorder_level),
-                                par: formatQuantity(item.par_level),
-                              })}
-                            </span>
-                          ) : null}
-                          {manager && item.unit_cost_pence ? (
-                            <span>
-                              ·{" "}
-                              {t("items.costPer", {
-                                cost: formatPence(item.unit_cost_pence),
-                                unit: t(`unitsOne.${item.unit}`),
-                              })}
-                            </span>
-                          ) : null}
-                        </span>
-                      </div>
-                      <div className="flex flex-col items-end gap-1">
-                        <span className="font-semibold tabular-nums">
-                          {formatQuantity(item.on_hand)}{" "}
-                          <span className="text-muted-foreground text-sm font-normal">
-                            {item.on_hand === 1
-                              ? t(`unitsOne.${item.unit}`)
-                              : t(`units.${item.unit}`)}
-                          </span>
-                        </span>
-                        {level !== "ok" && level !== "untracked" ? (
-                          <Badge tone={LEVEL_TONE[level]}>{t(`levels.${level}`)}</Badge>
-                        ) : null}
-                      </div>
-                      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
+      {failed && items.length === 0 ? null : (
+        <ListRows tone="peach" title={t("stats.items")} count={shown.length}>
+          {shown.length === 0 ? (
+            <EmptyState
+              title={items.length === 0 ? t("items.noneTitle") : t("items.noneFiltered")}
+              body={
+                items.length === 0 ? (manager ? t("items.noneManager") : t("items.noneStaff")) : ""
+              }
+            />
+          ) : null}
+          {shown.map((item) => {
+            const level = stockLevel(item);
+            const short = level === "low" || level === "out";
+            return (
+              <ListRow
+                key={item.id}
+                href={`${base}/items/${item.id}`}
+                title={item.name}
+                fullTitle
+                meta={[
+                  t(`categories.${item.category}`),
+                  item.storage_area,
+                  item.reorder_level !== null
+                    ? t("items.levels", {
+                        reorder: formatQuantity(item.reorder_level),
+                        par: formatQuantity(item.par_level),
+                      })
+                    : null,
+                  manager && item.unit_cost_pence
+                    ? t("items.costPer", {
+                        cost: formatPence(item.unit_cost_pence),
+                        unit: t(`unitsOne.${item.unit}`),
+                      })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                trailing={
+                  <span
+                    className={
+                      short
+                        ? "shrink-0 text-right font-bold text-(--danger-text) tabular-nums"
+                        : "shrink-0 text-right font-bold tabular-nums"
+                    }
+                  >
+                    {formatQuantity(item.on_hand)}{" "}
+                    {item.on_hand === 1 ? t(`unitsOne.${item.unit}`) : t(`units.${item.unit}`)}
+                    {short ? ` · ${t(`levels.${level}`)}` : ""}
+                  </span>
+                }
+              />
+            );
+          })}
+        </ListRows>
       )}
       <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
     </div>
-  );
-}
-
-function QuickLink({
-  href,
-  icon: Icon,
-  label,
-}: {
-  href: string;
-  icon: typeof Package;
-  label: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="bg-surface shadow-card hover:bg-surface-muted flex min-h-12 items-center gap-2 rounded-(--radius-box) border border-(--card-edge) px-4 py-3 text-sm font-semibold"
-    >
-      <Icon className="text-primary size-5 shrink-0" aria-hidden />
-      {label}
-    </Link>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: "warning";
-}) {
-  return (
-    <div className="bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) p-4">
-      <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd
-        className={cn("text-2xl font-semibold tabular-nums", tone === "warning" && "text-warning")}
-      >
-        {value}
-      </dd>
-      {hint ? <dd className="text-muted-foreground text-xs">{hint}</dd> : null}
-    </div>
-  );
-}
-
-function Chip({
-  href,
-  active,
-  children,
-}: {
-  href: string;
-  active: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "flex min-h-11 items-center rounded-full px-4 text-[13px] font-bold whitespace-nowrap sm:min-h-9",
-        active
-          ? "bg-ink text-ink-foreground"
-          : "bg-surface-muted text-muted-foreground hover:text-foreground",
-      )}
-    >
-      {children}
-    </Link>
   );
 }

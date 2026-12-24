@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { SprayCan } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { FoodSafetyTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { ListRows } from "@/components/ui/list-row";
+import { ActionRow, BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
@@ -18,7 +21,7 @@ import { CleaningSignoff } from "@/modules/food-safety/components/cleaning-signo
 import { OfflineSync } from "@/modules/food-safety/components/offline-sync";
 import { PhotoLink } from "@/modules/food-safety/components/photo-link";
 import { SetupNote } from "@/modules/food-safety/components/setup-note";
-import { CLEANING_FREQUENCIES, CLEANING_STATUS_TONE } from "@/modules/food-safety/constants";
+import { CLEANING_FREQUENCIES } from "@/modules/food-safety/constants";
 import { loadNamesResult, signPhotos } from "@/modules/food-safety/data";
 import { setupAccess } from "@/modules/food-safety/setup";
 
@@ -30,8 +33,10 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Cleaning due now, missed in the last week (late sign-off with a note) and done. */
 export default async function CleaningPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/food-safety/cleaning">) {
   const { orgSlug } = await params;
+  const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "food_safety");
   const t = await getTranslations("foodSafety");
@@ -40,12 +45,15 @@ export default async function CleaningPage({
   const canManage = can(ws, "food_safety.manage");
   const slug = ws.organisation.slug;
 
-  const header = (
+  const base = `/app/${slug}/food-safety/cleaning`;
+  const tab = sp.tab === "done" || (sp.tab === "schedule" && canManage) ? sp.tab : "today";
+
+  const header = (actions?: React.ReactNode) => (
     <>
       <PageHeader
-        eyebrow={t("title")}
         title={t("cleaning.title")}
         description={t("cleaning.description")}
+        actions={actions}
       />
       <FoodSafetyTabs ws={ws} />
     </>
@@ -53,7 +61,7 @@ export default async function CleaningPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        {header}
+        {header()}
         <Alert tone="info">{t("noProperty")}</Alert>
       </div>
     );
@@ -126,66 +134,54 @@ export default async function CleaningPage({
           to: formatDate(r.period_end),
         });
 
+  const tc = await getTranslations("common");
+  const adding = tab === "schedule" && setup.allowed && sp.new === "1";
+  const schedulePage = `${base}?tab=schedule`;
+
   return (
     <div className="flex flex-col gap-6">
-      {header}
+      {header(
+        tab === "schedule" && setup.allowed && !adding ? (
+          <Button asChild>
+            <Link href={`${schedulePage}&new=1`}>{t("cleaning.addHeading")}</Link>
+          </Button>
+        ) : undefined,
+      )}
       {canRecord ? <OfflineSync userId={ws.user.id} /> : null}
+      <LinkTabs
+        label={t("cleaning.title")}
+        tabs={[
+          { href: base, label: t("cleaning.tabs.today"), active: tab === "today" },
+          { href: `${base}?tab=done`, label: t("cleaning.tabs.done"), active: tab === "done" },
+          ...(canManage
+            ? [
+                {
+                  href: schedulePage,
+                  label: t("cleaning.tabs.schedule"),
+                  active: tab === "schedule",
+                },
+              ]
+            : []),
+        ]}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("cleaning.dueTitle")}</CardTitle>
-          <CardDescription>{t("cleaning.dueDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {scheduleError ? (
-            <Alert tone="danger">{t("loadFailed")}</Alert>
-          ) : due.length ? (
-            <ul className="divide-border flex flex-col divide-y">
-              {due.map((r) => (
-                <li
-                  key={`${r.task_id}-${r.period_start}`}
-                  className="flex flex-wrap items-center gap-3 py-3"
-                >
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-semibold">{r.title}</span>
-                    <span className="text-muted-foreground text-sm">
-                      {[r.area, t(`frequencies.${r.frequency}`), period(r)]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  </span>
-                  {canRecord ? (
-                    <CleaningSignoff
-                      {...signoffProps}
-                      taskId={r.task_id}
-                      title={r.title}
-                      periodStart={r.period_start}
-                    />
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState icon={SprayCan} title={t("cleaning.noneDue")} />
-          )}
-        </CardContent>
-      </Card>
-
-      {missed.length ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("cleaning.missedTitle")}</CardTitle>
-            <CardDescription>{t("cleaning.missedDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-border flex flex-col divide-y">
+      {tab === "today" ? (
+        <>
+          {missed.length ? (
+            <ListRows
+              tone="cream"
+              title={t("cleaning.missedTitle")}
+              description={t("cleaning.missedDescription")}
+              count={missed.length}
+            >
               {missed.map((r) => (
-                <li key={`${r.task_id}-${r.period_start}`} className="flex flex-col gap-3 py-3">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">{r.title}</span>
-                    <Badge tone="danger">{t("statuses.missed")}</Badge>
-                    <span className="text-muted-foreground text-sm">{period(r)}</span>
-                  </span>
+                <ActionRow
+                  key={`${r.task_id}-${r.period_start}`}
+                  title={r.title}
+                  meta={period(r)}
+                  word={t("statuses.missed")}
+                  alert
+                >
                   {canRecord ? (
                     <CleaningSignoff
                       {...signoffProps}
@@ -195,125 +191,106 @@ export default async function CleaningPage({
                       late
                     />
                   ) : null}
-                </li>
+                </ActionRow>
               ))}
-            </ul>
-          </CardContent>
-        </Card>
+            </ListRows>
+          ) : null}
+          <ListRows
+            title={t("cleaning.dueTitle")}
+            description={t("cleaning.dueDescription")}
+            count={scheduleError ? undefined : due.length}
+          >
+            {scheduleError ? (
+              <BoxBody>
+                <Alert tone="danger">{t("loadFailed")}</Alert>
+              </BoxBody>
+            ) : due.length ? (
+              due.map((r) => (
+                <ActionRow
+                  key={`${r.task_id}-${r.period_start}`}
+                  title={r.title}
+                  meta={[r.area, t(`frequencies.${r.frequency}`), period(r)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                >
+                  {canRecord ? (
+                    <CleaningSignoff
+                      {...signoffProps}
+                      taskId={r.task_id}
+                      title={r.title}
+                      periodStart={r.period_start}
+                    />
+                  ) : null}
+                </ActionRow>
+              ))
+            ) : (
+              <EmptyState title={t("cleaning.noneDue")} />
+            )}
+          </ListRows>
+        </>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("cleaning.doneTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+      {tab === "done" ? (
+        <>
           {photosError ? <Alert tone="danger">{t("cleaning.photosLoadFailed")}</Alert> : null}
-          {scheduleError ? (
-            <Alert tone="danger">{t("loadFailed")}</Alert>
-          ) : done.length ? (
-            <ul className="divide-border flex flex-col divide-y">
-              {done.map((r) => (
-                <li key={`${r.task_id}-${r.period_start}`} className="flex flex-col gap-1 py-3">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">{r.title}</span>
-                    <Badge tone={CLEANING_STATUS_TONE[r.status]}>{t(`statuses.${r.status}`)}</Badge>
-                    <span className="text-muted-foreground text-sm">{period(r)}</span>
-                  </span>
-                  <span className="text-muted-foreground text-sm">
-                    {t("cleaning.signedBy", {
-                      name:
-                        names.get(r.signed_by ?? "") ??
-                        (r.signed_by && namesFailed ? t("notLoaded") : ""),
-                      when: formatDateTime(r.signed_at),
-                    })}
-                    {r.note ? ` · ${r.note}` : ""}
-                  </span>
-                  <PhotoLink
-                    url={photoOf(r.signoff_id)}
-                    label={t("photo.view")}
-                    missing={
-                      r.signoff_id && photoPathOf.has(r.signoff_id)
-                        ? t("photo.notLoaded")
-                        : undefined
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground text-sm">{t("cleaning.noneDone")}</p>
-          )}
-        </CardContent>
-      </Card>
+          <ListRows
+            tone="mauve"
+            title={t("cleaning.doneTitle")}
+            count={scheduleError ? undefined : done.length}
+          >
+            {scheduleError ? (
+              <BoxBody>
+                <Alert tone="danger">{t("loadFailed")}</Alert>
+              </BoxBody>
+            ) : done.length ? (
+              done.map((r) => (
+                <ActionRow
+                  key={`${r.task_id}-${r.period_start}`}
+                  title={r.title}
+                  meta={
+                    <>
+                      <p>{period(r)}</p>
+                      <p>
+                        {t("cleaning.signedBy", {
+                          name:
+                            names.get(r.signed_by ?? "") ??
+                            (r.signed_by && namesFailed ? t("notLoaded") : ""),
+                          when: formatDateTime(r.signed_at),
+                        })}
+                        {r.note ? ` · ${r.note}` : ""}
+                      </p>
+                      <PhotoLink
+                        url={photoOf(r.signoff_id)}
+                        label={t("photo.view")}
+                        missing={
+                          r.signoff_id && photoPathOf.has(r.signoff_id)
+                            ? t("photo.notLoaded")
+                            : undefined
+                        }
+                      />
+                    </>
+                  }
+                  word={t(`statuses.${r.status}`)}
+                />
+              ))
+            ) : (
+              <EmptyState title={t("cleaning.noneDone")} />
+            )}
+          </ListRows>
+        </>
+      ) : null}
 
-      {canManage ? (
+      {tab === "schedule" ? (
         <>
           <SetupNote access={setup} />
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("cleaning.scheduleTitle")}</CardTitle>
-              <CardDescription>{t("cleaning.scheduleDescription")}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {tasksError ? (
-                <Alert tone="danger">{t("loadFailed")}</Alert>
-              ) : (tasks ?? []).length ? (
-                <ul className="divide-border flex flex-col divide-y">
-                  {(tasks ?? []).map((task) => (
-                    <li key={task.id} className="flex items-start gap-3 py-3">
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="font-semibold">{task.title}</span>
-                        <span className="text-muted-foreground text-sm">
-                          {[task.area, t(`frequencies.${task.frequency}`)]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                        {task.method ? <span className="text-sm">{task.method}</span> : null}
-                        {task.chemicals ? (
-                          <span className="text-sm">
-                            {t("cleaning.chemicalsLabel")}: {task.chemicals}
-                          </span>
-                        ) : null}
-                        {task.sop_document_id && sopTitle.has(task.sop_document_id) ? (
-                          <Link
-                            href={`/app/${slug}/sops/${task.sop_document_id}`}
-                            className="text-primary text-sm underline-offset-4 hover:underline"
-                          >
-                            {sopTitle.get(task.sop_document_id)}
-                          </Link>
-                        ) : null}
-                      </span>
-                      {setup.allowed ? (
-                        <ActionForm action={archiveCleaningTask} className="gap-0">
-                          <input type="hidden" name="orgSlug" value={slug} />
-                          <input type="hidden" name="taskId" value={task.id} />
-                          <SubmitButton
-                            variant="ghost"
-                            size="sm"
-                            aria-label={t("cleaning.archiveNamed", { name: task.title })}
-                          >
-                            {t("cleaning.archive")}
-                          </SubmitButton>
-                        </ActionForm>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-muted-foreground text-sm">{t("cleaning.noTasks")}</p>
-              )}
-            </CardContent>
-          </Card>
-
-          {setup.allowed ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("cleaning.addHeading")}</CardTitle>
-                <CardDescription>
-                  {t("cleaning.addDescription", { property: current.name })}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
+          {adding ? (
+            <TintBox
+              heading="h2"
+              tone="mauve"
+              title={t("cleaning.addHeading")}
+              description={t("cleaning.addDescription", { property: current.name })}
+            >
+              <BoxBody>
                 <ActionForm action={addCleaningTask}>
                   <input type="hidden" name="orgSlug" value={slug} />
                   <input type="hidden" name="locationId" value={current.id} />
@@ -371,9 +348,69 @@ export default async function CleaningPage({
                   ) : null}
                   <SubmitButton className="self-start">{t("cleaning.add")}</SubmitButton>
                 </ActionForm>
-              </CardContent>
-            </Card>
+                <Button asChild variant="secondary" className="self-start">
+                  <Link href={schedulePage}>{tc("cancel")}</Link>
+                </Button>
+              </BoxBody>
+            </TintBox>
           ) : null}
+          <ListRows
+            title={t("cleaning.scheduleTitle")}
+            description={t("cleaning.scheduleDescription")}
+            count={tasksError ? undefined : (tasks ?? []).length}
+          >
+            {tasksError ? (
+              <BoxBody>
+                <Alert tone="danger">{t("loadFailed")}</Alert>
+              </BoxBody>
+            ) : (tasks ?? []).length ? (
+              (tasks ?? []).map((task) => (
+                <ActionRow
+                  key={task.id}
+                  title={task.title}
+                  meta={
+                    <div className="flex flex-col gap-0.5">
+                      <span>
+                        {[task.area, t(`frequencies.${task.frequency}`)]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                      {task.method ? <span className="text-foreground">{task.method}</span> : null}
+                      {task.chemicals ? (
+                        <span className="text-foreground">
+                          {t("cleaning.chemicalsLabel")}: {task.chemicals}
+                        </span>
+                      ) : null}
+                      {task.sop_document_id && sopTitle.has(task.sop_document_id) ? (
+                        <Link
+                          href={`/app/${slug}/sops/${task.sop_document_id}`}
+                          className="text-accent-text inline-flex min-h-11 items-center self-start font-semibold hover:underline"
+                        >
+                          {sopTitle.get(task.sop_document_id)}
+                        </Link>
+                      ) : null}
+                    </div>
+                  }
+                >
+                  {setup.allowed ? (
+                    <ActionForm action={archiveCleaningTask} className="gap-0">
+                      <input type="hidden" name="orgSlug" value={slug} />
+                      <input type="hidden" name="taskId" value={task.id} />
+                      <SubmitButton
+                        variant="ghost"
+                        size="sm"
+                        aria-label={t("cleaning.archiveNamed", { name: task.title })}
+                      >
+                        {t("cleaning.archive")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
+                </ActionRow>
+              ))
+            ) : (
+              <EmptyState title={t("cleaning.noTasks")} />
+            )}
+          </ListRows>
         </>
       ) : null}
     </div>

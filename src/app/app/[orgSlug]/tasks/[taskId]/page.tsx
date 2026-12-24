@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { ListRows } from "@/components/ui/list-row";
+import { BoxBody, FactRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { overdueLabel } from "@/core/late-by";
 import { taskRowView } from "@/modules/tasks/row-view";
-import { Badge } from "@/components/ui/feedback";
 import { Field, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -57,117 +55,116 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
   const row = taskRowView(task, nowMs());
   const isAssignee = task.assignee_id === ws.user.id || task.assigned_role_id === ws.role.id;
   const canChange = can(ws, "tasks.manage") || isAssignee;
-  const details: [string, string][] = [
-    [
-      t("fields.assignee"),
-      task.assignee_id
+  const details: { label: string; value: string; alert?: boolean }[] = [
+    {
+      label: t("status"),
+      value: [t(`statuses.${task.status}`), row.late ? overdueLabel(row.late, tc) : null]
+        .filter(Boolean)
+        .join(" · "),
+      alert: !!row.late,
+    },
+    {
+      label: t("fields.assignee"),
+      value: task.assignee_id
         ? displayName(people, task.assignee_id)
         : role
           ? t("anyone", { role: role.name })
           : t("unassigned"),
-    ],
-    [t("fields.priority"), t(`priorities.${task.priority}`)],
-    [t("fields.due"), task.due_at ? formatDateTime(task.due_at) : "—"],
-    [t("fields.recurrence"), t(`recurrences.${task.recurrence}`)],
-    [t("fields.location"), location?.name ?? t("anyLocation")],
-    [
-      t("createdBy"),
-      `${displayName(people, task.created_by)} · ${formatDateTime(task.created_at)}`,
-    ],
+    },
+    { label: t("fields.priority"), value: t(`priorities.${task.priority}`) },
+    { label: t("fields.due"), value: task.due_at ? formatDateTime(task.due_at) : "—" },
+    { label: t("fields.recurrence"), value: t(`recurrences.${task.recurrence}`) },
+    { label: t("fields.location"), value: location?.name ?? t("anyLocation") },
+    {
+      label: t("createdBy"),
+      value: `${displayName(people, task.created_by)} · ${formatDateTime(task.created_at)}`,
+    },
   ];
   if (task.completed_at) {
-    details.push([
-      t("completedBy"),
-      `${displayName(people, task.completed_by)} · ${formatDateTime(task.completed_at)}`,
-    ]);
+    details.push({
+      label: t("completedBy"),
+      value: `${displayName(people, task.completed_by)} · ${formatDateTime(task.completed_at)}`,
+    });
   }
 
   const statusForm = (
     status: "open" | "done" | "cancelled",
     label: string,
     variant: "primary" | "secondary" | "ghost",
-    Icon: typeof CheckCircle2,
   ) => (
     <ActionForm action={setTaskStatus}>
       <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
       <input type="hidden" name="taskId" value={task.id} />
       <input type="hidden" name="status" value={status} />
       <SubmitButton variant={variant} size="md">
-        <Icon aria-hidden />
         {label}
       </SubmitButton>
     </ActionForm>
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `/app/${ws.organisation.slug}/tasks`, label: t("backToTasks") }}
         title={task.title}
+        actions={
+          <>
+            {canChange && task.status === "open"
+              ? statusForm("done", t("markDone"), "primary")
+              : null}
+            {can(ws, "tasks.manage") && task.status === "open"
+              ? statusForm("cancelled", t("cancel"), "ghost")
+              : null}
+            {can(ws, "tasks.manage") && task.status !== "open"
+              ? statusForm("open", t("reopen"), "secondary")
+              : null}
+          </>
+        }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge
-          tone={
-            task.status === "done" ? "success" : task.status === "cancelled" ? "neutral" : "info"
-          }
-        >
-          {t(`statuses.${task.status}`)}
-        </Badge>
-        {row.done ? null : <Badge tone={row.pill}>{t(`priorities.${task.priority}`)}</Badge>}
-        {row.late ? <Badge tone="danger">{overdueLabel(row.late, tc)}</Badge> : null}
-        {canChange && task.status === "open"
-          ? statusForm("done", t("markDone"), "primary", CheckCircle2)
-          : null}
-        {can(ws, "tasks.manage") && task.status === "open"
-          ? statusForm("cancelled", t("cancel"), "ghost", XCircle)
-          : null}
-        {can(ws, "tasks.manage") && task.status !== "open"
-          ? statusForm("open", t("reopen"), "secondary", RotateCcw)
-          : null}
-      </div>
+      <TintBox heading="h2" title={t("details")} tone="peach">
+        {task.description ? (
+          <BoxBody>
+            <p className="max-w-[70ch] text-base leading-7 break-words whitespace-pre-wrap">
+              {task.description}
+            </p>
+          </BoxBody>
+        ) : null}
+        <FactRows facts={details} />
+      </TintBox>
 
-      {task.description ? (
-        <p className="max-w-[70ch] text-base leading-7 break-words whitespace-pre-wrap">
-          {task.description}
-        </p>
-      ) : null}
-      <dl className="bg-surface-muted grid gap-x-6 gap-y-3 rounded-(--radius-box) p-5 text-sm sm:grid-cols-[auto_1fr]">
-        {details.map(([k, v]) => (
-          <div key={k} className="contents">
-            <dt className="text-muted-foreground">{k}</dt>
-            <dd className="font-semibold break-words">{v}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <section aria-labelledby="comments-title" className="flex flex-col gap-3">
-        <SectionHeading id="comments-title" title={t("comments")} />
+      <TintBox
+        heading="h2"
+        title={t("comments")}
+        count={comments?.length ? comments.length : undefined}
+        tone="mauve"
+        description={comments?.length ? undefined : t("noComments")}
+      >
         {comments?.length ? (
-          <ListRows>
+          <ul className="divide-border border-border divide-y border-t">
             {comments.map((c) => (
-              <li key={c.id} className="flex flex-col gap-1 px-4 py-3">
-                <p className="text-muted-foreground text-[13px]">
+              <li key={c.id} className="flex flex-col gap-1 px-5 py-3">
+                <p className="text-muted-foreground text-sm">
                   {displayName(people, c.author_id)} · {formatDateTime(c.created_at)}
                 </p>
-                <p className="max-w-[70ch] text-sm break-words whitespace-pre-wrap">{c.body}</p>
+                <p className="max-w-[70ch] break-words whitespace-pre-wrap">{c.body}</p>
               </li>
             ))}
-          </ListRows>
-        ) : (
-          <p className="text-muted-foreground text-sm">{t("noComments")}</p>
-        )}
-        <ActionForm action={addTaskComment}>
-          <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-          <input type="hidden" name="taskId" value={task.id} />
-          <Field id="comment" label={t("addComment")}>
-            <Textarea name="body" required maxLength={2000} className="min-h-20" />
-          </Field>
-          <SubmitButton variant="secondary" size="md" className="self-start">
-            {t("postComment")}
-          </SubmitButton>
-        </ActionForm>
-      </section>
+          </ul>
+        ) : null}
+        <BoxBody>
+          <ActionForm action={addTaskComment}>
+            <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+            <input type="hidden" name="taskId" value={task.id} />
+            <Field id="comment" label={t("addComment")}>
+              <Textarea name="body" required maxLength={2000} className="min-h-20" />
+            </Field>
+            <SubmitButton variant="secondary" size="md" className="self-start">
+              {t("postComment")}
+            </SubmitButton>
+          </ActionForm>
+        </BoxBody>
+      </TintBox>
     </div>
   );
 }

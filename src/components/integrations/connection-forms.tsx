@@ -100,7 +100,7 @@ export function ConnectionSettingsForm({
         <section
           id={formId}
           aria-label={title}
-          className="border-border flex flex-col gap-4 rounded-md border p-4"
+          className="border-border flex flex-col gap-4 border-t pt-4"
         >
           <h4 className="text-base font-semibold">{title}</h4>
           <ActionForm
@@ -214,7 +214,7 @@ export function CredentialForm({
         <section
           id={formId}
           aria-label={`${t("title")}: ${providerName}`}
-          className="border-border flex flex-col gap-4 rounded-md border p-4"
+          className="border-border flex flex-col gap-4 border-t pt-4"
         >
           {canUseMfa ? (
             <ActionForm action={setIntegrationCredential} onSuccess={() => setOpen(false)}>
@@ -297,7 +297,7 @@ export function DeleteConnectionControl({
     <div
       role="group"
       aria-labelledby={questionId}
-      className="border-border flex w-full flex-col gap-3 rounded-md border p-4"
+      className="border-border flex w-full flex-col gap-3 border-t pt-4"
     >
       <p id={questionId} className="text-sm">
         {t("question", { provider: providerName, where })}

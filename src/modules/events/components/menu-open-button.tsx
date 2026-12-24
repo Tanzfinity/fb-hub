@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { menuLink } from "../actions";
 
@@ -56,11 +55,10 @@ export function MenuOpenButton({
         disabled={pending}
         aria-label={ariaLabel}
       >
-        <ExternalLink aria-hidden />
         {label}
       </Button>
       {failed ? (
-        <span role="alert" className="text-danger text-xs">
+        <span role="alert" className="text-sm text-(--danger-text)">
           {errorLabel}
         </span>
       ) : null}

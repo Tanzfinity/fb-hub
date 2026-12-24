@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Copy, Link2, Send } from "lucide-react";
+import Link from "@/components/ui/link";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { Alert } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
@@ -20,12 +20,15 @@ export function InviteForm({
   locations,
   departments,
   defaultRoleId,
+  cancel,
 }: {
   orgSlug: string;
   roles: Option[];
   locations: Option[];
   departments: DepartmentOption[];
   defaultRoleId?: string;
+  /** Closes the form: an ordinary link, so Back works too. */
+  cancel: { href: string; label: string };
 }) {
   const t = useTranslations("settings.people");
   const [state, action] = useActionState<ActionResult, FormData>(inviteMember, {});
@@ -44,13 +47,10 @@ export function InviteForm({
       {state.status === "success" && state.link ? (
         <div
           key={state.at}
-          className="border-success/30 bg-success/8 flex flex-col gap-3 rounded-md border p-4"
+          className="border-border flex flex-col gap-3 border-b pb-5"
           role="status"
         >
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            <Link2 className="text-success size-5" aria-hidden />
-            {state.message}
-          </p>
+          <p className="font-semibold">{state.message}</p>
           <p className="text-muted-foreground text-sm">{t("linkHelp")}</p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
@@ -69,7 +69,6 @@ export function InviteForm({
                 setTimeout(() => setCopied(false), 2500);
               }}
             >
-              {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
               {copied ? t("copied") : t("copy")}
             </Button>
           </div>
@@ -119,10 +118,12 @@ export function InviteForm({
             />
           </fieldset>
         ) : null}
-        <SubmitButton className="sm:col-span-2 sm:justify-self-start">
-          <Send aria-hidden />
-          {t("createLink")}
-        </SubmitButton>
+        <div className="flex flex-wrap gap-2 sm:col-span-2">
+          <SubmitButton>{t("createLink")}</SubmitButton>
+          <Button asChild variant="secondary">
+            <Link href={cancel.href}>{cancel.label}</Link>
+          </Button>
+        </div>
       </form>
     </div>
   );

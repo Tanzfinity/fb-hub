@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -11,6 +10,7 @@ import {
 } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/feedback";
 import { TableScroll } from "@/components/ui/table-scroll";
+import { TintBox } from "@/components/ui/tint-box";
 import type { CcpMonitoring } from "../../haccp/data";
 import type { HaccpDraft } from "../../haccp/template";
 
@@ -49,7 +49,7 @@ export async function HaccpVersionView({
           {t("monitoring.recorded", { recorded: m.recorded, expected: m.expected })}
         </span>
         {m.problems ? (
-          <span className="text-danger text-xs font-bold">
+          <span className="text-xs font-bold text-(--danger-text)">
             {[
               missing ? t("monitoring.missing", { count: missing }) : null,
               m.outOfRange ? t("monitoring.outOfRange", { count: m.outOfRange }) : null,
@@ -68,143 +68,130 @@ export async function HaccpVersionView({
     );
   };
 
+  const part = "border-border flex flex-col gap-3 border-t px-5 pt-4 pb-5";
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("builder.scopeHeading")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 text-sm">
-          <p className="whitespace-pre-line">{draft.scope || "—"}</p>
-          <p>
-            <span className="font-semibold">{t("builder.guide")}: </span>
-            {t(`guides.${draft.guide}`)}
-          </p>
-          <div>
-            <p className="font-semibold">{t("builder.prerequisites")}</p>
-            <ul className="mt-1 flex flex-col gap-1">
-              {(["cleaning", "training", "equipment"] as const).map((k) => (
-                <li key={k}>
-                  {t(`builder.prereq.${k}`)}:{" "}
-                  {draft.prerequisites[k] ? t("prereqYes") : t("prereqNo")}
-                </li>
-              ))}
-              {draft.prerequisites.pest_control ? (
-                <li>
-                  {t("builder.prereq.pestControl")}: {draft.prerequisites.pest_control}
-                </li>
-              ) : null}
-            </ul>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("flowHeading")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ol className="flex flex-col gap-4">
-            {draft.steps.map((step, i) => (
-              <li
-                key={i}
-                className="border-border flex flex-col gap-2 border-b pb-4 last:border-b-0"
-              >
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-muted-foreground font-bold tabular-nums">{i + 1}.</span>
-                  <span className="font-semibold">{step.name}</span>
-                  {step.ccp ? <Badge tone="info">{t("ccpBadge")}</Badge> : null}
-                </span>
-                {step.description ? <p className="text-sm">{step.description}</p> : null}
-                {step.hazards.length ? (
-                  <ul className="flex flex-col gap-1 text-sm">
-                    {step.hazards.map((h, j) => (
-                      <li key={j}>
-                        <span className="font-semibold">{t(`hazardTypes.${h.type}`)}: </span>
-                        {h.description}
-                        {h.control ? (
-                          <span className="text-muted-foreground"> — {h.control}</span>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
+    <TintBox heading="h2" tone="mauve" title={t("planBox")}>
+      <div className={part}>
+        <h3 className="font-bold">{t("builder.scopeHeading")}</h3>
+        <p className="whitespace-pre-line">{draft.scope || "—"}</p>
+        <p>
+          <span className="font-semibold">{t("builder.guide")}: </span>
+          {t(`guides.${draft.guide}`)}
+        </p>
+        <div>
+          <p className="font-semibold">{t("builder.prerequisites")}</p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {(["cleaning", "training", "equipment"] as const).map((k) => (
+              <li key={k}>
+                {t(`builder.prereq.${k}`)}:{" "}
+                {draft.prerequisites[k] ? t("prereqYes") : t("prereqNo")}
               </li>
             ))}
-          </ol>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("ccpHeading")}</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0 sm:p-0">
-          {ccps.length ? (
-            <TableScroll label={t("ccpTableLabel")}>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("columns.step")}</TableHead>
-                    <TableHead>{t("builder.ccp.criticalLimit")}</TableHead>
-                    <TableHead>{t("columns.monitoring")}</TableHead>
-                    <TableHead>{t("builder.ccp.correctiveAction")}</TableHead>
-                    <TableHead>{t("builder.ccp.records")}</TableHead>
-                    {monitoring ? (
-                      <>
-                        <TableHead>{t("columns.last7")}</TableHead>
-                        <TableHead>{t("columns.last30")}</TableHead>
-                      </>
-                    ) : null}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {ccps.map(({ step, i, id }) => {
-                    const ccp = step.ccp!;
-                    const week = id ? monitoring?.week.get(id) : undefined;
-                    const month = id ? monitoring?.month.get(id) : undefined;
-                    return (
-                      <TableRow key={i} tone={week?.problems ? "danger" : undefined}>
-                        <TableRowHead>
-                          {i + 1}. {step.name}
-                        </TableRowHead>
-                        <TableCell className="min-w-56">{ccp.critical_limit}</TableCell>
-                        <TableCell className="min-w-56">
-                          {ccp.monitoring}
+            {draft.prerequisites.pest_control ? (
+              <li>
+                {t("builder.prereq.pestControl")}: {draft.prerequisites.pest_control}
+              </li>
+            ) : null}
+          </ul>
+        </div>
+      </div>
+      <div className={part}>
+        <h3 className="font-bold">{t("flowHeading")}</h3>
+        <ol className="flex flex-col gap-4">
+          {draft.steps.map((step, i) => (
+            <li
+              key={i}
+              className="border-border flex flex-col gap-1 border-b pb-4 last:border-b-0 last:pb-0"
+            >
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="text-muted-foreground font-bold tabular-nums">{i + 1}.</span>
+                <span className="font-semibold">{step.name}</span>
+                {step.ccp ? <Badge tone="info">{t("ccpBadge")}</Badge> : null}
+              </span>
+              {step.description ? <p>{step.description}</p> : null}
+              {step.hazards.length ? (
+                <ul className="flex flex-col gap-1">
+                  {step.hazards.map((h, j) => (
+                    <li key={j}>
+                      <span className="font-semibold">{t(`hazardTypes.${h.type}`)}: </span>
+                      {h.description}
+                      {h.control ? (
+                        <span className="text-muted-foreground"> — {h.control}</span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="border-border border-t pt-4">
+        <h3 className="px-5 pb-3 font-bold">{t("ccpHeading")}</h3>
+        {ccps.length ? (
+          <TableScroll label={t("ccpTableLabel")}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("columns.step")}</TableHead>
+                  <TableHead>{t("builder.ccp.criticalLimit")}</TableHead>
+                  <TableHead>{t("columns.monitoring")}</TableHead>
+                  <TableHead>{t("builder.ccp.correctiveAction")}</TableHead>
+                  <TableHead>{t("builder.ccp.records")}</TableHead>
+                  {monitoring ? (
+                    <>
+                      <TableHead>{t("columns.last7")}</TableHead>
+                      <TableHead>{t("columns.last30")}</TableHead>
+                    </>
+                  ) : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {ccps.map(({ step, i, id }) => {
+                  const ccp = step.ccp!;
+                  const week = id ? monitoring?.week.get(id) : undefined;
+                  const month = id ? monitoring?.month.get(id) : undefined;
+                  return (
+                    <TableRow key={i} tone={week?.problems ? "danger" : undefined}>
+                      <TableRowHead>
+                        {i + 1}. {step.name}
+                      </TableRowHead>
+                      <TableCell className="min-w-56">{ccp.critical_limit}</TableCell>
+                      <TableCell className="min-w-56">
+                        {ccp.monitoring}
+                        <span className="text-muted-foreground block text-xs">
+                          {[ccp.frequency, ccp.responsible].filter(Boolean).join(" · ")}
+                        </span>
+                      </TableCell>
+                      <TableCell className="min-w-56">
+                        {ccp.corrective_action}
+                        {ccp.verification ? (
                           <span className="text-muted-foreground block text-xs">
-                            {[ccp.frequency, ccp.responsible].filter(Boolean).join(" · ")}
+                            {t("verificationShort", { text: ccp.verification })}
                           </span>
-                        </TableCell>
-                        <TableCell className="min-w-56">
-                          {ccp.corrective_action}
-                          {ccp.verification ? (
-                            <span className="text-muted-foreground block text-xs">
-                              {t("verificationShort", { text: ccp.verification })}
-                            </span>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="min-w-40">
-                          {ccp.links.length
-                            ? ccp.links.map((l) => linkLabel(l.type, l.id)).join(", ")
-                            : "—"}
-                        </TableCell>
-                        {monitoring ? (
-                          <>
-                            <TableCell className="min-w-40">{cell(week)}</TableCell>
-                            <TableCell className="min-w-40">{cell(month)}</TableCell>
-                          </>
                         ) : null}
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableScroll>
-          ) : (
-            <p className="text-muted-foreground p-4 text-sm sm:p-6">{t("noCcps")}</p>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+                      </TableCell>
+                      <TableCell className="min-w-40">
+                        {ccp.links.length
+                          ? ccp.links.map((l) => linkLabel(l.type, l.id)).join(", ")
+                          : "—"}
+                      </TableCell>
+                      {monitoring ? (
+                        <>
+                          <TableCell className="min-w-40">{cell(week)}</TableCell>
+                          <TableCell className="min-w-40">{cell(month)}</TableCell>
+                        </>
+                      ) : null}
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableScroll>
+        ) : (
+          <p className="text-muted-foreground px-5 pb-5">{t("noCcps")}</p>
+        )}
+      </div>
+    </TintBox>
   );
 }

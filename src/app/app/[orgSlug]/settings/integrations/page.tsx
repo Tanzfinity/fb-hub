@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ConnectionsSection } from "@/components/integrations/connections-section";
 import { MfaRequired } from "@/components/mfa/mfa-required";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/feedback";
+import { ListRows } from "@/components/ui/list-row";
 import { getIntegrationOverview } from "@/core/integrations/queries";
 import { can, getWorkspace } from "@/core/tenancy";
 import { listMyProperties } from "@/core/properties";
 import { ConnectionCard } from "@/modules/pms/components/connection-card";
 import { getConnections } from "@/modules/pms/queries";
+import { SettingsTop } from "../_parts/settings-top";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings.nav");
@@ -57,32 +59,29 @@ export default async function IntegrationsPage({
 
   return (
     <div className="flex flex-col gap-6">
+      <SettingsTop ws={ws} title={t("title")} />
       {showPms ? (
-        <>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("sectionTitle")}</CardTitle>
-              <CardDescription>{t("pageHint")}</CardDescription>
-            </CardHeader>
-          </Card>
+        <ListRows
+          title={t("sectionTitle")}
+          count={properties.length}
+          description={t("pageHint")}
+          tone="peach"
+        >
           {properties.length === 0 ? (
-            <p className="text-muted-foreground">{t("noProperties")}</p>
+            <EmptyState title={t("noProperties")} />
           ) : (
-            <ul className="grid gap-4 lg:grid-cols-2">
-              {properties.map((p) => (
-                <li key={p.id} className="min-w-0">
-                  <ConnectionCard
-                    orgSlug={slug}
-                    property={{ id: p.id, name: p.name }}
-                    connection={byLocation.get(p.id) ?? null}
-                    canSetPassword={canSetPassword}
-                    mfa={mfa}
-                  />
-                </li>
-              ))}
-            </ul>
+            properties.map((p) => (
+              <ConnectionCard
+                key={p.id}
+                orgSlug={slug}
+                property={{ id: p.id, name: p.name }}
+                connection={byLocation.get(p.id) ?? null}
+                canSetPassword={canSetPassword}
+                mfa={mfa}
+              />
+            ))
           )}
-        </>
+        </ListRows>
       ) : null}
       {overview ? (
         <ConnectionsSection

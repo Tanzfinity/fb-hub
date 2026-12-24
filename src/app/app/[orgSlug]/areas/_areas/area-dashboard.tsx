@@ -1,11 +1,10 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
-import { BarChart3, LayoutGrid, ListChecks } from "lucide-react";
-import { FeatureCard } from "@/components/ui/feature-card";
+import { TintBox } from "@/components/ui/tint-box";
 import { Skeleton } from "@/components/ui/feedback";
 import { ActionList } from "@/components/action-centre/action-list";
-import { NavIcon, type NavItem } from "@/components/app-shell/nav-link";
+import { type NavItem } from "@/components/app-shell/nav-link";
 import type { NavGroupKey } from "@/components/app-shell/nav-model";
 import type { Workspace } from "@/core/tenancy";
 import { GROUPS, REPORTS } from "@/modules/reporting/reports/registry";
@@ -24,18 +23,20 @@ export async function AttentionCard({
 }) {
   const t = await getTranslations("areaDashboard");
   return (
-    <FeatureCard strip={1} icon={<ListChecks />} title={t("attentionTitle")}>
-      <p className="text-muted-foreground -mt-1 text-sm">{t("attentionHint")}</p>
-      <Suspense fallback={<Skeleton className="h-28 w-full rounded-lg" />}>
-        <ActionList
-          ws={ws}
-          limit={6}
-          locationId={locationId}
-          only={(kind) => navAreaOf(kind) === area}
-          viewAllHref={`/app/${ws.organisation.slug}/actions?nav=${area}`}
-        />
-      </Suspense>
-    </FeatureCard>
+    <TintBox heading="h2" title={t("attentionTitle")} tone="peach">
+      <div className="border-border border-t px-5 py-3">
+        <p className="text-muted-foreground mb-2 text-sm">{t("attentionHint")}</p>
+        <Suspense fallback={<Skeleton className="h-28 w-full rounded-lg" />}>
+          <ActionList
+            ws={ws}
+            limit={6}
+            locationId={locationId}
+            only={(kind) => navAreaOf(kind) === area}
+            viewAllHref={`/app/${ws.organisation.slug}/actions?nav=${area}`}
+          />
+        </Suspense>
+      </div>
+    </TintBox>
   );
 }
 
@@ -43,25 +44,24 @@ export async function AttentionCard({
 export async function SectionsCard({ sections }: { sections: NavItem[] }) {
   const t = await getTranslations("areaDashboard");
   return (
-    <FeatureCard strip={2} icon={<LayoutGrid />} title={t("sectionsTitle")}>
-      <p className="text-muted-foreground -mt-1 text-sm">{t("sectionsHint")}</p>
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        {sections.map((s) => (
-          <li key={s.href}>
-            <Link
-              href={s.href}
-              className="border-border hover:bg-surface-muted flex min-h-14 items-center gap-3 rounded-lg border px-4 py-3 font-semibold transition-colors"
-            >
-              <span className="bg-neutral-tint text-foreground flex size-9 shrink-0 items-center justify-center rounded-[10px]">
-                <NavIcon name={s.icon} className="size-5" />
-              </span>
-              <span className="min-w-0">{s.label}</span>
-              <SectionCount item={s} />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </FeatureCard>
+    <TintBox heading="h2" title={t("sectionsTitle")} tone="mauve">
+      <div className="border-border border-t px-5 py-3">
+        <p className="text-muted-foreground mb-2 text-sm">{t("sectionsHint")}</p>
+        <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
+          {sections.map((s) => (
+            <li key={s.href}>
+              <Link
+                href={s.href}
+                className="flex min-h-11 items-center gap-3 font-semibold hover:underline"
+              >
+                <span className="min-w-0">{s.label}</span>
+                <SectionCount item={s} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </TintBox>
   );
 }
 
@@ -80,25 +80,27 @@ export async function ReportsCard({ ws }: { ws: Workspace }) {
     (x) => x.n > 0,
   );
   return (
-    <FeatureCard strip={3} icon={<BarChart3 />} title={t("reportsTitle")} className="h-full">
-      <p className="text-muted-foreground -mt-1 text-sm">{t("reportsHint")}</p>
-      {groups.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("reportsNone")}</p>
-      ) : (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {groups.map(({ g, n }) => (
-            <li key={g}>
-              <Link
-                href={href}
-                className="border-border hover:bg-surface-muted flex min-h-14 items-center justify-between gap-3 rounded-lg border px-4 py-3 transition-colors"
-              >
-                <span className="font-semibold">{th(g)}</span>
-                <span className="text-muted-foreground text-sm">{t("reportsCount", { n })}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </FeatureCard>
+    <TintBox heading="h2" title={t("reportsTitle")} tone="cream" className="h-full">
+      <div className="border-border border-t px-5 py-3">
+        <p className="text-muted-foreground mb-2 text-sm">{t("reportsHint")}</p>
+        {groups.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t("reportsNone")}</p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
+            {groups.map(({ g, n }) => (
+              <li key={g}>
+                <Link
+                  href={href}
+                  className="flex min-h-11 items-center justify-between gap-3 hover:underline"
+                >
+                  <span className="font-semibold">{th(g)}</span>
+                  <span className="text-muted-foreground text-sm">{t("reportsCount", { n })}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </TintBox>
   );
 }

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent } from "@/components/ui/card";
 import { ForbiddenError } from "@/core/permissions";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
@@ -39,49 +40,49 @@ export default async function RegulatorySettingsPage({
         description={t("settings.description")}
         back={{ href: `/app/${ws.organisation.slug}/regulatory`, label: t("workspace.back") }}
       />
-      <Card>
-        <CardContent className="p-5">
+      <TintBox heading="h2" tone="peach" title={t("settings.link")}>
+        <BoxBody>
           <ActionForm action={savePrefs}>
             <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
             <fieldset className="flex flex-col gap-1">
               <legend className="mb-2 text-sm font-semibold">{t("settings.categories")}</legend>
               <div className="grid gap-x-6 sm:grid-cols-2">
                 {REG_CATEGORIES.map((c) => (
-                  <label key={c} className="inline-flex min-h-11 items-center gap-2 text-sm">
+                  <label key={c} className="inline-flex min-h-11 items-center gap-2">
                     <input
                       type="checkbox"
                       name="categories"
                       value={c}
                       defaultChecked={chosen.has(c)}
-                      className="size-4"
+                      className="accent-primary size-5"
                     />
                     {t(`categories.${c}`)}
                   </label>
                 ))}
               </div>
             </fieldset>
-            <label className="inline-flex min-h-11 items-center gap-2 text-sm">
+            <label className="inline-flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
                 name="digest"
                 defaultChecked={data?.digest ?? false}
-                className="size-4"
+                className="accent-primary size-5"
               />
               {t("settings.digest")}
             </label>
-            <label className="inline-flex min-h-11 items-center gap-2 text-sm">
+            <label className="inline-flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
                 name="effectiveReminders"
                 defaultChecked={data?.effective_reminders ?? true}
-                className="size-4"
+                className="accent-primary size-5"
               />
               {t("settings.effectiveReminders")}
             </label>
             <SubmitButton className="self-start">{t("settings.save")}</SubmitButton>
           </ActionForm>
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
     </div>
   );
 }

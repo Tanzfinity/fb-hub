@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { FileText, Pencil } from "lucide-react";
+import { TintBox } from "@/components/ui/tint-box";
+import { ActionRow, BoxBody, FactRows, OpenRow } from "@/components/ui/open-row";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { ListRow } from "@/components/ui/list-row";
+import { ListRows } from "../../_hubs/list-rows";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +33,6 @@ import {
   MAX_READER_DEPARTMENTS,
   MAX_READER_PEOPLE,
   NEXT_STATUSES,
-  STATUS_TONE,
   isClosed,
   sheetTotalPence,
   type SheetLine,
@@ -79,7 +81,7 @@ export default async function EventPage({
   searchParams,
 }: PageProps<"/app/[orgSlug]/events/[eventId]">) {
   const { orgSlug, eventId } = await params;
-  const { saved, warning } = await searchParams;
+  const { saved, warning, tab: wantedTab } = await searchParams;
   const signedIn = await getWorkspace(orgSlug);
   requireModule(signedIn, "events");
   if (!uuidSchema.safeParse(eventId).success) notFound();
@@ -231,36 +233,48 @@ export default async function EventPage({
     : [];
   const visibleMoney = money.filter(([, v]) => v);
 
+  const late = tasks.filter((x) => !x.done_at && x.due_on < today).length;
+  const sheetWord = !manager
+    ? null
+    : e.status === "confirmed" && e.sheet_version === 0
+      ? t("sheetNotIssued")
+      : e.sheet_changed_at && e.sheet_version > 0
+        ? t("sheetChanged")
+        : null;
+  const showMenu = menuList.menus.length > 0 || menuList.failed || canAttachMenu;
+  const showReaders = Boolean(writer && readers && readerOptions);
+  const eventPage = `${base}/${e.id}`;
+  const tabs = [
+    { key: "overview", label: t("tabs.overview") },
+    { key: "sheet", label: t("sheet.title") },
+    ...(showMenu || showReaders
+      ? [{ key: "menu", label: showReaders ? t("tabs.menu") : t("menu.title") }]
+      : []),
+    { key: "tasks", label: t("tasks.title") },
+  ];
+  const tab = tabs.find((x) => x.key === wantedTab)?.key ?? "overview";
+
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: base, label: t("title") }}
-        eyebrow={location?.name}
         title={e.title}
+        description={[t(`statuses.${e.status}`), location?.name].filter(Boolean).join(" · ")}
         actions={
           <div className="flex flex-wrap gap-2">
             {e.sheet_version > 0 ? (
               <Button asChild variant="secondary">
-                <Link href={`${base}/${e.id}/sheet`}>
-                  <FileText aria-hidden />
-                  {t("viewSheet")}
-                </Link>
+                <Link href={`${base}/${e.id}/sheet`}>{t("viewSheet")}</Link>
               </Button>
             ) : null}
             {writer && !manager && !closed ? (
               <Button asChild variant="secondary">
-                <Link href={`${base}/${e.id}/sheet/edit`}>
-                  <Pencil aria-hidden />
-                  {t("sheet.editLink")}
-                </Link>
+                <Link href={`${base}/${e.id}/sheet/edit`}>{t("sheet.editLink")}</Link>
               </Button>
             ) : null}
             {manager && !closed ? (
               <Button asChild variant="secondary">
-                <Link href={`${base}/${e.id}/edit`}>
-                  <Pencil aria-hidden />
-                  {t("edit")}
-                </Link>
+                <Link href={`${base}/${e.id}/edit`}>{t("edit")}</Link>
               </Button>
             ) : null}
           </div>
@@ -272,42 +286,55 @@ export default async function EventPage({
         <Alert tone="warning">{t(`warnings.${warning}`)}</Alert>
       ) : null}
 
-      <Card>
-        <CardContent className="flex flex-col gap-4 pt-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={STATUS_TONE[e.status]}>{t(`statuses.${e.status}`)}</Badge>
-            {e.status === "cancelled" && e.cancelled_reason ? (
-              <span className="text-sm">
-                {t("cancelledBecause", { reason: e.cancelled_reason })}
-              </span>
-            ) : null}
-          </div>
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            {facts
-              .filter(([, v]) => v)
-              .map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="font-medium">{value}</dd>
-                </div>
-              ))}
-          </dl>
+      <LinkTabs
+        label={e.title}
+        tabs={tabs.map((x) => ({
+          href: x.key === "overview" ? eventPage : `${eventPage}?tab=${x.key}`,
+          label: x.label,
+          active: x.key === tab,
+        }))}
+      />
+
+      {tab === "overview" ? (
+        <TintBox heading="h2" tone="peach" title={t("form.booking")}>
+          <FactRows
+            facts={[
+              e.status === "cancelled" && e.cancelled_reason
+                ? {
+                    label: t("statuses.cancelled"),
+                    value: t("cancelledBecause", { reason: e.cancelled_reason }),
+                    alert: true,
+                  }
+                : null,
+              ...facts.map(([label, value]) => (value ? { label, value } : null)),
+              sheetWord ? { label: t("sheet.title"), value: sheetWord, alert: true } : null,
+              late
+                ? {
+                    label: t("tasks.title"),
+                    value: `${late} ${t("tasks.overdue").toLowerCase()}`,
+                    alert: true,
+                  }
+                : null,
+            ]}
+          />
           {e.team_notes ? (
-            <div className="text-sm">
-              <p className="text-muted-foreground">{t("form.teamNotes")}</p>
-              <p className="whitespace-pre-line">{e.team_notes}</p>
+            <div className="border-border border-t px-5 py-3">
+              <p>{t("form.teamNotes")}</p>
+              <p className="font-semibold whitespace-pre-line">{e.team_notes}</p>
             </div>
           ) : null}
-        </CardContent>
-      </Card>
+        </TintBox>
+      ) : null}
 
-      {manager ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("statusTitle")}</CardTitle>
-            <CardDescription>{t(`statusHint.${e.status}`)}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
+      {manager && tab === "overview" ? (
+        <TintBox
+          heading="h2"
+          tone="mauve"
+          title={t("statusTitle")}
+          count={t(`statuses.${e.status}`)}
+          description={t(`statusHint.${e.status}`)}
+        >
+          <BoxBody>
             <div className="flex flex-wrap gap-2">
               {NEXT_STATUSES[e.status]
                 .filter((s) => s !== "cancelled")
@@ -318,7 +345,7 @@ export default async function EventPage({
                     <input type="hidden" name="status" value={s} />
                     <SubmitButton
                       size="sm"
-                      className="h-11 sm:h-9"
+
                       variant={s === "confirmed" || s === "completed" ? "primary" : "secondary"}
                     >
                       {t(`moveTo.${s}`)}
@@ -327,11 +354,11 @@ export default async function EventPage({
                 ))}
             </div>
             {NEXT_STATUSES[e.status].includes("cancelled") ? (
-              <details className="border-border rounded-md border p-3">
-                <summary className="cursor-pointer text-sm font-medium">
+              <details>
+                <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-4">
                   {t("cancel.title")}
                 </summary>
-                <ActionForm action={setEventStatus} className="mt-3">
+                <ActionForm action={setEventStatus} className="mt-2 max-w-3xl">
                   <input type="hidden" name="orgSlug" value={slug} />
                   <input type="hidden" name="eventId" value={e.id} />
                   <input type="hidden" name="status" value="cancelled" />
@@ -346,8 +373,8 @@ export default async function EventPage({
                       rows={2}
                     />
                   </div>
-                  <p className="text-muted-foreground text-xs">{t("cancel.hint")}</p>
-                  <SubmitButton size="sm" variant="destructive" className="h-11 self-start sm:h-9">
+                  <p className="text-muted-foreground text-sm">{t("cancel.hint")}</p>
+                  <SubmitButton size="sm" variant="destructive" className="self-start">
                     {t("cancel.confirm")}
                   </SubmitButton>
                 </ActionForm>
@@ -368,121 +395,122 @@ export default async function EventPage({
                       defaultValue={e.final_guests ?? ""}
                     />
                   </div>
-                  <SubmitButton size="sm" className="h-11 sm:h-9" variant="secondary">
+                  <SubmitButton size="sm" variant="secondary">
                     {t("saveFinalNumbers")}
                   </SubmitButton>
                 </div>
               </ActionForm>
             ) : null}
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      {manager ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("form.organiser")}</CardTitle>
-            <CardDescription>{t("organiserPrivate")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {visibleMoney.length ? (
-              <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                {visibleMoney.map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-muted-foreground">{label}</dt>
-                    <dd className="font-medium break-words">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p className="text-muted-foreground text-sm">{t("noOrganiser")}</p>
-            )}
-            {d?.sales_notes ? (
-              <div className="mt-4 text-sm">
-                <p className="text-muted-foreground">{t("form.salesNotes")}</p>
-                <p className="whitespace-pre-line">{d.sales_notes}</p>
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
+      {manager && tab === "overview" ? (
+        <TintBox
+          heading="h2"
+          tone="cream"
+          title={t("form.organiser")}
+          description={t("organiserPrivate")}
+        >
+          {visibleMoney.length ? (
+            <FactRows facts={visibleMoney.map(([label, value]) => ({ label, value }))} />
+          ) : (
+            <p className="text-muted-foreground border-border border-t px-5 py-4">
+              {t("noOrganiser")}
+            </p>
+          )}
+          {d?.sales_notes ? (
+            <div className="border-border border-t px-5 py-3">
+              <p>{t("form.salesNotes")}</p>
+              <p className="font-semibold whitespace-pre-line">{d.sales_notes}</p>
+            </div>
+          ) : null}
+        </TintBox>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("sheet.title")}</CardTitle>
-          <CardDescription>
-            {e.sheet_version > 0
+      {tab === "sheet" ? (
+        <TintBox
+          heading="h2"
+          tone="peach"
+          title={t("sheet.title")}
+          description={
+            e.sheet_version > 0
               ? t("sheet.issuedVersion", {
                   version: e.sheet_version,
                   date: formatDateTime(e.sheet_issued_at),
                 })
-              : t("sheet.notIssued")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {manager && e.sheet_changed_at && e.sheet_version > 0 ? (
-            <Alert tone="warning">{t("sheet.changedSince")}</Alert>
-          ) : null}
-          {writer ? (
-            <p className="text-sm">
-              {sheetLoadFailed
-                ? t("sheet.loadError")
-                : t("sheet.draftCount", { count: draftCount })}{" "}
-              {!closed ? (
-                <Link className="font-medium underline" href={`${base}/${e.id}/sheet/edit`}>
-                  {t("sheet.edit")}
-                </Link>
-              ) : null}
-            </p>
-          ) : null}
-          {manager && e.status === "confirmed" && draft.length > 0 ? (
-            <ActionForm action={issueSheet}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="eventId" value={e.id} />
-              {e.sheet_version > 0 ? (
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="issue-note">{t("sheet.changeNote")}</Label>
-                  <Input id="issue-note" name="note" required maxLength={500} />
-                </div>
-              ) : null}
-              <p className="text-muted-foreground text-xs">{t("sheet.issueHint")}</p>
-              <SubmitButton size="sm" className="h-11 self-start sm:h-9">
-                {e.sheet_version > 0 ? t("sheet.issueNew") : t("sheet.issue")}
-              </SubmitButton>
-            </ActionForm>
-          ) : manager && e.status !== "confirmed" && !closed ? (
-            <p className="text-muted-foreground text-sm">{t("sheet.confirmFirst")}</p>
-          ) : null}
-          {versions?.length ? (
-            <ul className="divide-border divide-y text-sm">
-              {versions.map((v) => (
-                <li key={v.version} className="flex flex-wrap items-baseline gap-x-3 py-2">
+              : t("sheet.notIssued")
+          }
+        >
+          <BoxBody>
+            {manager && e.sheet_changed_at && e.sheet_version > 0 ? (
+              <Alert tone="warning">{t("sheet.changedSince")}</Alert>
+            ) : null}
+            {writer ? (
+              <p>
+                {sheetLoadFailed
+                  ? t("sheet.loadError")
+                  : t("sheet.draftCount", { count: draftCount })}{" "}
+                {!closed ? (
                   <Link
-                    className="font-medium underline"
-                    href={`${base}/${e.id}/sheet?v=${v.version}`}
+                    className="font-semibold underline underline-offset-4"
+                    href={`${base}/${e.id}/sheet/edit`}
                   >
-                    {t("sheet.versionN", { version: v.version })}
+                    {t("sheet.edit")}
                   </Link>
-                  <span className="text-muted-foreground">
-                    {[formatDateTime(v.issued_at), displayName(people, v.issued_by)]
+                ) : null}
+              </p>
+            ) : null}
+            {manager && e.status === "confirmed" && draft.length > 0 ? (
+              <ActionForm action={issueSheet} className="max-w-3xl">
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="eventId" value={e.id} />
+                {e.sheet_version > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="issue-note">{t("sheet.changeNote")}</Label>
+                    <Input id="issue-note" name="note" required maxLength={500} />
+                  </div>
+                ) : null}
+                <p className="text-muted-foreground text-sm">{t("sheet.issueHint")}</p>
+                <SubmitButton size="sm" className="self-start">
+                  {e.sheet_version > 0 ? t("sheet.issueNew") : t("sheet.issue")}
+                </SubmitButton>
+              </ActionForm>
+            ) : manager && e.status !== "confirmed" && !closed ? (
+              <p className="text-muted-foreground text-sm">{t("sheet.confirmFirst")}</p>
+            ) : null}
+          </BoxBody>
+          {versions?.length ? (
+            <ul className="divide-border border-border divide-y border-t">
+              {versions.map((v) => (
+                <li key={v.version}>
+                  <ListRow
+                    href={`${base}/${e.id}/sheet?v=${v.version}`}
+                    fullTitle
+                    title={t("sheet.versionN", { version: v.version })}
+                    meta={[
+                      formatDateTime(v.issued_at),
+                      displayName(people, v.issued_by),
+                      v.change_note,
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
-                  </span>
-                  {v.change_note ? <span className="w-full">{v.change_note}</span> : null}
+                  />
                 </li>
               ))}
             </ul>
           ) : null}
-        </CardContent>
-      </Card>
+        </TintBox>
+      ) : null}
 
-      {menuList.menus.length > 0 || menuList.failed || canAttachMenu ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("menu.title")}</CardTitle>
-            <CardDescription>{t("menu.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      {tab === "menu" && showMenu ? (
+        <TintBox
+          heading="h2"
+          tone="peach"
+          title={t("menu.title")}
+          description={t("menu.description")}
+        >
+          <BoxBody>
             <MenuCard
               orgSlug={slug}
               orgId={org}
@@ -502,17 +530,18 @@ export default async function EventPage({
               closed={closed}
               failed={menuList.failed}
             />
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      {writer && readers && readerOptions ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("readers.title")}</CardTitle>
-            <CardDescription>{t("readers.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      {tab === "menu" && writer && readers && readerOptions ? (
+        <TintBox
+          heading="h2"
+          tone="mauve"
+          title={t("readers.title")}
+          description={t("readers.description")}
+        >
+          <BoxBody>
             {readers.failed || readerOptions.failed ? (
               <Alert tone="danger">{t("readers.loadError")}</Alert>
             ) : e.status === "cancelled" ? (
@@ -544,119 +573,114 @@ export default async function EventPage({
                 }}
               />
             )}
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("tasks.title")}</CardTitle>
-          {!manager ? <CardDescription>{t("tasks.yours")}</CardDescription> : null}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {tasks.length ? (
-            <ul className="divide-border divide-y">
-              {tasks.map((task) => {
-                const overdue = !task.done_at && task.due_on < today;
-                const canTick = manager || task.assignee_id === me;
-                return (
-                  <li key={task.id} className="flex flex-wrap items-center gap-3 py-2">
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span
-                        className={
-                          task.done_at ? "text-muted-foreground line-through" : "font-medium"
-                        }
-                      >
-                        {task.title}
-                      </span>
-                      <span className="text-muted-foreground text-xs">
-                        {[
-                          t("tasks.due", { date: formatDate(task.due_on) }),
-                          task.assignee_id
-                            ? displayName(people, task.assignee_id)
-                            : t("tasks.nobody"),
-                          task.done_at
-                            ? t("tasks.doneBy", {
-                                name: displayName(people, task.done_by) || "—",
-                                date: formatDateTime(task.done_at),
-                              })
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </div>
-                    {overdue ? <Badge tone="danger">{t("tasks.overdue")}</Badge> : null}
-                    {canTick && e.status !== "cancelled" ? (
-                      <ActionForm action={setTaskDone}>
-                        <input type="hidden" name="orgSlug" value={slug} />
-                        <input type="hidden" name="taskId" value={task.id} />
-                        <input type="hidden" name="done" value={task.done_at ? "0" : "1"} />
-                        <SubmitButton
-                          size="sm"
-                          className="h-11 sm:h-9"
-                          variant={task.done_at ? "ghost" : "secondary"}
-                        >
-                          {task.done_at ? t("tasks.reopen") : t("tasks.markDone")}
-                        </SubmitButton>
-                      </ActionForm>
-                    ) : null}
-                    {manager && !task.done_at && !closed ? (
-                      <ActionForm action={deleteTask}>
-                        <input type="hidden" name="orgSlug" value={slug} />
-                        <input type="hidden" name="taskId" value={task.id} />
-                        <SubmitButton size="sm" className="h-11 sm:h-9" variant="ghost">
-                          {t("tasks.delete")}
-                        </SubmitButton>
-                      </ActionForm>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground text-sm">{t("tasks.none")}</p>
-          )}
+      {tab === "tasks" ? (
+        <ListRows
+          tone="peach"
+          title={t("tasks.title")}
+          count={tasks.length}
+          description={manager ? undefined : t("tasks.yours")}
+        >
+          {tasks.length ? null : <EmptyState title={t("tasks.none")} />}
+          {tasks.map((task) => {
+            const overdue = !task.done_at && task.due_on < today;
+            const canTick = manager || task.assignee_id === me;
+            return (
+              <ActionRow
+                key={task.id}
+                title={
+                  <span
+                    className={task.done_at ? "text-muted-foreground font-normal line-through" : ""}
+                  >
+                    {task.title}
+                  </span>
+                }
+                meta={[
+                  t("tasks.due", { date: formatDate(task.due_on) }),
+                  task.assignee_id ? displayName(people, task.assignee_id) : t("tasks.nobody"),
+                  task.done_at
+                    ? t("tasks.doneBy", {
+                        name: displayName(people, task.done_by) || "—",
+                        date: formatDateTime(task.done_at),
+                      })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                word={overdue ? t("tasks.overdue") : undefined}
+                alert={overdue}
+              >
+                {canTick && e.status !== "cancelled" ? (
+                  <ActionForm action={setTaskDone}>
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="taskId" value={task.id} />
+                    <input type="hidden" name="done" value={task.done_at ? "0" : "1"} />
+                    <SubmitButton
+                      size="sm"
+
+                      variant={task.done_at ? "ghost" : "secondary"}
+                    >
+                      {task.done_at ? t("tasks.reopen") : t("tasks.markDone")}
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null}
+                {manager && !task.done_at && !closed ? (
+                  <ActionForm action={deleteTask}>
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="taskId" value={task.id} />
+                    <SubmitButton size="sm" variant="ghost">
+                      {t("tasks.delete")}
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null}
+              </ActionRow>
+            );
+          })}
           {manager && !closed ? (
-            <ActionForm action={saveTask} className="border-border border-t pt-4">
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="eventId" value={e.id} />
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="flex flex-col gap-2 sm:col-span-3">
-                  <Label htmlFor="task-title">{t("tasks.newTitle")}</Label>
-                  <Input id="task-title" name="title" required minLength={2} maxLength={200} />
+            <OpenRow title={t("tasks.newTitle")} open>
+              <ActionForm action={saveTask} className="max-w-3xl">
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="eventId" value={e.id} />
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="flex flex-col gap-2 sm:col-span-3">
+                    <Label htmlFor="task-title">{t("tasks.newTitle")}</Label>
+                    <Input id="task-title" name="title" required minLength={2} maxLength={200} />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="task-due">{t("tasks.dueOn")}</Label>
+                    <Input
+                      id="task-due"
+                      name="dueOn"
+                      type="date"
+                      required
+                      defaultValue={
+                        formatDateIso(e.starts_at) < today ? today : formatDateIso(e.starts_at)
+                      }
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2 sm:col-span-2">
+                    <Label htmlFor="task-owner">{t("tasks.owner")}</Label>
+                    <Select id="task-owner" name="assigneeId" defaultValue="">
+                      <option value="">{t("tasks.nobody")}</option>
+                      {people.map((p) => (
+                        <option key={p.userId} value={p.userId}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
                 </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="task-due">{t("tasks.dueOn")}</Label>
-                  <Input
-                    id="task-due"
-                    name="dueOn"
-                    type="date"
-                    required
-                    defaultValue={
-                      formatDateIso(e.starts_at) < today ? today : formatDateIso(e.starts_at)
-                    }
-                  />
-                </div>
-                <div className="flex flex-col gap-2 sm:col-span-2">
-                  <Label htmlFor="task-owner">{t("tasks.owner")}</Label>
-                  <Select id="task-owner" name="assigneeId" defaultValue="">
-                    <option value="">{t("tasks.nobody")}</option>
-                    {people.map((p) => (
-                      <option key={p.userId} value={p.userId}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              </div>
-              <SubmitButton size="sm" variant="secondary" className="h-11 self-start sm:h-9">
-                {t("tasks.add")}
-              </SubmitButton>
-            </ActionForm>
+                <SubmitButton size="sm" variant="secondary" className="self-start">
+                  {t("tasks.add")}
+                </SubmitButton>
+              </ActionForm>
+            </OpenRow>
           ) : null}
-        </CardContent>
-      </Card>
+        </ListRows>
+      ) : null}
     </div>
   );
 }

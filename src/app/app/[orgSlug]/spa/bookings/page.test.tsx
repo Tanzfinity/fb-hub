@@ -8,6 +8,11 @@ const loadBooking = vi.hoisted(() => vi.fn());
 const loadRequests = vi.hoisted(() => vi.fn());
 const permissions = vi.hoisted(() => new Set<string>());
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
+vi.mock("next-intl", async (original) => ({
+  ...(await original<object>()),
+  useTranslations: (namespace: string) =>
+    createTranslator({ locale: "en-GB", messages, namespace: namespace as never }),
+}));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) =>
     createTranslator({ locale: "en-GB", messages, namespace: namespace as never }),
@@ -188,7 +193,7 @@ describe("booking page", () => {
     expect(await detail()).not.toContain("Confirmed");
     show(AT);
     expect(pills(await detail())).toEqual(["Confirmed", "Cancelled"]);
-    expect(await detail()).toMatch(/Confirmed on<\/dt><dd>21\/12\/2026/);
+    expect(await detail()).toMatch(/Confirmed on<\/dt><dd[^>]*>21\/12\/2026/);
   });
 
   it("offers the confirm button only with spa.book", async () => {

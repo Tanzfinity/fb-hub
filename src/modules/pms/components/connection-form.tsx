@@ -88,9 +88,9 @@ export function ConnectionForm({
         <section
           id={formId}
           aria-label={`${t("form.title")}: ${propertyName}`}
-          className="border-border flex flex-col gap-4 rounded-md border p-4"
+          className="border-border flex flex-col gap-4 border-t pt-4"
         >
-          <h3 className="text-base font-semibold">{t("form.title")}</h3>
+          <h4 className="font-semibold">{t("form.title")}</h4>
           <p className="text-muted-foreground text-sm">{t("form.help")}</p>
           <Alert tone="info">{t("form.liveNote")}</Alert>
           <ActionForm
@@ -251,7 +251,7 @@ export function DisconnectControl({
     <div
       role="group"
       aria-labelledby={questionId}
-      className="border-border flex w-full flex-col gap-3 rounded-md border p-4"
+      className="border-border flex w-full flex-col gap-3 border-t pt-4"
     >
       <p id={questionId} className="text-sm">
         {t("disconnectQuestion", { property: propertyName })}

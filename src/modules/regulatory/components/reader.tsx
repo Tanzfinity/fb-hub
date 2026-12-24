@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/form-controls";
 import { readerAnchorId } from "../anchor-id";
@@ -56,10 +55,9 @@ export function Reader({
           href={link}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-accent-text inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold hover:underline"
+          className="text-accent-text inline-flex min-h-11 items-center self-start font-semibold hover:underline"
         >
           {labels.official}
-          <ExternalLink className="size-4" aria-hidden />
           <span className="sr-only"> {labels.opensInNewTab}</span>
         </a>
       ) : null}
@@ -113,7 +111,9 @@ export function Reader({
                 ) : changed.has(s.anchor) ? (
                   <Badge tone="warning">{labels.changed}</Badge>
                 ) : null}
-                <p className="text-sm leading-relaxed break-words whitespace-pre-line">{s.body}</p>
+                <p className="max-w-prose text-[15px] leading-relaxed break-words whitespace-pre-line">
+                  {s.body}
+                </p>
               </section>
             ))
           )}

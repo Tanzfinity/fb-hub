@@ -7,7 +7,6 @@ import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/form-controls";
-import { cn } from "@/lib/utils";
 import { recordWaste } from "../actions";
 import { WASTE_REASONS, formatQuantity, type StockUnit } from "../constants";
 import { filterItems } from "../waste";
@@ -16,7 +15,7 @@ type Item = { id: string; name: string; unit: StockUnit; on_hand: number };
 
 const SHOWN = 24;
 const chip =
-  "border-border bg-surface hover:bg-surface-muted focus-visible:ring-ring min-h-11 rounded-full border px-4 py-2 text-left text-sm font-medium focus-visible:ring-2 focus-visible:outline-none";
+  "border-border bg-surface hover:bg-surface-muted focus-visible:ring-ring min-h-11 rounded-(--radius-button) border px-4 py-2 text-left font-medium focus-visible:ring-2 focus-visible:outline-none";
 
 /**
  * Quick waste entry for the kitchen phone: tap an item (often-wasted ones first, or search),
@@ -62,11 +61,11 @@ export function QuickWaste({
       <ClientIdField />
 
       {chosen ? (
-        <div className="bg-surface-muted flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col">
-            <span className="text-muted-foreground text-xs">{t("waste.item")}</span>
+            <span className="text-muted-foreground text-sm">{t("waste.item")}</span>
             <span className="font-semibold">{chosen.name}</span>
-            <span className="text-muted-foreground text-xs">
+            <span className="text-muted-foreground text-sm">
               {t("waste.onHand", {
                 quantity: formatQuantity(chosen.on_hand),
                 unit: unit(chosen, chosen.on_hand),
@@ -82,7 +81,7 @@ export function QuickWaste({
           <legend className="mb-1 text-sm font-semibold">{t("waste.pickItem")}</legend>
           {oftenItems.length > 0 ? (
             <div className="flex flex-col gap-2">
-              <span id="waste-often" className="text-muted-foreground text-xs">
+              <span id="waste-often" className="text-muted-foreground text-sm">
                 {t("waste.often")}
               </span>
               <ul aria-labelledby="waste-often" className="flex flex-wrap gap-2">
@@ -106,7 +105,7 @@ export function QuickWaste({
               autoComplete="off"
               aria-describedby="waste-search-count"
             />
-            <p id="waste-search-count" className="text-muted-foreground text-xs" aria-live="polite">
+            <p id="waste-search-count" className="text-muted-foreground text-sm" aria-live="polite">
               {matches.length > SHOWN
                 ? t("waste.showing", { shown: SHOWN, total: matches.length })
                 : t("waste.matches", { count: matches.length })}
@@ -142,21 +141,18 @@ export function QuickWaste({
           </div>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-semibold">{t("waste.reason")}</legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-x-6">
               {WASTE_REASONS.map((r, n) => (
                 <label
                   key={r}
-                  className={cn(
-                    chip,
-                    "has-[:checked]:border-primary has-[:checked]:bg-primary/10 flex cursor-pointer items-center gap-2 has-[:focus-visible]:ring-2",
-                  )}
+                  className="flex min-h-11 cursor-pointer items-center gap-2 has-checked:font-bold"
                 >
                   <input
                     type="radio"
                     name="reason"
                     value={r}
                     defaultChecked={n === 0}
-                    className="accent-primary size-4"
+                    className="accent-primary size-5"
                   />
                   {t(`wasteReasons.${r}`)}
                 </label>

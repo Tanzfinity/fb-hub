@@ -2,27 +2,35 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, Lock, Plus } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
-import { Badge } from "@/components/ui/feedback";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
+import { SettingsTop } from "../_parts/settings-top";
 import { createRole } from "../actions";
+import { RolesTabs } from "./roles-tabs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings.nav");
   return { title: t("roles") };
 }
 
-export default async function RolesPage({ params }: PageProps<"/app/[orgSlug]/settings/roles">) {
+export default async function RolesPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/settings/roles">) {
+  const { new: newParam, archived: archivedParam } = await searchParams;
   const { orgSlug } = await params;
   const workspace = await getWorkspace(orgSlug);
   if (!can(workspace, "roles.manage") && !can(workspace, "people.view")) notFound();
   const canManage = can(workspace, "roles.manage");
-  const t = await getTranslations("settings.roles");
+  const adding = canManage && newParam === "role";
+  const [t, tc] = await Promise.all([getTranslations("settings.roles"), getTranslations("common")]);
   const base = `/app/${workspace.organisation.slug}/settings/roles`;
 
   const supabase = await createClient();
@@ -41,15 +49,34 @@ export default async function RolesPage({ params }: PageProps<"/app/[orgSlug]/se
   const active = roles.filter((r) => !r.archived_at);
   const archived = roles.filter((r) => r.archived_at);
 
+  const showArchived = archivedParam === "1" && archived.length > 0;
+
   return (
     <div className="flex flex-col gap-6">
-      {canManage ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("createTitle")}</CardTitle>
-            <CardDescription>{t("createDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      <SettingsTop
+        ws={workspace}
+        title={t("listTitle")}
+        description={t("listDescription")}
+        actions={
+          canManage && !adding ? (
+            <Button asChild>
+              <Link href={`${base}?new=role#new-role`}>{t("createTitle")}</Link>
+            </Button>
+          ) : undefined
+        }
+      />
+      <RolesTabs ws={workspace} />
+
+      {adding ? (
+        <TintBox
+          heading="h2"
+          id="new-role"
+          title={t("createTitle")}
+          description={t("createDescription")}
+          tone="mauve"
+          className="scroll-mt-24"
+        >
+          <BoxBody>
             <ActionForm action={createRole} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="orgSlug" value={workspace.organisation.slug} />
               <Field id="role-name" label={t("name")}>
@@ -72,88 +99,43 @@ export default async function RolesPage({ params }: PageProps<"/app/[orgSlug]/se
                   <Input name="description" maxLength={300} />
                 </Field>
               </div>
-              <SubmitButton className="sm:col-span-2 sm:justify-self-start">
-                <Plus aria-hidden />
-                {t("create")}
-              </SubmitButton>
+              <div className="flex flex-wrap gap-2 sm:col-span-2">
+                <SubmitButton>{t("create")}</SubmitButton>
+                <Button asChild variant="secondary">
+                  <Link href={base}>{tc("cancel")}</Link>
+                </Button>
+              </div>
             </ActionForm>
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      {can(workspace, "people.view") ? (
-        <Link
-          href={`${base}/positions`}
-          className="glass-button flex min-h-11 items-center gap-3 rounded-(--radius-button) px-4 py-3"
-        >
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="font-medium">{t("positionsLink")}</span>
-            <span className="text-muted-foreground text-sm">{t("positionsLinkDescription")}</span>
-          </span>
-          <ChevronRight className="text-muted-foreground size-4" aria-hidden />
-        </Link>
-      ) : null}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("listTitle")}</CardTitle>
-          <CardDescription>{t("listDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ul className="divide-border flex flex-col divide-y">
-            {active.map((r) => (
-              <li key={r.id}>
-                <Link
-                  href={`${base}/${r.id}`}
-                  className="hover:bg-surface-muted -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
-                >
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="flex flex-wrap items-center gap-2 font-medium">
-                      {r.name}
-                      {r.is_system ? (
-                        <Badge>
-                          <Lock aria-hidden />
-                          {t("system")}
-                        </Badge>
-                      ) : (
-                        <Badge tone="accent">{t("custom")}</Badge>
-                      )}
-                    </span>
-                    <span className="text-muted-foreground truncate text-sm">
-                      {t("summary", {
-                        permissions: r.permissionKeys.length,
-                        members: memberCount.get(r.id) ?? 0,
-                      })}
-                    </span>
-                  </span>
-                  <ChevronRight className="text-muted-foreground size-4" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
+      <ListRows
+        title={showArchived ? t("archivedTitle") : t("listTitle")}
+        count={showArchived ? archived.length : active.length}
+      >
+        {(showArchived ? archived : active).map((r) => (
+          <ListRow
+            key={r.id}
+            href={`${base}/${r.id}`}
+            title={r.name}
+            fullTitle
+            meta={t("summary", {
+              permissions: r.permissionKeys.length,
+              members: memberCount.get(r.id) ?? 0,
+            })}
+            status={{ label: r.is_system ? t("system") : t("custom"), tone: "neutral" }}
+          />
+        ))}
+      </ListRows>
 
       {archived.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("archivedTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-border flex flex-col divide-y">
-              {archived.map((r) => (
-                <li key={r.id}>
-                  <Link
-                    href={`${base}/${r.id}`}
-                    className="text-muted-foreground block py-3 text-sm hover:underline"
-                  >
-                    {r.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <Link
+          href={showArchived ? base : `${base}?archived=1`}
+          className="text-muted-foreground inline-flex min-h-11 items-center self-start text-sm underline"
+        >
+          {showArchived ? t("hideArchived") : t("showArchived", { count: archived.length })}
+        </Link>
       ) : null}
     </div>
   );

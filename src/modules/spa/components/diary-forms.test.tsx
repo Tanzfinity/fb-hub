@@ -241,7 +241,9 @@ describe("ThermalForm", () => {
     const one = [{ ...rooms[1], capacity: 1 }];
     expect(form({ rooms: one })).toContain("The Grotto takes one guest at a time");
     expect(form({ rooms: one })).not.toContain("/spa/setup");
-    expect(form({ rooms: one, canManage: true })).toContain("/app/test/spa/setup#spa-rooms");
+    expect(form({ rooms: one, canManage: true })).toContain(
+      "/app/test/spa/setup?tab=rooms#spa-rooms",
+    );
     expect(form()).not.toContain("takes one guest at a time");
   });
   it("says what is missing when there is no session or room", () => {

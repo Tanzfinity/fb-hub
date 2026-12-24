@@ -3,12 +3,14 @@ import { stockAccess } from "@/modules/stock/data";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody } from "@/components/ui/open-row";
+import { ListRow } from "@/components/ui/list-row";
+import { ListRows } from "../../../_hubs/list-rows";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
-import Link from "@/components/ui/link";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
@@ -65,40 +67,18 @@ export default async function SupplierPage({
   const locationName = new Map((locations ?? []).map((l) => [l.id, l.name]));
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <PageHeader back={{ href: `${base}/suppliers`, label: t("title") }} title={supplier.name} />
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        back={{ href: `${base}/suppliers`, label: t("title") }}
+        title={supplier.name}
+        description={supplier.archived_at ? t("archived") : undefined}
+      />
       {saved ? <Alert tone="success">{t("saved")}</Alert> : null}
-      {supplier.archived_at ? <Badge className="self-start">{t("archived")}</Badge> : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("items", { count: items?.length ?? 0 })}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {items?.length ? (
-            <ul className="flex flex-col gap-1 text-sm">
-              {items.map((i) => (
-                <li key={i.id} className="flex justify-between gap-3">
-                  <Link href={`${base}/items/${i.id}`} className="hover:underline">
-                    {i.name}
-                  </Link>
-                  <span className="text-muted-foreground">{locationName.get(i.location_id)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground text-sm">{t("noItems")}</p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("editTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
+      <TintBox heading="h2" tone="peach" title={t("editTitle")}>
+        <BoxBody className="[&>form]:max-w-3xl">
           <SupplierForm orgSlug={slug} values={supplier} />
-          <ActionForm action={setSupplierArchived}>
+          <ActionForm action={setSupplierArchived} className="border-border border-t pt-4">
             <input type="hidden" name="orgSlug" value={slug} />
             <input type="hidden" name="supplierId" value={supplier.id} />
             <input type="hidden" name="archived" value={supplier.archived_at ? "0" : "1"} />
@@ -109,8 +89,21 @@ export default async function SupplierPage({
               {supplier.archived_at ? t("restore") : t("archive")}
             </SubmitButton>
           </ActionForm>
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
+
+      <ListRows tone="mauve" title={t("supplied")} count={items?.length ?? 0}>
+        {items?.length ? null : <EmptyState title={t("noItems")} />}
+        {(items ?? []).map((i) => (
+          <ListRow
+            key={i.id}
+            href={`${base}/items/${i.id}`}
+            fullTitle
+            title={i.name}
+            meta={locationName.get(i.location_id)}
+          />
+        ))}
+      </ListRows>
     </div>
   );
 }

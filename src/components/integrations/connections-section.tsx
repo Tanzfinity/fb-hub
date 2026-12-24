@@ -1,9 +1,9 @@
 import { getTranslations } from "next-intl/server";
-import { Plug } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { requestIntegrationSync, setIntegrationStatus } from "@/core/integrations/actions";
 import { integrationRegistry } from "@/core/integrations";
 import {
@@ -24,8 +24,8 @@ import {
 type Translate = Awaited<ReturnType<typeof getTranslations<"integrationSettings.connections">>>;
 
 /**
- * Settings → Integrations → Connections: every provider the platform knows, labelled
- * honestly, and the business's connections to it. A mock is always labelled as a mock and a
+ * Settings → Integrations → Connections: every real provider the platform knows, labelled
+ * honestly, and the business's connections to it; test stand-ins only in development or once connected. A mock is always labelled as a mock and a
  * switched-on mock as "On (test data only)"; nothing here calls a mock live.
  */
 export async function ConnectionsSection({
@@ -44,30 +44,40 @@ export async function ConnectionsSection({
 }) {
   const t = await getTranslations("integrationSettings.connections");
   const platformOn = overview.providers.some((p) => p.platformOn);
+  const connectionsOf = (key: string) => overview.connections.filter((c) => c.provider === key);
+  // The test stand-ins are for development only: customers never see one, unless it is already
+  // connected, so it can still be managed (owner, 24/12/2026).
+  const shown = overview.providers.filter(
+    (p) => !p.isMock || providerAvailable(p) || connectionsOf(p.provider).length > 0,
+  );
 
   return (
-    <section aria-labelledby="integration-connections" className="flex flex-col gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle id="integration-connections">{t("title")}</CardTitle>
-          <CardDescription>{t("description")}</CardDescription>
-        </CardHeader>
-        {platformOn ? null : (
-          <CardContent>
-            <Alert tone="info" live={false}>
-              {t("platformOff")}
-            </Alert>
-          </CardContent>
-        )}
-      </Card>
-      <ul className="grid gap-4 lg:grid-cols-2">
-        {overview.providers.map((p) => (
-          <li key={p.provider} className="min-w-0">
-            <ProviderCard
+    <TintBox
+      heading="h2"
+      title={t("title")}
+      count={shown.length}
+      description={
+        shown.some((p) => p.isMock)
+          ? `${t("description")} ${t("descriptionTest")}`
+          : t("description")
+      }
+      tone="mauve"
+    >
+      {platformOn ? null : (
+        <BoxBody>
+          <Alert tone="info" live={false}>
+            {t("platformOff")}
+          </Alert>
+        </BoxBody>
+      )}
+      <ul className="divide-border border-border divide-y border-t">
+        {shown.map((p) => (
+          <li key={p.provider} data-provider={p.provider} className="min-w-0 px-5 py-4">
+            <ProviderRow
               t={t}
               orgSlug={orgSlug}
               provider={p}
-              connections={overview.connections.filter((c) => c.provider === p.provider)}
+              connections={connectionsOf(p.provider)}
               places={places}
               canUseMfa={canUseMfa}
               mfa={mfa}
@@ -75,11 +85,11 @@ export async function ConnectionsSection({
           </li>
         ))}
       </ul>
-    </section>
+    </TintBox>
   );
 }
 
-function ProviderCard({
+function ProviderRow({
   t,
   orgSlug,
   provider,
@@ -110,60 +120,55 @@ function ProviderCard({
       : (places.find((p) => p.id === id)?.name ?? t("scopeProperty"));
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-start gap-4">
-        <span className="bg-surface-muted flex size-11 shrink-0 items-center justify-center rounded-full">
-          <Plug className="size-5" aria-hidden />
-        </span>
-        <div className="flex min-w-0 flex-col gap-2">
-          <CardTitle className="break-words">{name}</CardTitle>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0">
+          <h3 className="font-semibold break-words">{name}</h3>
           <p className="text-muted-foreground text-sm">{kindName}</p>
-          <div className="flex flex-wrap gap-2">
-            {providerBadges(provider).map((b) => (
-              <Badge key={b} tone={LABEL_TONE[b]}>
-                {t(`badges.${b}`)}
-              </Badge>
-            ))}
-          </div>
         </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {provider.isMock ? <p className="text-muted-foreground text-sm">{t("mockNote")}</p> : null}
-        {provider.provider === "rezlynx" ? (
-          <p className="text-muted-foreground text-sm">{t("rezlynxNote")}</p>
-        ) : null}
-        {connections.length > 0 ? (
-          <ul className="flex flex-col gap-4">
-            {connections.map((c) => (
-              <li key={c.id} className="border-border flex flex-col gap-4 border-t pt-4">
-                <ConnectionItem
-                  t={t}
-                  orgSlug={orgSlug}
-                  provider={provider}
-                  providerName={name}
-                  connection={c}
-                  where={placeName(c.location_id)}
-                  requiresCredential={known?.requiresCredential ?? false}
-                  places={places}
-                  canUseMfa={canUseMfa}
-                  mfa={mfa}
-                />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-muted-foreground text-sm">{t("noConnections")}</p>
-        )}
-        {canAdd ? (
-          <ConnectionSettingsForm
-            orgSlug={orgSlug}
-            provider={provider.provider}
-            providerName={name}
-            places={places}
-          />
-        ) : null}
-      </CardContent>
-    </Card>
+        <div className="flex flex-wrap gap-x-4">
+          {providerBadges(provider).map((b) => (
+            <Badge key={b} tone={LABEL_TONE[b]}>
+              {t(`badges.${b}`)}
+            </Badge>
+          ))}
+        </div>
+      </div>
+      {provider.isMock ? <p className="text-muted-foreground text-sm">{t("mockNote")}</p> : null}
+      {provider.provider === "rezlynx" ? (
+        <p className="text-muted-foreground text-sm">{t("rezlynxNote")}</p>
+      ) : null}
+      {connections.length > 0 ? (
+        <ul className="flex flex-col gap-4">
+          {connections.map((c) => (
+            <li key={c.id} className="border-border flex flex-col gap-4 border-t pt-4">
+              <ConnectionItem
+                t={t}
+                orgSlug={orgSlug}
+                provider={provider}
+                providerName={name}
+                connection={c}
+                where={placeName(c.location_id)}
+                requiresCredential={known?.requiresCredential ?? false}
+                places={places}
+                canUseMfa={canUseMfa}
+                mfa={mfa}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground text-sm">{t("noConnections")}</p>
+      )}
+      {canAdd ? (
+        <ConnectionSettingsForm
+          orgSlug={orgSlug}
+          provider={provider.provider}
+          providerName={name}
+          places={places}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -207,7 +212,7 @@ function ConnectionItem({
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h4 className="text-base font-semibold break-words">{where}</h4>
+        <h4 className="font-semibold break-words">{where}</h4>
         <div className="flex flex-wrap gap-2">
           <Badge tone={LABEL_TONE[label]}>{t(`badges.${label}`)}</Badge>
           {provider.isMock ? <Badge tone={LABEL_TONE.mock}>{t("badges.mock")}</Badge> : null}
@@ -231,7 +236,7 @@ function ConnectionItem({
         {isOn && provider.platformOn ? (
           <ActionForm action={requestIntegrationSync}>
             {hidden}
-            <SubmitButton>{t("syncNow")}</SubmitButton>
+            <SubmitButton variant="secondary">{t("syncNow")}</SubmitButton>
           </ActionForm>
         ) : null}
         <ActionForm action={setIntegrationStatus}>

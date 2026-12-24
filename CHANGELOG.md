@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Sunrise and simpler menus (24/12/2026, owner approved; not live yet)
+
+- **New look:** the owner's Sunrise colours and lettering in the signed-in app, light and dark. The rota grid keeps its design and department colours. The logo, public site, booking pages, clock-in tablet and printed pages are unchanged.
+- **Menus in words:** Home, Operations, Food & Beverage, Events, Rooms, Spa, HR & Payroll, Safety & Compliance, Reports and All pages. Phones have Home, My work, Rota and Menu. Staff keep their own phone layout.
+- **Home** shows four figures, what needs you, and today. Everything else can be added with Customise.
+- **My work** is one list for checks, approvals, team matters and updates. Leave can be approved or declined on the row.
+- **Reports** has the figures by area and one row for each report.
+- **Cleaner pages everywhere:** one box for each list, one main button, 25 rows then "Show more". No record, feature or permission was removed.
+- **Agreed tidying:** no "Everything else" list on My details on a computer; no link-only boxes on department pages; timesheet break buttons open from "Correct"; the spa's "Who does what" starts with therapists and has one Save; test-only connections are hidden from customers.
+- **Fixed:** opening a licence no longer crashes.
+- No database change.
+
 ## Spa online booking (23/12/2026, owner approved; live 23/12/2026)
 
 - **Guests can book a spa from the business's own website.** Spa set-up → Online booking gives a link, a button, a booking screen that sits inside the page, and a fixed box for sites that allow no scripts. Only the websites a spa lists can show the screen inside a page. Off for every spa until someone with `spa.manage` switches it on.

@@ -138,7 +138,7 @@ export async function IssuedSheet({
                 <span className="flex-1">
                   {l.description}
                   {l.notes ? (
-                    <span className="text-muted-foreground block text-xs">{l.notes}</span>
+                    <span className="text-muted-foreground block text-sm">{l.notes}</span>
                   ) : null}
                 </span>
                 {l.quantity !== null ? (
@@ -161,7 +161,7 @@ export async function IssuedSheet({
                 <span className="font-semibold">{d.guest_label}</span>
                 {d.guests > 1 ? ` (${t("dietGuests", { count: d.guests })})` : ""}: {d.requirement}
                 {d.allergens.length ? (
-                  <span className="text-muted-foreground block text-xs">
+                  <span className="text-muted-foreground block text-sm">
                     {t("avoid", { list: d.allergens.map((a) => ta(a)).join(", ") })}
                   </span>
                 ) : null}
@@ -171,7 +171,7 @@ export async function IssuedSheet({
         ) : (
           <p className="text-muted-foreground text-sm">{t("noDietary")}</p>
         )}
-        <p className="text-muted-foreground text-xs">{t("allergyNote")}</p>
+        <p className="text-muted-foreground text-sm">{t("allergyNote")}</p>
       </section>
     </article>
   );

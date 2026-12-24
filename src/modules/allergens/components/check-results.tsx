@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
 import { formatDate } from "@/core/time";
+import { cn } from "@/lib/utils";
 import type { AllergenKey } from "../constants";
 import type { CheckDish, CheckHit, CheckResult } from "../check";
 
@@ -109,6 +109,8 @@ export async function CheckResults({
   );
 }
 
+const STRIP = { danger: "bg-box-peach", warning: "bg-box-mauve", neutral: "bg-box-cream" } as const;
+
 function GroupBox({
   title,
   hint,
@@ -127,15 +129,19 @@ function GroupBox({
   if (!count) return null;
   const Heading = level;
   return (
-    <section className="flex flex-col gap-2">
-      <Heading className="flex items-center gap-2 text-base font-semibold">
-        {title}
-        <Badge tone={tone}>{count}</Badge>
-      </Heading>
-      <p className="text-muted-foreground text-sm">{hint}</p>
-      <Card>
-        <ul className="divide-border divide-y">{children}</ul>
-      </Card>
+    <section className="border-border bg-surface min-w-0 rounded-(--radius-box) border">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-3 rounded-t-[13px] px-5 py-3.5 text-[17px] leading-[1.45] font-bold",
+          STRIP[tone],
+        )}
+      >
+        <Heading className="min-w-0 break-words">{title}</Heading>
+        <span className="text-muted-foreground shrink-0 font-semibold tabular-nums">{count}</span>
+      </div>
+      <p className="text-muted-foreground border-border border-t px-5 py-3 text-[15px]">{hint}</p>
+      {/* Every dish shows: nothing in an allergy answer is ever behind "Show more". */}
+      <ul className="divide-border border-border divide-y border-t">{children}</ul>
     </section>
   );
 }
@@ -150,7 +156,7 @@ function DishRow({
   children: React.ReactNode;
 }) {
   return (
-    <li className="flex flex-col gap-1.5 px-4 py-3">
+    <li className="flex flex-col gap-1.5 px-5 py-3">
       <p className="font-semibold">
         {dish.name}
         {dish.category ? (
@@ -158,7 +164,7 @@ function DishRow({
         ) : null}
       </p>
       {children}
-      {meta ? <p className="text-muted-foreground text-xs">{meta}</p> : null}
+      {meta ? <p className="text-muted-foreground text-sm">{meta}</p> : null}
     </li>
   );
 }
@@ -178,7 +184,9 @@ function HitList({
         <li key={h.key}>
           <span
             className={
-              h.status === "contains" ? "text-danger font-semibold" : "text-warning font-semibold"
+              h.status === "contains"
+                ? "font-semibold text-(--danger-text)"
+                : "text-warning font-semibold"
             }
           >
             {line(h)}

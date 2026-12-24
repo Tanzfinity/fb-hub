@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Trash2 } from "lucide-react";
+import { ListRow } from "@/components/ui/list-row";
+import { ListRows } from "../../../_hubs/list-rows";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { BoxBody, OpenRow } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -64,8 +67,10 @@ const STATUS_TONE = {
 /** A dish or sub-recipe: the approved version for everyone; editing and approval for managers. */
 export default async function AllergenDishPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/allergens/dishes/[recipeId]">) {
   const { orgSlug, recipeId } = await params;
+  const sp = await searchParams;
   if (!uuidSchema.safeParse(recipeId).success) notFound();
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "allergens");
@@ -226,12 +231,30 @@ export default async function AllergenDishPage({
   const sourceText = (sources: string[]) =>
     sources.map((s) => (s === "" ? t("dish.crossContactSource") : s)).join(", ");
 
+  // Ingredients, cross-contact, the suggestion and the approval stay on one tab, in that order:
+  // whoever approves has the whole recipe in front of them.
+  const tabs = [
+    "approved" as const,
+    ...(manager ? (["recipe"] as const) : []),
+    ...(costing ? (["costing"] as const) : []),
+    ...(manager ? (["details"] as const) : []),
+  ];
+  // A manager lands on the recipe when it still needs work: not approved yet, or to be reviewed.
+  const start =
+    manager && (!(current || versionFailed) || recipe.review_since) ? "recipe" : "approved";
+  const tab = tabs.find((x) => x === sp.tab) ?? start;
+  const here = `${base}/dishes/${recipe.id}`;
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={recipe.is_sub_recipe ? t("status.subRecipe") : recipe.category || t("title")}
         title={recipe.name}
-        description={recipe.description ?? undefined}
+        description={[
+          recipe.is_sub_recipe ? t("status.subRecipe") : recipe.category || t("title"),
+          recipe.description,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         back={
           manager
             ? { href: `${base}/dishes`, label: t("dishes.title") }
@@ -257,19 +280,40 @@ export default async function AllergenDishPage({
         </Alert>
       ) : null}
 
-      {current ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("dish.approvedHeading", { number: current.version_no })}</CardTitle>
-            <CardDescription>
-              {t("approvedBy", {
-                name: current.approved_by_name || t("someone"),
-                date: formatDate(current.approved_at),
-                number: current.version_no,
-              })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
+      {current ? null : versionFailed ? (
+        <Alert tone="danger">{t("loadFailed")}</Alert>
+      ) : !recipe.is_sub_recipe ? (
+        <Alert tone="danger" title={t("dish.notApprovedTitle")}>
+          {t("dish.notApprovedBody")}
+        </Alert>
+      ) : null}
+
+      {tabs.length > 1 ? (
+        <LinkTabs
+          label={recipe.name}
+          tabs={tabs.map((x) => ({
+            href: `${here}?tab=${x}`,
+            label: t(`dish.tabs.${x}`),
+            active: x === tab,
+          }))}
+        />
+      ) : null}
+
+      {tab === "approved" && !current && recipe.is_sub_recipe && !versionFailed ? (
+        <p className="text-muted-foreground">{t("dish.neverApproved")}</p>
+      ) : null}
+      {tab === "approved" && current ? (
+        <TintBox
+          heading="h2"
+          tone="peach"
+          title={t("dish.approvedHeading", { number: current.version_no })}
+          description={t("approvedBy", {
+            name: current.approved_by_name || t("someone"),
+            date: formatDate(current.approved_at),
+            number: current.version_no,
+          })}
+        >
+          <BoxBody>
             <ApprovedSummary allergens={parseApprovedAllergens(current.allergens)} />
             {parseApprovedComponents(current.components).length ? (
               <div className="flex flex-col gap-2">
@@ -316,87 +360,78 @@ export default async function AllergenDishPage({
                   : t("dish.readCount", { count: readCount ?? 0 })}
               </p>
             ) : null}
-          </CardContent>
-        </Card>
-      ) : versionFailed ? (
-        <Alert tone="danger">{t("loadFailed")}</Alert>
-      ) : !recipe.is_sub_recipe ? (
-        <Alert tone="danger" title={t("dish.notApprovedTitle")}>
-          {t("dish.notApprovedBody")}
-        </Alert>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      {manager ? (
+      {manager && tab === "recipe" ? (
         <>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("dish.linesHeading")}</CardTitle>
-              <CardDescription>{t("dish.linesDescription")}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {itemsError || choicesFailed ? (
-                <Alert tone="danger">{t("detailsLoadFailed")}</Alert>
-              ) : null}
-              {(items ?? []).length ? (
-                <ul className="divide-border flex flex-col divide-y">
-                  {(items ?? []).map((item) => {
-                    const ing = item.ingredient_id ? ingredientById.get(item.ingredient_id) : null;
-                    const sub = item.sub_recipe_id ? recipeById.get(item.sub_recipe_id) : null;
-                    const href = ing
-                      ? `${base}/ingredients/${ing.id}`
-                      : sub
-                        ? `${base}/dishes/${sub.id}`
-                        : null;
-                    return (
-                      <li key={item.id} className="flex items-center gap-3 py-2">
-                        <span className="flex min-w-0 flex-1 flex-col">
-                          {href ? (
-                            <Link href={href} className="font-medium hover:underline">
-                              {ing?.name ?? sub?.name}
-                            </Link>
-                          ) : (
-                            <span className="font-medium">
-                              {choicesFailed ? t("notLoaded") : t("dish.unknownLine")}
-                            </span>
-                          )}
-                          <span className="text-muted-foreground text-sm">
-                            {[
-                              sub ? t("status.subRecipe") : null,
-                              item.component
-                                ? t("dish.partOf", { component: item.component })
-                                : null,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                        </span>
-                        {ing && !ing.checked_at ? (
-                          <Badge tone="warning">{t("status.notChecked")}</Badge>
-                        ) : null}
-                        {canManage ? (
-                          <ActionForm action={removeRecipeItem} className="gap-0">
-                            <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                            <input type="hidden" name="itemId" value={item.id} />
-                            <SubmitButton
-                              variant="ghost"
-                              size="icon"
-                              aria-label={t("dish.removeLine", {
-                                name: ing?.name ?? sub?.name ?? "",
-                              })}
-                            >
-                              <Trash2 aria-hidden />
-                            </SubmitButton>
-                          </ActionForm>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : itemsError ? null : (
-                <p className="text-muted-foreground text-sm">{t("dish.noLines")}</p>
-              )}
-              {canManage ? (
-                <ActionForm action={addRecipeItem} className="border-border border-t pt-4">
+          {itemsError || choicesFailed ? (
+            <Alert tone="danger">{t("detailsLoadFailed")}</Alert>
+          ) : null}
+          <ListRows
+            tone="peach"
+            title={t("dish.linesHeading")}
+            count={itemsError ? undefined : (items ?? []).length}
+            description={t("dish.linesDescription")}
+          >
+            {(items ?? []).map((item) => {
+              const ing = item.ingredient_id ? ingredientById.get(item.ingredient_id) : null;
+              const sub = item.sub_recipe_id ? recipeById.get(item.sub_recipe_id) : null;
+              const href = ing
+                ? `${base}/ingredients/${ing.id}`
+                : sub
+                  ? `${base}/dishes/${sub.id}`
+                  : null;
+              return (
+                <li key={item.id} className="flex min-h-14 items-center gap-3 px-5 py-1.5">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    {href ? (
+                      <Link
+                        href={href}
+                        className="font-semibold break-words underline-offset-4 hover:underline"
+                      >
+                        {ing?.name ?? sub?.name}
+                      </Link>
+                    ) : (
+                      <span className="font-medium">
+                        {choicesFailed ? t("notLoaded") : t("dish.unknownLine")}
+                      </span>
+                    )}
+                    <span className="text-muted-foreground text-sm">
+                      {[
+                        sub ? t("status.subRecipe") : null,
+                        item.component ? t("dish.partOf", { component: item.component }) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  {ing && !ing.checked_at ? (
+                    <Badge tone="warning">{t("status.notChecked")}</Badge>
+                  ) : null}
+                  {canManage ? (
+                    <ActionForm action={removeRecipeItem} className="gap-0">
+                      <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                      <input type="hidden" name="itemId" value={item.id} />
+                      <SubmitButton
+                        variant="ghost"
+                        size="sm"
+                        aria-label={t("dish.removeLine", {
+                          name: ing?.name ?? sub?.name ?? "",
+                        })}
+                      >
+                        {t("ingredient.specRemove")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
+                </li>
+              );
+            })}
+            {(items ?? []).length || itemsError ? null : <EmptyState title={t("dish.noLines")} />}
+            {canManage ? (
+              <OpenRow title={t("dish.addLine")} open>
+                <ActionForm action={addRecipeItem} className="max-w-3xl">
                   {hidden}
                   <Field id="line-item" label={t("dish.lineItem")}>
                     <Select name="item" required defaultValue="">
@@ -429,59 +464,59 @@ export default async function AllergenDishPage({
                   >
                     <Input name="component" maxLength={60} />
                   </Field>
-                  <SubmitButton size="md" className="self-start">
+                  <SubmitButton size="md" variant="secondary" className="self-start">
                     {t("dish.addLine")}
                   </SubmitButton>
                 </ActionForm>
-              ) : null}
-            </CardContent>
-          </Card>
+              </OpenRow>
+            ) : null}
+          </ListRows>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("dish.crossHeading")}</CardTitle>
-              <CardDescription>{t("dish.crossDescription")}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {crossError ? (
+          <ListRows
+            tone="mauve"
+            title={t("dish.crossHeading")}
+            count={crossError ? undefined : (cross ?? []).length}
+            description={t("dish.crossDescription")}
+          >
+            {crossError ? (
+              <li className="px-5 py-4">
                 <Alert tone="danger">{t("detailsLoadFailed")}</Alert>
-              ) : (cross ?? []).length ? (
-                <ul className="divide-border flex flex-col divide-y">
-                  {(cross ?? []).map((c) => (
-                    <li key={c.allergen_key} className="flex items-center gap-3 py-2">
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="font-medium">
-                          {describeAllergens(
-                            [{ key: c.allergen_key as AllergenKey, kinds: c.kinds }],
-                            name,
-                            kindLabel,
-                          )}
-                        </span>
-                        <span className="text-muted-foreground text-sm">{c.note}</span>
-                      </span>
-                      {canManage ? (
-                        <ActionForm action={removeCrossContact} className="gap-0">
-                          {hidden}
-                          <input type="hidden" name="allergenKey" value={c.allergen_key} />
-                          <SubmitButton
-                            variant="ghost"
-                            size="icon"
-                            aria-label={t("dish.removeCross", {
-                              name: name(c.allergen_key as AllergenKey),
-                            })}
-                          >
-                            <Trash2 aria-hidden />
-                          </SubmitButton>
-                        </ActionForm>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-muted-foreground text-sm">{t("dish.noCross")}</p>
-              )}
-              {canManage ? (
-                <ActionForm action={saveCrossContact} className="border-border border-t pt-4">
+              </li>
+            ) : (cross ?? []).length ? null : (
+              <EmptyState title={t("dish.noCross")} />
+            )}
+            {(cross ?? []).map((c) => (
+              <li key={c.allergen_key} className="flex min-h-14 items-center gap-3 px-5 py-1.5">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-semibold">
+                    {describeAllergens(
+                      [{ key: c.allergen_key as AllergenKey, kinds: c.kinds }],
+                      name,
+                      kindLabel,
+                    )}
+                  </span>
+                  <span className="text-muted-foreground text-sm">{c.note}</span>
+                </span>
+                {canManage ? (
+                  <ActionForm action={removeCrossContact} className="gap-0">
+                    {hidden}
+                    <input type="hidden" name="allergenKey" value={c.allergen_key} />
+                    <SubmitButton
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t("dish.removeCross", {
+                        name: name(c.allergen_key as AllergenKey),
+                      })}
+                    >
+                      {t("ingredient.specRemove")}
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null}
+              </li>
+            ))}
+            {canManage ? (
+              <OpenRow title={t("dish.addCross")}>
+                <ActionForm action={saveCrossContact} className="max-w-3xl">
                   {hidden}
                   <Field id="cross-allergen" label={t("dish.crossAllergen")}>
                     <Select name="allergenKey" required defaultValue="">
@@ -514,20 +549,21 @@ export default async function AllergenDishPage({
                   <Field id="cross-note" label={t("dish.crossNote")} hint={t("dish.crossNoteHint")}>
                     <Input name="note" required minLength={3} maxLength={300} />
                   </Field>
-                  <SubmitButton size="md" className="self-start">
+                  <SubmitButton size="md" variant="secondary" className="self-start">
                     {t("dish.saveCross")}
                   </SubmitButton>
                 </ActionForm>
-              ) : null}
-            </CardContent>
-          </Card>
+              </OpenRow>
+            ) : null}
+          </ListRows>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("dish.suggestionHeading")}</CardTitle>
-              <CardDescription>{t("dish.suggestionDescription")}</CardDescription>
-            </CardHeader>
-            <CardContent>
+          <TintBox
+            heading="h2"
+            tone="cream"
+            title={t("dish.suggestionHeading")}
+            description={t("dish.suggestionDescription")}
+          >
+            <BoxBody>
               {suggestionError ? (
                 <Alert tone="danger">{t("detailsLoadFailed")}</Alert>
               ) : (
@@ -564,16 +600,13 @@ export default async function AllergenDishPage({
                   </Table>
                 </TableScroll>
               )}
-            </CardContent>
-          </Card>
-
-          {canApprove && !recipe.is_sub_recipe ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("approval.heading")}</CardTitle>
-                <CardDescription>{t("approval.description")}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
+            </BoxBody>
+            {canApprove && !recipe.is_sub_recipe ? (
+              <BoxBody>
+                <div>
+                  <h3 className="text-[17px] font-bold">{t("approval.heading")}</h3>
+                  <p className="text-muted-foreground">{t("approval.description")}</p>
+                </div>
                 {approvalFailed ? (
                   <Alert tone="danger">{t("approval.loadFailed")}</Alert>
                 ) : !(items ?? []).length ? (
@@ -587,7 +620,7 @@ export default async function AllergenDishPage({
                     })}
                   </Alert>
                 ) : (
-                  <ActionForm action={approveDish}>
+                  <ActionForm action={approveDish} className="max-w-3xl">
                     {hidden}
                     {/* What the approver is looking at; the database refuses the
                         approval if it changed in the meantime. */}
@@ -610,49 +643,47 @@ export default async function AllergenDishPage({
                       label={t("approval.confirm")}
                       hint={t("approval.confirmHint")}
                     />
-                    <SubmitButton className="self-start">{t("approval.approve")}</SubmitButton>
+                    <SubmitButton size="md" className="self-start">
+                      {t("approval.approve")}
+                    </SubmitButton>
                   </ActionForm>
                 )}
-              </CardContent>
-            </Card>
-          ) : null}
+              </BoxBody>
+            ) : null}
+          </TintBox>
+        </>
+      ) : null}
 
+      {manager && tab === "details" ? (
+        <>
           {recipe.is_sub_recipe ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("dish.usedInHeading")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {usedInError || recipesError ? (
+            <ListRows
+              tone="mauve"
+              title={t("dish.usedInHeading")}
+              count={usedInError || recipesError ? undefined : parents.length}
+            >
+              {usedInError || recipesError ? (
+                <li className="px-5 py-4">
                   <Alert tone="danger">{t("detailsLoadFailed")}</Alert>
-                ) : parents.length ? (
-                  <ul className="flex flex-col gap-1 text-sm">
-                    {parents.map((p) => (
-                      <li key={p.id}>
-                        <Link
-                          href={`${base}/dishes/${p.id}`}
-                          className="font-medium hover:underline"
-                        >
-                          {p.name}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-muted-foreground text-sm">{t("dish.notUsed")}</p>
-                )}
-              </CardContent>
-            </Card>
+                </li>
+              ) : parents.length ? null : (
+                <EmptyState title={t("dish.notUsed")} />
+              )}
+              {parents.map((p) => (
+                <ListRow key={p.id} href={`${base}/dishes/${p.id}`} title={p.name} fullTitle />
+              ))}
+            </ListRows>
           ) : null}
 
           {canManage ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("dish.detailsHeading")}</CardTitle>
-                <CardDescription>{t("dish.detailsDescription")}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <ActionForm action={updateRecipe}>
+            <TintBox
+              heading="h2"
+              tone="peach"
+              title={t("dish.detailsHeading")}
+              description={t("dish.detailsDescription")}
+            >
+              <BoxBody>
+                <ActionForm action={updateRecipe} className="max-w-3xl">
                   {hidden}
                   <Field id="recipe-name" label={t("fields.name")}>
                     <Input
@@ -693,40 +724,35 @@ export default async function AllergenDishPage({
                     {t("dish.archive")}
                   </SubmitButton>
                 </ActionForm>
-              </CardContent>
-            </Card>
+              </BoxBody>
+            </TintBox>
           ) : null}
 
           {(versions ?? []).length ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("dish.historyHeading")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ol className="flex flex-col gap-2 text-sm">
-                  {(versions ?? []).map((v) => (
-                    <li key={v.id} className="flex flex-col">
-                      <span className="font-medium">
-                        {t("dish.versionLine", {
-                          number: v.version_no,
-                          name: v.approved_by_name || t("someone"),
-                          date: formatDateTime(v.approved_at),
-                        })}
-                        {v.id === recipe.approved_version_id ? ` · ${t("dish.live")}` : ""}
-                      </span>
-                      {v.change_note ? (
-                        <span className="text-muted-foreground">{v.change_note}</span>
-                      ) : null}
-                    </li>
-                  ))}
-                </ol>
-              </CardContent>
-            </Card>
+            <ListRows tone="cream" title={t("dish.historyHeading")} count={(versions ?? []).length}>
+              {(versions ?? []).map((v) => (
+                <ListRow
+                  key={v.id}
+                  fullTitle
+                  title={t("dish.versionLine", {
+                    number: v.version_no,
+                    name: v.approved_by_name || t("someone"),
+                    date: formatDateTime(v.approved_at),
+                  })}
+                  meta={v.change_note}
+                  status={
+                    v.id === recipe.approved_version_id
+                      ? { label: t("dish.live"), tone: "success" }
+                      : undefined
+                  }
+                />
+              ))}
+            </ListRows>
           ) : null}
         </>
       ) : null}
 
-      {costing ? (
+      {costing && tab === "costing" ? (
         <DishCostingSection
           orgSlug={ws.organisation.slug}
           recipeId={recipe.id}

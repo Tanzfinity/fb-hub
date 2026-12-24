@@ -35,7 +35,9 @@
     },
     "seeMore": "See more",
     "seeMoreCount": "See more ({count})",
-    "showMoreCount": "Show more ({count})"
+    "showMoreCount": "Show more ({count})",
+    "openRow": "Open",
+    "closeRow": "Close"
   },
   "auth": {
     "email": "Email address",
@@ -603,24 +605,6 @@
         "noData": "No data",
         "unavailable": "Unavailable",
         "chooseProperty": "Choose one property"
-      },
-      "phoneToday": {
-        "figuresLabel": "Today at a glance",
-        "onShiftNow": "On shift now",
-        "checksDone": "Checks done",
-        "coversToday": "Covers today",
-        "needsTitle": "Needs you now",
-        "seeAll": "See all",
-        "needsNone": "Nothing needs you right now.",
-        "needsMore": "{count, plural, one {# more in the Action Centre} other {# more in the Action Centre}}",
-        "overdue": "Overdue",
-        "approvalsTitle": "Approvals",
-        "approvalsWaiting": "{count, plural, =0 {No approvals waiting} one {# approval waiting} other {# approvals waiting}}",
-        "approvalsHint": "Approve or decline in one tap",
-        "quickTitle": "Quick actions",
-        "postBriefing": "Post briefing",
-        "addShift": "Add a shift",
-        "reportIssue": "Report an issue"
       }
     },
     "notFound": "We couldn't find that organisation, or you don't have access to it.",
@@ -644,7 +628,7 @@
       "allergenChart": "Chart",
       "allergenDishes": "Dishes",
       "allergenIngredients": "Ingredients",
-      "allergenSuppliers": "Suppliers",
+      "allergenSuppliers": "Ingredient suppliers",
       "allergensLabel": "Allergens",
       "foodSafetyLabel": "Food safety",
       "fsTemperatures": "Temperatures",
@@ -662,10 +646,10 @@
       "stockLabel": "Stock sections",
       "stItems": "Items",
       "stWaste": "Waste",
-      "stDeliveries": "Deliveries",
+      "stDeliveries": "Stock deliveries",
       "stStocktakes": "Stocktakes",
       "stOrder": "Order list",
-      "stSuppliers": "Suppliers",
+      "stSuppliers": "Stock suppliers",
       "eventsLabel": "Events sections",
       "evEvents": "Events",
       "evTasks": "My tasks",
@@ -680,7 +664,7 @@
       "hkAssign": "Assign",
       "hkSetup": "Set-up",
       "housekeepingLabel": "Housekeeping sections",
-      "fsSuppliers": "Suppliers",
+      "fsSuppliers": "Approved suppliers",
       "fsHaccp": "HACCP",
       "hkLost": "Lost property",
       "spaDashboard": "Dashboard",
@@ -718,7 +702,8 @@
         "licences": "Licences",
         "people": "People"
       },
-      "room": "Room {number}"
+      "room": "Room {number}",
+      "results": "Results"
     },
     "demo": {
       "banner": "You're in the demo",
@@ -763,29 +748,21 @@
     },
     "hubs": {
       "restaurant": {
-        "title": "Restaurant",
-        "description": "Today's service at a glance: checks, team, issues, allergens and events."
+        "title": "Restaurant"
       },
       "kitchen": {
-        "title": "Kitchen",
-        "description": "Temperatures, deliveries, cleaning, recipes, stock and HACCP records for today."
+        "title": "Kitchen"
       },
       "bar": {
-        "title": "Bar & drinks",
-        "description": "Bar stock, deliveries, set-up checks, drinks allergens and tonight's events."
+        "title": "Bar & drinks"
       },
       "noProperty": "Choose a property in the top bar to see this page.",
       "loadFailed": "Some figures could not be loaded. Refresh the page to try again.",
       "empty": "Nothing here is switched on for you yet. Ask your manager about the modules this page uses.",
       "figures": "Today's figures",
-      "today": "Today",
-      "now": "Now",
       "noData": "No data",
       "noneDue": "Nothing due today",
-      "done": "done",
       "openShifts": "{count, plural, one {# open shift} other {# open shifts}}",
-      "overdue": "{count} overdue",
-      "outOfRange": "{count} out of range",
       "missed": "{count} missed",
       "guests": "{count, plural, one {# guest} other {# guests}}",
       "onHand": "{count} left",
@@ -803,123 +780,108 @@
         "recordDelivery": "Record a delivery",
         "startBarSetUp": "Start bar set-up",
         "recordWaste": "Record waste",
-        "recordRefusal": "Record a refusal"
+        "recordRefusal": "Record a refusal",
+        "addPrep": "Add to prep list"
       },
       "kpis": {
         "covers": "Covers (forecast)",
         "bookings": "Bookings",
-        "team": "On shift",
-        "checks": "Checks",
-        "issues": "Open issues",
-        "temperatures": "Temperature checks",
-        "deliveries": "Deliveries",
-        "cleaning": "Cleaning",
-        "stock": "Low stock",
-        "till": "Till sales",
-        "prep": "Prep done",
-        "eightySix": "Items 86",
-        "refusals": "Refusals",
-        "refusalsOwn": "Your refusals"
+        "till": "Till sales"
       },
       "cards": {
         "checks": {
-          "title": "Checklists today",
-          "link": "Open checklists"
+          "title": "Checklists today"
         },
         "barChecks": {
-          "title": "Bar set-up and close",
-          "link": "Open checklists"
+          "title": "Bar set-up and close"
         },
         "allergens": {
           "title": "Allergen lookup",
-          "link": "Allergen chart",
           "body": "Look up the 14 allergens for every approved dish in the allergen chart."
         },
         "drinksAllergens": {
           "title": "Drinks allergens",
-          "link": "Allergen chart",
           "body": "Drinks are on the allergen chart with the dishes: check sulphites, milk, cereals and nuts in cocktails and mixers."
         },
         "issues": {
           "title": "Issues and guest feedback",
-          "link": "Open issues",
           "empty": "No open issues."
         },
         "team": {
           "title": "Team on shift",
-          "link": "Open rota",
           "description": "Everyone rostered here today, in all departments.",
           "descriptionOwn": "People rostered here today in the departments you can see.",
           "body": "{people, plural, one {# person} other {# people}} on {shifts, plural, one {# shift} other {# shifts}} today."
         },
         "events": {
           "title": "Events and private dining",
-          "link": "Open events",
           "empty": "No events today."
         },
         "eventsTonight": {
-          "title": "Events today",
-          "link": "Open events",
-          "empty": "No events today."
+          "title": "Events today"
         },
         "temperatures": {
           "title": "Temperatures",
-          "link": "Open food safety",
-          "elsewhere": "{count, plural, one {# piece} other {# pieces}} of equipment counted in other departments."
+          "elsewhere": "{count, plural, one {# piece} other {# pieces}} of equipment counted in other departments.",
+          "cold": "Fridges and freezers",
+          "none": "Not checked yet"
         },
         "cleaning": {
-          "title": "Cleaning",
-          "link": "Open cleaning"
+          "title": "Cleaning"
         },
         "deliveries": {
           "title": "Deliveries today",
-          "link": "Open deliveries",
           "empty": "No deliveries recorded today.",
           "problem": "Issue"
         },
         "recipes": {
           "title": "Recipes and allergens",
-          "link": "Open dishes",
           "body": "{approved} of {total} dishes approved; {waiting} waiting for approval.",
           "note": "Allergen changes always need an authorised person to approve them."
         },
         "stock": {
           "title": "Stock to order",
-          "link": "Open stock",
           "empty": "Nothing is below its reorder level."
         },
         "barStock": {
           "title": "Stock to watch",
-          "link": "Open stock",
           "empty": "Nothing is below its reorder level."
         },
         "haccp": {
           "title": "HACCP plan and records",
-          "link": "Open HACCP plan",
           "body": "Your HACCP plan, its review dates and the records that back it.",
           "records": "Food safety records",
           "note": "Taventra Hub helps you keep records. It does not guarantee food safety or legal compliance."
         },
         "prep": {
           "title": "Prep list",
-          "link": "Open prep list",
-          "body": "{done} of {needed} prep tasks done today.",
-          "empty": "No prep list built for today yet."
+          "empty": "No prep list built for today yet.",
+          "none": "Nothing on today's prep list."
         },
         "eightySix": {
-          "title": "86 board",
-          "link": "Open 86 board",
+          "title": "Off the menu (86)",
           "empty": "Nothing is 86 right now.",
           "since": "Since {time}"
         },
         "refusals": {
           "title": "Refusals log",
-          "link": "Open refusals log",
           "body": "{count, plural, =0 {No refusals recorded today.} one {# refusal recorded today.} other {# refusals recorded today.}}",
           "bodyOwn": "{count, plural, =0 {You have recorded no refusals today.} one {You recorded # refusal today.} other {You recorded # refusals today.}}",
           "note": "Recording refusals shows due diligence under Challenge 25."
         }
-      }
+      },
+      "line": "Food & Beverage, {date}",
+      "needs": {
+        "title": "Needs you here",
+        "empty": "Nothing needs you here right now."
+      },
+      "ofDone": "{done} of {total} done",
+      "limit": "Limit is {limit}",
+      "missedWord": "Missed",
+      "openIssue": "Open issue",
+      "setUp": "Set up",
+      "notConnected": "Not connected",
+      "outOfRangeToday": "{count, plural, one {# reading} other {# readings}} out of range today."
     },
     "header": {
       "areasLabel": "Business areas",
@@ -1277,7 +1239,10 @@
       "archivedTitle": "Archived properties",
       "colourFor": "Rota colour for {name}",
       "departmentColour": "Rota colour",
-      "colourAuto": "Colour: automatic"
+      "colourAuto": "Colour: automatic",
+      "counts": "{departments, plural, one {# department} other {# departments}} · {outlets, plural, one {# outlet} other {# outlets}}",
+      "showArchived": "Show archived properties ({count})",
+      "hideArchived": "Hide archived properties"
     },
     "people": {
       "import": {
@@ -1379,7 +1344,7 @@
       "noLocationsYet": "Add a property first.",
       "saveLocations": "Save",
       "positionsTitle": "Job position",
-      "positionsDescription": "What they do at each property they work at, such as Waiter, Waitress or Head Chef. Their role, above, still decides what they can see and do.",
+      "positionsDescription": "What they do at each property they work at, such as Waiter, Waitress or Head Chef. Their role, under Access, still decides what they can see and do.",
       "positionsNeedProperty": "Choose where they work first, then their job position there.",
       "positionAt": "{property} · {department}",
       "noPosition": "No position set",
@@ -1470,6 +1435,13 @@
           "eventNote": "History note",
           "eventInternal": "Internal (managers only)"
         }
+      },
+      "tabs": {
+        "label": "Parts of this page",
+        "details": "Details",
+        "access": "Access",
+        "departments": "Departments",
+        "leaving": "Leaving"
       }
     },
     "roles": {
@@ -1514,12 +1486,15 @@
       "deleteDescription": "Only a custom role nobody has held, been invited with or had tasks given to can be deleted. Otherwise archive it, so past records still show it.",
       "delete": "Delete role",
       "positionsLink": "Job positions",
-      "positionsLinkDescription": "What people do, such as Waiter, Waitress or Head Chef. Add, rename, archive or delete them."
+      "tabsLabel": "Roles pages",
+      "showArchived": "Show archived roles ({count})",
+      "hideArchived": "Hide archived roles",
+      "groupCount": "{on} of {all}",
+      "changeTitle": "Move, archive or delete"
     },
     "positions": {
       "title": "Job positions",
       "description": "What someone does at a property, such as Waiter or Head Chef. Their role still decides what they can see and do. Set each person's position on their page under People.",
-      "back": "Back to roles",
       "addTitle": "Add a job position",
       "name": "Name",
       "namePlaceholder": "e.g. Sommelier",
@@ -1536,7 +1511,9 @@
       "deleted": "Job position deleted.",
       "archivedTitle": "Archived job positions",
       "archivedHint": "Archived positions stay on the people who already have them but can't be given out again.",
-      "empty": "No job positions yet."
+      "empty": "No job positions yet.",
+      "showArchived": "Show archived positions ({count})",
+      "hideArchived": "Hide archived positions"
     },
     "modules": {
       "introTitle": "Switch on only what you need",
@@ -1545,7 +1522,6 @@
       "introAvailability": "You can switch on the modules in your plan. Modules become available as each one is released.",
       "on": "On",
       "comingSoon": "Coming soon",
-      "recommended": "Recommended",
       "recommendedFor": "Recommended for: {types}",
       "requires": "Requires: {modules}",
       "turnOn": "Switch on",
@@ -1554,7 +1530,6 @@
       "disabled": "Module switched off. Its records are kept and come back if you switch it on again.",
       "notInPlan": "Not in your plan",
       "contactToAdd": "Contact Taventra Hub to add this module.",
-      "planTitle": "Your plan",
       "planName": "{name}",
       "planUntil": "{name}, until {date}",
       "noPlan": "No plan yet",
@@ -1562,7 +1537,9 @@
       "extrasHelp": "Modules in your plan and any extra modules you have agreed can be switched on and off here.",
       "tabModules": "Modules",
       "tabDepartments": "Departments",
-      "tabsLabel": "Modules pages"
+      "tabsLabel": "Modules pages",
+      "onCount": "{on} of {all} on",
+      "planLine": "Your plan: {plan}"
     },
     "moduleDepartments": {
       "title": "Modules by department",
@@ -1577,7 +1554,8 @@
       "noDepartments": "No departments yet. Add them under Properties & Departments.",
       "noModules": "No department modules are switched on. Switch modules on under Modules first.",
       "legend": "Modules for {name}",
-      "noneOn": "None of this department's modules are switched on, so its people see no department modules. Tick the modules it should use and save."
+      "noneOn": "None of this department's modules are switched on, so its people see no department modules. Tick the modules it should use and save.",
+      "listTitle": "Departments"
     }
   },
   "invite": {
@@ -1798,7 +1776,6 @@
     },
     "unsnooze": "Bring back now",
     "snoozedUntil": "Snoozed until {when}",
-    "snoozedTitle": "Snoozed ({count})",
     "snoozedDescription": "Hidden from the main list until the time shown. They come back on their own if still open.",
     "emptyFiltered": "Nothing matches these filters.",
     "filters": {
@@ -1807,7 +1784,12 @@
       "allProperties": "All properties",
       "everything": "Everything",
       "givenToMe": "Given to me",
-      "clearArea": "Show every area"
+      "clearArea": "Show every area",
+      "property": "Property",
+      "type": "Type",
+      "owner": "Given to",
+      "anyone": "Anyone",
+      "show": "Show"
     },
     "areas": {
       "food_safety": "Food safety",
@@ -1836,7 +1818,8 @@
       "alertsOn": "Send alerts",
       "alertsOnHint": "Alerts appear in notifications and as phone notifications if turned on.",
       "save": "Save",
-      "saved": "Settings saved."
+      "saved": "Settings saved.",
+      "open": "Settings"
     },
     "loadFailed": "The Action Centre couldn't be loaded just now. Refresh the page to try again.",
     "stockLowCount": "{count, plural, one {# item at or below its reorder level} other {# items at or below their reorder level}}",
@@ -1848,13 +1831,17 @@
     "haccpNoPlanWhat": "Start from the catering template",
     "reviewBy": "Review by {date}",
     "expiresOn": "{title}, expires {date}",
-    "hero": {
-      "title": "Open items",
-      "urgent": "{count} urgent",
-      "none": "Nothing needs you",
-      "linkFirst": "Open the most urgent item",
-      "linkList": "See the list"
-    }
+    "more": "More",
+    "urgent": "{count} urgent",
+    "tabs": {
+      "label": "Action Centre views",
+      "open": "Needs attention",
+      "snoozed": "Snoozed",
+      "corrective": "Corrective actions",
+      "resolved": "Recently resolved"
+    },
+    "snoozedEmpty": "Nothing is snoozed.",
+    "resolvedEmpty": "Nothing resolved yet."
   },
   "inbox": {
     "title": "My work",
@@ -2047,7 +2034,8 @@
         "range": "A minimum can't be higher than its maximum.",
         "number": "Limits must be numbers.",
         "generic": "Please check the checklist details."
-      }
+      },
+      "add": "Add a check:"
     },
     "runner": {
       "progress": "{done} of {total} done",
@@ -2104,7 +2092,10 @@
     "progressLabel": "Today's checklists done",
     "startNext": "Start {name}",
     "continueNext": "Continue {name}",
-    "historyLast30": "Last 30 days"
+    "historyLast30": "Last 30 days",
+    "showArchived": "Show archived ({count})",
+    "hideArchived": "Hide archived",
+    "answersTitle": "Answers"
   },
   "tasks": {
     "title": "Tasks",
@@ -2178,13 +2169,8 @@
     },
     "wholeProperty": "{name} (whole property)",
     "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again.",
-    "hero": {
-      "title": "My open tasks",
-      "overdue": "{count} overdue",
-      "none": "Nothing assigned to you",
-      "linkOverdue": "Open the first overdue task",
-      "linkList": "See my tasks"
-    }
+    "details": "Details",
+    "status": "Status"
   },
   "handovers": {
     "title": "Shift handovers",
@@ -2273,7 +2259,8 @@
     },
     "openIssuesError": "Open issues could not be loaded. Try again.",
     "recentError": "Recent handovers could not be loaded. Try again.",
-    "itemsError": "The issues in this handover could not be loaded. Try again."
+    "itemsError": "The issues in this handover could not be loaded. Try again.",
+    "ackBox": "Acknowledgement"
   },
   "sops": {
     "title": "Procedures",
@@ -2335,7 +2322,6 @@
       "newCategory": "Or create a category",
       "newCategoryPlaceholder": "e.g. Food safety",
       "optional": "optional",
-      "contentTitle": "Content",
       "formattingHelp": "Use # for headings, - for bullet points, 1. for numbered steps and **bold** for emphasis.",
       "body": "Procedure",
       "bodyPlaceholder": "# Purpose\n\n# Steps\n1. …",
@@ -2356,7 +2342,8 @@
       "title": "Give the procedure a title (2–160 characters).",
       "notDraft": "This version has already been submitted, so it can no longer be edited. Reload the page."
     },
-    "libraryTitle": "Published procedures"
+    "libraryTitle": "Published procedures",
+    "records": "Records"
   },
   "staff": {
     "title": "Team",
@@ -2500,7 +2487,8 @@
         "learning": "Learning",
         "competent": "Competent",
         "trainer": "Can train others"
-      }
+      },
+      "renameButton": "Rename"
     },
     "errors": {
       "stepTitle": "Give the step a name (2–120 characters).",
@@ -2560,6 +2548,12 @@
       "leaversHint": "Per site over the last 12 months: people who left within 90 days of starting, against everyone who started. Counts only.",
       "leaversLine": "{leavers} left early of {starters} started",
       "noLeavers": "No starters in the last 12 months."
+    },
+    "profileTabs": {
+      "details": "Details",
+      "onboarding": "Onboarding",
+      "qualifications": "Qualifications and skills",
+      "pay": "Pay and personal"
     }
   },
   "access": {
@@ -2739,13 +2733,6 @@
     },
     "createRepairJob": "Create a repair job",
     "viewRepairJob": "View repair job",
-    "hero": {
-      "title": "Active issues",
-      "critical": "{count} critical",
-      "none": "No open issues here",
-      "linkCritical": "Open the first critical issue",
-      "linkList": "See the issues"
-    },
     "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again.",
     "guest": {
       "panelTitle": "Putting it right",
@@ -2846,13 +2833,6 @@
       "title": "Give the briefing a headline (3 to 120 characters).",
       "body": "Write the briefing (up to 4,000 characters).",
       "generic": "Please check the briefing details."
-    },
-    "hero": {
-      "title": "To read",
-      "note": "Briefings you need to confirm you've read",
-      "none": "You've read every briefing",
-      "linkFirst": "Open the first briefing to read",
-      "linkList": "See the briefings"
     },
     "askAssistant": "Ask the assistant about this briefing",
     "askQuestion": "What do I need to know about “{title}”?",
@@ -2990,7 +2970,8 @@
       "required": "Required for your role",
       "certificates": "Certificates",
       "noCertificates": "No certificates on your record yet.",
-      "expires": "Expires {date}"
+      "expires": "Expires {date}",
+      "canOpen": "Properties you can open"
     },
     "links": {
       "title": "My things",
@@ -3010,7 +2991,8 @@
       "noBuddy": "Your manager has not chosen a buddy for you yet.",
       "due": "Day {day} check-in · {date}",
       "done": "Day {day} check-in · {date} · done"
-    }
+    },
+    "account": "Your account"
   },
   "push": {
     "title": "Notifications on this device",
@@ -3071,30 +3053,8 @@
     "approveSelected": "Approve selected",
     "markAllRead": "Mark all as read",
     "declineSelected": "Decline selected",
-    "hero": {
-      "none": "Nothing is waiting for you",
-      "link": "Go to the first request",
-      "kinds": {
-        "sops": "{count, plural, one {# procedure to approve} other {# procedures to approve}}",
-        "handovers": "{count, plural, one {# handover to read} other {# handovers to read}}",
-        "issues": "{count, plural, one {# issue to review} other {# issues to review}}",
-        "leave": "{count, plural, one {# leave request} other {# leave requests}}",
-        "claims": "{count, plural, one {# shift claim} other {# shift claims}}",
-        "swaps": "{count, plural, one {# shift swap} other {# shift swaps}}",
-        "availability": "{count, plural, one {# availability change} other {# availability changes}}"
-      },
-      "linkActions": "Open the Action Centre"
-    },
-    "oldest": {
-      "kicker": "Waiting on you",
-      "title": "Oldest requests",
-      "since": "Waiting since {time}",
-      "starts": "For {date}"
-    },
-    "cards": {
-      "label": "Waiting by kind",
-      "open": "Go to the list"
-    }
+    "tabsLabel": "Approvals by kind",
+    "addNote": "Add a note for them"
   },
   "overview": {
     "urgent": "{count} urgent",
@@ -3165,7 +3125,6 @@
   },
   "reports": {
     "title": "Reports",
-    "description": "How the operation is running over time, from the records your team keeps in Taventra Hub.",
     "download": "Download CSV",
     "filters": "Report period and property",
     "lastDays": "Last {n} days",
@@ -3199,7 +3158,8 @@
       },
       "tooltip": "{period}: {done} of {due} done ({pct}%)",
       "noneDue": "nothing due",
-      "mostMissed": "Most often missed"
+      "mostMissed": "Most often missed",
+      "overTime": "Checklists over time"
     },
     "temperatures": {
       "outOfRange": "Checklist readings out of range",
@@ -3287,7 +3247,6 @@
     "sinceNote": "Your reports go back to {date}, when you started using Taventra Hub.",
     "weekOf": "Week {start} – {end}",
     "trends": {
-      "title": "Compared with the previous period",
       "hint": "Against {from} to {to}, the same number of days just before.",
       "none": "There is no earlier period to compare with yet.",
       "partial": "Part of the previous period is before you started using Taventra Hub, so it may show less activity.",
@@ -3406,21 +3365,24 @@
       "note": "Quoted values are as entered on each booking, before any changes agreed later. Guests use final numbers where recorded."
     },
     "hero": {
-      "title": "Checklists completed",
-      "note": "{done} of {due} due",
-      "link": "Go to the checklists section"
+      "note": "{done} of {due} due"
     },
     "calendar": {
       "week": "This week",
       "lastWeek": "Last week",
       "month": "This month",
       "lastMonth": "Last month"
-    }
+    },
+    "tabs": {
+      "label": "Parts of the summary",
+      "operations": "Operations",
+      "food": "Food safety and audits",
+      "team": "Team",
+      "costs": "Costs"
+    },
+    "figuresTitle": "Figures"
   },
   "requests": {
-    "oldestKicker": "Still open",
-    "oldestTitle": "Oldest",
-    "oldestNone": "Nothing waiting. New requests show here.",
     "title": "My requests",
     "description": "Holiday, other leave and times you cannot work.",
     "backToMyShifts": "My shifts",
@@ -3634,8 +3596,11 @@
       "internalHint": "Only managers see this in Taventra Hub. The person can see internal notes if they ask for a copy of their data.",
       "approve": "Approve",
       "decline": "Decline",
-      "ask": "Ask a question"
-    }
+      "ask": "Ask a question",
+      "noteOrQuestion": "Add a note or ask a question",
+      "addNote": "Add a note"
+    },
+    "yours": "Your requests"
   },
   "rota": {
     "departmentLimits": {
@@ -3768,7 +3733,12 @@
         "hoursHint": "Leave blank to work it out. A figure here replaces the calculation.",
         "workingDays": "Normal working days",
         "workingDaysHint": "Leave on other days does not use the allowance. Leave all unticked for Monday to Friday."
-      }
+      },
+      "listTitle": "People at this property",
+      "edit": "Edit",
+      "hoursWeek": "{n} contracted hours a week",
+      "regularCount": "{n, plural, one {# regular shift} other {# regular shifts}}",
+      "optedOut": "Opted out"
     },
     "me": {
       "upcoming": "Upcoming shifts",
@@ -3996,6 +3966,11 @@
         "people": "Who has which tag",
         "save": "Save",
         "privacy": "Only people who plan the rota can see tags. Do not use them for health, family or other sensitive personal details."
+      },
+      "tabs": {
+        "opening": "Opening hours",
+        "events": "Events",
+        "checks": "Checks"
       }
     },
     "months": {
@@ -4231,7 +4206,8 @@
         "archive": "Archive",
         "restore": "Bring back",
         "delete": "Delete",
-        "add": "Add a type of leave"
+        "add": "Add a type of leave",
+        "edit": "Edit"
       },
       "fields": {
         "name": "Name",
@@ -4319,7 +4295,12 @@
       "bankHolidayAdded": "Bank holiday added.",
       "bankHolidayRemoved": "Bank holiday removed.",
       "recorded": "Recorded. They've been told.",
-      "withdrawn": "Withdrawn."
+      "withdrawn": "Withdrawn.",
+      "tabs": {
+        "record": "Record leave",
+        "types": "Leave types",
+        "bank": "Bank holidays"
+      }
     },
     "bankHoliday": "Bank holiday",
     "availabilitySent": "Sent to your manager to approve.",
@@ -4809,7 +4790,8 @@
         "number": "Check the numbers you entered.",
         "note": "Notes can be up to 200 characters.",
         "notYourComment": "You can only remove your own comments."
-      }
+      },
+      "addEventTitle": "Add an event or blackout"
     },
     "weekPlan": {
       "title": "Week plan",
@@ -5128,7 +5110,8 @@
     "weeksWorked": "Weeks with shifts",
     "totalHours": "Total hours",
     "averageHours": "Average a week",
-    "hoursFailed": "Rota hours could not be loaded."
+    "hoursFailed": "Rota hours could not be loaded.",
+    "tabHours": "Rota hours"
   },
   "takings": {
     "title": "Takings",
@@ -5282,7 +5265,8 @@
       },
       "latitude": "Latitude",
       "longitude": "Longitude",
-      "useHere": "Use this device's location (stand at the property)",
+      "useHere": "Use this device's location",
+      "useHereHint": "Stand at the property when you press it.",
       "located": "Location filled in (accurate to about {accuracy} m). Save to keep it.",
       "locateFailed": "This device's location couldn't be found.",
       "radius": "Allowed distance (metres)",
@@ -5426,7 +5410,9 @@
         "deleted": "Photo deleted after 60 days",
         "deletedShort": "Deleted",
         "noPhotoChip": "{count, plural, one {# event} other {# events}} with no photo"
-      }
+      },
+      "tabsLabel": "Timesheet views",
+      "clockedTime": "Clocked time"
     },
     "flags": {
       "late": "Late {minutes} min",
@@ -6254,7 +6240,8 @@
       "paid": "Paid",
       "empty": "No training shifts in this period.",
       "hint": "Pay is shown only to people with pay access after two-step sign-in. Rota managers see the departments they plan."
-    }
+    },
+    "report": "Report"
   },
   "allergens": {
     "title": "Allergens",
@@ -6264,7 +6251,6 @@
       "empty": "No menus yet",
       "emptyBody": "Add a menu so staff can narrow the Allergy check to the dishes they serve.",
       "dishCount": "{count, plural, =0 {No dishes} one {# dish} other {# dishes}}",
-      "edit": "Edit {name}",
       "addHeading": "Add a menu",
       "addDescription": "Give it a name and tick the dishes on it.",
       "name": "Menu name",
@@ -6326,7 +6312,8 @@
       "fromSources": "From: {sources}",
       "approvedBy": "Approved by {name} on {date} (version {number})",
       "empty": "No dishes yet",
-      "emptyBody": "Once the kitchen adds and approves dishes, you can check them here."
+      "emptyBody": "Once the kitchen adds and approves dishes, you can check them here.",
+      "formTitle": "What to check"
     },
     "checkTitle": "Always check before serving",
     "checkBody": "Always check with the kitchen or a manager before serving someone with an allergy. Do not guess.",
@@ -6432,7 +6419,8 @@
       "confirmed": "Thanks, we’ve recorded that you read it.",
       "readOnlyTitle": "Only the Head Chef changes allergen information",
       "readOnlyBody": "You can read, print and confirm allergen information. Dishes, ingredients and approvals are kept by the Head Chef. To appoint one, invite them or change someone’s role to Head Chef.",
-      "appointLink": "Go to People"
+      "appointLink": "Go to People",
+      "listTitle": "Approved dishes"
     },
     "dishes": {
       "title": "Dishes",
@@ -6443,7 +6431,10 @@
       "subsDescription": "Sauces, doughs and other bases used inside dishes. They are not shown to staff on their own.",
       "addHeading": "Add a dish or sub-recipe",
       "addDescription": "You add the ingredients on the next page.",
-      "add": "Add"
+      "add": "Add",
+      "show": "Show",
+      "showAll": "All",
+      "bothHeading": "Dishes and sub-recipes"
     },
     "fields": {
       "name": "Name",
@@ -6513,7 +6504,14 @@
       "archive": "Archive",
       "historyHeading": "Approval history",
       "versionLine": "Version {number}: approved by {name}, {date}",
-      "live": "shown to staff"
+      "live": "shown to staff",
+      "tabs": {
+        "approved": "Approved information",
+        "recipe": "Recipe and approval",
+        "costing": "Costing",
+        "details": "Details and history"
+      },
+      "addCross": "Add cross-contact"
     },
     "approval": {
       "heading": "Approve allergen information",
@@ -6577,7 +6575,7 @@
       "allergensSaved": "Allergens saved."
     },
     "suppliers": {
-      "title": "Suppliers",
+      "title": "Ingredient suppliers",
       "description": "Who supplies each ingredient, so you know whom to ask when a product changes.",
       "archive": "Archive",
       "archiveNamed": "Archive {name}",
@@ -6627,8 +6625,6 @@
     }
   },
   "foodSafety": {
-    "latestKicker": "Last 7 days",
-    "latestTitle": "Latest readings",
     "title": "Food safety",
     "optional": "optional",
     "noProperty": "Add a property first, or ask to be assigned to one.",
@@ -6721,15 +6717,12 @@
       "recentDescription": "Readings at this property. Records cannot be changed or deleted.",
       "noRecent": "No readings in the last 7 days.",
       "hero": {
-        "title": "Not checked yet",
-        "of": "of {total}",
-        "period": "Today",
-        "outOfRange": "{count} out of range",
-        "outOfRangeNote": "in the last 7 days",
         "allChecked": "Every item has a reading today",
-        "link": "Go to the first item without a reading",
-        "linkRecent": "See recent readings"
-      }
+        "link": "Go to the first item without a reading"
+      },
+      "todayTitle": "Today",
+      "notChecked": "{count} of {total} not checked yet",
+      "outOfRangeWeek": "{count} out of range in the last 7 days"
     },
     "deliveries": {
       "title": "Deliveries",
@@ -6815,7 +6808,12 @@
         "noSop": "None"
       },
       "add": "Add task",
-      "added": "Cleaning task added."
+      "added": "Cleaning task added.",
+      "tabs": {
+        "today": "Today",
+        "done": "Signed off",
+        "schedule": "Schedule"
+      }
     },
     "equipment": {
       "title": "Equipment",
@@ -6892,7 +6890,8 @@
       "generated": "Printed from Taventra Hub on {when}.",
       "haccpHeading": "HACCP plan",
       "haccpOpen": "Open the printable plan",
-      "haccpNone": "No HACCP plan has been published for this property."
+      "haccpNone": "No HACCP plan has been published for this property.",
+      "tabsLabel": "Records"
     },
     "errors": {
       "reading": "Enter a temperature in °C, for example 3.5 or −18.",
@@ -7325,12 +7324,20 @@
         "reviewDate": "Review by",
         "reviewDateHint": "Review the plan at least once a year, and whenever something changes.",
         "publishConfirm": "Publish",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "moveUpShort": "Move up",
+        "moveDownShort": "Move down",
+        "removeStepShort": "Remove step",
+        "removeHazardShort": "Remove",
+        "toFix": "Something to fix",
+        "hazardCount": "{count, plural, =0 {No hazards} one {# hazard} other {# hazards}}"
       },
-      "notPublishedYet": "A plan is being written and has not been published yet."
+      "notPublishedYet": "A plan is being written and has not been published yet.",
+      "recordTitle": "Versions and changes",
+      "planBox": "The plan"
     },
     "suppliers": {
-      "title": "Suppliers",
+      "title": "Approved suppliers",
       "description": "Your approved supplier list: who you buy food from, the checks behind each approval, their documents and how their deliveries have gone.",
       "detailTitle": "Supplier",
       "detailDescription": "Approval checks, history, documents and delivery checks for this supplier.",
@@ -7468,6 +7475,11 @@
         "name": "Give the supplier a name (2 to 120 characters).",
         "document": "Give the document a title (2 to 120 characters) and check the expiry date.",
         "documentGone": "That document has already been removed."
+      },
+      "tabs": {
+        "details": "Details",
+        "documents": "Documents",
+        "deliveries": "Deliveries"
       }
     }
   },
@@ -7553,7 +7565,6 @@
       "signIn": "Sign in",
       "demo": "Try the demo"
     },
-    "eyebrow": "Help Centre",
     "title": "How can we help?",
     "intro": "Step-by-step guides with screenshots for setting up and using Taventra Hub. The screenshots show a fictional demo business, so names and figures are made up.",
     "search": {
@@ -8530,7 +8541,6 @@
   "maintenance": {
     "openJobsKicker": "Most urgent first",
     "openJobsTitle": "Open jobs",
-    "openJobsNone": "No open jobs right now.",
     "title": "Maintenance",
     "descriptionManager": "Faults reported at your properties and planned services. Assign each job, then close it with what was done.",
     "descriptionStaff": "Faults at your property. Check here before reporting, in case someone already has.",
@@ -8706,19 +8716,16 @@
         "location": "Property"
       },
       "loadFailed": "Some of the equipment list could not be loaded, so it may be incomplete. Refresh the page to try again.",
-      "listTitle": "Equipment in use"
+      "listTitle": "Equipment in use",
+      "changeDetails": "Change details",
+      "nextServiceOn": "Next service",
+      "manageTitle": "Manage this equipment"
     },
     "disclaimer": "A record-keeping aid. It does not replace statutory inspections and certificates (for example gas, electrical and fire safety), which must be done by qualified people.",
     "noLocations": "You don't have access to any properties yet.",
     "jobsAt": "{count, plural, one {# job} other {# jobs}}",
-    "hero": {
-      "title": "Open jobs",
-      "overdue": "{count} overdue",
-      "none": "No open jobs",
-      "linkFirst": "Open the first overdue job",
-      "linkList": "Go to the list"
-    },
-    "loadFailed": "The jobs could not be loaded. This does not mean there are none. Refresh the page to try again."
+    "loadFailed": "The jobs could not be loaded. This does not mean there are none. Refresh the page to try again.",
+    "changeTitle": "Change this job"
   },
   "audits": {
     "title": "Audits",
@@ -8796,8 +8803,6 @@
     "cancel": "Cancel audit",
     "resultTitle": "Result",
     "resultLine": "{score}% against a pass mark of {mark}% ({scored} of {possible} points). Points marked N/A are left out.",
-    "sectionScores": "Score by section",
-    "section": "Section",
     "score": "Score",
     "notApplicable": "N/A",
     "approvedBy": "Approved by {name} at {time}",
@@ -8951,7 +8956,6 @@
       "passMarkHint": "The score needed to pass, from 0 to 100.",
       "questionsTitle": "Questions",
       "questionsHint": "{count, plural, one {# question} other {# questions}} · {weight} points in total",
-      "questionNo": "Question {n}",
       "moveUp": "Move question {n} up",
       "moveDown": "Move question {n} down",
       "remove": "Remove question {n}",
@@ -8965,15 +8969,13 @@
       "photoOnFailHint": "The auditor must add a photo",
       "addQuestion": "Add question",
       "versionHint": "Saving changed questions or a new pass mark creates a new version. Audits in progress keep the version they started with.",
-      "save": "Save template"
+      "save": "Save template",
+      "moveUpShort": "Move up",
+      "moveDownShort": "Move down",
+      "removeShort": "Remove",
+      "untitled": "No question yet"
     },
-    "hero": {
-      "title": "Audits to do",
-      "overdue": "{count} overdue",
-      "none": "No audits due in the next 7 days",
-      "link": "Go to audits due",
-      "note": "Due in the next 7 days, overdue or started"
-    }
+    "overdueCount": "{count} overdue"
   },
   "stock": {
     "title": "Stock",
@@ -8986,7 +8988,6 @@
     "saving": "Saving…",
     "loadError": "Some stock could not be loaded. Refresh the page to try again.",
     "disclaimer": "Stock figures are only as accurate as the deliveries, waste and counts recorded. Taventra Hub is not linked to your till, so sales are not taken off automatically.",
-    "filtersLabel": "Filter items",
     "allCategories": "All",
     "lowOnly": "To reorder",
     "archivedOnly": "Archived",
@@ -9051,8 +9052,7 @@
     "quick": {
       "waste": "Record waste",
       "delivery": "Book a delivery",
-      "count": "Count stock",
-      "order": "Order list"
+      "count": "Count stock"
     },
     "stats": {
       "items": "Items",
@@ -9096,7 +9096,9 @@
       "archive": "Archive item",
       "archiveHint": "Archived items leave the lists and order list. Their history is kept.",
       "restore": "Restore item",
-      "restoreHint": "Bring this item back into the lists."
+      "restoreHint": "Bring this item back into the lists.",
+      "details": "Details",
+      "change": "Change this item"
     },
     "history": {
       "title": "History",
@@ -9155,7 +9157,7 @@
       "costNote": "Valued at the cost per unit when each waste was recorded. Weeks run Monday to Sunday. An estimate from your stock records, not your accounts."
     },
     "deliveries": {
-      "title": "Deliveries",
+      "title": "Stock deliveries",
       "description": "Book stock in when a delivery arrives.",
       "book": "Book a delivery in",
       "supplier": "Supplier",
@@ -9228,7 +9230,8 @@
       "unsaved": "Some counts are not saved yet. Wait a moment or try the ones marked again.",
       "unsavedList": "{count, plural, one {# count needs saving again.} other {# counts need saving again.}}",
       "nothing": "Count at least one item before you submit.",
-      "submitFailed": "The stocktake could not be submitted. Try again."
+      "submitFailed": "The stocktake could not be submitted. Try again.",
+      "notSaved": "Try again"
     },
     "results": {
       "title": "Results",
@@ -9256,10 +9259,11 @@
       "suggested": "Order",
       "estimate": "Estimate",
       "subtotal": "Subtotal",
-      "disclaimer": "Suggestions only. Check quantities before you place an order; Taventra Hub does not send orders to suppliers."
+      "disclaimer": "Suggestions only. Check quantities before you place an order; Taventra Hub does not send orders to suppliers.",
+      "toOrder": "To order"
     },
     "suppliers": {
-      "title": "Suppliers",
+      "title": "Stock suppliers",
       "description": "Who you buy from, and how to order.",
       "new": "New supplier",
       "noneTitle": "No suppliers yet",
@@ -9282,7 +9286,9 @@
       "archive": "Archive supplier",
       "archiveHint": "Archived suppliers cannot be chosen for new items or deliveries. History is kept.",
       "restore": "Restore supplier",
-      "restoreHint": "Make this supplier available again."
+      "restoreHint": "Make this supplier available again.",
+      "details": "Supplier details",
+      "supplied": "Items supplied"
     },
     "errors": {
       "property": "Choose a property you work at.",
@@ -9297,8 +9303,7 @@
     "hero": {
       "title": "Low or out",
       "of": "of {total} items",
-      "none": "Nothing is low or out",
-      "link": "Show low and out items"
+      "none": "Nothing is low or out"
     },
     "costing": {
       "title": "Recipe costing",
@@ -9370,11 +9375,11 @@
         "modules": "Recipe costing needs both the Stock and Allergens modules.",
         "invalid": "Something in the costing is not valid. Check the stock items, units and site."
       }
-    }
+    },
+    "showItems": "Show",
+    "remove": "Remove"
   },
   "events": {
-    "nextKicker": "Coming up",
-    "nextTitle": "Next events",
     "title": "Events",
     "description": "Confirmed events at your property and their function sheets.",
     "descriptionManager": "Enquiries, bookings and function sheets for weddings, parties, meetings and private dining.",
@@ -9797,18 +9802,18 @@
         "loading": "Getting the template ready. You can change the answers and lines in a moment."
       }
     },
-    "hero": {
-      "title": "Upcoming",
-      "next": "Next: {title}, {date}",
-      "none": "Nothing booked ahead",
-      "link": "Open the next event",
-      "linkViews": "Go to the other views"
-    },
     "departmentLimits": {
       "readOnly": "The events team runs bookings and function sheets at this property. You can see confirmed events, their issued sheets and your own tasks.",
       "checkFailed": "We could not check whether you run events at this property, so the managing controls are hidden. Reload the page to try again.",
       "refused": "You can't do this. Events at this property are run by the events team and whole-property managers."
-    }
+    },
+    "tabs": {
+      "overview": "Overview",
+      "menu": "Menu and readers"
+    },
+    "bookingDetails": "Booking details",
+    "up": "Up",
+    "down": "Down"
   },
   "assistant": {
     "aiLabel": "AI",
@@ -9905,7 +9910,7 @@
       "hint": "Choose how the assistant answers, what it may do and how many AI answers a month it may use.",
       "usageTitle": "This month",
       "usagePracticeLabel": "Practice answers",
-      "usagePracticeNote": "Free, not counted towards the limit",
+      "usagePracticeNote": "Practice answers are free and not counted towards the limit.",
       "usageLiveLabel": "AI answers used",
       "usageLimit": "Monthly limit: {limit}",
       "formTitle": "How it works",
@@ -9961,7 +9966,8 @@
       "mode": {
         "practice": "Practice",
         "live": "AI"
-      }
+      },
+      "listTitle": "Questions"
     },
     "panelTitle": "Manager Assistant"
   },
@@ -10573,7 +10579,8 @@
       "typeArchived": "Qualification type archived.",
       "typeRestored": "Qualification type restored.",
       "requirementAdded": "Requirement added.",
-      "requirementRemoved": "Requirement removed."
+      "requirementRemoved": "Requirement removed.",
+      "removeButton": "Remove"
     },
     "member": {
       "title": "Required qualifications",
@@ -10589,7 +10596,8 @@
       "requirement": "Choose a qualification.",
       "notYours": "You can only remove requirements for your own departments.",
       "allDepartments": "Only managers with access to every department can archive or restore a qualification type."
-    }
+    },
+    "matrixTitle": "Qualifications by person"
   },
   "integrationSettings": {
     "saved": "Connection settings saved.",
@@ -10609,7 +10617,7 @@
     "syncQueued": "Sync requested. It runs when the sync worker next picks it up.",
     "connections": {
       "title": "Connections",
-      "description": "Connections from Taventra Hub to other systems. None of them connects to a live system yet: each system below is either not available yet or a test stand-in that uses made-up data.",
+      "description": "Connections from Taventra Hub to other systems. None of them connects to a live system yet.",
       "platformOff": "Integrations are switched off for Taventra Hub at the moment. Nothing syncs and no updates are received, whatever a connection's status says.",
       "kinds": {
         "pms": "Hotel system",
@@ -10702,7 +10710,8 @@
         "mfaNote": "Removing a connection needs two-step sign-in.",
         "yes": "Remove",
         "keep": "Keep"
-      }
+      },
+      "descriptionTest": "Each system below is either not available yet or a test stand-in that uses made-up data."
     }
   },
   "notifyChannels": {
@@ -10826,7 +10835,10 @@
       "reasonRequired": "Give the reason the room cannot be used.",
       "saveService": "Save",
       "history": "History",
-      "noHistory": "Nothing recorded yet."
+      "noHistory": "Nothing recorded yet.",
+      "detailsTitle": "Details",
+      "state": "State",
+      "changeTitle": "Change this room"
     },
     "assign": {
       "title": "Assign rooms",
@@ -10904,10 +10916,14 @@
       "archiveRoomBody": "It leaves the board; its history is kept.",
       "restoreRoom": "Use this room again",
       "restoreRoomBody": "It goes back on the board as it was.",
-      "retiredTitle": "No longer in use",
       "keepDays": "Keep lost property for (days)",
       "keepDaysHint": "Items not claimed by then show in the Action Centre for a manager to deal with. 1 to 3,650 days.",
-      "keepDaysInvalid": "Keep lost property for 1 to 3,650 days."
+      "keepDaysInvalid": "Keep lost property for 1 to 3,650 days.",
+      "tabs": {
+        "settings": "Settings",
+        "types": "Room types",
+        "rooms": "Rooms"
+      }
     },
     "fault": {
       "title": "Report a fault",
@@ -11007,14 +11023,17 @@
       "outcomeTitle": "Outcome",
       "outcomeBody": "Claimed keeps the item open until it is returned.",
       "itemInvalid": "Check the item: describe it in 3 to 300 characters and give a time it was found.",
-      "reasonRequired": "Give a reason for disposing of this item."
+      "reasonRequired": "Give a reason for disposing of this item.",
+      "detailsTitle": "Details",
+      "changeTitle": "Change this item"
     },
     "departmentLimits": {
       "readOnly": "Housekeeping looks after the rooms and lost property here. You only see the actions that are open to you.",
       "checkFailed": "We could not check whether you work in housekeeping here, so the managing controls are hidden. Reload the page to try again.",
       "refused": "You can't do this. It is for housekeeping and whole-property managers, or for the department that looks after the room.",
       "ownerDetails": "The owner's name and contact are shown only to housekeeping and whole-property managers."
-    }
+    },
+    "roomsBox": "Rooms"
   },
   "workspaceCustomise": {
     "open": "Customise",
@@ -11111,73 +11130,11 @@
     "title": "Department",
     "indexTitle": "Departments",
     "indexIntro": "Each department has its own page with the work that matters to it today.",
-    "allDepartments": "All departments",
     "wholeBusiness": "Whole business",
     "youRunThis": "You run this",
     "noneTitle": "No departments to show",
     "noneBody": "You're not assigned to a department yet. Ask your manager to add you to one.",
-    "noCards": "Nothing to show here yet with the modules switched on for you.",
-    "cardFailed": "This card couldn't be loaded just now. Refresh the page to try again.",
-    "seeAll": "See all",
-    "due": "Due {time}",
-    "manage": {
-      "title": "Manage this department",
-      "none": "Your permissions don't include any management pages for this department.",
-      "rota": "Plan the rota",
-      "approvals": "Approvals",
-      "tasks": "Tasks",
-      "briefing": "Publish a briefing",
-      "team": "Team",
-      "settings": "Department settings"
-    },
-    "onShift": {
-      "title": "On shift today",
-      "open": "Open the rota",
-      "empty": "Nobody is on the published rota for this department today.",
-      "people": "{count, plural, one {# person} other {# people}} on shift"
-    },
-    "tasks": {
-      "title": "Open tasks",
-      "empty": "No open tasks for this department that you can see.",
-      "titleOwn": "Your tasks",
-      "emptyOwn": "You have no open tasks in this department."
-    },
-    "briefings": {
-      "title": "Today's briefings",
-      "empty": "No briefing for this department today."
-    },
-    "issues": {
-      "title": "Open issues",
-      "empty": "No open issues for this department that you can see.",
-      "titleOwn": "Your issues",
-      "emptyOwn": "You have no open issues in this department."
-    },
-    "rooms": {
-      "title": "Rooms",
-      "count": "{count, plural, =0 {No rooms in this department} one {# room in this department} other {# rooms in this department}}"
-    },
-    "links": {
-      "foodSafety": {
-        "title": "Food safety",
-        "detail": "Temperatures, deliveries and cleaning records"
-      },
-      "allergens": {
-        "title": "Allergens",
-        "detail": "Approved dish information for the team"
-      },
-      "stock": {
-        "title": "Stock",
-        "detail": "Counts and stock levels"
-      },
-      "events": {
-        "title": "Events",
-        "detail": "Function sheets and upcoming events"
-      },
-      "procedures": {
-        "title": "Procedures",
-        "detail": "The business's published SOPs"
-      }
-    }
+    "cardFailed": "This card couldn't be loaded just now. Refresh the page to try again."
   },
   "departmentHome": {
     "firstPanel": "Today in this department",
@@ -11231,7 +11188,6 @@
       "briefing": "New briefing"
     },
     "cards": {
-      "manage": "Manage this department",
       "on_shift": "On shift today",
       "tasks": "Open tasks",
       "tasksOwn": "Your tasks",
@@ -11243,7 +11199,6 @@
       "allergens": "Allergens",
       "stock": "Low stock",
       "events": "Events today",
-      "procedures": "Procedures",
       "covers": "Covers",
       "eighty_six": "86 list",
       "refusals": "Refusals",
@@ -11263,8 +11218,7 @@
       "spa_charges": "Room charges to post"
     },
     "links": {
-      "food_safety": "Temperatures, deliveries and cleaning records",
-      "procedures": "The business's published procedures"
+      "food_safety": "Temperatures, deliveries and cleaning records"
     },
     "onShift": {
       "open": "Open the rota",
@@ -11560,7 +11514,6 @@
       "problem": "Problem",
       "print": "Print",
       "show": "Show",
-      "breadcrumb": "Where you are",
       "notFound": "Report not found",
       "currentState": "This report shows things as they are today, not for a period.",
       "problemsInPeriod": "{count, plural, one {# problem} other {# problems}} in this period",
@@ -12718,9 +12671,6 @@
     }
   },
   "areaDashboard": {
-    "needsKicker": "In this area",
-    "needsTitle": "Needs you",
-    "needsNone": "Nothing needs you in this area right now.",
     "attentionTitle": "Needs attention",
     "attentionHint": "Items from the Action Centre for this area, most urgent first.",
     "sectionsTitle": "Sections",
@@ -12812,17 +12762,14 @@
       "library": "Prep items",
       "periodsLabel": "Service",
       "progress": "{done} of {needed} done",
-      "progressLabel": "Prep progress",
       "noList": "No prep list for this service yet",
       "noListBody": "Build it from your prep items, then add anything extra for today.",
       "noListStaff": "A manager has not built today's list yet.",
       "build": "Build prep list",
       "buildHint": "Copies every active prep item for this property, with its par level.",
       "noItems": "Add prep items first, then build the list from them.",
-      "tasks": "Tasks",
       "noTasks": "No tasks on this list.",
       "par": "Par {quantity} {unit}",
-      "assigned": "For {name}",
       "markAs": "Mark {name} as {status}",
       "addTask": "Add a task",
       "taskName": "Task",
@@ -12835,7 +12782,6 @@
       "add": "Add task",
       "close": "Close list",
       "closeHint": "Closing locks the list. Open tasks stay as they are for the record.",
-      "closed": "Closed",
       "closedOn": "Closed {when}",
       "listBuilt": "Prep list built.",
       "taskSaved": "Task saved.",
@@ -12859,7 +12805,8 @@
       "archived": "Archived",
       "noLibrary": "No prep items yet",
       "noLibraryBody": "Add the things you prep every day. You can then build a list in one step.",
-      "back": "Prep list"
+      "back": "Prep list",
+      "nobodyYet": "Nobody yet"
     },
     "eightySix": {
       "title": "86 board",
@@ -12922,7 +12869,6 @@
       "review": "Mark as reviewed",
       "reviewedDone": "Refusal marked as reviewed.",
       "notes": "Notes",
-      "addNote": "Add a note",
       "noteLabel": "Note on this refusal",
       "saveNote": "Add note",
       "noteAdded": "Note added.",
@@ -13254,7 +13200,11 @@
       "finance": "Finance",
       "safety": "Safety",
       "maintenance": "Maintenance",
-      "intelligence": "Intelligence"
+      "intelligence": "Intelligence",
+      "title": "Areas",
+      "area": "Area",
+      "newest": "Newest official items",
+      "lastChecked": "Last checked"
     },
     "assess": {
       "title": "Record your decision",
@@ -13325,8 +13275,6 @@
       "save": "Save preferences"
     },
     "licences": {
-      "dueSoonKicker": "Next dates",
-      "dueSoonTitle": "Due soon",
       "title": "Your licences",
       "description": "Your business's licences, permits and registrations, with their conditions, holders, dates and scanned copies. Taventra reminds you 60 and 14 days before a renewal or fee date.",
       "empty": "No licences recorded yet",
@@ -13416,7 +13364,10 @@
         "fileSize": "The file must be under 10 MB and not empty.",
         "upload": "The file could not be uploaded. Try again in a moment.",
         "nextDateKind": "Say whether the next date is a fee or a renewal."
-      }
+      },
+      "licence": "Licence",
+      "renewal": "Renewal or expiry",
+      "factsTitle": "About this licence"
     }
   },
   "weather": {
@@ -14578,11 +14529,10 @@
       "consultBody": "Health answers are kept in a protected store, opened only by people with the consultation permission after two-step sign-in.",
       "consultOn": "Consultations are on. Answers are kept for {months} months. DPIA signed off on {when}.",
       "dpiaNotice": "Consultations are switched off until the business signs off its DPIA.",
-      "settingsFirst": "Save the spa settings above first.",
+      "settingsFirst": "Save the spa settings on the General tab first.",
       "mfaTitle": "Two-step sign-in needed",
       "roomsTitle": "Rooms",
       "addRoomTitle": "Add a room",
-      "changeRooms": "Change rooms",
       "consentFormTitle": "Consent form",
       "version": "Version {version}, published {when}",
       "notPublished": "Not published yet.",
@@ -14640,9 +14590,17 @@
       "guestRetention": "Keep guest contact details for (months)",
       "guestRetentionHint": "After this, guest names, emails and phone numbers on finished bookings are removed. Takings figures are kept.",
       "saved": "Saved.",
-      "onlineTitle": "Online booking",
-      "onlineBody": "Let guests book from the business's own website.",
-      "onlineOpen": "Set up online booking"
+      "tabsLabel": "Set-up pages",
+      "tabs": {
+        "general": "General",
+        "rooms": "Rooms and equipment",
+        "hours": "Opening hours",
+        "booking": "Booking",
+        "consultations": "Consultations",
+        "online": "Online booking"
+      },
+      "formsTitle": "Forms",
+      "noEquipment": "No equipment yet."
     },
     "treatments": {
       "title": "Treatments",
@@ -14656,7 +14614,6 @@
       "archived": "No longer offered",
       "save": "Save",
       "add": "Add treatment",
-      "saveLinks": "Save treatments",
       "listTitle": "Treatments",
       "minutesShort": "{count} min",
       "consultationYes": "Consultation needed",
@@ -14683,7 +14640,13 @@
       "units": "Units",
       "needsTherapist": "Needs a therapist",
       "online": "Guests can book this online",
-      "saveExtras": "Save price and details"
+      "saveExtras": "Save price and details",
+      "everybodyElse": "Everybody else",
+      "everybodyElseBody": "People who give no treatments yet.",
+      "noTreatments": "No treatments",
+      "saveWho": "Save who does what",
+      "nothingChanged": "Nothing was changed.",
+      "saveFailedFor": "Not saved for {name}: {message}"
     },
     "diary": {
       "title": "Diary",
@@ -14745,7 +14708,8 @@
       "freeFailed": "Free times could not be loaded. Try again.",
       "freeTitle": "Free times for {treatment} on {date}",
       "freeSlot": "{time}: {therapists, plural, one {# therapist} other {# therapists}} and {rooms, plural, one {# room} other {# rooms}} free. Choose to fill in the booking.",
-      "freeNone": "No free times that day for this treatment."
+      "freeNone": "No free times that day for this treatment.",
+      "weekOf": "Week from {date}"
     },
     "appointment": {
       "title": "Spa appointment",
@@ -14816,9 +14780,7 @@
       "hours": "{hours} h booked",
       "noTherapists": "No therapists yet.",
       "noRooms": "No rooms yet.",
-      "links": "Spa pages",
       "openDiary": "Open the diary",
-      "openMyDay": "My spa day",
       "revenueToday": "Booked today",
       "roomUse": "Room use",
       "therapistUseShifts": "Therapist use (of shifts)",
@@ -14830,9 +14792,10 @@
       "open": "Open",
       "markPostedFor": "Mark {ref} as posted",
       "toPostNone": "Nothing to post to rooms.",
-      "openBookings": "Bookings",
       "onlineRequests": "Online requests",
-      "onlineRequestsOpen": "to accept or decline"
+      "onlineRequestsOpen": "to accept or decline",
+      "todayTitle": "Today",
+      "hoursValue": "{hours} h"
     },
     "myDay": {
       "title": "My spa day",
@@ -15033,7 +14996,10 @@
       "acceptNamed": "Accept {name}",
       "declineNamed": "Decline {name}",
       "guestCancelled": "Cancelled by guest",
-      "requestsMore": "Showing the first {count}."
+      "requestsMore": "Showing the first {count}.",
+      "cancelMore": "Cancel, or mark as a no-show",
+      "cancelOnly": "Cancel booking",
+      "guestDataMeta": "Export or erase"
     },
     "vouchers": {
       "title": "Spa vouchers",
@@ -15141,7 +15107,6 @@
       "anyTime": "any time",
       "listOpen": "Waiting",
       "listAll": "Everyone from today",
-      "showOpen": "Show waiting only",
       "showAll": "Show booked and closed too",
       "statuses": {
         "open": "Waiting",
@@ -15415,7 +15380,9 @@
       "body": "Against the week before",
       "see": "See the summary",
       "loadFailed": "Last week's figures couldn't be loaded. Refresh the page to try again."
-    }
+    },
+    "earlierShort": "Earlier",
+    "laterShort": "Later"
   },
   "departmentLimits": {
     "checkFailed": "We could not check what your department covers here. Nothing has been changed. Please try again.",

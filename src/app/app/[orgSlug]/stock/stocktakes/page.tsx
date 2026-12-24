@@ -1,14 +1,17 @@
 import { stockAccess } from "@/modules/stock/data";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, ClipboardList } from "lucide-react";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody } from "@/components/ui/open-row";
+import { ListRow } from "@/components/ui/list-row";
+import { Button } from "@/components/ui/button";
+import { ListRows } from "../../_hubs/list-rows";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { StockTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +20,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { startStocktake } from "@/modules/stock/actions";
-import { STOCK_CATEGORIES, STOCKTAKE_STATUS_TONE } from "@/modules/stock/constants";
+import { STOCK_CATEGORIES } from "@/modules/stock/constants";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
@@ -26,11 +29,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function StocktakesPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/stock/stocktakes">) {
   const { orgSlug } = await params;
+  const adding = (await searchParams).new === "stocktake";
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
   const t = await getTranslations("stock");
+  const tc = await getTranslations("common");
   const base = `/app/${ws.organisation.slug}/stock`;
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
@@ -54,7 +60,19 @@ export default async function StocktakesPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("stocktakes.title")} description={t("stocktakes.description")} />
+      <PageHeader
+        title={t("stocktakes.title")}
+        description={t("stocktakes.description")}
+        actions={
+          current && !open && !adding ? (
+            <Button asChild>
+              <Link href={`${base}/stocktakes?new=stocktake#new-stocktake`}>
+                {t("stocktakes.start")}
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
       <StockTabs ws={here} />
       {error ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
@@ -65,12 +83,15 @@ export default async function StocktakesPage({
             {t("stocktakes.carryOn")}
           </Link>
         </Alert>
-      ) : current ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("stocktakes.start")}</CardTitle>
-          </CardHeader>
-          <CardContent>
+      ) : current && adding ? (
+        <TintBox
+          heading="h2"
+          id="new-stocktake"
+          tone="mauve"
+          title={t("stocktakes.start")}
+          className="scroll-mt-24"
+        >
+          <BoxBody>
             <ActionForm action={startStocktake}>
               <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
               <input type="hidden" name="locationId" value={current.id} />
@@ -87,61 +108,48 @@ export default async function StocktakesPage({
                   ))}
                 </Select>
               </div>
-              <SubmitButton className="self-start">{t("stocktakes.startButton")}</SubmitButton>
+              <div className="flex flex-wrap gap-2">
+                <SubmitButton>{t("stocktakes.startButton")}</SubmitButton>
+                <Button asChild variant="secondary">
+                  <Link href={`${base}/stocktakes`}>{tc("cancel")}</Link>
+                </Button>
+              </div>
             </ActionForm>
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      {!takes?.length ? (
-        <EmptyState
-          icon={ClipboardList}
-          title={t("stocktakes.noneTitle")}
-          body={t("stocktakes.noneBody")}
-        />
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <ul className="divide-border divide-y">
-              {takes.map((s) => (
-                <li key={s.id}>
-                  <Link
-                    href={`${base}/stocktakes/${s.id}`}
-                    className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="font-semibold">
-                        {s.category ? t(`categories.${s.category}`) : t("stocktakes.everything")}
-                      </span>
-                      <span className="text-muted-foreground text-xs">
-                        {[
-                          t("stocktakes.startedBy", {
-                            name: displayName(people, s.started_by) || "—",
-                            date: formatDateTime(s.started_at),
-                          }),
-                          s.items_counted !== null
-                            ? t("stocktakes.countedSummary", {
-                                counted: s.items_counted,
-                                missed: s.items_not_counted ?? 0,
-                              })
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </div>
-                    <Badge
-                      tone={STOCKTAKE_STATUS_TONE[s.status as keyof typeof STOCKTAKE_STATUS_TONE]}
-                    >
-                      {t(`stocktakes.statuses.${s.status}`)}
-                    </Badge>
-                    <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+      {error ? null : (
+        <ListRows tone="peach" title={t("stocktakes.title")} count={takes?.length ?? 0}>
+          {takes?.length ? null : (
+            <EmptyState title={t("stocktakes.noneTitle")} body={t("stocktakes.noneBody")} />
+          )}
+          {(takes ?? []).map((s) => (
+            <ListRow
+              key={s.id}
+              href={`${base}/stocktakes/${s.id}`}
+              fullTitle
+              title={s.category ? t(`categories.${s.category}`) : t("stocktakes.everything")}
+              meta={[
+                t("stocktakes.startedBy", {
+                  name: displayName(people, s.started_by) || "—",
+                  date: formatDateTime(s.started_at),
+                }),
+                s.items_counted !== null
+                  ? t("stocktakes.countedSummary", {
+                      counted: s.items_counted,
+                      missed: s.items_not_counted ?? 0,
+                    })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              trailing={
+                <span className="shrink-0 font-bold">{t(`stocktakes.statuses.${s.status}`)}</span>
+              }
+            />
+          ))}
+        </ListRows>
       )}
     </div>
   );

@@ -318,10 +318,9 @@ describe("cards", () => {
   it.each(KINDS)("%s: every card that reads says so when its read fails", async (kind) => {
     db.answer = () => ({ data: null, error: { code: "57014", message: "timeout" } });
     const html = await render(dept({ kind }));
-    // Procedures and the manager's links read nothing. Whether the department has equipment of its
+    // Whether the department has equipment of its
     // own could not be read either, so its food safety card is there to say so.
     const reading = new Set([...cardsForKind(kind), "food_safety"]);
-    reading.delete("procedures");
     expect(failures(html)).toBe(reading.size);
   });
 
@@ -377,7 +376,7 @@ describe("cards", () => {
     parts.link = { ok: true, locationId: "l1" };
     db.answer = () => ({ data: null, error: { code: "57014", message: "timeout" } });
     const html = await render(dept({ kind: "other" }));
-    const reading = cardsForKind("other", true).filter((k) => k !== "procedures");
+    const reading = cardsForKind("other", true);
     expect(failures(html)).toBe(reading.length + 1); // and food safety, as above
   });
 
@@ -427,6 +426,16 @@ describe("cards", () => {
     expect(next).toMatch(/Guest Massage[\s\S]*data-tone="booked"[^>]*>Booked</);
   });
 
+  it("an empty card is its name and one line: no count, no picture", async () => {
+    const html = await render(dept({ kind: "bar" }));
+    const issues = html
+      .split(/<h2[ >]/)
+      .find((part) => part.includes(`>${messages.departmentHome.cards.issues}<`))!;
+    expect(issues).toContain(messages.departmentHome.issues.empty);
+    expect(issues.split("</section>")[0]).not.toContain("<svg");
+    expect(html).not.toContain("Manage this department");
+  });
+
   it("empty is said honestly", async () => {
     const kitchen = await render(dept({ kind: "kitchen" }));
     expect(kitchen).toContain("No prep list built today");
@@ -439,11 +448,7 @@ describe("cards", () => {
     const html = await render(dept(), {
       as: ws({ enabledModules: new Set(["rota", "tasks"]), permissions: new Set(["rota.view"]) }),
     });
-    expect([...html.matchAll(/data-card="(\w+)"/g)].map((m) => m[1])).toEqual([
-      "covers",
-      "tasks",
-      "manage",
-    ]);
+    expect([...html.matchAll(/data-card="(\w+)"/g)].map((m) => m[1])).toEqual(["covers", "tasks"]);
     expect(db.calls).not.toContain("ev_events");
     expect(html).toContain("Your tasks");
     expect(html).not.toContain("Edit rota");

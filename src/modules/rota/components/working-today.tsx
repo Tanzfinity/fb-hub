@@ -1,9 +1,7 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { Users } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
-import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
 import { can, type Workspace } from "@/core/tenancy";
@@ -26,14 +24,6 @@ const TONE = {
   leave: "leave",
   done: "neutral",
 } as const;
-const DOT: Record<Status, string> = {
-  working: "bg-success",
-  notIn: "bg-danger",
-  break: "bg-warning",
-  later: "bg-info",
-  leave: "bg-leave",
-  done: "bg-muted-foreground",
-};
 
 /**
  * Today at the selected property: who is working, on a break, starting later,
@@ -154,10 +144,7 @@ export async function WorkingToday({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Users className="text-accent-text size-5" aria-hidden />
-          {t("title")}
-        </CardTitle>
+        <CardTitle>{t("title")}</CardTitle>
         <CardDescription>{t("summary", { now: onNow, total: shiftCount })}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -166,12 +153,9 @@ export async function WorkingToday({
         ) : (
           <>
             {legend.length ? (
-              <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label={t("legend")}>
+              <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={t("legend")}>
                 {legend.map((s) => (
-                  <span key={s} className="flex items-center gap-1.5">
-                    <span className={cn("size-2 rounded-full", DOT[s])} aria-hidden />
-                    {t(`count.${s}`, { n: count(s) })}
-                  </span>
+                  <span key={s}>{t(`count.${s}`, { n: count(s) })}</span>
                 ))}
               </p>
             ) : null}
@@ -185,19 +169,13 @@ export async function WorkingToday({
                 node: (
                   <div
                     data-status={r.status}
-                    className="flex items-center justify-between gap-3 py-2 text-sm"
+                    className="flex items-center justify-between gap-3 py-2"
                   >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span
-                        className={cn("size-2 shrink-0 rounded-full", DOT[r.status])}
-                        aria-hidden
-                      />
-                      <span className="min-w-0 truncate font-medium">
-                        {r.name}
-                        {r.role ? (
-                          <span className="text-muted-foreground font-normal"> · {r.role}</span>
-                        ) : null}
-                      </span>
+                    <span className="min-w-0 truncate font-medium">
+                      {r.name}
+                      {r.role ? (
+                        <span className="text-muted-foreground font-normal"> · {r.role}</span>
+                      ) : null}
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
                       {r.times ? <span className="tabular-nums">{r.times}</span> : null}
@@ -211,7 +189,7 @@ export async function WorkingToday({
         )}
         <Link
           href={`/app/${ws.organisation.slug}/rota`}
-          className="text-primary inline-flex min-h-11 items-center self-start text-sm font-semibold hover:underline"
+          className="text-accent-text inline-flex min-h-11 items-center self-start text-sm font-semibold hover:underline"
         >
           {t("open_rota")}
         </Link>

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ShieldAlert } from "lucide-react";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody } from "@/components/ui/open-row";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AllergenTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
 import { getWorkspace, requireModule } from "@/core/tenancy";
@@ -58,8 +58,8 @@ export default async function AllergyCheckPage({
         {t("allergyCheck.warningBody")}
       </Alert>
 
-      <Card>
-        <CardContent className="p-4 sm:p-5">
+      <TintBox heading="h2" title={t("allergyCheck.formTitle")} tone="peach">
+        <BoxBody>
           <form method="get" action={action} className="flex flex-col gap-4">
             {menusFailed ? <Alert tone="danger">{t("menusLoadFailed")}</Alert> : null}
             {menus.length ? (
@@ -77,18 +77,18 @@ export default async function AllergyCheckPage({
             ) : null}
             <fieldset>
               <legend className="mb-2 text-sm font-semibold">{t("allergyCheck.pickLegend")}</legend>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+              <div className="grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:grid-cols-5">
                 {ALLERGEN_KEYS.map((k) => (
                   <label
                     key={k}
-                    className="border-border has-checked:border-accent has-checked:bg-tint flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-medium"
+                    className="flex min-h-11 items-center gap-2.5 has-checked:font-bold"
                   >
                     <input
                       type="checkbox"
                       name="a"
                       value={k}
                       defaultChecked={chosen.has(k)}
-                      className="size-4 shrink-0"
+                      className="accent-primary size-[22px] shrink-0"
                     />
                     <span className="first-letter:uppercase">{name(k)}</span>
                   </label>
@@ -104,19 +104,13 @@ export default async function AllergyCheckPage({
               ) : null}
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
 
       {failed ? (
         <Alert tone="danger">{t("loadFailed")}</Alert>
       ) : !dishes.length ? (
-        <Card>
-          <EmptyState
-            icon={ShieldAlert}
-            title={t("allergyCheck.empty")}
-            body={t("allergyCheck.emptyBody")}
-          />
-        </Card>
+        <EmptyState title={t("allergyCheck.empty")} body={t("allergyCheck.emptyBody")} />
       ) : !result ? (
         <p className="text-muted-foreground text-sm">{t("allergyCheck.pickFirst")}</p>
       ) : (

@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Bell } from "lucide-react";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -33,7 +31,7 @@ export default async function NotificationsPage({
   const unread = (items ?? []).filter((n) => !n.read_at).length;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title={t("title")}
         description={t("unreadCount", { count: unread })}
@@ -41,20 +39,16 @@ export default async function NotificationsPage({
           unread > 0 ? (
             <ActionForm action={markAllNotificationsRead}>
               <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-              <SubmitButton variant="secondary" size="md">
-                {t("markAllRead")}
-              </SubmitButton>
+              <SubmitButton variant="secondary">{t("markAllRead")}</SubmitButton>
             </ActionForm>
           ) : undefined
         }
       />
-      {!items?.length ? (
-        <Card>
-          <EmptyState icon={Bell} title={t("empty")} />
-        </Card>
-      ) : (
-        <ListRows label={t("title")}>
-          {items.map((n) => (
+      <ListRows title={t("title")} count={items?.length ?? 0}>
+        {!items?.length ? (
+          <EmptyState title={t("empty")} />
+        ) : (
+          items.map((n) => (
             <ListRow
               key={n.id}
               href={`/app/${ws.organisation.slug}/notifications/${n.id}`}
@@ -66,25 +60,13 @@ export default async function NotificationsPage({
                   {n.title}
                 </span>
               }
+              fullTitle
               meta={[formatDateTime(n.created_at), n.body].filter(Boolean).join(" · ")}
-              trailing={
-                n.read_at ? null : (
-                  <>
-                    {/* The word from 640 px; a dot on phones, where the title needs the room. */}
-                    <Badge tone="accent" className="max-sm:sr-only">
-                      {t("unread")}
-                    </Badge>
-                    <span
-                      aria-hidden
-                      className="bg-primary size-2.5 shrink-0 rounded-full sm:hidden"
-                    />
-                  </>
-                )
-              }
+              status={n.read_at ? undefined : { label: t("unread"), tone: "accent" }}
             />
-          ))}
-        </ListRows>
-      )}
+          ))
+        )}
+      </ListRows>
     </div>
   );
 }

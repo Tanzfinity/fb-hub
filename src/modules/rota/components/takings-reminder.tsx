@@ -1,7 +1,6 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowRight, PoundSterling } from "lucide-react";
-import { FeatureCard } from "@/components/ui/feature-card";
+import { TintBox } from "@/components/ui/tint-box";
 import { createClient } from "@/lib/supabase/server";
 import type { Workspace } from "@/core/tenancy";
 import { addDays, formatDate, londonToday } from "@/core/time";
@@ -31,17 +30,16 @@ export async function TakingsReminder({
   const t = await getTranslations("takings");
   const week = addDays(yesterday, -((new Date(`${yesterday}T12:00:00Z`).getUTCDay() + 6) % 7));
   return (
-    <FeatureCard strip={4} icon={<PoundSterling />} title={t("reminderTitle")}>
-      <div className="flex flex-col gap-2 text-sm">
+    <TintBox heading="h2" tone="peach" title={t("reminderTitle")}>
+      <div className="border-border flex flex-col gap-2 border-t px-5 py-3 text-sm">
         <p>{t("reminderBody", { day: formatDate(yesterday), site: siteName })}</p>
         <Link
           href={`/app/${ws.organisation.slug}/rota/takings?week=${week}`}
           className="text-cta inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:underline"
         >
           {t("reminderLink")}
-          <ArrowRight aria-hidden className="size-4" />
         </Link>
       </div>
-    </FeatureCard>
+    </TintBox>
   );
 }

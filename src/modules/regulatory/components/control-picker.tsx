@@ -57,7 +57,7 @@ export async function ControlPicker({
                   <input type="hidden" name="kind" value={l.kind} />
                   <input type="hidden" name="refId" value={l.refId} />
                   <input type="hidden" name="on" value="0" />
-                  <Button type="submit" variant="ghost" size="sm" className="min-h-11">
+                  <Button type="submit" variant="secondary">
                     {t("controls.unlink")}
                     <span className="sr-only"> {label(l)}</span>
                   </Button>
@@ -92,7 +92,7 @@ export async function ControlPicker({
               )}
             </Select>
           </Field>
-          <SubmitButton size="sm" className="self-start">
+          <SubmitButton variant="secondary" className="self-start">
             {t("controls.link")}
           </SubmitButton>
         </ActionForm>

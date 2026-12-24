@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { TriangleAlert } from "lucide-react";
+import { ShowMoreRows } from "@/components/ui/show-more";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
-import { Input, Label } from "@/components/ui/form-controls";
+import { Input, Label, Select } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { workforceReportAccess } from "@/core/workforce-reports";
@@ -30,14 +30,7 @@ import type { HolidayBalance } from "@/modules/rota/entitlement";
 import { attendancePatterns, expiringCertificates, overtimeWeeks } from "@/modules/rota/reports";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { TableScroll } from "@/components/ui/table-scroll";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/data-table";
+import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("workforceReports");
@@ -67,6 +60,24 @@ export default async function WorkforceReportsPage({
   const today = londonToday();
   const { from, to, clamped } = workforcePeriod(sp, today);
   const org = ws.organisation.id;
+  // One report at a time; the list holds only those this person may open.
+  const reports = (
+    [
+      ["attendance", access.attendance],
+      ["overtime", access.attendance],
+      ["training", access.training],
+      ["cost", access.pay],
+      ["payChanges", access.pay],
+      ["rotaChanges", access.rotaChanges],
+      ["downloads", access.downloads],
+      ["leave", access.leave],
+      ["qualifications", access.people],
+      ["joiners", access.people],
+    ] as const
+  )
+    .filter(([, allowed]) => allowed)
+    .map(([key]) => key);
+  const view = reports.find((r) => r === sp.report) ?? reports[0];
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
   const verified = ws.user.aal === "aal2";
@@ -94,10 +105,10 @@ export default async function WorkforceReportsPage({
   ] = await Promise.all([
     listTeam(ws),
     listPeople(ws),
-    access.attendance && current
+    view === "attendance" && current
       ? supabase.rpc("attendance_summary", { p_location: current.id, p_from: from, p_to: to })
       : none,
-    access.attendance && current
+    view === "overtime" && current
       ? fetchAll((a, b) =>
           supabase
             .rpc("overtime_summary", { p_location: current.id, p_from: from, p_to: to })
@@ -107,11 +118,14 @@ export default async function WorkforceReportsPage({
             .range(a, b),
         )
       : none,
-    payOk && ws.enabledModules.has("time_attendance")
+    payOk && view === "cost" && ws.enabledModules.has("time_attendance")
       ? supabase.rpc("labour_cost_breakdown", { p_org: org, p_from: from, p_to: to })
       : none,
-    payOk ? supabase.rpc("pay_rate_changes", { p_org: org, p_from: from, p_to: to }) : none,
-    access.rotaChanges
+    // Reading pay changes is recorded in the HR access log, so only when they are shown.
+    payOk && view === "payChanges"
+      ? supabase.rpc("pay_rate_changes", { p_org: org, p_from: from, p_to: to })
+      : none,
+    view === "rotaChanges"
       ? supabase
           .from("audit_logs")
           .select("id, actor_id, action, entity_id, changes, occurred_at")
@@ -122,7 +136,7 @@ export default async function WorkforceReportsPage({
           .order("occurred_at", { ascending: false })
           .limit(100)
       : none,
-    access.downloads
+    view === "downloads"
       ? supabase
           .from("audit_logs")
           .select("id, actor_id, changes, occurred_at")
@@ -134,8 +148,10 @@ export default async function WorkforceReportsPage({
           .order("id", { ascending: false })
           .limit(100)
       : none,
-    access.leavers ? supabase.rpc("team_leavers", { p_org: org, p_from: from, p_to: to }) : none,
-    access.people
+    access.leavers && view === "joiners"
+      ? supabase.rpc("team_leavers", { p_org: org, p_from: from, p_to: to })
+      : none,
+    view === "joiners"
       ? supabase
           .from("memberships")
           .select("id, joined_at")
@@ -143,13 +159,13 @@ export default async function WorkforceReportsPage({
           .gte("joined_at", londonLocalToIso(`${from}T00:00`)!)
           .lt("joined_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
       : none,
-    access.people
+    view === "joiners"
       ? supabase
           .from("staff_profiles")
           .select("membership_id, start_date, job_title")
           .eq("organisation_id", org)
       : none,
-    access.people
+    view === "qualifications"
       ? fetchAll((a, b) =>
           supabase
             .from("certificates")
@@ -160,7 +176,7 @@ export default async function WorkforceReportsPage({
             .range(a, b),
         )
       : none,
-    access.leave
+    view === "leave"
       ? supabase
           .from("rota_settings")
           .select("leave_year_start_month")
@@ -169,26 +185,27 @@ export default async function WorkforceReportsPage({
       : none,
     supabase.from("locations").select("id, name").eq("organisation_id", org),
     supabase.from("departments").select("id, name").eq("organisation_id", org),
-    access.training
+    view === "training"
       ? supabase.rpc("training_report", { p_org: org, p_from: from, p_to: to })
       : none,
   ]);
 
   // Leave balances by contract type (hours) need the team, so they come second.
   const startMonth = rotaSettings.data?.leave_year_start_month ?? 1;
-  const year = access.leave ? leaveYear(today, startMonth) : { from: yearFrom, to: yearTo };
+  const year = view === "leave" ? leaveYear(today, startMonth) : { from: yearFrom, to: yearTo };
   let holidayFailed = false;
-  const holiday = access.leave
-    ? await loadHolidayBalances(
-        supabase,
-        org,
-        team.map((m) => m.membershipId),
-        today,
-      ).catch(() => {
-        holidayFailed = true;
-        return new Map<string, HolidayBalance>();
-      })
-    : new Map<string, HolidayBalance>();
+  const holiday =
+    view === "leave"
+      ? await loadHolidayBalances(
+          supabase,
+          org,
+          team.map((m) => m.membershipId),
+          today,
+        ).catch(() => {
+          holidayFailed = true;
+          return new Map<string, HolidayBalance>();
+        })
+      : new Map<string, HolidayBalance>();
 
   const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
   const place = new Map((locations.data ?? []).map((l) => [l.id, l.name]));
@@ -208,18 +225,20 @@ export default async function WorkforceReportsPage({
   ]);
   const profileOf = new Map((profiles.data ?? []).map((p) => [p.membership_id, p]));
   const joinedOf = new Map((joiners.data ?? []).map((j) => [j.id, j.joined_at]));
-  const balances = access.leave
-    ? team
-        .flatMap((m) => {
-          const b = holiday.get(m.membershipId);
-          return b ? [{ id: m.membershipId, name: m.name, b }] : [];
-        })
-        .sort(
-          (x, y) =>
-            (x.b.hasBalance ? x.b.leftHours : Infinity) -
-              (y.b.hasBalance ? y.b.leftHours : Infinity) || x.name.localeCompare(y.name, "en-GB"),
-        )
-    : [];
+  const balances =
+    view === "leave"
+      ? team
+          .flatMap((m) => {
+            const b = holiday.get(m.membershipId);
+            return b ? [{ id: m.membershipId, name: m.name, b }] : [];
+          })
+          .sort(
+            (x, y) =>
+              (x.b.hasBalance ? x.b.leftHours : Infinity) -
+                (y.b.hasBalance ? y.b.leftHours : Infinity) ||
+              x.name.localeCompare(y.name, "en-GB"),
+          )
+      : [];
   const shiftWhen = (changes: unknown) => {
     const c = (changes ?? {}) as Record<string, unknown>;
     const v = c.starts_at as string | { new?: string; old?: string } | undefined;
@@ -245,32 +264,39 @@ export default async function WorkforceReportsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
+      <PageHeader title={t("title")} description={t("description")} />
       <WorkforceTabs ws={ws} />
 
-      <form
-        method="get"
-        className="bg-surface shadow-card flex flex-wrap items-end gap-3 rounded-(--radius-box) border border-(--card-edge) p-3"
-      >
+      <form method="get" className="flex flex-wrap items-end gap-3">
+        <div className="flex min-w-56 flex-col gap-1">
+          <Label htmlFor="wr-report">{t("report")}</Label>
+          <Select id="wr-report" name="report" defaultValue={view}>
+            {reports.map((r) => (
+              <option key={r} value={r}>
+                {t(`${r}.title`)}
+              </option>
+            ))}
+          </Select>
+        </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="wr-from">{t("from")}</Label>
-          <Input id="wr-from" name="from" type="date" defaultValue={from} className="sm:h-9" />
+          <Input id="wr-from" name="from" type="date" defaultValue={from} />
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="wr-to">{t("to")}</Label>
-          <Input id="wr-to" name="to" type="date" defaultValue={to} className="sm:h-9" />
+          <Input id="wr-to" name="to" type="date" defaultValue={to} />
         </div>
-        <Button type="submit" size="sm" className="h-11 sm:h-9">
+        <Button type="submit" variant="secondary">
           {t("show")}
         </Button>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground flex min-h-11 items-center text-sm">
           {t("period", { from: formatDate(from), to: formatDate(to) })}
           {current ? ` · ${current.name}` : ""}
         </p>
       </form>
       {clamped ? <Alert tone="info">{t("clamped")}</Alert> : null}
 
-      {access.attendance ? (
+      {view === "attendance" ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("attendance.title")}</CardTitle>
@@ -283,8 +309,7 @@ export default async function WorkforceReportsPage({
             {flagged.length ? (
               <ul className="flex flex-col gap-2" aria-label={t("attendance.patterns")}>
                 {flagged.map((r) => (
-                  <li key={r.membership_id} className="flex items-start gap-2 text-sm">
-                    <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" aria-hidden />
+                  <li key={r.membership_id}>
                     <span>
                       <span className="font-semibold">{r.full_name}</span>
                       {": "}
@@ -317,7 +342,7 @@ export default async function WorkforceReportsPage({
                       <TableHead className="text-right">{t("attendance.recorded")}</TableHead>
                     </tr>
                   </TableHeader>
-                  <TableBody className="tabular-nums">
+                  <ShowMoreRows as="tbody" columns={7} className="tabular-nums">
                     {attendanceRows.map((r) => (
                       <TableRow key={r.membership_id}>
                         <TableCell>{r.full_name}</TableCell>
@@ -329,7 +354,7 @@ export default async function WorkforceReportsPage({
                         <TableCell className="text-right">{r.recorded_absences}</TableCell>
                       </TableRow>
                     ))}
-                  </TableBody>
+                  </ShowMoreRows>
                 </Table>
               </TableScroll>
             ) : (
@@ -339,7 +364,7 @@ export default async function WorkforceReportsPage({
         </Card>
       ) : null}
 
-      {access.attendance ? (
+      {view === "overtime" ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("overtime.title")}</CardTitle>
@@ -347,7 +372,7 @@ export default async function WorkforceReportsPage({
           </CardHeader>
           <CardContent>
             {over.length ? (
-              <ul className="divide-border flex flex-col divide-y text-sm">
+              <ShowMoreRows as="ul" className="divide-border flex flex-col divide-y">
                 {over.map((r) => (
                   <li
                     key={`${r.membershipId}-${r.weekStart}`}
@@ -366,7 +391,7 @@ export default async function WorkforceReportsPage({
                     </span>
                   </li>
                 ))}
-              </ul>
+              </ShowMoreRows>
             ) : (
               <p className="text-muted-foreground text-sm">{t("overtime.empty")}</p>
             )}
@@ -374,7 +399,7 @@ export default async function WorkforceReportsPage({
         </Card>
       ) : null}
 
-      {access.training ? (
+      {view === "training" ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("training.title")}</CardTitle>
@@ -397,7 +422,7 @@ export default async function WorkforceReportsPage({
                       ) : null}
                     </tr>
                   </TableHeader>
-                  <TableBody className="tabular-nums">
+                  <ShowMoreRows as="tbody" columns={6} className="tabular-nums">
                     {(training.data ?? []).map((r) => (
                       <TableRow key={r.shift_id}>
                         <TableCell>{formatDate(r.work_date)}</TableCell>
@@ -418,18 +443,18 @@ export default async function WorkforceReportsPage({
                         ) : null}
                       </TableRow>
                     ))}
-                  </TableBody>
+                  </ShowMoreRows>
                 </Table>
               </TableScroll>
             ) : (
               <p className="text-muted-foreground text-sm">{t("training.empty")}</p>
             )}
-            <p className="text-muted-foreground mt-3 text-xs">{t("training.hint")}</p>
+            <p className="text-muted-foreground mt-3 text-sm">{t("training.hint")}</p>
           </CardContent>
         </Card>
       ) : null}
 
-      {access.pay ? (
+      {view === "cost" ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("cost.title")}</CardTitle>
@@ -441,7 +466,7 @@ export default async function WorkforceReportsPage({
                 {t("needsTwoStep")}{" "}
                 <Link
                   href={`/app/${ws.organisation.slug}/staff/pay`}
-                  className="text-primary font-semibold hover:underline"
+                  className="text-accent-text font-semibold hover:underline"
                 >
                   {t("verify")}
                 </Link>
@@ -459,7 +484,7 @@ export default async function WorkforceReportsPage({
                       <TableHead className="text-right">{t("cost.training")}</TableHead>
                     </tr>
                   </TableHeader>
-                  <TableBody className="tabular-nums">
+                  <ShowMoreRows as="tbody" columns={5} className="tabular-nums">
                     {(cost.data ?? []).map((r) => (
                       <TableRow key={`${r.location_id}-${r.department_id}`}>
                         <TableCell>{place.get(r.location_id) ?? "—"}</TableCell>
@@ -472,7 +497,7 @@ export default async function WorkforceReportsPage({
                         <TableCell className="text-right">
                           {formatPence(Number(r.cost_pence))}
                           {r.uncosted_entries ? (
-                            <span className="text-muted-foreground block text-xs">
+                            <span className="text-muted-foreground block text-sm">
                               {t("cost.uncosted", { n: r.uncosted_entries })}
                             </span>
                           ) : null}
@@ -481,7 +506,7 @@ export default async function WorkforceReportsPage({
                           {r.training_minutes ? (
                             <>
                               {formatPence(Number(r.training_pence))}
-                              <span className="text-muted-foreground block text-xs">
+                              <span className="text-muted-foreground block text-sm">
                                 {hours(r.training_minutes)}
                               </span>
                             </>
@@ -491,20 +516,20 @@ export default async function WorkforceReportsPage({
                         </TableCell>
                       </TableRow>
                     ))}
-                  </TableBody>
+                  </ShowMoreRows>
                 </Table>
               </TableScroll>
             ) : (
               <p className="text-muted-foreground text-sm">{t("cost.empty")}</p>
             )}
             {verified ? (
-              <p className="text-muted-foreground mt-3 text-xs">{t("cost.disclaimer")}</p>
+              <p className="text-muted-foreground mt-3 text-sm">{t("cost.disclaimer")}</p>
             ) : null}
           </CardContent>
         </Card>
       ) : null}
 
-      {access.pay ? (
+      {view === "payChanges" ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("payChanges.title")}</CardTitle>
@@ -514,14 +539,14 @@ export default async function WorkforceReportsPage({
             {!verified ? (
               <p className="text-sm">{t("needsTwoStep")}</p>
             ) : (payChanges.data ?? []).length ? (
-              <ul className="divide-border flex flex-col divide-y text-sm">
+              <ShowMoreRows as="ul" className="divide-border flex flex-col divide-y">
                 {(payChanges.data ?? []).map((r, i) => (
                   <li key={i} className="flex flex-wrap justify-between gap-2 py-2">
                     <span>
                       <span className="font-semibold">{r.full_name}</span> ·{" "}
                       {t("payChanges.effective", { date: formatDate(r.effective_from) })}
                       {r.note ? (
-                        <span className="text-muted-foreground block text-xs">{r.note}</span>
+                        <span className="text-muted-foreground block text-sm">{r.note}</span>
                       ) : null}
                     </span>
                     <span className="tabular-nums">
@@ -535,13 +560,13 @@ export default async function WorkforceReportsPage({
                             to: formatPence(r.amount_pence),
                             unit: t(`payChanges.unit.${r.pay_type}`),
                           })}
-                      <span className="text-muted-foreground block text-right text-xs">
+                      <span className="text-muted-foreground block text-right text-sm">
                         {formatDateTime(r.recorded_at)}
                       </span>
                     </span>
                   </li>
                 ))}
-              </ul>
+              </ShowMoreRows>
             ) : (
               <p className="text-muted-foreground text-sm">{t("payChanges.empty")}</p>
             )}
@@ -549,7 +574,7 @@ export default async function WorkforceReportsPage({
         </Card>
       ) : null}
 
-      {access.rotaChanges ? (
+      {view === "rotaChanges" ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("rotaChanges.title")}</CardTitle>
@@ -557,7 +582,7 @@ export default async function WorkforceReportsPage({
           </CardHeader>
           <CardContent>
             {(rotaChanges.data ?? []).length ? (
-              <ul className="divide-border flex flex-col divide-y text-sm">
+              <ShowMoreRows as="ul" className="divide-border flex flex-col divide-y">
                 {(rotaChanges.data ?? []).map((r) => (
                   <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2">
                     <span>
@@ -569,17 +594,17 @@ export default async function WorkforceReportsPage({
                         ? ` · ${t("rotaChanges.shift", { when: shiftWhen(r.changes) })}`
                         : ""}
                       {r.action === "update" && changedKeys(r.changes) ? (
-                        <span className="text-muted-foreground block text-xs">
+                        <span className="text-muted-foreground block text-sm">
                           {t("rotaChanges.changed", { fields: changedKeys(r.changes) })}
                         </span>
                       ) : null}
                     </span>
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-muted-foreground text-sm">
                       {formatDateTime(r.occurred_at)}
                     </span>
                   </li>
                 ))}
-              </ul>
+              </ShowMoreRows>
             ) : (
               <p className="text-muted-foreground text-sm">{t("rotaChanges.empty")}</p>
             )}
@@ -587,7 +612,7 @@ export default async function WorkforceReportsPage({
         </Card>
       ) : null}
 
-      {access.downloads ? (
+      {view === "downloads" ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("downloads.title")}</CardTitle>
@@ -595,7 +620,7 @@ export default async function WorkforceReportsPage({
           </CardHeader>
           <CardContent>
             {(downloads.data ?? []).length ? (
-              <ul className="divide-border flex flex-col divide-y text-sm">
+              <ShowMoreRows as="ul" className="divide-border flex flex-col divide-y">
                 {(downloads.data ?? []).map((r) => {
                   const c = (r.changes ?? {}) as Record<string, string | number | undefined>;
                   const kind = ["rota", "timesheets", "payroll", "competency"].includes(
@@ -619,20 +644,20 @@ export default async function WorkforceReportsPage({
                         </span>{" "}
                         {t(`downloads.kind.${kind}`)}
                         {period ? ` · ${period}` : ""}
-                        <span className="text-muted-foreground block text-xs">
+                        <span className="text-muted-foreground block text-sm">
                           {t("downloads.detail", {
                             format: String(c.format ?? "csv").toUpperCase(),
                             rows: Number(c.rows ?? 0),
                           })}
                         </span>
                       </span>
-                      <span className="text-muted-foreground text-xs">
+                      <span className="text-muted-foreground text-sm">
                         {formatDateTime(r.occurred_at)}
                       </span>
                     </li>
                   );
                 })}
-              </ul>
+              </ShowMoreRows>
             ) : (
               <p className="text-muted-foreground text-sm">{t("downloads.empty")}</p>
             )}
@@ -640,14 +665,14 @@ export default async function WorkforceReportsPage({
         </Card>
       ) : null}
 
-      {access.leave ? (
+      {view === "leave" ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("leave.title")}</CardTitle>
             <CardDescription>
               {t("leave.description", { from: formatDate(year.from), to: formatDate(year.to) })}
             </CardDescription>
-            <p className="text-muted-foreground text-xs">{t("leave.accuracy")}</p>
+            <p className="text-muted-foreground text-sm">{t("leave.accuracy")}</p>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {holidayFailed ? <Alert tone="danger">{t("leave.failed")}</Alert> : null}
@@ -664,7 +689,7 @@ export default async function WorkforceReportsPage({
                     <TableHead className="text-right">{t("leave.left")}</TableHead>
                   </tr>
                 </TableHeader>
-                <TableBody className="tabular-nums">
+                <ShowMoreRows as="tbody" columns={6} className="tabular-nums">
                   {balances.map(({ id, name, b }) => (
                     <TableRow key={id}>
                       <TableCell>{name}</TableCell>
@@ -688,7 +713,7 @@ export default async function WorkforceReportsPage({
                               t("leave.hours", { n: b.leftHours })
                             )}
                             {b.leftDays !== null ? (
-                              <span className="text-muted-foreground block text-xs font-normal">
+                              <span className="text-muted-foreground block text-sm font-normal">
                                 {t("leave.days", { n: b.leftDays })}
                               </span>
                             ) : null}
@@ -701,27 +726,27 @@ export default async function WorkforceReportsPage({
                       )}
                     </TableRow>
                   ))}
-                </TableBody>
+                </ShowMoreRows>
               </Table>
             </TableScroll>
           </CardContent>
         </Card>
       ) : null}
 
-      {access.people ? (
+      {view === "qualifications" ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("qualifications.title")}</CardTitle>
             <CardDescription>{t("qualifications.description")}</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4 text-sm">
+          <CardContent className="flex flex-col gap-4">
             {expiring.length ? (
-              <ul className="divide-border flex flex-col divide-y">
+              <ShowMoreRows as="ul" className="divide-border flex flex-col divide-y">
                 {expiring.map((c) => (
                   <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <span>
                       <Link
-                        href={`/app/${ws.organisation.slug}/staff/${c.membership_id}`}
+                        href={`/app/${ws.organisation.slug}/staff/${c.membership_id}?tab=qualifications`}
                         className="font-semibold hover:underline"
                       >
                         {nameOf.get(c.membership_id) ?? t("someone")}
@@ -735,7 +760,7 @@ export default async function WorkforceReportsPage({
                     </Badge>
                   </li>
                 ))}
-              </ul>
+              </ShowMoreRows>
             ) : (
               <p className="text-muted-foreground">{t("qualifications.empty")}</p>
             )}
@@ -751,13 +776,13 @@ export default async function WorkforceReportsPage({
         </Card>
       ) : null}
 
-      {access.people ? (
+      {view === "joiners" ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("joiners.title")}</CardTitle>
             <CardDescription>{t("joiners.description")}</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-6 text-sm sm:grid-cols-2">
+          <CardContent className="grid gap-6 sm:grid-cols-2">
             <section aria-labelledby="joiners-heading">
               <h3 id="joiners-heading" className="mb-2 font-semibold">
                 {t("joiners.joined", { n: joinerIds.size })}

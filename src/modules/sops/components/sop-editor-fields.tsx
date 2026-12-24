@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Label, Select, Textarea } from "@/components/ui/form-controls";
-import { CheckboxTile } from "@/components/ui/checkbox-tile";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 
 export type SopEditorValues = {
   title: string;
@@ -28,11 +28,8 @@ export async function SopEditorFields({
   const t = await getTranslations("sops.editor");
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("detailsTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+      <TintBox heading="h2" title={t("detailsTitle")} tone="peach">
+        <BoxBody className="grid sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field id="sop-title" label={t("title")}>
               <Input
@@ -58,15 +55,9 @@ export async function SopEditorFields({
           <Field id="sop-new-category" label={t("newCategory")} optionalLabel={t("optional")}>
             <Input name="newCategory" maxLength={80} placeholder={t("newCategoryPlaceholder")} />
           </Field>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("contentTitle")}</CardTitle>
-          <CardDescription>{t("formattingHelp")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        </BoxBody>
+        <BoxBody>
+          <p className="text-muted-foreground">{t("formattingHelp")}</p>
           <Field id="sop-body" label={t("body")}>
             <Textarea
               name="body"
@@ -79,16 +70,17 @@ export async function SopEditorFields({
           <Field id="sop-summary" label={t("changeSummary")} hint={t("changeSummaryHint")}>
             <Input name="changeSummary" maxLength={500} defaultValue={values.changeSummary} />
           </Field>
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("audienceTitle")}</CardTitle>
-          <CardDescription>{t("audienceDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          <Label className="flex items-center gap-3">
+      <TintBox
+        heading="h2"
+        title={t("audienceTitle")}
+        tone="mauve"
+        description={t("audienceDescription")}
+      >
+        <BoxBody>
+          <Label className="flex min-h-11 items-center gap-3">
             <input
               type="checkbox"
               name="requiresAcknowledgement"
@@ -99,10 +91,10 @@ export async function SopEditorFields({
           </Label>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium">{t("roles")}</legend>
-            <p className="text-muted-foreground -mt-1 text-sm">{t("rolesHint")}</p>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <p className="text-muted-foreground -mt-1">{t("rolesHint")}</p>
+            <div className="grid gap-x-4 sm:grid-cols-2">
               {roles.map((r) => (
-                <CheckboxTile
+                <AudienceTick
                   key={r.id}
                   name="targetRoleIds"
                   value={r.id}
@@ -114,10 +106,10 @@ export async function SopEditorFields({
           </fieldset>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium">{t("locations")}</legend>
-            <p className="text-muted-foreground -mt-1 text-sm">{t("locationsHint")}</p>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <p className="text-muted-foreground -mt-1">{t("locationsHint")}</p>
+            <div className="grid gap-x-4 sm:grid-cols-2">
               {locations.map((l) => (
-                <CheckboxTile
+                <AudienceTick
                   key={l.id}
                   name="targetLocationIds"
                   value={l.id}
@@ -127,8 +119,34 @@ export async function SopEditorFields({
               ))}
             </div>
           </fieldset>
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
     </>
+  );
+}
+
+/** One role or property to tick. */
+function AudienceTick({
+  name,
+  value,
+  label,
+  defaultChecked,
+}: {
+  name: string;
+  value: string;
+  label: string;
+  defaultChecked: boolean;
+}) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3">
+      <input
+        type="checkbox"
+        name={name}
+        value={value}
+        defaultChecked={defaultChecked}
+        className="accent-primary size-5 shrink-0"
+      />
+      {label}
+    </label>
   );
 }

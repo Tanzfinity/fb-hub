@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { FileBadge, Library, ShieldAlert } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/data-table";
 import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { LinkTabs } from "@/components/ui/link-tabs";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { TableScroll } from "@/components/ui/table-scroll";
+import { TintBox } from "@/components/ui/tint-box";
 import { ForbiddenError } from "@/core/permissions";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
-import { AreaCard } from "@/modules/regulatory/components/area-card";
+import { AreaRow } from "@/modules/regulatory/components/area-row";
 import { MarkSeen } from "@/modules/regulatory/components/mark-seen";
 import { loadDashboard, type Dashboard } from "@/modules/regulatory/queries";
 
@@ -48,12 +51,9 @@ export default async function RegulatoryPage({
         title={t("title")}
         description={t("description")}
         actions={
-          <Link
-            href={`${base}/settings`}
-            className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
-          >
-            {t("settings.link")}
-          </Link>
+          <Button asChild variant="secondary">
+            <Link href={`${base}/settings`}>{t("settings.link")}</Link>
+          </Button>
         }
       />
       {tab === "feed" ? <MarkSeen orgSlug={ws.organisation.slug} /> : null}
@@ -65,29 +65,21 @@ export default async function RegulatoryPage({
           active: x === tab,
         }))}
       />
+      <div className="text-muted-foreground flex flex-col gap-1 text-sm">
+        <p>{t("notLegalAdvice")}</p>
+        <p>{t("licence")}</p>
+      </div>
       {tab === "licences" ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Card className="flex flex-col items-start gap-3 p-5">
-            <FileBadge className="text-accent-text size-6" aria-hidden />
-            <Link
-              href={`${base}/licences`}
-              className="text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline"
-            >
-              {t("tabs.licences")}
-            </Link>
-          </Card>
-          {can(ws, "regulatory.protect") ? (
-            <Card className="flex flex-col items-start gap-3 p-5">
-              <ShieldAlert className="text-accent-text size-6" aria-hidden />
-              <Link
-                href={`${base}/martyns-law`}
-                className="text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline"
-              >
-                {t("martynsLaw.card")}
-              </Link>
-            </Card>
-          ) : null}
-        </div>
+        <ListRows title={t("tabs.licences")}>
+          {[
+            { href: `${base}/licences`, title: t("tabs.licences") },
+            ...(can(ws, "regulatory.protect")
+              ? [{ href: `${base}/martyns-law`, title: t("martynsLaw.card") }]
+              : []),
+          ].map((row) => (
+            <ListRow key={row.href} {...row} />
+          ))}
+        </ListRows>
       ) : !data ? (
         <Alert tone="danger">{t("loadError")}</Alert>
       ) : (
@@ -110,43 +102,48 @@ export default async function RegulatoryPage({
                 })}
           </p>
           {tab === "feed" ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {data.cards.map((card) => (
-                <AreaCard
-                  key={card.category}
-                  card={card}
-                  href={`${base}/${card.category}`}
-                  lastSuccessAt={data.health.lastSuccessAt}
-                  now={new Date()}
+            <TintBox heading="h2" tone="peach" title={t("areas.title")} count={data.cards.length}>
+              <TableScroll label={t("areas.title")}>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("areas.area")}</TableHead>
+                      <TableHead>{t("areas.newest")}</TableHead>
+                      <TableHead>{t("areas.lastChecked")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.cards.map((card) => (
+                      <AreaRow
+                        key={card.category}
+                        card={card}
+                        href={`${base}/${card.category}`}
+                        lastSuccessAt={data.health.lastSuccessAt}
+                        now={new Date()}
+                      />
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableScroll>
+            </TintBox>
+          ) : (
+            <ListRows title={t("tabs.library")} count={data.libraryCounts.size}>
+              {[...data.libraryCounts].map(([category, count]) => (
+                <ListRow
+                  key={category}
+                  href={`${base}/${category}?tab=library`}
+                  title={t(`categories.${category}`)}
+                  trailing={
+                    <span className={count ? "font-bold" : "text-muted-foreground"}>
+                      {t("library.documents", { count })}
+                    </span>
+                  }
                 />
               ))}
-            </div>
-          ) : (
-            <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {[...data.libraryCounts].map(([category, count]) => (
-                <li key={category}>
-                  <Card className="flex h-full flex-col gap-2 p-5">
-                    <Library className="text-accent-text size-5" aria-hidden />
-                    <h2 className="text-base font-bold">
-                      <Link
-                        href={`${base}/${category}?tab=library`}
-                        className="hover:text-accent-text inline-flex min-h-11 items-center hover:underline"
-                      >
-                        {t(`categories.${category}`)}
-                      </Link>
-                    </h2>
-                    <p className="text-muted-foreground text-sm">
-                      {t("library.documents", { count })}
-                    </p>
-                  </Card>
-                </li>
-              ))}
-            </ul>
+            </ListRows>
           )}
         </>
       )}
-      <p className="text-muted-foreground text-xs">{t("notLegalAdvice")}</p>
-      <p className="text-muted-foreground text-xs">{t("licence")}</p>
     </div>
   );
 }

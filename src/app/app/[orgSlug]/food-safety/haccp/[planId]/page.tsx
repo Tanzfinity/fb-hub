@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Download } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { FoodSafetyTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
+import { BoxBody, FactRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { ForbiddenError } from "@/core/permissions";
@@ -76,7 +77,7 @@ export default async function HaccpPlanPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("haccp.title")}
+        back={{ href: base, label: t("haccp.title") }}
         title={plan.propertyName}
         description={t("haccp.versionLine", {
           version: published.version_no,
@@ -91,43 +92,33 @@ export default async function HaccpPlanPage({
         <SetupNote access={setup} />
       </div>
 
-      <Card>
-        <CardContent className="flex flex-col gap-3 pt-5">
-          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-muted-foreground">{t("haccp.publishedBy")}</dt>
-              <dd className="font-bold">
-                {names.get(published.published_by ?? "") ?? "—"} ·{" "}
-                {formatDateTime(published.published_at)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">{t("haccp.reviewDue")}</dt>
-              <dd className="flex flex-wrap items-center gap-2 font-bold">
-                {formatDate(published.review_due_on)}
-                {overdue ? <Badge tone="overdue">{t("haccp.overdue")}</Badge> : null}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">{t("haccp.builder.guide")}</dt>
-              <dd className="font-bold">{t(`haccp.guides.${published.guide}`)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">{t("haccp.nation")}</dt>
-              <dd className="font-bold">{t(`haccp.nations.${plan.nation}`)}</dd>
-            </div>
-          </dl>
+      <TintBox heading="h2" tone="peach" title={t("haccp.title")}>
+        <FactRows
+          facts={[
+            {
+              label: t("haccp.publishedBy"),
+              value: `${names.get(published.published_by ?? "") ?? "—"} · ${formatDateTime(published.published_at)}`,
+            },
+            {
+              label: t("haccp.reviewDue"),
+              value: overdue
+                ? `${formatDate(published.review_due_on)} · ${t("haccp.overdue")}`
+                : formatDate(published.review_due_on),
+              alert: overdue,
+            },
+            { label: t("haccp.builder.guide"), value: t(`haccp.guides.${published.guide}`) },
+            { label: t("haccp.nation"), value: t(`haccp.nations.${plan.nation}`) },
+          ]}
+        />
+        <BoxBody>
           <p className="text-muted-foreground text-sm">{t("haccp.templateNote")}</p>
           <div className="flex flex-wrap gap-3 print:hidden">
             {setup.allowed ? (
               <>
                 {draft ? (
-                  <Link
-                    href={`${base}/${plan.id}/edit`}
-                    className="bg-primary text-primary-foreground inline-flex min-h-11 items-center rounded-lg px-4 font-bold"
-                  >
-                    {t("haccp.continueDraft")}
-                  </Link>
+                  <Button asChild>
+                    <Link href={`${base}/${plan.id}/edit`}>{t("haccp.continueDraft")}</Link>
+                  </Button>
                 ) : (
                   <ActionForm action={newDraft}>
                     <input type="hidden" name="orgSlug" value={slug} />
@@ -154,16 +145,12 @@ export default async function HaccpPlanPage({
               </>
             ) : null}
             <HaccpPrintButton label={t("haccp.print")} />
-            <Link
-              href={`/app/${slug}/reports/haccp-suppliers`}
-              className="border-border inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 font-bold"
-            >
-              <Download className="size-4" aria-hidden />
-              {t("haccp.download")}
-            </Link>
+            <Button asChild variant="secondary">
+              <Link href={`/app/${slug}/reports/haccp-suppliers`}>{t("haccp.download")}</Link>
+            </Button>
           </div>
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
 
       {content.content ? (
         <HaccpVersionView
@@ -174,20 +161,18 @@ export default async function HaccpPlanPage({
         />
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2 print:hidden">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("haccp.history")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col gap-1">
+      <TintBox heading="h2" tone="cream" title={t("haccp.recordTitle")} className="print:hidden">
+        <div className="border-border grid border-t md:grid-cols-2">
+          <div className="flex flex-col gap-1 px-5 pt-4 pb-5">
+            <h3 className="font-bold">{t("haccp.history")}</h3>
+            <ul>
               {versions
                 .filter((v) => v.status !== "draft")
                 .map((v) => (
                   <li key={v.id}>
                     <Link
                       href={`${base}/${plan.id}/v/${v.version_no}`}
-                      className="text-accent-text inline-flex min-h-11 items-center font-bold"
+                      className="text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline"
                     >
                       {t("haccp.versionLine", {
                         version: v.version_no,
@@ -195,25 +180,19 @@ export default async function HaccpPlanPage({
                       })}
                     </Link>
                     {v.status === "published" ? (
-                      <span className="text-muted-foreground ms-2 text-sm">
-                        {t("haccp.current")}
-                      </span>
+                      <span className="text-muted-foreground ms-2">{t("haccp.current")}</span>
                     ) : null}
                   </li>
                 ))}
             </ul>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("haccp.changesHeading")}</CardTitle>
-          </CardHeader>
-          <CardContent>
+          </div>
+          <div className="border-border flex flex-col gap-2 border-t px-5 pt-4 pb-5 md:border-t-0 md:border-l">
+            <h3 className="font-bold">{t("haccp.changesHeading")}</h3>
             {changes.length ? (
-              <ul className="flex flex-col gap-3 text-sm">
+              <ul className="flex flex-col gap-3">
                 {changes.map((c) => (
                   <li key={c.id}>
-                    <p className="font-bold">
+                    <p className="font-semibold">
                       {t(`haccp.change.kinds.${c.change_kind}`)} · {formatDateTime(c.recorded_at)}
                     </p>
                     {c.note ? <p>{c.note}</p> : null}
@@ -222,11 +201,11 @@ export default async function HaccpPlanPage({
                 ))}
               </ul>
             ) : (
-              <p className="text-muted-foreground text-sm">{t("haccp.noChanges")}</p>
+              <p className="text-muted-foreground">{t("haccp.noChanges")}</p>
             )}
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </div>
+      </TintBox>
     </div>
   );
 }

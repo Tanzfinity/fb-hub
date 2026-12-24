@@ -85,7 +85,7 @@ export async function MyRecord({ ws }: { ws: Workspace }) {
   });
   const today = londonToday();
   const ts = await getTranslations("staff");
-  const facts: [string, string | null][] = [
+  const facts: [string, string | null, boolean?][] = [
     [t("email"), ws.user.email ?? null],
     [t("phone"), profile.data?.phone ?? null],
     [t("role"), ws.role.name],
@@ -98,6 +98,8 @@ export async function MyRecord({ ws }: { ws: Workspace }) {
     ],
     [t("started"), membership.data?.starts_on ? formatDate(membership.data.starts_on) : null],
     [t("lastDay"), membership.data?.ends_on ? formatDate(membership.data.ends_on) : null],
+    // On a computer only: on a phone the card at the top has it.
+    [t("canOpen"), properties.map((p) => p.name).join(", ") || null, true],
   ];
 
   return (
@@ -112,15 +114,15 @@ export async function MyRecord({ ws }: { ws: Workspace }) {
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
             {facts
               .filter(([label, value]) => value || label !== t("lastDay"))
-              .map(([label, value]) => (
-                <div key={label} className="min-w-0">
+              .map(([label, value, wide]) => (
+                <div key={label} className={wide ? "min-w-0 max-md:hidden" : "min-w-0"}>
                   <dt className="text-muted-foreground">{label}</dt>
                   <dd className="font-medium break-words">{value || "—"}</dd>
                 </div>
               ))}
           </dl>
           <div className="flex flex-col gap-2">
-            <h3 className="eyebrow">{t("whereIWork")}</h3>
+            <h3 className="font-bold">{t("whereIWork")}</h3>
             {lines.length === 0 ? (
               <p className="text-muted-foreground text-sm">{t("noAssignments")}</p>
             ) : (
@@ -142,7 +144,7 @@ export async function MyRecord({ ws }: { ws: Workspace }) {
           </div>
           {staffOn ? (
             <Link
-              href={`/app/${ws.organisation.slug}/staff/${ws.membershipId}`}
+              href={`/app/${ws.organisation.slug}/staff/${ws.membershipId}?tab=pay`}
               className="text-accent-text inline-flex min-h-11 items-center self-start text-sm font-semibold hover:underline"
             >
               {t("hrLink")}
@@ -160,7 +162,7 @@ export async function MyRecord({ ws }: { ws: Workspace }) {
           <CardContent className="flex flex-col gap-5">
             {(required.data ?? []).length ? (
               <div className="flex flex-col gap-2">
-                <h3 className="eyebrow">{t("required")}</h3>
+                <h3 className="font-bold">{t("required")}</h3>
                 <ul className="flex flex-col gap-2 text-sm">
                   {sortQualifications(required.data ?? []).map((q) => (
                     <li key={q.qualification_type_id} className="flex flex-wrap items-center gap-2">
@@ -184,7 +186,7 @@ export async function MyRecord({ ws }: { ws: Workspace }) {
               </div>
             ) : null}
             <div className="flex flex-col gap-2">
-              <h3 className="eyebrow">{t("certificates")}</h3>
+              <h3 className="font-bold">{t("certificates")}</h3>
               {(certs.data ?? []).length === 0 ? (
                 <p className="text-muted-foreground text-sm">{t("noCertificates")}</p>
               ) : (

@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Truck } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { FoodSafetyTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
+import { ListRows } from "@/components/ui/list-row";
+import { ActionRow, BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
@@ -29,29 +32,35 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("deliveries.title") };
 }
 
-const OUTCOME_TONE = {
-  accepted: "success",
-  accepted_with_issue: "warning",
-  rejected: "danger",
-} as const;
-
 /** Goods-in checks: record a delivery, and the last 30 at this property. */
 export default async function DeliveriesPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/food-safety/deliveries">) {
   const { orgSlug } = await params;
+  const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "food_safety");
   const t = await getTranslations("foodSafety");
   const { current } = await getCurrentProperty(ws);
   const canRecord = can(ws, "food_safety.record");
 
+  const tc = await getTranslations("common");
+  const base = `/app/${ws.organisation.slug}/food-safety/deliveries`;
+  const adding = canRecord && Boolean(current) && sp.new === "1";
+
   const header = (
     <>
       <PageHeader
-        eyebrow={t("title")}
         title={t("deliveries.title")}
         description={t("deliveries.description")}
+        actions={
+          canRecord && current && !adding ? (
+            <Button asChild>
+              <Link href={`${base}?new=1`}>{t("deliveries.addHeading")}</Link>
+            </Button>
+          ) : undefined
+        }
       />
       <FoodSafetyTabs ws={ws} />
     </>
@@ -106,15 +115,14 @@ export default async function DeliveriesPage({
     <div className="flex flex-col gap-6">
       {header}
 
-      {canRecord ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("deliveries.addHeading")}</CardTitle>
-            <CardDescription>
-              {t("deliveries.addDescription", { property: current.name })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+      {adding ? (
+        <TintBox
+          heading="h2"
+          tone="mauve"
+          title={t("deliveries.addHeading")}
+          description={t("deliveries.addDescription", { property: current.name })}
+        >
+          <BoxBody>
             <ActionForm action={recordDelivery} className="gap-5">
               <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
               <input type="hidden" name="locationId" value={current.id} />
@@ -200,30 +208,33 @@ export default async function DeliveriesPage({
               </div>
               <SubmitButton className="self-start">{t("deliveries.add")}</SubmitButton>
             </ActionForm>
-          </CardContent>
-        </Card>
+            <Button asChild variant="secondary" className="self-start">
+              <Link href={base}>{tc("cancel")}</Link>
+            </Button>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("deliveries.recentTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {error ? (
+      <ListRows
+        title={t("deliveries.recentTitle")}
+        count={error ? undefined : (deliveries ?? []).length}
+      >
+        {error ? (
+          <BoxBody>
             <Alert tone="danger">{t("loadFailed")}</Alert>
-          ) : (deliveries ?? []).length ? (
-            <ul className="divide-border flex flex-col divide-y">
-              {(deliveries ?? []).map((d) => (
-                <li key={d.id} className="flex flex-col gap-1 py-3">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">{d.supplier_name}</span>
-                    <Badge tone={OUTCOME_TONE[d.outcome]}>{t(`outcomes.${d.outcome}`)}</Badge>
-                    <span className="text-muted-foreground text-sm tabular-nums">
-                      {formatDateTime(d.recorded_at)}
-                    </span>
-                  </span>
-                  <span className="text-muted-foreground text-sm">
+          </BoxBody>
+        ) : (deliveries ?? []).length ? (
+          (deliveries ?? []).map((d) => (
+            <ActionRow
+              key={d.id}
+              title={d.supplier_name}
+              word={t(`outcomes.${d.outcome}`)}
+              alert={d.outcome !== "accepted"}
+              meta={
+                <div className="flex flex-col gap-1">
+                  <span>
                     {[
+                      formatDateTime(d.recorded_at),
                       d.items,
                       d.invoice_ref ? t("deliveries.invoiceShort", { ref: d.invoice_ref }) : null,
                       d.chilled_temp_c !== null
@@ -239,9 +250,9 @@ export default async function DeliveriesPage({
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
-                  {d.issue ? <span className="text-sm">{d.issue}</span> : null}
+                  {d.issue ? <span className="text-foreground">{d.issue}</span> : null}
                   {d.unapproved_reason ? (
-                    <span className="text-sm">
+                    <span className="text-foreground">
                       {t("deliveries.unapprovedShort", {
                         status: t(
                           `suppliers.statuses.${d.supplier_status_at_delivery ?? "not_assessed"}`,
@@ -255,14 +266,14 @@ export default async function DeliveriesPage({
                     label={t("photo.view")}
                     missing={d.photo_path ? t("photo.notLoaded") : undefined}
                   />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState icon={Truck} title={t("deliveries.none")} />
-          )}
-        </CardContent>
-      </Card>
+                </div>
+              }
+            />
+          ))
+        ) : (
+          <EmptyState title={t("deliveries.none")} />
+        )}
+      </ListRows>
     </div>
   );
 }

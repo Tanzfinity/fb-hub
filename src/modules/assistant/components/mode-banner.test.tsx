@@ -23,9 +23,9 @@ const render = async (mode: "practice" | "live", perms: string[] = []) =>
   renderToStaticMarkup(await ModeBanner({ ws: ws(perms), mode }));
 
 describe("ModeBanner", () => {
-  it("names practice mode as a tint pill, says what it means and links the AI notice", async () => {
+  it("names practice mode in bold, says what it means and links the AI notice", async () => {
     const html = await render("practice");
-    expect(html).toMatch(/<span class="[^"]*bg-tint[^"]*">Practice mode<\/span>/);
+    expect(html).toMatch(/<strong>Practice mode<\/strong>/);
     expect(html).toContain("without any AI service");
     expect(html).toContain('href="/legal/ai-assistant-notice"');
     expect(html).not.toContain("/assistant/settings");
@@ -38,7 +38,7 @@ describe("ModeBanner", () => {
 
   it("says when AI answers are on, with the notice link and no settings link", async () => {
     const html = await render("live", ["assistant.manage"]);
-    expect(html).toContain(">AI answers are on</span>");
+    expect(html).toContain(">AI answers are on</strong>");
     expect(html).toContain('href="/legal/ai-assistant-notice"');
     expect(html).not.toContain("/assistant/settings");
   });

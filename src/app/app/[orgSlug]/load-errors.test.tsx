@@ -86,12 +86,12 @@ vi.mock("@/modules/food-safety/components/cleaning-signoff", () => ({
   CleaningSignoff: () => null,
 }));
 vi.mock("@/modules/food-safety/components/retention-card", () => ({ RetentionCard: () => null }));
+vi.mock("@/modules/spa/components/who-does-what", () => ({ WhoDoesWhat: () => "LINKS_FORM" }));
 vi.mock("@/modules/spa/components/forms", () => ({
   AssignImportForm: () => null,
   ConsentForm: () => null,
   MoveForm: () => null,
   StatusButtons: () => null,
-  TherapistLinksForm: () => "LINKS_FORM",
   TreatmentForm: () => null,
 }));
 vi.mock("@/modules/spa/components/booking-setup-forms", () => ({
@@ -292,7 +292,7 @@ describe("dish allergens", () => {
     },
     // The dish read is a single row; the list of recipes comes from the same table.
   };
-  const show = (over: Results = {}) => {
+  const show = (over: Results = {}, sp: Record<string, string> = { tab: "recipe" }) => {
     const all = { ...dish, ...over };
     const single = fakeSupabase(all);
     const list = fakeSupabase({ ...all, allergen_recipes: { data: [recipe] } });
@@ -307,9 +307,41 @@ describe("dish allergens", () => {
     };
     return (DishPage as unknown as AnyPage)({
       params: Promise.resolve({ orgSlug: "test", recipeId: RECIPE_ID }),
-      searchParams: Promise.resolve({}),
+      searchParams: Promise.resolve(sp),
     } as never).then(html);
   };
+
+  it("opens on the approved information, and keeps the warning on every tab", async () => {
+    const approved = await show({}, {});
+    expect(approved).toContain("Approved allergen information (version 1)");
+    expect(approved).toContain(m.allergens.contains);
+    for (const tab of ["approved", "recipe", "details"])
+      expect(await show({}, { tab })).toContain(m.allergens.checkBody);
+  });
+
+  it("opens a dish that needs review on the recipe and its approval", async () => {
+    const out = await show(
+      { allergen_recipes: { data: { ...recipe, review_since: "2026-12-20T10:00:00Z" } } },
+      {},
+    );
+    expect(out).toContain(m.allergens.dish.needsReviewTitle);
+    expect(out).toContain(m.allergens.approval.approve);
+  });
+
+  it("puts the whole recipe, the suggestion and the approval on one tab, in that order", async () => {
+    const out = await show();
+    const at = [
+      m.allergens.dish.linesHeading,
+      m.allergens.dish.crossHeading,
+      m.allergens.dish.suggestionHeading,
+      m.allergens.approval.heading,
+      m.allergens.approval.confirm,
+    ].map((x) => out.indexOf(x));
+    expect(at.every((x) => x > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    for (const name of ["item", "component", "allergenKey", "kinds", "expected", "confirm"])
+      expect(out).toContain(`name="${name}"`);
+  });
 
   it("offers approval when everything loads", async () => {
     const out = await show();
@@ -417,6 +449,32 @@ describe("allergen set-up lists", () => {
     expect(out).toContain(m.allergens.loadFailed);
   });
 
+  it("opens the add forms from the button, with the fields they always sent", async () => {
+    const forms: [unknown, string, string[]][] = [
+      [DishesPage, "dish", ["name", "category", "isSubRecipe"]],
+      [IngredientsPage, "ingredient", ["name", "supplierId", "productCode", "source"]],
+      [MenusPage, "menu", ["menuId", "name"]],
+      [AllergenSuppliersPage, "supplier", ["name", "contact", "notes"]],
+    ];
+    for (const [page, key, fields] of forms) {
+      const closed = await render(page, {});
+      expect(closed).toContain(`?new=${key}#new-${key}`);
+      expect(closed).not.toContain('name="name"');
+      const open = await render(page, {}, { new: key });
+      for (const field of ["orgSlug", ...fields]) expect(open).toContain(`name="${field}"`);
+    }
+  });
+
+  it("filters dishes and sub-recipes by the address", async () => {
+    const data = [recipe, { ...recipe, id: "r2", name: "Tartare sauce", is_sub_recipe: true }];
+    const both = await render(DishesPage, { allergen_recipes: { data } });
+    expect(both).toContain("Fish pie");
+    expect(both).toContain("Tartare sauce");
+    const subs = await render(DishesPage, { allergen_recipes: { data } }, { type: "subs" });
+    expect(subs).not.toContain("Fish pie");
+    expect(subs).toContain(m.allergens.dishes.subsDescription);
+  });
+
   it("lists suppliers, and says there are none only when the read works", async () => {
     expect(await render(AllergenSuppliersPage, { allergen_suppliers: { data: [mill] } })).toContain(
       "Mill",
@@ -435,7 +493,6 @@ describe("allergen set-up lists", () => {
       allergen_suppliers: { data: [mill] },
     });
     expect(ok).toContain("Mill · F1");
-    expect(ok).toContain('name="supplierId"');
     const none = await render(IngredientsPage, {});
     expect(none).toContain(m.allergens.ingredients.empty);
     expect(none).not.toContain(m.allergens.loadFailed);
@@ -445,13 +502,18 @@ describe("allergen set-up lists", () => {
   });
 
   it("keeps the ingredients but says the suppliers are missing when only those fail", async () => {
-    const out = await render(IngredientsPage, {
-      allergen_ingredients: { data: [flour] },
-      allergen_suppliers: FAILED,
-    });
+    const out = await render(
+      IngredientsPage,
+      {
+        allergen_ingredients: { data: [flour] },
+        allergen_suppliers: FAILED,
+      },
+      { new: "ingredient" },
+    );
     expect(out).toContain("Flour");
     expect(out).toContain(`${m.allergens.ingredients.supplierNotLoaded} · F1`);
     expect(out).toContain(m.allergens.ingredients.suppliersLoadFailed);
+    expect(out).not.toContain('name="productCode"');
     expect(out).not.toContain('name="supplierId"');
   });
 
@@ -540,7 +602,7 @@ describe("deliveries", () => {
   });
 
   it("can still record when the supplier list fails, without calling a supplier new", async () => {
-    const out = await render(DeliveriesPage, { fs_supplier_current: FAILED });
+    const out = await render(DeliveriesPage, { fs_supplier_current: FAILED }, { new: "1" });
     expect(out).toContain(d.suppliersLoadFailed);
     expect(out).toContain('name="supplierName"');
     expect(out).toContain('name="unapprovedReason"');
@@ -548,7 +610,11 @@ describe("deliveries", () => {
   });
 
   it("says document dates are missing when only the documents fail", async () => {
-    const out = await render(DeliveriesPage, { ...listed, fs_supplier_documents: FAILED });
+    const out = await render(
+      DeliveriesPage,
+      { ...listed, fs_supplier_documents: FAILED },
+      { new: "1" },
+    );
     expect(out).toContain("Dairy");
     expect(out).toContain(d.suppliersLoadFailed);
   });
@@ -638,20 +704,23 @@ describe("HACCP plans", () => {
 
 describe("temperatures", () => {
   it("shows the empty states only when the reads work", async () => {
-    const out = await render(TemperaturesPage, { fs_equipment: { data: [fridge] } });
+    const results = { fs_equipment: { data: [fridge] } };
+    const out = await render(TemperaturesPage, results);
     expect(out).toContain(m.foodSafety.temperatures.noneToday);
-    expect(out).toContain(m.foodSafety.temperatures.noRecent);
+    expect(await render(TemperaturesPage, results, { tab: "recent" })).toContain(
+      m.foodSafety.temperatures.noRecent,
+    );
   });
 
   it("does not say nothing was logged when the readings fail to load", async () => {
-    const out = await render(TemperaturesPage, {
-      fs_equipment: { data: [fridge] },
-      fs_temperature_logs: FAILED,
-    });
+    const results = { fs_equipment: { data: [fridge] }, fs_temperature_logs: FAILED };
+    const out = await render(TemperaturesPage, results);
     expect(out).not.toContain(m.foodSafety.temperatures.noneToday);
-    expect(out).not.toContain(m.foodSafety.temperatures.noRecent);
-    expect(out).not.toContain(m.foodSafety.temperatures.hero.title);
+    expect(out).not.toContain("not checked yet");
     expect(out).toContain(m.foodSafety.loadFailed);
+    const recent = await render(TemperaturesPage, results, { tab: "recent" });
+    expect(recent).not.toContain(m.foodSafety.temperatures.noRecent);
+    expect(recent).toContain(m.foodSafety.loadFailed);
     expect(out).toContain("Fridge 1");
   });
 
@@ -670,11 +739,14 @@ describe("cleaning", () => {
   it("does not say nothing is left to sign off when the schedule fails to load", async () => {
     const ok = await render(CleaningPage, {});
     expect(ok).toContain(m.foodSafety.cleaning.noneDue);
-    const out = await render(CleaningPage, { fs_cleaning_schedule: FAILED });
-    expect(out).not.toContain(m.foodSafety.cleaning.noneDue);
-    expect(out).not.toContain(m.foodSafety.cleaning.noneDone);
-    expect(out).toContain(m.foodSafety.loadFailed);
-    expect(out).toContain(m.foodSafety.cleaning.noTasks);
+    for (const sp of [{}, { tab: "done" }]) {
+      const out = await render(CleaningPage, { fs_cleaning_schedule: FAILED }, sp);
+      expect(out).not.toContain(m.foodSafety.cleaning.noneDue);
+      expect(out).not.toContain(m.foodSafety.cleaning.noneDone);
+      expect(out).toContain(m.foodSafety.loadFailed);
+    }
+    const tasks = await render(CleaningPage, { fs_cleaning_schedule: FAILED }, { tab: "schedule" });
+    expect(tasks).toContain(m.foodSafety.cleaning.noTasks);
   });
 
   it("says so when the sign-off photos fail to load, or a photo has no link", async () => {
@@ -697,22 +769,27 @@ describe("cleaning", () => {
       },
     };
     const clean = m.foodSafety.cleaning;
-    const none = await render(CleaningPage, done);
+    const none = await render(CleaningPage, done, { tab: "done" });
     expect(none).not.toContain(clean.photosLoadFailed);
     expect(none).not.toContain(m.foodSafety.photo.notLoaded);
-    const out = await render(CleaningPage, { ...done, fs_cleaning_signoffs: FAILED });
+    const out = await render(
+      CleaningPage,
+      { ...done, fs_cleaning_signoffs: FAILED },
+      { tab: "done" },
+    );
     expect(out).toContain(clean.photosLoadFailed);
-    const noLink = await render(CleaningPage, {
-      ...done,
-      fs_cleaning_signoffs: { data: [{ id: "g1", photo_path: "o1/p.jpg" }] },
-    });
+    const noLink = await render(
+      CleaningPage,
+      { ...done, fs_cleaning_signoffs: { data: [{ id: "g1", photo_path: "o1/p.jpg" }] } },
+      { tab: "done" },
+    );
     expect(noLink).toContain(m.foodSafety.photo.notLoaded);
   });
 
   it("does not say there are no tasks when they fail to load", async () => {
-    const out = await render(CleaningPage, { fs_cleaning_tasks: FAILED });
+    const out = await render(CleaningPage, { fs_cleaning_tasks: FAILED }, { tab: "schedule" });
     expect(out).not.toContain(m.foodSafety.cleaning.noTasks);
-    expect(out).toContain(m.foodSafety.cleaning.noneDue);
+    expect(out).toContain(m.foodSafety.loadFailed);
   });
 });
 
@@ -1006,13 +1083,16 @@ describe("spa treatments", () => {
   };
 
   it("offers the links and extras when everything loads", async () => {
-    const out = await render(TreatmentsPage, lists);
-    expect(out).toContain("LINKS_FORM");
-    expect(out).toContain("EXTRAS_FORM");
+    expect(await render(TreatmentsPage, lists, { tab: "who" })).toContain("LINKS_FORM");
+    expect(await render(TreatmentsPage, lists)).toContain("EXTRAS_FORM");
   });
 
   it("offers no form that would unlink a therapist when the links fail to load", async () => {
-    const out = await render(TreatmentsPage, { ...lists, spa_therapist_treatments: FAILED });
+    const out = await render(
+      TreatmentsPage,
+      { ...lists, spa_therapist_treatments: FAILED },
+      { tab: "who" },
+    );
     expect(out).toContain(m.spa.loadFailed);
     expect(out).not.toContain("LINKS_FORM");
   });

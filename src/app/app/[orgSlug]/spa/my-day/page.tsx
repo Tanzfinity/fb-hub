@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, LockKeyhole, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { createClient } from "@/lib/supabase/server";
 import { loadAppointments, loadSetupLists, londonWindow } from "@/modules/spa/data";
 import { londonTime } from "@/modules/spa/diary";
@@ -33,7 +33,7 @@ export default async function SpaMyDayPage({ params }: PageProps<"/app/[orgSlug]
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} />
-        <EmptyState icon={Sparkles} title={ts("noProperty")} />
+        <EmptyState title={ts("noProperty")} />
       </div>
     );
   }
@@ -59,20 +59,19 @@ export default async function SpaMyDayPage({ params }: PageProps<"/app/[orgSlug]
       <SpaTabs ws={ws} />
       {appts.error ? <Alert tone="danger">{ts("loadFailed")}</Alert> : null}
       {next ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("next", { time: londonTime(next.starts_at) })}</CardTitle>
-            <CardDescription>
-              {[
-                next.guest_name ?? t("importedGuest"),
-                next.treatment_id ? treatment.get(next.treatment_id)?.name : null,
-                next.room_id ? room.get(next.room_id) : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
+        <TintBox
+          heading="h2"
+          tone="peach"
+          title={t("next", { time: londonTime(next.starts_at) })}
+          description={[
+            next.guest_name ?? t("importedGuest"),
+            next.treatment_id ? treatment.get(next.treatment_id)?.name : null,
+            next.room_id ? room.get(next.room_id) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        >
+          <BoxBody className="flex-row flex-wrap gap-2">
             <Button
               asChild
               variant={nextNeedsConsult && can(ws, "spa.consult") ? "secondary" : "primary"}
@@ -82,16 +81,15 @@ export default async function SpaMyDayPage({ params }: PageProps<"/app/[orgSlug]
             {nextNeedsConsult && can(ws, "spa.consult") ? (
               <Button asChild>
                 <Link href={`${base}/appointments/${next.id}#consultation`}>
-                  <LockKeyhole className="size-4" aria-hidden />
                   {t("openConsultation")}
                 </Link>
               </Button>
             ) : null}
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
       {list.length ? (
-        <ListRows label={t("title")}>
+        <ListRows title={ts("dashboard.today")} count={list.length} tone="mauve">
           {list.map((a) => (
             <ListRow
               key={a.id}
@@ -113,7 +111,7 @@ export default async function SpaMyDayPage({ params }: PageProps<"/app/[orgSlug]
           ))}
         </ListRows>
       ) : (
-        <EmptyState icon={CalendarDays} title={t("empty")} />
+        <EmptyState title={t("empty")} />
       )}
     </div>
   );

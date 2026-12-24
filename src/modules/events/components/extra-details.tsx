@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Input, Label } from "@/components/ui/form-controls";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import type { EventField } from "../fields";
 import { useMounted } from "../use-mounted";
 
@@ -16,20 +18,28 @@ export function ExtraDetails({
   fields,
   initial,
   onChange,
+  boxed = false,
 }: {
   fields: (EventField & { retired: boolean })[];
   initial: Record<string, string>;
   /** Called when the person edits an answer (lets a parent track unsaved changes). */
   onChange?: () => void;
+  /** In a tinted box of its own (the function sheet editor), named by the strip. */
+  boxed?: boolean;
 }) {
   const t = useTranslations("events.form");
   const [answers, setAnswers] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((f) => [f.id, initial[f.id] ?? ""])),
   );
   const ready = useMounted();
-  return (
-    <fieldset className="flex flex-col gap-4" disabled={!ready} aria-busy={!ready}>
-      <legend className="mb-1 font-semibold">{t("extraDetails")}</legend>
+  const body = (
+    <fieldset
+      className="flex flex-col gap-4"
+      disabled={!ready}
+      aria-busy={!ready}
+      aria-label={boxed ? t("extraDetails") : undefined}
+    >
+      {boxed ? null : <legend className="mb-1 text-[17px] font-bold">{t("extraDetails")}</legend>}
       <p className="text-muted-foreground text-sm">{t("extraDetailsHint")}</p>
       {ready ? null : (
         <p className="text-muted-foreground text-sm" role="status">
@@ -53,7 +63,7 @@ export function ExtraDetails({
               }}
             />
             {f.retired ? (
-              <p id={`ev-field-${f.id}-hint`} className="text-muted-foreground text-xs">
+              <p id={`ev-field-${f.id}-hint`} className="text-muted-foreground text-sm">
                 {t("retiredField")}
               </p>
             ) : null}
@@ -61,5 +71,11 @@ export function ExtraDetails({
         ))}
       </div>
     </fieldset>
+  );
+  if (!boxed) return body;
+  return (
+    <TintBox heading="h2" tone="cream" title={t("extraDetails")}>
+      <BoxBody>{body}</BoxBody>
+    </TintBox>
   );
 }

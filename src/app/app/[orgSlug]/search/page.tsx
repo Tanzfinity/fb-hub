@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Search } from "lucide-react";
-import { ListRow, ListRows } from "@/components/ui/list-row";
+import { ListRow } from "@/components/ui/list-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { SearchField } from "@/components/ui/search-field";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
 import { searchHref, type SearchKind } from "@/core/search";
 import { searchRecords } from "@/core/search-records";
@@ -110,9 +109,9 @@ export default async function SearchPage({
   const found = groups.filter((g) => g.hits.length > 0);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title={t("title")} />
-      <form role="search">
+      <form role="search" className="max-w-3xl">
         <SearchField
           id="search-page-input"
           label={t("label")}
@@ -129,22 +128,37 @@ export default async function SearchPage({
       {q.length < 2 ? (
         <p className="text-muted-foreground text-sm">{t("hint")}</p>
       ) : found.length === 0 ? (
-        <Card>
-          <EmptyState icon={Search} title={t("none", { q })} body={t("noneHint")} />
-        </Card>
+        <EmptyState title={t("none", { q })} body={t("noneHint")} />
       ) : (
-        found.map((g) => (
-          <section key={g.key} aria-labelledby={`search-${g.key}`} className="flex flex-col gap-2">
-            <h2 id={`search-${g.key}`} className="eyebrow px-1">
-              {t(`groups.${g.key}`)}
-            </h2>
-            <ListRows>
-              {g.hits.map((h) => (
-                <ListRow key={h.href + h.title} href={h.href} title={h.title} meta={h.detail} />
-              ))}
-            </ListRows>
-          </section>
-        ))
+        // One box: the kinds of record are its parts, each with its own heading.
+        <TintBox
+          heading="h2"
+          title={t("results")}
+          count={found.reduce((n, g) => n + g.hits.length, 0)}
+          tone="peach"
+        >
+          {found.map((g) => (
+            <section
+              key={g.key}
+              aria-labelledby={`search-${g.key}`}
+              className="border-border border-t"
+            >
+              <h3
+                id={`search-${g.key}`}
+                className="text-muted-foreground px-5 pt-3 pb-1 text-[15px] font-semibold"
+              >
+                {t(`groups.${g.key}`)}
+              </h3>
+              <ul className="divide-border divide-y">
+                {g.hits.map((h) => (
+                  <li key={h.href + h.title}>
+                    <ListRow href={h.href} title={h.title} meta={h.detail} fullTitle />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </TintBox>
       )}
     </div>
   );

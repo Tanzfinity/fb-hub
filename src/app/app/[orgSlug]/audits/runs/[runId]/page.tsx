@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert } from "@/components/ui/feedback";
 import { Label, Textarea } from "@/components/ui/form-controls";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { BoxBody, FactRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -14,10 +16,9 @@ import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
-import { cn } from "@/lib/utils";
 import { canChangeAudit } from "@/modules/audits/access";
 import { approveAudit, cancelAudit } from "@/modules/audits/actions";
-import { ACTION_STATUS_TONE, RUN_STATUS_TONE, groupBySection } from "@/modules/audits/constants";
+import { groupBySection } from "@/modules/audits/constants";
 import {
   AuditRunner,
   type RunnerAnswer,
@@ -138,12 +139,13 @@ export default async function AuditRunPage({
       };
     }
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <PageHeader
           back={{ href: base, label: t("title") }}
-          eyebrow={location?.name}
           title={title}
-          description={t("runner.intro", { mark: passMark })}
+          description={[location?.name, t("runner.intro", { mark: passMark })]
+            .filter(Boolean)
+            .join(" · ")}
         />
         <AuditRunner
           orgSlug={slug}
@@ -156,13 +158,15 @@ export default async function AuditRunPage({
           initialAnswers={initial}
           people={people.map((p) => ({ userId: p.userId, name: p.name }))}
         />
-        <details className="text-sm">
-          <summary className="text-muted-foreground cursor-pointer">{t("cancelTitle")}</summary>
+        <details>
+          <summary className="text-muted-foreground flex min-h-11 cursor-pointer items-center self-start">
+            {t("cancelTitle")}
+          </summary>
           <ActionForm action={cancelAudit} className="mt-3">
             <input type="hidden" name="orgSlug" value={slug} />
             <input type="hidden" name="runId" value={run.id} />
             <p className="text-muted-foreground">{t("cancelHint")}</p>
-            <SubmitButton variant="destructive" size="sm" className="self-start">
+            <SubmitButton variant="destructive" className="self-start">
               {t("cancel")}
             </SubmitButton>
           </ActionForm>
@@ -193,94 +197,92 @@ export default async function AuditRunPage({
   const canApprove = run.status === "submitted" && manager && !auditor;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: base, label: t("title") }}
-        eyebrow={[location?.name, version ? t("versionNo", { n: version.version_no }) : null]
+        title={title}
+        eyebrow={[
+          location?.name,
+          version ? t("versionNo", { n: version.version_no }) : null,
+          t("byline", {
+            name: who(run.started_by),
+            time: formatDateTime(run.submitted_at ?? run.started_at),
+          }),
+        ]
           .filter(Boolean)
           .join(" · ")}
-        title={title}
-        description={t("byline", {
-          name: who(run.started_by),
-          time: formatDateTime(run.submitted_at ?? run.started_at),
-        })}
         actions={run.status !== "in_progress" ? <PrintButton label={t("print")} /> : null}
       />
       {submitted ? <Alert tone="success">{t("submittedNotice")}</Alert> : null}
 
-      <div className="flex flex-wrap gap-2">
-        <Badge tone={RUN_STATUS_TONE[run.status]}>{t(`statuses.${run.status}`)}</Badge>
-        <ScoreBadge pct={run.score_pct} passed={run.passed} criticalFailed={run.critical_failed} />
-      </div>
-
-      {run.status === "in_progress" ? (
-        <Card>
-          <CardContent className="flex flex-col gap-3 pt-6">
+      <TintBox
+        heading="h2"
+        tone="peach"
+        title={t("resultTitle")}
+        count={t(`statuses.${run.status}`)}
+        description={
+          run.score_pct !== null
+            ? t("resultLine", {
+                score: Number(run.score_pct),
+                mark: passMark,
+                scored: run.points_scored ?? 0,
+                possible: run.points_possible ?? 0,
+              })
+            : undefined
+        }
+      >
+        {run.status === "in_progress" ? (
+          <BoxBody>
             <p>{t("inProgressBy", { name: who(run.started_by) })}</p>
             {manager ? (
               <ActionForm action={cancelAudit}>
                 <input type="hidden" name="orgSlug" value={slug} />
                 <input type="hidden" name="runId" value={run.id} />
                 <p className="text-muted-foreground text-sm">{t("cancelHint")}</p>
-                <SubmitButton variant="destructive" size="sm" className="self-start">
+                <SubmitButton variant="destructive" className="self-start">
                   {t("cancel")}
                 </SubmitButton>
               </ActionForm>
             ) : holds ? (
               <p className="text-muted-foreground text-sm">{t("notYours.run")}</p>
             ) : null}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {run.score_pct !== null ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("resultTitle")}</CardTitle>
-            <CardDescription>
-              {t("resultLine", {
-                score: Number(run.score_pct),
-                mark: passMark,
-                scored: run.points_scored ?? 0,
-                possible: run.points_possible ?? 0,
-              })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {run.critical_failed ? <Alert tone="danger">{t("criticalFailedBody")}</Alert> : null}
-            <table className="w-full text-sm">
-              <caption className="sr-only">{t("sectionScores")}</caption>
-              <thead>
-                <tr className="text-muted-foreground text-left">
-                  <th scope="col" className="py-1 font-medium">
-                    {t("section")}
-                  </th>
-                  <th scope="col" className="py-1 text-right font-medium">
-                    {t("score")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-border divide-y">
-                {sections.map((s) => (
-                  <tr key={s.section}>
-                    <th scope="row" className="py-2 text-left font-normal">
-                      {s.section}
-                    </th>
-                    <td className="py-2 text-right tabular-nums">
-                      {s.pct === null ? t("notApplicable") : t("scorePct", { pct: s.pct })}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          </BoxBody>
+        ) : null}
+        {run.score_pct !== null && run.critical_failed ? (
+          <BoxBody>
+            <Alert tone="danger">{t("criticalFailedBody")}</Alert>
+          </BoxBody>
+        ) : null}
+        {run.score_pct !== null ? (
+          <FactRows
+            facts={[
+              {
+                label: t("score"),
+                value: (
+                  <ScoreBadge
+                    pct={run.score_pct}
+                    passed={run.passed}
+                    criticalFailed={run.critical_failed}
+                  />
+                ),
+              },
+              ...sections.map((s) => ({
+                label: s.section,
+                value: s.pct === null ? t("notApplicable") : t("scorePct", { pct: s.pct }),
+              })),
+            ]}
+          />
+        ) : null}
+        {run.summary || run.approved_at || run.cancelled_at ? (
+          <BoxBody>
             {run.summary ? (
-              <div className="bg-surface-muted rounded-md p-3 text-sm">
-                <p className="font-semibold">{t("runner.summary")}</p>
-                <p className="mt-1 whitespace-pre-wrap">{run.summary}</p>
+              <div>
+                <h3 className="font-semibold">{t("runner.summary")}</h3>
+                <p className="whitespace-pre-wrap">{run.summary}</p>
               </div>
             ) : null}
             {run.approved_at ? (
-              <p className="text-sm">
+              <p>
                 {t("approvedBy", {
                   name: who(run.approved_by),
                   time: formatDateTime(run.approved_at),
@@ -289,24 +291,21 @@ export default async function AuditRunPage({
               </p>
             ) : null}
             {run.cancelled_at ? (
-              <p className="text-sm">
+              <p>
                 {t("cancelledBy", {
                   name: who(run.cancelled_by),
                   time: formatDateTime(run.cancelled_at),
                 })}
               </p>
             ) : null}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {canApprove ? (
-        <Card className="print:hidden">
-          <CardHeader>
-            <CardTitle>{t("approveTitle")}</CardTitle>
-            <CardDescription>{t("approveHint")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+          </BoxBody>
+        ) : null}
+        {canApprove ? (
+          <BoxBody className="print:hidden">
+            <div>
+              <h3 className="font-semibold">{t("approveTitle")}</h3>
+              <p className="text-muted-foreground text-sm">{t("approveHint")}</p>
+            </div>
             <ActionForm action={approveAudit}>
               <input type="hidden" name="orgSlug" value={slug} />
               <input type="hidden" name="runId" value={run.id} />
@@ -321,114 +320,97 @@ export default async function AuditRunPage({
               </div>
               <SubmitButton className="self-start">{t("approve")}</SubmitButton>
             </ActionForm>
-          </CardContent>
-        </Card>
-      ) : run.status === "submitted" && holds ? (
-        <p className="text-muted-foreground text-sm">
-          {t(auditor ? "approveSomeoneElse" : "notYours.approve")}
-        </p>
-      ) : null}
+          </BoxBody>
+        ) : run.status === "submitted" && holds ? (
+          <BoxBody>
+            <p className="text-muted-foreground text-sm">
+              {t(auditor ? "approveSomeoneElse" : "notYours.approve")}
+            </p>
+          </BoxBody>
+        ) : null}
+      </TintBox>
 
       {(actions ?? []).length ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("actionsTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <ul className="divide-border divide-y">
-              {(actions ?? []).map((a) => (
-                <li key={a.id}>
-                  <Link
-                    href={`${base}/actions/${a.id}`}
-                    className="hover:bg-surface-muted flex flex-col gap-1 px-4 py-3 sm:px-6"
-                  >
-                    <span className="font-semibold">{a.title}</span>
-                    <span className="flex flex-wrap items-center gap-1.5 text-xs">
-                      <Badge tone={ACTION_STATUS_TONE[a.status]}>
-                        {t(`actionStatuses.${a.status}`)}
-                      </Badge>
-                      {a.critical ? <Badge tone="danger">{t("critical")}</Badge> : null}
-                      <span className="text-muted-foreground">
-                        {who(a.assigned_to)} · {t("dueOn", { date: formatDate(a.due_on) })}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <ListRows title={t("actionsTitle")} tone="mauve" count={actions?.length}>
+          {(actions ?? []).map((a) => (
+            <ListRow
+              key={a.id}
+              href={`${base}/actions/${a.id}`}
+              fullTitle
+              title={a.title}
+              meta={[
+                a.critical ? t("critical") : null,
+                who(a.assigned_to),
+                t("dueOn", { date: formatDate(a.due_on) }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              status={
+                a.status === "open" && a.due_on < londonToday()
+                  ? { label: t("overdue"), tone: "danger" }
+                  : { label: t(`actionStatuses.${a.status}`), tone: "neutral" }
+              }
+            />
+          ))}
+        </ListRows>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("answersTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          {sections.map((g) => (
-            <section key={g.section} className="flex flex-col gap-2">
-              <h3 className="font-semibold">{g.section}</h3>
-              <ol className="divide-border flex flex-col divide-y">
-                {g.items.map((q) => {
-                  const a = latest.get(q.id);
-                  const url = a?.photo_path ? photoUrl.get(a.photo_path) : null;
-                  const action = actionFor.get(q.id);
-                  return (
-                    <li key={q.id} className="flex break-inside-avoid flex-col gap-1 py-2 text-sm">
-                      <div className="flex items-start justify-between gap-3">
-                        <span>
-                          {q.label}
-                          {q.critical ? (
-                            <Badge tone="danger" className="ml-2">
-                              {t("critical")}
-                            </Badge>
-                          ) : null}
-                        </span>
-                        {a ? (
-                          <Badge
-                            tone={
-                              a.result === "pass"
-                                ? "success"
-                                : a.result === "fail"
-                                  ? "danger"
-                                  : "neutral"
-                            }
-                          >
-                            {t(`results.${a.result}`)}
-                          </Badge>
-                        ) : (
-                          <Badge>{t("notAnswered")}</Badge>
-                        )}
-                      </div>
-                      {a?.note ? (
-                        <p className={cn("text-muted-foreground whitespace-pre-wrap")}>{a.note}</p>
-                      ) : null}
-                      {url ? (
-                        <a href={url} target="_blank" rel="noreferrer" className="self-start">
-                          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-                          <img
-                            src={url}
-                            alt={t("runner.photoAlt", { label: q.label })}
-                            className="border-border max-h-48 rounded-md border object-contain"
-                          />
-                        </a>
-                      ) : null}
-                      {action ? (
-                        <Link
-                          href={`${base}/actions/${action.id}`}
-                          className="text-primary self-start text-xs underline print:no-underline"
-                        >
-                          {t("viewAction")}
-                        </Link>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          ))}
-        </CardContent>
-      </Card>
+      <TintBox heading="h2" tone="cream" title={t("answersTitle")} count={qs.length}>
+        {sections.map((g) => (
+          <section key={g.section} className="border-border border-t">
+            <h3 className="px-5 pt-4 pb-1 font-bold">{g.section}</h3>
+            <ol className="divide-border flex flex-col divide-y">
+              {g.items.map((q) => {
+                const a = latest.get(q.id);
+                const url = a?.photo_path ? photoUrl.get(a.photo_path) : null;
+                const action = actionFor.get(q.id);
+                return (
+                  <li key={q.id} className="flex break-inside-avoid flex-col gap-1 px-5 py-2.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        {q.label}
+                        {q.critical ? (
+                          <span className="text-muted-foreground"> · {t("critical")}</span>
+                        ) : null}
+                      </span>
+                      <span
+                        className={
+                          a?.result === "fail"
+                            ? "shrink-0 font-bold text-(--danger-text)"
+                            : "shrink-0 font-bold"
+                        }
+                      >
+                        {a ? t(`results.${a.result}`) : t("notAnswered")}
+                      </span>
+                    </div>
+                    {a?.note ? (
+                      <p className="text-muted-foreground text-sm whitespace-pre-wrap">{a.note}</p>
+                    ) : null}
+                    {url ? (
+                      <a href={url} target="_blank" rel="noreferrer" className="self-start">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+                        <img
+                          src={url}
+                          alt={t("runner.photoAlt", { label: q.label })}
+                          className="border-border max-h-48 rounded-md border object-contain"
+                        />
+                      </a>
+                    ) : null}
+                    {action ? (
+                      <Link
+                        href={`${base}/actions/${action.id}`}
+                        className="text-accent-text inline-flex min-h-11 items-center self-start text-sm font-semibold hover:underline sm:min-h-0"
+                      >
+                        {t("viewAction")}
+                      </Link>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        ))}
+      </TintBox>
       <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
     </div>
   );

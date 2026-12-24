@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
-import { CheckboxTile } from "@/components/ui/checkbox-tile";
+import { EmptyState } from "@/components/ui/feedback";
+import { ListRows } from "@/components/ui/list-row";
+import { OpenRow } from "@/components/ui/open-row";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import type { ModuleKey } from "@/core/modules";
 import { departmentRestriction } from "@/core/department-modules";
 import { can, getWorkspace } from "@/core/tenancy";
+import { SettingsTop } from "../../_parts/settings-top";
+import { Tick } from "../../_parts/tick";
 import { saveDepartmentModules } from "../../actions";
 import { ModulesTabs } from "../modules-tabs";
 
@@ -68,96 +70,72 @@ export default async function ModuleDepartmentsPage({
     nameCount.set(key, (nameCount.get(key) ?? 0) + 1);
   }
 
+  const slug = workspace.organisation.slug;
+  const places = (locations ?? [])
+    .map((loc) => ({ loc, depts: (departments ?? []).filter((d) => d.location_id === loc.id) }))
+    .filter((p) => p.depts.length > 0);
+
   return (
     <div className="flex flex-col gap-6">
-      <ModulesTabs orgSlug={workspace.organisation.slug} />
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("title")}</CardTitle>
-          <CardDescription>{t("intro")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground text-sm">{t("peopleModules")}</p>
-        </CardContent>
-      </Card>
+      <SettingsTop ws={workspace} title={t("title")} description={t("intro")} />
+      <ModulesTabs orgSlug={slug} />
 
-      {(departments ?? []).length === 0 ? (
-        <p className="text-muted-foreground">{t("noDepartments")}</p>
-      ) : offered.length === 0 ? (
-        <p className="text-muted-foreground">{t("noModules")}</p>
-      ) : (
-        (locations ?? []).map((loc) => {
-          const depts = (departments ?? []).filter((d) => d.location_id === loc.id);
-          if (depts.length === 0) return null;
-          return (
-            <section key={loc.id} className="flex flex-col gap-3">
-              <h2 className="eyebrow">{loc.name}</h2>
-              <ul className="grid gap-4 lg:grid-cols-2">
-                {depts.map((dept) => {
-                  const rows = savedBy.get(dept.id) ?? [];
-                  const { restricted, ticks, noneOn } = departmentRestriction(rows, offeredKeys);
-                  const shared = (nameCount.get(dept.name.trim().toLowerCase()) ?? 0) > 1;
-                  return (
-                    <li key={dept.id}>
-                      <Card className="h-full">
-                        <CardHeader>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <CardTitle>{dept.name}</CardTitle>
-                            {restricted ? (
-                              <Badge>{t("restricted", { count: ticks.size })}</Badge>
-                            ) : (
-                              <Badge tone="success">{t("notRestricted")}</Badge>
-                            )}
-                          </div>
-                        </CardHeader>
-                        <CardContent className="flex flex-col gap-3">
-                          {noneOn ? (
-                            <p className="text-muted-foreground text-sm">{t("noneOn")}</p>
-                          ) : null}
-                          <ActionForm action={saveDepartmentModules}>
-                            <input
-                              type="hidden"
-                              name="orgSlug"
-                              value={workspace.organisation.slug}
-                            />
-                            <input type="hidden" name="departmentId" value={dept.id} />
-                            <fieldset className="flex flex-col gap-2">
-                              <legend className="sr-only">
-                                {t("legend", { name: dept.name })}
-                              </legend>
-                              <div className="grid gap-2 sm:grid-cols-2">
-                                {offered.map((m) => (
-                                  <CheckboxTile
-                                    key={m.key}
-                                    name="modules"
-                                    value={m.key}
-                                    label={m.name}
-                                    defaultChecked={ticks.has(m.key)}
-                                  />
-                                ))}
-                              </div>
-                            </fieldset>
-                            {shared ? (
-                              <CheckboxTile
-                                name="applySameName"
-                                value="true"
-                                label={t("applySameName", { name: dept.name })}
-                              />
-                            ) : null}
-                            <SubmitButton variant="primary" size="md" className="self-start">
-                              {t("save")}
-                            </SubmitButton>
-                          </ActionForm>
-                        </CardContent>
-                      </Card>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          );
-        })
-      )}
+      <ListRows
+        title={t("listTitle")}
+        count={places.reduce((n, p) => n + p.depts.length, 0)}
+        description={t("peopleModules")}
+      >
+        {(departments ?? []).length === 0 ? (
+          <EmptyState title={t("noDepartments")} />
+        ) : offered.length === 0 ? (
+          <EmptyState title={t("noModules")} />
+        ) : (
+          places.flatMap(({ loc, depts }) =>
+            depts.map((dept) => {
+              const rows = savedBy.get(dept.id) ?? [];
+              const { restricted, ticks, noneOn } = departmentRestriction(rows, offeredKeys);
+              const shared = (nameCount.get(dept.name.trim().toLowerCase()) ?? 0) > 1;
+              return (
+                <OpenRow
+                  key={dept.id}
+                  title={dept.name}
+                  meta={noneOn ? `${loc.name} · ${t("noneOn")}` : loc.name}
+                  word={restricted ? t("restricted", { count: ticks.size }) : t("notRestricted")}
+                >
+                  <ActionForm action={saveDepartmentModules}>
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="departmentId" value={dept.id} />
+                    <fieldset className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+                      <legend className="sr-only">{t("legend", { name: dept.name })}</legend>
+                      {offered.map((m) => (
+                        <Tick
+                          key={m.key}
+                          name="modules"
+                          value={m.key}
+                          label={m.name}
+                          defaultChecked={ticks.has(m.key)}
+                        />
+                      ))}
+                    </fieldset>
+                    {shared ? (
+                      <div className="border-border border-t pt-2">
+                        <Tick
+                          name="applySameName"
+                          value="true"
+                          label={t("applySameName", { name: dept.name })}
+                        />
+                      </div>
+                    ) : null}
+                    <SubmitButton variant="primary" size="md" className="self-start">
+                      {t("save")}
+                    </SubmitButton>
+                  </ActionForm>
+                </OpenRow>
+              );
+            }),
+          )
+        )}
+      </ListRows>
     </div>
   );
 }

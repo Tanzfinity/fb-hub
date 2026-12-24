@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { ActionRow, BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { getCurrentProperty } from "@/core/properties";
@@ -87,7 +89,7 @@ export default async function MartynsLawPage({
     ws.enabledModules.has("daily_operations");
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `${appBase}/regulatory?tab=licences`, label: t("back") }}
         title={t("title")}
@@ -114,12 +116,13 @@ export default async function MartynsLawPage({
             />
           ) : null}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("site.title", { site: site.location_name })}</CardTitle>
-              <CardDescription>{t(`tier.${tier}`)}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
+          <TintBox
+            heading="h2"
+            tone="peach"
+            title={t("site.title", { site: site.location_name })}
+            description={t(`tier.${tier}`)}
+          >
+            <BoxBody>
               {spaceTotal > 0 ? (
                 <p className="text-muted-foreground text-sm">
                   {t("site.spacesHint", { count: spaceTotal })}
@@ -132,89 +135,91 @@ export default async function MartynsLawPage({
                 note={site.capacity_note}
                 drillMonths={months}
               />
-            </CardContent>
-          </Card>
+            </BoxBody>
+          </TintBox>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("pack.title")}</CardTitle>
-              <CardDescription>{t("pack.description")}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              {site.procedure === null ? (
-                canCreatePack ? (
+          <TintBox
+            heading="h2"
+            tone="mauve"
+            title={t("pack.title")}
+            description={t("pack.description")}
+          >
+            {site.procedure === null ? (
+              <BoxBody>
+                {canCreatePack ? (
                   <>
-                    <p className="text-sm">{t("pack.explain")}</p>
+                    <p>{t("pack.explain")}</p>
                     <MlawPackForm orgSlug={slug} locationId={site.location_id} />
                   </>
                 ) : (
                   <Alert tone="info" live={false}>
                     {t("pack.needPermissions")}
                   </Alert>
-                )
-              ) : (
-                <ul className="divide-border flex flex-col divide-y">
-                  {siteRows
-                    .filter((r) => r.procedure !== null)
-                    .sort((a, b) => a.procedure! - b.procedure!)
-                    .map((r) => {
-                      const name = PROCEDURES[r.procedure!];
-                      const a = awareness(r.aware ?? 0, r.staff ?? 0);
-                      const due = drillDue(r.last_drill_on, packCreated, months, today);
-                      return (
-                        <li key={name} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold">{t(`procedures.${name}`)}</span>
-                            <Badge tone={r.sop_published ? "success" : "draft"}>
-                              {r.sop_published ? t("pack.published") : t("pack.draft")}
-                            </Badge>
-                            {due.dueOn ? (
-                              <Badge tone={due.overdue ? "overdue" : "neutral"}>
-                                {due.overdue
-                                  ? t("pack.drillOverdue", { date: formatDate(due.dueOn) })
-                                  : t("pack.drillDue", { date: formatDate(due.dueOn) })}
-                              </Badge>
-                            ) : null}
-                          </div>
-                          <p className="text-muted-foreground text-sm">
-                            {r.sop_published
-                              ? t("pack.aware", { aware: a.aware, staff: a.staff })
-                              : t("pack.publishFirst")}
-                            {" · "}
-                            {r.last_drill_on
-                              ? t("pack.lastDrill", { date: formatDate(r.last_drill_on) })
-                              : t("pack.noDrill")}
-                          </p>
-                          <div className="flex flex-wrap gap-x-4">
+                )}
+              </BoxBody>
+            ) : (
+              <ul className="divide-border border-border divide-y border-t">
+                {siteRows
+                  .filter((r) => r.procedure !== null)
+                  .sort((a, b) => a.procedure! - b.procedure!)
+                  .map((r) => {
+                    const name = PROCEDURES[r.procedure!];
+                    const a = awareness(r.aware ?? 0, r.staff ?? 0);
+                    const due = drillDue(r.last_drill_on, packCreated, months, today);
+                    return (
+                      <li key={name}>
+                        <ActionRow
+                          title={t(`procedures.${name}`)}
+                          meta={
+                            <>
+                              {r.sop_published
+                                ? t("pack.aware", { aware: a.aware, staff: a.staff })
+                                : t("pack.publishFirst")}
+                              {" · "}
+                              {r.last_drill_on
+                                ? t("pack.lastDrill", { date: formatDate(r.last_drill_on) })
+                                : t("pack.noDrill")}
+                              {due.dueOn ? (
+                                <span
+                                  className={due.overdue ? "font-bold text-(--danger-text)" : ""}
+                                >
+                                  {" · "}
+                                  {due.overdue
+                                    ? t("pack.drillOverdue", { date: formatDate(due.dueOn) })
+                                    : t("pack.drillDue", { date: formatDate(due.dueOn) })}
+                                </span>
+                              ) : null}
+                            </>
+                          }
+                          word={r.sop_published ? t("pack.published") : t("pack.draft")}
+                        >
+                          <div className="flex flex-wrap gap-2">
                             {r.sop_id ? (
-                              <Link
-                                href={`${appBase}/sops/${r.sop_id}`}
-                                className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
-                              >
-                                {t("pack.openProcedure")}
-                              </Link>
+                              <Button asChild variant="secondary">
+                                <Link href={`${appBase}/sops/${r.sop_id}`}>
+                                  {t("pack.openProcedure")}
+                                </Link>
+                              </Button>
                             ) : null}
-                            <Link
-                              href={`${appBase}/checklists`}
-                              className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
-                            >
-                              {t("pack.runDrill")}
-                            </Link>
+                            <Button asChild variant="secondary">
+                              <Link href={`${appBase}/checklists`}>{t("pack.runDrill")}</Link>
+                            </Button>
                           </div>
-                        </li>
-                      );
-                    })}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+                        </ActionRow>
+                      </li>
+                    );
+                  })}
+              </ul>
+            )}
+          </TintBox>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("sia.title")}</CardTitle>
-              <CardDescription>{t("sia.description")}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
+          <TintBox
+            heading="h2"
+            tone="cream"
+            title={t("sia.title")}
+            description={t("sia.description")}
+          >
+            <BoxBody>
               <p className="text-sm">
                 {site.last_notice_on && site.last_notice_reason
                   ? t("sia.last", {
@@ -224,8 +229,8 @@ export default async function MartynsLawPage({
                   : t("sia.none")}
               </p>
               <MlawNoticeForm orgSlug={slug} locationId={site.location_id} today={today} />
-            </CardContent>
-          </Card>
+            </BoxBody>
+          </TintBox>
         </>
       )}
 

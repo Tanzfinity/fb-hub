@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, ListChecks } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AuditsTabs } from "@/components/app-shell/section-tabs";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { EmptyState } from "@/components/ui/feedback";
 import { LinkTabs } from "@/components/ui/link-tabs";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
-import { ACTION_STATUS_TONE } from "@/modules/audits/constants";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("audits");
@@ -74,48 +72,38 @@ export default async function AuditActionsPage({
       />
 
       {(actions ?? []).length === 0 ? (
-        <EmptyState icon={ListChecks} title={t(`noActions.${view}`)} body={t("noActionsBody")} />
+        <TintBox heading="h2" tone="peach" title={t(`actionViews.${view}`)} count={0}>
+          <EmptyState title={t(`noActions.${view}`)} body={t("noActionsBody")} />
+        </TintBox>
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <ul className="divide-border divide-y">
-              {(actions ?? []).map((a) => {
-                const overdue = a.status === "open" && a.due_on < today;
-                return (
-                  <li key={a.id}>
-                    <Link
-                      href={`${base}/actions/${a.id}`}
-                      className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                    >
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="truncate font-semibold">{a.title}</span>
-                        <span className="flex flex-wrap items-center gap-1.5">
-                          <Badge tone={ACTION_STATUS_TONE[a.status]}>
-                            {t(`actionStatuses.${a.status}`)}
-                          </Badge>
-                          {a.critical ? <Badge tone="danger">{t("critical")}</Badge> : null}
-                          {overdue ? <Badge tone="danger">{t("overdue")}</Badge> : null}
-                        </span>
-                        <span className="text-muted-foreground text-xs">
-                          {[
-                            site.get(a.location_id),
-                            displayName(people, a.assigned_to),
-                            a.status === "open"
-                              ? t("dueOn", { date: formatDate(a.due_on) })
-                              : formatDateTime(a.closed_at),
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      </div>
-                      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
+        <ListRows title={t(`actionViews.${view}`)} count={actions?.length}>
+          {(actions ?? []).map((a) => {
+            const overdue = a.status === "open" && a.due_on < today;
+            return (
+              <ListRow
+                key={a.id}
+                href={`${base}/actions/${a.id}`}
+                fullTitle
+                title={a.title}
+                meta={[
+                  a.critical ? t("critical") : null,
+                  site.get(a.location_id),
+                  displayName(people, a.assigned_to),
+                  a.status === "open"
+                    ? t("dueOn", { date: formatDate(a.due_on) })
+                    : formatDateTime(a.closed_at),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                status={
+                  overdue
+                    ? { label: t("overdue"), tone: "danger" }
+                    : { label: t(`actionStatuses.${a.status}`), tone: "neutral" }
+                }
+              />
+            );
+          })}
+        </ListRows>
       )}
     </div>
   );

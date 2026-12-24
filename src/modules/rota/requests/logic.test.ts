@@ -5,7 +5,6 @@ import {
   groupMyRequests,
   leaveOverlaps,
   needsConfirm,
-  oldestOpen,
   parseRecordWarnings,
   requestWindow,
   shiftsDuring,
@@ -319,29 +318,5 @@ describe("record warnings (leave a manager records)", () => {
       unavailability: [],
       teamOff: 0,
     });
-  });
-});
-
-describe("oldestOpen", () => {
-  const at = (id: string, status: MyRequest["status"], createdAt: string) => ({
-    ...req({ id, status }),
-    createdAt,
-  });
-  it("lists open requests (waiting or needing an answer) oldest first", () => {
-    const g = groupMyRequests(
-      [
-        at("new", "pending", "2026-12-09T10:00:00Z"),
-        at("q", "clarification_requested", "2026-12-05T10:00:00Z"),
-        at("old", "pending", "2026-12-01T10:00:00Z"),
-        at("ok", "approved", "2026-11-01T10:00:00Z"),
-      ],
-      today,
-    );
-    expect(oldestOpen(g).map((r) => r.id)).toEqual(["old", "q", "new"]);
-  });
-  it("is empty when nothing is open", () => {
-    expect(
-      oldestOpen(groupMyRequests([at("ok", "approved", "2026-12-01T10:00:00Z")], today)),
-    ).toEqual([]);
   });
 });

@@ -50,7 +50,9 @@ export async function WorkspaceFilterForm({
         </Select>
       </Field>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit">{t("workspace.apply")}</Button>
+        <Button type="submit" variant="secondary">
+          {t("workspace.apply")}
+        </Button>
         {active ? (
           <Link
             href={`${action}?tab=${tab}`}

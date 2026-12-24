@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, Search, UtensilsCrossed } from "lucide-react";
+import { ListRows } from "../_hubs/list-rows";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AllergenTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Input, Label } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
@@ -123,7 +122,6 @@ export default async function AllergenLookupPage({
             maxLength={80}
           />
           <Button type="submit" variant="secondary">
-            <Search aria-hidden />
             {t("lookup.searchButton")}
           </Button>
         </div>
@@ -131,11 +129,10 @@ export default async function AllergenLookupPage({
 
       {failed ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
 
-      {groups.size === 0 ? (
-        failed ? null : (
-          <Card>
+      {failed && !dishes.length ? null : (
+        <ListRows title={t("lookup.listTitle")} count={dishes.length}>
+          {dishes.length ? null : (
             <EmptyState
-              icon={UtensilsCrossed}
               title={q ? t("lookup.noMatch") : t("lookup.empty")}
               body={q ? undefined : manager ? t("lookup.emptyManager") : t("lookup.emptyStaff")}
               action={
@@ -146,58 +143,46 @@ export default async function AllergenLookupPage({
                 ) : undefined
               }
             />
-          </Card>
-        )
-      ) : (
-        [...groups.entries()].map(([group, items]) => (
-          <section key={group} className="flex flex-col gap-3">
-            <h2 className="eyebrow">{group}</h2>
-            <Card>
-              <CardContent className="pt-3 sm:pt-3">
-                <ul className="divide-border flex flex-col divide-y">
-                  {items.map((d) => {
-                    const v = versionById.get(d.approved_version_id!);
-                    if (!v) return null;
-                    const unread = toRead.some((r) => r.id === d.id);
-                    return (
-                      <li key={d.id}>
-                        <Link
-                          href={`${base}/dishes/${d.id}`}
-                          className="hover:bg-surface-muted -mx-3 flex items-start gap-3 rounded-md px-3 py-3"
-                        >
-                          <span className="flex min-w-0 flex-1 flex-col gap-1">
-                            <span className="flex flex-wrap items-center gap-2">
-                              <span className="font-semibold">{d.name}</span>
-                              {d.review_since ? (
-                                <Badge tone="warning">{t("status.needsReview")}</Badge>
-                              ) : null}
-                              {unread ? <Badge tone="info">{t("lookup.changed")}</Badge> : null}
-                            </span>
-                            <ApprovedSummary
-                              allergens={parseApprovedAllergens(v.allergens)}
-                              compact
-                            />
-                            <span className="text-muted-foreground text-xs">
-                              {t("approvedBy", {
-                                name: v.approved_by_name || t("someone"),
-                                date: formatDate(v.approved_at),
-                                number: v.version_no,
-                              })}
-                            </span>
-                          </span>
-                          <ChevronRight
-                            className="text-muted-foreground mt-1 size-4 shrink-0"
-                            aria-hidden
-                          />
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </CardContent>
-            </Card>
-          </section>
-        ))
+          )}
+          {[...groups.entries()].flatMap(([group, items]) =>
+            items.map((d) => {
+              const v = versionById.get(d.approved_version_id!);
+              if (!v) return null;
+              const unread = toRead.some((r) => r.id === d.id);
+              return (
+                <li key={d.id}>
+                  <Link
+                    href={`${base}/dishes/${d.id}`}
+                    className="hover:bg-surface-muted flex items-start gap-3 px-5 py-3 focus-visible:outline-offset-[-3px]"
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="break-words">
+                        <span className="font-semibold">{d.name}</span>{" "}
+                        <span className="text-muted-foreground text-sm">{group}</span>
+                      </span>
+                      <ApprovedSummary allergens={parseApprovedAllergens(v.allergens)} compact />
+                      <span className="text-muted-foreground text-sm">
+                        {t("approvedBy", {
+                          name: v.approved_by_name || t("someone"),
+                          date: formatDate(v.approved_at),
+                          number: v.version_no,
+                        })}
+                      </span>
+                    </span>
+                    {d.review_since || unread ? (
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        {d.review_since ? (
+                          <Badge tone="warning">{t("status.needsReview")}</Badge>
+                        ) : null}
+                        {unread ? <Badge tone="info">{t("lookup.changed")}</Badge> : null}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            }),
+          )}
+        </ListRows>
       )}
     </div>
   );

@@ -9,28 +9,17 @@ vi.mock("./section-count", () => ({ SectionCount: () => null }));
 
 const { SectionsCard } = await import("./area-dashboard");
 
-describe("SectionsCard (FINAL-area boards)", () => {
-  it("puts each section's icon in a grey rounded square (Option A: area colours stay in the menu)", async () => {
+describe("SectionsCard", () => {
+  it("is one box of plain links with its hint: no symbols", async () => {
     const html = renderToStaticMarkup(
       await SectionsCard({
         sections: [{ href: "/app/x/tasks", label: "Tasks", icon: "tasks" } as never],
       }),
     );
-    const icon = html.match(/<span class="([^"]*bg-neutral-tint[^"]*)"/)?.[1] ?? "";
-    expect(icon).toContain("text-foreground");
-    expect(html).not.toContain("--area-soft");
-    expect(icon).toContain("rounded-[10px]");
-    expect(html).toContain(">Tasks<");
-  });
-
-  it("is a feature card with a strip and its hint (landing style, L4)", async () => {
-    const html = renderToStaticMarkup(
-      await SectionsCard({
-        sections: [{ href: "/app/x/tasks", label: "Tasks", icon: "tasks" } as never],
-      }),
-    );
-    expect(html).toMatch(/<section data-strip="\d"/);
+    expect(html).toContain('href="/app/x/tasks"');
+    expect(html).toContain("Tasks");
     expect(html).toContain("sectionsTitle");
     expect(html).toContain("sectionsHint");
+    expect(html).not.toContain("<svg");
   });
 });

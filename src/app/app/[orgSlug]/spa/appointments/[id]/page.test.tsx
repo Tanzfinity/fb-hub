@@ -13,6 +13,11 @@ vi.mock("next/navigation", () => ({
     throw new Error("NOT_FOUND");
   },
 }));
+vi.mock("next-intl", async (original) => ({
+  ...(await original<object>()),
+  useTranslations: (namespace: string) =>
+    createTranslator({ locale: "en-GB", messages, namespace: namespace as never }),
+}));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) =>
     createTranslator({ locale: "en-GB", messages, namespace: namespace as never }),

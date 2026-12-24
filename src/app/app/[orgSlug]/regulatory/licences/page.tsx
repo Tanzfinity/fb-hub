@@ -2,46 +2,49 @@ import { propertyLimits } from "@/core/property-limits";
 import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { FileBadge } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
-import { GlassPanel } from "@/components/ui/glass-panel";
-import { GlassRow, GlassRows } from "@/components/ui/glass-row";
-import { SeeMoreLink } from "@/components/ui/see-more-link";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from "@/components/ui/data-table";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
+import { BoxBody } from "@/components/ui/open-row";
+import { TableScroll } from "@/components/ui/table-scroll";
+import { TintBox } from "@/components/ui/tint-box";
 import { listTeam } from "@/core/people";
 import { ForbiddenError } from "@/core/permissions";
 import { listMyProperties } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
+import { cn } from "@/lib/utils";
 import { LicenceForm } from "@/modules/regulatory/components/licence-form";
 import { loadLicences } from "@/modules/regulatory/licence-data";
-import { licenceDue, type LicenceDue } from "@/modules/regulatory/licences";
+import { licenceDue } from "@/modules/regulatory/licences";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("regulatory");
   return { title: t("licences.title") };
 }
 
-const dueTone = (due: LicenceDue) =>
-  due.daysLeft < 0
-    ? "overdue"
-    : due.daysLeft <= 14
-      ? "danger"
-      : due.daysLeft <= 60
-        ? "dueSoon"
-        : "neutral";
-
-/** The business's licences register, by property, with the next date that matters for each. */
+/** The business's licences register in one table, the nearest (or passed) date first. */
 export default async function LicencesPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/regulatory/licences">) {
   const { orgSlug } = await params;
+  const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "regulatory_intelligence");
   if (!can(ws, "regulatory.view")) throw new ForbiddenError("regulatory.view");
   const t = await getTranslations("regulatory");
+  const tc = await getTranslations("common");
   const root = `/app/${ws.organisation.slug}/regulatory`;
   const limits = await propertyLimits(ws);
   const manage = can(ws, "regulatory.licences") && limits.covers("licences", null);
@@ -55,14 +58,7 @@ export default async function LicencesPage({
   ]);
   const today = londonToday();
   const placeName = new Map(properties.map((p) => [p.id, p.name]));
-  const groups = new Map<string, NonNullable<typeof licences>>();
-  for (const l of licences ?? []) {
-    const key = l.location_id ? (placeName.get(l.location_id) ?? "—") : t("licences.wholeBusiness");
-    groups.set(key, [...(groups.get(key) ?? []), l]);
-  }
-
-  // "Due soon": every licence with a date that matters, nearest (or passed) first; top three.
-  const dated = (licences ?? [])
+  const rows = (licences ?? [])
     .map((l) => ({
       l,
       due: licenceDue(
@@ -70,45 +66,11 @@ export default async function LicencesPage({
         today,
       ),
     }))
-    .filter((x): x is { l: (typeof x)["l"]; due: LicenceDue } => x.due !== null)
-    .sort((a, b) => a.due.daysLeft - b.due.daysLeft);
-  const soon = dated.slice(0, 3);
-  const panel =
-    licences && licences.length > 0 ? (
-      <GlassPanel
-        kicker={t("licences.dueSoonKicker")}
-        title={t("licences.dueSoonTitle")}
-        count={dated.length}
-        footer={<SeeMoreLink href="#licence-list" total={dated.length} shown={soon.length} />}
-      >
-        {soon.length === 0 ? (
-          <p className="text-sm">{t("licences.nothingDue")}</p>
-        ) : (
-          <GlassRows>
-            {soon.map(({ l, due }) => (
-              <GlassRow
-                key={l.id}
-                href={`${root}/licences/${l.id}`}
-                icon={FileBadge}
-                title={`${t(`licences.types.${l.type}`)}${l.reference ? ` · ${l.reference}` : ""}`}
-                meta={
-                  l.location_id
-                    ? (placeName.get(l.location_id) ?? undefined)
-                    : t("licences.wholeBusiness")
-                }
-                status={{
-                  label:
-                    due.daysLeft < 0
-                      ? t("licences.duePassed", { date: formatDate(due.on) })
-                      : t(`licences.due.${due.kind}`, { date: formatDate(due.on) }),
-                  tone: dueTone(due),
-                }}
-              />
-            ))}
-          </GlassRows>
-        )}
-      </GlassPanel>
-    ) : undefined;
+    .sort(
+      (a, b) =>
+        (a.due?.daysLeft ?? Number.MAX_SAFE_INTEGER) - (b.due?.daysLeft ?? Number.MAX_SAFE_INTEGER),
+    );
+  const adding = manage && sp.new === "1";
 
   return (
     <div className="flex flex-col gap-6">
@@ -116,80 +78,97 @@ export default async function LicencesPage({
         title={t("licences.title")}
         description={t("licences.description")}
         back={{ href: root, label: t("workspace.back") }}
-        visual={panel}
+        actions={
+          manage && !adding ? (
+            <Button asChild>
+              <Link href={`${root}/licences?new=1`}>{t("licences.addTitle")}</Link>
+            </Button>
+          ) : undefined
+        }
       />
       {seesAll ? null : <DepartmentLimit area="licences" failed={limits.failed} />}
+      {adding ? (
+        <TintBox heading="h2" tone="mauve" title={t("licences.addTitle")}>
+          <BoxBody>
+            <LicenceForm
+              orgSlug={ws.organisation.slug}
+              properties={properties.filter((p) => limits.covers("licences", p.id))}
+              people={team.map((m) => ({ membershipId: m.membershipId, name: m.name }))}
+            />
+            <Button asChild variant="secondary" className="self-start">
+              <Link href={`${root}/licences`}>{tc("cancel")}</Link>
+            </Button>
+          </BoxBody>
+        </TintBox>
+      ) : null}
       {licences === null ? (
         <Alert tone="danger">{t("loadError")}</Alert>
-      ) : licences.length === 0 ? (
-        <Card>
-          <EmptyState icon={FileBadge} title={t("licences.empty")} body={t("licences.emptyBody")} />
-        </Card>
       ) : (
-        [...groups].map(([place, list], i) => (
-          <section
-            key={place}
-            id={i === 0 ? "licence-list" : undefined}
-            className="flex scroll-mt-24 flex-col gap-3"
-          >
-            <h2 className="text-lg font-bold">{place}</h2>
-            <ul className="grid gap-3 md:grid-cols-2">
-              {list.map((l) => {
-                const due = licenceDue(
-                  { expiresOn: l.expires_on, nextDateOn: l.next_date_on, status: l.status },
-                  today,
-                );
-                return (
-                  <li key={l.id}>
-                    <Card className="flex h-full flex-col gap-2 p-4">
-                      <Link
-                        href={`${root}/licences/${l.id}`}
-                        className="hover:text-accent-text inline-flex min-h-11 items-center text-[15px] font-semibold hover:underline"
-                      >
-                        {t(`licences.types.${l.type}`)}
-                        {l.reference ? ` · ${l.reference}` : ""}
-                      </Link>
-                      <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-                        <Badge tone={l.status === "active" ? "success" : "neutral"}>
-                          {t(`licences.statuses.${l.status}`)}
-                        </Badge>
-                        {due ? (
-                          <Badge tone={dueTone(due)}>
+        <TintBox
+          heading="h2"
+          id="licence-list"
+          className="scroll-mt-24"
+          tone="peach"
+          title={t("licences.title")}
+          count={rows.length}
+        >
+          {rows.length === 0 ? (
+            <EmptyState title={t("licences.empty")} body={t("licences.emptyBody")} />
+          ) : (
+            <TableScroll label={t("licences.title")}>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("licences.licence")}</TableHead>
+                    <TableHead>{t("licences.renewal")}</TableHead>
+                    <TableHead>{t("licences.fields.status")}</TableHead>
+                    <TableHead>{t("licences.fields.property")}</TableHead>
+                    <TableHead>{t("licences.fields.holderName")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map(({ l, due }) => (
+                    <TableRow key={l.id}>
+                      <TableRowHead>
+                        <Link
+                          href={`${root}/licences/${l.id}`}
+                          className="inline-flex min-h-11 items-center underline-offset-4 hover:underline sm:min-h-0"
+                        >
+                          {t(`licences.types.${l.type}`)}
+                          {l.reference ? ` · ${l.reference}` : ""}
+                        </Link>
+                      </TableRowHead>
+                      <TableCell>
+                        {!due ? (
+                          <span className="text-muted-foreground">{t("licences.nothingDue")}</span>
+                        ) : (
+                          <span
+                            className={cn(
+                              due.daysLeft <= 60 && "font-bold",
+                              due.daysLeft <= 14 && "text-(--danger-text)",
+                            )}
+                          >
                             {due.daysLeft < 0
                               ? t("licences.duePassed", { date: formatDate(due.on) })
                               : t(`licences.due.${due.kind}`, { date: formatDate(due.on) })}
-                          </Badge>
-                        ) : (
-                          <span>{t("licences.nothingDue")}</span>
+                          </span>
                         )}
-                        {l.holder_name ? <span>{l.holder_name}</span> : null}
-                      </p>
-                    </Card>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))
+                      </TableCell>
+                      <TableCell>{t(`licences.statuses.${l.status}`)}</TableCell>
+                      <TableCell>
+                        {l.location_id
+                          ? (placeName.get(l.location_id) ?? "—")
+                          : t("licences.wholeBusiness")}
+                      </TableCell>
+                      <TableCell>{l.holder_name ?? "—"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableScroll>
+          )}
+        </TintBox>
       )}
-      {manage ? (
-        <Card>
-          <CardContent className="p-5">
-            <details>
-              <summary className="min-h-11 cursor-pointer content-center font-semibold">
-                {t("licences.addTitle")}
-              </summary>
-              <div className="mt-3">
-                <LicenceForm
-                  orgSlug={ws.organisation.slug}
-                  properties={properties.filter((p) => limits.covers("licences", p.id))}
-                  people={team.map((m) => ({ membershipId: m.membershipId, name: m.name }))}
-                />
-              </div>
-            </details>
-          </CardContent>
-        </Card>
-      ) : null}
       <p className="text-muted-foreground text-xs">{t("notLegalAdvice")}</p>
     </div>
   );

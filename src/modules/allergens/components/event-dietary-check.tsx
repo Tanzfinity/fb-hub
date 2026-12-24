@@ -1,7 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
 import type { Workspace } from "@/core/tenancy";
@@ -71,36 +70,32 @@ export async function EventDietaryCheck({
         </p>
       ) : (
         <>
-          <Card>
-            <CardContent className="p-4 sm:p-5">
-              <form
-                method="get"
-                action={`${action}#dietary-check`}
-                className="flex flex-wrap items-end gap-3"
+          <form
+            method="get"
+            action={`${action}#dietary-check`}
+            className="flex flex-wrap items-end gap-3"
+          >
+            {version ? <input type="hidden" name="v" value={version} /> : null}
+            <div className="flex min-w-56 flex-1 flex-col gap-1.5">
+              <Label htmlFor="dietary-check-menu">{t("eventCheck.menuLabel")}</Label>
+              <Select
+                id="dietary-check-menu"
+                name="allergenMenu"
+                defaultValue={menu?.id ?? ""}
+                required
               >
-                {version ? <input type="hidden" name="v" value={version} /> : null}
-                <div className="flex min-w-56 flex-1 flex-col gap-1.5">
-                  <Label htmlFor="dietary-check-menu">{t("eventCheck.menuLabel")}</Label>
-                  <Select
-                    id="dietary-check-menu"
-                    name="allergenMenu"
-                    defaultValue={menu?.id ?? ""}
-                    required
-                  >
-                    <option value="" disabled>
-                      {t("eventCheck.choose")}
-                    </option>
-                    {menus.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <Button type="submit">{t("eventCheck.submit")}</Button>
-              </form>
-            </CardContent>
-          </Card>
+                <option value="" disabled>
+                  {t("eventCheck.choose")}
+                </option>
+                {menus.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Button type="submit">{t("eventCheck.submit")}</Button>
+          </form>
           {menuId && !menu ? <Alert tone="warning">{t("eventCheck.unknownMenu")}</Alert> : null}
           {menu ? (
             <ol className="flex flex-col gap-6">

@@ -64,7 +64,7 @@ test("Stage H2: clocking by QR and tablet, timesheets and approval", async ({ br
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page

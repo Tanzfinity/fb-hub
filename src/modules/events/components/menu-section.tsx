@@ -72,7 +72,7 @@ export function MenuSection({
           </span>
         </div>
       )}
-      <p className="text-muted-foreground text-xs">{labels.note}</p>
+      <p className="text-muted-foreground text-sm">{labels.note}</p>
     </section>
   );
 }

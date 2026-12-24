@@ -137,7 +137,7 @@ export default async function AbsenceReportPage({
               </Table>
             </TableScroll>
           ) : null}
-          <p className="text-muted-foreground text-xs">{t("privacy")}</p>
+          <p className="text-muted-foreground text-sm">{t("privacy")}</p>
         </CardContent>
       </Card>
     </div>

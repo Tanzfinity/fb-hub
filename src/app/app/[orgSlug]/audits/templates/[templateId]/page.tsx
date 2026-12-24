@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert } from "@/components/ui/feedback";
+import { OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -67,7 +68,7 @@ export default async function AuditTemplatePage({
   const canChange = canChangeAudit(ws, template.location_id, template.created_by);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `/app/${slug}/audits/templates`, label: t("title") }}
         title={template.name}
@@ -97,79 +98,67 @@ export default async function AuditTemplatePage({
           <Alert tone="info">
             {tAudits(template.location_id ? "notYours.template" : "notYours.templateAll")}
           </Alert>
-          <Card>
-            <CardHeader>
-              <CardTitle>{tAudits("template")}</CardTitle>
-              <CardDescription>
-                {t("passMarkShort", { mark: template.pass_mark })}
-                {template.description ? ` · ${template.description}` : ""}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
-              {groupBySection(questions ?? []).map((g) => (
-                <section key={g.section} className="flex flex-col gap-2">
-                  <h3 className="font-semibold">{g.section}</h3>
-                  <ol className="divide-border flex flex-col divide-y">
-                    {g.items.map((q, n) => (
-                      <li key={n} className="flex flex-col gap-1 py-2 text-sm">
-                        <span className="flex flex-wrap items-center gap-2">
-                          {q.label}
-                          {q.critical ? <Badge tone="danger">{tAudits("critical")}</Badge> : null}
-                        </span>
-                        {q.guidance ? (
-                          <span className="text-muted-foreground">{q.guidance}</span>
+          <TintBox
+            heading="h2"
+            tone="peach"
+            title={tAudits("template")}
+            count={t("passMarkShort", { mark: template.pass_mark })}
+            description={template.description || undefined}
+          >
+            {groupBySection(questions ?? []).map((g) => (
+              <section key={g.section} className="border-border border-t">
+                <h3 className="px-5 pt-4 pb-1 font-bold">{g.section}</h3>
+                <ol className="divide-border flex flex-col divide-y">
+                  {g.items.map((q, n) => (
+                    <li key={n} className="flex flex-col px-5 py-2.5">
+                      <span>
+                        {q.label}
+                        {q.critical ? (
+                          <span className="text-muted-foreground"> · {tAudits("critical")}</span>
                         ) : null}
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-              ))}
-            </CardContent>
-          </Card>
+                      </span>
+                      {q.guidance ? (
+                        <span className="text-muted-foreground text-sm">{q.guidance}</span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+          </TintBox>
         </>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("versionsTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="flex flex-col gap-2 text-sm">
-            {(versions ?? []).map((v) => (
-              <li key={v.id}>
-                {t("versionLine", {
-                  n: v.version_no,
-                  mark: v.pass_mark,
-                  name: displayName(people, v.created_by) || t("someone"),
-                  time: formatDateTime(v.created_at),
-                })}
-                {v.id === template.current_version_id ? ` · ${t("current")}` : ""}
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-
-      {canChange ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{archived ? t("restoreTitle") : t("archiveTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ActionForm action={setTemplateArchived}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="templateId" value={template.id} />
-              <input type="hidden" name="archived" value={archived ? "0" : "1"} />
-              <p className="text-muted-foreground text-sm">
-                {archived ? t("restoreHint") : t("archiveHint")}
-              </p>
-              <SubmitButton variant="secondary" size="sm" className="self-start">
-                {archived ? t("restore") : t("archive")}
-              </SubmitButton>
-            </ActionForm>
-          </CardContent>
-        </Card>
-      ) : null}
+      <TintBox heading="h2" tone="cream" title={t("versionsTitle")} count={versions?.length ?? 0}>
+        <OpenRows>
+          {(versions ?? []).map((v) => (
+            <p key={v.id} className="px-5 py-2.5">
+              {t("versionLine", {
+                n: v.version_no,
+                mark: v.pass_mark,
+                name: displayName(people, v.created_by) || t("someone"),
+                time: formatDateTime(v.created_at),
+              })}
+              {v.id === template.current_version_id ? ` · ${t("current")}` : ""}
+            </p>
+          ))}
+          {canChange ? (
+            <OpenRow title={archived ? t("restoreTitle") : t("archiveTitle")}>
+              <ActionForm action={setTemplateArchived}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="templateId" value={template.id} />
+                <input type="hidden" name="archived" value={archived ? "0" : "1"} />
+                <p className="text-muted-foreground text-sm">
+                  {archived ? t("restoreHint") : t("archiveHint")}
+                </p>
+                <SubmitButton variant="secondary" className="self-start">
+                  {archived ? t("restore") : t("archive")}
+                </SubmitButton>
+              </ActionForm>
+            </OpenRow>
+          ) : null}
+        </OpenRows>
+      </TintBox>
     </div>
   );
 }

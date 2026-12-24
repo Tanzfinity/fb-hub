@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { Thermometer } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { HeroCard } from "@/components/ui/hero-card";
-import { GlassPanel } from "@/components/ui/glass-panel";
-import { GlassRow, GlassRows } from "@/components/ui/glass-row";
-import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { firstUnchecked, outOfRange } from "@/core/hero-figures";
 import { FoodSafetyTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { ListRows } from "@/components/ui/list-row";
+import { ActionRow, BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
@@ -43,11 +41,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("temperatures.title") };
 }
 
-/** Equipment at the current property: quick logging and the last week's readings. */
+/** Equipment at the current property: today's readings, and the last week's behind their tab. */
 export default async function TemperaturesPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/food-safety">) {
   const { orgSlug } = await params;
+  const recent = (await searchParams).tab === "recent";
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "food_safety");
   const t = await getTranslations("foodSafety");
@@ -60,21 +60,16 @@ export default async function TemperaturesPage({
     above: t("limits.above"),
   };
 
-  const header = (visual?: React.ReactNode) => (
+  const header = (
     <>
-      <PageHeader
-        eyebrow={t("title")}
-        title={t("temperatures.title")}
-        description={t("temperatures.description")}
-        visual={visual}
-      />
+      <PageHeader title={t("temperatures.title")} description={t("temperatures.description")} />
       <FoodSafetyTabs ws={ws} />
     </>
   );
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        {header()}
+        {header}
         <Alert tone="info">{t("noProperty")}</Alert>
       </div>
     );
@@ -126,140 +121,34 @@ export default async function TemperaturesPage({
   }
   const unchecked = firstUnchecked(equipment ?? [], new Set(lastToday.keys()));
   const outCount = outOfRange(logs ?? []);
-  // The header's clear-glass panel: the three latest readings (plan 2026-12-13, L6).
-  const latest = (logs ?? []).slice(0, 3);
-  const panel = (
-    <GlassPanel
-      kicker={t("latestKicker")}
-      title={t("latestTitle")}
-      count={logsError ? undefined : (logs ?? []).length}
-      footer={<SeeMoreLink href="#recent" total={(logs ?? []).length} shown={latest.length} />}
-    >
-      {logsError ? (
-        <p className="text-sm">{t("loadFailed")}</p>
-      ) : latest.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("temperatures.noRecent")}</p>
-      ) : (
-        <GlassRows>
-          {latest.map((l) => (
-            <GlassRow
-              key={l.id}
-              href="#recent"
-              icon={Thermometer}
-              title={equipmentName(l.equipment_id)}
-              meta={[formatDateTime(l.recorded_at), signedBy(l.recorded_by)]
-                .filter(Boolean)
-                .join(" · ")}
-              status={{
-                label: formatCelsius(l.reading_c),
-                tone: l.in_range ? "success" : "danger",
-              }}
-            />
-          ))}
-        </GlassRows>
-      )}
-    </GlassPanel>
-  );
+  const here = `${base}/food-safety`;
 
   return (
     <div className="flex flex-col gap-6">
-      {header(panel)}
+      {header}
       {canRecord ? <OfflineSync userId={ws.user.id} /> : null}
       <p className="text-muted-foreground text-sm">{t("disclaimer")}</p>
+      <LinkTabs
+        label={t("temperatures.title")}
+        tabs={[
+          { href: here, label: t("temperatures.todayTitle"), active: !recent },
+          { href: `${here}?tab=recent`, label: t("temperatures.recentTitle"), active: recent },
+        ]}
+      />
 
-      {(equipment ?? []).length && !logsError ? (
-        <HeroCard
-          title={t("temperatures.hero.title")}
-          period={t("temperatures.hero.period")}
-          value={unchecked.count}
-          unit={t("temperatures.hero.of", { total: (equipment ?? []).length })}
-          pill={
-            outCount
-              ? { label: t("temperatures.hero.outOfRange", { count: outCount }), tone: "danger" }
-              : undefined
-          }
-          note={outCount ? t("temperatures.hero.outOfRangeNote") : undefined}
-          zeroNote={outCount ? undefined : t("temperatures.hero.allChecked")}
-          href={unchecked.firstId ? `#equipment-${unchecked.firstId}` : "#recent"}
-          linkLabel={
-            unchecked.firstId ? t("temperatures.hero.link") : t("temperatures.hero.linkRecent")
-          }
-        />
-      ) : null}
-
-      {equipmentError ? (
-        <Alert tone="danger">{t("loadFailed")}</Alert>
-      ) : (equipment ?? []).length ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {(equipment ?? []).map((e) => {
-            const last = lastToday.get(e.id);
-            return (
-              <Card key={e.id} id={`equipment-${e.id}`} className="scroll-mt-24">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Thermometer className="text-accent-text size-5" aria-hidden />
-                    {e.name}
-                  </CardTitle>
-                  <CardDescription>
-                    {t(`kinds.${e.kind}`)} · {t("limits.label")}:{" "}
-                    {describeLimits(e.min_c, e.max_c, limitWords)}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-3">
-                  {last ? (
-                    <p className="text-sm">
-                      {t("temperatures.lastToday", {
-                        reading: formatCelsius(last.reading_c),
-                        time: isoToLondonLocal(last.recorded_at).slice(11, 16),
-                      })}{" "}
-                      <Badge tone={last.in_range ? "success" : "danger"}>
-                        {last.in_range ? t("temperatures.inRange") : t("temperatures.outOfRange")}
-                      </Badge>
-                    </p>
-                  ) : (
-                    <p className="text-muted-foreground text-sm">
-                      {logsError ? t("temperatures.readingsFailed") : t("temperatures.noneToday")}
-                    </p>
-                  )}
-                  {canRecord ? (
-                    <TemperatureForm
-                      orgSlug={ws.organisation.slug}
-                      orgId={ws.organisation.id}
-                      userId={ws.user.id}
-                      equipment={{ id: e.id, name: e.name, min_c: e.min_c, max_c: e.max_c }}
-                    />
-                  ) : null}
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      ) : (
-        <Card>
-          <CardContent>
-            <EmptyState
-              icon={Thermometer}
-              title={t("temperatures.noEquipment")}
-              action={
-                canAdd ? (
-                  <Button asChild variant="secondary">
-                    <Link href={`${base}/food-safety/equipment`}>{t("equipment.addHeading")}</Link>
-                  </Button>
-                ) : undefined
-              }
-            />
-          </CardContent>
-        </Card>
-      )}
-
-      <Card id="recent" className="scroll-mt-24">
-        <CardHeader>
-          <CardTitle>{t("temperatures.recentTitle")}</CardTitle>
-          <CardDescription>{t("temperatures.recentDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
+      {recent ? (
+        <TintBox
+          id="recent"
+          heading="h2"
+          tone="mauve"
+          title={t("temperatures.recentTitle")}
+          description={t("temperatures.recentDescription")}
+          count={logsError ? undefined : (logs ?? []).length}
+        >
           {logsError ? (
-            <Alert tone="danger">{t("loadFailed")}</Alert>
+            <BoxBody>
+              <Alert tone="danger">{t("loadFailed")}</Alert>
+            </BoxBody>
           ) : (logs ?? []).length ? (
             <TableScroll>
               <Table>
@@ -302,10 +191,108 @@ export default async function TemperaturesPage({
               </Table>
             </TableScroll>
           ) : (
-            <p className="text-muted-foreground text-sm">{t("temperatures.noRecent")}</p>
+            <EmptyState title={t("temperatures.noRecent")} />
           )}
-        </CardContent>
-      </Card>
+        </TintBox>
+      ) : equipmentError ? (
+        <Alert tone="danger">{t("loadFailed")}</Alert>
+      ) : (
+        <>
+          {logsError ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
+          {outCount ? (
+            <Link
+              href={`${here}?tab=recent`}
+              className="inline-flex min-h-11 items-center self-start font-bold text-(--danger-text) hover:underline"
+            >
+              {t("temperatures.outOfRangeWeek", { count: outCount })}
+            </Link>
+          ) : null}
+          <ListRows
+            title={t("temperatures.todayTitle")}
+            count={
+              !equipment?.length || logsError
+                ? undefined
+                : unchecked.count
+                  ? t("temperatures.notChecked", {
+                      count: unchecked.count,
+                      total: equipment.length,
+                    })
+                  : t("temperatures.hero.allChecked")
+            }
+            description={
+              unchecked.firstId && !logsError ? (
+                <a
+                  href={`#equipment-${unchecked.firstId}`}
+                  className="text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline"
+                >
+                  {t("temperatures.hero.link")}
+                </a>
+              ) : undefined
+            }
+          >
+            {(equipment ?? []).length ? (
+              (equipment ?? []).map((e) => {
+                const last = lastToday.get(e.id);
+                return (
+                  <li key={e.id} id={`equipment-${e.id}`} className="scroll-mt-24">
+                    <ActionRow
+                      title={e.name}
+                      meta={
+                        <>
+                          <p>
+                            {t(`kinds.${e.kind}`)} · {t("limits.label")}:{" "}
+                            {describeLimits(e.min_c, e.max_c, limitWords)}
+                          </p>
+                          <p>
+                            {last
+                              ? t("temperatures.lastToday", {
+                                  reading: formatCelsius(last.reading_c),
+                                  time: isoToLondonLocal(last.recorded_at).slice(11, 16),
+                                })
+                              : logsError
+                                ? t("temperatures.readingsFailed")
+                                : t("temperatures.noneToday")}
+                          </p>
+                        </>
+                      }
+                      word={
+                        last
+                          ? last.in_range
+                            ? t("temperatures.inRange")
+                            : t("temperatures.outOfRange")
+                          : undefined
+                      }
+                      alert={last ? !last.in_range : false}
+                    >
+                      {canRecord ? (
+                        <TemperatureForm
+                          orgSlug={ws.organisation.slug}
+                          orgId={ws.organisation.id}
+                          userId={ws.user.id}
+                          equipment={{ id: e.id, name: e.name, min_c: e.min_c, max_c: e.max_c }}
+                        />
+                      ) : null}
+                    </ActionRow>
+                  </li>
+                );
+              })
+            ) : (
+              <EmptyState
+                title={t("temperatures.noEquipment")}
+                action={
+                  canAdd ? (
+                    <Button asChild variant="secondary">
+                      <Link href={`${base}/food-safety/equipment`}>
+                        {t("equipment.addHeading")}
+                      </Link>
+                    </Button>
+                  ) : undefined
+                }
+              />
+            )}
+          </ListRows>
+        </>
+      )}
     </div>
   );
 }

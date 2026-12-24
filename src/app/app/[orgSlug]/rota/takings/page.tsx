@@ -7,7 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
@@ -100,6 +100,9 @@ export default async function TakingsPage({
   const anySystem = mine.some((r) => sourceLabel(r.sources).kind !== "typed");
   const dayName = (d: string) =>
     `${tw(String(((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1))} ${formatDate(d)}`;
+  // One table holds every stream, so a box says which stream it is for when there are several.
+  const forDay = (d: string, stream: (typeof streams)[number]) =>
+    streams.length === 1 ? dayName(d) : `${dayName(d)}, ${t(`streams.${stream}`)}`;
   const link = (w: string) => `${base}/takings?week=${w}`;
   const providerName = (key: string) => (tp.has(key) ? tp(key) : key);
 
@@ -116,14 +119,14 @@ export default async function TakingsPage({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
         back={{ href: `${base}?week=${monday}`, label: tr("backToRota") }}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="secondary" size="sm">
+        <Button asChild variant="secondary" size="icon">
           <Link href={link(addDays(monday, -7))} aria-label={tr("previousWeek")}>
             <ChevronLeft aria-hidden />
           </Link>
@@ -131,7 +134,7 @@ export default async function TakingsPage({
         <p className="font-semibold">
           {tr("weekOf", { start: formatDate(monday), end: formatDate(days[6]) })}
         </p>
-        <Button asChild variant="secondary" size="sm">
+        <Button asChild variant="secondary" size="icon">
           <Link href={link(addDays(monday, 7))} aria-label={tr("nextWeek")}>
             <ChevronRight aria-hidden />
           </Link>
@@ -141,22 +144,15 @@ export default async function TakingsPage({
       {failed ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
       {!failed ? (
-        <dl className="grid gap-3 sm:grid-cols-3">
-          <div className="border-border rounded-md border p-3">
-            <dt className="text-muted-foreground text-xs">{t("weekTotal")}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{formatPence(total)}</dd>
-          </div>
-          <div className="border-border rounded-md border p-3">
-            <dt className="text-muted-foreground text-xs">{t("weekCovers")}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{covered.length ? covers : "–"}</dd>
-          </div>
-          <div className="border-border rounded-md border p-3">
-            <dt className="text-muted-foreground text-xs">{t("perCover")}</dt>
-            <dd className="text-lg font-semibold tabular-nums">
-              {covers > 0 ? formatPence(Math.round(coveredNet / covers)) : "–"}
-            </dd>
-          </div>
-        </dl>
+        <p>
+          {t("weekTotal")}: <strong className="tabular-nums">{formatPence(total)}</strong> ·{" "}
+          {t("weekCovers")}:{" "}
+          <strong className="tabular-nums">{covered.length ? covers : "–"}</strong> ·{" "}
+          {t("perCover")}:{" "}
+          <strong className="tabular-nums">
+            {covers > 0 ? formatPence(Math.round(coveredNet / covers)) : "–"}
+          </strong>
+        </p>
       ) : null}
 
       {!failed ? (
@@ -164,25 +160,34 @@ export default async function TakingsPage({
           <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
           <input type="hidden" name="locationId" value={current.id} />
           <input type="hidden" name="week" value={monday} />
-          {streams.map((stream) => (
-            <Card key={stream}>
-              <CardHeader>
-                <CardTitle>{t(`streams.${stream}`)}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <TableScroll>
-                  <Table className="min-w-[640px]">
-                    <caption className="sr-only">{t(`streams.${stream}`)}</caption>
-                    <TableHeader>
-                      <tr>
-                        <TableHead>{t("day")}</TableHead>
-                        <TableHead>{t("net")}</TableHead>
-                        <TableHead>{t("covers")}</TableHead>
-                        <TableHead>{t("note")}</TableHead>
-                        <TableHead>{t("source")}</TableHead>
-                      </tr>
-                    </TableHeader>
-                    <TableBody>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                {streams.length === 1 ? t(`streams.${streams[0]}`) : t("title")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <TableScroll>
+                <Table className="min-w-[640px]">
+                  <caption className="sr-only">{t("title")}</caption>
+                  <TableHeader>
+                    <tr>
+                      <TableHead>{t("day")}</TableHead>
+                      <TableHead>{t("net")}</TableHead>
+                      <TableHead>{t("covers")}</TableHead>
+                      <TableHead>{t("note")}</TableHead>
+                      <TableHead>{t("source")}</TableHead>
+                    </tr>
+                  </TableHeader>
+                  {streams.map((stream) => (
+                    <TableBody key={stream}>
+                      {streams.length > 1 ? (
+                        <TableRow>
+                          <TableRowHead colSpan={5} scope="rowgroup" className="pt-5 font-bold">
+                            {t(`streams.${stream}`)}
+                          </TableRowHead>
+                        </TableRow>
+                      ) : null}
                       {days.map((d) => {
                         const row = map.get(d)?.get(stream);
                         const system = row && sourceLabel(row.sources).kind !== "typed";
@@ -202,7 +207,7 @@ export default async function TakingsPage({
                                   <Input
                                     name={`net_${key}`}
                                     inputMode="decimal"
-                                    aria-label={t("netFor", { day: dayName(d) })}
+                                    aria-label={t("netFor", { day: forDay(d, stream) })}
                                     defaultValue={pounds(row?.net_pence)}
                                     className="w-28"
                                   />
@@ -213,7 +218,7 @@ export default async function TakingsPage({
                                     type="number"
                                     min="0"
                                     max="100000"
-                                    aria-label={t("coversFor", { day: dayName(d) })}
+                                    aria-label={t("coversFor", { day: forDay(d, stream) })}
                                     defaultValue={row?.covers ?? ""}
                                     className="w-24"
                                   />
@@ -222,7 +227,7 @@ export default async function TakingsPage({
                                   <Input
                                     name={`note_${key}`}
                                     maxLength={200}
-                                    aria-label={t("noteFor", { day: dayName(d) })}
+                                    aria-label={t("noteFor", { day: forDay(d, stream) })}
                                     defaultValue={noteFor.get(key) ?? ""}
                                   />
                                 </TableCell>
@@ -233,7 +238,7 @@ export default async function TakingsPage({
                                   {row ? formatPence(row.net_pence) : "–"}
                                 </TableCell>
                                 <TableCell className="tabular-nums">{row?.covers ?? "–"}</TableCell>
-                                <TableCell className="text-muted-foreground text-xs">
+                                <TableCell className="text-muted-foreground text-sm">
                                   {row?.typed_ignored ? t("typedIgnored") : null}
                                 </TableCell>
                               </>
@@ -243,34 +248,28 @@ export default async function TakingsPage({
                         );
                       })}
                     </TableBody>
-                  </Table>
-                </TableScroll>
-              </CardContent>
-            </Card>
-          ))}
-          <p className="text-muted-foreground text-xs">{t("noSystemHint")}</p>
-          <SubmitButton size="md" className="self-start">
-            {t("save")}
-          </SubmitButton>
+                  ))}
+                </Table>
+              </TableScroll>
+            </CardContent>
+          </Card>
+          <p className="text-muted-foreground text-sm">{t("noSystemHint")}</p>
+          <SubmitButton className="self-start">{t("save")}</SubmitButton>
         </ActionForm>
       ) : null}
 
       {!anySystem ? (
-        <Card>
-          <CardHeader>
-            <CardDescription>{t("connectHint")}</CardDescription>
-          </CardHeader>
+        <p className="text-muted-foreground">
+          {t("connectHint")}{" "}
           {can(ws, "integrations.manage") ? (
-            <CardContent>
-              <Link
-                href={`/app/${ws.organisation.slug}/settings/integrations`}
-                className="text-cta inline-flex min-h-11 items-center text-sm font-bold hover:underline"
-              >
-                {t("connectLink")}
-              </Link>
-            </CardContent>
+            <Link
+              href={`/app/${ws.organisation.slug}/settings/integrations`}
+              className="text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline"
+            >
+              {t("connectLink")}
+            </Link>
           ) : null}
-        </Card>
+        </p>
       ) : null}
     </div>
   );

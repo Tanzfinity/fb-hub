@@ -2,20 +2,16 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import {
-  CalendarDays,
-  CheckCheck,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Settings2,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { ShowMoreRows } from "@/components/ui/show-more";
+import { TintBox } from "@/components/ui/tint-box";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
+import { RowPanel } from "@/components/forms/row-panel";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
@@ -35,6 +31,7 @@ import {
 import { loadTimesheetWeek } from "@/modules/time/data";
 import { loadClockPhotos } from "@/modules/time/photo-data";
 import { ClockPhotoStrip } from "@/modules/time/components/clock-photo-strip";
+import { breakEdit } from "@/modules/time/break-edit";
 import { BreakStepper } from "@/modules/time/components/break-stepper";
 import { recordNoShow } from "@/modules/rota/absence-actions";
 import { TableScroll } from "@/components/ui/table-scroll";
@@ -68,6 +65,8 @@ export default async function TimesheetsPage({
   const t = await getTranslations("time.sheets");
   const tf = await getTranslations("time.flags");
   const tr = await getTranslations("rota");
+  const tb = await getTranslations("time.sheets.breakEdit");
+  const tc = await getTranslations("common");
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/rota/timesheets`;
   const today = londonToday();
@@ -150,10 +149,14 @@ export default async function TimesheetsPage({
       : "minutes" in f
         ? tf(f.kind, { minutes: f.minutes })
         : tf(f.kind);
-  const tone = (f: Flag) =>
-    f.kind === "outside" || f.kind === "missed_break" || f.kind === "not_clocked_out"
-      ? "danger"
-      : "warning";
+  const red = (f: Flag) =>
+    f.kind === "outside" || f.kind === "missed_break" || f.kind === "not_clocked_out";
+  const view = showCost && sp.view === "cost" ? "cost" : "time";
+  const adding = view === "time" && sp.new === "time";
+  const weekHref = (over: Record<string, string> = {}, w = monday) =>
+    `${base}?${new URLSearchParams({ week: w, ...over }).toString()}`;
+  const keepView = view === "cost" ? { view } : undefined;
+  const entries = data.people.reduce((n, p) => n + p.rows.length, 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -161,121 +164,133 @@ export default async function TimesheetsPage({
         title={t("title")}
         description={t("description")}
         actions={
-          <Button asChild variant="secondary">
-            <Link href={`/app/${slug}/rota/clocking`}>
-              <Settings2 aria-hidden />
-              {t("setup")}
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="secondary">
+              <Link href={`/app/${slug}/rota/clocking`}>{t("setup")}</Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <a href={`${base}/export?week=${monday}`} download>
+                {t("csv")}
+              </a>
+            </Button>
+            {adding ? null : (
+              <Button asChild variant="secondary">
+                <Link href={`${weekHref({ new: "time" })}#add-time`}>{t("add.title")}</Link>
+              </Button>
+            )}
+            {data.failed.time ? null : (
+              <ActionForm action={approveWeek}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="locationId" value={current.id} />
+                <input type="hidden" name="week" value={monday} />
+                <SubmitButton size="md" disabled={data.waiting === 0}>
+                  {data.waiting ? t("approveAll", { count: data.waiting }) : t("allApproved")}
+                </SubmitButton>
+              </ActionForm>
+            )}
+          </>
         }
       />
 
+      {showCost ? (
+        <LinkTabs
+          label={t("tabsLabel")}
+          tabs={[
+            { href: weekHref(), label: t("title"), active: view === "time" },
+            { href: weekHref({ view: "cost" }), label: t("cost.title"), active: view === "cost" },
+          ]}
+        />
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="secondary" size="sm">
-          <Link href={`${base}?week=${addDays(monday, -7)}`} aria-label={tr("previousWeek")}>
+        <Button asChild variant="secondary" size="icon">
+          <Link href={weekHref(keepView, addDays(monday, -7))} aria-label={tr("previousWeek")}>
             <ChevronLeft aria-hidden />
           </Link>
         </Button>
-        <p className="flex items-center gap-2 font-semibold">
-          <CalendarDays className="size-4" aria-hidden />
+        <p className="font-semibold">
           {tr("weekOf", { start: formatDate(monday), end: formatDate(addDays(monday, 6)) })}
         </p>
-        <Button asChild variant="secondary" size="sm">
-          <Link href={`${base}?week=${addDays(monday, 7)}`} aria-label={tr("nextWeek")}>
+        <Button asChild variant="secondary" size="icon">
+          <Link href={weekHref(keepView, addDays(monday, 7))} aria-label={tr("nextWeek")}>
             <ChevronRight aria-hidden />
           </Link>
         </Button>
-        <span className="flex flex-wrap gap-2 sm:ml-auto">
-          <Button asChild variant="secondary" size="sm">
-            <a href={`${base}/export?week=${monday}`} download>
-              <Download aria-hidden />
-              {t("csv")}
-            </a>
-          </Button>
-          {data.failed.time ? null : (
-            <ActionForm action={approveWeek}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="locationId" value={current.id} />
-              <input type="hidden" name="week" value={monday} />
-              <SubmitButton size="sm" disabled={data.waiting === 0}>
-                <CheckCheck aria-hidden />
-                {data.waiting ? t("approveAll", { count: data.waiting }) : t("allApproved")}
-              </SubmitButton>
-            </ActionForm>
-          )}
-        </span>
       </div>
 
       {data.failed.any ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
 
       {didFail(bandsRes.error) ? <Alert tone="danger">{t("youngLoadFailed")}</Alert> : null}
 
-      {data.noShows.length ? (
-        <Alert tone="warning" title={t("noShowsTitle", { count: data.noShows.length })}>
-          <p className="text-sm">{t("noShowsHint")}</p>
-          <ul className="mt-1 list-disc pl-5">
-            {data.noShows.map((s) => (
-              <li key={s.id} className="py-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span>
-                    {data.names.get(s.membershipId ?? "") ?? tr("someone")} ·{" "}
-                    {formatDate(local(s.startsAt).slice(0, 10))} {hhmm(s.startsAt)}–{hhmm(s.endsAt)}
-                  </span>
-                  {s.endsAt < nowIso && s.membershipId !== ws.membershipId ? (
-                    <ActionForm action={addTimeForShift}>
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="shiftId" value={s.id} />
-                      <SubmitButton size="sm" variant="secondary">
-                        {t("workedIt")}
-                      </SubmitButton>
-                    </ActionForm>
-                  ) : null}
-                  {ws.enabledModules.has("rota") &&
-                  can(ws, "rota.manage") &&
-                  s.membershipId &&
-                  s.membershipId !== ws.membershipId ? (
-                    <>
-                      <ActionForm action={recordNoShow}>
-                        <input type="hidden" name="orgSlug" value={slug} />
-                        <input type="hidden" name="membershipId" value={s.membershipId} />
-                        <input type="hidden" name="date" value={local(s.startsAt).slice(0, 10)} />
-                        <SubmitButton
-                          size="md"
-                          variant="secondary"
-                          aria-label={t("recordNoShowFor", {
-                            name: data.names.get(s.membershipId) ?? tr("someone"),
-                            date: formatDate(local(s.startsAt).slice(0, 10)),
-                          })}
-                        >
-                          {t("recordNoShow")}
-                        </SubmitButton>
-                      </ActionForm>
-                      <Link
-                        href={`/app/${slug}/rota/leave`}
-                        className="text-primary inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
-                      >
-                        {t("recordAbsence")}
-                      </Link>
-                    </>
-                  ) : null}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Alert>
-      ) : null}
-
       {photos ? null : <Alert tone="warning">{t("photosLoadFailed")}</Alert>}
 
       {costFailed ? <Alert tone="danger">{t("cost.loadFailed")}</Alert> : null}
 
-      {costDays ? (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">{t("cost.title")}</CardTitle>
-            <CardDescription>{t("cost.hint")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      {adding ? (
+        <TintBox
+          id="add-time"
+          heading="h2"
+          title={t("add.title")}
+          description={t("add.hint")}
+          tone="mauve"
+          className="scroll-mt-24"
+        >
+          <div className="border-border border-t px-5 pt-4 pb-5">
+            <ActionForm action={addEntry} className="grid gap-4 sm:grid-cols-2">
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="locationId" value={current.id} />
+              <div className="flex flex-col gap-1 sm:col-span-2">
+                <Label htmlFor="add-person">{t("add.person")}</Label>
+                <Select id="add-person" name="membershipId" required defaultValue="">
+                  <option value="" disabled>
+                    {t("add.choose")}
+                  </option>
+                  {data.team
+                    .filter((m) => m.membershipId !== ws.membershipId)
+                    .map((m) => (
+                      <option key={m.membershipId} value={m.membershipId}>
+                        {m.name}
+                      </option>
+                    ))}
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="add-in">{t("clockIn")}</Label>
+                <Input id="add-in" name="clockIn" type="datetime-local" required />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="add-out">{t("clockOut")}</Label>
+                <Input id="add-out" name="clockOut" type="datetime-local" required />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="add-break">{t("breakMinutes")}</Label>
+                <Input
+                  id="add-break"
+                  name="breakMinutes"
+                  type="number"
+                  min={0}
+                  max={600}
+                  defaultValue={30}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="add-note">{t("note")}</Label>
+                <Input id="add-note" name="note" maxLength={300} placeholder={t("add.noteHint")} />
+              </div>
+              <div className="flex flex-wrap gap-2 sm:col-span-2">
+                <SubmitButton>{t("add.submit")}</SubmitButton>
+                <Button asChild variant="secondary">
+                  <Link href={weekHref()}>{tc("cancel")}</Link>
+                </Button>
+              </div>
+            </ActionForm>
+          </div>
+        </TintBox>
+      ) : null}
+
+      {view === "cost" && costDays ? (
+        <TintBox heading="h2" title={t("cost.title")} description={t("cost.hint")} tone="mauve">
+          <div className="border-border border-t px-5 py-4">
             <TableScroll>
               <Table className="min-w-[520px]">
                 <TableHeader>
@@ -316,202 +331,270 @@ export default async function TimesheetsPage({
                 </TableBody>
               </Table>
               {costDays.some((c) => c.uncosted) ? (
-                <p className="text-muted-foreground mt-2 text-xs">{t("cost.uncosted")}</p>
+                <p className="text-muted-foreground mt-2 text-sm">{t("cost.uncosted")}</p>
               ) : null}
             </TableScroll>
-          </CardContent>
-        </Card>
+          </div>
+        </TintBox>
       ) : null}
 
-      {data.failed.time ? null : data.people.length === 0 ? (
+      {view === "time" && data.noShows.length ? (
+        <TintBox
+          heading="h2"
+          title={t("noShowsTitle", { count: data.noShows.length })}
+          description={t("noShowsHint")}
+          tone="cream"
+        >
+          <ul className="border-border divide-border divide-y border-t">
+            {data.noShows.map((s) => (
+              <li key={s.id} className="px-5 py-2">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1 basis-60 font-semibold">
+                    {data.names.get(s.membershipId ?? "") ?? tr("someone")} ·{" "}
+                    {formatDate(local(s.startsAt).slice(0, 10))} {hhmm(s.startsAt)}–{hhmm(s.endsAt)}
+                  </span>
+                  {s.endsAt < nowIso && s.membershipId !== ws.membershipId ? (
+                    <ActionForm action={addTimeForShift}>
+                      <input type="hidden" name="orgSlug" value={slug} />
+                      <input type="hidden" name="shiftId" value={s.id} />
+                      <SubmitButton variant="secondary">{t("workedIt")}</SubmitButton>
+                    </ActionForm>
+                  ) : null}
+                  {ws.enabledModules.has("rota") &&
+                  can(ws, "rota.manage") &&
+                  s.membershipId &&
+                  s.membershipId !== ws.membershipId ? (
+                    <>
+                      <ActionForm action={recordNoShow}>
+                        <input type="hidden" name="orgSlug" value={slug} />
+                        <input type="hidden" name="membershipId" value={s.membershipId} />
+                        <input type="hidden" name="date" value={local(s.startsAt).slice(0, 10)} />
+                        <SubmitButton
+                          size="md"
+                          variant="secondary"
+                          aria-label={t("recordNoShowFor", {
+                            name: data.names.get(s.membershipId) ?? tr("someone"),
+                            date: formatDate(local(s.startsAt).slice(0, 10)),
+                          })}
+                        >
+                          {t("recordNoShow")}
+                        </SubmitButton>
+                      </ActionForm>
+                      <Link
+                        href={`/app/${slug}/rota/leave`}
+                        className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
+                      >
+                        {t("recordAbsence")}
+                      </Link>
+                    </>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </TintBox>
+      ) : null}
+
+      {view === "cost" || data.failed.time ? null : data.people.length === 0 ? (
         data.failed.shifts ? null : (
-          <p className="text-muted-foreground text-sm">{t("empty")}</p>
+          <EmptyState title={t("empty")} />
         )
       ) : (
-        data.people.map((p) => (
-          <Card key={p.membershipId}>
-            <CardHeader className="pb-2">
-              <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-base">
-                <span>{p.name || tr("someone")}</span>
-                <span className="text-muted-foreground text-sm font-normal">
+        <TintBox heading="h2" title={t("clockedTime")} count={entries} tone="peach">
+          <ShowMoreRows as="ul" className="border-border divide-border divide-y border-t">
+            {data.people.flatMap((p) => [
+              <li
+                key={p.membershipId}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 px-5 pt-4 pb-2"
+              >
+                <h3 className="font-bold">{p.name || tr("someone")}</h3>
+                <span className="text-muted-foreground tabular-nums">
+                  {p.rows.length === 0 ? `${t("noTime")} ` : ""}
                   {data.failed.shifts
                     ? t("totalsNoRota", { paid: dur(p.paid) })
                     : t("totals", { paid: dur(p.paid), scheduled: dur(p.scheduled) })}
                 </span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {p.rows.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("noTime")}</p>
-              ) : (
-                <ul className="divide-border flex flex-col divide-y">
-                  {p.rows.map((r) => {
-                    const e = r.entry;
-                    const day = local(e.clockInAt).slice(0, 10);
-                    return (
-                      <li key={e.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
-                        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                          <span className="w-24 font-semibold">{formatDate(day).slice(0, 5)}</span>
-                          <span className="tabular-nums">
-                            <span className="text-muted-foreground text-xs">{t("rota")} </span>
-                            {r.shift
-                              ? `${hhmm(r.shift.startsAt)}–${hhmm(r.shift.endsAt)}`
-                              : data.failed.shifts
-                                ? t("rotaNotLoaded")
-                                : "—"}
+              </li>,
+              ...p.rows.map((r) => {
+                const e = r.entry;
+                const day = local(e.clockInAt).slice(0, 10);
+                const mine = e.membershipId === ws.membershipId;
+                const young = youngOn(e.membershipId, day);
+                const spanMinutes = e.clockOutAt
+                  ? Math.round((Date.parse(e.clockOutAt) - Date.parse(e.clockInAt)) / 60000)
+                  : null;
+                // "Correct" holds the break buttons, so their warning is also said here.
+                const noBreak =
+                  e.status === "completed" &&
+                  spanMinutes !== null &&
+                  breakEdit({
+                    current: r.breakMinutes,
+                    next: r.breakMinutes,
+                    spanMinutes,
+                    young,
+                  }).noBreakWarning;
+                const who = `${p.name || tr("someone")} ${formatDate(day)}`;
+                const status = e.autoApproved ? t("autoApproved") : t(`status.${e.status}`);
+                const quiet = [
+                  r.variance !== null ? t("variance", { value: signed(r.variance) }) : null,
+                  t(`method.${e.method}`),
+                  e.inDistanceM !== null && !e.inOutside ? t("near", { m: e.inDistanceM }) : null,
+                  e.originalClockInAt || e.originalClockOutAt
+                    ? t("edited", {
+                        was: `${e.originalClockInAt ? hhmm(e.originalClockInAt) : ""}–${e.originalClockOutAt ? hhmm(e.originalClockOutAt) : ""}`,
+                      })
+                    : null,
+                ].filter(Boolean);
+                return (
+                  <li
+                    key={e.id}
+                    data-entry={e.id}
+                    className="flex flex-wrap items-center gap-x-2 gap-y-1 px-5 py-2"
+                  >
+                    <div className="min-w-0 flex-1 basis-72">
+                      <p className="flex flex-wrap items-baseline gap-x-5 tabular-nums">
+                        <span className="w-12 font-bold">{formatDate(day).slice(0, 5)}</span>
+                        <span className="md:w-36">
+                          <span className="text-muted-foreground text-sm">{t("rota")} </span>
+                          {r.shift
+                            ? `${hhmm(r.shift.startsAt)}–${hhmm(r.shift.endsAt)}`
+                            : data.failed.shifts
+                              ? t("rotaNotLoaded")
+                              : "—"}
+                        </span>
+                        <span className="font-semibold md:w-44">
+                          <span className="text-muted-foreground text-sm font-normal">
+                            {t("actual")}{" "}
                           </span>
-                          <span className="font-semibold tabular-nums">
-                            <span className="text-muted-foreground text-xs font-normal">
-                              {t("actual")}{" "}
-                            </span>
-                            {hhmm(e.clockInAt)}–{e.clockOutAt ? hhmm(e.clockOutAt) : t("stillIn")}
+                          {hhmm(e.clockInAt)}–{e.clockOutAt ? hhmm(e.clockOutAt) : t("stillIn")}
+                        </span>
+                        <span>
+                          {t("breakPaid", { brk: r.breakMinutes, paid: dur(r.paidMinutes) })}
+                        </span>
+                      </p>
+                      <p className="text-muted-foreground text-sm">
+                        {noBreak ? (
+                          <span className="font-bold text-(--danger-text)">
+                            {young ? tb("warnYoung") : tb("warn")}
+                            {" · "}
                           </span>
-                          <span className="text-sm">
-                            {t("breakPaid", { brk: r.breakMinutes, paid: dur(r.paidMinutes) })}
-                          </span>
-                          {r.variance !== null ? (
-                            <Badge tone={Math.abs(r.variance) > 30 ? "warning" : "neutral"}>
-                              {t("variance", { value: signed(r.variance) })}
-                            </Badge>
-                          ) : null}
-                          <Badge
-                            tone={
-                              e.status === "approved"
-                                ? "success"
-                                : e.status === "open"
-                                  ? "info"
-                                  : "neutral"
-                            }
-                            className="ml-auto"
+                        ) : null}
+                        {r.flags.map((f, i) => (
+                          <span
+                            key={i}
+                            className={red(f) ? "font-bold text-(--danger-text)" : "font-bold"}
                           >
-                            {e.autoApproved ? t("autoApproved") : t(`status.${e.status}`)}
-                          </Badge>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {r.flags.map((f, i) => (
-                            <Badge key={i} tone={tone(f)}>
-                              {flagText(f)}
-                            </Badge>
-                          ))}
-                          <span className="text-muted-foreground text-xs">
-                            {t(`method.${e.method}`)}
-                            {e.inDistanceM !== null && !e.inOutside
-                              ? ` · ${t("near", { m: e.inDistanceM })}`
-                              : ""}
-                            {e.originalClockInAt || e.originalClockOutAt
-                              ? ` · ${t("edited", {
-                                  was: `${e.originalClockInAt ? hhmm(e.originalClockInAt) : ""}–${e.originalClockOutAt ? hhmm(e.originalClockOutAt) : ""}`,
-                                })}`
-                              : ""}
+                            {flagText(f)}
+                            {" · "}
                           </span>
-                        </div>
-                        {photos?.get(e.id) ? (
-                          <ClockPhotoStrip photos={photos.get(e.id) ?? []} name={p.name} />
-                        ) : null}
-                        {e.managerNote ? <p className="text-sm">{e.managerNote}</p> : null}
-                        {e.status === "completed" &&
-                        e.clockOutAt &&
-                        e.membershipId !== ws.membershipId ? (
-                          <BreakStepper
-                            orgSlug={slug}
-                            entryId={e.id}
-                            current={r.breakMinutes}
-                            plannedBreak={r.shift?.breakMinutes ?? null}
-                            spanMinutes={Math.round(
-                              (Date.parse(e.clockOutAt) - Date.parse(e.clockInAt)) / 60000,
-                            )}
-                            young={youngOn(e.membershipId, day)}
-                          />
-                        ) : null}
-                        {e.status === "completed" ? (
-                          <div className="flex flex-wrap items-start gap-3">
-                            {e.membershipId !== ws.membershipId ? (
-                              <ActionForm action={approveEntry}>
-                                <input type="hidden" name="orgSlug" value={slug} />
-                                <input type="hidden" name="entryId" value={e.id} />
-                                <SubmitButton size="sm" variant="secondary">
-                                  {t("approve")}
-                                </SubmitButton>
-                              </ActionForm>
-                            ) : (
-                              <span className="text-muted-foreground text-xs">{t("ownEntry")}</span>
-                            )}
-                            {e.membershipId !== ws.membershipId ? (
-                              <details className="flex-1">
-                                <summary className="text-primary flex h-9 cursor-pointer items-center text-sm font-semibold">
-                                  {t("correct")}
-                                </summary>
-                                <ActionForm
-                                  action={correctEntry}
-                                  className="mt-2 grid gap-3 sm:grid-cols-2"
-                                >
-                                  <input type="hidden" name="orgSlug" value={slug} />
-                                  <input type="hidden" name="entryId" value={e.id} />
-                                  <div className="flex flex-col gap-1">
-                                    <Label htmlFor={`in-${e.id}`}>{t("clockIn")}</Label>
-                                    <Input
-                                      id={`in-${e.id}`}
-                                      name="clockIn"
-                                      type="datetime-local"
-                                      required
-                                      defaultValue={local(e.clockInAt)}
-                                    />
-                                  </div>
-                                  <div className="flex flex-col gap-1">
-                                    <Label htmlFor={`out-${e.id}`}>{t("clockOut")}</Label>
-                                    <Input
-                                      id={`out-${e.id}`}
-                                      name="clockOut"
-                                      type="datetime-local"
-                                      required
-                                      defaultValue={e.clockOutAt ? local(e.clockOutAt) : ""}
-                                    />
-                                  </div>
-                                  <div className="flex flex-col gap-1">
-                                    <Label htmlFor={`brk-${e.id}`}>{t("breakMinutes")}</Label>
-                                    <Input
-                                      id={`brk-${e.id}`}
-                                      name="breakMinutes"
-                                      type="number"
-                                      min={0}
-                                      max={600}
-                                      defaultValue={r.breakMinutes}
-                                    />
-                                  </div>
-                                  <div className="flex flex-col gap-1">
-                                    <Label htmlFor={`note-${e.id}`}>{t("note")}</Label>
-                                    <Input
-                                      id={`note-${e.id}`}
-                                      name="note"
-                                      maxLength={300}
-                                      defaultValue={e.managerNote ?? ""}
-                                    />
-                                  </div>
-                                  <SubmitButton size="sm" className="sm:justify-self-start">
-                                    {t("saveCorrection")}
-                                  </SubmitButton>
-                                </ActionForm>
-                              </details>
+                        ))}
+                        {quiet.join(" · ")}
+                      </p>
+                      {e.managerNote ? <p className="text-sm">{e.managerNote}</p> : null}
+                      {photos?.get(e.id) ? (
+                        <ClockPhotoStrip photos={photos.get(e.id) ?? []} name={p.name} />
+                      ) : null}
+                      {e.status === "completed" && mine ? (
+                        <p className="text-muted-foreground text-sm">{t("ownEntry")}</p>
+                      ) : null}
+                    </div>
+                    <span className="font-bold">{status}</span>
+                    {e.status === "completed" && !mine ? (
+                      <>
+                        <ActionForm action={approveEntry}>
+                          <input type="hidden" name="orgSlug" value={slug} />
+                          <input type="hidden" name="entryId" value={e.id} />
+                          <SubmitButton size="md" variant="secondary">
+                            <span>
+                              {t("approve")}
+                              <span className="sr-only">, {who}</span>
+                            </span>
+                          </SubmitButton>
+                        </ActionForm>
+                        <RowPanel id={`correct-${e.id}`} label={t("correct")} name={who}>
+                          <div className="flex flex-col gap-5 pt-2 pb-3">
+                            {spanMinutes !== null ? (
+                              <BreakStepper
+                                orgSlug={slug}
+                                entryId={e.id}
+                                current={r.breakMinutes}
+                                plannedBreak={r.shift?.breakMinutes ?? null}
+                                spanMinutes={spanMinutes}
+                                young={young}
+                              />
                             ) : null}
+                            <ActionForm
+                              action={correctEntry}
+                              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                            >
+                              <input type="hidden" name="orgSlug" value={slug} />
+                              <input type="hidden" name="entryId" value={e.id} />
+                              <div className="flex flex-col gap-1">
+                                <Label htmlFor={`in-${e.id}`}>{t("clockIn")}</Label>
+                                <Input
+                                  id={`in-${e.id}`}
+                                  name="clockIn"
+                                  type="datetime-local"
+                                  required
+                                  defaultValue={local(e.clockInAt)}
+                                />
+                              </div>
+                              <div className="flex flex-col gap-1">
+                                <Label htmlFor={`out-${e.id}`}>{t("clockOut")}</Label>
+                                <Input
+                                  id={`out-${e.id}`}
+                                  name="clockOut"
+                                  type="datetime-local"
+                                  required
+                                  defaultValue={e.clockOutAt ? local(e.clockOutAt) : ""}
+                                />
+                              </div>
+                              <div className="flex flex-col gap-1">
+                                <Label htmlFor={`brk-${e.id}`}>{t("breakMinutes")}</Label>
+                                <Input
+                                  id={`brk-${e.id}`}
+                                  name="breakMinutes"
+                                  type="number"
+                                  min={0}
+                                  max={600}
+                                  defaultValue={r.breakMinutes}
+                                />
+                              </div>
+                              <div className="flex flex-col gap-1">
+                                <Label htmlFor={`note-${e.id}`}>{t("note")}</Label>
+                                <Input
+                                  id={`note-${e.id}`}
+                                  name="note"
+                                  maxLength={300}
+                                  defaultValue={e.managerNote ?? ""}
+                                />
+                              </div>
+                              <SubmitButton variant="secondary" className="sm:justify-self-start">
+                                {t("saveCorrection")}
+                              </SubmitButton>
+                            </ActionForm>
                           </div>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        ))
+                        </RowPanel>
+                      </>
+                    ) : null}
+                  </li>
+                );
+              }),
+            ])}
+          </ShowMoreRows>
+        </TintBox>
       )}
 
-      {fromRotaFailed || candidates.length ? (
-        <Card id="from-rota">
-          <CardHeader>
-            <CardTitle>{t("fromRota.title")}</CardTitle>
-            <CardDescription>{t("fromRota.hint")}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+      {view === "time" && (fromRotaFailed || candidates.length) ? (
+        <TintBox
+          id="from-rota"
+          heading="h2"
+          title={t("fromRota.title")}
+          description={t("fromRota.hint")}
+          tone="mauve"
+          className="scroll-mt-24"
+        >
+          <div className="border-border flex flex-col gap-3 border-t px-5 py-4">
             {alreadyDone ? (
               <p className="text-muted-foreground text-sm">
                 {t("fromRota.skipped", { count: alreadyDone })}
@@ -525,17 +608,17 @@ export default async function TimesheetsPage({
                 <input type="hidden" name="locationId" value={current.id} />
                 <input type="hidden" name="week" value={monday} />
                 <fieldset className="flex flex-col gap-1">
-                  <legend className="mb-1 text-sm font-semibold">
+                  <legend className="mb-1 font-semibold">
                     {t("fromRota.choose", { count: toCreate.length })}
                   </legend>
                   {toCreate.map((c) => (
-                    <label key={c.shift_id} className="flex items-center gap-2 text-sm">
+                    <label key={c.shift_id} className="flex min-h-11 items-center gap-3">
                       <input
                         type="checkbox"
                         name="shiftId"
                         value={c.shift_id}
                         defaultChecked
-                        className="accent-primary size-4"
+                        className="accent-primary size-5"
                       />
                       <span>
                         {data.names.get(c.membership_id) ?? tr("someone")} ·{" "}
@@ -546,71 +629,18 @@ export default async function TimesheetsPage({
                     </label>
                   ))}
                 </fieldset>
-                <SubmitButton size="md" className="self-start">
+                <SubmitButton variant="secondary" className="self-start">
                   {t("fromRota.create")}
                 </SubmitButton>
               </ActionForm>
             ) : (
               <p className="text-sm">{t("fromRota.none")}</p>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </TintBox>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("add.title")}</CardTitle>
-          <CardDescription>{t("add.hint")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ActionForm action={addEntry} className="grid gap-3 sm:grid-cols-2">
-            <input type="hidden" name="orgSlug" value={slug} />
-            <input type="hidden" name="locationId" value={current.id} />
-            <div className="flex flex-col gap-1 sm:col-span-2">
-              <Label htmlFor="add-person">{t("add.person")}</Label>
-              <Select id="add-person" name="membershipId" required defaultValue="">
-                <option value="" disabled>
-                  {t("add.choose")}
-                </option>
-                {data.team
-                  .filter((m) => m.membershipId !== ws.membershipId)
-                  .map((m) => (
-                    <option key={m.membershipId} value={m.membershipId}>
-                      {m.name}
-                    </option>
-                  ))}
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="add-in">{t("clockIn")}</Label>
-              <Input id="add-in" name="clockIn" type="datetime-local" required />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="add-out">{t("clockOut")}</Label>
-              <Input id="add-out" name="clockOut" type="datetime-local" required />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="add-break">{t("breakMinutes")}</Label>
-              <Input
-                id="add-break"
-                name="breakMinutes"
-                type="number"
-                min={0}
-                max={600}
-                defaultValue={30}
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="add-note">{t("note")}</Label>
-              <Input id="add-note" name="note" maxLength={300} placeholder={t("add.noteHint")} />
-            </div>
-            <SubmitButton size="sm" className="sm:justify-self-start">
-              {t("add.submit")}
-            </SubmitButton>
-          </ActionForm>
-        </CardContent>
-      </Card>
-      <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
+      <p className="text-muted-foreground text-sm">{t("disclaimer")}</p>
     </div>
   );
 }

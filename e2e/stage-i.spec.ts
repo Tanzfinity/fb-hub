@@ -118,7 +118,7 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
       ).toBeVisible();
     }
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -142,7 +142,9 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     await phone.goto(`/app/${slug}/me`);
     await phone.getByRole("link", { name: /My staff record/ }).click();
     await phone.waitForURL(`**/app/${slug}/staff/*`);
-    staffProfile = new URL(phone.url()).pathname;
+    // Pay and personal details are one tab of the record.
+    staffProfile = `${new URL(phone.url()).pathname}?tab=pay`;
+    await phone.goto(staffProfile);
     await phone.getByLabel("Legal name").fill("Samuel Staff");
     await phone.getByLabel("Date of birth").fill("1999-04-01");
     await phone.getByLabel("National Insurance number").fill("ab 12 34 56 c");
@@ -176,7 +178,7 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     lastWindow = c.window;
     await page.getByLabel("6-digit code").fill(c.code);
     await page.getByRole("button", { name: "Turn on" }).click();
-    await page.waitForURL(`**${staffProfile}`);
+    await page.waitForURL((url) => url.pathname + url.search === staffProfile);
   });
 
   await test.step("after the code: details, full NI number (logged), payroll ID and a pay rate", async () => {
@@ -204,6 +206,7 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     await page.goto(`/app/${slug}/staff/pay`);
     await expect(page.getByRole("heading", { name: "Pay & payroll" })).toBeVisible();
     await expect(page.getByRole("row").filter({ hasText: "£12.21 an hour" })).toBeVisible();
+    await page.goto(`/app/${slug}/staff/pay?view=payroll`);
     await page.getByRole("button", { name: "Show" }).click();
     await expect(page.getByText("No finished timesheets in this period.")).toBeVisible();
     await shot(page, "i5-pay");
@@ -259,10 +262,11 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     await page.getByRole("button", { name: "They worked it" }).click();
     await expect(page.getByText("Time added as rostered.")).toBeVisible();
     await expect(page.getByText("±0 min against the rota")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Rota against clocked cost" })).toBeVisible();
-    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await page.getByRole("button", { name: /^Approve, / }).click();
     await expect(page.getByText("Approved.").first()).toBeVisible();
     await shot(page, "h3b-timesheets");
+    await page.goto(`/app/${slug}/rota/timesheets?week=${week}&view=cost`);
+    await expect(page.getByRole("heading", { name: "Rota against clocked cost" })).toBeVisible();
 
     // The pay rate starts today, so yesterday's hours have no rate: the export is blocked.
     const pay = `/app/${slug}/staff/pay?run=1&from=${yesterday}&to=${today}`;

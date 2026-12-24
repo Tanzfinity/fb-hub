@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { ListTodo } from "lucide-react";
+import { ActionRow } from "@/components/ui/open-row";
+import { ListRows } from "../../_hubs/list-rows";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { EventsTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { departmentCover } from "@/core/department-kind";
@@ -53,40 +53,42 @@ export default async function MyEventTasksPage({
       <PageHeader title={t("mineTitle")} description={t("mineHint")} />
       <EventsTabs ws={ws} />
       {error ? <Alert tone="danger">{te("loadError")}</Alert> : null}
-      {tasks.length === 0 ? (
-        <EmptyState icon={ListTodo} title={t("mineNoneTitle")} body={t("mineNone")} />
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <ul className="divide-border divide-y">
-              {tasks.map((task) => {
-                const ev = task.ev_events as unknown as { title: string; starts_at: string };
-                return (
-                  <li key={task.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="font-medium">{task.title}</span>
-                      <span className="text-muted-foreground text-xs">
-                        {t("due", { date: formatDate(task.due_on) })} ·{" "}
-                        <Link className="underline" href={`${base}/${task.event_id}`}>
-                          {t("forEvent", { event: ev.title, date: formatDate(ev.starts_at) })}
-                        </Link>
-                      </span>
-                    </div>
-                    {task.due_on < today ? <Badge tone="danger">{t("overdue")}</Badge> : null}
-                    <ActionForm action={setTaskDone}>
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="taskId" value={task.id} />
-                      <input type="hidden" name="done" value="1" />
-                      <SubmitButton size="sm" variant="secondary">
-                        {t("markDone")}
-                      </SubmitButton>
-                    </ActionForm>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
+      {error ? null : (
+        <ListRows tone="peach" title={t("title")} count={tasks.length}>
+          {tasks.length ? null : <EmptyState title={t("mineNoneTitle")} body={t("mineNone")} />}
+          {tasks.map((task) => {
+            const ev = task.ev_events as unknown as { title: string; starts_at: string };
+            const late = task.due_on < today;
+            return (
+              <ActionRow
+                key={task.id}
+                title={task.title}
+                meta={
+                  <>
+                    {t("due", { date: formatDate(task.due_on) })} ·{" "}
+                    <Link
+                      className="underline underline-offset-4"
+                      href={`${base}/${task.event_id}`}
+                    >
+                      {t("forEvent", { event: ev.title, date: formatDate(ev.starts_at) })}
+                    </Link>
+                  </>
+                }
+                word={late ? t("overdue") : undefined}
+                alert={late}
+              >
+                <ActionForm action={setTaskDone}>
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="taskId" value={task.id} />
+                  <input type="hidden" name="done" value="1" />
+                  <SubmitButton size="sm" variant="secondary" className="self-start">
+                    {t("markDone")}
+                  </SubmitButton>
+                </ActionForm>
+              </ActionRow>
+            );
+          })}
+        </ListRows>
       )}
     </div>
   );

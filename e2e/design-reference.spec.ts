@@ -138,12 +138,21 @@ test("no sideways scroll at 1440, 1280, 1024 and 768 px", async ({ page }) => {
   }
 });
 
+/** Opens the first property's row and then its "Edit details". */
+async function openPropertyDetails(page: Page) {
+  const row = page.getByRole("main").locator("details").first();
+  // With one property the row starts open.
+  if ((await row.getAttribute("open")) === null) await row.locator("summary").first().click();
+  const details = row.locator("details").filter({ has: page.getByLabel("Property name") });
+  await details.locator("summary").click();
+  return details;
+}
+
 test("long property name keeps the phone header in one row at 360 px", async ({ page }) => {
   test.skip(readOnly, "Writes data (renames a property); skipped with E2E_READ_ONLY=1.");
   const base = await signIn(page);
   await page.goto(`${base}/settings/locations`);
-  const details = page.locator("details").first();
-  await details.locator("summary").click();
+  const details = await openPropertyDetails(page);
   const nameField = details.getByLabel("Property name");
   const original = await nameField.inputValue();
   const long = "The Very Long Named Riverside Hotel, Brasserie and Rooftop Bar".slice(0, 60);
@@ -161,8 +170,7 @@ test("long property name keeps the phone header in one row at 360 px", async ({ 
     await noSidewaysScroll(page);
   } finally {
     await page.goto(`${base}/settings/locations`);
-    const again = page.locator("details").first();
-    await again.locator("summary").click();
+    const again = await openPropertyDetails(page);
     await again.getByLabel("Property name").fill(original);
     await again.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText(original).first()).toBeVisible();

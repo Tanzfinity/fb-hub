@@ -1785,11 +1785,41 @@ body:has([data-phone-overview]) [data-phone-context] {
       display: none;
     }
 
+    /* Picked and delete buttons are as flat as the others. */
+    .glass-tint:not(.rota-classic *) {
+      background: var(--tint);
+      border-color: var(--card-edge);
+      box-shadow: none;
+      color: var(--foreground);
+    }
+    .tint-ink:not(.rota-classic *) {
+      background: var(--box-mauve);
+    }
+    .tint-danger:not(.rota-classic *) {
+      background: var(--surface);
+      color: var(--danger-text);
+    }
+
+    /* A button is as wide as its words; on a phone it may fill the row. */
+    @media (width >= 40rem) {
+      .ui-button:not(.rota-classic *) {
+        justify-self: start;
+      }
+    }
+
     /* One way back: the path on a computer, the back link on a phone or where there is no path. */
-    @media (min-width: 48rem) {
+    @media (width >= 48rem) {
       &:has([data-trail]) [data-back] {
         display: none;
       }
+    }
+
+    /* Boxes a person can reorder take the strip colours in turn, by their place on the page. */
+    .box-tones > :nth-child(3n + 2) section > :first-child {
+      background-color: var(--box-mauve);
+    }
+    .box-tones > :nth-child(3n) section > :first-child {
+      background-color: var(--box-cream);
     }
 
     [data-slot="empty"]:not(.rota-classic *) {

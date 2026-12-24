@@ -73,7 +73,7 @@ if [[ "$MODE" == production ]]; then
     {
       echo "$NEXT_PUBLIC_SUPABASE_URL $NEXT_PUBLIC_SITE_URL"
       git ls-files -co --exclude-standard -z -- src public docs/legal package.json pnpm-lock.yaml \
-        next.config.ts tsconfig.json | sort -z | xargs -0 sha1sum 2>/dev/null
+        next.config.ts tsconfig.json | sort -z | { xargs -0 sha1sum 2>/dev/null || true; } # a deleted file still listed by git
     } | sha1sum
   )"
   if [[ "$(cat .next/local-app-stamp 2>/dev/null)" != "$stamp" ]]; then

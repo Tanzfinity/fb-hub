@@ -11,9 +11,12 @@ import type { HolidayBalance } from "../entitlement";
 export function HolidayBalanceView({
   balance,
   idPrefix = "hb",
+  sideBySide = false,
 }: {
   balance: HolidayBalance | null;
   idPrefix?: string;
+  /** The three figures next to each other: My shifts on a phone. */
+  sideBySide?: boolean;
 }) {
   const t = useTranslations("holiday");
   if (!balance) return <p className="text-muted-foreground text-sm">{t("unavailable")}</p>;
@@ -23,29 +26,51 @@ export function HolidayBalanceView({
         <p className="text-sm">{t(`none.${balance.reason}.body`)}</p>
       </Alert>
     );
-  const tiles = [
+  const figures = [
     ["left", balance.leftHours, balance.leftDays],
     ["booked", balance.bookedHours, balance.bookedDays],
     ["pending", balance.pendingHours, balance.pendingDays],
   ] as const;
   return (
     <div className="flex flex-col gap-2">
-      <dl className="grid grid-cols-3 gap-2 text-center sm:gap-3">
-        {tiles.map(([k, hours, days]) => (
-          <div key={k} className="bg-surface-muted min-w-0 rounded-md p-2 sm:p-3">
-            <dt className="text-muted-foreground text-xs">{t(`tiles.${k}`)}</dt>
-            <dd className="text-xl font-bold tabular-nums sm:text-2xl">
-              {t("hours", { n: hours })}
-            </dd>
-            {days !== null ? (
-              <dd className="text-muted-foreground text-xs tabular-nums">
-                {t("days", { n: days })}
+      {sideBySide ? (
+        <dl className="grid grid-cols-3 gap-2 text-center sm:gap-3">
+          {figures.map(([k, hours, days]) => (
+            <div key={k} className="bg-surface-muted min-w-0 rounded-md p-2 sm:p-3">
+              <dt className="text-muted-foreground text-xs">{t(`tiles.${k}`)}</dt>
+              <dd className="text-xl font-bold tabular-nums sm:text-2xl">
+                {t("hours", { n: hours })}
               </dd>
-            ) : null}
-          </div>
-        ))}
-      </dl>
-      <p id={`${idPrefix}-hint`} className="text-muted-foreground text-xs">
+              {days !== null ? (
+                <dd className="text-muted-foreground text-xs tabular-nums">
+                  {t("days", { n: days })}
+                </dd>
+              ) : null}
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <dl>
+          {figures.map(([k, hours, days]) => (
+            <div
+              key={k}
+              className="border-border flex min-h-11 flex-wrap items-center justify-between gap-x-4 border-b py-1.5"
+            >
+              <dt>{t(`tiles.${k}`)}</dt>
+              <dd className="font-bold tabular-nums">
+                {t("hours", { n: hours })}
+                {days !== null ? (
+                  <span className="text-muted-foreground font-normal">
+                    {" "}
+                    ({t("days", { n: days })})
+                  </span>
+                ) : null}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p id={`${idPrefix}-hint`} className="text-muted-foreground text-sm">
         {[
           balance.entitlementDays !== null
             ? t("entitlementDays", {
@@ -68,5 +93,20 @@ export function HolidayBalanceView({
         ].join(" ")}
       </p>
     </div>
+  );
+}
+
+/** The balance as one line, for a computer: the whole breakdown is on Requests. */
+export function HolidayBalanceLine({ balance }: { balance: HolidayBalance | null }) {
+  const t = useTranslations("holiday");
+  if (!balance?.hasBalance) return <HolidayBalanceView balance={balance} idPrefix="hb-line" />;
+  return (
+    <p>
+      <span className="font-bold tabular-nums">
+        {t("tiles.left")}: {t("hours", { n: balance.leftHours })}
+        {balance.leftDays !== null ? ` (${t("days", { n: balance.leftDays })})` : ""}
+      </span>{" "}
+      <span className="text-muted-foreground text-sm">{t("accuracy")}</span>
+    </p>
   );
 }

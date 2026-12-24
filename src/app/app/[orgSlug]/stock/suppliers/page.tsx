@@ -2,12 +2,12 @@ import { DepartmentLimitPage } from "@/components/department-limit";
 import { stockAccess } from "@/modules/stock/data";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, Plus, Truck } from "lucide-react";
+import { ListRow } from "@/components/ui/list-row";
+import { ListRows } from "../../_hubs/list-rows";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { StockTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
@@ -53,55 +53,28 @@ export default async function SuppliersPage({
         description={t("description")}
         actions={
           <Button asChild>
-            <Link href={`${base}/suppliers/new`}>
-              <Plus aria-hidden />
-              {t("new")}
-            </Link>
+            <Link href={`${base}/suppliers/new`}>{t("new")}</Link>
           </Button>
         }
       />
       <StockTabs ws={ws} />
       {error ? <Alert tone="danger">{tt("loadError")}</Alert> : null}
-      {!suppliers?.length ? (
-        <EmptyState
-          icon={Truck}
-          title={t("noneTitle")}
-          body={t("noneBody")}
-          action={
-            <Button asChild>
-              <Link href={`${base}/suppliers/new`}>
-                <Plus aria-hidden />
-                {t("new")}
-              </Link>
-            </Button>
-          }
-        />
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <ul className="divide-border divide-y">
-              {suppliers.map((s) => (
-                <li key={s.id}>
-                  <Link
-                    href={`${base}/suppliers/${s.id}`}
-                    className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="truncate font-semibold">{s.name}</span>
-                      <span className="text-muted-foreground text-xs">
-                        {[s.contact_name, s.phone, s.email, s.order_days]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </div>
-                    {s.archived_at ? <Badge>{t("archived")}</Badge> : null}
-                    <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+      {error ? null : (
+        <ListRows tone="peach" title={t("title")} count={suppliers?.length ?? 0}>
+          {suppliers?.length ? null : <EmptyState title={t("noneTitle")} body={t("noneBody")} />}
+          {(suppliers ?? []).map((s) => (
+            <ListRow
+              key={s.id}
+              href={`${base}/suppliers/${s.id}`}
+              fullTitle
+              title={s.name}
+              meta={[s.contact_name, s.phone, s.email, s.order_days].filter(Boolean).join(" · ")}
+              trailing={
+                s.archived_at ? <span className="shrink-0 font-bold">{t("archived")}</span> : null
+              }
+            />
+          ))}
+        </ListRows>
       )}
     </div>
   );

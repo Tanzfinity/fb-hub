@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, Users } from "lucide-react";
+import { ListRow, ListRows } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
-import { CertificateBadge } from "@/modules/staff/components/certificate-badge";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import {
@@ -86,46 +83,37 @@ export default async function StaffPage({ params }: PageProps<"/app/[orgSlug]/st
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("description")} />
       <WorkforceTabs ws={ws} />
-      <Card>
-        <CardContent className="pt-6">
-          {team.length === 0 ? (
-            <EmptyState icon={Users} title={t("emptyTeam")} />
-          ) : (
-            <ul className="divide-border flex flex-col divide-y">
-              {team.map((m) => {
-                const done = (progress ?? []).filter(
-                  (p) => p.membership_id === m.membershipId && stepIds.has(p.step_id),
-                ).length;
-                const cert = worstCert(m.membershipId);
-                return (
-                  <li key={m.membershipId}>
-                    <Link
-                      href={`${base}/${m.membershipId}`}
-                      className="hover:bg-surface-muted -mx-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md px-3 py-3"
-                    >
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate font-semibold">{m.name}</span>
-                        <span className="text-muted-foreground truncate text-sm">
-                          {[jobTitle.get(m.membershipId), m.roleName].filter(Boolean).join(" · ")}
-                        </span>
-                      </span>
-                      {stepIds.size > 0 ? (
-                        <Badge tone={done === stepIds.size ? "success" : "info"}>
-                          {t("onboardingProgress", { done, total: stepIds.size })}
-                        </Badge>
-                      ) : null}
-                      {cert && cert !== "no_expiry" && cert !== "valid" ? (
-                        <CertificateBadge status={cert} />
-                      ) : null}
-                      <ChevronRight className="text-muted-foreground size-4" aria-hidden />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <ListRows title={t("tabs.team")} count={team.length}>
+        {team.length === 0 ? <EmptyState title={t("emptyTeam")} /> : null}
+        {team.map((m) => {
+          const done = (progress ?? []).filter(
+            (p) => p.membership_id === m.membershipId && stepIds.has(p.step_id),
+          ).length;
+          const cert = worstCert(m.membershipId);
+          return (
+            <ListRow
+              key={m.membershipId}
+              href={`${base}/${m.membershipId}`}
+              title={m.name}
+              meta={[
+                jobTitle.get(m.membershipId),
+                m.roleName,
+                stepIds.size > 0 ? t("onboardingProgress", { done, total: stepIds.size }) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              status={
+                cert === "expired" || cert === "expiring"
+                  ? {
+                      label: t(`certificates.status.${cert}`),
+                      tone: cert === "expired" ? "danger" : "warning",
+                    }
+                  : undefined
+              }
+            />
+          );
+        })}
+      </ListRows>
     </div>
   );
 }

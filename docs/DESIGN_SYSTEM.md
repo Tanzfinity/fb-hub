@@ -1,8 +1,22 @@
-# Design System — navy, turquoise and mint
+# Design System — Sunrise (signed-in app), navy and turquoise (public site)
 
 _Last updated: 15/12/2026 (rota board section, then notice buttons, view picker and Day drag; landing style in the app, section A00). Earlier 09/12/2026 (owner's leaf logo: three turquoise leaves forming a "T"; real app screenshots in the landing device frames). Earlier 09/12/2026 (owner: no yellow anywhere — cool light ground #F1F5F8, orange warnings, Brown department colour, turquoise logo dot). Earlier: 08/12/2026 (Stage N1 tokens: navy redesign). Earlier: 07/12/2026 · Status: **adopted** (owner approved the mint identity on 07/12/2026; tokens and shared components landed in Stage 1 of the mint redesign, `docs/superpowers/plans/2026-12-07-mint-redesign.md`). The visual reference is the approved design canvas (Rules board). The earlier "Modern Enterprise" navy palette now lives only in the public-site scope (see "Public site" below)._
 
 **Logo (owner's design, 09/12/2026).** `LogoMark` in `src/components/brand/logo.tsx`: three leaves forming a "T" — a bright crown leaf (`--logo-leaf` #2EE6C8) over two deeper ones (`--logo-leaf-deep` #19BFA2), transparent background, decorative (`aria-hidden`; the wordmark or a label names the product). Wordmark: bold display "Taventra" and a turquoise "Hub". Tones: `default` (light pages, "Hub" in `accent-text`), `sidebar` (app sidebar and phone header, larger, "Hub" in `accent`), `onDark` (navy panels outside the app — landing header, sign-in panel — standard size, "Hub" in `accent`). App and install icons: the leaves on a navy #102C40 rounded tile.
+
+## A000. Sunrise: the signed-in app (owner approved 24/12/2026)
+
+These rules win over every older section below, inside `/app/[orgSlug]` and the two account pages. The public site, booking pages, clock-in tablet, admin pages and print are unchanged. Spec: `docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md`. The owner's drawings are binding: copy them, add nothing.
+
+- **Scope:** `data-look="sunrise"` on the layout switches the token block in `globals.css` (light, dark, and dark by system; `src/lib/sunrise-scope.test.ts` keeps the copies equal). `.rota-classic` gives the rota its own colours back.
+- **Page:** `PageHeader` with a title, one quiet line and at most one plum button; then one row of `LinkTabs`; then boxes. No banner panels, cards in cards, symbols, pills or progress bars.
+- **Box:** `TintBox` (peach, mauve or cream strip with the name and its count). A list is `ListRows title count` with `ListRow`: bold title, quiet line, one word on the right, red only when something is wrong. `BoxRow` when a row has buttons.
+- **Long lists:** 25 rows, then "Show more" (`ShowMoreRows`). Print and `#id` links still reach every row.
+- **Empty:** one sentence (`EmptyState`), never a picture or a second copy of the page's button.
+- **Tabs, filters and open forms** are in the address, so Back works.
+- **`Card`, `Badge` and `Button`** take this look by CSS, so older pages match. Buttons with words hide their symbol; icon-only buttons keep it.
+- **One way back:** the path on a computer, the back link on a phone.
+- **Checking a page:** `scripts/redesign/page-snapshot.mjs` lists every button, field and sentence before and after a change and says what was lost.
 
 ## A00. Landing style in the app (plan 2026-12-13, owner approved stage by stage L1–L9, 13–15/12/2026)
 

@@ -5,7 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
@@ -53,40 +54,38 @@ export default async function EditRoomTypePage({
   const archived = type.archived_at !== null;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
-        back={{ href: `/app/${slug}/housekeeping/setup`, label: t("title") }}
+        back={{ href: `/app/${slug}/housekeeping/setup?tab=types`, label: t("title") }}
         title={type.name}
-        description={archived ? t("archived") : t("editType")}
+        description={archived ? t("archived") : undefined}
       />
-      <Card>
-        <CardContent className="pt-6">
+      <TintBox heading="h2" tone="peach" title={t("editType")}>
+        <BoxBody>
           <RoomTypeForm
             orgSlug={slug}
             locationId={type.location_id}
             templates={templates}
             values={type}
           />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>{archived ? t("restoreType") : t("archiveType")}</CardTitle>
-          <CardDescription>
-            {archived ? t("restoreTypeBody") : t("archiveTypeBody")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ActionForm action={setRoomTypeArchived}>
-            <input type="hidden" name="orgSlug" value={slug} />
-            <input type="hidden" name="roomTypeId" value={type.id} />
-            <input type="hidden" name="archived" value={archived ? "0" : "1"} />
-            <SubmitButton size="md" variant="secondary" className="self-start">
-              {archived ? t("restoreType") : t("archiveType")}
-            </SubmitButton>
-          </ActionForm>
-        </CardContent>
-      </Card>
+        </BoxBody>
+        <OpenRows>
+          <OpenRow
+            open={archived}
+            title={archived ? t("restoreType") : t("archiveType")}
+            meta={archived ? t("restoreTypeBody") : t("archiveTypeBody")}
+          >
+            <ActionForm action={setRoomTypeArchived}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="roomTypeId" value={type.id} />
+              <input type="hidden" name="archived" value={archived ? "0" : "1"} />
+              <SubmitButton size="md" variant="secondary" className="self-start">
+                {archived ? t("restoreType") : t("archiveType")}
+              </SubmitButton>
+            </ActionForm>
+          </OpenRow>
+        </OpenRows>
+      </TintBox>
     </div>
   );
 }

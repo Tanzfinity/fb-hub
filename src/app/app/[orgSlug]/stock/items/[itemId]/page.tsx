@@ -2,15 +2,18 @@ import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Trash2 } from "lucide-react";
 import Link from "@/components/ui/link";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { ListRow } from "@/components/ui/list-row";
+import { ListRows } from "../../../_hubs/list-rows";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { formatPence } from "@/core/money";
@@ -22,7 +25,6 @@ import { adjustStock, setItemArchived } from "@/modules/stock/actions";
 import { ItemForm } from "@/modules/stock/components/item-form";
 import {
   ADJUST_REASONS,
-  LEVEL_TONE,
   formatQuantity,
   stockLevel,
   valuePence,
@@ -54,7 +56,7 @@ export default async function StockItemPage({
   searchParams,
 }: PageProps<"/app/[orgSlug]/stock/items/[itemId]">) {
   const { orgSlug, itemId } = await params;
-  const { saved } = await searchParams;
+  const { saved, tab } = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
   if (!uuidSchema.safeParse(itemId).success) notFound();
@@ -121,6 +123,10 @@ export default async function StockItemPage({
     quantity_after: Number(m.quantity_after),
   }));
 
+  const short = level === "low" || level === "out";
+  const here = `${base}/items/${item.id}`;
+  const movements = tab === "movements";
+
   const facts: [string, string | null][] = [
     [t("items.category"), t(`categories.${item.category}`)],
     [t("items.unit"), unit],
@@ -143,202 +149,197 @@ export default async function StockItemPage({
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: base, label: t("title") }}
-        eyebrow={location?.name}
+        description={[location?.name, item.archived_at ? t("items.archived") : null]
+          .filter(Boolean)
+          .join(" · ")}
         title={item.name}
         actions={
           item.archived_at ? undefined : (
             <Button asChild variant="secondary">
-              <Link href={`${base}/waste?item=${item.id}`}>
-                <Trash2 aria-hidden />
-                {t("quick.waste")}
-              </Link>
+              <Link href={`${base}/waste?item=${item.id}`}>{t("quick.waste")}</Link>
             </Button>
           )
         }
       />
       {saved ? <Alert tone="success">{t("items.saved")}</Alert> : null}
 
-      <Card>
-        <CardContent className="flex flex-col gap-4 pt-6">
-          <div className="flex flex-wrap items-baseline gap-3">
-            <span className="text-3xl font-semibold tabular-nums">
-              {formatQuantity(item.on_hand)}
-            </span>
-            <span className="text-muted-foreground">{unitNow}</span>
-            {level !== "ok" && level !== "untracked" ? (
-              <Badge tone={LEVEL_TONE[level]}>{t(`levels.${level}`)}</Badge>
-            ) : null}
-            {item.archived_at ? <Badge>{t("items.archived")}</Badge> : null}
-          </div>
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            {facts
-              .filter(([, value]) => value)
-              .map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="font-medium">{value}</dd>
-                </div>
-              ))}
-          </dl>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("history.title")}</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          {history.length ? (
-            <ul className="divide-border divide-y">
-              {history.map((m) => (
-                <li key={m.id} className="flex items-start gap-3 px-4 py-3 sm:px-6">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <Badge tone={m.quantity_change < 0 ? "warning" : "info"}>
-                        {t(`movements.${m.kind}`)}
-                      </Badge>
-                      {m.reason ? (
-                        <span className="text-sm">
-                          {m.kind === "waste"
-                            ? t(`wasteReasons.${m.reason}`)
-                            : t(`adjustReasons.${m.reason}`)}
-                        </span>
-                      ) : null}
-                      {m.reference ? (
-                        <span className="text-muted-foreground text-sm">{m.reference}</span>
-                      ) : null}
-                    </span>
-                    {m.note ? <span className="text-sm">{m.note}</span> : null}
-                    <span className="text-muted-foreground text-xs">
-                      {[formatDateTime(m.occurred_at), displayName(people, m.recorded_by)]
-                        .filter(Boolean)
-                        .join(" · ")}
-                      {m.stocktake_id ? (
-                        <>
-                          {" · "}
-                          <Link className="underline" href={`${base}/stocktakes/${m.stocktake_id}`}>
-                            {t("history.stocktake")}
-                          </Link>
-                        </>
-                      ) : null}
-                    </span>
-                  </div>
-                  <div className="flex flex-col items-end text-sm tabular-nums">
-                    <span className="font-semibold">
-                      {m.kind === "opening" || m.quantity_change < 0 ? "" : "+"}
-                      {formatQuantity(m.quantity_change)}
-                    </span>
-                    <span className="text-muted-foreground text-xs">
-                      {t("history.after", { quantity: formatQuantity(m.quantity_after) })}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground px-6 pb-6 text-sm">{t("history.none")}</p>
-          )}
-        </CardContent>
-      </Card>
-
+      <LinkTabs
+        label={item.name}
+        tabs={[
+          { href: here, label: t("items.details"), active: !movements },
+          { href: `${here}?tab=movements`, label: t("history.title"), active: movements },
+        ]}
+      />
       {limit ? <DepartmentLimit area="stock" failed={limit.failed} /> : null}
       {costError ? (
         <Alert tone="danger">{(await getTranslations("departmentLimits"))("costFailed")}</Alert>
       ) : null}
-      {manager && !item.archived_at ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("adjust.title")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ActionForm action={adjustStock}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="itemId" value={item.id} />
-              <ClientIdField />
-              <p className="text-muted-foreground text-sm">{t("adjust.hint")}</p>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="adj-direction">{t("adjust.direction")}</Label>
-                  <Select id="adj-direction" name="direction" defaultValue="remove">
-                    <option value="add">{t("adjust.add")}</option>
-                    <option value="remove">{t("adjust.remove")}</option>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="adj-qty">{t("quantityIn", { unit })}</Label>
-                  <Input id="adj-qty" name="quantity" inputMode="decimal" required />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="adj-reason">{t("adjust.reason")}</Label>
-                  <Select id="adj-reason" name="reason" defaultValue="correction">
-                    {ADJUST_REASONS.map((r) => (
-                      <option key={r} value={r}>
-                        {t(`adjustReasons.${r}`)}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="adj-note">{t("adjust.note")}</Label>
-                <Textarea
-                  id="adj-note"
-                  name="note"
-                  required
-                  minLength={3}
-                  maxLength={500}
-                  rows={2}
-                />
-              </div>
-              <SubmitButton className="self-start">{t("adjust.save")}</SubmitButton>
-            </ActionForm>
-          </CardContent>
-        </Card>
-      ) : null}
 
-      {manager ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("items.editTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-6">
-            {!item.archived_at ? (
-              <ItemForm
-                orgSlug={slug}
-                properties={[]}
-                suppliers={suppliers ?? []}
-                values={{
-                  id: item.id,
-                  location_id: item.location_id,
-                  name: item.name,
-                  category: item.category as StockCategory,
-                  unit: item.unit as StockUnit,
-                  storage_area: item.storage_area,
-                  supplier_id: item.supplier_id,
-                  supplier_code: item.supplier_code,
-                  unit_cost_pence: cost ?? 0,
-                  par_level: item.par_level,
-                  reorder_level: item.reorder_level,
-                }}
+      {movements ? (
+        <>
+          {manager && !item.archived_at ? (
+            <TintBox heading="h2" tone="mauve" title={t("adjust.title")}>
+              <BoxBody>
+                <ActionForm action={adjustStock} className="max-w-3xl">
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="itemId" value={item.id} />
+                  <ClientIdField />
+                  <p className="text-muted-foreground text-sm">{t("adjust.hint")}</p>
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="adj-direction">{t("adjust.direction")}</Label>
+                      <Select id="adj-direction" name="direction" defaultValue="remove">
+                        <option value="add">{t("adjust.add")}</option>
+                        <option value="remove">{t("adjust.remove")}</option>
+                      </Select>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="adj-qty">{t("quantityIn", { unit })}</Label>
+                      <Input id="adj-qty" name="quantity" inputMode="decimal" required />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="adj-reason">{t("adjust.reason")}</Label>
+                      <Select id="adj-reason" name="reason" defaultValue="correction">
+                        {ADJUST_REASONS.map((r) => (
+                          <option key={r} value={r}>
+                            {t(`adjustReasons.${r}`)}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="adj-note">{t("adjust.note")}</Label>
+                    <Textarea
+                      id="adj-note"
+                      name="note"
+                      required
+                      minLength={3}
+                      maxLength={500}
+                      rows={2}
+                    />
+                  </div>
+                  <SubmitButton className="self-start">{t("adjust.save")}</SubmitButton>
+                </ActionForm>
+              </BoxBody>
+            </TintBox>
+          ) : null}
+          <ListRows tone="peach" title={t("history.title")} count={history.length}>
+            {history.length ? null : <EmptyState title={t("history.none")} />}
+            {history.map((m) => (
+              <ListRow
+                key={m.id}
+                fullTitle
+                title={[
+                  t(`movements.${m.kind}`),
+                  m.reason
+                    ? m.kind === "waste"
+                      ? t(`wasteReasons.${m.reason}`)
+                      : t(`adjustReasons.${m.reason}`)
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                meta={
+                  <>
+                    {[
+                      m.reference,
+                      m.note,
+                      formatDateTime(m.occurred_at),
+                      displayName(people, m.recorded_by),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    {m.stocktake_id ? (
+                      <>
+                        {" · "}
+                        <Link
+                          className="underline underline-offset-4"
+                          href={`${base}/stocktakes/${m.stocktake_id}`}
+                        >
+                          {t("history.stocktake")}
+                        </Link>
+                      </>
+                    ) : null}
+                  </>
+                }
+                trailing={
+                  <span className="shrink-0 text-right tabular-nums">
+                    <span className="block font-bold">
+                      {m.kind === "opening" || m.quantity_change < 0 ? "" : "+"}
+                      {formatQuantity(m.quantity_change)}
+                    </span>
+                    <span className="text-muted-foreground block text-sm">
+                      {t("history.after", { quantity: formatQuantity(m.quantity_after) })}
+                    </span>
+                  </span>
+                }
               />
-            ) : null}
-            <ActionForm action={setItemArchived}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="itemId" value={item.id} />
-              <input type="hidden" name="archived" value={item.archived_at ? "0" : "1"} />
-              <p className="text-muted-foreground text-sm">
-                {item.archived_at ? t("items.restoreHint") : t("items.archiveHint")}
-              </p>
-              <SubmitButton size="sm" variant="secondary" className="self-start">
-                {item.archived_at ? t("items.restore") : t("items.archive")}
-              </SubmitButton>
-            </ActionForm>
-          </CardContent>
-        </Card>
-      ) : null}
+            ))}
+          </ListRows>
+        </>
+      ) : (
+        <>
+          <TintBox heading="h2" tone="peach" title={t("items.details")}>
+            <FactRows
+              facts={[
+                {
+                  label: t("order.onHand"),
+                  value: `${formatQuantity(item.on_hand)} ${unitNow}${short ? ` · ${t(`levels.${level}`)}` : ""}`,
+                  alert: short,
+                },
+                ...facts.map(([label, value]) => (value ? { label, value } : null)),
+              ]}
+            />
+          </TintBox>
+          {manager ? (
+            <TintBox heading="h2" tone="mauve" title={t("items.change")}>
+              <OpenRows>
+                {!item.archived_at ? (
+                  <OpenRow title={t("items.editTitle")}>
+                    <div className="max-w-3xl">
+                      <ItemForm
+                        orgSlug={slug}
+                        properties={[]}
+                        suppliers={suppliers ?? []}
+                        values={{
+                          id: item.id,
+                          location_id: item.location_id,
+                          name: item.name,
+                          category: item.category as StockCategory,
+                          unit: item.unit as StockUnit,
+                          storage_area: item.storage_area,
+                          supplier_id: item.supplier_id,
+                          supplier_code: item.supplier_code,
+                          unit_cost_pence: cost ?? 0,
+                          par_level: item.par_level,
+                          reorder_level: item.reorder_level,
+                        }}
+                      />
+                    </div>
+                  </OpenRow>
+                ) : null}
+                <OpenRow title={item.archived_at ? t("items.restore") : t("items.archive")}>
+                  <ActionForm action={setItemArchived}>
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="itemId" value={item.id} />
+                    <input type="hidden" name="archived" value={item.archived_at ? "0" : "1"} />
+                    <p className="text-muted-foreground text-sm">
+                      {item.archived_at ? t("items.restoreHint") : t("items.archiveHint")}
+                    </p>
+                    <SubmitButton size="sm" variant="secondary" className="self-start">
+                      {item.archived_at ? t("items.restore") : t("items.archive")}
+                    </SubmitButton>
+                  </ActionForm>
+                </OpenRow>
+              </OpenRows>
+            </TintBox>
+          ) : null}
+        </>
+      )}
       <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
     </div>
   );

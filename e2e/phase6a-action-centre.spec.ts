@@ -53,7 +53,7 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -85,10 +85,11 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
 
   const item = () =>
     page.getByRole("main").getByRole("listitem").filter({ hasText: "Handover to acknowledge" });
+  /** Opens the row's "More" button and returns the row, which then holds the forms. */
   const manage = async () => {
-    const details = item().locator("details");
-    if (!(await details.getAttribute("open"))) await details.locator("summary").click();
-    return details;
+    const more = item().getByRole("button", { name: /^More/ });
+    if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
+    return item();
   };
 
   await test.step("owner takes, snoozes, brings back and hands back the item", async () => {
@@ -106,20 +107,21 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
     await expect(page.getByText("Item snoozed.")).toBeVisible();
 
     await page.goto(`/app/${slug}/actions`);
-    await expect(page.getByRole("heading", { name: "Snoozed (1)" })).toBeVisible();
+    await page.getByRole("link", { name: "Snoozed 1" }).click();
+    await page.waitForURL(/tab=snoozed/);
     await expect(page.getByText(/Snoozed until .* · Will read after service/)).toBeVisible();
     await shot(page, "6a-snoozed");
     await (await manage()).getByRole("button", { name: "Bring back now" }).click();
     await expect(page.getByText("Item is back in the list.")).toBeVisible();
 
     await page.goto(`/app/${slug}/actions`);
-    await expect(page.getByRole("heading", { name: /Snoozed/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Snoozed 0" })).toBeVisible();
     await (await manage()).getByRole("button", { name: "Hand back" }).click();
     await expect(page.getByText("Item handed back.")).toBeVisible();
   });
 
   await test.step("owner saves escalation settings", async () => {
-    await page.goto(`/app/${slug}/actions`);
+    await page.goto(`/app/${slug}/actions?settings=1`);
     await page.getByLabel("Raise priority after (hours)").fill("6");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Settings saved.")).toBeVisible();

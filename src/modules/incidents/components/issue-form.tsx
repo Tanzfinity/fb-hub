@@ -2,20 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  Camera,
-  CircleHelp,
-  ConciergeBell,
-  HeartPulse,
-  Loader2,
-  Package,
-  ShieldAlert,
-  Thermometer,
-  UserRound,
-  Wrench,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Alert } from "@/components/ui/feedback";
@@ -30,17 +17,6 @@ import {
   INCIDENT_SEVERITIES,
   type IncidentKind,
 } from "../constants";
-
-const KIND_ICONS: Record<IncidentKind, LucideIcon> = {
-  maintenance: Wrench,
-  accident: HeartPulse,
-  guest: UserRound,
-  guest_request: ConciergeBell,
-  stock: Package,
-  food_safety: Thermometer,
-  security: ShieldAlert,
-  other: CircleHelp,
-};
 
 /** Phone-first "Report an issue" form: type, what happened, where, priority, optional photo. */
 export function IssueForm({
@@ -96,14 +72,10 @@ export function IssueForm({
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 text-sm font-medium">{t("form.kind")}</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-4">
           {INCIDENT_KINDS.map((k) => {
-            const Icon = KIND_ICONS[k];
             return (
-              <label
-                key={k}
-                className="border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring relative flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-[1.5px] p-3 text-center text-sm font-medium has-focus-visible:outline-2"
-              >
+              <label key={k} className="flex min-h-11 cursor-pointer items-center gap-2">
                 <input
                   type="radio"
                   name="kind"
@@ -111,9 +83,8 @@ export function IssueForm({
                   required
                   checked={kind === k}
                   onChange={() => setKind(k)}
-                  className="sr-only"
+                  className="accent-primary size-5 shrink-0"
                 />
-                <Icon className="text-accent-text size-6" aria-hidden />
                 {t(`kinds.${k}`)}
               </label>
             );
@@ -124,13 +95,16 @@ export function IssueForm({
       {kind === "food_safety" ? (
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-3 text-sm font-medium">{t("form.foodCategory")}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-3">
             {FOOD_CATEGORIES.map((c) => (
-              <label
-                key={c}
-                className="border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-center text-sm font-medium has-focus-visible:outline-2"
-              >
-                <input type="radio" name="foodCategory" value={c} required className="sr-only" />
+              <label key={c} className="flex min-h-11 cursor-pointer items-center gap-2">
+                <input
+                  type="radio"
+                  name="foodCategory"
+                  value={c}
+                  required
+                  className="accent-primary size-5 shrink-0"
+                />
                 {t(`foodCategories.${c}`)}
               </label>
             ))}
@@ -199,18 +173,15 @@ export function IssueForm({
 
       <fieldset>
         <legend className="mb-3 text-sm font-medium">{t("form.severity")}</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-4">
           {INCIDENT_SEVERITIES.map((s) => (
-            <label
-              key={s}
-              className="border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-sm font-medium has-focus-visible:outline-2"
-            >
+            <label key={s} className="flex min-h-11 cursor-pointer items-center gap-2">
               <input
                 type="radio"
                 name="severity"
                 value={s}
                 defaultChecked={s === "medium"}
-                className="sr-only"
+                className="accent-primary size-5 shrink-0"
               />
               {t(`severities.${s}`)}
             </label>
@@ -236,20 +207,17 @@ export function IssueForm({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 sm:h-9"
+              className="h-11"
               onClick={() => setPhoto(null)}
             >
-              <X aria-hidden />
               {t("form.removePhoto")}
             </Button>
           </div>
         ) : (
-          <label className="border-input bg-surface hover:bg-surface-muted has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-md border-[1.5px] border-dashed px-4 text-sm font-semibold has-focus-visible:outline-2">
+          <label className="border-input bg-surface hover:bg-surface-muted has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-(--radius-button) border px-4 font-semibold has-focus-visible:outline-2">
             {photoState === "uploading" ? (
               <Loader2 className="size-5 animate-spin" aria-hidden />
-            ) : (
-              <Camera className="size-5" aria-hidden />
-            )}
+            ) : null}
             {photoState === "uploading" ? t("form.photoUploading") : t("form.addPhoto")}
             <input
               type="file"

@@ -64,7 +64,6 @@ export default async function SicknessCostPage({
 
   const header = (
     <PageHeader
-      eyebrow={tp("eyebrow")}
       title={t("title")}
       description={t("description")}
       back={{ href: base, label: tp("title") }}
@@ -72,7 +71,7 @@ export default async function SicknessCostPage({
   );
   if (ws.user.aal !== "aal2") {
     return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         {header}
         <MfaRequired next={self} />
       </div>
@@ -100,7 +99,7 @@ export default async function SicknessCostPage({
     (id && properties.find((p) => p.id === id)?.name) || t("noSite");
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       {header}
       <Alert tone="info">{t("note")}</Alert>
 
@@ -111,7 +110,9 @@ export default async function SicknessCostPage({
         <Field id="to" label={t("to")}>
           <Input id="to" name="to" type="date" defaultValue={to} required />
         </Field>
-        <Button type="submit">{t("show")}</Button>
+        <Button type="submit" variant="secondary">
+          {t("show")}
+        </Button>
       </form>
 
       {!valid ? (
@@ -122,28 +123,15 @@ export default async function SicknessCostPage({
         <EmptyState title={t("empty", { start: formatDate(from), end: formatDate(to) })} />
       ) : (
         <>
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="border-border rounded-md border p-3">
-              <dt className="text-muted-foreground text-xs">{t("totalCost")}</dt>
-              <dd className="text-lg font-semibold tabular-nums">
-                {formatPence(totals.totalPence)}
-              </dd>
-            </div>
-            <div className="border-border rounded-md border p-3">
-              <dt className="text-muted-foreground text-xs">{t("sspTotal")}</dt>
-              <dd className="text-lg font-semibold tabular-nums">{formatPence(totals.sspPence)}</dd>
-            </div>
-            <div className="border-border rounded-md border p-3">
-              <dt className="text-muted-foreground text-xs">{t("coverTotal")}</dt>
-              <dd className="text-lg font-semibold tabular-nums">
-                {formatPence(totals.coverPence)}
-              </dd>
-            </div>
-            <div className="border-border rounded-md border p-3">
-              <dt className="text-muted-foreground text-xs">{t("sickDays")}</dt>
-              <dd className="text-lg font-semibold tabular-nums">{totals.sickDays}</dd>
-            </div>
-          </dl>
+          <p>
+            {t("totalCost")}:{" "}
+            <strong className="tabular-nums">{formatPence(totals.totalPence)}</strong> ·{" "}
+            {t("sspTotal")}:{" "}
+            <strong className="tabular-nums">{formatPence(totals.sspPence)}</strong> ·{" "}
+            {t("coverTotal")}:{" "}
+            <strong className="tabular-nums">{formatPence(totals.coverPence)}</strong> ·{" "}
+            {t("sickDays")}: <strong className="tabular-nums">{totals.sickDays}</strong>
+          </p>
 
           {totals.sspUnknown > 0 && (
             <Alert tone="warning">{t("sspUnknown", { count: totals.sspUnknown })}</Alert>

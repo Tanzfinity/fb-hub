@@ -33,7 +33,7 @@ export async function EventsReportCard({ report }: { report: EventsReport }) {
   const t = await getTranslations("reports.events");
   const te = await getTranslations("events");
   return (
-    <Card className="lg:col-span-2">
+    <Card>
       <CardHeader>
         <CardTitle>{t("title")}</CardTitle>
         <CardDescription>{t("hint")}</CardDescription>

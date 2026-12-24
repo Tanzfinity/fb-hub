@@ -1,7 +1,5 @@
 import { useTranslations } from "next-intl";
-import { BedDouble, Clock, FlaskConical } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
 import { nowMs } from "@/core/time";
 import { figuresByDay, isStale, occupancyLabel, syncTime, type DayFigures } from "../format";
 
@@ -23,46 +21,40 @@ export function PmsWeekFigures({
   const t = useTranslations("pms.week");
   const tt = useTranslations("pms.today");
   const byDay = figuresByDay(figures);
+  const shown = days.filter((d) => byDay.has(d.date));
+  const missing = days.filter((d) => !byDay.has(d.date));
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <BedDouble className="text-primary size-5" aria-hidden />
-          {t("title")}
-        </CardTitle>
+        <CardTitle>{t("title")}</CardTitle>
         <CardDescription>{t("hint")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="divide-border flex flex-col divide-y">
-          {days.map(({ date, label }) => {
-            const f = byDay.get(date);
-            const occupancy = f ? occupancyLabel(f.occupancy_pct) : null;
-            const time = f ? syncTime(f.synced_at, now) : "";
-            return (
-              <li key={date} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h3 className="text-sm font-semibold">{label}</h3>
-                  {f && f.source === "practice" ? (
-                    <Badge tone="warning">
-                      <FlaskConical aria-hidden />
-                      {tt("practice")}
-                    </Badge>
-                  ) : null}
-                  {f ? (
-                    isStale(f.synced_at, now) ? (
-                      <span className="text-warning flex items-center gap-1 text-xs font-semibold">
-                        <Clock className="size-3.5" aria-hidden />
-                        {tt("lastUpdated", { time })}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground text-xs">
-                        {tt("synced", { time })}
-                      </span>
-                    )
-                  ) : null}
-                </div>
-                {f ? (
-                  <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+        {shown.length ? (
+          <ul className="divide-border flex flex-col divide-y">
+            {shown.map(({ date, label }) => {
+              const f = byDay.get(date)!;
+              const occupancy = occupancyLabel(f.occupancy_pct);
+              const time = syncTime(f.synced_at, now);
+              return (
+                <li
+                  key={date}
+                  className="flex flex-col gap-2 py-3 first:pt-0 md:flex-row md:items-start md:gap-4"
+                >
+                  <div className="md:w-52">
+                    <h3 className="font-semibold">{label}</h3>
+                    <p className="text-muted-foreground text-sm">
+                      {f.source === "practice" ? (
+                        <strong className="text-warning">{tt("practice")} · </strong>
+                      ) : null}
+                      {isStale(f.synced_at, now) ? (
+                        <strong className="text-warning">{tt("lastUpdated", { time })}</strong>
+                      ) : (
+                        tt("synced", { time })
+                      )}
+                    </p>
+                  </div>
+                  <dl className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4">
                     <Cell label={t("arrivals")} value={f.arrivals_rooms}>
                       {t("guests", { guests: f.arrivals_guests })}
                     </Cell>
@@ -76,13 +68,17 @@ export function PmsWeekFigures({
                       {occupancy ? null : tt("addRooms")}
                     </Cell>
                   </dl>
-                ) : (
-                  <p className="text-muted-foreground text-sm">{tt("noFigures")}</p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        {missing.length ? (
+          <p className="text-muted-foreground">
+            {shown.length ? `${missing.map((d) => d.label).join(", ")}: ` : null}
+            {tt("noFigures")}
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -99,10 +95,10 @@ function Cell({
 }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <dt className="text-muted-foreground text-xs font-semibold">{label}</dt>
+      <dt className="text-muted-foreground text-sm font-semibold">{label}</dt>
       <dd className="flex flex-col">
-        <span className="text-lg font-bold tabular-nums">{value}</span>
-        {children ? <span className="text-muted-foreground text-xs">{children}</span> : null}
+        <span className="font-bold tabular-nums">{value}</span>
+        {children ? <span className="text-muted-foreground text-sm">{children}</span> : null}
       </dd>
     </div>
   );

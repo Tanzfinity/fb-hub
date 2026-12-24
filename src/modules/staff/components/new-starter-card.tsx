@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2, Circle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
 import { Field, Select, Textarea } from "@/components/ui/form-controls";
@@ -85,11 +84,11 @@ export async function NewStarterCard({
         </ActionForm>
 
         <section aria-labelledby="ns-signs" className="flex flex-col gap-2">
-          <h3 id="ns-signs" className="text-sm font-semibold">
+          <h3 id="ns-signs" className="font-semibold">
             {t("signsTitle")}
           </h3>
           {signs.length ? (
-            <ul className="flex flex-wrap gap-2">
+            <ul className="flex flex-wrap gap-x-5 gap-y-1">
               {signs.map((s) => (
                 <li key={s.sign}>
                   <Badge tone="warning">{t(`signs.${s.sign}`, { n: s.n })}</Badge>
@@ -99,11 +98,11 @@ export async function NewStarterCard({
           ) : (
             <p className="text-muted-foreground text-sm">{t("noSigns")}</p>
           )}
-          <p className="text-muted-foreground text-xs">{t("signsNote")}</p>
+          <p className="text-muted-foreground text-sm">{t("signsNote")}</p>
         </section>
 
         <section aria-labelledby="ns-checkins" className="flex flex-col gap-2">
-          <h3 id="ns-checkins" className="text-sm font-semibold">
+          <h3 id="ns-checkins" className="font-semibold">
             {t("checkinsTitle")}
           </h3>
           <ol className="divide-border flex flex-col divide-y">
@@ -112,13 +111,8 @@ export async function NewStarterCard({
               const dueOn = checkinDue(plan.starts_on, day);
               const rating = done?.rating as Rating | undefined;
               return (
-                <li key={day} className="flex flex-col gap-3 py-3">
+                <li key={day} className="flex flex-col gap-1 py-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    {done ? (
-                      <CheckCircle2 className="text-success size-5" aria-hidden />
-                    ) : (
-                      <Circle className="text-muted-foreground size-5" aria-hidden />
-                    )}
                     <span className="font-medium">{t("dayLabel", { day })}</span>
                     <span className="text-muted-foreground text-sm">
                       {t("dueOn", { date: formatDate(dueOn) })}
@@ -132,10 +126,10 @@ export async function NewStarterCard({
                   {done?.note ? <p className="text-sm break-words">{done.note}</p> : null}
                   {started ? (
                     <details className="group">
-                      <summary className="text-primary cursor-pointer text-sm font-medium">
+                      <summary className="text-accent-text inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold hover:underline">
                         {done ? t("change") : t("record")}
                       </summary>
-                      <ActionForm action={recordNewStarterCheckin} className="mt-3">
+                      <ActionForm action={recordNewStarterCheckin} className="mt-1 mb-2">
                         <input type="hidden" name="orgSlug" value={slug} />
                         <input type="hidden" name="membershipId" value={member.membershipId} />
                         <input type="hidden" name="day" value={day} />
@@ -151,7 +145,7 @@ export async function NewStarterCard({
                         <Field id={`ns-note-${day}`} label={t("note")} hint={t("noteHint")}>
                           <Textarea name="note" maxLength={500} defaultValue={done?.note ?? ""} />
                         </Field>
-                        <SubmitButton>{t("saveCheckin")}</SubmitButton>
+                        <SubmitButton variant="secondary">{t("saveCheckin")}</SubmitButton>
                       </ActionForm>
                     </details>
                   ) : null}

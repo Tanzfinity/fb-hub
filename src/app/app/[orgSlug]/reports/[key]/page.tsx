@@ -4,7 +4,8 @@ import { reportAccess } from "@/modules/reporting/reports/access";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronDown, Lock } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/app-shell/page-header";
 import Link from "@/components/ui/link";
 import { getMfaLevel } from "@/core/mfa";
@@ -60,14 +61,13 @@ export default async function ReportScreen({
         : `/account/security?next=${next}`;
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={name} />
-        <div
-          role="note"
-          className="border-warning/30 bg-warning/9 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3"
-        >
-          <Lock aria-hidden className="text-warning size-5" />
-          <span className="flex-1">{th("locked")}</span>
-          <Link href={turnOn} className="text-accent-text font-bold underline underline-offset-4">
+        <PageHeader back={{ href: base, label: th("title") }} title={name} />
+        <div role="note" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span>{th("locked")}</span>
+          <Link
+            href={turnOn}
+            className="text-accent-text inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+          >
             {th("turnOn")}
           </Link>
         </div>
@@ -108,22 +108,42 @@ export default async function ReportScreen({
   const formatLabel = (f: ReportFormat) => th(`formats.${f}`);
 
   return (
-    <div className="flex flex-col gap-4">
-      <nav
-        aria-label={t("common.breadcrumb")}
-        className="text-muted-foreground text-sm print:hidden"
-      >
-        <Link
-          href={`${base}?${query({})}`}
-          className="text-accent-text underline underline-offset-4"
-        >
-          {th("title")}
-        </Link>
-        <span aria-hidden> › </span>
-        {th(`groups.${def.group}`)}
-      </nav>
-      <PageHeader title={report.title} />
-      <div className="bg-surface flex flex-wrap items-center gap-2 rounded-2xl p-3 shadow-(--shadow-card) print:hidden">
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        back={{ href: `${base}?${query({})}`, label: th("title") }}
+        title={report.title}
+        actions={
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <PrintButton label={t("common.print")} />
+            <details className="group relative">
+              <summary
+                className={cn(
+                  buttonVariants(),
+                  "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+                )}
+              >
+                {th("download")}
+              </summary>
+              <ul className="border-border bg-surface absolute top-full right-0 z-20 mt-1.5 min-w-44 rounded-(--radius-box) border p-1 shadow-lg max-sm:right-auto max-sm:left-0">
+                {FORMATS.map((f) => (
+                  <li key={f}>
+                    <a
+                      href={`${here}/download?${query({ format: f })}`}
+                      download
+                      aria-label={th("downloadAs", { name, format: formatLabel(f) })}
+                      className="hover:bg-surface-muted flex min-h-11 items-center justify-between gap-3 rounded-md px-3 text-base"
+                    >
+                      {formatLabel(f)}
+                      <span className="text-muted-foreground text-sm">.{f}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
+        }
+      />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 print:hidden">
         {def.usesPeriod ? (
           <ReportPeriod
             action={here}
@@ -138,37 +158,11 @@ export default async function ReportScreen({
             idPrefix="report"
           />
         ) : (
-          <p className="text-muted-foreground text-sm">{t("common.currentState")}</p>
+          <p className="text-muted-foreground">{t("common.currentState")}</p>
         )}
         {def.scoped === false ? null : (
           <PropertyPicker action={here} scope={scope} id="report-location" />
         )}
-        <span className="flex-1" />
-        <PrintButton label={t("common.print")} />
-        <details className="group relative">
-          <summary className="bg-primary text-primary-foreground inline-flex h-11 cursor-pointer list-none items-center gap-1.5 rounded-(--radius-button) px-4 text-sm font-bold sm:h-10 [&::-webkit-details-marker]:hidden">
-            {th("download")}
-            <ChevronDown
-              aria-hidden
-              className="size-4 transition-transform group-open:rotate-180"
-            />
-          </summary>
-          <ul className="border-border bg-surface absolute top-full right-0 z-20 mt-1.5 min-w-44 rounded-lg border p-1 shadow-lg">
-            {FORMATS.map((f) => (
-              <li key={f}>
-                <a
-                  href={`${here}/download?${query({ format: f })}`}
-                  download
-                  aria-label={th("downloadAs", { name, format: formatLabel(f) })}
-                  className="hover:bg-surface-muted flex min-h-11 items-center justify-between gap-3 rounded-md px-3 text-sm"
-                >
-                  {formatLabel(f)}
-                  <span className="text-muted-foreground text-xs">.{f}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </details>
       </div>
       <ReportView report={report} problemWord={t("common.problem")} />
     </div>

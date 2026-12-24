@@ -61,9 +61,10 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await page.getByLabel("Outlet name").fill("Garden bar");
     await page.getByRole("button", { name: "Add outlet" }).click();
     await expect(page.getByText("Garden bar")).toBeVisible();
+    await page.goto(`/app/${slug}/settings/locations?new=property`);
     await page.locator("#new-name").fill("Second site");
     await page.getByRole("button", { name: "Add property" }).click();
-    await expect(page.getByRole("heading", { name: "Second site" })).toBeVisible();
+    await expect(page.getByRole("main").getByText("Second site").first()).toBeVisible();
   });
 
   await test.step("owner switches property and collapses the menu", async () => {
@@ -97,11 +98,13 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
   });
 
   await test.step("owner creates a custom role", async () => {
-    await page.goto(`/app/${slug}/settings/roles`);
+    await page.goto(`/app/${slug}/settings/roles?new=role`);
     await page.getByLabel("Role name").fill("Duty manager");
     await page.getByLabel("Start from").selectOption({ label: "Supervisor" });
     await page.getByRole("button", { name: "Create role" }).click();
     await page.waitForURL(`**/app/${slug}/settings/roles/*`);
+    // The permissions of each area open from their row.
+    await page.locator('details:has(input[value="locations.manage"]) > summary').click();
     await page.getByText("Create and edit locations, departments and outlets").click();
     await page.getByRole("button", { name: "Save role" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
@@ -109,7 +112,7 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
 
   let inviteLink = "";
   await test.step("owner invites a team member", async () => {
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -157,6 +160,8 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
   await test.step("owner changes the member's role, then suspends them", async () => {
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByRole("link", { name: new RegExp(staff.email) }).click();
+    await page.waitForURL(/\/settings\/people\/[0-9a-f-]{36}/);
+    await page.goto(`${page.url()}?tab=access`);
     await page.getByLabel("Role").selectOption({ label: "Supervisor" });
     await page.getByRole("button", { name: "Save role" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();

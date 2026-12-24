@@ -177,7 +177,7 @@ export function StaffDocumentActions({
       <Button
         type="button"
         variant="secondary"
-        size="sm"
+        size="md"
         onClick={open}
         disabled={pending}
         aria-label={`${t("open")}: ${title}`}
@@ -189,7 +189,7 @@ export function StaffDocumentActions({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
+          size="md"
           onClick={remove}
           disabled={pending}
           aria-label={`${t("remove")}: ${title}`}

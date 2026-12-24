@@ -57,6 +57,10 @@ Links are words only, at least 44 px high, with a 3 px line under the open one. 
 
 Each link follows the access rule its page already has. The page checks again when it opens.
 
+### The approved picture (owner, 24/12/2026)
+
+The owner: "The layout and colours have to look the same as the photo attached. Exactly the same tone and everything like in the photo. Do not improvise at all." The Sunrise drawings are therefore binding wherever this document says something else: lettering is Inter, the Home band runs from top to bottom, statuses are plain bold words, and lists have no symbols. Three things differ on purpose: the real logo keeps its own colours, the demo account shows its notice bar, and Manager Assistant is added to the phone menu.
+
 ### Phone (managers)
 
 Header: leaf, property, Search, New. Bottom bar: Home, My work with its number, Rota, Menu. Menu is a plain list of areas; each opens its grouped pages with "Back to menu". Manager Assistant, All pages, Settings and Help sit at the foot. If someone has no Rota, that tab is left out. Staff keep their own four tabs.
@@ -71,7 +75,7 @@ A figure the person may not see, or whose module is off, is left out. A figure t
 
 The new Home starts for everyone with this standard layout. Every card on today's Overview can still be added under Today through Customise. Old arrangements stay saved, unused, so going back is possible. A new business still sees "Getting started" at the top until it is finished.
 
-People who run one department keep their department home, and staff keep their own home. Both take the new colours only.
+People who run one department keep their department home, with the same boxes as the approved Kitchen picture and without the two link-only boxes (T2). Staff keep their own home, which takes the new colours only.
 
 ## 6. My work
 

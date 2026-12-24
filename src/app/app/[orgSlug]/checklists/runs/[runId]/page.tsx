@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { AlertTriangle, Check, X } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { Alert } from "@/components/ui/feedback";
 import { Field, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/core/schemas";
@@ -122,7 +122,7 @@ export default async function RunPage({
     completed && !verification && can(ws, "checklists.manage") && run.completed_by !== ws.user.id;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `/app/${ws.organisation.slug}/checklists`, label: t("backToToday") }}
         eyebrow={`${location?.name ?? ""} · ${formatDate(run.run_date)}`}
@@ -143,17 +143,61 @@ export default async function RunPage({
               {verification.note ? ` · ${verification.note}` : ""}
             </Alert>
           ) : null}
+          <TintBox heading="h2" title={t("answersTitle")} count={runnerItems.length} tone="peach">
+            <ol className="divide-border border-border flex flex-col divide-y border-t">
+              {runnerItems.map((item, i) => {
+                const a = answers[item.id];
+                return (
+                  <li key={item.id} className="flex flex-col gap-1 px-5 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="font-semibold">
+                        <span className="text-muted-foreground mr-2 text-sm">{i + 1}.</span>
+                        {item.label}
+                      </span>
+                      {a?.outOfRange ? (
+                        <span className="shrink-0 font-bold text-(--danger-text)">
+                          {t("runner.outOfRange")}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="text-muted-foreground text-sm">
+                      {!a ? (
+                        t("notAnswered")
+                      ) : item.kind === "check" ? (
+                        <span className="text-foreground">
+                          {a.valueBool ? t("runner.done") : t("notDone")}
+                        </span>
+                      ) : item.kind === "photo" && a.photoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={a.photoUrl}
+                          alt={t("runner.photoAlt", { label: item.label })}
+                          className="max-h-60 rounded-md"
+                        />
+                      ) : (
+                        <span className="text-foreground font-medium tabular-nums">
+                          {a.valueNumber ?? a.valueText}
+                          {a.valueNumber !== null ? ` ${item.unit ?? ""}` : ""}
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </TintBox>
           {canCountersign ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("countersign.title")}</CardTitle>
-                <CardDescription>
-                  {outOfRange
-                    ? t("countersign.descriptionOut", { count: outOfRange })
-                    : t("countersign.description")}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
+            <TintBox
+              heading="h2"
+              title={t("countersign.title")}
+              tone="mauve"
+              description={
+                outOfRange
+                  ? t("countersign.descriptionOut", { count: outOfRange })
+                  : t("countersign.description")
+              }
+            >
+              <BoxBody>
                 <ActionForm action={countersignChecklist}>
                   <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
                   <input type="hidden" name="runId" value={run.id} />
@@ -168,60 +212,9 @@ export default async function RunPage({
                     {t("countersign.submit")}
                   </SubmitButton>
                 </ActionForm>
-              </CardContent>
-            </Card>
+              </BoxBody>
+            </TintBox>
           ) : null}
-          <Card>
-            <CardContent className="pt-5 sm:pt-6">
-              <ol className="divide-border flex flex-col divide-y">
-                {runnerItems.map((item, i) => {
-                  const a = answers[item.id];
-                  return (
-                    <li key={item.id} className="flex flex-col gap-2 py-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="font-medium">
-                          <span className="text-muted-foreground mr-2 text-sm">{i + 1}.</span>
-                          {item.label}
-                        </span>
-                        {a?.outOfRange ? (
-                          <Badge tone="danger">
-                            <AlertTriangle aria-hidden />
-                            {t("runner.outOfRange")}
-                          </Badge>
-                        ) : null}
-                      </div>
-                      <div className="text-muted-foreground text-sm">
-                        {!a ? (
-                          t("notAnswered")
-                        ) : item.kind === "check" ? (
-                          <span className="inline-flex items-center gap-1">
-                            {a.valueBool ? (
-                              <Check className="text-success size-4" aria-hidden />
-                            ) : (
-                              <X className="text-danger size-4" aria-hidden />
-                            )}
-                            {a.valueBool ? t("runner.done") : t("notDone")}
-                          </span>
-                        ) : item.kind === "photo" && a.photoUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={a.photoUrl}
-                            alt={t("runner.photoAlt", { label: item.label })}
-                            className="max-h-60 rounded-md"
-                          />
-                        ) : (
-                          <span className="text-foreground font-medium tabular-nums">
-                            {a.valueNumber ?? a.valueText}
-                            {a.valueNumber !== null ? ` ${item.unit ?? ""}` : ""}
-                          </span>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </CardContent>
-          </Card>
         </>
       ) : can(ws, "checklists.complete") ? (
         <ChecklistRunner

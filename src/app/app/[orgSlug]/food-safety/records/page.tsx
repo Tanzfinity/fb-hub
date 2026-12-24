@@ -4,7 +4,9 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { FoodSafetyTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { BoxBody, FactRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Input, Label } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
@@ -77,7 +79,6 @@ export default async function FoodSafetyRecordsPage({
   const header = (
     <>
       <PageHeader
-        eyebrow={current ? `${ws.organisation.name} · ${current.name}` : ws.organisation.name}
         title={t("records.title")}
         description={t("records.description")}
         actions={current ? <PrintButton label={t("records.print")} /> : undefined}
@@ -243,12 +244,26 @@ export default async function FoodSafetyRecordsPage({
   const missed = cleaning.filter((c) => c.status === "missed").length;
   const rejected = (deliveries ?? []).filter((d) => d.outcome !== "accepted").length;
   const td = "align-top";
+  const parts = [
+    "summary",
+    "temperatures",
+    "cleaning",
+    "deliveries",
+    ...(issues || issuesError ? ["issues" as const] : []),
+    "actions",
+  ] as const;
+  const tab = parts.find((p) => p === sp.tab) ?? "summary";
+  const address = (p: string) =>
+    `?${new URLSearchParams({ from, to, ...(p === "summary" ? {} : { tab: p }) })}`;
+  // One kind of record at a time on the screen; the printout always has every one of them.
+  const shown = (p: (typeof parts)[number]) => (p === tab ? undefined : "hidden print:flex");
 
   return (
     <div className="flex flex-col gap-6 print:gap-4">
       {header}
 
       <form className="flex flex-wrap items-end gap-3 print:hidden" method="get">
+        {tab === "summary" ? null : <input type="hidden" name="tab" value={tab} />}
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="records-from">{t("records.from")}</Label>
           <Input id="records-from" type="date" name="from" defaultValue={from} max={today} />
@@ -275,11 +290,56 @@ export default async function FoodSafetyRecordsPage({
       <Alert tone="info">{t("records.disclaimer")}</Alert>
       {failed ? <Alert tone="danger">{t("records.loadFailed")}</Alert> : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("records.haccpHeading")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2 text-sm">
+      <div className="print:hidden">
+        <LinkTabs
+          label={t("records.tabsLabel")}
+          tabs={parts.map((p) => ({
+            href: address(p),
+            label: p === "summary" ? t("records.summary") : t(`records.sections.${p}`),
+            active: p === tab,
+          }))}
+        />
+      </div>
+
+      <TintBox heading="h2" tone="peach" title={t("records.summary")} className={shown("summary")}>
+        <FactRows
+          facts={(
+            [
+              [
+                t("records.counts.temperatures"),
+                logsError ? t("notLoaded") : (logs ?? []).length,
+                outOfRange ? t("records.counts.outside", { n: outOfRange }) : null,
+              ],
+              [
+                t("records.counts.cleaning"),
+                scheduleError
+                  ? t("notLoaded")
+                  : cleaning.filter((c) => c.status === "done" || c.status === "late").length,
+                missed ? t("records.counts.missed", { n: missed }) : null,
+              ],
+              [
+                t("records.counts.deliveries"),
+                deliveriesError ? t("notLoaded") : (deliveries ?? []).length,
+                rejected ? t("records.counts.issues", { n: rejected }) : null,
+              ],
+              [
+                t("records.counts.actions"),
+                actionsError ? t("notLoaded") : (actions ?? []).length,
+                null,
+              ],
+            ] as const
+          ).map(([label, n, extra]) => ({
+            label,
+            value: (
+              <>
+                {n}
+                {extra ? <span className="text-(--danger-text)"> · {extra}</span> : null}
+              </>
+            ),
+          }))}
+        />
+        <BoxBody>
+          <h3 className="font-bold">{t("records.haccpHeading")}</h3>
           {haccpError ? (
             sectionFailed
           ) : haccp ? (
@@ -305,55 +365,20 @@ export default async function FoodSafetyRecordsPage({
               </Link>
             </>
           ) : (
-            <p className="text-danger font-bold">{t("records.haccpNone")}</p>
+            <p className="font-bold text-(--danger-text)">{t("records.haccpNone")}</p>
           )}
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("records.summary")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {[
-              [
-                t("records.counts.temperatures"),
-                logsError ? t("notLoaded") : (logs ?? []).length,
-                outOfRange ? t("records.counts.outside", { n: outOfRange }) : null,
-              ],
-              [
-                t("records.counts.cleaning"),
-                scheduleError
-                  ? t("notLoaded")
-                  : cleaning.filter((c) => c.status === "done" || c.status === "late").length,
-                missed ? t("records.counts.missed", { n: missed }) : null,
-              ],
-              [
-                t("records.counts.deliveries"),
-                deliveriesError ? t("notLoaded") : (deliveries ?? []).length,
-                rejected ? t("records.counts.issues", { n: rejected }) : null,
-              ],
-              [
-                t("records.counts.actions"),
-                actionsError ? t("notLoaded") : (actions ?? []).length,
-                null,
-              ],
-            ].map(([label, n, extra]) => (
-              <div key={String(label)} className="flex flex-col">
-                <dt className="text-muted-foreground text-sm">{label}</dt>
-                <dd className="text-2xl font-semibold tabular-nums">{n}</dd>
-                {extra ? <dd className="text-danger text-sm">{extra}</dd> : null}
-              </div>
-            ))}
-          </dl>
-        </CardContent>
-      </Card>
-
-      <section className="flex break-inside-avoid-page flex-col gap-2">
-        <h2 className="text-lg font-semibold">{t("records.sections.temperatures")}</h2>
+      <TintBox
+        heading="h2"
+        tone="mauve"
+        title={t("records.sections.temperatures")}
+        count={logsError ? undefined : (logs ?? []).length}
+        className={shown("temperatures")}
+      >
         {logsError ? (
-          sectionFailed
+          <BoxBody>{sectionFailed}</BoxBody>
         ) : (logs ?? []).length ? (
           <TableScroll>
             <Table>
@@ -403,14 +428,21 @@ export default async function FoodSafetyRecordsPage({
             </Table>
           </TableScroll>
         ) : (
-          <p className="text-muted-foreground text-sm">{t("records.none")}</p>
+          <p className="border-border text-muted-foreground border-t px-5 py-4">
+            {t("records.none")}
+          </p>
         )}
-      </section>
+      </TintBox>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">{t("records.sections.cleaning")}</h2>
+      <TintBox
+        heading="h2"
+        tone="cream"
+        title={t("records.sections.cleaning")}
+        count={scheduleError ? undefined : cleaning.length}
+        className={shown("cleaning")}
+      >
         {scheduleError ? (
-          sectionFailed
+          <BoxBody>{sectionFailed}</BoxBody>
         ) : cleaning.length ? (
           <TableScroll>
             <Table>
@@ -458,14 +490,21 @@ export default async function FoodSafetyRecordsPage({
             </Table>
           </TableScroll>
         ) : (
-          <p className="text-muted-foreground text-sm">{t("records.none")}</p>
+          <p className="border-border text-muted-foreground border-t px-5 py-4">
+            {t("records.none")}
+          </p>
         )}
-      </section>
+      </TintBox>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">{t("records.sections.deliveries")}</h2>
+      <TintBox
+        heading="h2"
+        tone="peach"
+        title={t("records.sections.deliveries")}
+        count={deliveriesError ? undefined : (deliveries ?? []).length}
+        className={shown("deliveries")}
+      >
         {deliveriesError ? (
-          sectionFailed
+          <BoxBody>{sectionFailed}</BoxBody>
         ) : (deliveries ?? []).length ? (
           <TableScroll>
             <Table>
@@ -521,19 +560,26 @@ export default async function FoodSafetyRecordsPage({
             </Table>
           </TableScroll>
         ) : (
-          <p className="text-muted-foreground text-sm">{t("records.none")}</p>
+          <p className="border-border text-muted-foreground border-t px-5 py-4">
+            {t("records.none")}
+          </p>
         )}
-      </section>
+      </TintBox>
 
       {issues || issuesError ? (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{t("records.sections.issues")}</h2>
+        <TintBox
+          heading="h2"
+          tone="mauve"
+          title={t("records.sections.issues")}
+          count={issuesError ? undefined : issues?.length}
+          className={shown("issues")}
+        >
           {issuesError ? (
-            sectionFailed
+            <BoxBody>{sectionFailed}</BoxBody>
           ) : issues?.length ? (
-            <ul className="divide-border flex flex-col divide-y text-sm">
+            <ul className="divide-border border-border divide-y border-t">
               {issues.map((i) => (
-                <li key={i.id} className="py-2">
+                <li key={i.id} className="px-5 py-2.5">
                   <span className="font-medium">{i.title}</span>
                   {" · "}
                   {i.food_category ? t(`issueCategories.${i.food_category}`) : ""}
@@ -546,19 +592,26 @@ export default async function FoodSafetyRecordsPage({
               ))}
             </ul>
           ) : (
-            <p className="text-muted-foreground text-sm">{t("records.none")}</p>
+            <p className="border-border text-muted-foreground border-t px-5 py-4">
+              {t("records.none")}
+            </p>
           )}
-        </section>
+        </TintBox>
       ) : null}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">{t("records.sections.actions")}</h2>
+      <TintBox
+        heading="h2"
+        tone="cream"
+        title={t("records.sections.actions")}
+        count={actionsError ? undefined : (actions ?? []).length}
+        className={shown("actions")}
+      >
         {actionsError ? (
-          sectionFailed
+          <BoxBody>{sectionFailed}</BoxBody>
         ) : (actions ?? []).length ? (
-          <ul className="divide-border flex flex-col divide-y text-sm">
+          <ul className="divide-border border-border divide-y border-t">
             {(actions ?? []).map((a) => (
-              <li key={a.id} className="py-2">
+              <li key={a.id} className="px-5 py-2.5">
                 <span className="font-medium">{a.title}</span>
                 {" · "}
                 {formatDateTime(a.created_at)}
@@ -571,11 +624,13 @@ export default async function FoodSafetyRecordsPage({
             ))}
           </ul>
         ) : (
-          <p className="text-muted-foreground text-sm">{t("records.none")}</p>
+          <p className="border-border text-muted-foreground border-t px-5 py-4">
+            {t("records.none")}
+          </p>
         )}
-      </section>
+      </TintBox>
 
-      {canOwn ? (
+      {canOwn && tab === "summary" ? (
         <RetentionCard
           orgSlug={ws.organisation.slug}
           months={retentionMonths}

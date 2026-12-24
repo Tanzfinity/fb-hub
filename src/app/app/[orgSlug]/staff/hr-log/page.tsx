@@ -1,23 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { ShowMoreRows } from "@/components/ui/show-more";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { TableScroll } from "@/components/ui/table-scroll";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/data-table";
+import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.log");
@@ -49,7 +43,7 @@ export default async function HrLogPage({ params }: PageProps<"/app/[orgSlug]/st
   const t = await getTranslations("hr.log");
   const header = (
     <>
-      <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
+      <PageHeader title={t("title")} description={t("description")} />
       <WorkforceTabs ws={ws} />
     </>
   );
@@ -75,7 +69,10 @@ export default async function HrLogPage({ params }: PageProps<"/app/[orgSlug]/st
       {header}
       {rows.length ? (
         <Card>
-          <CardContent className="pt-6">
+          <CardHeader>
+            <CardTitle>{t("title")}</CardTitle>
+          </CardHeader>
+          <CardContent>
             <TableScroll>
               <Table>
                 <TableHeader>
@@ -86,7 +83,7 @@ export default async function HrLogPage({ params }: PageProps<"/app/[orgSlug]/st
                     <TableHead>{t("whose")}</TableHead>
                   </tr>
                 </TableHeader>
-                <TableBody>
+                <ShowMoreRows as="tbody" columns={4}>
                   {rows.map((r, i) => (
                     <TableRow key={i}>
                       <TableCell className="whitespace-nowrap">
@@ -97,7 +94,7 @@ export default async function HrLogPage({ params }: PageProps<"/app/[orgSlug]/st
                       <TableCell>{r.member_name || "—"}</TableCell>
                     </TableRow>
                   ))}
-                </TableBody>
+                </ShowMoreRows>
               </Table>
             </TableScroll>
           </CardContent>

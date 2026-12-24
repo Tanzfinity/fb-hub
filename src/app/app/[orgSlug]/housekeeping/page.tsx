@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { departmentCover } from "@/core/department-kind";
 import { getTranslations } from "next-intl/server";
-import { BedDouble, Settings2 } from "lucide-react";
 import Link from "@/components/ui/link";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { HousekeepingTabs } from "@/components/app-shell/section-tabs";
@@ -9,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { ListRow, ListRows } from "@/components/ui/list-row";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -34,15 +32,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-/** The ListRow icon tone for each room state (the word in the pill carries the meaning). */
-const ROW_TONE = {
-  out_of_order: "neutral",
-  dirty: "danger",
-  in_progress: "warning",
-  to_inspect: "accent",
-  ready: "accent",
-} as const;
-
 export default async function HousekeepingBoardPage({
   params,
   searchParams,
@@ -66,7 +55,7 @@ export default async function HousekeepingBoardPage({
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} />
-        <EmptyState icon={BedDouble} title={t("noProperty")} />
+        <EmptyState title={t("noProperty")} />
       </div>
     );
   }
@@ -96,16 +85,6 @@ export default async function HousekeepingBoardPage({
       <PageHeader
         title={t("title")}
         description={t("summary", { ready: counts.ready, total: rooms.length })}
-        actions={
-          manager ? (
-            <Button asChild variant="secondary">
-              <Link href={`${base}/setup`}>
-                <Settings2 aria-hidden />
-                {t("setUpRooms")}
-              </Link>
-            </Button>
-          ) : null
-        }
       />
       <HousekeepingTabs ws={ws} />
       {limited ? <HousekeepingLimit failed={cover.failed} /> : null}
@@ -114,13 +93,12 @@ export default async function HousekeepingBoardPage({
 
       {rooms.length === 0 ? (
         <EmptyState
-          icon={BedDouble}
           title={t("noRooms")}
           body={manager ? t("noRoomsManager") : t("noRoomsBody")}
           action={
             manager ? (
-              <Button asChild variant="accent">
-                <Link href={`${base}/setup`}>{t("setUpRooms")}</Link>
+              <Button asChild>
+                <Link href={`${base}/setup?tab=types`}>{t("setUpRooms")}</Link>
               </Button>
             ) : null
           }
@@ -137,30 +115,27 @@ export default async function HousekeepingBoardPage({
           />
           {!required ? <p className="text-muted-foreground text-sm">{t("inspectionOff")}</p> : null}
 
-          {shown.length === 0 ? (
-            <EmptyState icon={BedDouble} title={t("noneInFilter")} />
-          ) : (
-            groups.map((g, i) => {
-              const id = `hk-group-${i}`;
-              return (
-                <section
-                  key={`${g.kind ?? "none"}:${g.label ?? ""}`}
-                  aria-labelledby={id}
-                  className="flex flex-col gap-3"
-                >
-                  <SectionHeading
-                    id={id}
-                    title={
-                      g.kind === "floor" && g.label
-                        ? floorLabel(g.label, (label) => t("group", { label }))
-                        : (g.label ?? t("noFloor"))
-                    }
-                    count={g.rooms.length}
-                  />
-                  <ListRows>
-                    {g.rooms.map((r) => {
-                      const state = roomState(r, required);
-                      const meta = [
+          <ListRows title={t("roomsBox")} count={shown.length}>
+            {shown.length === 0 ? (
+              <EmptyState title={t("noneInFilter")} />
+            ) : (
+              groups.flatMap((g) => [
+                <li key={`${g.kind ?? "none"}:${g.label ?? ""}`} className="bg-surface-muted">
+                  <h3 className="flex justify-between gap-3 px-5 py-2 font-semibold">
+                    {g.kind === "floor" && g.label
+                      ? floorLabel(g.label, (label) => t("group", { label }))
+                      : (g.label ?? t("noFloor"))}
+                    <span className="text-muted-foreground tabular-nums">{g.rooms.length}</span>
+                  </h3>
+                </li>,
+                ...g.rooms.map((r) => {
+                  const state = roomState(r, required);
+                  return (
+                    <ListRow
+                      key={r.room_id}
+                      href={`${base}/rooms/${r.room_id}`}
+                      title={t("roomTitle", { number: r.number })}
+                      meta={[
                         r.room_type_name,
                         t(`occupancy.${r.occupancy}` as "occupancy.vacant"),
                         r.assigned_to
@@ -170,23 +145,14 @@ export default async function HousekeepingBoardPage({
                         r.note,
                       ]
                         .filter(Boolean)
-                        .join(" · ");
-                      return (
-                        <ListRow
-                          key={r.room_id}
-                          href={`${base}/rooms/${r.room_id}`}
-                          tone={ROW_TONE[state]}
-                          title={t("roomTitle", { number: r.number })}
-                          meta={meta}
-                          status={{ label: t(`states.${state}`), tone: STATE_TONE[state] }}
-                        />
-                      );
-                    })}
-                  </ListRows>
-                </section>
-              );
-            })
-          )}
+                        .join(" · ")}
+                      status={{ label: t(`states.${state}`), tone: STATE_TONE[state] }}
+                    />
+                  );
+                }),
+              ])
+            )}
+          </ListRows>
         </>
       )}
       <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>

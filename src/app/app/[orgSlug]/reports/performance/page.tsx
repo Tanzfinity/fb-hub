@@ -3,9 +3,9 @@ import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { LinkTabs } from "@/components/ui/link-tabs";
+import type { BoxTone } from "@/components/ui/tint-box";
 import { Button } from "@/components/ui/button";
 import Link from "@/components/ui/link";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -29,6 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("performance");
   return { title: t("title") };
 }
+
+const TONES: BoxTone[] = ["mauve", "cream", "peach"];
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -104,7 +106,7 @@ export default async function PerformanceSummaryPage({
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("description")} />
 
-      <div className="bg-surface flex flex-col gap-3 rounded-2xl p-3 shadow-(--shadow-card) sm:flex-row sm:flex-wrap sm:items-center">
+      <div className="flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:flex-wrap sm:items-center">
         <LinkTabs
           label={t("kindLabel")}
           tabs={kinds.map((k) => ({
@@ -121,21 +123,21 @@ export default async function PerformanceSummaryPage({
           ]}
         />
         <div className="flex items-center gap-2 sm:ml-auto">
-          <Button asChild variant="secondary" size="icon" aria-label={t("earlier")}>
+          <Button asChild variant="secondary" aria-label={t("earlier")}>
             <Link href={here(current.kind, { start: stepPeriod(current, -1) })}>
-              <ChevronLeft aria-hidden />
+              {t("earlierShort")}
             </Link>
           </Button>
           <div className="min-w-0 text-center">
             <p className="font-bold">{title(current)}</p>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-sm">
               {t("range", { from: formatDate(current.from), to: formatDate(current.to) })}
             </p>
           </div>
           {periods.canGoForward ? (
-            <Button asChild variant="secondary" size="icon" aria-label={t("later")}>
+            <Button asChild variant="secondary" aria-label={t("later")}>
               <Link href={here(current.kind, { start: stepPeriod(current, 1) })}>
-                <ChevronRight aria-hidden />
+                {t("laterShort")}
               </Link>
             </Button>
           ) : null}
@@ -150,6 +152,7 @@ export default async function PerformanceSummaryPage({
           {data.current.sites.length > 1 ? (
             <PerformanceBlock
               title={t("business")}
+              tone="peach"
               headingId="perf-total"
               current={data.current.total}
               previous={data.previous.total}
@@ -158,9 +161,10 @@ export default async function PerformanceSummaryPage({
               links={links}
             />
           ) : null}
-          {data.current.sites.map((s) => (
+          {data.current.sites.map((s, i) => (
             <PerformanceBlock
               key={s.locationId}
+              tone={TONES[i % TONES.length]}
               title={s.name}
               headingId={`perf-${s.locationId}`}
               current={s}

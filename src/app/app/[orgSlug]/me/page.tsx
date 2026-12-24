@@ -1,20 +1,12 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import {
-  BookOpen,
-  CalendarClock,
-  CalendarDays,
-  CircleHelp,
-  LayoutGrid,
-  Megaphone,
-  SquareCheckBig,
-  TriangleAlert,
-} from "lucide-react";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { TintBox } from "@/components/ui/tint-box";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { buildNavItems } from "@/components/app-shell/nav-items";
 import { NavRow } from "@/components/app-shell/more-menu";
 import { PreferencesCard } from "@/components/app-shell/preferences-card";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -109,32 +101,24 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
   const shortcuts =
     ws.workspaceLevel === "staff"
       ? [
-          on("rota")
-            ? { href: `${base}/requests`, icon: CalendarClock, title: t("links.requests") }
-            : null,
-          on("rota")
-            ? { href: `${base}/rota/me`, icon: CalendarDays, title: t("links.hours") }
-            : null,
-          on("tasks")
-            ? { href: `${base}/tasks`, icon: SquareCheckBig, title: t("links.tasks") }
-            : null,
-          on("briefings")
-            ? { href: `${base}/briefings`, icon: Megaphone, title: t("links.briefings") }
-            : null,
-          on("incidents")
-            ? { href: `${base}/issues`, icon: TriangleAlert, title: t("links.issues") }
-            : null,
-          on("sop_library")
-            ? { href: `${base}/sops`, icon: BookOpen, title: t("links.procedures") }
-            : null,
-          { href: `/help`, icon: CircleHelp, title: t("links.help") },
-          { href: `${base}/more`, icon: LayoutGrid, title: t("links.allPages") },
+          on("rota") ? { href: `${base}/requests`, title: t("links.requests") } : null,
+          on("rota") ? { href: `${base}/rota/me`, title: t("links.hours") } : null,
+          on("tasks") ? { href: `${base}/tasks`, title: t("links.tasks") } : null,
+          on("briefings") ? { href: `${base}/briefings`, title: t("links.briefings") } : null,
+          on("incidents") ? { href: `${base}/issues`, title: t("links.issues") } : null,
+          on("sop_library") ? { href: `${base}/sops`, title: t("links.procedures") } : null,
+          { href: `/help`, title: t("links.help") },
+          { href: `${base}/more`, title: t("links.allPages") },
         ].filter((x) => x !== null)
       : [];
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <Card>
+    <div className="flex w-full flex-col gap-6">
+      <div className="max-md:hidden">
+        <PageHeader title={name} eyebrow={`${ws.role.name} · ${ws.organisation.name}`} />
+      </div>
+      {/* The phone's own card, as in the staff phone app. */}
+      <Card className="md:hidden">
         <CardContent className="flex flex-col gap-4 pt-(--card-pad)">
           <div className="flex items-center gap-4">
             <span
@@ -169,11 +153,8 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       </Card>
 
       {shortcuts.length ? (
-        <nav aria-labelledby="me-shortcuts" className="flex flex-col gap-2">
-          <h2 id="me-shortcuts" className="eyebrow px-1">
-            {t("links.title")}
-          </h2>
-          <ListRows>
+        <nav aria-label={t("links.title")}>
+          <ListRows title={t("links.title")}>
             {shortcuts.map((x) => (
               <ListRow key={x.href} href={x.href} title={x.title} />
             ))}
@@ -181,155 +162,161 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
         </nav>
       ) : null}
 
-      <MyRecord ws={ws} />
-      <MyFirst90Days ws={ws} />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <MyRecord ws={ws} />
+        <MyFirst90Days ws={ws} />
 
-      {accountRows.length ? <ListRows>{accountRows}</ListRows> : null}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{tb("title")}</CardTitle>
-          <CardDescription>{tb("hint")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {birthday ? (
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <span>
-                {tb("sharing", {
-                  date: `${birthday.birth_day} ${months[birthday.birth_month - 1]}`,
-                })}
-              </span>
-              <ActionForm action={removeBirthday}>
+        <TintBox heading="h2" title={t("account")} tone="cream">
+          <ul className="border-border divide-border divide-y border-t">
+            {accountRows.map((row) => (
+              <li key={row!.key}>{row}</li>
+            ))}
+          </ul>
+          <div className="border-border flex flex-col gap-3 border-t px-5 pt-3 pb-5">
+            <div>
+              <h3 className="font-bold">{tb("title")}</h3>
+              <p className="text-muted-foreground text-sm">{tb("hint")}</p>
+            </div>
+            {birthday ? (
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span>
+                  {tb("sharing", {
+                    date: `${birthday.birth_day} ${months[birthday.birth_month - 1]}`,
+                  })}
+                </span>
+                <ActionForm action={removeBirthday}>
+                  <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                  <SubmitButton size="md" variant="secondary">
+                    {tb("remove")}
+                  </SubmitButton>
+                </ActionForm>
+              </div>
+            ) : (
+              <ActionForm
+                action={shareBirthday}
+                className="flex flex-row flex-wrap items-end gap-3"
+              >
                 <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="bd-day">{tb("day")}</Label>
+                  <Select id="bd-day" name="day" defaultValue="1" className="w-24">
+                    {Array.from({ length: 31 }, (_, i) => (
+                      <option key={i} value={i + 1}>
+                        {i + 1}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="bd-month">{tb("month")}</Label>
+                  <Select id="bd-month" name="month" defaultValue="1" className="w-40">
+                    {months.map((m, i) => (
+                      <option key={m} value={i + 1}>
+                        {m}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <SubmitButton size="md">{tb("share")}</SubmitButton>
+              </ActionForm>
+            )}
+          </div>
+        </TintBox>
+
+        <TintBox
+          id="notifications"
+          heading="h2"
+          title={tns("title")}
+          tone="peach"
+          className="scroll-mt-24"
+        >
+          {rota ? (
+            <div className="border-border border-t px-5 py-4">
+              <h3 className="font-bold">{tr("title")}</h3>
+              <p className="text-muted-foreground text-sm">{tr("hint")}</p>
+              <ActionForm
+                action={setShiftReminders}
+                className="mt-2 flex-row flex-wrap items-center gap-3"
+              >
+                <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                <input type="hidden" name="reminders" value={remindersOn ? "off" : "on"} />
+                <span>{remindersOn ? tr("on") : tr("off")}</span>
                 <SubmitButton size="md" variant="secondary">
-                  {tb("remove")}
+                  {remindersOn ? tr("turnOff") : tr("turnOn")}
                 </SubmitButton>
               </ActionForm>
             </div>
-          ) : (
-            <ActionForm action={shareBirthday} className="flex flex-row flex-wrap items-end gap-3">
+          ) : null}
+          {ws.user.isAnonymous ? null : <PushToggle inBox />}
+          <div className="border-border border-t px-5 pt-4 pb-5">
+            <p className="text-muted-foreground mb-3 text-sm">{tns("hint")}</p>
+            <ActionForm action={saveNotificationSettings} className="flex flex-col gap-5 text-sm">
               <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="bd-day">{tb("day")}</Label>
-                <Select id="bd-day" name="day" defaultValue="1" className="w-24">
-                  {Array.from({ length: 31 }, (_, i) => (
-                    <option key={i} value={i + 1}>
-                      {i + 1}
-                    </option>
+              <fieldset className="flex flex-col gap-1">
+                <legend className="mb-2 font-semibold">{tns("areasTitle")}</legend>
+                <div className="grid gap-x-6 sm:grid-cols-2">
+                  {NOTIFICATION_AREAS.map((area) => (
+                    <label key={area} className="flex min-h-11 items-center gap-3">
+                      <input
+                        type="checkbox"
+                        name={`push_${area}`}
+                        defaultChecked={!pushOff.has(area)}
+                        className="accent-primary size-5 shrink-0"
+                      />
+                      {tns(`areas.${area}`)}
+                    </label>
                   ))}
-                </Select>
-              </div>
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="bd-month">{tb("month")}</Label>
-                <Select id="bd-month" name="month" defaultValue="1" className="w-40">
-                  {months.map((m, i) => (
-                    <option key={m} value={i + 1}>
-                      {m}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <SubmitButton size="md">{tb("share")}</SubmitButton>
-            </ActionForm>
-          )}
-        </CardContent>
-      </Card>
-
-      {rota ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{tr("title")}</CardTitle>
-            <CardDescription>{tr("hint")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ActionForm
-              action={setShiftReminders}
-              className="flex flex-wrap items-center gap-3 text-sm"
-            >
-              <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-              <input type="hidden" name="reminders" value={remindersOn ? "off" : "on"} />
-              <span>{remindersOn ? tr("on") : tr("off")}</span>
-              <SubmitButton size="md" variant="secondary">
-                {remindersOn ? tr("turnOff") : tr("turnOn")}
-              </SubmitButton>
-            </ActionForm>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {ws.user.isAnonymous ? null : <PushToggle />}
-
-      <Card id="notifications">
-        <CardHeader>
-          <CardTitle>{tns("title")}</CardTitle>
-          <CardDescription>{tns("hint")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ActionForm action={saveNotificationSettings} className="flex flex-col gap-5 text-sm">
-            <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-            <fieldset className="flex flex-col gap-1">
-              <legend className="mb-2 font-semibold">{tns("areasTitle")}</legend>
-              <div className="grid gap-x-6 sm:grid-cols-2">
-                {NOTIFICATION_AREAS.map((area) => (
-                  <label key={area} className="flex min-h-11 items-center gap-3">
-                    <input
-                      type="checkbox"
-                      name={`push_${area}`}
-                      defaultChecked={!pushOff.has(area)}
-                      className="accent-primary size-5 shrink-0"
+                </div>
+              </fieldset>
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-1 font-semibold">{tns("quietTitle")}</legend>
+                <p className="text-muted-foreground">{tns("quietHint")}</p>
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="quiet-from">{tns("quietFrom")}</Label>
+                    <Input
+                      id="quiet-from"
+                      type="time"
+                      name="quiet_from"
+                      defaultValue={notices?.quiet_from?.slice(0, 5) ?? ""}
+                      className="w-36"
                     />
-                    {tns(`areas.${area}`)}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 font-semibold">{tns("quietTitle")}</legend>
-              <p className="text-muted-foreground">{tns("quietHint")}</p>
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="flex flex-col gap-1">
-                  <Label htmlFor="quiet-from">{tns("quietFrom")}</Label>
-                  <Input
-                    id="quiet-from"
-                    type="time"
-                    name="quiet_from"
-                    defaultValue={notices?.quiet_from?.slice(0, 5) ?? ""}
-                    className="w-36"
-                  />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="quiet-to">{tns("quietTo")}</Label>
+                    <Input
+                      id="quiet-to"
+                      type="time"
+                      name="quiet_to"
+                      defaultValue={notices?.quiet_to?.slice(0, 5) ?? ""}
+                      className="w-36"
+                    />
+                  </div>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <Label htmlFor="quiet-to">{tns("quietTo")}</Label>
-                  <Input
-                    id="quiet-to"
-                    type="time"
-                    name="quiet_to"
-                    defaultValue={notices?.quiet_to?.slice(0, 5) ?? ""}
-                    className="w-36"
-                  />
-                </div>
+              </fieldset>
+              <p className="text-muted-foreground">{tns("alwaysNote")}</p>
+              <div>
+                <SubmitButton size="md">{tns("save")}</SubmitButton>
               </div>
-            </fieldset>
-            <p className="text-muted-foreground">{tns("alwaysNote")}</p>
-            <div>
-              <SubmitButton size="md">{tns("save")}</SubmitButton>
-            </div>
-          </ActionForm>
-        </CardContent>
-      </Card>
+            </ActionForm>
+          </div>
+        </TintBox>
 
-      <nav aria-labelledby="me-everything" className="flex flex-col gap-2">
-        <h2 id="me-everything" className="eyebrow px-1">
-          {t("everything")}
-        </h2>
-        <ListRows>
-          {items.map((item) => (
-            <NavRow key={item.href} item={item} newTab={tn("opensInNewTab")} />
-          ))}
-        </ListRows>
-      </nav>
+        {/* A phone has no menu row of its own; a computer has All pages in the header (T1). */}
+        <nav aria-labelledby="me-everything" className="flex flex-col gap-2 md:hidden">
+          <h2 id="me-everything" className="eyebrow px-1">
+            {t("everything")}
+          </h2>
+          <ListRows>
+            {items.map((item) => (
+              <NavRow key={item.href} item={item} newTab={tn("opensInNewTab")} />
+            ))}
+          </ListRows>
+        </nav>
 
-      <PreferencesCard />
-      <LegalLinksCard />
+        <PreferencesCard />
+        <LegalLinksCard />
+      </div>
     </div>
   );
 }

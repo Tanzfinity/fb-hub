@@ -3,9 +3,8 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/client";
 import { addMenu, withdrawMenu } from "../actions";
 import {
@@ -163,8 +162,8 @@ export function MenuCard({
     return (
       <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="font-medium break-words">{m.file_name}</span>
-          <span className="text-muted-foreground text-xs">
+          <span className="font-semibold break-words">{m.file_name}</span>
+          <span className="text-muted-foreground text-sm">
             {t("versionLine", {
               version: m.version,
               size: formatSize(m.size_bytes),
@@ -172,7 +171,7 @@ export function MenuCard({
             })}
           </span>
         </div>
-        {m.withdrawn_at ? <Badge tone="warning">{t("withdrawnBadge")}</Badge> : null}
+        {m.withdrawn_at ? <span className="font-bold">{t("withdrawnBadge")}</span> : null}
         <MenuOpenButton
           orgSlug={orgSlug}
           menuId={m.id}
@@ -185,7 +184,7 @@ export function MenuCard({
           <Button
             type="button"
             size="sm"
-            className="h-11 sm:h-9"
+
             variant="ghost"
             aria-label={t("withdrawVersion", { version: m.version })}
             data-withdraw-id={m.id}
@@ -199,7 +198,7 @@ export function MenuCard({
           <div
             role="group"
             aria-labelledby={`withdraw-q-${m.id}`}
-            className="border-border flex w-full flex-col gap-2 rounded-md border p-3"
+            className="flex w-full flex-col gap-2"
           >
             <p id={`withdraw-q-${m.id}`} className="text-sm">
               {t("withdrawConfirm", { version: m.version })}
@@ -208,7 +207,7 @@ export function MenuCard({
               <Button
                 type="button"
                 size="sm"
-                className="h-11 sm:h-9"
+
                 variant="destructive"
                 disabled={withdrawing}
                 aria-busy={withdrawing}
@@ -219,7 +218,7 @@ export function MenuCard({
               <Button
                 type="button"
                 size="sm"
-                className="h-11 sm:h-9"
+
                 variant="ghost"
                 disabled={withdrawing}
                 onClick={() => {
@@ -251,15 +250,15 @@ export function MenuCard({
       ) : null}
       {current ? (
         <div>
-          <h3 className="text-sm font-semibold">{t("current")}</h3>
+          <h3 className="font-bold">{t("current")}</h3>
           <ul className="divide-border divide-y">{row(current)}</ul>
         </div>
       ) : (
         <p className="text-muted-foreground text-sm">{t("none")}</p>
       )}
       {older.length ? (
-        <details className="border-border rounded-md border px-3">
-          <summary className="cursor-pointer py-2 text-sm font-medium">
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-4">
             {t("older", { count: older.length })}
           </summary>
           <ul className="divide-border divide-y">{older.map(row)}</ul>
@@ -272,12 +271,7 @@ export function MenuCard({
       ) : null}
       {canChange && !full ? (
         <div className="flex flex-col gap-2">
-          <label className="border-input bg-surface hover:bg-surface-muted has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-md border-[1.5px] border-dashed px-4 text-sm font-semibold has-focus-visible:outline-2">
-            {uploading ? (
-              <Loader2 className="size-5 animate-spin" aria-hidden />
-            ) : (
-              <Upload className="size-5" aria-hidden />
-            )}
+          <label className="border-input bg-surface hover:bg-surface-muted has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-(--radius-button) border px-4 font-semibold has-focus-visible:outline-2">
             {uploading ? t("uploading") : current ? t("replace") : t("upload")}
             <input
               ref={inputRef}
@@ -288,10 +282,10 @@ export function MenuCard({
               onChange={(e) => void onFile(e.target.files?.[0])}
             />
           </label>
-          <p className="text-muted-foreground text-xs">{t("uploadHint")}</p>
+          <p className="text-muted-foreground text-sm">{t("uploadHint")}</p>
         </div>
       ) : null}
-      <p className="text-muted-foreground text-xs">{t("note")}</p>
+      <p className="text-muted-foreground text-sm">{t("note")}</p>
     </div>
   );
 }

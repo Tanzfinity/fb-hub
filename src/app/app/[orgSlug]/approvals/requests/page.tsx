@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { CalendarCheck2, Filter } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
@@ -70,9 +69,8 @@ export default async function ReviewRequestsPage({
   const filtered = keep.toString() !== "";
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
         title={t("review.title")}
         description={t("review.description")}
         back={{ href: `${base}/approvals`, label: t("review.back") }}
@@ -87,12 +85,11 @@ export default async function ReviewRequestsPage({
         }))}
       />
 
-      <details open={filtered} className="border-border bg-surface rounded-md border p-4">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
-          <Filter className="size-4" aria-hidden />
+      <details open={filtered}>
+        <summary className="text-accent-text inline-flex min-h-11 cursor-pointer items-center font-semibold hover:underline">
           {t("review.filters")}
         </summary>
-        <form method="get" className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <form method="get" className="grid gap-4 pt-1 sm:grid-cols-2 lg:grid-cols-6">
           {status !== "open" ? <input type="hidden" name="status" value={status} /> : null}
           <div className="flex flex-col gap-2">
             <Label htmlFor="f-department">{t("review.department")}</Label>
@@ -137,7 +134,9 @@ export default async function ReviewRequestsPage({
             <Input id="f-to" name="to" type="date" defaultValue={filters.to ?? ""} />
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            <Button type="submit">{t("review.apply")}</Button>
+            <Button type="submit" variant="secondary">
+              {t("review.apply")}
+            </Button>
             {filtered ? (
               <Link
                 href={hrefFor(status)
@@ -159,28 +158,27 @@ export default async function ReviewRequestsPage({
         <Alert tone="danger">{t("review.detailsFailed")}</Alert>
       ) : null}
 
-      {data.items.length === 0 ? (
-        data.failed.requests ? null : (
-          <EmptyState
-            icon={CalendarCheck2}
-            title={t("review.empty")}
-            body={filtered ? t("review.emptyFiltered") : t("review.emptyBody")}
-          />
-        )
-      ) : (
-        <ListRows>
-          {data.items.map((r) => (
-            <ReviewRequestRow
-              key={r.id}
-              r={r}
-              failed={data.failed}
-              orgSlug={slug}
-              base={base}
-              names={data.names}
-              departmentNames={departmentNames}
-              me={ws.membershipId}
+      {data.failed.requests && data.items.length === 0 ? null : (
+        <ListRows title={t(`review.statusTabs.${status}`)} count={data.items.length}>
+          {data.items.length === 0 ? (
+            <EmptyState
+              title={t("review.empty")}
+              body={filtered ? t("review.emptyFiltered") : t("review.emptyBody")}
             />
-          ))}
+          ) : (
+            data.items.map((r) => (
+              <ReviewRequestRow
+                key={r.id}
+                r={r}
+                failed={data.failed}
+                orgSlug={slug}
+                base={base}
+                names={data.names}
+                departmentNames={departmentNames}
+                me={ws.membershipId}
+              />
+            ))
+          )}
         </ListRows>
       )}
     </div>

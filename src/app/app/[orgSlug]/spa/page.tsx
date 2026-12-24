@@ -1,23 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import {
-  CalendarCheck2,
-  CalendarDays,
-  CircleAlert,
-  DoorOpen,
-  Globe,
-  Hourglass,
-  PoundSterling,
-  Sparkles,
-  UserRound,
-} from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
 import Link from "@/components/ui/link";
-import { ListRow, ListRows } from "@/components/ui/list-row";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
+import { ListRows } from "@/components/ui/list-row";
+import { ActionRow, BoxBody, FactRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -46,7 +36,7 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} />
-        <EmptyState icon={Sparkles} title={ts("noProperty")} />
+        <EmptyState title={ts("noProperty")} />
       </div>
     );
   }
@@ -98,7 +88,7 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
   };
   const byTherapist = minutesBy("therapist_id");
   const byRoom = minutesBy("room_id");
-  const hours = (min: number) => t("hours", { hours: (min / 60).toFixed(1) });
+  const hours = (min: number) => t("hoursValue", { hours: (min / 60).toFixed(1) });
 
   return (
     <div className="flex flex-col gap-6">
@@ -112,151 +102,99 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
       requests.error ? (
         <Alert tone="danger">{ts("loadFailed")}</Alert>
       ) : null}
-      <StatTileRow>
-        <StatTile icon={CalendarDays} tone="accent" label={t("today")} value={live.length} />
-        <StatTile icon={CalendarCheck2} tone="success" label={t("completed")} value={done} />
-        <StatTile
-          icon={CircleAlert}
-          tone={needs.length ? "danger" : "neutral"}
-          label={t("needsYou")}
-          value={needs.length}
-        />
-        {requests.count ? (
-          <StatTile
-            icon={Globe}
-            tone="warning"
-            label={t("onlineRequests")}
-            value={
-              <Link href={`${base}/bookings`} className="text-accent-text underline">
-                {requests.count}
-                <span className="sr-only"> {t("onlineRequestsOpen")}</span>
-              </Link>
-            }
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <TintBox heading="h2" tone="peach" title={t("todayTitle")}>
+          <FactRows
+            facts={[
+              { label: t("today"), value: live.length },
+              { label: t("completed"), value: done },
+              { label: t("needsYou"), value: needs.length, alert: needs.length > 0 },
+              Boolean(requests.count) && {
+                label: t("onlineRequests"),
+                value: (
+                  <Link href={`${base}/bookings`} className="text-accent-text underline">
+                    {requests.count}
+                    <span className="sr-only"> {t("onlineRequestsOpen")}</span>
+                  </Link>
+                ),
+              },
+              ...(figures
+                ? [
+                    { label: t("revenueToday"), value: formatPence(figures.revenue_gross_pence) },
+                    { label: t("roomUse"), value: pct(figures.room_utilisation_pct) },
+                    {
+                      label:
+                        figures.therapist_basis === "shifts"
+                          ? t("therapistUseShifts")
+                          : t("therapistUseHours"),
+                      value: pct(figures.therapist_utilisation_pct),
+                    },
+                    { label: t("waitlistToday"), value: figures.waitlist_not_booked },
+                  ]
+                : []),
+            ]}
           />
-        ) : null}
-      </StatTileRow>
-      {figures ? (
-        <StatTileRow>
-          <StatTile
-            icon={PoundSterling}
-            tone="accent"
-            label={t("revenueToday")}
-            value={formatPence(figures.revenue_gross_pence)}
-          />
-          <StatTile
-            icon={DoorOpen}
-            tone="neutral"
-            label={t("roomUse")}
-            value={pct(figures.room_utilisation_pct)}
-          />
-          <StatTile
-            icon={UserRound}
-            tone="neutral"
-            label={
-              figures.therapist_basis === "shifts"
-                ? t("therapistUseShifts")
-                : t("therapistUseHours")
-            }
-            value={pct(figures.therapist_utilisation_pct)}
-          />
-          <StatTile
-            icon={Hourglass}
-            tone={figures.waitlist_not_booked ? "warning" : "neutral"}
-            label={t("waitlistToday")}
-            value={figures.waitlist_not_booked}
-          />
-        </StatTileRow>
-      ) : null}
-
-      {canBook ? (
-        <section aria-labelledby="spa-to-post" className="flex flex-col gap-3">
-          <SectionHeading
-            id="spa-to-post"
-            title={t("toPost")}
-            count={toPost.error ? undefined : posting.length}
-          />
-          {toPost.error ? null : posting.length ? (
-            <ListRows label={t("toPost")}>
-              {posting.map((p) => (
-                <ListRow
-                  key={p.booking_id}
-                  tone="warning"
-                  title={t("toPostRow", {
-                    ref: p.ref,
-                    room: p.guest_stay_ref ?? "—",
-                    total: formatPence(p.total_pence),
-                  })}
-                  meta={
-                    p.completed_on ? t("completedOn", { date: formatDate(p.completed_on) }) : null
-                  }
-                  trailing={
-                    <span className="flex shrink-0 items-center gap-2">
-                      <Link
-                        href={`${base}/bookings/${p.ref}`}
-                        className="text-accent-text min-h-11 content-center text-sm font-semibold sm:min-h-0"
-                      >
-                        {t("open")}
-                        <span className="sr-only"> {p.ref}</span>
-                      </Link>
-                      <MarkPostedButton
-                        orgSlug={ws.organisation.slug}
-                        bookingId={p.booking_id}
-                        label={t("markPostedFor", { ref: p.ref })}
-                      />
-                    </span>
-                  }
-                />
-              ))}
-            </ListRows>
-          ) : (
-            <p className="text-muted-foreground text-sm">{t("toPostNone")}</p>
-          )}
-        </section>
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section aria-labelledby="spa-by-therapist" className="flex flex-col gap-3">
-          <SectionHeading id="spa-by-therapist" title={t("byTherapist")} />
+        </TintBox>
+        <TintBox heading="h2" tone="mauve" title={t("byTherapist")}>
           {staff.therapists.length ? (
-            <ListRows label={t("byTherapist")}>
-              {staff.therapists.map((p) => (
-                <ListRow
-                  key={p.id}
-                  tone="accent"
-                  title={p.name}
-                  meta={hours(byTherapist.get(p.id) ?? 0)}
-                />
-              ))}
-            </ListRows>
+            <FactRows
+              facts={staff.therapists.map((p) => ({
+                label: p.name,
+                value: hours(byTherapist.get(p.id) ?? 0),
+              }))}
+            />
           ) : (
-            <p className="text-muted-foreground text-sm">{t("noTherapists")}</p>
+            <BoxBody>{t("noTherapists")}</BoxBody>
           )}
-        </section>
-        <section aria-labelledby="spa-by-room" className="flex flex-col gap-3">
-          <SectionHeading id="spa-by-room" title={t("byRoom")} />
+        </TintBox>
+        <TintBox heading="h2" tone="cream" title={t("byRoom")}>
           {setup.rooms.some((r) => !r.archived_at) ? (
-            <ListRows label={t("byRoom")}>
-              {setup.rooms
+            <FactRows
+              facts={setup.rooms
                 .filter((r) => !r.archived_at)
-                .map((r) => (
-                  <ListRow
-                    key={r.id}
-                    tone="accent"
-                    title={r.name}
-                    meta={hours(byRoom.get(r.id) ?? 0)}
-                  />
-                ))}
-            </ListRows>
+                .map((r) => ({ label: r.name, value: hours(byRoom.get(r.id) ?? 0) }))}
+            />
           ) : (
-            <p className="text-muted-foreground text-sm">{t("noRooms")}</p>
+            <BoxBody>{t("noRooms")}</BoxBody>
           )}
-        </section>
+        </TintBox>
       </div>
-      <ListRows label={t("links")}>
-        <ListRow href={`${base}/diary`} tone="accent" title={t("openDiary")} />
-        <ListRow href={`${base}/my-day`} tone="accent" title={t("openMyDay")} />
-        <ListRow href={`${base}/bookings`} tone="accent" title={t("openBookings")} />
-      </ListRows>
+
+      {canBook && !toPost.error ? (
+        <ListRows title={t("toPost")} count={posting.length}>
+          {posting.length ? (
+            posting.map((p) => (
+              <ActionRow
+                key={p.booking_id}
+                title={t("toPostRow", {
+                  ref: p.ref,
+                  room: p.guest_stay_ref ?? "—",
+                  total: formatPence(p.total_pence),
+                })}
+                meta={
+                  p.completed_on ? t("completedOn", { date: formatDate(p.completed_on) }) : null
+                }
+              >
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button asChild variant="secondary" size="sm">
+                    <Link href={`${base}/bookings/${p.ref}`}>
+                      {t("open")}
+                      <span className="sr-only"> {p.ref}</span>
+                    </Link>
+                  </Button>
+                  <MarkPostedButton
+                    orgSlug={ws.organisation.slug}
+                    bookingId={p.booking_id}
+                    label={t("markPostedFor", { ref: p.ref })}
+                  />
+                </div>
+              </ActionRow>
+            ))
+          ) : (
+            <EmptyState title={t("toPostNone")} />
+          )}
+        </ListRows>
+      ) : null}
     </div>
   );
 }

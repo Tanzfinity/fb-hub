@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -33,13 +34,9 @@ export async function RecoveryPanel({
   const cost = saved && saved.cost_pence > 0 ? (saved.cost_pence / 100).toFixed(2) : "";
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("panelTitle")}</CardTitle>
-        <p className="text-muted-foreground text-sm">{t("panelHint")}</p>
-      </CardHeader>
-      <CardContent>
-        <p className="text-muted-foreground mb-4 text-sm">
+    <TintBox heading="h2" title={t("panelTitle")} tone="cream" description={t("panelHint")}>
+      <BoxBody>
+        <p className="text-muted-foreground">
           {saved
             ? t("handledBy", { name: handledByName, date: formatDate(saved.updated_at) })
             : t("notSaved")}
@@ -77,13 +74,13 @@ export async function RecoveryPanel({
             <legend className="mb-1 text-sm font-medium">{t("recovery")}</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {GUEST_RECOVERIES.map((r) => (
-                <label key={r} className="inline-flex min-h-11 items-center gap-2 text-sm">
+                <label key={r} className="inline-flex min-h-11 items-center gap-2">
                   <input
                     type="checkbox"
                     name="recovery"
                     value={r}
                     defaultChecked={saved?.recovery.includes(r) ?? false}
-                    className="accent-primary size-4"
+                    className="accent-primary size-5"
                   />
                   {t(`recoveries.${r}`)}
                 </label>
@@ -106,7 +103,7 @@ export async function RecoveryPanel({
           </div>
           <SubmitButton className="self-start">{t("save")}</SubmitButton>
         </ActionForm>
-      </CardContent>
-    </Card>
+      </BoxBody>
+    </TintBox>
   );
 }

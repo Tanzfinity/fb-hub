@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Upload } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useNotice } from "@/components/forms/notices";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
@@ -101,7 +101,7 @@ export function SupplierDocumentUpload({
         </Field>
       </div>
       <Button type="submit" className="self-start" disabled={pending}>
-        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />}
+        {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
         {pending ? t("uploading") : t("add")}
       </Button>
     </form>

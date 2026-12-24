@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2 } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input, Label } from "@/components/ui/form-controls";
@@ -62,12 +61,12 @@ export async function LeaveDecision({ orgSlug, request }: { orgSlug: string; req
   const tr = await getTranslations("requests");
   const base = `/app/${orgSlug}`;
   const link =
-    "bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-semibold sm:min-h-9";
+    "text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline";
   return (
     <>
       <div>
         {request.note ? <p className="text-muted-foreground text-sm">{request.note}</p> : null}
-        <span className="mt-2 flex flex-wrap gap-2">
+        <span className="flex flex-wrap gap-x-6">
           <Link href={`${base}/rota?week=${mondayOf(request.startsOn)}`} className={link}>
             {t("openRota")}
           </Link>
@@ -82,26 +81,13 @@ export async function LeaveDecision({ orgSlug, request }: { orgSlug: string; req
           <Label htmlFor={`leave-note-${request.id}`}>{t("decisionNote")}</Label>
           <Input id={`leave-note-${request.id}`} name="note" maxLength={300} />
         </div>
-        <SubmitButton size="sm" className="h-11 sm:h-9" name="decision" value="approve">
-          <CheckCircle2 aria-hidden />
+        <SubmitButton name="decision" value="approve">
           {t("approveLeave")}
         </SubmitButton>
-        <SubmitButton
-          size="sm"
-          className="h-11 sm:h-9"
-          variant="secondary"
-          name="decision"
-          value="decline"
-        >
+        <SubmitButton variant="secondary" name="decision" value="decline">
           {t("declineLeave")}
         </SubmitButton>
-        <SubmitButton
-          size="sm"
-          className="h-11 sm:h-9"
-          variant="ghost"
-          name="decision"
-          value="clarify"
-        >
+        <SubmitButton variant="ghost" name="decision" value="clarify">
           {tr("review.ask")}
         </SubmitButton>
       </ActionForm>

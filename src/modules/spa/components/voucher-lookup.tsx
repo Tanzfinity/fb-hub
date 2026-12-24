@@ -39,9 +39,16 @@ export function VoucherLookup({
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1">
-          <Field id="spa-v-code" label={t("code")}>
-            <Input name="code" required maxLength={20} autoComplete="off" className="uppercase" />
+        <div className="w-full sm:max-w-sm">
+          <Field id="spa-v-code" label={t("lookupTitle")} hint={t("lookupBody")}>
+            <Input
+              name="code"
+              placeholder={t("code")}
+              required
+              maxLength={20}
+              autoComplete="off"
+              className="uppercase"
+            />
           </Field>
         </div>
         <SubmitButton size="md" variant="secondary">

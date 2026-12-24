@@ -35,7 +35,7 @@ export default async function ReportIssuePage({
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
         back={{ href: `/app/${ws.organisation.slug}/issues`, label: t("title") }}
         title={t("report")}

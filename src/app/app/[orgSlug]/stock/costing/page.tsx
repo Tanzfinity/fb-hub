@@ -3,9 +3,11 @@ import { propertyLimits } from "@/core/property-limits";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody } from "@/components/ui/open-row";
+import { WordFilter } from "../../_hubs/word-filter";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { TableScroll } from "@/components/ui/table-scroll";
@@ -13,7 +15,7 @@ import { formatPence } from "@/core/money";
 import { getCurrentProperty, listMyProperties } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
-import { costMoved, costStatus, formatPct, type CostStatus } from "@/modules/stock/costing";
+import { costMoved, costStatus, formatPct } from "@/modules/stock/costing";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock.costing");
@@ -22,13 +24,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const SORTS = ["gp", "cost", "price", "name"] as const;
 type Sort = (typeof SORTS)[number];
-
-const STATUS_TONE: Record<CostStatus, "danger" | "warning" | "neutral" | "success"> = {
-  below: "danger",
-  incomplete: "warning",
-  noPrice: "neutral",
-  ok: "success",
-};
 
 /**
  * Expected cost, price and gross profit for every costed dish at one site, from current stock
@@ -87,7 +82,11 @@ export default async function RecipeCostingPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        back={{ href: `${appBase}/stock`, label: (await getTranslations("stock"))("title") }}
+        title={t("title")}
+        description={t("description")}
+      />
 
       {mine.length > 1 && site ? (
         <LinkTabs
@@ -103,9 +102,9 @@ export default async function RecipeCostingPage({
       {error ? <Alert tone="danger">{t("errors.invalid")}</Alert> : null}
 
       {site && rows.length ? (
-        <LinkTabs
+        <WordFilter
           label={t("sortLabel")}
-          tabs={SORTS.map((s) => ({
+          options={SORTS.map((s) => ({
             href: href(site.id, s),
             label: t(`sort.${s}`),
             active: s === sort,
@@ -113,24 +112,26 @@ export default async function RecipeCostingPage({
         />
       ) : null}
 
-      {!error && rows.length === 0 ? (
-        <Card>
-          <CardContent className="text-muted-foreground py-6 text-sm">{t("empty")}</CardContent>
-        </Card>
-      ) : null}
+      {!error && rows.length === 0 ? <EmptyState title={t("empty")} /> : null}
 
       {[
         { key: "dishes", list: dishes },
         { key: "subRecipes", list: subs },
       ].map(({ key, list }) =>
         list.length ? (
-          <Card key={key}>
-            <CardContent className="pt-6">
+          <TintBox
+            key={key}
+            heading="h2"
+            tone={key === "dishes" ? "peach" : "mauve"}
+            title={t(key)}
+            count={list.length}
+          >
+            <BoxBody className="pt-1">
               <TableScroll label={t(key)}>
-                <table className="w-full text-sm">
-                  <caption className="mb-2 text-left text-base font-semibold">{t(key)}</caption>
+                <table className="w-full">
+                  <caption className="sr-only">{t(key)}</caption>
                   <thead>
-                    <tr className="text-muted-foreground text-left text-xs">
+                    <tr className="text-muted-foreground text-left text-sm">
                       <th scope="col" className="py-2 pr-3 font-medium">
                         {t("columns.dish")}
                       </th>
@@ -169,7 +170,7 @@ export default async function RecipeCostingPage({
                               {r.name}
                             </Link>
                             {moved ? (
-                              <span className="text-muted-foreground block text-xs font-normal">
+                              <span className="text-muted-foreground block text-sm font-normal">
                                 {t(r.cost_moved_pct! > 0 ? "costUp" : "costDown", {
                                   pct: formatPct(Math.abs(r.cost_moved_pct!)),
                                 })}
@@ -185,7 +186,7 @@ export default async function RecipeCostingPage({
                                 {r.price_pence == null ? "–" : formatPence(r.price_pence)}
                               </td>
                               <td
-                                className={`py-2 pr-3 text-right font-semibold tabular-nums ${status === "below" ? "text-danger" : ""}`}
+                                className={`py-2 pr-3 text-right font-semibold tabular-nums ${status === "below" ? "text-(--danger-text)" : ""}`}
                               >
                                 {r.gp_pct == null ? "–" : formatPct(r.gp_pct)}
                               </td>
@@ -193,7 +194,15 @@ export default async function RecipeCostingPage({
                                 {formatPct(r.target_gp_pct)}
                               </td>
                               <td className="py-2">
-                                <Badge tone={STATUS_TONE[status]}>{t(`status.${status}`)}</Badge>
+                                <span
+                                  className={
+                                    status === "below" || status === "incomplete"
+                                      ? "font-bold text-(--danger-text)"
+                                      : ""
+                                  }
+                                >
+                                  {t(`status.${status}`)}
+                                </span>
                               </td>
                             </>
                           ) : null}
@@ -203,8 +212,8 @@ export default async function RecipeCostingPage({
                   </tbody>
                 </table>
               </TableScroll>
-            </CardContent>
-          </Card>
+            </BoxBody>
+          </TintBox>
         ) : null,
       )}
 

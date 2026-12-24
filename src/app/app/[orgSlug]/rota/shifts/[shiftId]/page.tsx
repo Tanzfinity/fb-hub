@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -113,16 +113,11 @@ export default async function ShiftPage({
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        eyebrow={shift.status === "draft" ? t("draft") : t("publishedBadge")}
         title={t("editShift")}
         back={{ href: `${base}?week=${backWeek}`, label: t("backToRota") }}
-        actions={
-          <Badge tone={shift.status === "draft" ? "neutral" : "success"}>
-            {shift.status === "draft" ? t("draft") : t("publishedBadge")}
-          </Badge>
-        }
       />
       <Card>
         <CardContent className="pt-6">
@@ -153,34 +148,24 @@ export default async function ShiftPage({
               {suggestions.map((c) => (
                 <li
                   key={c.membershipId}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  className="flex flex-wrap items-center justify-between gap-3 py-2"
                 >
                   <div className="min-w-0">
                     <p className="font-semibold">{nameOf.get(c.membershipId)}</p>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-muted-foreground text-sm">
                       {c.contractedHours
                         ? t("hoursOf", { n: c.weekHours, of: Number(c.contractedHours) })
                         : t("hours", { n: c.weekHours })}
                     </p>
-                    {c.blockers.length ? (
-                      <p className="mt-1 flex flex-wrap gap-1">
-                        {c.blockers.map((b) => (
-                          <Badge key={b} tone="warning">
-                            {tb(b)}
-                          </Badge>
-                        ))}
-                      </p>
-                    ) : (
-                      <Badge tone="success" className="mt-1">
-                        {tb("free")}
-                      </Badge>
-                    )}
+                    <p className={cn("font-semibold", c.blockers.length && "text-(--danger-text)")}>
+                      {c.blockers.length ? c.blockers.map((b) => tb(b)).join(" · ") : tb("free")}
+                    </p>
                   </div>
                   <ActionForm action={assignShift}>
                     <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
                     <input type="hidden" name="shiftId" value={shift.id} />
                     <input type="hidden" name="membershipId" value={c.membershipId} />
-                    <SubmitButton size="sm" variant={c.blockers.length ? "secondary" : "primary"}>
+                    <SubmitButton size="md" variant="secondary">
                       {t("suggest.assign", { name: nameOf.get(c.membershipId) ?? "" })}
                     </SubmitButton>
                   </ActionForm>
@@ -199,7 +184,7 @@ export default async function ShiftPage({
             <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
             <input type="hidden" name="shiftId" value={shift.id} />
             <input type="hidden" name="week" value={backWeek} />
-            <SubmitButton variant="destructive" size="md">
+            <SubmitButton variant="destructive" size="md" className="self-start">
               {t("deleteShift")}
             </SubmitButton>
           </ActionForm>

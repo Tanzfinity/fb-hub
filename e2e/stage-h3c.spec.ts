@@ -102,7 +102,7 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
       }
     }
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -123,7 +123,7 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
   });
 
   await test.step("owner asks for availability approval and sets a Wednesday staffing level", async () => {
-    await page.goto(`/app/${slug}/rota/planning`);
+    await page.goto(`/app/${slug}/rota/planning?tab=levels&new=1`);
     // The staffing level form's day (opening hours below also list the days).
     await page.getByText("Wed", { exact: true }).first().click();
     await page.locator("#req-start").fill("12:00");
@@ -131,6 +131,7 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
     await page.getByLabel("People needed").fill("2");
     await page.getByRole("button", { name: "Add staffing level" }).click();
     await expect(page.getByText("Staffing level saved.")).toBeVisible();
+    await page.goto(`/app/${slug}/rota/planning?tab=settings`);
     await page.getByText("Availability needs a manager's approval").click();
     await page.getByRole("button", { name: "Save settings" }).click();
     await expect(page.getByText("Rota settings saved.")).toBeVisible();
@@ -153,7 +154,11 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
 
   await test.step("owner approves it from Approvals", async () => {
     await page.goto(`/app/${slug}/approvals`);
-    await expect(page.getByText(/Sam Staff · Thu 09:00–12:00/).first()).toBeVisible();
+    const wait = page
+      .locator("#availability")
+      .getByRole("listitem")
+      .filter({ hasText: "Sam Staff" });
+    await expect(wait.getByText(/Thu 09:00–12:00/)).toBeVisible();
     await expect(page.getByText(`Dates: ${ddmmyyyy(today)} to`)).toBeVisible();
     await page.getByRole("button", { name: "Approve selected" }).click();
     await expect(page.getByText("1 entry approved.")).toBeVisible();
@@ -197,11 +202,18 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
     await expect(page.getByRole("heading", { name: "Workforce reports" })).toBeVisible();
     await expect(page.getByText("Use with care")).toBeVisible();
     await expect(page.getByText(/Taventra Hub does not make decisions about anyone/)).toBeVisible();
+    // One report at a time, from the "Report" list.
+    const report = (key: string) => page.goto(`/app/${slug}/staff/reports?report=${key}`);
+    await report("overtime");
     await expect(page.getByRole("heading", { name: "Overtime" })).toBeVisible();
+    await report("rotaChanges");
     await expect(page.getByRole("heading", { name: "Rota changes" })).toBeVisible();
     await expect(page.getByText(/added a shift/).first()).toBeVisible();
+    await report("leave");
     await expect(page.getByRole("heading", { name: "Leave balances" })).toBeVisible();
+    await report("qualifications");
     await expect(page.getByText(/people have no certificates recorded/)).toBeVisible();
+    await report("joiners");
     await expect(page.getByText("Joined (2)")).toBeVisible();
     await shot(page, "h3c-reports");
   });

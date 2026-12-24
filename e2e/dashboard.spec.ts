@@ -106,8 +106,7 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
     await page.goto(`/app/${slug}`);
   });
 
-  await test.step("an overdue task puts an item in Needs you now", async () => {
-    // The redesigned list only shows its Open/Snoozed tabs when something is waiting.
+  await test.step("an overdue task shows in Needs you", async () => {
     const d = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const pad = (n: number) => String(n).padStart(2, "0");
     const yesterday = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T09:00`;
@@ -118,16 +117,7 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
     await page.getByRole("button", { name: "Create task" }).click();
     await page.waitForURL(`**/tasks/*`);
     await page.goto(`/app/${slug}`);
-  });
-
-  await test.step("ArrowRight on the Open tab selects Snoozed", async () => {
-    const open = page.getByRole("tab", { name: /^Open/ }).first();
-    await open.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(page.getByRole("tab", { name: /^Snoozed/ })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(page.getByRole("link", { name: /Check the cellar cooler/ }).first()).toBeVisible();
   });
 
   for (const width of [360, 1440]) {
@@ -136,10 +126,7 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
         await page.setViewportSize({ width, height: width < 600 ? 800 : 900 });
         await page.goto(`/app/${slug}`);
         await setTheme(page, theme);
-        // The phone Overview (owner, 12/12/2026) leads with "Needs you"; the desktop with Key Priorities.
-        await expect(
-          page.getByRole("heading", { name: width < 600 ? "Needs you" : "Key Priorities" }),
-        ).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Needs you" })).toBeVisible();
         const dims = await page.evaluate(() => ({
           sw: document.documentElement.scrollWidth,
           iw: window.innerWidth,

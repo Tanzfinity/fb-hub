@@ -84,30 +84,30 @@ export function ReadersPicker({
       ))}
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">{labels.departments}</legend>
+        <legend className="mb-1 font-bold">{labels.departments}</legend>
         {options.departments.length === 0 ? (
           <p className="text-muted-foreground text-sm">{labels.noDepartments}</p>
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid gap-x-6 sm:grid-cols-2">
             {options.departments.map((d) => {
               const checked = departments.has(d.id);
               const blocked = !d.events_open && !checked;
               const hintId = `dept-hint-${d.id}`;
               return (
                 <li key={d.id}>
-                  <label className="border-input bg-surface has-focus-visible:outline-ring flex min-h-12 items-start gap-3 rounded-sm border-[1.5px] px-3 py-2 has-focus-visible:outline-2 has-disabled:opacity-60">
+                  <label className="has-focus-visible:outline-ring flex min-h-11 items-start gap-3 py-2 has-focus-visible:outline-2 has-disabled:opacity-60">
                     <input
                       type="checkbox"
-                      className="mt-1 size-4 shrink-0"
+                      className="accent-primary mt-0.5 size-5 shrink-0"
                       checked={checked}
                       disabled={blocked}
                       aria-describedby={!d.events_open ? hintId : undefined}
                       onChange={(e) => setDepartments((s) => toggle(s, d.id, e.target.checked))}
                     />
                     <span className="flex min-w-0 flex-col">
-                      <span className="text-sm font-medium">{d.name}</span>
+                      <span className="font-semibold">{d.name}</span>
                       {!d.events_open ? (
-                        <span id={hintId} className="text-muted-foreground text-xs">
+                        <span id={hintId} className="text-muted-foreground text-sm">
                           {labels.departmentUnavailable}
                         </span>
                       ) : null}
@@ -121,7 +121,7 @@ export function ReadersPicker({
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-sm font-medium">{labels.people}</legend>
+        <legend className="mb-1 font-bold">{labels.people}</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Label htmlFor="reader-search">{labels.searchLabel}</Label>
@@ -152,7 +152,7 @@ export function ReadersPicker({
         {shown.length === 0 ? (
           <p className="text-muted-foreground text-sm">{labels.noPeople}</p>
         ) : (
-          <ul className="border-border divide-border max-h-72 divide-y overflow-y-auto rounded-sm border">
+          <ul className="border-border divide-border max-h-72 divide-y overflow-y-auto border-y">
             {shown.map((p) => {
               const checked = people.has(p.id);
               // Like departments: someone Events is closed to cannot be newly chosen, but an
@@ -161,24 +161,24 @@ export function ReadersPicker({
               const hintId = `person-hint-${p.id}`;
               return (
                 <li key={p.id}>
-                  <label className="has-focus-visible:outline-ring flex min-h-11 items-start gap-3 px-3 py-2 has-focus-visible:outline-2 has-disabled:opacity-60">
+                  <label className="has-focus-visible:outline-ring flex min-h-11 items-start gap-3 py-2 has-focus-visible:outline-2 has-disabled:opacity-60">
                     <input
                       type="checkbox"
-                      className="mt-1 size-4 shrink-0"
+                      className="accent-primary mt-0.5 size-5 shrink-0"
                       checked={checked}
                       disabled={closed && !checked}
                       aria-describedby={closed ? hintId : undefined}
                       onChange={(e) => setPeople((s) => toggle(s, p.id, e.target.checked))}
                     />
                     <span className="flex min-w-0 flex-col">
-                      <span className="text-sm font-medium">{p.name}</span>
+                      <span className="font-semibold">{p.name}</span>
                       {p.departments.length ? (
-                        <span className="text-muted-foreground text-xs">
+                        <span className="text-muted-foreground text-sm">
                           {p.departments.join(", ")}
                         </span>
                       ) : null}
                       {closed ? (
-                        <span id={hintId} className="text-muted-foreground text-xs">
+                        <span id={hintId} className="text-muted-foreground text-sm">
                           {labels.personUnavailable}
                         </span>
                       ) : null}
@@ -195,7 +195,7 @@ export function ReadersPicker({
         {summary}{" "}
         <span
           id={`reader-limits-${eventId}`}
-          className={tooMany ? "text-danger font-medium" : "text-muted-foreground"}
+          className={tooMany ? "font-bold text-(--danger-text)" : "text-muted-foreground"}
         >
           {labels.limits}
         </span>

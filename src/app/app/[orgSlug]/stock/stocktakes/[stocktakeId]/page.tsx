@@ -2,11 +2,13 @@ import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody } from "@/components/ui/open-row";
+import { TableScroll } from "@/components/ui/table-scroll";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert } from "@/components/ui/feedback";
 import { Label, Textarea } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +20,7 @@ import { formatDateTime } from "@/core/time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { approveStocktake, cancelStocktake } from "@/modules/stock/actions";
 import { CountSheet } from "@/modules/stock/components/count-sheet";
-import { STOCKTAKE_STATUS_TONE, formatQuantity, latestCounts } from "@/modules/stock/constants";
+import { formatQuantity, latestCounts } from "@/modules/stock/constants";
 import { loadStock, stockAccess } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -130,10 +132,10 @@ export default async function StocktakePage({
   ].filter(Boolean);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `${base}/stocktakes`, label: t("stocktakes.title") }}
-        eyebrow={location?.name}
+        description={location?.name}
         title={
           take.category
             ? t("stocktakes.titleCategory", { category: t(`categories.${take.category}`) })
@@ -141,15 +143,13 @@ export default async function StocktakePage({
         }
       />
       {submitted ? <Alert tone="success">{t("stocktakes.submittedNotice")}</Alert> : null}
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={STOCKTAKE_STATUS_TONE[take.status as keyof typeof STOCKTAKE_STATUS_TONE]}>
-          {t(`stocktakes.statuses.${take.status}`)}
-        </Badge>
-        <span className="text-muted-foreground text-sm">{timeline.join(" · ")}</span>
-      </div>
-      {take.note ? <p className="text-sm whitespace-pre-wrap">{take.note}</p> : null}
+      <p>
+        <span className="font-bold">{t(`stocktakes.statuses.${take.status}`)}</span>
+        <span className="text-muted-foreground"> · {timeline.join(" · ")}</span>
+      </p>
+      {take.note ? <p className="whitespace-pre-wrap">{take.note}</p> : null}
       {take.approval_note ? (
-        <p className="text-sm whitespace-pre-wrap">
+        <p className="whitespace-pre-wrap">
           <span className="font-semibold">{t("stocktakes.approvalNote")}: </span>
           {take.approval_note}
         </p>
@@ -174,12 +174,13 @@ export default async function StocktakePage({
           />
         )
       ) : take.status !== "cancelled" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("results.title")}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <p className="text-sm">
+        <TintBox
+          heading="h2"
+          tone="peach"
+          title={t("results.title")}
+          count={results.length}
+          description={
+            <>
               {t("stocktakes.countedSummary", {
                 counted: take.items_counted ?? 0,
                 missed: take.items_not_counted ?? 0,
@@ -192,12 +193,15 @@ export default async function StocktakePage({
                   </span>
                 </>
               ) : null}
-            </p>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            </>
+          }
+        >
+          <BoxBody className="pt-1">
+            <TableScroll label={t("results.title")}>
+              <table className="w-full">
                 <caption className="sr-only">{t("results.title")}</caption>
                 <thead>
-                  <tr className="text-muted-foreground border-border border-b text-left">
+                  <tr className="text-muted-foreground border-border border-b text-left text-sm">
                     <th scope="col" className="py-2 pr-3 font-medium">
                       {t("results.item")}
                     </th>
@@ -236,7 +240,7 @@ export default async function StocktakePage({
                         {formatQuantity(r.counted)}
                       </td>
                       <td
-                        className={`py-2 pr-3 text-right tabular-nums ${r.difference < 0 ? "text-danger" : ""}`}
+                        className={`py-2 pr-3 text-right tabular-nums ${r.difference < 0 ? "font-bold text-(--danger-text)" : ""}`}
                       >
                         {r.difference > 0 ? "+" : ""}
                         {formatQuantity(r.difference)}
@@ -250,21 +254,18 @@ export default async function StocktakePage({
                   ))}
                 </tbody>
               </table>
-            </div>
-          </CardContent>
-        </Card>
+            </TableScroll>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
       {limit && take.status === "submitted" ? (
         <DepartmentLimit area="stock" failed={limit.failed} />
       ) : null}
       {manager && take.status === "submitted" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("stocktakes.approveTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ActionForm action={approveStocktake}>
+        <TintBox heading="h2" tone="mauve" title={t("stocktakes.approveTitle")}>
+          <BoxBody>
+            <ActionForm action={approveStocktake} className="max-w-3xl">
               <input type="hidden" name="orgSlug" value={slug} />
               <input type="hidden" name="stocktakeId" value={take.id} />
               <p className="text-muted-foreground text-sm">{t("stocktakes.approveHint")}</p>
@@ -277,8 +278,8 @@ export default async function StocktakePage({
               </div>
               <SubmitButton className="self-start">{t("stocktakes.approve")}</SubmitButton>
             </ActionForm>
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
       {canCancel ? (

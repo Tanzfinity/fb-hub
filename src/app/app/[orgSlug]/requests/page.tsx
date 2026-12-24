@@ -1,18 +1,15 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CalendarClock, CalendarDays, History } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
-import { GlassPanel } from "@/components/ui/glass-panel";
-import { GlassRow, GlassRows } from "@/components/ui/glass-row";
-import { SeeMoreLink } from "@/components/ui/see-more-link";
+import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
-import { ListRows } from "@/components/ui/list-row";
-import { SectionHeading } from "@/components/ui/section-heading";
+import Link from "@/components/ui/link";
+import { ShowMoreRows } from "@/components/ui/show-more";
+import { TintBox } from "@/components/ui/tint-box";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { loadMyRequests } from "@/modules/rota/requests/data";
-import { STATUS_TONE, groupMyRequests, oldestOpen } from "@/modules/rota/requests/logic";
+import { groupMyRequests } from "@/modules/rota/requests/logic";
 import { LeaveRequestForm } from "@/modules/rota/requests/components/leave-request-form";
 import { UnavailabilityForm } from "@/modules/rota/requests/components/unavailability-form";
 import { MyRequestRow } from "@/modules/rota/requests/components/my-request-row";
@@ -35,188 +32,168 @@ export default async function MyRequestsPage({
   const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "rota");
-  const t = await getTranslations("requests");
+  const [t, tc] = await Promise.all([getTranslations("requests"), getTranslations("common")]);
   const slug = ws.organisation.slug;
   const data = await loadMyRequests(ws);
   const groups = groupMyRequests(data.requests, data.today);
   const open = typeof sp.new === "string" ? sp.new : null;
   const defaultTypeId =
     (data.requestable.find((k) => k.system_key === "holiday") ?? data.requestable[0])?.id ?? "";
-  // "Oldest": the person's open requests, oldest first; the panel shows three.
-  const open3 = oldestOpen(groups);
-  const shown = open3.slice(0, 3);
-  const panel = (
-    <GlassPanel
-      kicker={t("oldestKicker")}
-      title={t("oldestTitle")}
-      count={open3.length}
-      footer={
-        <SeeMoreLink
-          href={groups.answer.length ? "#answer-title" : "#waiting-title"}
-          total={open3.length}
-          shown={shown.length}
-        />
-      }
-    >
-      {shown.length === 0 ? (
-        <p className="text-sm">{t("oldestNone")}</p>
-      ) : (
-        <GlassRows>
-          {shown.map((r) => (
-            <GlassRow
-              key={r.id}
-              href={r.status === "clarification_requested" ? "#answer-title" : "#waiting-title"}
-              icon={r.kind === "leave" ? CalendarDays : CalendarClock}
-              title={r.typeName ?? t(`kinds.${r.kind}`)}
-              meta={
-                r.startsOn
-                  ? r.endsOn && r.endsOn !== r.startsOn
-                    ? `${formatDate(r.startsOn)} – ${formatDate(r.endsOn)}`
-                    : formatDate(r.startsOn)
-                  : undefined
-              }
-              status={{ label: t(`status.${r.status}`), tone: STATUS_TONE[r.status] }}
-            />
-          ))}
-        </GlassRows>
-      )}
-    </GlassPanel>
+  const base = `/app/${slug}/requests`;
+  const row = (r: (typeof data.requests)[number]) => (
+    <MyRequestRow
+      key={r.id}
+      r={r}
+      orgSlug={slug}
+      today={data.today}
+      names={data.names}
+      me={ws.membershipId}
+    />
+  );
+  const cancel = (
+    <Button asChild variant="secondary" className="self-start">
+      <Link href={base}>{tc("cancel")}</Link>
+    </Button>
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
         back={{ href: `/app/${slug}/rota/me`, label: t("backToMyShifts") }}
-        visual={panel}
+        actions={
+          <>
+            {open === "unavailability" ? null : (
+              <Button asChild variant="secondary">
+                <Link href={`${base}?new=unavailability#unavailability`}>
+                  {t("newUnavailability")}
+                </Link>
+              </Button>
+            )}
+            {open === "leave" ? null : (
+              <Button asChild>
+                <Link href={`${base}?new=leave#leave`}>{t("newLeave")}</Link>
+              </Button>
+            )}
+          </>
+        }
       />
 
-      <section aria-labelledby="balance-title" className="flex flex-col gap-2">
-        <h2 id="balance-title" className="sr-only">
-          {t("balance.title")}
-        </h2>
-        <HolidayBalanceView balance={data.balance} idPrefix="my-balance" />
-      </section>
-
-      {data.sickTypeActive ? (
-        <SickCard orgSlug={slug} today={data.today} open={data.openSick} />
-      ) : null}
-
-      <div className="grid gap-4">
-        <Card>
-          <CardContent className="pt-(--card-pad)">
-            <details id="leave" open={open === "leave"} className="group scroll-mt-24">
-              <summary className="glass-rim bg-primary text-primary-foreground hover:bg-primary-hover flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 rounded-(--radius-button) px-5 text-base font-bold [&::-webkit-details-marker]:hidden">
-                <CalendarDays className="size-5" aria-hidden />
-                {t("newLeave")}
-              </summary>
-              <div className="mt-4 flex flex-col gap-4">
-                {data.blackouts.length ? (
-                  <Alert tone="warning" title={t("blackouts.title")}>
-                    <p className="text-muted-foreground text-xs">{t("blackouts.hint")}</p>
-                    <ul className="mt-2 flex flex-col gap-1">
-                      {data.blackouts.map((x) => (
-                        <li key={x.id}>
-                          {x.name} ·{" "}
-                          {x.starts_on === x.ends_on
-                            ? formatDate(x.starts_on)
-                            : `${formatDate(x.starts_on)} – ${formatDate(x.ends_on)}`}
-                        </li>
-                      ))}
-                    </ul>
-                  </Alert>
-                ) : null}
-                <LeaveRequestForm
-                  orgSlug={slug}
-                  today={data.today}
-                  defaultTypeId={defaultTypeId}
-                  types={data.requestable.map((k) => ({
-                    id: k.id,
-                    name: k.name,
-                    needsApproval: k.needs_approval,
-                    usesAllowance: k.uses_allowance,
-                    reasonRequired: k.reason_required,
-                    reasonPrompt: k.reason_prompt,
-                    notPaid: k.pay_type === "unpaid",
-                  }))}
-                />
-              </div>
-            </details>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-(--card-pad)">
-            <details id="unavailability" open={open === "unavailability"} className="scroll-mt-24">
-              <summary className="border-foreground bg-surface text-foreground hover:bg-surface-muted flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 rounded-(--radius-button) border px-5 text-base font-bold [&::-webkit-details-marker]:hidden">
-                <CalendarClock className="size-5" aria-hidden />
-                {t("newUnavailability")}
-              </summary>
-              <div className="mt-4">
-                <UnavailabilityForm
-                  orgSlug={slug}
-                  today={data.today}
-                  needsApproval={data.availabilityNeedsApproval}
-                />
-              </div>
-            </details>
-          </CardContent>
-        </Card>
-      </div>
-
-      {data.requests.length === 0 ? (
-        <EmptyState icon={CalendarDays} title={t("empty")} body={t("emptyBody")} />
-      ) : null}
-
-      {SECTIONS.map((key) =>
-        groups[key].length ? (
-          <section
-            key={key}
-            aria-labelledby={`${key}-title`}
-            className="flex scroll-mt-24 flex-col gap-3"
-          >
-            <SectionHeading
-              id={`${key}-title`}
-              title={t(`sections.${key}`)}
-              count={groups[key].length}
-              description={t(`sections.${key}Hint`)}
+      {/* Opened by the buttons above, by My shifts and by "New" in the header. */}
+      {open === "leave" ? (
+        <TintBox
+          id="leave"
+          heading="h2"
+          title={t("newLeave")}
+          tone="mauve"
+          className="scroll-mt-24"
+        >
+          <div className="border-border flex max-w-3xl flex-col gap-4 border-t px-5 pt-4 pb-5">
+            {data.blackouts.length ? (
+              <Alert tone="warning" title={t("blackouts.title")}>
+                <p className="text-muted-foreground text-xs">{t("blackouts.hint")}</p>
+                <ul className="mt-2 flex flex-col gap-1">
+                  {data.blackouts.map((x) => (
+                    <li key={x.id}>
+                      {x.name} ·{" "}
+                      {x.starts_on === x.ends_on
+                        ? formatDate(x.starts_on)
+                        : `${formatDate(x.starts_on)} – ${formatDate(x.ends_on)}`}
+                    </li>
+                  ))}
+                </ul>
+              </Alert>
+            ) : null}
+            <LeaveRequestForm
+              orgSlug={slug}
+              today={data.today}
+              defaultTypeId={defaultTypeId}
+              types={data.requestable.map((k) => ({
+                id: k.id,
+                name: k.name,
+                needsApproval: k.needs_approval,
+                usesAllowance: k.uses_allowance,
+                reasonRequired: k.reason_required,
+                reasonPrompt: k.reason_prompt,
+                notPaid: k.pay_type === "unpaid",
+              }))}
             />
-            <ListRows>
-              {groups[key].map((r) => (
-                <MyRequestRow
-                  key={r.id}
-                  r={r}
-                  orgSlug={slug}
-                  today={data.today}
-                  names={data.names}
-                  me={ws.membershipId}
-                />
-              ))}
-            </ListRows>
-          </section>
-        ) : null,
-      )}
-
-      {groups.history.length ? (
-        <details className="flex flex-col gap-3">
-          <summary className="text-accent-text inline-flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
-            <History className="size-4" aria-hidden />
-            {t("sections.history", { n: groups.history.length })}
-          </summary>
-          <ListRows className="mt-3">
-            {groups.history.map((r) => (
-              <MyRequestRow
-                key={r.id}
-                r={r}
-                orgSlug={slug}
-                today={data.today}
-                names={data.names}
-                me={ws.membershipId}
-              />
-            ))}
-          </ListRows>
-        </details>
+            {cancel}
+          </div>
+        </TintBox>
       ) : null}
+      {open === "unavailability" ? (
+        <TintBox
+          id="unavailability"
+          heading="h2"
+          title={t("newUnavailability")}
+          tone="mauve"
+          className="scroll-mt-24"
+        >
+          <div className="border-border flex max-w-3xl flex-col gap-4 border-t px-5 pt-4 pb-5">
+            <UnavailabilityForm
+              orgSlug={slug}
+              today={data.today}
+              needsApproval={data.availabilityNeedsApproval}
+            />
+            {cancel}
+          </div>
+        </TintBox>
+      ) : null}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <TintBox heading="h2" title={t("yours")} count={data.requests.length} tone="peach">
+          {data.requests.length === 0 ? (
+            <div className="border-border border-t">
+              <EmptyState title={t("empty")} body={t("emptyBody")} />
+            </div>
+          ) : null}
+          {SECTIONS.map((key) =>
+            groups[key].length ? (
+              <section
+                key={key}
+                aria-labelledby={`${key}-title`}
+                className="border-border scroll-mt-24 border-t"
+              >
+                <div className="px-5 pt-4 pb-1">
+                  <h3 id={`${key}-title`} className="font-bold">
+                    {t(`sections.${key}`)}{" "}
+                    <span className="text-muted-foreground font-semibold tabular-nums">
+                      {groups[key].length}
+                    </span>
+                  </h3>
+                  <p className="text-muted-foreground text-sm">{t(`sections.${key}Hint`)}</p>
+                </div>
+                <ShowMoreRows as="ul" className="divide-border divide-y">
+                  {groups[key].map(row)}
+                </ShowMoreRows>
+              </section>
+            ) : null,
+          )}
+          {groups.history.length ? (
+            <details className="border-border border-t">
+              <summary className="text-accent-text flex min-h-12 cursor-pointer items-center px-5 font-semibold hover:underline">
+                {t("sections.history", { n: groups.history.length })}
+              </summary>
+              <ShowMoreRows as="ul" className="divide-border divide-y">
+                {groups.history.map(row)}
+              </ShowMoreRows>
+            </details>
+          ) : null}
+        </TintBox>
+
+        <div className="flex flex-col gap-6">
+          <TintBox heading="h2" title={t("balance.title")} tone="cream">
+            <div className="border-border border-t px-5 py-3">
+              <HolidayBalanceView balance={data.balance} idPrefix="my-balance" />
+            </div>
+          </TintBox>
+          {data.sickTypeActive ? (
+            <SickCard orgSlug={slug} today={data.today} open={data.openSick} />
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

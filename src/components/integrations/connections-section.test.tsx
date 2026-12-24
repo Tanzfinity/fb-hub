@@ -71,10 +71,34 @@ async function render(
 }
 
 describe("ConnectionsSection", () => {
-  it("labels everything as not available while every switch is off, and says integrations are off", async () => {
-    const html = await render([provider("rezlynx"), provider("mock_pms")]);
-    expect(html).toContain("Not available yet");
+  it("hides the test-only connections from customers", async () => {
+    const mocks = ["pms", "pos", "accounting", "payroll", "hr", "calendar", "reviews"].map((k) =>
+      provider(`mock_${k}`),
+    );
+    const html = await render([provider("rezlynx"), ...mocks]);
+    expect(html).toContain("RezLynx");
+    expect(html).not.toContain("mock_");
+    expect(html).not.toMatch(/mock|test only/i);
+  });
+
+  it("still shows a test-only connection that is already set up, so it can be managed", async () => {
+    const html = await render([provider("mock_pms"), provider("mock_pos")], [connection()]);
+    expect(html.match(/<li data-provider=/g)).toHaveLength(1);
+    expect(html).toContain('data-provider="mock_pms"');
     expect(html).toContain("Mock (test only)");
+    for (const control of ["Pause", "Remove connection", "Change settings"])
+      expect(html).toContain(control);
+  });
+
+  it("shows the test-only connections where test data is switched on (development)", async () => {
+    const on = { providerEnabled: true, mocksAllowed: true, platformOn: true };
+    const html = await render([provider("mock_pms", on), provider("mock_pos", on)]);
+    expect(html.match(/<li data-provider=/g)).toHaveLength(2);
+  });
+
+  it("labels everything as not available while every switch is off, and says integrations are off", async () => {
+    const html = await render([provider("rezlynx")]);
+    expect(html).toContain("Not available yet");
     expect(html).toContain("Integrations are switched off for Taventra Hub");
     // nothing to add while unavailable
     expect(html).not.toContain("Add a connection");

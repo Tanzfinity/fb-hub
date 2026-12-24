@@ -51,7 +51,9 @@ export async function MlawSiteForm({
       <Field id="mlaw-note" label={t("site.note")} optionalLabel={tr("optional")}>
         <Input name="note" maxLength={200} defaultValue={note ?? ""} />
       </Field>
-      <SubmitButton className="self-start">{t("site.save")}</SubmitButton>
+      <SubmitButton variant="secondary" className="self-start">
+        {t("site.save")}
+      </SubmitButton>
     </ActionForm>
   );
 }
@@ -114,7 +116,9 @@ export async function MlawNoticeForm({
       <Field id="mlaw-sia-note" label={t("sia.note")} optionalLabel={tr("optional")}>
         <Input name="note" maxLength={300} />
       </Field>
-      <SubmitButton className="self-start">{t("sia.save")}</SubmitButton>
+      <SubmitButton variant="secondary" className="self-start">
+        {t("sia.save")}
+      </SubmitButton>
     </ActionForm>
   );
 }

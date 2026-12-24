@@ -56,7 +56,6 @@ export default async function TemplatePage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
         title={isNew ? t("newTitle") : t("editTitle")}
         description={t("editorDescription")}
         back={{ href: settingsHref, label: t("back") }}

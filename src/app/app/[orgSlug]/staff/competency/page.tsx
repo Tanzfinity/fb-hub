@@ -1,20 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { BadgeCheck, CircleAlert, Clock, Download, ShieldCheck, Users } from "lucide-react";
 import Link from "@/components/ui/link";
+import { ShowMoreRows } from "@/components/ui/show-more";
+import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { CheckboxTile } from "@/components/ui/checkbox-tile";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
-import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
   Table,
-  TableBody,
   TableCell,
   TableHead,
   TableHeader,
@@ -72,23 +70,26 @@ export default async function CompetencyCompliancePage({
         title={t("title")}
         description={t("description")}
         actions={
-          manage ? (
-            <Button asChild variant="secondary">
-              <Link href={`${base}/competency/setup`}>
-                <ShieldCheck aria-hidden />
-                {t("setupLink")}
-              </Link>
-            </Button>
-          ) : undefined
+          <>
+            {matrix.rows.length && !data.error && data.typeCount && data.requirementCount ? (
+              <Button asChild variant="secondary">
+                <a href={`${base}/competency/export${complianceQuery(f)}`} download>
+                  {t("export")}
+                </a>
+              </Button>
+            ) : null}
+            {manage ? (
+              <Button asChild variant="secondary">
+                <Link href={`${base}/competency/setup`}>{t("setupLink")}</Link>
+              </Button>
+            ) : null}
+          </>
         }
       />
       <WorkforceTabs ws={ws} />
 
-      <form
-        method="get"
-        className="border-border bg-surface grid grid-cols-1 items-end gap-3 rounded-lg border p-3 sm:grid-cols-2 lg:flex lg:flex-wrap"
-      >
-        <div className="flex min-w-0 flex-col gap-1">
+      <form method="get" className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:flex">
+        <div className="flex min-w-0 flex-col gap-1 lg:flex-1">
           <Label htmlFor="cc-location">{t("filters.location")}</Label>
           <Select id="cc-location" name="location" defaultValue={f.locationId ?? ""}>
             <option value="">{t("filters.all")}</option>
@@ -99,7 +100,7 @@ export default async function CompetencyCompliancePage({
             ))}
           </Select>
         </div>
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1 lg:flex-1">
           <Label htmlFor="cc-department">{t("filters.department")}</Label>
           <Select id="cc-department" name="department" defaultValue={f.departmentId ?? ""}>
             <option value="">{t("filters.all")}</option>
@@ -110,7 +111,7 @@ export default async function CompetencyCompliancePage({
             ))}
           </Select>
         </div>
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1 lg:flex-1">
           <Label htmlFor="cc-role">{t("filters.role")}</Label>
           <Select id="cc-role" name="role" defaultValue={f.roleId ?? ""}>
             <option value="">{t("filters.all")}</option>
@@ -121,7 +122,7 @@ export default async function CompetencyCompliancePage({
             ))}
           </Select>
         </div>
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1 lg:flex-1">
           <Label htmlFor="cc-days">{t("filters.days")}</Label>
           <Select id="cc-days" name="days" defaultValue={String(f.days)}>
             {WINDOW_DAYS.map((d) => (
@@ -131,13 +132,17 @@ export default async function CompetencyCompliancePage({
             ))}
           </Select>
         </div>
-        <CheckboxTile
-          name="gaps"
-          value="1"
-          label={t("filters.gapsOnly")}
-          defaultChecked={f.gapsOnly}
-        />
-        <Button type="submit" size="sm" className="self-end">
+        <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            name="gaps"
+            value="1"
+            defaultChecked={f.gapsOnly}
+            className="accent-primary size-5 shrink-0"
+          />
+          {t("filters.gapsOnly")}
+        </label>
+        <Button type="submit" variant="secondary">
           {t("filters.show")}
         </Button>
       </form>
@@ -146,58 +151,41 @@ export default async function CompetencyCompliancePage({
         // Nothing partial is shown: an incomplete team would look like "nobody has gaps".
         <Alert tone="danger">{t("loadError")}</Alert>
       ) : data.typeCount === 0 || data.requirementCount === 0 ? (
-        <Card>
-          <CardContent className="pt-6">
-            <EmptyState
-              icon={ShieldCheck}
-              title={data.typeCount === 0 ? t("empty.noTypes") : t("empty.noRequirements")}
-              body={manage ? t("empty.setUpHint") : t("empty.askManager")}
-            />
-          </CardContent>
-        </Card>
+        <EmptyState
+          title={data.typeCount === 0 ? t("empty.noTypes") : t("empty.noRequirements")}
+          body={manage ? t("empty.setUpHint") : t("empty.askManager")}
+        />
       ) : (
         <>
-          <Card>
-            <StatTileRow>
-              <StatTile icon={Users} label={t("summary.people")} value={matrix.totals.people} />
-              <StatTile
-                icon={BadgeCheck}
-                tone="success"
-                label={t("summary.compliant")}
-                value={matrix.totals.compliantPeople}
-              />
-              <StatTile
-                icon={CircleAlert}
-                tone="danger"
-                label={t("summary.missing")}
-                value={matrix.totals.missing}
-              />
-              <StatTile
-                icon={CircleAlert}
-                tone="danger"
-                label={t("summary.expired")}
-                value={matrix.totals.expired}
-              />
-              <StatTile
-                icon={Clock}
-                tone="warning"
-                label={t("summary.expiring", { days: f.days })}
-                value={matrix.totals.expiring}
-              />
-            </StatTileRow>
-          </Card>
+          <p>
+            {[
+              [t("summary.people"), matrix.totals.people, false],
+              [t("summary.compliant"), matrix.totals.compliantPeople, false],
+              [t("summary.missing"), matrix.totals.missing, matrix.totals.missing > 0],
+              [t("summary.expired"), matrix.totals.expired, matrix.totals.expired > 0],
+              [t("summary.expiring", { days: f.days }), matrix.totals.expiring, false],
+            ].map(([label, value, wrong], i) => (
+              <span key={String(label)}>
+                {i ? " · " : null}
+                {label}:{" "}
+                <strong className={cn("tabular-nums", wrong && "text-(--danger-text)")}>
+                  {value}
+                </strong>
+              </span>
+            ))}
+          </p>
 
           <Card>
-            <CardContent className="flex flex-col gap-4 pt-6">
+            <CardHeader>
+              <CardTitle>{t("matrixTitle")}</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
               {matrix.rows.length === 0 ? (
-                <EmptyState
-                  icon={BadgeCheck}
-                  title={filtered ? t("empty.noMatch") : t("empty.nobody")}
-                />
+                <EmptyState title={filtered ? t("empty.noMatch") : t("empty.nobody")} />
               ) : (
                 <>
                   <TableScroll>
-                    <Table className="border-spacing-1">
+                    <Table>
                       <caption className="sr-only">{t("matrixCaption")}</caption>
                       <TableHeader>
                         <tr>
@@ -212,21 +200,21 @@ export default async function CompetencyCompliancePage({
                           ))}
                         </tr>
                       </TableHeader>
-                      <TableBody>
+                      <ShowMoreRows as="tbody" columns={matrix.columns.length + 2}>
                         {matrix.rows.map((r) => (
                           <TableRow key={r.person.membershipId}>
-                            <TableRowHead className="border-b-0 p-2 whitespace-nowrap">
+                            <TableRowHead className="p-2 whitespace-nowrap">
                               <Link
-                                href={`${base}/${r.person.membershipId}`}
+                                href={`${base}/${r.person.membershipId}?tab=qualifications`}
                                 className="hover:underline"
                               >
                                 {r.person.name}
                               </Link>
-                              <span className="text-muted-foreground block text-xs font-normal">
+                              <span className="text-muted-foreground block text-sm font-normal">
                                 {r.person.roleName}
                               </span>
                             </TableRowHead>
-                            <TableCell className="border-b-0 p-2">
+                            <TableCell className="p-2">
                               {isCompliant(r.counts) ? (
                                 <Badge tone="success">{t("compliant")}</Badge>
                               ) : (
@@ -238,18 +226,18 @@ export default async function CompetencyCompliancePage({
                             {matrix.columns.map((c) => {
                               const i = r.cells.get(c.id);
                               return (
-                                <TableCell key={c.id} className="border-b-0 p-2 align-top">
+                                <TableCell key={c.id} className="p-2 align-top">
                                   {i ? (
                                     <span className="flex flex-col items-start gap-0.5">
                                       <Badge tone={TONE[i.status]}>{t(`status.${i.status}`)}</Badge>
                                       {i.expires_on ? (
-                                        <span className="text-muted-foreground text-xs whitespace-nowrap">
+                                        <span className="text-muted-foreground text-sm whitespace-nowrap">
                                           {formatDate(i.expires_on)}
                                         </span>
                                       ) : null}
                                     </span>
                                   ) : (
-                                    <span className="text-muted-foreground text-xs">
+                                    <span className="text-muted-foreground text-sm">
                                       {t("status.notRequired")}
                                     </span>
                                   )}
@@ -258,15 +246,9 @@ export default async function CompetencyCompliancePage({
                             })}
                           </TableRow>
                         ))}
-                      </TableBody>
+                      </ShowMoreRows>
                     </Table>
                   </TableScroll>
-                  <Button asChild variant="secondary" className="self-start">
-                    <a href={`${base}/competency/export${complianceQuery(f)}`} download>
-                      <Download aria-hidden />
-                      {t("export")}
-                    </a>
-                  </Button>
                 </>
               )}
             </CardContent>

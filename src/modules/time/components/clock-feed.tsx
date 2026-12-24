@@ -1,6 +1,5 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
@@ -32,9 +31,6 @@ export async function ClockFeed({ ws }: { ws: Workspace }) {
   return (
     <Card>
       <CardHeader className="flex-row items-center gap-3">
-        <span className="bg-neutral-tint text-foreground flex size-10 items-center justify-center rounded-full">
-          <Clock className="text-primary size-5" aria-hidden />
-        </span>
         <CardTitle>{t("title")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 text-sm">

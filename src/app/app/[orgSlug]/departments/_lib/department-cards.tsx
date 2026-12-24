@@ -1,37 +1,9 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import {
-  Ban,
-  BedDouble,
-  BookOpen,
-  CalendarClock,
-  CalendarDays,
-  CircleAlert,
-  Clock4,
-  Hammer,
-  Hourglass,
-  LogIn,
-  Luggage,
-  Megaphone,
-  MessagesSquare,
-  Package,
-  PartyPopper,
-  Receipt,
-  Settings2,
-  ShieldCheck,
-  SquareCheckBig,
-  TriangleAlert,
-  Users,
-  UtensilsCrossed,
-  Wrench,
-  ClipboardList,
-  type LucideIcon,
-} from "lucide-react";
 import Link from "@/components/ui/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TintBox } from "@/components/ui/tint-box";
 import { Alert, Badge } from "@/components/ui/feedback";
-import { TileLink } from "@/components/workspace/tile-link";
-import { canApprove } from "@/components/approvals/approvals";
+import { cn } from "@/lib/utils";
 import { formatPence } from "@/core/money";
 import { isNextControlFlow } from "@/core/server-action";
 import { can, type Workspace } from "@/core/tenancy";
@@ -88,7 +60,6 @@ export type DepartmentRow = {
 export type CardProps = {
   ws: Workspace;
   dept: DepartmentRow;
-  manages: boolean;
   place: Place;
   /** The property whose spa this department runs, if it runs one. */
   spaLocationId: string | null;
@@ -103,6 +74,10 @@ const PEOPLE = 8;
 const linkClass =
   "text-accent-text inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold hover:underline";
 
+/** Every child of a card is a line of its own, parted by a thin rule. */
+const BODY = "divide-border border-border divide-y border-t";
+const LINE = "px-5 py-2.5 text-base";
+
 const base = (ws: Workspace) => `/app/${ws.organisation.slug}`;
 const words = () => getTranslations("departmentHome");
 
@@ -114,9 +89,12 @@ type Row = {
   side?: ReactNode;
 };
 
-/** The one frame every card uses: icon, title, whose records these are, a link, the content. */
+/**
+ * The one frame every card uses, as in the approved Kitchen picture: a tinted strip with the name,
+ * how many and whose records these are, a link, then one line per thing. An empty card is its
+ * name and one line.
+ */
 async function Frame({
-  icon: Icon,
   title,
   scope,
   href,
@@ -124,7 +102,6 @@ async function Frame({
   count,
   children,
 }: {
-  icon: LucideIcon;
   title: string;
   scope?: string | null;
   href?: string;
@@ -133,28 +110,25 @@ async function Frame({
   children: ReactNode;
 }) {
   const t = await words();
+  const beside = [count || null, scope].filter(Boolean).join(" · ");
   return (
-    <Card className="h-full">
-      <CardHeader
-        className="pb-2"
-        action={
-          href ? (
-            <Link href={href} className={linkClass}>
-              {linkLabel ?? t("seeAll")}
-              <span className="sr-only">{t("seeAllOf", { title })}</span>
-            </Link>
-          ) : undefined
-        }
-      >
-        <CardTitle className="flex items-center gap-2">
-          <Icon className="text-accent-text size-5 shrink-0" aria-hidden />
-          {title}
-          {count ? <Badge tone="neutral">{count}</Badge> : null}
-        </CardTitle>
-        {scope ? <p className="text-muted-foreground text-xs font-semibold">{scope}</p> : null}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2">{children}</CardContent>
-    </Card>
+    <TintBox
+      heading="h2"
+      title={title}
+      tone="peach"
+      className="h-full"
+      count={beside ? <span className="text-sm">{beside}</span> : undefined}
+      action={
+        href ? (
+          <Link href={href} className={linkClass}>
+            {linkLabel ?? t("seeAll")}
+            <span className="sr-only">{t("seeAllOf", { title })}</span>
+          </Link>
+        ) : undefined
+      }
+    >
+      <div className={BODY}>{children}</div>
+    </TintBox>
   );
 }
 
@@ -162,11 +136,8 @@ async function Frame({
 export async function CardFailed({ title }: { title: string }) {
   const t = await words();
   return (
-    <Card className="h-full">
-      <CardHeader className="pb-2">
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col items-start gap-3">
+    <TintBox heading="h2" title={title} tone="peach" className="h-full">
+      <div className="border-border flex flex-col items-start gap-3 border-t px-5 py-4">
         <Alert tone="warning" live={false} className="w-full">
           {t("loadFailed")}
         </Alert>
@@ -175,35 +146,49 @@ export async function CardFailed({ title }: { title: string }) {
           busyLabel={t("tryingAgain")}
           name={t("tryAgainFor", { title })}
         />
-      </CardContent>
-    </Card>
+      </div>
+    </TintBox>
   );
 }
 
+const Line = ({ tone, children }: { tone?: "warning" | "danger"; children: ReactNode }) => (
+  <p
+    className={cn(
+      LINE,
+      tone === "warning" && "text-warning font-semibold",
+      tone === "danger" && "font-semibold text-(--danger-text)",
+    )}
+  >
+    {children}
+  </p>
+);
 const Quiet = ({ children }: { children: ReactNode }) => (
-  <p className="text-muted-foreground text-sm">{children}</p>
+  <p className={cn(LINE, "text-muted-foreground")}>{children}</p>
 );
 
 function Rows({ rows }: { rows: Row[] }) {
   return (
-    <ul className="flex flex-col gap-1">
+    <ul className="divide-border divide-y">
       {rows.map((r) => {
         const body = (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium break-words">{r.title}</span>
+              <span className="block leading-[1.45] font-semibold break-words">{r.title}</span>
               {r.meta ? (
-                <span className="text-muted-foreground block text-xs">{r.meta}</span>
+                <span className="text-muted-foreground block text-sm">{r.meta}</span>
               ) : null}
             </span>
             {r.side}
           </>
         );
-        const row = "-mx-2 flex min-h-11 items-center gap-2 rounded-md px-2 py-1.5";
+        const row = "flex min-h-11 items-center gap-3 px-5 py-2";
         return (
           <li key={r.id}>
             {r.href ? (
-              <Link href={r.href} className={`${row} hover:bg-surface-muted`}>
+              <Link
+                href={r.href}
+                className={cn(row, "hover:bg-surface-muted focus-visible:outline-offset-[-3px]")}
+              >
                 {body}
               </Link>
             ) : (
@@ -216,18 +201,14 @@ function Rows({ rows }: { rows: Row[] }) {
   );
 }
 
-/** A figure with its words, for cards that count rather than list. */
-function Figures({ items }: { items: { label: string; value: ReactNode; tone?: "danger" }[] }) {
+/** Figures, one a line: the words on the left, the number on the right. */
+function Figures({ items }: { items: { label: string; value: ReactNode }[] }) {
   return (
-    <dl className="flex flex-wrap gap-x-6 gap-y-2">
+    <dl className="divide-border divide-y">
       {items.map((i) => (
-        <div key={i.label} className="flex flex-col-reverse">
-          <dt className="text-muted-foreground text-xs">{i.label}</dt>
-          <dd
-            className={`text-xl font-bold tabular-nums ${i.tone === "danger" ? "text-danger" : ""}`}
-          >
-            {i.value}
-          </dd>
+        <div key={i.label} className={cn(LINE, "flex items-center justify-between gap-3")}>
+          <dt>{i.label}</dt>
+          <dd className="font-bold tabular-nums">{i.value}</dd>
         </div>
       ))}
     </dl>
@@ -255,48 +236,6 @@ async function wholeProperty(place: Place) {
 
 // The department's own records --------------------------------------------------------------------
 
-async function ManageCard({ ws, dept, manages }: CardProps) {
-  if (!manages) return null;
-  const t = await getTranslations("departmentPage");
-  const b = base(ws);
-  const m = ws.enabledModules;
-  const links = [
-    m.has("rota") && can(ws, "rota.manage")
-      ? { href: `${b}/rota?dept=${dept.id}`, label: t("manage.rota") }
-      : null,
-    canApprove(ws) ? { href: `${b}/approvals`, label: t("manage.approvals") } : null,
-    m.has("tasks") && can(ws, "tasks.manage")
-      ? { href: `${b}/tasks`, label: t("manage.tasks") }
-      : null,
-    m.has("briefings") && can(ws, "briefings.publish")
-      ? { href: `${b}/briefings/new`, label: t("manage.briefing") }
-      : null,
-    m.has("staff") && can(ws, "staff.view")
-      ? { href: `${b}/staff`, label: t("manage.team") }
-      : null,
-    can(ws, "locations.manage")
-      ? { href: `${b}/settings/locations`, label: t("manage.settings") }
-      : null,
-  ].filter((l): l is { href: string; label: string } => l !== null);
-  return (
-    <Frame icon={Settings2} title={t("manage.title")}>
-      {links.length === 0 ? (
-        <Quiet>{t("manage.none")}</Quiet>
-      ) : (
-        <ul className="flex flex-wrap gap-x-6 gap-y-1">
-          {links.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} className={linkClass}>
-                {l.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Frame>
-  );
-}
-
 async function OnShiftCard({ ws, dept, day }: CardProps) {
   const t = await words();
   const title = t("cards.on_shift");
@@ -304,7 +243,6 @@ async function OnShiftCard({ ws, dept, day }: CardProps) {
     const rows = rotaRows(data, nowMs()).filter((r) => r.state !== "finished");
     return (
       <Frame
-        icon={Users}
         title={title}
         href={`${base(ws)}/rota?dept=${dept.id}`}
         linkLabel={t("onShift.open")}
@@ -343,7 +281,7 @@ async function TasksCard({ ws, dept }: CardProps) {
   const own = ownItemsOnly("tasks", ws);
   const title = t(own ? "cards.tasksOwn" : "cards.tasks");
   return draw(title, await loadTasks(ws, dept.id), ({ rows, count }) => (
-    <Frame icon={SquareCheckBig} title={title} href={`${base(ws)}/tasks`} count={count}>
+    <Frame title={title} href={`${base(ws)}/tasks`} count={count}>
       {count === 0 ? (
         <Quiet>{t(own ? "tasks.emptyOwn" : "tasks.empty")}</Quiet>
       ) : (
@@ -368,7 +306,7 @@ async function BriefingsCard({ ws, dept, day }: CardProps) {
   const t = await words();
   const title = t("cards.briefings");
   return draw(title, await loadBriefings(ws, dept.id, day), (rows) => (
-    <Frame icon={Megaphone} title={title} href={`${base(ws)}/briefings`} count={rows.length}>
+    <Frame title={title} href={`${base(ws)}/briefings`} count={rows.length}>
       {rows.length === 0 ? (
         <Quiet>{t("briefings.empty")}</Quiet>
       ) : (
@@ -389,7 +327,7 @@ async function IssuesCard({ ws, dept }: CardProps) {
   const own = ownItemsOnly("issues", ws);
   const title = t(own ? "cards.issuesOwn" : "cards.issues");
   return draw(title, await loadIssues(ws, dept.id), ({ rows, count }) => (
-    <Frame icon={TriangleAlert} title={title} href={`${base(ws)}/issues`} count={count}>
+    <Frame title={title} href={`${base(ws)}/issues`} count={count}>
       {count === 0 ? (
         <Quiet>{t(own ? "issues.emptyOwn" : "issues.empty")}</Quiet>
       ) : (
@@ -412,7 +350,7 @@ async function HandoversCard({ ws, dept, place }: CardProps) {
   return draw(title, await loadHandovers(ws, dept.id, place), async (rows) => {
     const scope = await wholeProperty(place);
     return (
-      <Frame icon={MessagesSquare} title={title} href={`${base(ws)}/handovers`}>
+      <Frame title={title} href={`${base(ws)}/handovers`}>
         {rows.length === 0 ? (
           <Quiet>{t("handovers.empty")}</Quiet>
         ) : (
@@ -441,7 +379,7 @@ async function CoversCard({ ws, place, day }: CardProps) {
   const t = await words();
   const title = t("cards.covers");
   return draw(title, await loadCovers(ws, place, day), async (c) => (
-    <Frame icon={Users} title={title} scope={await wholeProperty(place)}>
+    <Frame title={title} scope={await wholeProperty(place)}>
       {c.today === null ? (
         <Quiet>{t("covers.none")}</Quiet>
       ) : (
@@ -499,7 +437,6 @@ function eventsCard(which: "today" | "upcoming") {
       const list = events[which];
       return (
         <Frame
-          icon={which === "today" ? PartyPopper : CalendarDays}
           title={title}
           scope={await wholeProperty(place)}
           href={`${base(ws)}/events`}
@@ -521,7 +458,6 @@ async function EightySixCard({ ws, place }: CardProps) {
   const title = t("cards.eighty_six");
   return draw(title, await loadOffNow(ws, place), async (rows) => (
     <Frame
-      icon={Ban}
       title={title}
       scope={await wholeProperty(place)}
       href={`${base(ws)}/eighty-six`}
@@ -549,21 +485,14 @@ async function AllergensCard({ ws }: CardProps) {
   const t = await words();
   const title = t("cards.allergens");
   return draw(title, await loadAllergenCounts(ws), ({ approved, total }) => (
-    <Frame
-      icon={UtensilsCrossed}
-      title={title}
-      scope={t("scope.business")}
-      href={`${base(ws)}/allergens`}
-    >
+    <Frame title={title} scope={t("scope.business")} href={`${base(ws)}/allergens`}>
       {total === 0 ? (
         <Quiet>{t("allergens.none")}</Quiet>
       ) : (
         <>
-          <p className="text-sm">{t("allergens.approved", { approved, total })}</p>
+          <Line>{t("allergens.approved", { approved, total })}</Line>
           {approved < total ? (
-            <p className="text-warning text-sm font-semibold">
-              {t("allergens.missing", { count: total - approved })}
-            </p>
+            <Line tone="warning">{t("allergens.missing", { count: total - approved })}</Line>
           ) : null}
           <Quiet>{t("allergens.note")}</Quiet>
         </>
@@ -577,7 +506,6 @@ async function PrepCard({ ws, dept, place, day }: CardProps) {
   const title = t("cards.prep");
   return draw(title, await loadPrep(ws, dept.id, place, day), async (prep) => (
     <Frame
-      icon={ClipboardList}
       title={title}
       scope={prep?.shared ? await wholeProperty(place) : null}
       href={`${base(ws)}/kitchen/prep`}
@@ -610,30 +538,24 @@ async function FoodSafetyCard({ ws, dept, place, day }: CardProps) {
   // Someone who may not record checks keeps the plain link the page always had.
   if (loaded.error === "hidden") {
     return (
-      <TileLink
-        href={`${base(ws)}/food-safety`}
-        icon={ShieldCheck}
-        title={title}
-        detail={t("links.food_safety")}
-      />
+      <Frame title={title} href={`${base(ws)}/food-safety`}>
+        <Quiet>{t("links.food_safety")}</Quiet>
+      </Frame>
     );
   }
   return draw(title, loaded, async ({ temperatures, cleaning, elsewhere, unchecked }) => (
     <Frame
-      icon={ShieldCheck}
       title={title}
       scope={cleaning ? await wholeProperty(place) : null}
       href={`${base(ws)}/food-safety`}
     >
-      <p className="text-sm">
+      <Line>
         {temperatures.total === 0
           ? t("foodSafety.noEquipment")
           : t("foodSafety.temperatures", { done: temperatures.done, total: temperatures.total })}
-      </p>
+      </Line>
       {temperatures.problem ? (
-        <p className="text-danger text-sm font-semibold">
-          {t("foodSafety.outOfRange", { count: temperatures.problem })}
-        </p>
+        <Line tone="danger">{t("foodSafety.outOfRange", { count: temperatures.problem })}</Line>
       ) : null}
       {unchecked.length ? (
         <Quiet>
@@ -643,11 +565,11 @@ async function FoodSafetyCard({ ws, dept, place, day }: CardProps) {
       ) : null}
       {elsewhere ? <Quiet>{t("foodSafety.elsewhere", { count: elsewhere })}</Quiet> : null}
       {cleaning ? (
-        <p className="text-sm">
+        <Line>
           {cleaning.total === 0
             ? t("foodSafety.noCleaning")
             : t("foodSafety.cleaning", { done: cleaning.done, total: cleaning.total })}
-        </p>
+        </Line>
       ) : null}
     </Frame>
   ));
@@ -658,7 +580,6 @@ async function StockCard({ ws, place }: CardProps) {
   const title = t("cards.stock");
   return draw(title, await loadLowStock(ws, place), async ({ low, total, noLevel }) => (
     <Frame
-      icon={Package}
       title={title}
       scope={await wholeProperty(place)}
       href={`${base(ws)}/stock`}
@@ -696,12 +617,7 @@ async function RefusalsCard({ ws, place, day }: CardProps) {
   const all = can(ws, "fnb.refusals_view");
   const title = t(all ? "cards.refusals" : "cards.refusalsOwn");
   return draw(title, await loadRefusalsToday(ws, place, day), async ({ count, toReview }) => (
-    <Frame
-      icon={Ban}
-      title={title}
-      scope={await wholeProperty(place)}
-      href={`${base(ws)}/bar/refusals`}
-    >
+    <Frame title={title} scope={await wholeProperty(place)} href={`${base(ws)}/bar/refusals`}>
       {count === 0 ? (
         <Quiet>{t(all ? "refusals.none" : "refusals.noneOwn")}</Quiet>
       ) : (
@@ -724,7 +640,6 @@ async function RoomsCard({ ws, dept, place }: CardProps) {
   const loaded = await loadRooms(ws, dept.id, dept.kind === "housekeeping", place);
   return draw(title, loaded, async ({ total, counts, shared }) => (
     <Frame
-      icon={BedDouble}
       title={title}
       scope={shared ? await wholeProperty(place) : null}
       href={`${base(ws)}/housekeeping`}
@@ -748,7 +663,6 @@ async function LostPropertyCard({ ws, place, day }: CardProps) {
   const title = t("cards.lost_property");
   return draw(title, await loadLostHeld(ws, place), async ({ rows, count }) => (
     <Frame
-      icon={Luggage}
       title={title}
       scope={await wholeProperty(place)}
       href={`${base(ws)}/housekeeping/lost`}
@@ -783,7 +697,7 @@ async function ArrivalsCard({ ws, place, day }: CardProps) {
       return known.length ? known.reduce((n, v) => n + v, 0) : t("hotel.unknown");
     };
     return (
-      <Frame icon={LogIn} title={title} scope={await wholeProperty(place)}>
+      <Frame title={title} scope={await wholeProperty(place)}>
         {!connected ? (
           <Quiet>{t("hotel.notConnected")}</Quiet>
         ) : today.length === 0 ? (
@@ -830,7 +744,6 @@ async function JobsCard({ ws, place, day }: CardProps) {
   const title = t("cards.jobs");
   return draw(title, await loadUrgentJobs(ws, place, day), async (rows) => (
     <Frame
-      icon={Wrench}
       title={title}
       scope={await wholeProperty(place)}
       href={`${base(ws)}/maintenance`}
@@ -850,7 +763,6 @@ async function FaultsCard({ ws, place, day }: CardProps) {
   const title = t("cards.faults");
   return draw(title, await loadRoomFaults(ws, place), async ({ rows, count }) => (
     <Frame
-      icon={Hammer}
       title={title}
       scope={await wholeProperty(place)}
       href={`${base(ws)}/maintenance`}
@@ -870,7 +782,6 @@ async function ServicesCard({ ws, place, day }: CardProps) {
   const title = t("cards.services");
   return draw(title, await loadServicesDue(ws, place, day), async ({ rows, count }) => (
     <Frame
-      icon={CalendarClock}
       title={title}
       scope={await wholeProperty(place)}
       href={`${base(ws)}/maintenance/equipment`}
@@ -907,7 +818,7 @@ async function SpaArrivalsCard({ ws, spaLocationId, day }: CardProps) {
     const { late, next } = arrivals(data.appointments, nowMs());
     const all = [...late, ...next];
     return (
-      <Frame icon={LogIn} title={title} href={`${base(ws)}/spa/diary`} count={all.length}>
+      <Frame title={title} href={`${base(ws)}/spa/diary`} count={all.length}>
         {all.length === 0 ? (
           <Quiet>{t("spa.noArrivals")}</Quiet>
         ) : (
@@ -957,7 +868,7 @@ async function SpaGapsCard({ ws, spaLocationId, day }: CardProps) {
             .join(" · ")
         : t(`spa.gaps.${p.state}`);
     return (
-      <Frame icon={Clock4} title={title} href={`${base(ws)}/spa/diary`}>
+      <Frame title={title} href={`${base(ws)}/spa/diary`}>
         {people.length === 0 ? (
           <Quiet>{t("spa.gaps.noTherapists")}</Quiet>
         ) : (
@@ -984,7 +895,7 @@ async function SpaClashesCard({ ws, spaLocationId, day }: CardProps) {
   return draw(title, await loadSpaDay(ws, spaLocationId, day), (data) => {
     const rows = clashes(data.appointments);
     return (
-      <Frame icon={CircleAlert} title={title} href={`${base(ws)}/spa/diary`} count={rows.length}>
+      <Frame title={title} href={`${base(ws)}/spa/diary`} count={rows.length}>
         {rows.length === 0 ? (
           <Quiet>{t("spa.noClashes")}</Quiet>
         ) : (
@@ -1008,7 +919,7 @@ async function SpaWaitlistCard({ ws, spaLocationId, day }: CardProps) {
   const t = await words();
   const title = t("cards.spa_waitlist");
   return draw(title, await loadSpaWaiting(ws, spaLocationId, day), (rows) => (
-    <Frame icon={Hourglass} title={title} href={`${base(ws)}/spa/waitlist`} count={rows.length}>
+    <Frame title={title} href={`${base(ws)}/spa/waitlist`} count={rows.length}>
       {rows.length === 0 ? (
         <Quiet>{t("spa.noWaitlist")}</Quiet>
       ) : (
@@ -1039,7 +950,7 @@ async function SpaChargesCard({ ws, spaLocationId }: CardProps) {
   const t = await words();
   const title = t("cards.spa_charges");
   return draw(title, await loadSpaCharges(ws, spaLocationId), (rows) => (
-    <Frame icon={Receipt} title={title} href={`${base(ws)}/spa`} count={rows.length}>
+    <Frame title={title} href={`${base(ws)}/spa`} count={rows.length}>
       {rows.length === 0 ? (
         <Quiet>{t("spa.noCharges")}</Quiet>
       ) : (
@@ -1051,7 +962,7 @@ async function SpaChargesCard({ ws, spaLocationId }: CardProps) {
               ? t("spa.chargeRoom", { room: r.guest_stay_ref })
               : t("spa.chargeNoRoom"),
             meta: r.ref,
-            side: <span className="text-sm font-semibold">{formatPence(r.total_pence)}</span>,
+            side: <span className="font-bold tabular-nums">{formatPence(r.total_pence)}</span>,
           }))}
         />
       )}
@@ -1059,20 +970,7 @@ async function SpaChargesCard({ ws, spaLocationId }: CardProps) {
   ));
 }
 
-async function ProceduresCard({ ws }: CardProps) {
-  const t = await words();
-  return (
-    <TileLink
-      href={`${base(ws)}/sops`}
-      icon={BookOpen}
-      title={t("cards.procedures")}
-      detail={t("links.procedures")}
-    />
-  );
-}
-
 const CARDS: Record<DepartmentCardKey, (p: CardProps) => Promise<ReactNode>> = {
-  manage: ManageCard,
   on_shift: OnShiftCard,
   tasks: TasksCard,
   briefings: BriefingsCard,
@@ -1082,7 +980,6 @@ const CARDS: Record<DepartmentCardKey, (p: CardProps) => Promise<ReactNode>> = {
   allergens: AllergensCard,
   stock: StockCard,
   events: eventsCard("today"),
-  procedures: ProceduresCard,
   covers: CoversCard,
   eighty_six: EightySixCard,
   refusals: RefusalsCard,
@@ -1117,6 +1014,3 @@ export async function orFailed(title: string, part: () => Promise<ReactNode>): P
     return <CardFailed title={title} />;
   }
 }
-
-/** Cards that take the full width from 640 px. */
-export const WIDE_DEPARTMENT_CARDS: ReadonlySet<DepartmentCardKey> = new Set(["manage"]);

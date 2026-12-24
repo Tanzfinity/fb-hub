@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Trash2 } from "lucide-react";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody } from "@/components/ui/open-row";
+import { ListRow } from "@/components/ui/list-row";
+import { TableScroll } from "@/components/ui/table-scroll";
+import { ListRows } from "../../_hubs/list-rows";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { StockTabs } from "@/components/app-shell/section-tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
@@ -98,13 +101,10 @@ export default async function StockWastePage({
       {failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
       {items.length === 0 ? (
-        <EmptyState icon={Trash2} title={t("items.noneTitle")} body={t("waste.noItems")} />
+        <EmptyState title={t("items.noneTitle")} body={t("waste.noItems")} />
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("waste.record")}</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <TintBox heading="h2" tone="peach" title={t("waste.record")}>
+          <BoxBody>
             <QuickWaste
               orgSlug={ws.organisation.slug}
               items={items.map((i) => ({
@@ -116,62 +116,62 @@ export default async function StockWastePage({
               often={oftenWasted(lately ?? []).filter((id) => itemById.has(id))}
               preselect={preselect}
             />
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       )}
 
       {current && manager ? (
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-            <CardTitle>{t("waste.weekTitle", { date: formatDate(week) })}</CardTitle>
-            <nav aria-label={t("waste.weekNav")} className="flex gap-2">
+        <TintBox
+          heading="h2"
+          tone="mauve"
+          title={t("waste.weekTitle", { date: formatDate(week) })}
+          description={
+            weekFailed ? undefined : (
+              <span className="flex flex-wrap gap-x-8 gap-y-1">
+                {[
+                  [t("waste.weekCost"), formatPence(totals.valuePence)],
+                  [t("waste.prevCost"), formatPence(totals.prevValuePence)],
+                  [t("waste.records"), totals.records],
+                ].map(([label, value]) => (
+                  <span key={label}>
+                    {label} <span className="text-foreground font-bold tabular-nums">{value}</span>
+                  </span>
+                ))}
+              </span>
+            )
+          }
+          action={
+            <nav aria-label={t("waste.weekNav")} className="flex gap-5">
               <Link
                 href={`${base}/waste?week=${addDays(week, -7)}`}
-                className="text-sm font-semibold underline"
+                className="inline-flex min-h-11 items-center underline underline-offset-4"
               >
                 {t("waste.prevWeek")}
               </Link>
               {week < thisWeek ? (
                 <Link
                   href={`${base}/waste?week=${addDays(week, 7)}`}
-                  className="text-sm font-semibold underline"
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
                 >
                   {t("waste.nextWeek")}
                 </Link>
               ) : null}
             </nav>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
+          }
+        >
+          <BoxBody>
             {weekFailed ? (
               <Alert tone="danger">{t("loadError")}</Alert>
             ) : (
               <>
-                <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                  <div>
-                    <dt className="text-muted-foreground text-xs">{t("waste.weekCost")}</dt>
-                    <dd className="text-xl font-semibold tabular-nums">
-                      {formatPence(totals.valuePence)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground text-xs">{t("waste.prevCost")}</dt>
-                    <dd className="text-xl font-semibold tabular-nums">
-                      {formatPence(totals.prevValuePence)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground text-xs">{t("waste.records")}</dt>
-                    <dd className="text-xl font-semibold tabular-nums">{totals.records}</dd>
-                  </div>
-                </dl>
                 {top.length ? (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <caption className="text-muted-foreground mb-2 text-left text-xs">
+                  <TableScroll label={t("waste.topCaption")}>
+                    <table className="w-full">
+                      <caption className="text-muted-foreground mb-1 text-left text-sm">
                         {t("waste.topCaption")}
                       </caption>
                       <thead>
-                        <tr className="text-muted-foreground text-left text-xs">
+                        <tr className="text-muted-foreground text-left text-sm">
                           <th scope="col" className="py-2 pr-3 font-medium">
                             {t("waste.item")}
                           </th>
@@ -191,7 +191,7 @@ export default async function StockWastePage({
                             <tr key={r.item_id}>
                               <th scope="row" className="py-2 pr-3 text-left font-semibold">
                                 {item?.name ?? t("waste.archivedItem")}
-                                <span className="text-muted-foreground block text-xs font-normal">
+                                <span className="text-muted-foreground block text-sm font-normal">
                                   {t("waste.timesRecorded", { count: r.records })}
                                 </span>
                               </th>
@@ -209,62 +209,45 @@ export default async function StockWastePage({
                         })}
                       </tbody>
                     </table>
-                  </div>
+                  </TableScroll>
                 ) : (
                   <p className="text-muted-foreground text-sm">{t("waste.weekNone")}</p>
                 )}
-                <p className="text-muted-foreground text-xs">{t("waste.costNote")}</p>
+                <p className="text-muted-foreground text-sm">{t("waste.costNote")}</p>
               </>
             )}
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("waste.recent")}</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          {recent?.length ? (
-            <ul className="divide-border divide-y">
-              {recent.map((m) => {
-                const item = itemById.get(m.item_id);
-                return (
-                  <li key={m.id} className="flex items-start gap-3 px-4 py-3 sm:px-6">
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      {item ? (
-                        <Link
-                          href={`${base}/items/${item.id}`}
-                          className="font-semibold hover:underline"
-                        >
-                          {item.name}
-                        </Link>
-                      ) : (
-                        <span className="font-semibold">{t("waste.archivedItem")}</span>
-                      )}
-                      <span className="text-sm">
-                        {m.reason ? t(`wasteReasons.${m.reason}`) : null}
-                        {m.note ? ` · ${m.note}` : ""}
-                      </span>
-                      <span className="text-muted-foreground text-xs">
-                        {[formatDateTime(m.occurred_at), displayName(people, m.recorded_by)]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </div>
-                    <span className="font-semibold tabular-nums">
-                      {formatQuantity(Math.abs(Number(m.quantity_change)))}
-                      {item ? ` ${t(`units.${item.unit}`)}` : ""}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground px-6 pb-6 text-sm">{t("waste.none")}</p>
-          )}
-        </CardContent>
-      </Card>
+      <ListRows tone="cream" title={t("waste.recent")} count={recent?.length ?? 0}>
+        {recent?.length ? null : <EmptyState title={t("waste.none")} />}
+        {(recent ?? []).map((m) => {
+          const item = itemById.get(m.item_id);
+          return (
+            <ListRow
+              key={m.id}
+              href={item ? `${base}/items/${item.id}` : undefined}
+              fullTitle
+              title={item?.name ?? t("waste.archivedItem")}
+              meta={[
+                m.reason ? t(`wasteReasons.${m.reason}`) : null,
+                m.note,
+                formatDateTime(m.occurred_at),
+                displayName(people, m.recorded_by),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              trailing={
+                <span className="shrink-0 font-bold tabular-nums">
+                  {formatQuantity(Math.abs(Number(m.quantity_change)))}
+                  {item ? ` ${t(`units.${item.unit}`)}` : ""}
+                </span>
+              }
+            />
+          );
+        })}
+      </ListRows>
     </div>
   );
 }

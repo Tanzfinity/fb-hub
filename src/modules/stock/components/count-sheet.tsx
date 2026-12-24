@@ -2,7 +2,8 @@
 
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { Check, CloudOff, Loader2 } from "lucide-react";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Input, Label, Textarea } from "@/components/ui/form-controls";
@@ -144,7 +145,7 @@ export function CountSheet({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex w-full max-w-xs flex-col gap-1">
           <Label htmlFor="count-search">{t("count.search")}</Label>
@@ -155,111 +156,115 @@ export function CountSheet({
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <p className="text-sm font-semibold" aria-live="polite">
+        <p className="font-bold" aria-live="polite">
           {t("count.progress", { counted: countedCount, total: items.length })}
         </p>
       </div>
 
-      {groups.map(([area, list]) => (
-        <section
-          key={area || "_none"}
-          className="bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge)"
-        >
-          <h3 className="border-border border-b px-4 py-2 text-sm font-semibold sm:px-6">
-            {area || t("count.noArea")}
-          </h3>
-          <ul className="divide-border divide-y">
-            {list.map((item) => {
-              const row = rows[item.id];
-              const inputId = `count-${item.id}`;
-              const hintId = `${inputId}-hint`;
-              return (
-                <li key={item.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <label htmlFor={inputId} className="font-medium">
-                      {item.name}
-                    </label>
-                    <span id={hintId} className="text-muted-foreground text-xs">
-                      {showExpected
-                        ? t("count.expected", {
-                            quantity: formatQuantity(item.on_hand),
-                            unit: t(`units.${item.unit}`),
-                          })
-                        : t(`units.${item.unit}`)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      id={inputId}
-                      inputMode="decimal"
-                      className="w-28 text-right"
-                      value={row.value}
-                      aria-describedby={hintId}
-                      aria-invalid={row.status === "invalid" || undefined}
-                      onChange={(e) => set(item.id, { value: e.target.value, status: "idle" })}
-                      onBlur={() => void save(item.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          (e.target as HTMLInputElement).blur();
-                        }
-                      }}
-                    />
-                    <span className="flex w-6 justify-center" aria-live="polite">
-                      {row.status === "saving" ? (
-                        <Loader2
-                          className="text-muted-foreground size-4 animate-spin"
-                          aria-label={t("count.saving")}
-                        />
-                      ) : row.status === "saved" ? (
-                        <Check className="text-success size-4" aria-label={t("count.saved")} />
-                      ) : row.status === "failed" ? (
-                        <button
-                          type="button"
-                          onClick={() => void save(item.id)}
-                          aria-label={t("count.retry")}
-                        >
-                          <CloudOff className="text-danger size-4" aria-hidden />
-                        </button>
-                      ) : row.status === "invalid" ? (
-                        <span className="text-danger text-xs">{t("count.invalid")}</span>
-                      ) : null}
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-      {groups.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("count.noMatch")}</p>
-      ) : null}
-
-      <section className="bg-surface shadow-card flex flex-col gap-3 rounded-(--radius-box) border border-(--card-edge) p-4 sm:p-6">
-        <h3 className="font-semibold">{t("count.finish")}</h3>
-        <p className="text-muted-foreground text-sm">{t("count.finishHint")}</p>
-        {error ? <Alert tone="danger">{error}</Alert> : null}
-        {unsaved.length > 0 ? (
-          <Alert tone="warning">{t("count.unsavedList", { count: unsaved.length })}</Alert>
+      <TintBox heading="h2" tone="peach" title={t("quick.count")} count={items.length}>
+        {groups.map(([area, list]) => (
+          <section key={area || "_none"} className="border-border border-t">
+            <h3 className="px-5 pt-4 pb-1 font-bold">{area || t("count.noArea")}</h3>
+            <ul className="divide-border divide-y">
+              {list.map((item) => {
+                const row = rows[item.id];
+                const inputId = `count-${item.id}`;
+                const hintId = `${inputId}-hint`;
+                return (
+                  <li key={item.id} className="flex flex-wrap items-center gap-3 px-5 py-2">
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <label htmlFor={inputId} className="font-semibold">
+                        {item.name}
+                      </label>
+                      <span id={hintId} className="text-muted-foreground text-sm">
+                        {showExpected
+                          ? t("count.expected", {
+                              quantity: formatQuantity(item.on_hand),
+                              unit: t(`units.${item.unit}`),
+                            })
+                          : t(`units.${item.unit}`)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id={inputId}
+                        inputMode="decimal"
+                        className="w-28 text-right"
+                        value={row.value}
+                        aria-describedby={hintId}
+                        aria-invalid={row.status === "invalid" || undefined}
+                        onChange={(e) => set(item.id, { value: e.target.value, status: "idle" })}
+                        onBlur={() => void save(item.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            (e.target as HTMLInputElement).blur();
+                          }
+                        }}
+                      />
+                      <span className="flex w-20 shrink-0 items-center" aria-live="polite">
+                        {row.status === "saving" ? (
+                          <span className="text-muted-foreground">{t("count.saving")}</span>
+                        ) : row.status === "saved" ? (
+                          <span>{t("count.saved")}</span>
+                        ) : row.status === "failed" ? (
+                          <button
+                            type="button"
+                            className="min-h-11 text-left font-bold text-(--danger-text) underline underline-offset-4"
+                            onClick={() => void save(item.id)}
+                            aria-label={t("count.retry")}
+                          >
+                            {t("count.notSaved")}
+                          </button>
+                        ) : row.status === "invalid" ? (
+                          <span className="font-bold text-(--danger-text)">
+                            {t("count.invalid")}
+                          </span>
+                        ) : null}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+        {groups.length === 0 ? (
+          <p className="border-border text-muted-foreground border-t px-5 py-4">
+            {t("count.noMatch")}
+          </p>
         ) : null}
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="count-note">
-            {t("count.note")}
-            <span className="text-muted-foreground ml-1 font-normal">({t("optional")})</span>
-          </Label>
-          <Textarea
-            id="count-note"
-            rows={2}
-            maxLength={1000}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </div>
-        <Button type="button" className="self-start" onClick={submit} disabled={submitting}>
-          {submitting ? t("saving") : t("count.submit", { count: countedCount })}
-        </Button>
-      </section>
+      </TintBox>
+
+      <TintBox
+        heading="h2"
+        tone="mauve"
+        title={t("count.finish")}
+        description={t("count.finishHint")}
+      >
+        <BoxBody>
+          {error ? <Alert tone="danger">{error}</Alert> : null}
+          {unsaved.length > 0 ? (
+            <Alert tone="warning">{t("count.unsavedList", { count: unsaved.length })}</Alert>
+          ) : null}
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="count-note">
+              {t("count.note")}
+              <span className="text-muted-foreground ml-1 font-normal">({t("optional")})</span>
+            </Label>
+            <Textarea
+              id="count-note"
+              rows={2}
+              maxLength={1000}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+          <Button type="button" className="self-start" onClick={submit} disabled={submitting}>
+            {submitting ? t("saving") : t("count.submit", { count: countedCount })}
+          </Button>
+        </BoxBody>
+      </TintBox>
     </div>
   );
 }

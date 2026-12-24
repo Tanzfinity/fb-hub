@@ -61,7 +61,7 @@ test("Events sheets: fields, template, writers, issued sheet, menu, readers and 
     await grantAllModules(page, slug);
 
     // Built-in roles can't be edited, so make a Team member copy that writes function sheets.
-    await page.goto(`/app/${slug}/settings/roles`);
+    await page.goto(`/app/${slug}/settings/roles?new=role`);
     await page.getByLabel("Role name").fill("Sheet writer");
     await page.getByLabel("Start from").selectOption({ label: "Team member" });
     await page.getByRole("button", { name: "Create role" }).click();
@@ -69,12 +69,13 @@ test("Events sheets: fields, template, writers, issued sheet, menu, readers and 
     // The permission tiles are labelled with long descriptions, so pick them by key.
     const perm = (key: string) => page.locator(`input[name="permissions"][value="${key}"]`);
     // "Write function sheets"; reading an event needs "View events" as well.
+    await page.locator('details:has(input[value="events.sheets"]) > summary').click();
     await perm("events.sheets").check({ force: true });
     await perm("events.view").check({ force: true });
     await page.getByRole("button", { name: "Save role" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Sheet writer" });
     await page
@@ -143,7 +144,7 @@ test("Events sheets: fields, template, writers, issued sheet, menu, readers and 
   });
 
   await test.step("owner uploads a small PDF menu", async () => {
-    await page.goto(eventUrl);
+    await page.goto(`${eventUrl}?tab=menu`);
     await page.locator('input[type="file"]').setInputFiles({
       name: "menu.pdf",
       mimeType: "application/pdf",
@@ -153,7 +154,7 @@ test("Events sheets: fields, template, writers, issued sheet, menu, readers and 
   });
 
   await test.step("owner issues the sheet: extra details, staff line and the menu", async () => {
-    await page.goto(eventUrl);
+    await page.goto(`${eventUrl}?tab=sheet`);
     await page.getByRole("button", { name: "Issue to the team" }).click();
     await expect(page.getByText(/Function sheet issued/)).toBeVisible();
     await page.goto(`${eventUrl}/sheet`);
@@ -172,7 +173,7 @@ test("Events sheets: fields, template, writers, issued sheet, menu, readers and 
     await page.getByLabel("Department type").selectOption({ label: "Kitchen" });
     await page.getByRole("button", { name: "Add department" }).click();
     await expect(page.getByText("Kitchen", { exact: true }).first()).toBeVisible();
-    await page.goto(eventUrl);
+    await page.goto(`${eventUrl}?tab=menu`);
     await page.getByLabel("Kitchen").first().check();
     await page.getByRole("button", { name: "Save readers" }).click();
     await expect(page.getByText("Readers saved.")).toBeVisible();

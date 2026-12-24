@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Truck } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { FoodSafetyTabs } from "@/components/app-shell/section-tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import {
   Table,
   TableBody,
@@ -69,15 +70,43 @@ export default async function SuppliersPage({
       ? rows.length
       : rows.filter((r) => (f === "attention" ? r.red : r.status === f)).length;
 
+  const here = filter === "all" ? base : `${base}?status=${filter}`;
+  const adding = setup.allowed && sp.new === "1";
+  const tc = await getTranslations("common");
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("title")}
         title={t("suppliers.title")}
         description={t("suppliers.description")}
+        actions={
+          setup.allowed && !adding ? (
+            <Button asChild>
+              <Link href={`${here}${filter === "all" ? "?" : "&"}new=1`}>
+                {t("suppliers.addHeading")}
+              </Link>
+            </Button>
+          ) : undefined
+        }
       />
       <FoodSafetyTabs ws={ws} />
       {error ? <Alert tone="danger">{t("suppliers.loadError")}</Alert> : null}
+      <SetupNote access={setup} about="suppliers" />
+      {adding ? (
+        <TintBox
+          heading="h2"
+          tone="mauve"
+          title={t("suppliers.addHeading")}
+          description={t("suppliers.addDescription")}
+        >
+          <BoxBody>
+            <SupplierDetailsForm orgSlug={ws.organisation.slug} />
+            <Button asChild variant="secondary" className="self-start">
+              <Link href={here}>{tc("cancel")}</Link>
+            </Button>
+          </BoxBody>
+        </TintBox>
+      ) : null}
 
       <LinkTabs
         label={t("suppliers.filterLabel")}
@@ -88,106 +117,88 @@ export default async function SuppliersPage({
         }))}
       />
 
-      <Card>
-        <CardContent className="p-0 sm:p-0">
-          {shown.length ? (
-            <TableScroll label={t("suppliers.tableLabel")}>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("suppliers.columns.name")}</TableHead>
-                    <TableHead>{t("suppliers.columns.status")}</TableHead>
-                    <TableHead>{t("suppliers.columns.review")}</TableHead>
-                    <TableHead>{t("suppliers.columns.documents")}</TableHead>
-                    <TableHead>
-                      {t("suppliers.columns.deliveries", { days: DELIVERY_WINDOW_DAYS })}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {shown.map((r) => (
-                    <TableRow key={r.id} tone={r.red ? "danger" : undefined}>
-                      <TableRowHead>
-                        <Link
-                          href={`${base}/${r.id}`}
-                          className="underline-offset-4 hover:underline"
+      <TintBox heading="h2" tone="peach" title={t("suppliers.title")} count={shown.length}>
+        {shown.length ? (
+          <TableScroll label={t("suppliers.tableLabel")}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("suppliers.columns.name")}</TableHead>
+                  <TableHead>{t("suppliers.columns.status")}</TableHead>
+                  <TableHead>{t("suppliers.columns.review")}</TableHead>
+                  <TableHead>{t("suppliers.columns.documents")}</TableHead>
+                  <TableHead>
+                    {t("suppliers.columns.deliveries", { days: DELIVERY_WINDOW_DAYS })}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shown.map((r) => (
+                  <TableRow key={r.id} tone={r.red ? "danger" : undefined}>
+                    <TableRowHead>
+                      <Link
+                        href={`${base}/${r.id}`}
+                        className="inline-flex min-h-11 items-center underline-offset-4 hover:underline sm:min-h-0"
+                      >
+                        {r.name}
+                      </Link>
+                    </TableRowHead>
+                    <TableCell>
+                      <SupplierStatusBadge status={r.status} />
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {r.reviewDueOn ? formatDate(r.reviewDueOn) : "—"}
+                      {r.attention.reviewOverdue ? (
+                        <span className="block text-xs font-bold text-(--danger-text)">
+                          {t("suppliers.overdue")}
+                        </span>
+                      ) : r.attention.reviewDue ? (
+                        <span className="text-muted-foreground block text-xs">
+                          {t("suppliers.dueSoon")}
+                        </span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell>
+                      {r.documents}
+                      {r.attention.expired ? (
+                        <span className="block text-xs font-bold text-(--danger-text)">
+                          {t("suppliers.expiredDocs", { count: r.attention.expired })}
+                        </span>
+                      ) : r.attention.expiring ? (
+                        <span className="text-muted-foreground block text-xs">
+                          {t("suppliers.expiringDocs", { count: r.attention.expiring })}
+                        </span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {r.deliveries}
+                      {r.rejection.percent !== null ? (
+                        <span
+                          className={
+                            r.rejection.red
+                              ? "block text-xs font-bold text-(--danger-text)"
+                              : "text-muted-foreground block text-xs"
+                          }
                         >
-                          {r.name}
-                        </Link>
-                      </TableRowHead>
-                      <TableCell>
-                        <SupplierStatusBadge status={r.status} />
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {r.reviewDueOn ? formatDate(r.reviewDueOn) : "—"}
-                        {r.attention.reviewOverdue ? (
-                          <span className="text-danger block text-xs font-bold">
-                            {t("suppliers.overdue")}
-                          </span>
-                        ) : r.attention.reviewDue ? (
-                          <span className="text-muted-foreground block text-xs">
-                            {t("suppliers.dueSoon")}
-                          </span>
-                        ) : null}
-                      </TableCell>
-                      <TableCell>
-                        {r.documents}
-                        {r.attention.expired ? (
-                          <span className="text-danger block text-xs font-bold">
-                            {t("suppliers.expiredDocs", { count: r.attention.expired })}
-                          </span>
-                        ) : r.attention.expiring ? (
-                          <span className="text-muted-foreground block text-xs">
-                            {t("suppliers.expiringDocs", { count: r.attention.expiring })}
-                          </span>
-                        ) : null}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {r.deliveries}
-                        {r.rejection.percent !== null ? (
-                          <span
-                            className={
-                              r.rejection.red
-                                ? "text-danger block text-xs font-bold"
-                                : "text-muted-foreground block text-xs"
-                            }
-                          >
-                            {t("suppliers.rejectedShare", {
-                              rejected: r.rejected,
-                              percent: r.rejection.percent,
-                            })}
-                          </span>
-                        ) : null}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableScroll>
-          ) : (
-            <div className="p-4 sm:p-6">
-              <EmptyState
-                icon={Truck}
-                title={rows.length ? t("suppliers.noneFiltered") : t("suppliers.none")}
-                body={rows.length ? undefined : t("suppliers.noneBody")}
-              />
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <SetupNote access={setup} about="suppliers" />
-      {setup.allowed ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("suppliers.addHeading")}</CardTitle>
-            <CardDescription>{t("suppliers.addDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <SupplierDetailsForm orgSlug={ws.organisation.slug} />
-          </CardContent>
-        </Card>
-      ) : null}
+                          {t("suppliers.rejectedShare", {
+                            rejected: r.rejected,
+                            percent: r.rejection.percent,
+                          })}
+                        </span>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableScroll>
+        ) : (
+          <EmptyState
+            title={rows.length ? t("suppliers.noneFiltered") : t("suppliers.none")}
+            body={rows.length ? undefined : t("suppliers.noneBody")}
+          />
+        )}
+      </TintBox>
     </div>
   );
 }

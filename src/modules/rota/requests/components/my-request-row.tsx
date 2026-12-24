@@ -1,12 +1,11 @@
 import { getTranslations } from "next-intl/server";
-import { MessageCircleQuestion } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Label, Textarea } from "@/components/ui/form-controls";
 import { canWithdraw } from "../logic";
 import type { RequestItem } from "../data";
 import { respondClarification, withdrawRequest } from "../actions";
-import { RequestBadges, RequestHistory, whenText } from "./request-parts";
+import { kindText, RequestHistory, RequestStatus, whenText } from "./request-parts";
 
 /** One of the person's own requests: what, when, status, messages, answer, withdraw, history. */
 export async function MyRequestRow({
@@ -26,27 +25,31 @@ export async function MyRequestRow({
   const tw = await getTranslations("rota.weekdays");
   const withdrawable = canWithdraw(r, today);
   return (
-    <li className="flex flex-col gap-3 px-4 py-4">
-      <div className="flex flex-col gap-1">
-        <RequestBadges r={r} t={t} />
-        <p className="font-semibold tabular-nums">{whenText(r, t, tw)}</p>
-        {r.note ? (
-          <p className="text-muted-foreground text-sm break-words">
-            {t("row.yourNote", { note: r.note })}
-          </p>
-        ) : null}
-        {r.decisionNote ? (
-          <p className="text-sm break-words">{t("row.managerNote", { note: r.decisionNote })}</p>
-        ) : null}
-        {r.recordedBy ? <p className="text-muted-foreground text-xs">{t("row.recorded")}</p> : null}
+    <li className="flex flex-col gap-1 px-5 py-3">
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="font-bold tabular-nums">{whenText(r, t, tw)}</p>
+          <p className="text-muted-foreground text-[15px]">{kindText(r, t)}</p>
+          {r.note ? (
+            <p className="text-muted-foreground text-[15px] break-words">
+              {t("row.yourNote", { note: r.note })}
+            </p>
+          ) : null}
+          {r.decisionNote ? (
+            <p className="text-[15px] break-words">
+              {t("row.managerNote", { note: r.decisionNote })}
+            </p>
+          ) : null}
+          {r.recordedBy ? (
+            <p className="text-muted-foreground text-[15px]">{t("row.recorded")}</p>
+          ) : null}
+        </div>
+        <RequestStatus r={r} t={t} />
       </div>
       {r.status === "clarification_requested" ? (
-        <div className="bg-surface-muted flex flex-col gap-3 rounded-md p-3">
-          <p className="flex items-start gap-2 text-sm">
-            <MessageCircleQuestion className="text-info mt-0.5 size-4 shrink-0" aria-hidden />
-            <span className="break-words">
-              <span className="font-semibold">{t("row.question")}</span> {r.question ?? ""}
-            </span>
+        <div className="flex flex-col gap-3 py-2">
+          <p className="break-words">
+            <span className="font-semibold">{t("row.question")}</span> {r.question ?? ""}
           </p>
           <ActionForm action={respondClarification} className="gap-3">
             <input type="hidden" name="orgSlug" value={orgSlug} />

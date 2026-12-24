@@ -1,8 +1,9 @@
 import "server-only";
 import { propertyLimits } from "@/core/property-limits";
 import { getTranslations } from "next-intl/server";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty, listMyProperties, type Property } from "@/core/properties";
@@ -194,12 +195,8 @@ export async function DishCostingSection({
   const t = await getTranslations("stock.costing");
   const tu = await getTranslations("stock.units");
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("section.title")}</CardTitle>
-        <CardDescription>{t("section.intro")}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
+    <TintBox heading="h2" tone="peach" title={t("section.title")} description={t("section.intro")}>
+      <BoxBody className="gap-6">
         {data.failed ? <Alert tone="danger">{t("errors.invalid")}</Alert> : null}
 
         <CostingLinesForm
@@ -286,7 +283,7 @@ export async function DishCostingSection({
                             <div>
                               <dt className="text-muted-foreground text-xs">{t("columns.gp")}</dt>
                               <dd
-                                className={`font-semibold tabular-nums ${status === "below" ? "text-danger" : ""}`}
+                                className={`font-semibold tabular-nums ${status === "below" ? "text-(--danger-text)" : ""}`}
                               >
                                 {row.gp_pct == null ? "–" : formatPct(row.gp_pct)}
                               </dd>
@@ -334,7 +331,7 @@ export async function DishCostingSection({
           </section>
         ) : null}
         <p className="text-muted-foreground text-xs">{t("footer")}</p>
-      </CardContent>
-    </Card>
+      </BoxBody>
+    </TintBox>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { CloudOff, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
@@ -46,7 +46,6 @@ export function CleaningSignoff({
   if (queued) {
     return (
       <p className="text-muted-foreground flex items-center gap-2 text-sm" role="status">
-        <CloudOff className="size-4" aria-hidden />
         {tOff("savedOnDevice")}
       </p>
     );
@@ -85,7 +84,9 @@ export function CleaningSignoff({
   return (
     <form
       onSubmit={onSubmit}
-      className={late ? "flex flex-col gap-2" : "flex flex-wrap items-start gap-2"}
+      className={
+        late ? "flex w-full flex-col gap-2 md:w-96 md:shrink-0" : "flex flex-wrap items-start gap-2"
+      }
     >
       {error ? (
         <Alert tone="danger" className="w-full">
@@ -115,7 +116,7 @@ export function CleaningSignoff({
         <Button
           type="submit"
           size="md"
-          variant={late ? "secondary" : "primary"}
+          variant="secondary"
           disabled={pending}
           aria-busy={pending || undefined}
           aria-label={late ? undefined : t("signOffNamed", { name: title })}

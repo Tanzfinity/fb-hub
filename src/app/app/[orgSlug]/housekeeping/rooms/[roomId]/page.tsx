@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2, ClipboardCheck, Play, Undo2, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import Link from "@/components/ui/link";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { listTeam } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
@@ -39,7 +39,6 @@ import {
   OCCUPANCIES,
   PRIORITIES,
   SERVICES,
-  STATE_TONE,
   floorLabel,
   roomState,
 } from "@/modules/housekeeping/constants";
@@ -151,8 +150,57 @@ export default async function RoomPage({
     }
   };
 
+  const inspecting = status.cleanliness === "clean" && inService && inspector;
+  /** The next step while the room is being cleaned: start, the checklist, or finish. */
+  const cleaning = archived ? null : state === "dirty" &&
+    inService &&
+    cleaner &&
+    (access.cleans || mine) ? (
+    canWork ? (
+      <ActionForm action={startClean}>
+        <input type="hidden" name="orgSlug" value={slug} />
+        <input type="hidden" name="roomId" value={room.id} />
+        <ClientIdField />
+        <SubmitButton className="w-full sm:w-auto sm:self-start">
+          {t("room.startCleaning")}
+        </SubmitButton>
+      </ActionForm>
+    ) : (
+      <Alert tone="info">{t("room.assignedOther")}</Alert>
+    )
+  ) : status.cleanliness === "in_progress" && inService && canWork ? (
+    run && runOpen ? (
+      <div className="flex flex-col gap-3">
+        <h3 className="font-bold">{t("room.cleaningChecklist")}</h3>
+        <p className="text-muted-foreground text-sm">{t("room.cleaningChecklistBody")}</p>
+        {can(ws, "checklists.complete") ? (
+          <ChecklistRunner
+            orgSlug={slug}
+            orgId={org}
+            userId={ws.user.id}
+            runId={run.id}
+            items={run.items}
+            initialAnswers={run.answers}
+            returnTo={here}
+          />
+        ) : (
+          <Alert tone="info">{t("room.checklistNoAccess")}</Alert>
+        )}
+      </div>
+    ) : (
+      <ActionForm action={finishClean}>
+        <input type="hidden" name="orgSlug" value={slug} />
+        <input type="hidden" name="roomId" value={room.id} />
+        <ClientIdField />
+        <SubmitButton className="w-full sm:w-auto sm:self-start">
+          {t("room.finishCleaning")}
+        </SubmitButton>
+      </ActionForm>
+    )
+  ) : null;
+
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: base, label: t("room.back") }}
         eyebrow={[
@@ -165,176 +213,118 @@ export default async function RoomPage({
         title={t("roomTitle", { number: room.number })}
       />
 
-      <Card>
-        <CardContent className="flex flex-col gap-3 pt-5 sm:pt-6">
-          <div className="flex flex-wrap gap-2">
-            <Badge tone={STATE_TONE[state]}>{t(`states.${state}`)}</Badge>
-            <Badge>{t(`occupancy.${status.occupancy}` as "occupancy.vacant")}</Badge>
-            {!inService ? (
-              <Badge tone="danger">{t(`service.${status.service}` as "service.in_service")}</Badge>
-            ) : null}
-            {status.priority > 0 ? (
-              <Badge tone="warning">{t(`priorities.p${status.priority}` as "priorities.p1")}</Badge>
-            ) : null}
-            {archived ? <Badge>{t("room.archived")}</Badge> : null}
-          </div>
-          <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-            <dt className="text-muted-foreground">{t("room.assignee")}</dt>
-            <dd>
-              {status.assigned_to
+      <TintBox heading="h2" tone="peach" title={t("room.detailsTitle")}>
+        <FactRows
+          facts={[
+            { label: t("room.state"), value: t(`states.${state}`), alert: !inService },
+            {
+              label: t("room.occupancyTitle"),
+              value: t(`occupancy.${status.occupancy}` as "occupancy.vacant"),
+            },
+            !inService && {
+              label: t("room.serviceLabel"),
+              value: t(`service.${status.service}` as "service.in_service"),
+              alert: true,
+            },
+            status.priority > 0 && {
+              label: t("room.priority"),
+              value: t(`priorities.p${status.priority}` as "priorities.p1"),
+            },
+            {
+              label: t("room.assignee"),
+              value: status.assigned_to
                 ? (nameOfMember.get(status.assigned_to) ?? t("assignedSomeone"))
-                : t("unassigned")}
-            </dd>
-            {status.last_cleaned_at ? (
-              <>
-                <dt className="text-muted-foreground">{t("room.lastCleaned")}</dt>
-                <dd>{formatDateTime(status.last_cleaned_at)}</dd>
-              </>
+                : t("unassigned"),
+            },
+            Boolean(status.last_cleaned_at) && {
+              label: t("room.lastCleaned"),
+              value: formatDateTime(status.last_cleaned_at!),
+            },
+            Boolean(status.last_inspected_at) && {
+              label: t("room.lastInspected"),
+              value: formatDateTime(status.last_inspected_at!),
+            },
+          ]}
+        />
+        {archived || status.note || (status.service_job_id && maintenanceOn) || cleaning ? (
+          <BoxBody>
+            {archived ? <p className="font-semibold">{t("room.archived")}</p> : null}
+            {status.note ? (
+              <Alert tone={state === "out_of_order" ? "warning" : "info"}>{status.note}</Alert>
             ) : null}
-            {status.last_inspected_at ? (
-              <>
-                <dt className="text-muted-foreground">{t("room.lastInspected")}</dt>
-                <dd>{formatDateTime(status.last_inspected_at)}</dd>
-              </>
+            {status.service_job_id && maintenanceOn ? (
+              <Link
+                href={jobHref(status.service_job_id)}
+                className="text-accent-text inline-flex min-h-11 items-center self-start font-semibold underline sm:min-h-0"
+              >
+                {t("fault.openRepair")}
+              </Link>
             ) : null}
-          </dl>
-          {status.note ? (
-            <Alert tone={state === "out_of_order" ? "warning" : "info"}>{status.note}</Alert>
-          ) : null}
-          {status.service_job_id && maintenanceOn ? (
-            <Link
-              href={jobHref(status.service_job_id)}
-              className="self-start text-sm font-semibold"
-            >
-              {t("fault.openRepair")}
-            </Link>
-          ) : null}
-        </CardContent>
-      </Card>
+            {cleaning}
+          </BoxBody>
+        ) : null}
+      </TintBox>
 
       {access.limited && !archived ? <HousekeepingLimit failed={cover.failed} /> : null}
 
-      {archived ? null : (
-        <>
-          {/* Cleaning */}
-          {state === "dirty" && inService && cleaner && (access.cleans || mine) ? (
-            canWork ? (
-              <ActionForm action={startClean}>
-                <input type="hidden" name="orgSlug" value={slug} />
-                <input type="hidden" name="roomId" value={room.id} />
-                <ClientIdField />
-                <SubmitButton variant="accent" className="w-full sm:w-auto sm:self-start">
-                  <Play aria-hidden />
-                  {t("room.startCleaning")}
-                </SubmitButton>
-              </ActionForm>
-            ) : (
-              <Alert tone="info">{t("room.assignedOther")}</Alert>
-            )
-          ) : null}
-
-          {status.cleanliness === "in_progress" && inService && canWork ? (
-            run && runOpen ? (
-              <RunCard
-                title={t("room.cleaningChecklist")}
-                description={t("room.cleaningChecklistBody")}
-              >
-                {can(ws, "checklists.complete") ? (
-                  <ChecklistRunner
-                    orgSlug={slug}
-                    orgId={org}
-                    userId={ws.user.id}
-                    runId={run.id}
-                    items={run.items}
-                    initialAnswers={run.answers}
-                    returnTo={here}
-                  />
-                ) : (
-                  <Alert tone="info">{t("room.checklistNoAccess")}</Alert>
-                )}
-              </RunCard>
-            ) : (
-              <ActionForm action={finishClean}>
-                <input type="hidden" name="orgSlug" value={slug} />
-                <input type="hidden" name="roomId" value={room.id} />
-                <ClientIdField />
-                <SubmitButton variant="accent" className="w-full sm:w-auto sm:self-start">
-                  <CheckCircle2 aria-hidden />
-                  {t("room.finishCleaning")}
-                </SubmitButton>
-              </ActionForm>
-            )
-          ) : null}
-
-          {/* Inspection */}
-          {status.cleanliness === "clean" && inService && inspector ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("room.inspectTitle")}</CardTitle>
-                <CardDescription>{t("room.inspectBody")}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                {status.current_run_kind === "inspect" && run && runOpen ? (
-                  can(ws, "checklists.complete") ? (
-                    <ChecklistRunner
-                      orgSlug={slug}
-                      orgId={org}
-                      userId={ws.user.id}
-                      runId={run.id}
-                      items={run.items}
-                      initialAnswers={run.answers}
-                      returnTo={here}
-                    />
+      {!archived && (inspecting || inspector || canOccupancy || canReportFault || manager) ? (
+        <TintBox heading="h2" tone="mauve" title={t("room.changeTitle")}>
+          <OpenRows>
+            {inspecting ? (
+              <OpenRow open title={t("room.inspectTitle")} meta={t("room.inspectBody")}>
+                <div className="flex flex-col gap-4">
+                  {status.current_run_kind === "inspect" && run && runOpen ? (
+                    can(ws, "checklists.complete") ? (
+                      <ChecklistRunner
+                        orgSlug={slug}
+                        orgId={org}
+                        userId={ws.user.id}
+                        runId={run.id}
+                        items={run.items}
+                        initialAnswers={run.answers}
+                        returnTo={here}
+                      />
+                    ) : (
+                      <Alert tone="info">{t("room.checklistNoAccess")}</Alert>
+                    )
+                  ) : type?.inspect_template_id && ws.enabledModules.has("daily_operations") ? (
+                    // The room type has an inspection checklist: the room passes only through it.
+                    <ActionForm action={startInspection}>
+                      <input type="hidden" name="orgSlug" value={slug} />
+                      <input type="hidden" name="roomId" value={room.id} />
+                      <ClientIdField />
+                      <SubmitButton className="w-full sm:w-auto sm:self-start">
+                        {t("room.openInspection")}
+                      </SubmitButton>
+                    </ActionForm>
                   ) : (
-                    <Alert tone="info">{t("room.checklistNoAccess")}</Alert>
-                  )
-                ) : type?.inspect_template_id && ws.enabledModules.has("daily_operations") ? (
-                  // The room type has an inspection checklist: the room passes only through it.
-                  <ActionForm action={startInspection}>
-                    <input type="hidden" name="orgSlug" value={slug} />
-                    <input type="hidden" name="roomId" value={room.id} />
-                    <ClientIdField />
-                    <SubmitButton variant="accent" className="w-full sm:w-auto sm:self-start">
-                      <ClipboardCheck aria-hidden />
-                      {t("room.openInspection")}
-                    </SubmitButton>
-                  </ActionForm>
-                ) : (
+                    <ActionForm action={inspectRoom}>
+                      <input type="hidden" name="orgSlug" value={slug} />
+                      <input type="hidden" name="roomId" value={room.id} />
+                      <input type="hidden" name="passed" value="1" />
+                      <ClientIdField />
+                      <SubmitButton className="w-full sm:w-auto sm:self-start">
+                        {t("room.passInspection")}
+                      </SubmitButton>
+                    </ActionForm>
+                  )}
                   <ActionForm action={inspectRoom}>
                     <input type="hidden" name="orgSlug" value={slug} />
                     <input type="hidden" name="roomId" value={room.id} />
-                    <input type="hidden" name="passed" value="1" />
+                    <input type="hidden" name="passed" value="0" />
                     <ClientIdField />
-                    <SubmitButton variant="accent" className="w-full sm:w-auto sm:self-start">
-                      <CheckCircle2 aria-hidden />
-                      {t("room.passInspection")}
+                    <Field id="hk-sendback" label={t("room.sendBackNote")}>
+                      <Textarea name="note" rows={2} maxLength={500} required />
+                    </Field>
+                    <SubmitButton variant="secondary" size="md" className="self-start">
+                      {t("room.sendBack")}
                     </SubmitButton>
                   </ActionForm>
-                )}
-                <ActionForm action={inspectRoom}>
-                  <input type="hidden" name="orgSlug" value={slug} />
-                  <input type="hidden" name="roomId" value={room.id} />
-                  <input type="hidden" name="passed" value="0" />
-                  <ClientIdField />
-                  <Field id="hk-sendback" label={t("room.sendBackNote")}>
-                    <Textarea name="note" rows={2} maxLength={500} required />
-                  </Field>
-                  <SubmitButton variant="secondary" size="md" className="self-start">
-                    <Undo2 aria-hidden />
-                    {t("room.sendBack")}
-                  </SubmitButton>
-                </ActionForm>
-              </CardContent>
-            </Card>
-          ) : null}
-
-          {/* Assignment and priority */}
-          {inspector ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("room.planTitle")}</CardTitle>
-              </CardHeader>
-              <CardContent>
+                </div>
+              </OpenRow>
+            ) : null}
+            {inspector ? (
+              <OpenRow title={t("room.planTitle")}>
                 <ActionForm action={planRooms}>
                   <input type="hidden" name="orgSlug" value={slug} />
                   <input type="hidden" name="roomIds" value={room.id} />
@@ -365,22 +355,14 @@ export default async function RoomPage({
                       </Select>
                     </Field>
                   </div>
-                  <SubmitButton size="md" className="self-start">
+                  <SubmitButton size="md" variant="secondary" className="self-start">
                     {t("room.savePlan")}
                   </SubmitButton>
                 </ActionForm>
-              </CardContent>
-            </Card>
-          ) : null}
-
-          {/* Occupancy */}
-          {canOccupancy ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("room.occupancyTitle")}</CardTitle>
-                <CardDescription>{t("room.occupancyBody")}</CardDescription>
-              </CardHeader>
-              <CardContent>
+              </OpenRow>
+            ) : null}
+            {canOccupancy ? (
+              <OpenRow title={t("room.occupancyTitle")} meta={t("room.occupancyBody")}>
                 <ActionForm action={setOccupancy}>
                   <input type="hidden" name="orgSlug" value={slug} />
                   <input type="hidden" name="roomId" value={room.id} />
@@ -393,22 +375,14 @@ export default async function RoomPage({
                       ))}
                     </Select>
                   </Field>
-                  <SubmitButton size="md" className="self-start">
+                  <SubmitButton size="md" variant="secondary" className="self-start">
                     {t("room.saveOccupancy")}
                   </SubmitButton>
                 </ActionForm>
-              </CardContent>
-            </Card>
-          ) : null}
-
-          {/* Fault to Maintenance */}
-          {canReportFault ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("fault.title")}</CardTitle>
-                <CardDescription>{t("fault.body")}</CardDescription>
-              </CardHeader>
-              <CardContent>
+              </OpenRow>
+            ) : null}
+            {canReportFault ? (
+              <OpenRow title={t("fault.title")} meta={t("fault.body")}>
                 <ActionForm action={reportFault}>
                   <input type="hidden" name="orgSlug" value={slug} />
                   <input type="hidden" name="roomId" value={room.id} />
@@ -439,8 +413,7 @@ export default async function RoomPage({
                     </label>
                   ) : null}
                   <div className="flex flex-wrap gap-2">
-                    <SubmitButton size="md">
-                      <Wrench aria-hidden />
+                    <SubmitButton size="md" variant="secondary">
                       {t("fault.send")}
                     </SubmitButton>
                     <Button type="reset" variant="secondary" size="md">
@@ -448,18 +421,10 @@ export default async function RoomPage({
                     </Button>
                   </div>
                 </ActionForm>
-              </CardContent>
-            </Card>
-          ) : null}
-
-          {/* Service */}
-          {manager ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("room.serviceTitle")}</CardTitle>
-                <CardDescription>{t("room.serviceBody")}</CardDescription>
-              </CardHeader>
-              <CardContent>
+              </OpenRow>
+            ) : null}
+            {manager ? (
+              <OpenRow title={t("room.serviceTitle")} meta={t("room.serviceBody")}>
                 <ActionForm action={setService}>
                   <input type="hidden" name="orgSlug" value={slug} />
                   <input type="hidden" name="roomId" value={room.id} />
@@ -479,68 +444,43 @@ export default async function RoomPage({
                   >
                     <Textarea name="note" rows={2} maxLength={500} />
                   </Field>
-                  <SubmitButton size="md" className="self-start">
+                  <SubmitButton size="md" variant="secondary" className="self-start">
                     {t("room.saveService")}
                   </SubmitButton>
                 </ActionForm>
-              </CardContent>
-            </Card>
-          ) : null}
-        </>
-      )}
+              </OpenRow>
+            ) : null}
+          </OpenRows>
+        </TintBox>
+      ) : null}
 
-      <section aria-labelledby="hk-history" className="flex flex-col gap-3">
-        <SectionHeading id="hk-history" title={t("room.history")} />
+      <ListRows title={t("room.history")} tone="cream">
         {(events ?? []).length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t("room.noHistory")}</p>
+          <EmptyState title={t("room.noHistory")} />
         ) : (
-          <Card>
-            <CardContent className="p-0">
-              <ol className="divide-border divide-y">
-                {(events ?? []).map((e) => (
-                  <li key={e.id} className="flex flex-col gap-0.5 px-4 py-3 sm:px-6">
-                    <span className="text-sm font-semibold">
-                      {describe(e.kind, e.from_value, e.to_value)}
-                    </span>
-                    <span className="text-muted-foreground text-xs">
-                      {[formatDateTime(e.at), e.actor_id ? nameOfUser.get(e.actor_id) : null]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                    {e.note ? <span className="text-sm">{e.note}</span> : null}
-                    {e.mt_job_id && maintenanceOn ? (
-                      <Link href={jobHref(e.mt_job_id)} className="self-start text-sm">
-                        {t("fault.openJob")}
-                      </Link>
-                    ) : null}
-                  </li>
-                ))}
-              </ol>
-            </CardContent>
-          </Card>
+          (events ?? []).map((e) => (
+            <ListRow
+              key={e.id}
+              fullTitle
+              title={describe(e.kind, e.from_value, e.to_value)}
+              meta={[formatDateTime(e.at), e.actor_id ? nameOfUser.get(e.actor_id) : null, e.note]
+                .filter(Boolean)
+                .join(" · ")}
+              trailing={
+                e.mt_job_id && maintenanceOn ? (
+                  <Link
+                    href={jobHref(e.mt_job_id)}
+                    className="text-accent-text inline-flex min-h-11 items-center font-bold underline"
+                  >
+                    {t("fault.openJob")}
+                  </Link>
+                ) : null
+              }
+            />
+          ))
         )}
-      </section>
+      </ListRows>
     </div>
-  );
-}
-
-function RunCard({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
   );
 }
 

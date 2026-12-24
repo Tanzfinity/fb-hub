@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { FileSignature, Sparkles } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
+import { TintBox } from "@/components/ui/tint-box";
+import { cn } from "@/lib/utils";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import type { ModuleKey } from "@/core/modules";
 import { can, getWorkspace } from "@/core/tenancy";
 import { contractEndDate } from "@/core/time";
+import { SettingsTop } from "../_parts/settings-top";
 import { setModuleEnabled } from "../actions";
 import { ModulesTabs } from "./modules-tabs";
 
@@ -61,112 +61,114 @@ export default async function ModulesPage({
   const plan = workspace.plan;
   const planEnd = contractEndDate(plan?.validTo);
 
+  const slug = workspace.organisation.slug;
+  const all = modules ?? [];
+  const planName = plan
+    ? planEnd
+      ? t("planUntil", { name: plan.name, date: planEnd })
+      : t("planName", { name: plan.name })
+    : t("noPlan");
+
   return (
     <div className="flex flex-col gap-6">
-      {canManage ? <ModulesTabs orgSlug={workspace.organisation.slug} /> : null}
-      {/* The plan is shown to people who manage modules only (it is not sent to anyone else). */}
-      {canManage ? (
-        <Card>
-          <CardHeader className="flex-row items-start gap-4">
-            <span className="bg-surface-muted flex size-11 shrink-0 items-center justify-center rounded-full">
-              <FileSignature className="size-5" aria-hidden />
-            </span>
-            <div>
-              <p className="eyebrow">{t("planTitle")}</p>
-              <CardTitle>
-                {plan
-                  ? planEnd
-                    ? t("planUntil", { name: plan.name, date: planEnd })
-                    : t("planName", { name: plan.name })
-                  : t("noPlan")}
-              </CardTitle>
-              <CardDescription>{plan ? t("extrasHelp") : t("noPlanHelp")}</CardDescription>
-            </div>
-          </CardHeader>
-        </Card>
-      ) : null}
+      <SettingsTop
+        ws={workspace}
+        title={t("tabModules")}
+        // The plan is shown to people who manage modules only (it is not sent to anyone else).
+        description={
+          canManage ? (
+            <>
+              {t("planLine", { plan: planName })}. {plan ? t("extrasHelp") : t("noPlanHelp")}
+            </>
+          ) : undefined
+        }
+      />
+      {canManage ? <ModulesTabs orgSlug={slug} /> : null}
 
-      <Card>
-        <CardHeader className="flex-row items-start gap-4">
-          <span className="bg-neutral-tint text-foreground flex size-11 shrink-0 items-center justify-center rounded-full">
-            <Sparkles className="size-5" aria-hidden />
-          </span>
-          <div>
-            <CardTitle>{t("introTitle")}</CardTitle>
-            <CardDescription>
-              {types.length > 0
-                ? t("introRecommended", { count: recommendedCount })
-                : t("introNoTypes")}{" "}
-              {t("introAvailability")}
-            </CardDescription>
-          </div>
-        </CardHeader>
-      </Card>
-
-      {categories.map(([category, items]) => (
-        <section key={category} className="flex flex-col gap-3">
-          <h2 className="eyebrow">{tc(category as never)}</h2>
-          <ul className="grid gap-4 md:grid-cols-2">
-            {items.map((m) => {
-              const enabled = workspace.orgModules.has(m.key as ModuleKey);
-              const available = m.status === "available";
-              const granted = workspace.grantedModules.has(m.key as ModuleKey);
-              const recommended = recommendedFor.get(m.key);
-              return (
-                <li key={m.key}>
-                  <Card className="flex h-full flex-col">
-                    <CardHeader>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <CardTitle>{m.name}</CardTitle>
-                        {enabled ? (
-                          <Badge tone="success">{t("on")}</Badge>
-                        ) : !available ? (
-                          <Badge>{t("comingSoon")}</Badge>
-                        ) : canManage && !granted ? (
-                          <Badge>{t("notInPlan")}</Badge>
-                        ) : null}
-                        {recommended ? <Badge tone="accent">{t("recommended")}</Badge> : null}
-                      </div>
-                      <CardDescription>{m.description}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="mt-auto flex flex-col gap-3">
-                      {recommended ? (
-                        <p className="text-muted-foreground text-xs">
-                          {t("recommendedFor", { types: recommended.join(", ") })}
-                        </p>
+      <TintBox
+        heading="h2"
+        title={t("introTitle")}
+        count={t("onCount", {
+          on: all.filter((m) => workspace.orgModules.has(m.key as ModuleKey)).length,
+          all: all.length,
+        })}
+        description={`${
+          types.length > 0 ? t("introRecommended", { count: recommendedCount }) : t("introNoTypes")
+        } ${t("introAvailability")}`}
+        tone="peach"
+      >
+        {categories.map(([category, items]) => (
+          <section key={category} aria-labelledby={`modules-${category}`}>
+            <h3
+              id={`modules-${category}`}
+              className="border-border bg-surface-muted text-muted-foreground border-t px-5 py-2 text-sm font-semibold"
+            >
+              {tc(category as never)}
+            </h3>
+            <ul>
+              {items.map((m) => {
+                const enabled = workspace.orgModules.has(m.key as ModuleKey);
+                const available = m.status === "available";
+                const granted = workspace.grantedModules.has(m.key as ModuleKey);
+                const recommended = recommendedFor.get(m.key);
+                const notes = [
+                  recommended ? t("recommendedFor", { types: recommended.join(", ") }) : null,
+                  m.depends_on.length > 0
+                    ? t("requires", {
+                        modules: m.depends_on.map((d) => tmod(d as never)).join(", "),
+                      })
+                    : null,
+                  available && !granted ? t("contactToAdd") : null,
+                ].filter(Boolean);
+                const word = enabled
+                  ? t("on")
+                  : !available
+                    ? t("comingSoon")
+                    : canManage && !granted
+                      ? t("notInPlan")
+                      : null;
+                return (
+                  <li
+                    key={m.key}
+                    className="border-border flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-5 py-3"
+                  >
+                    <div className="min-w-0 flex-1 basis-60">
+                      <p className="font-semibold break-words">{m.name}</p>
+                      <p className="text-muted-foreground text-sm">{m.description}</p>
+                      {notes.length ? (
+                        <p className="text-muted-foreground text-sm">{notes.join(" · ")}</p>
                       ) : null}
-                      {m.depends_on.length > 0 ? (
-                        <p className="text-muted-foreground text-xs">
-                          {t("requires", {
-                            modules: m.depends_on.map((d) => tmod(d as never)).join(", "),
-                          })}
-                        </p>
-                      ) : null}
-                      {available && !granted ? (
-                        <p className="text-muted-foreground text-sm">{t("contactToAdd")}</p>
-                      ) : null}
-                      {canManage && available && granted ? (
-                        <ActionForm action={setModuleEnabled}>
-                          <input type="hidden" name="orgSlug" value={workspace.organisation.slug} />
-                          <input type="hidden" name="moduleKey" value={m.key} />
-                          <input type="hidden" name="enable" value={enabled ? "false" : "true"} />
-                          <SubmitButton
-                            variant={enabled ? "secondary" : "primary"}
-                            size="md"
-                            className="self-start"
-                          >
+                    </div>
+                    {word ? (
+                      <span
+                        className={cn(
+                          "font-bold",
+                          enabled ? "text-accent-text" : "text-muted-foreground",
+                        )}
+                      >
+                        {word}
+                      </span>
+                    ) : null}
+                    {canManage && available && granted ? (
+                      <ActionForm action={setModuleEnabled}>
+                        <input type="hidden" name="orgSlug" value={slug} />
+                        <input type="hidden" name="moduleKey" value={m.key} />
+                        <input type="hidden" name="enable" value={enabled ? "false" : "true"} />
+                        <SubmitButton variant="secondary" size="md">
+                          <span>
                             {enabled ? t("turnOff") : t("turnOn")}
-                          </SubmitButton>
-                        </ActionForm>
-                      ) : null}
-                    </CardContent>
-                  </Card>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+                            <span className="sr-only">, {m.name}</span>
+                          </span>
+                        </SubmitButton>
+                      </ActionForm>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </TintBox>
     </div>
   );
 }

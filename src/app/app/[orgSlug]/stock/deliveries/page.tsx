@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Truck } from "lucide-react";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody } from "@/components/ui/open-row";
+import { ListRow } from "@/components/ui/list-row";
+import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
+import { ListRows } from "../../_hubs/list-rows";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { StockTabs } from "@/components/app-shell/section-tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
@@ -32,8 +36,10 @@ type DeliveryRow = {
 
 export default async function StockDeliveriesPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/stock/deliveries">) {
   const { orgSlug } = await params;
+  const adding = (await searchParams).new === "delivery";
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
   const t = await getTranslations("stock");
@@ -61,28 +67,44 @@ export default async function StockDeliveriesPage({
   const itemById = new Map(items.map((i) => [i.id, i]));
   const supplierName = new Map(suppliers.map((s) => [s.id, s.name]));
 
-  // One card per delivery (lines booked together share a batch).
+  // One row per delivery (lines booked together share a batch).
   const batches = new Map<string, DeliveryRow[]>();
   for (const row of (recent ?? []) as DeliveryRow[]) {
     const key = row.batch_id ?? row.id;
     batches.set(key, [...(batches.get(key) ?? []), row]);
   }
+  const base = `/app/${ws.organisation.slug}/stock/deliveries`;
+  const canBook = Boolean(current) && items.length > 0;
   const deliveries = [...batches.values()].slice(0, 20);
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("deliveries.title")} description={t("deliveries.description")} />
+      <PageHeader
+        title={t("deliveries.title")}
+        description={t("deliveries.description")}
+        actions={
+          canBook && !adding ? (
+            <Button asChild>
+              <Link href={`${base}?new=delivery#new-delivery`}>{t("quick.delivery")}</Link>
+            </Button>
+          ) : null
+        }
+      />
       <StockTabs ws={here} />
       {failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
-      {!current || items.length === 0 ? (
-        <EmptyState icon={Truck} title={t("items.noneTitle")} body={t("deliveries.noItems")} />
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("deliveries.book")}</CardTitle>
-          </CardHeader>
-          <CardContent>
+      {!canBook && !failed ? (
+        <EmptyState title={t("items.noneTitle")} body={t("deliveries.noItems")} />
+      ) : null}
+      {current && canBook && adding ? (
+        <TintBox
+          heading="h2"
+          id="new-delivery"
+          tone="mauve"
+          title={t("deliveries.book")}
+          className="scroll-mt-24"
+        >
+          <BoxBody>
             <DeliveryForm
               orgSlug={ws.organisation.slug}
               locationId={current.id}
@@ -95,58 +117,49 @@ export default async function StockDeliveriesPage({
                 supplier_id: i.supplier_id,
                 unit_cost_pence: i.unit_cost_pence,
               }))}
+              cancelHref={base}
             />
-          </CardContent>
-        </Card>
-      )}
+          </BoxBody>
+        </TintBox>
+      ) : null}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">{t("deliveries.recent")}</h2>
-        {deliveries.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t("deliveries.none")}</p>
-        ) : (
-          deliveries.map((rows) => {
-            const first = rows[0];
-            return (
-              <Card key={first.batch_id ?? first.id}>
-                <CardContent className="flex flex-col gap-2 pt-5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-semibold">
-                      {(first.supplier_id && supplierName.get(first.supplier_id)) ||
-                        t("deliveries.noSupplier")}
-                      {first.reference ? (
-                        <span className="text-muted-foreground font-normal">
-                          {" "}
-                          · {first.reference}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="text-muted-foreground text-xs">
-                      {[formatDateTime(first.occurred_at), displayName(people, first.recorded_by)]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  </div>
-                  <ul className="text-sm">
-                    {rows.map((r) => {
-                      const item = itemById.get(r.item_id);
-                      return (
-                        <li key={r.id} className="flex justify-between gap-3">
-                          <span>{item?.name ?? t("waste.archivedItem")}</span>
-                          <span className="tabular-nums">
-                            {formatQuantity(Number(r.quantity_change))}
-                            {item ? ` ${t(`units.${item.unit}`)}` : ""}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </CardContent>
-              </Card>
-            );
-          })
-        )}
-      </section>
+      <ListRows tone="peach" title={t("deliveries.recent")} count={deliveries.length}>
+        {deliveries.length === 0 ? <EmptyState title={t("deliveries.none")} /> : null}
+        {deliveries.map((rows) => {
+          const first = rows[0];
+          return (
+            <ListRow
+              key={first.batch_id ?? first.id}
+              fullTitle
+              title={[
+                (first.supplier_id && supplierName.get(first.supplier_id)) ||
+                  t("deliveries.noSupplier"),
+                first.reference,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              meta={
+                <>
+                  <span className="block">
+                    {[formatDateTime(first.occurred_at), displayName(people, first.recorded_by)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  <span className="text-foreground block">
+                    {rows
+                      .map((r) => {
+                        const item = itemById.get(r.item_id);
+                        const amount = formatQuantity(Number(r.quantity_change));
+                        return `${item?.name ?? t("waste.archivedItem")} ${amount}${item ? ` ${t(`units.${item.unit}`)}` : ""}`;
+                      })
+                      .join(", ")}
+                  </span>
+                </>
+              }
+            />
+          );
+        })}
+      </ListRows>
     </div>
   );
 }

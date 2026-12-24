@@ -175,7 +175,7 @@ export function ThermalForm({
         {canManage ? (
           <Link
             className={linkClass}
-            href={sessions.length ? `${setup}/setup#spa-rooms` : `${setup}/treatments`}
+            href={sessions.length ? `${setup}/setup?tab=rooms#spa-rooms` : `${setup}/treatments`}
           >
             {t(sessions.length ? "openSetup" : "openTreatments")}
           </Link>
@@ -257,7 +257,7 @@ export function ThermalForm({
         <Alert tone="warning" title={t("oneTitle", { room: room.name })}>
           <p>{t(canManage ? "oneManage" : "oneAsk")}</p>
           {canManage ? (
-            <Link className={linkClass} href={`${setup}/setup#spa-rooms`}>
+            <Link className={linkClass} href={`${setup}/setup?tab=rooms#spa-rooms`}>
               {t("openSetup")}
             </Link>
           ) : null}

@@ -3,10 +3,13 @@ import { DEPARTMENT_COLOURS, deptClass } from "@/core/department-colours";
 import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Building2, ChevronDown, MapPin, Plus, Store } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "@/components/ui/link";
+import { Button } from "@/components/ui/button";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { BoxBody, OpenRow } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Field, Input, Select } from "@/components/ui/form-controls";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +17,7 @@ import { DEPARTMENT_KINDS } from "@/core/schemas";
 import { lastOfItsKind } from "@/core/last-department";
 import { NATIONS, suggestNation } from "@/core/nations";
 import { can, getWorkspace } from "@/core/tenancy";
+import { SettingsTop } from "../_parts/settings-top";
 import {
   archiveDepartment,
   setDepartmentColour,
@@ -44,14 +48,18 @@ type Location = {
 
 export default async function LocationsPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/settings/locations">) {
   const { orgSlug } = await params;
   const workspace = await getWorkspace(orgSlug);
   if (!can(workspace, "locations.manage") && !can(workspace, "org.manage")) notFound();
   const editable = can(workspace, "locations.manage");
+  const { new: newParam, archived: archivedParam } = await searchParams;
+  const adding = editable && newParam === "property";
   const t = await getTranslations("settings");
   const tk = await getTranslations("departmentKinds");
   const tcol = await getTranslations("departmentColours");
+  const tc = await getTranslations("common");
   const slug = workspace.organisation.slug;
 
   const supabase = await createClient();
@@ -78,258 +86,252 @@ export default async function LocationsPage({
   const active = (locations ?? []).filter((l) => !l.archived_at);
   const archived = (locations ?? []).filter((l) => l.archived_at);
 
+  const base = `/app/${slug}/settings/locations`;
+  const showArchived = archivedParam === "1" && archived.length > 0;
+
   return (
     <div className="flex flex-col gap-6">
-      {editable ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("locations.addTitle")}</CardTitle>
-            <CardDescription>{t("locations.addDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      <SettingsTop
+        ws={workspace}
+        title={t("nav.locations")}
+        description={t("locations.addDescription")}
+        actions={
+          editable && !adding ? (
+            <Button asChild>
+              <Link href={`${base}?new=property#new-property`}>{t("locations.addTitle")}</Link>
+            </Button>
+          ) : undefined
+        }
+      />
+
+      {adding ? (
+        <TintBox
+          heading="h2"
+          id="new-property"
+          title={t("locations.addTitle")}
+          tone="mauve"
+          className="scroll-mt-24"
+        >
+          <BoxBody>
             <ActionForm action={createLocation}>
               <input type="hidden" name="orgSlug" value={slug} />
               <LocationFields t={t} />
-              <SubmitButton className="self-start">
-                <Plus aria-hidden />
-                {t("locations.add")}
-              </SubmitButton>
+              <div className="flex flex-wrap gap-2">
+                <SubmitButton>{t("locations.add")}</SubmitButton>
+                <Button asChild variant="secondary">
+                  <Link href={base}>{tc("cancel")}</Link>
+                </Button>
+              </div>
             </ActionForm>
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      {active.length === 0 ? (
-        <Card>
-          <EmptyState icon={MapPin} title={t("locations.empty")} body={t("locations.emptyBody")} />
-        </Card>
+      {showArchived ? (
+        <ListRows title={t("locations.archivedTitle")} count={archived.length}>
+          {archived.map((loc) => (
+            <ListRow
+              key={loc.id}
+              title={loc.name}
+              fullTitle
+              trailing={
+                editable ? (
+                  <ActionForm action={archiveLocation} hideSuccess>
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="locationId" value={loc.id} />
+                    <input type="hidden" name="archive" value="false" />
+                    <SubmitButton variant="secondary" size="md">
+                      {t("restore")}
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null
+              }
+            />
+          ))}
+        </ListRows>
       ) : (
-        <ul className="flex flex-col gap-4">
-          {active.map((loc) => {
-            const locDepartments = (departments ?? []).filter((d) => d.location_id === loc.id);
-            const locOutlets = (outlets ?? []).filter((o) => o.location_id === loc.id);
-            const address = [loc.address_line1, loc.town, loc.postcode].filter(Boolean).join(", ");
-            return (
-              <li key={loc.id}>
-                <Card>
-                  <CardHeader className="flex-row items-start justify-between gap-4">
-                    <div className="flex items-start gap-3">
-                      <span className="bg-neutral-tint text-foreground flex size-11 shrink-0 items-center justify-center rounded-full">
-                        <MapPin className="text-primary size-5" aria-hidden />
-                      </span>
-                      <div>
-                        <CardTitle>{loc.name}</CardTitle>
-                        <CardDescription>{address || t("locations.noAddress")}</CardDescription>
-                      </div>
-                    </div>
-                    {editable ? (
-                      <ActionForm action={archiveLocation} hideSuccess>
-                        <input type="hidden" name="orgSlug" value={slug} />
-                        <input type="hidden" name="locationId" value={loc.id} />
-                        <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
-                          {t("archive")}
-                        </SubmitButton>
-                      </ActionForm>
-                    ) : null}
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-6">
-                    {editable ? (
-                      <details className="group border-border rounded-md border">
-                        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-                          {t("locations.editDetails")}
-                          <ChevronDown
-                            className="size-4 transition-transform group-open:rotate-180"
-                            aria-hidden
-                          />
-                        </summary>
-                        <div className="border-border border-t p-4">
-                          <ActionForm action={updateLocation}>
-                            <input type="hidden" name="orgSlug" value={slug} />
-                            <input type="hidden" name="locationId" value={loc.id} />
-                            <LocationFields t={t} location={loc} idPrefix={loc.id} />
-                            <SubmitButton className="self-start">{t("save")}</SubmitButton>
-                          </ActionForm>
-                        </div>
-                      </details>
-                    ) : null}
-
-                    <div className="grid gap-6 md:grid-cols-2">
-                      <section className="flex min-w-0 flex-col gap-3">
-                        <h3 className="flex items-center gap-2 text-base font-semibold">
-                          <Building2 className="text-muted-foreground size-4" aria-hidden />
-                          {t("locations.departments")}
-                        </h3>
-                        {locDepartments.length === 0 ? (
-                          <p className="text-muted-foreground text-sm">
-                            {t("locations.noDepartments")}
-                          </p>
-                        ) : (
-                          <ul className="flex flex-col gap-2">
-                            {locDepartments.map((d) => {
-                              const last = lastOfItsKind(d, departments ?? [], loc.id);
-                              const removeForm = (label: string) => (
-                                <ActionForm action={archiveDepartment} hideSuccess>
-                                  <input type="hidden" name="orgSlug" value={slug} />
-                                  <input type="hidden" name="departmentId" value={d.id} />
-                                  <SubmitButton
-                                    variant="link"
-                                    size="sm"
-                                    className="h-11 px-2 sm:h-8"
-                                  >
-                                    {label}
-                                  </SubmitButton>
-                                </ActionForm>
-                              );
-                              return (
-                                <li
-                                  key={d.id}
-                                  className="bg-background flex flex-wrap items-center justify-between gap-2 rounded-sm px-3 py-2"
-                                >
-                                  <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-                                    <span
-                                      className={`${deptClass(d.colour)} dept-swatch size-3 shrink-0 rounded-full`}
-                                      aria-hidden
-                                    />
-                                    {d.name}
-                                    <Badge>{tk(d.kind as never)}</Badge>
-                                  </span>
-                                  {editable ? (
-                                    <ActionForm
-                                      action={setDepartmentColour}
-                                      hideSuccess
-                                      className="ml-auto"
-                                    >
-                                      <input type="hidden" name="orgSlug" value={slug} />
-                                      <input type="hidden" name="departmentId" value={d.id} />
-                                      <AutoSubmitSelect
-                                        name="colour"
-                                        defaultValue={d.colour}
-                                        aria-label={t("locations.colourFor", { name: d.name })}
-                                        className="h-11 w-32 text-base sm:h-9 sm:text-sm"
-                                      >
-                                        {DEPARTMENT_COLOURS.map((c) => (
-                                          <option key={c} value={c}>
-                                            {tcol(c)}
-                                          </option>
-                                        ))}
-                                      </AutoSubmitSelect>
-                                    </ActionForm>
-                                  ) : null}
-                                  {editable && !last ? removeForm(t("remove")) : null}
-                                  {/* Removing the last of its kind hands its work to the others: say so first. */}
-                                  {editable && last ? (
-                                    <details className="group open:basis-full">
-                                      <summary className="text-primary flex h-11 cursor-pointer list-none items-center px-2 text-sm font-semibold underline-offset-4 hover:underline sm:h-8 [&::-webkit-details-marker]:hidden">
-                                        {t("remove")}
-                                        <span className="sr-only"> {d.name}</span>
-                                      </summary>
-                                      <div className="flex flex-col items-start gap-2 pt-1">
-                                        <Alert tone="warning">
-                                          {t("locations.lastOfKind", {
-                                            kind: tk(last),
-                                            property: loc.name,
-                                          })}
-                                        </Alert>
-                                        {removeForm(t("locations.removeAnyway"))}
-                                      </div>
-                                    </details>
-                                  ) : null}
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                        {editable ? (
-                          <ActionForm action={createDepartment} hideSuccess>
-                            <input type="hidden" name="orgSlug" value={slug} />
-                            <input type="hidden" name="locationId" value={loc.id} />
-                            <div className="flex flex-col gap-2 sm:flex-row">
-                              <Input
-                                name="name"
-                                required
-                                maxLength={80}
-                                placeholder={t("locations.departmentPlaceholder")}
-                                aria-label={t("locations.departmentName")}
-                              />
-                              <Select
-                                name="kind"
-                                aria-label={t("locations.departmentKind")}
-                                defaultValue="other"
-                                className="sm:w-48"
-                              >
-                                {DEPARTMENT_KINDS.map((k) => (
-                                  <option key={k} value={k}>
-                                    {tk(k)}
-                                  </option>
-                                ))}
-                              </Select>
-                              <Select
-                                name="colour"
-                                aria-label={t("locations.departmentColour")}
-                                defaultValue=""
-                                className="sm:w-40"
-                              >
-                                <option value="">{t("locations.colourAuto")}</option>
-                                {DEPARTMENT_COLOURS.map((c) => (
-                                  <option key={c} value={c}>
-                                    {tcol(c)}
-                                  </option>
-                                ))}
-                              </Select>
-                            </div>
-                            <SubmitButton
-                              variant="secondary"
-                              size="sm"
-                              className="h-11 self-start sm:h-9"
-                            >
-                              <Plus aria-hidden />
-                              {t("locations.addDepartment")}
-                            </SubmitButton>
-                          </ActionForm>
-                        ) : null}
-                      </section>
-
-                      <section className="flex min-w-0 flex-col gap-3">
-                        <h3 className="flex items-center gap-2 text-base font-semibold">
-                          <Store className="text-muted-foreground size-4" aria-hidden />
-                          {t("locations.outlets")}
-                        </h3>
-                        <p className="text-muted-foreground -mt-2 text-xs">
-                          {t("locations.outletsHint")}
-                        </p>
-                        {locOutlets.length === 0 ? (
-                          <p className="text-muted-foreground text-sm">
-                            {t("locations.noOutlets")}
-                          </p>
-                        ) : (
-                          <ul className="flex flex-col gap-2">
-                            {locOutlets.map((o) => (
+        <ListRows title={t("nav.locations")} count={active.length}>
+          {active.length === 0 ? (
+            <EmptyState title={t("locations.empty")} body={t("locations.emptyBody")} />
+          ) : (
+            active.map((loc) => {
+              const locDepartments = (departments ?? []).filter((d) => d.location_id === loc.id);
+              const locOutlets = (outlets ?? []).filter((o) => o.location_id === loc.id);
+              const address = [loc.address_line1, loc.town, loc.postcode]
+                .filter(Boolean)
+                .join(", ");
+              return (
+                <OpenRow
+                  key={loc.id}
+                  title={loc.name}
+                  meta={`${address || t("locations.noAddress")} · ${t("locations.counts", {
+                    departments: locDepartments.length,
+                    outlets: locOutlets.length,
+                  })}`}
+                  // One property: nothing to choose, so it starts open.
+                  open={active.length === 1}
+                >
+                  <div className="flex flex-col gap-6">
+                    <section className="flex flex-col gap-2">
+                      <h3 className="font-bold">{t("locations.departments")}</h3>
+                      {locDepartments.length === 0 ? (
+                        <p className="text-muted-foreground">{t("locations.noDepartments")}</p>
+                      ) : (
+                        <ul className="divide-border divide-y">
+                          {locDepartments.map((d) => {
+                            const last = lastOfItsKind(d, departments ?? [], loc.id);
+                            const removeForm = (label: string) => (
+                              <ActionForm action={archiveDepartment} hideSuccess>
+                                <input type="hidden" name="orgSlug" value={slug} />
+                                <input type="hidden" name="departmentId" value={d.id} />
+                                <SubmitButton variant="link" size="md" className="px-2">
+                                  {label}
+                                </SubmitButton>
+                              </ActionForm>
+                            );
+                            return (
                               <li
-                                key={o.id}
-                                className="bg-background flex flex-wrap items-center justify-between gap-2 rounded-sm px-3 py-2 text-sm"
+                                key={d.id}
+                                className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2"
                               >
-                                {o.name}
+                                <span className="flex min-w-0 flex-1 basis-40 items-center gap-2.5">
+                                  <span
+                                    className={`${deptClass(d.colour)} dept-swatch size-3 shrink-0 rounded-full`}
+                                    aria-hidden
+                                  />
+                                  <span className="min-w-0 break-words">
+                                    <span className="font-semibold">{d.name}</span>{" "}
+                                    <span className="text-muted-foreground text-sm">
+                                      {tk(d.kind as never)}
+                                    </span>
+                                  </span>
+                                </span>
                                 {editable ? (
-                                  <ActionForm action={archiveOutlet} hideSuccess>
+                                  <ActionForm action={setDepartmentColour} hideSuccess>
                                     <input type="hidden" name="orgSlug" value={slug} />
-                                    <input type="hidden" name="outletId" value={o.id} />
-                                    <SubmitButton
-                                      variant="link"
-                                      size="sm"
-                                      className="h-11 px-2 sm:h-8"
+                                    <input type="hidden" name="departmentId" value={d.id} />
+                                    <AutoSubmitSelect
+                                      name="colour"
+                                      defaultValue={d.colour}
+                                      aria-label={t("locations.colourFor", { name: d.name })}
+                                      className="w-36"
                                     >
-                                      {t("remove")}
-                                    </SubmitButton>
+                                      {DEPARTMENT_COLOURS.map((c) => (
+                                        <option key={c} value={c}>
+                                          {tcol(c)}
+                                        </option>
+                                      ))}
+                                    </AutoSubmitSelect>
                                   </ActionForm>
                                 ) : null}
+                                {editable && !last ? removeForm(t("remove")) : null}
+                                {/* Removing the last of its kind hands its work to the others: say so first. */}
+                                {editable && last ? (
+                                  <details className="open:basis-full">
+                                    <summary className="text-accent-text flex h-11 cursor-pointer list-none items-center px-2 font-bold underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+                                      {t("remove")}
+                                      <span className="sr-only"> {d.name}</span>
+                                    </summary>
+                                    <div className="flex flex-col items-start gap-2 pt-1">
+                                      <Alert tone="warning">
+                                        {t("locations.lastOfKind", {
+                                          kind: tk(last),
+                                          property: loc.name,
+                                        })}
+                                      </Alert>
+                                      {removeForm(t("locations.removeAnyway"))}
+                                    </div>
+                                  </details>
+                                ) : null}
                               </li>
-                            ))}
-                          </ul>
-                        )}
-                        {editable ? (
-                          <ActionForm action={createOutlet} hideSuccess>
-                            <input type="hidden" name="orgSlug" value={slug} />
-                            <input type="hidden" name="locationId" value={loc.id} />
+                            );
+                          })}
+                        </ul>
+                      )}
+                      {editable ? (
+                        <ActionForm action={createDepartment} hideSuccess>
+                          <input type="hidden" name="orgSlug" value={slug} />
+                          <input type="hidden" name="locationId" value={loc.id} />
+                          <div className="flex flex-col gap-2 md:flex-row">
+                            <Input
+                              name="name"
+                              required
+                              maxLength={80}
+                              placeholder={t("locations.departmentPlaceholder")}
+                              aria-label={t("locations.departmentName")}
+                            />
+                            <Select
+                              name="kind"
+                              aria-label={t("locations.departmentKind")}
+                              defaultValue="other"
+                              className="md:w-48"
+                            >
+                              {DEPARTMENT_KINDS.map((k) => (
+                                <option key={k} value={k}>
+                                  {tk(k)}
+                                </option>
+                              ))}
+                            </Select>
+                            <Select
+                              name="colour"
+                              aria-label={t("locations.departmentColour")}
+                              defaultValue=""
+                              className="md:w-48"
+                            >
+                              <option value="">{t("locations.colourAuto")}</option>
+                              {DEPARTMENT_COLOURS.map((c) => (
+                                <option key={c} value={c}>
+                                  {tcol(c)}
+                                </option>
+                              ))}
+                            </Select>
+                            <SubmitButton
+                              variant="secondary"
+                              size="md"
+                              className="shrink-0 self-start"
+                            >
+                              {t("locations.addDepartment")}
+                            </SubmitButton>
+                          </div>
+                        </ActionForm>
+                      ) : null}
+                    </section>
+
+                    <section className="border-border flex flex-col gap-2 border-t pt-4">
+                      <h3 className="font-bold">
+                        {t("locations.outlets")}{" "}
+                        <span className="text-muted-foreground text-sm font-normal">
+                          {t("locations.outletsHint")}
+                        </span>
+                      </h3>
+                      {locOutlets.length === 0 ? (
+                        <p className="text-muted-foreground">{t("locations.noOutlets")}</p>
+                      ) : (
+                        <ul className="divide-border divide-y">
+                          {locOutlets.map((o) => (
+                            <li
+                              key={o.id}
+                              className="flex flex-wrap items-center justify-between gap-2 py-2"
+                            >
+                              <span className="min-w-0 font-semibold break-words">{o.name}</span>
+                              {editable ? (
+                                <ActionForm action={archiveOutlet} hideSuccess>
+                                  <input type="hidden" name="orgSlug" value={slug} />
+                                  <input type="hidden" name="outletId" value={o.id} />
+                                  <SubmitButton variant="link" size="md" className="px-2">
+                                    {t("remove")}
+                                  </SubmitButton>
+                                </ActionForm>
+                              ) : null}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {editable ? (
+                        <ActionForm action={createOutlet} hideSuccess>
+                          <input type="hidden" name="orgSlug" value={slug} />
+                          <input type="hidden" name="locationId" value={loc.id} />
+                          <div className="flex flex-col gap-2 md:flex-row">
                             <Input
                               name="name"
                               required
@@ -339,49 +341,55 @@ export default async function LocationsPage({
                             />
                             <SubmitButton
                               variant="secondary"
-                              size="sm"
-                              className="h-11 self-start sm:h-9"
+                              size="md"
+                              className="shrink-0 self-start"
                             >
-                              <Plus aria-hidden />
                               {t("locations.addOutlet")}
                             </SubmitButton>
+                          </div>
+                        </ActionForm>
+                      ) : null}
+                    </section>
+
+                    {editable ? (
+                      <section className="border-border flex flex-col gap-3 border-t pt-4">
+                        <details>
+                          <summary className="text-accent-text flex min-h-11 cursor-pointer list-none items-center font-bold underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+                            {t("locations.editDetails")}
+                          </summary>
+                          <ActionForm action={updateLocation} className="pt-2">
+                            <input type="hidden" name="orgSlug" value={slug} />
+                            <input type="hidden" name="locationId" value={loc.id} />
+                            <LocationFields t={t} location={loc} idPrefix={loc.id} />
+                            <SubmitButton className="self-start">{t("save")}</SubmitButton>
                           </ActionForm>
-                        ) : null}
+                        </details>
+                        <ActionForm action={archiveLocation} hideSuccess>
+                          <input type="hidden" name="orgSlug" value={slug} />
+                          <input type="hidden" name="locationId" value={loc.id} />
+                          <SubmitButton variant="secondary" size="md" className="self-start">
+                            {t("archive")}
+                          </SubmitButton>
+                        </ActionForm>
                       </section>
-                    </div>
-                  </CardContent>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
+                    ) : null}
+                  </div>
+                </OpenRow>
+              );
+            })
+          )}
+        </ListRows>
       )}
 
       {archived.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("locations.archivedTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-border flex flex-col divide-y">
-              {archived.map((loc) => (
-                <li key={loc.id} className="flex items-center justify-between py-3 text-sm">
-                  <span className="text-muted-foreground">{loc.name}</span>
-                  {editable ? (
-                    <ActionForm action={archiveLocation} hideSuccess>
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="locationId" value={loc.id} />
-                      <input type="hidden" name="archive" value="false" />
-                      <SubmitButton variant="secondary" size="sm" className="h-11 sm:h-9">
-                        {t("restore")}
-                      </SubmitButton>
-                    </ActionForm>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <Link
+          href={showArchived ? base : `${base}?archived=1`}
+          className="text-muted-foreground inline-flex min-h-11 items-center self-start text-sm underline"
+        >
+          {showArchived
+            ? t("locations.hideArchived")
+            : t("locations.showArchived", { count: archived.length })}
+        </Link>
       ) : null}
     </div>
   );

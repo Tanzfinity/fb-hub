@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Send } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
@@ -120,10 +119,7 @@ export function BriefingForm({
         hint={t("form.requiresAckHint")}
       />
       <p className="text-muted-foreground text-sm">{t("form.immutable")}</p>
-      <SubmitButton className="w-full sm:w-auto sm:self-start">
-        <Send aria-hidden />
-        {t("form.submit")}
-      </SubmitButton>
+      <SubmitButton className="w-full sm:w-auto sm:self-start">{t("form.submit")}</SubmitButton>
     </ActionForm>
   );
 }

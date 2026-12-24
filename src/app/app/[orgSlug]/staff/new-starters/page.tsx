@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { EmptyState } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,58 +49,52 @@ export default async function NewStartersPage({
       <PageHeader title={t("title")} description={t("description")} />
       <WorkforceTabs ws={ws} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("listTitle")}</CardTitle>
-          <CardDescription>{t("listHint")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {people.length ? (
-            <ListRows label={t("listTitle")}>
-              {people.map((p) => {
-                const started = p.starts_on <= today;
-                const next = started ? nextCheckin(p.starts_on, p.done_days, today) : null;
-                const mine = signs.get(p.membership_id) ?? [];
-                const overdue = (next?.overdueDays ?? 0) > 0;
-                const meta = [
-                  started
-                    ? t("startedOn", { date: formatDate(p.starts_on) })
-                    : t("startsOn", { date: formatDate(p.starts_on) }),
-                  next
-                    ? t("nextCheckin", { day: next.day, date: formatDate(next.dueOn) })
-                    : started
-                      ? t("allDone")
-                      : null,
-                  p.buddy_membership_id
-                    ? t("buddyName", { name: nameOf.get(p.buddy_membership_id) ?? "—" })
-                    : t("noBuddy"),
-                ]
-                  .filter(Boolean)
-                  .join(" · ");
-                return (
-                  <ListRow
-                    key={p.membership_id}
-                    href={`${base}/staff/${p.membership_id}`}
-                    tone={overdue ? "danger" : mine.length ? "warning" : "accent"}
-                    title={nameOf.get(p.membership_id) ?? "—"}
-                    meta={meta}
-                    status={
-                      overdue
-                        ? { label: t("overdue"), tone: "danger" }
-                        : mine.length
-                          ? { label: t("signsCount", { n: mine.length }), tone: "warning" }
-                          : undefined
-                    }
-                    fullTitle
-                  />
-                );
-              })}
-            </ListRows>
-          ) : (
-            <p className="text-muted-foreground text-sm">{t("none")}</p>
-          )}
-        </CardContent>
-      </Card>
+      <ListRows title={t("listTitle")} count={people.length} description={t("listHint")}>
+        {people.length ? (
+          <>
+            {people.map((p) => {
+              const started = p.starts_on <= today;
+              const next = started ? nextCheckin(p.starts_on, p.done_days, today) : null;
+              const mine = signs.get(p.membership_id) ?? [];
+              const overdue = (next?.overdueDays ?? 0) > 0;
+              const meta = [
+                started
+                  ? t("startedOn", { date: formatDate(p.starts_on) })
+                  : t("startsOn", { date: formatDate(p.starts_on) }),
+                next
+                  ? t("nextCheckin", { day: next.day, date: formatDate(next.dueOn) })
+                  : started
+                    ? t("allDone")
+                    : null,
+                p.buddy_membership_id
+                  ? t("buddyName", { name: nameOf.get(p.buddy_membership_id) ?? "—" })
+                  : t("noBuddy"),
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              return (
+                <ListRow
+                  key={p.membership_id}
+                  href={`${base}/staff/${p.membership_id}?tab=onboarding`}
+                  tone={overdue ? "danger" : mine.length ? "warning" : "accent"}
+                  title={nameOf.get(p.membership_id) ?? "—"}
+                  meta={meta}
+                  status={
+                    overdue
+                      ? { label: t("overdue"), tone: "danger" }
+                      : mine.length
+                        ? { label: t("signsCount", { n: mine.length }), tone: "warning" }
+                        : undefined
+                  }
+                  fullTitle
+                />
+              );
+            })}
+          </>
+        ) : (
+          <EmptyState title={t("none")} />
+        )}
+      </ListRows>
 
       <Card>
         <CardHeader>

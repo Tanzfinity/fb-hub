@@ -109,7 +109,7 @@ test("Timesheets from the published rota", async ({ browser }) => {
       }
     }
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -198,7 +198,7 @@ test("Timesheets from the published rota", async ({ browser }) => {
     expect(line).toContain(",09:00,13:00,09:00,13:00,30,3.5,Approved,");
     expect(line).toContain("From the published rota");
 
-    await page.goto(`/app/${slug}/staff/reports?from=${week}&to=${londonToday()}`);
+    await page.goto(`/app/${slug}/staff/reports?report=downloads&from=${week}&to=${londonToday()}`);
     await expect(page.getByText(/downloaded timesheets · week of/).first()).toBeVisible();
     await expect(page.getByText(/CSV, 1 row/).first()).toBeVisible();
     await shot(page, "g5-downloads");

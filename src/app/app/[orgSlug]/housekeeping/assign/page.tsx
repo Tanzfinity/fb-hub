@@ -2,16 +2,15 @@ import type { Metadata } from "next";
 import { departmentCover } from "@/core/department-kind";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { BedDouble } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { HousekeepingTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Select } from "@/components/ui/form-controls";
 import { LinkTabs } from "@/components/ui/link-tabs";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -81,71 +80,66 @@ export default async function AssignRoomsPage({
         ]}
       />
       {shown.length === 0 ? (
-        <EmptyState icon={BedDouble} title={t("noneInFilter")} />
+        <EmptyState title={t("noneInFilter")} />
       ) : (
         <ActionForm action={planRooms}>
           <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-          {groupRooms(shown).map((g, i) => (
-            <fieldset key={`${g.kind ?? "none"}:${g.label ?? ""}`} className="flex flex-col gap-3">
-              <legend className="sr-only">
-                {g.kind === "floor" && g.label
-                  ? floorLabel(g.label, (label) => t("group", { label }))
-                  : (g.label ?? t("noFloor"))}
-              </legend>
-              <SectionHeading
-                id={`hk-assign-${i}`}
-                title={
-                  g.kind === "floor" && g.label
+          <TintBox
+            heading="h2"
+            tone="peach"
+            title={all ? t("assign.allRooms") : t("assign.needCleaning")}
+            count={shown.length}
+          >
+            {groupRooms(shown).map((g) => (
+              <fieldset key={`${g.kind ?? "none"}:${g.label ?? ""}`}>
+                <legend className="border-border bg-surface-muted flex w-full justify-between gap-3 border-t px-5 py-2 font-semibold">
+                  {g.kind === "floor" && g.label
                     ? floorLabel(g.label, (label) => t("group", { label }))
-                    : (g.label ?? t("noFloor"))
-                }
-                count={g.rooms.length}
-              />
-              <Card>
-                <CardContent className="p-0">
-                  <ul className="divide-border divide-y">
-                    {g.rooms.map((r) => {
-                      const state = roomState(r, settings.inspectionRequired);
-                      const id = `hk-room-${r.room_id}`;
-                      return (
-                        <li key={r.room_id}>
-                          <label
-                            htmlFor={id}
-                            className="hover:bg-surface-muted flex min-h-14 cursor-pointer items-center gap-3 px-4 py-3"
-                          >
-                            <input
-                              id={id}
-                              type="checkbox"
-                              name="roomIds"
-                              value={r.room_id}
-                              className="accent-primary size-5 shrink-0"
-                            />
-                            <span className="flex min-w-0 flex-1 flex-col">
-                              <span className="text-sm font-semibold">
-                                {t("roomTitle", { number: r.number })}
-                              </span>
-                              <span className="text-muted-foreground truncate text-[13px]">
-                                {[
-                                  r.room_type_name,
-                                  t(`occupancy.${r.occupancy}` as "occupancy.vacant"),
-                                  r.assigned_to
-                                    ? (nameOf.get(r.assigned_to) ?? t("assignedSomeone"))
-                                    : t("unassigned"),
-                                ].join(" · ")}
-                              </span>
+                    : (g.label ?? t("noFloor"))}
+                  <span className="text-muted-foreground tabular-nums">{g.rooms.length}</span>
+                </legend>
+                <ul className="divide-border border-border divide-y border-t">
+                  {g.rooms.map((r) => {
+                    const state = roomState(r, settings.inspectionRequired);
+                    const id = `hk-room-${r.room_id}`;
+                    return (
+                      <li key={r.room_id}>
+                        <label
+                          htmlFor={id}
+                          className="hover:bg-surface-muted flex min-h-14 cursor-pointer items-center gap-3 px-5 py-2"
+                        >
+                          <input
+                            id={id}
+                            type="checkbox"
+                            name="roomIds"
+                            value={r.room_id}
+                            className="accent-primary size-5 shrink-0"
+                          />
+                          <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="font-semibold">
+                              {t("roomTitle", { number: r.number })}
                             </span>
-                            <Badge tone={STATE_TONE[state]}>{t(`states.${state}`)}</Badge>
-                          </label>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </CardContent>
-              </Card>
-            </fieldset>
-          ))}
-          <Card>
-            <CardContent className="flex flex-col gap-4 pt-5 sm:pt-6">
+                            <span className="text-muted-foreground text-sm">
+                              {[
+                                r.room_type_name,
+                                t(`occupancy.${r.occupancy}` as "occupancy.vacant"),
+                                r.assigned_to
+                                  ? (nameOf.get(r.assigned_to) ?? t("assignedSomeone"))
+                                  : t("unassigned"),
+                              ].join(" · ")}
+                            </span>
+                          </span>
+                          <Badge tone={STATE_TONE[state]}>{t(`states.${state}`)}</Badge>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </fieldset>
+            ))}
+          </TintBox>
+          <TintBox heading="h2" tone="mauve" title={t("assign.assignTo")}>
+            <BoxBody>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field id="hk-assign-to" label={t("assign.assignTo")}>
                   <Select name="assignee" defaultValue="keep">
@@ -175,8 +169,8 @@ export default async function AssignRoomsPage({
               <SubmitButton className="w-full sm:w-auto sm:self-start">
                 {t("assign.submit")}
               </SubmitButton>
-            </CardContent>
-          </Card>
+            </BoxBody>
+          </TintBox>
         </ActionForm>
       )}
     </div>

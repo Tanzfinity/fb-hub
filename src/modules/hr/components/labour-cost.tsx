@@ -2,7 +2,6 @@ import { Alert } from "@/components/ui/feedback";
 import { workspaceCovers } from "@/core/department-limits";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { PoundSterling } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPence } from "@/core/money";
 import { can, type Workspace } from "@/core/tenancy";
@@ -34,11 +33,10 @@ export async function LabourCost({
   if (ws.user.aal !== "aal2") {
     return (
       <p className="text-muted-foreground text-sm">
-        <PoundSterling className="mr-1 inline size-4" aria-hidden />
         {t("verifyFirst")}{" "}
         <Link
           href={`/verify?next=${encodeURIComponent(returnTo)}`}
-          className="text-primary font-semibold hover:underline"
+          className="text-accent-text font-semibold hover:underline"
         >
           {t("verify")}
         </Link>
@@ -98,10 +96,7 @@ export async function LabourCost({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <PoundSterling className="text-accent-text size-5" aria-hidden />
-          {t("title", { total: formatPence(total) })}
-        </CardTitle>
+        <CardTitle>{t("title", { total: formatPence(total) })}</CardTitle>
         <CardDescription>
           {t("hint")}
           {uncosted ? ` ${t("uncosted", { count: uncosted })}` : ""}
@@ -140,15 +135,15 @@ export async function LabourCost({
         ) : null}
       </CardHeader>
       <CardContent>
-        <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-7">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-7">
           {days.map((d, i) => (
-            <div key={d} className="bg-surface-muted rounded-md p-2">
-              <dt className="text-muted-foreground text-xs">{dayLabels[i]}</dt>
+            <div key={d}>
+              <dt className="text-muted-foreground text-sm">{dayLabels[i]}</dt>
               <dd className="font-semibold">
                 {formatPence(Number(byDay.get(d)?.cost_pence ?? 0))}
               </dd>
               {salesByDay.has(d) ? (
-                <dd className="text-muted-foreground text-xs">
+                <dd className="text-muted-foreground text-sm">
                   {t("takingsDay", {
                     sales: formatPence(salesByDay.get(d)!),
                     pct: pctOf(Number(byDay.get(d)?.cost_pence ?? 0), salesByDay.get(d)) ?? "–",

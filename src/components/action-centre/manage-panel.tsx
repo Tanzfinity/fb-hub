@@ -3,6 +3,7 @@
 import { createContext, useContext, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
+import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import {
@@ -32,8 +33,9 @@ export function AssigneesProvider({
 }
 
 /**
- * A manager's controls for one Action Centre item (take, release, give to, snooze).
- * The forms are only drawn once the person opens "Manage", so a long list stays light.
+ * A manager's controls for one Action Centre item (take, release, give to, snooze): a "More"
+ * button at the end of the row, and the forms on a line of their own under it.
+ * The forms are only drawn once the person opens "More", so a long list stays light.
  */
 export function ManagePanel({
   slug,
@@ -64,38 +66,45 @@ export function ManagePanel({
     </>
   );
   return (
-    <details className="group" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 w-fit cursor-pointer list-none items-center rounded-full px-3.5 text-sm font-semibold sm:min-h-9 [&::-webkit-details-marker]:hidden">
-        {t("manage")}
-        <span className="sr-only">: {title}</span>
-      </summary>
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        className="mr-1 px-3 md:mr-2"
+        aria-expanded={open}
+        aria-controls={`manage-${key}`}
+        onClick={() => setOpen(!open)}
+      >
+        <span>
+          {t("more")}
+          <span className="sr-only">
+            : {t("manage")}, {title}
+          </span>
+        </span>
+      </Button>
       {open ? (
-        <div className="mt-2 flex flex-wrap items-end gap-3">
+        <div
+          id={`manage-${key}`}
+          role="group"
+          aria-label={t("manage")}
+          className="border-border flex basis-full flex-wrap items-end gap-3 border-t px-5 pt-3 pb-4"
+        >
           {ownerId === meId ? (
             <ActionForm action={releaseActionItem} className="gap-2">
               {hidden}
-              <SubmitButton size="sm" variant="secondary" className="h-11 sm:h-9">
-                {t("release")}
-              </SubmitButton>
+              <SubmitButton variant="secondary">{t("release")}</SubmitButton>
             </ActionForm>
           ) : (
             <ActionForm action={takeActionItem} className="gap-2">
               {hidden}
-              <SubmitButton size="sm" variant="secondary" className="h-11 sm:h-9">
-                {t("take")}
-              </SubmitButton>
+              <SubmitButton variant="secondary">{t("take")}</SubmitButton>
             </ActionForm>
           )}
           {assignees.length > 0 ? (
             <ActionForm action={assignActionItem} className="flex-row items-end gap-2">
               {hidden}
               <Field id={`owner-${key}`} label={t("giveTo")}>
-                <Select
-                  name="owner"
-                  required
-                  defaultValue={ownerId ?? ""}
-                  className="h-11 text-sm sm:h-9"
-                >
+                <Select name="owner" required defaultValue={ownerId ?? ""}>
                   <option value="" disabled>
                     {t("choosePerson")}
                   </option>
@@ -106,38 +115,32 @@ export function ManagePanel({
                   ))}
                 </Select>
               </Field>
-              <SubmitButton size="sm" variant="secondary" className="h-11 sm:h-9">
-                {t("give")}
-              </SubmitButton>
+              <SubmitButton variant="secondary">{t("give")}</SubmitButton>
             </ActionForm>
           ) : null}
           {snoozed ? (
             <ActionForm action={unsnoozeActionItem} className="gap-2">
               {hidden}
-              <SubmitButton size="sm" variant="secondary" className="h-11 sm:h-9">
-                {t("unsnooze")}
-              </SubmitButton>
+              <SubmitButton variant="secondary">{t("unsnooze")}</SubmitButton>
             </ActionForm>
           ) : (
             <ActionForm action={snoozeActionItem} className="flex-row flex-wrap items-end gap-2">
               {hidden}
               <Field id={`for-${key}`} label={t("snoozeFor")}>
-                <Select name="for" defaultValue="1" className="h-11 text-sm sm:h-9">
+                <Select name="for" defaultValue="1">
                   <option value="1">{t("snoozeOptions.1")}</option>
                   <option value="4">{t("snoozeOptions.4")}</option>
                   <option value="tomorrow">{t("snoozeOptions.tomorrow")}</option>
                 </Select>
               </Field>
               <Field id={`note-${key}`} label={t("snoozeNote")}>
-                <Input name="note" maxLength={200} className="h-11 text-sm sm:h-9" />
+                <Input name="note" maxLength={200} />
               </Field>
-              <SubmitButton size="sm" variant="secondary" className="h-11 sm:h-9">
-                {t("snooze")}
-              </SubmitButton>
+              <SubmitButton variant="secondary">{t("snooze")}</SubmitButton>
             </ActionForm>
           )}
         </div>
       ) : null}
-    </details>
+    </>
   );
 }

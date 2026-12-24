@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { MAX_SHEET_ROWS, SHEET_SECTIONS, type SheetSection } from "../constants";
@@ -36,11 +35,11 @@ export function SheetLinesEditor({
       {lines.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("noLines")}</p>
       ) : (
-        <ol className="flex flex-col gap-3">
+        <ol className="divide-border flex flex-col divide-y">
           {lines.map((l, i) => {
             const locked = isLineLocked(l, lockPriced);
             return (
-              <li key={l.key} className="border-border rounded-md border p-3">
+              <li key={l.key} className="py-4 first:pt-0">
                 <fieldset className="grid gap-3 sm:grid-cols-12">
                   <legend className="sr-only">{t("lineLegend", { n: i + 1 })}</legend>
                   <div className="flex flex-col gap-1 sm:col-span-3">
@@ -115,36 +114,36 @@ export function SheetLinesEditor({
                 {locked ? (
                   <p className="text-muted-foreground mt-2 text-sm">{t("pricedLocked")}</p>
                 ) : null}
-                <div className="mt-2 flex gap-1">
+                <div className="mt-1 flex gap-1">
                   <Button
                     type="button"
-                    size="icon"
+                    size="sm"
                     variant="ghost"
                     aria-label={t("moveUp", { n: i + 1 })}
                     disabled={i === 0}
                     onClick={() => onChange(move(lines, i, -1))}
                   >
-                    <ArrowUp aria-hidden />
+                    {te("up")}
                   </Button>
                   <Button
                     type="button"
-                    size="icon"
+                    size="sm"
                     variant="ghost"
                     aria-label={t("moveDown", { n: i + 1 })}
                     disabled={i === lines.length - 1}
                     onClick={() => onChange(move(lines, i, 1))}
                   >
-                    <ArrowDown aria-hidden />
+                    {te("down")}
                   </Button>
                   <Button
                     type="button"
-                    size="icon"
+                    size="sm"
                     variant="ghost"
                     aria-label={t("removeLine", { n: i + 1 })}
                     disabled={locked}
                     onClick={() => onChange(lines.filter((x) => x.key !== l.key))}
                   >
-                    <Trash2 aria-hidden />
+                    {t("removeDietary")}
                   </Button>
                 </div>
               </li>
@@ -156,7 +155,7 @@ export function SheetLinesEditor({
         type="button"
         variant="secondary"
         size="sm"
-        className="h-11 self-start sm:h-9"
+        className="self-start"
         disabled={lines.length >= MAX_SHEET_ROWS}
         onClick={() => {
           const last = lines[lines.length - 1];
@@ -174,7 +173,6 @@ export function SheetLinesEditor({
           ]);
         }}
       >
-        <Plus aria-hidden />
         {t("addLine")}
       </Button>
     </>

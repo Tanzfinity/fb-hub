@@ -66,7 +66,7 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -106,7 +106,7 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
       phone.getByRole("link", { name: "Busy lunch: two large parties", exact: true }),
     ).toBeVisible();
     const tabs = phone.getByRole("navigation", { name: "Main" }).last();
-    for (const name of ["Overview", "Briefing", "Tasks", "More"])
+    for (const name of ["Today", "Me"])
       await expect(tabs.getByRole("link", { name, exact: true })).toBeVisible();
     await expect(tabs.getByRole("link", { name: /^Approvals/ })).toHaveCount(0);
     await expect(phone.getByRole("link", { name: /^Notifications/ })).toBeVisible();
@@ -160,9 +160,11 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
   expect(consoleErrors).toEqual([]);
 
   await test.step("the Me page offers notifications on this device", async () => {
-    // Phones have no Me tab: the person's own page is in the account menu.
-    await phone.getByRole("button", { name: "Your account" }).click();
-    await phone.getByRole("link", { name: "Me", exact: true }).click();
+    await phone
+      .getByRole("navigation", { name: "Main" })
+      .last()
+      .getByRole("link", { name: "Me", exact: true })
+      .click();
     await phone.waitForURL(`**/app/${slug}/me`);
     await expect(
       phone.getByRole("heading", { name: "Notifications on this device" }),

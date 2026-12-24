@@ -2,7 +2,6 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileDown, Loader2, Upload } from "lucide-react";
 import { useNotice } from "@/components/forms/notices";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
@@ -83,12 +82,11 @@ export function LicenceCopy({
       {hasCopy ? (
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           className="self-start"
           disabled={pending}
           onClick={() => startTransition(open)}
         >
-          <FileDown aria-hidden />
           {t("openCopy")}
         </Button>
       ) : (
@@ -113,7 +111,6 @@ export function LicenceCopy({
             />
           </Field>
           <Button type="submit" className="self-start" disabled={pending}>
-            {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />}
             {hasCopy ? t("replaceCopy") : t("uploadCopy")}
           </Button>
         </form>

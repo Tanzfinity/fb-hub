@@ -57,7 +57,7 @@ export async function AuditReportCard({
   const pct = (v: number | null) => (v === null ? "—" : t("pct", { pct: Number(v) }));
 
   return (
-    <Card className="lg:col-span-2">
+    <Card>
       <CardHeader>
         <CardTitle>{t("title")}</CardTitle>
         <CardDescription>{t("hint")}</CardDescription>
@@ -129,17 +129,7 @@ export async function AuditReportCard({
                         const v = c?.avg_score ?? null;
                         return (
                           <TableCell key={mo} className="text-right align-bottom tabular-nums">
-                            <span className="flex flex-col items-end gap-1">
-                              <span
-                                className="bg-primary/70 block w-6 rounded-sm"
-                                style={{
-                                  height:
-                                    v === null ? 0 : `${Math.max(2, (Number(v) / 100) * 40)}px`,
-                                }}
-                                aria-hidden
-                              />
-                              <span>{pct(v)}</span>
-                            </span>
+                            {pct(v)}
                           </TableCell>
                         );
                       })}

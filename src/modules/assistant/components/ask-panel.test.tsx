@@ -28,21 +28,16 @@ const panel = (props: Partial<Parameters<typeof AskPanel>[0]> = {}) =>
   );
 
 describe("AskPanel", () => {
-  it("is the board's assistant card: gradient border, waves, mark, heading, AI chip and mode", () => {
+  it("is one box named Manager Assistant with the mode note, and no decoration", () => {
     const html = panel({ mode: "practice" });
-    expect(html).toMatch(/<section[^>]*aria-labelledby="[^"]+"[^>]*class="[^"]*var\(--ai-border\)/);
-    // The mint waves are decorative.
-    expect(html).toMatch(/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*fill-ai-wave-1/);
     expect(html).toMatch(/<h2[^>]*>Manager Assistant<\/h2>/);
-    expect(html).toMatch(/<span aria-hidden="true"[^>]*>AI<\/span>/);
     expect(html).toContain("<p>BANNER</p>");
+    expect(html).not.toContain("<svg");
   });
 
   it("shows Practice mode in words beside the title", () => {
-    expect(panel({ mode: "practice" })).toMatch(
-      /<\/h2>[\s\S]*<span class="[^"]*bg-tint[^"]*">Practice mode<\/span>/,
-    );
-    expect(panel({ mode: "live" })).toContain(">AI answers are on</span>");
+    expect(panel({ mode: "practice" })).toMatch(/<\/h2><span[^>]*>Practice mode<\/span>/);
+    expect(panel({ mode: "live" })).toMatch(/<\/h2><span[^>]*>AI answers are on<\/span>/);
   });
 
   it("fills the question box from a link, cut to the maximum length", () => {
@@ -79,11 +74,10 @@ describe("AskPanel", () => {
     expect(send).toMatch(/class="[^"]*\bw-full\b/);
   });
 
-  it("offers example questions as tint pills that fill the box", () => {
+  it("offers example questions as words that fill the box", () => {
     const pill = panel().match(/<button[^>]*>What is overdue today\?<\/button>/)?.[0] ?? "";
     expect(pill).toContain('type="button"');
-    expect(pill).toContain("rounded-full");
-    expect(pill).toContain("bg-tint");
+    expect(pill).toContain("min-h-11");
   });
 });
 
@@ -111,11 +105,12 @@ describe("AnswerCard", () => {
     expect(html).toContain("Allergy questions are not answered here");
   });
 
-  it("shows each source as a pill link", () => {
+  it("shows each source as a link and says to check", () => {
     const html = wrap(
       <AnswerCard asked={{ question: "Boards?", answer: answer(), at: 1 }} orgSlug="oak" />,
     );
     const link = html.match(/<a[^>]*href="\/app\/oak\/sops\/1"[^>]*>/)?.[0] ?? "";
-    expect(link).toContain("rounded-full");
+    expect(link).toContain("min-h-11");
+    expect(html).toContain(messages.assistant.disclaimerSop);
   });
 });

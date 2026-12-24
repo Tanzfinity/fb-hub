@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { BookOpen, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AssistantTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
-import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
+import { BoxBody, FactRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { saveAssistantSettings } from "@/modules/assistant/actions";
@@ -16,9 +15,8 @@ import { AUTOMATION_LEVELS } from "@/modules/assistant/constants";
 import { loadSettings } from "@/modules/assistant/data";
 import { LIVE_MODELS } from "@/modules/assistant/live";
 
-/** A mode choice as a tile; the chosen one fills with tint (DESIGN_SYSTEM, selected tiles). */
-const MODE_TILE =
-  "border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring flex min-h-14 cursor-pointer items-start gap-3 rounded-[16px] border-[1.5px] p-3 has-focus-visible:outline-2 has-disabled:cursor-not-allowed has-disabled:opacity-60";
+const MODE_ROW =
+  "flex min-h-11 cursor-pointer items-start gap-3 py-1 has-disabled:cursor-not-allowed has-disabled:opacity-60";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("assistant.settings");
@@ -34,6 +32,7 @@ export default async function AssistantSettingsPage({
   requireModule(ws, "assistant");
   requirePermission(ws, "assistant.manage");
   const t = await getTranslations("assistant.settings");
+  const tc = await getTranslations("common");
   const supabase = await createClient();
   const [settings, { data: usage, error: usageError }] = await Promise.all([
     loadSettings(ws, supabase),
@@ -51,37 +50,10 @@ export default async function AssistantSettingsPage({
       <PageHeader title={t("title")} description={t("hint")} />
       <AssistantTabs ws={ws} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("usageTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="px-0 pb-0 sm:px-1">
-          <StatTileRow>
-            <StatTile
-              icon={BookOpen}
-              label={t("usagePracticeLabel")}
-              value={used.practice_used}
-              unavailable={usageError ? "unavailable" : undefined}
-              footnote={t("usagePracticeNote")}
-            />
-            <StatTile
-              icon={Sparkles}
-              label={t("usageLiveLabel")}
-              value={used.live_used}
-              unavailable={usageError ? "unavailable" : undefined}
-              footnote={usageError ? undefined : t("usageLimit", { limit: used.monthly_limit })}
-            />
-          </StatTileRow>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("formTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <TintBox heading="h2" title={t("formTitle")} tone="peach">
+        <BoxBody>
           {!settings.liveConnected ? (
-            <Alert tone="info" title={t("notConnectedTitle")} className="mb-4">
+            <Alert tone="info" title={t("notConnectedTitle")}>
               {t("notConnected")}
             </Alert>
           ) : null}
@@ -89,7 +61,7 @@ export default async function AssistantSettingsPage({
             <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-2 text-sm font-medium">{t("modeLabel")}</legend>
-              <label className={MODE_TILE}>
+              <label className={MODE_ROW}>
                 <input
                   type="radio"
                   name="mode"
@@ -99,10 +71,10 @@ export default async function AssistantSettingsPage({
                 />
                 <span className="flex flex-col">
                   <span className="font-medium">{t("modePractice")}</span>
-                  <span className="text-muted-foreground text-sm">{t("modePracticeHint")}</span>
+                  <span className="text-muted-foreground">{t("modePracticeHint")}</span>
                 </span>
               </label>
-              <label className={MODE_TILE}>
+              <label className={MODE_ROW}>
                 <input
                   type="radio"
                   name="mode"
@@ -113,7 +85,7 @@ export default async function AssistantSettingsPage({
                 />
                 <span className="flex flex-col">
                   <span className="font-medium">{t("modeLive")}</span>
-                  <span className="text-muted-foreground text-sm">
+                  <span className="text-muted-foreground">
                     {t("modeLiveHint", { sop: LIVE_MODELS.sop, copilot: LIVE_MODELS.copilot })}
                   </span>
                 </span>
@@ -148,23 +120,36 @@ export default async function AssistantSettingsPage({
               <SubmitButton>{t("save")}</SubmitButton>
             </div>
           </ActionForm>
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("rulesTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+      <TintBox heading="h2" title={t("usageTitle")} tone="mauve">
+        <FactRows
+          facts={[
+            {
+              label: t("usagePracticeLabel"),
+              value: usageError ? tc("unavailable") : used.practice_used,
+            },
+            {
+              label: t("usageLiveLabel"),
+              value: usageError
+                ? tc("unavailable")
+                : `${used.live_used} · ${t("usageLimit", { limit: used.monthly_limit })}`,
+            },
+          ]}
+        />
+        <BoxBody>
+          <p className="text-muted-foreground">{t("usagePracticeNote")}</p>
+          <h3 className="font-bold">{t("rulesTitle")}</h3>
+          <ul className="flex list-disc flex-col gap-1 pl-5">
             <li>{t("rule1")}</li>
             <li>{t("rule2")}</li>
             <li>{t("rule3")}</li>
             <li>{t("rule4")}</li>
             <li>{t("rule5")}</li>
           </ul>
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
     </div>
   );
 }

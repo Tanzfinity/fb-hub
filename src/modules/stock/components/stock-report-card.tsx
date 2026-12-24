@@ -45,7 +45,7 @@ export async function StockReportCard({ report }: { report: StockReport }) {
   const active = props.some((p) => p.delivery_lines > 0 || p.waste_records > 0 || p.stocktakes > 0);
 
   return (
-    <Card className="lg:col-span-2">
+    <Card>
       <CardHeader>
         <CardTitle>{t("title")}</CardTitle>
         <CardDescription>{t("hint")}</CardDescription>

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
@@ -82,7 +81,7 @@ export default async function EditSheetPage({
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `${base}/${event.id}`, label: event.title }}
         title={t("sheet.editTitle")}
@@ -103,29 +102,25 @@ export default async function EditSheetPage({
               </Link>
             </Alert>
           ) : null}
-          <Card>
-            <CardContent className="pt-6">
-              <SheetEditor
-                // Remounts with fresh drafts and line ids after a save or a template is applied.
-                key={`${event.sheet_changed_at}|${lines.map((l) => l.id).join(",")}|${JSON.stringify(answers)}`}
-                orgSlug={ws.organisation.slug}
-                eventId={event.id}
-                manager={manager}
-                // Answers that could not be read are left out, so saving cannot overwrite them.
-                fields={answersFailed ? [] : fieldsToShow(fields, answers)}
-                answers={answers}
-                templates={choices}
-                lines={lines.map((l) => ({
-                  ...l,
-                  // Defence in depth: a sheet writer's browser never gets a price.
-                  unit_price_pence: manager ? l.unit_price_pence : null,
-                  at_time: l.at_time ? formatTime(l.at_time) : null,
-                }))}
-                dietary={(dietary ?? []) as DietaryNeed[]}
-                allergenKeys={(allergens ?? []).map((a) => a.key)}
-              />
-            </CardContent>
-          </Card>
+          <SheetEditor
+            // Remounts with fresh drafts and line ids after a save or a template is applied.
+            key={`${event.sheet_changed_at}|${lines.map((l) => l.id).join(",")}|${JSON.stringify(answers)}`}
+            orgSlug={ws.organisation.slug}
+            eventId={event.id}
+            manager={manager}
+            // Answers that could not be read are left out, so saving cannot overwrite them.
+            fields={answersFailed ? [] : fieldsToShow(fields, answers)}
+            answers={answers}
+            templates={choices}
+            lines={lines.map((l) => ({
+              ...l,
+              // Defence in depth: a sheet writer's browser never gets a price.
+              unit_price_pence: manager ? l.unit_price_pence : null,
+              at_time: l.at_time ? formatTime(l.at_time) : null,
+            }))}
+            dietary={(dietary ?? []) as DietaryNeed[]}
+            allergenKeys={(allergens ?? []).map((a) => a.key)}
+          />
         </>
       )}
     </div>

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Download, TableProperties } from "lucide-react";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody } from "@/components/ui/open-row";
+import { ShowMoreRows } from "@/components/ui/show-more";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AllergenTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime } from "@/core/time";
@@ -15,7 +16,6 @@ import { PrintButton } from "@/modules/time/components/print-button";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
   Table,
-  TableBody,
   TableCell,
   TableHead,
   TableHeader,
@@ -50,7 +50,6 @@ export default async function AllergenChartPage({
               <PrintButton label={t("chart.print")} />
               <Button asChild variant="secondary">
                 <a href={`/app/${ws.organisation.slug}/allergens/chart/export`} download>
-                  <Download aria-hidden />
                   {t("chart.csv")}
                 </a>
               </Button>
@@ -69,8 +68,8 @@ export default async function AllergenChartPage({
       {failed ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
 
       {rows.length ? (
-        <Card>
-          <CardContent className="pt-4 sm:pt-4">
+        <TintBox heading="h2" title={t("lookup.listTitle")} count={rows.length} tone="peach">
+          <BoxBody>
             <TableScroll>
               <Table className="text-xs">
                 <caption className="text-muted-foreground pb-3 text-left text-sm">
@@ -92,7 +91,7 @@ export default async function AllergenChartPage({
                     ))}
                   </tr>
                 </TableHeader>
-                <TableBody>
+                <ShowMoreRows as="tbody" columns={ALLERGEN_KEYS.length + 1}>
                   {rows.map((r) => (
                     <TableRow key={r.id} className="align-top">
                       <TableRowHead className="py-2 text-sm">
@@ -133,15 +132,13 @@ export default async function AllergenChartPage({
                       })}
                     </TableRow>
                   ))}
-                </TableBody>
+                </ShowMoreRows>
               </Table>
             </TableScroll>
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : failed ? null : (
-        <Card>
-          <EmptyState icon={TableProperties} title={t("chart.empty")} body={t("chart.emptyBody")} />
-        </Card>
+        <EmptyState title={t("chart.empty")} body={t("chart.emptyBody")} />
       )}
     </div>
   );

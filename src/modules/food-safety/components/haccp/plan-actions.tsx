@@ -2,7 +2,6 @@
 
 import { useRef } from "react";
 import { CHANGE_KINDS } from "@/modules/food-safety/haccp/change-kinds";
-import { Printer } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
@@ -17,7 +16,6 @@ export function HaccpPrintButton({ label }: { label: string }) {
       className="print:hidden"
       onClick={() => window.print()}
     >
-      <Printer aria-hidden />
       {label}
     </Button>
   );

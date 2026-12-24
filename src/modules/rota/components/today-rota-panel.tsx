@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { CalendarClock, TriangleAlert } from "lucide-react";
 import Link from "@/components/ui/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,15 +54,10 @@ export async function TodayRotaPanel({ ws, dept }: { ws: Workspace; dept: Dept }
       {t("openRota")}
     </Link>
   );
-  const title = (
-    <CardTitle id="dept-rota-today" className="flex items-center gap-2">
-      <CalendarClock className="text-accent-text size-5" aria-hidden />
-      {t("title")}
-    </CardTitle>
-  );
+  const title = <CardTitle id="dept-rota-today">{t("title")}</CardTitle>;
   if (!loaded.data) {
     return (
-      <Card className="rota-classic" role="region" aria-labelledby="dept-rota-today">
+      <Card role="region" aria-labelledby="dept-rota-today">
         <CardHeader action={full}>{title}</CardHeader>
         <CardContent className="flex flex-col items-start gap-3">
           <Alert tone="danger" className="w-full">
@@ -104,7 +98,7 @@ export async function TodayRotaPanel({ ws, dept }: { ws: Workspace; dept: Dept }
   ].sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
 
   return (
-    <Card className="rota-classic" role="region" aria-labelledby="dept-rota-today">
+    <Card role="region" aria-labelledby="dept-rota-today">
       <CardHeader action={full} className="pb-2">
         {title}
         <CardDescription>
@@ -116,11 +110,7 @@ export async function TodayRotaPanel({ ws, dept }: { ws: Workspace; dept: Dept }
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {rows.length === 0 ? (
-          <EmptyState
-            icon={CalendarClock}
-            title={t("empty")}
-            body={t("emptyBody", { department: dept.name })}
-          />
+          <EmptyState title={t("empty")} body={t("emptyBody", { department: dept.name })} />
         ) : (
           <div className="flex flex-col">
             {rows.every((r) => r.state === "finished") ? (
@@ -198,7 +188,6 @@ export async function TodayRotaPanel({ ws, dept }: { ws: Workspace; dept: Dept }
             <ul className="flex flex-col gap-1">
               {gaps.slice(0, GAP_ROWS).map((g) => (
                 <li key={g.key} className="flex items-start gap-2 text-sm">
-                  <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" aria-hidden />
                   <span>
                     <span className="font-medium">{g.text}</span>
                     {g.meta.filter(Boolean).map((m) => ` · ${m}`)}

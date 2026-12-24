@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { BoxBody, FactRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { Alert } from "@/components/ui/feedback";
 import { Label, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -18,11 +18,9 @@ import { updateIssue } from "@/modules/incidents/actions";
 import {
   INCIDENT_SEVERITIES,
   INCIDENT_STATUSES,
-  STATUS_TONE,
   takesRecovery,
 } from "@/modules/incidents/constants";
 import { RecoveryPanel } from "@/modules/incidents/components/recovery-panel";
-import { issueRowView } from "@/modules/incidents/row-view";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("incidents");
@@ -96,96 +94,103 @@ export default async function IssuePage({
   const photoUrl = photo.data?.signedUrl ?? null;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `/app/${slug}/issues`, label: t("title") }}
-        eyebrow={[location?.name, department?.name].filter(Boolean).join(" · ")}
         title={issue.title}
-        description={t("byline", {
-          name: displayName(people, issue.reported_by) || t("someone"),
-          time: formatDateTime(issue.reported_at),
-        })}
+        eyebrow={[
+          location?.name,
+          department?.name,
+          t("byline", {
+            name: displayName(people, issue.reported_by) || t("someone"),
+            time: formatDateTime(issue.reported_at),
+          }),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       />
       {reported ? <Alert tone="success">{t("reported")}</Alert> : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={issueRowView(issue).pill}>{t(`severities.${issue.severity}`)}</Badge>
-        <Badge tone={STATUS_TONE[issue.status as keyof typeof STATUS_TONE]}>
-          {t(`statuses.${issue.status}`)}
-        </Badge>
-        <Badge>
-          {issue.food_category
-            ? `${t(`kinds.${issue.kind}`)} · ${t(`foodCategories.${issue.food_category}`)}`
-            : t(`kinds.${issue.kind}`)}
-        </Badge>
-        {repairOn ? (
-          <Link
-            href={
-              repairJob
-                ? `/app/${slug}/maintenance/${repairJob.id}`
-                : `/app/${slug}/maintenance/new?source=incident&sourceId=${issue.id}`
-            }
-            className="bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold sm:min-h-9"
-          >
-            {repairJob ? t("viewRepairJob") : t("createRepairJob")}
-          </Link>
-        ) : null}
-      </div>
-
-      <section aria-labelledby="details-title" className="flex flex-col gap-4">
-        <SectionHeading id="details-title" title={t("details")} />
-        {issue.description ? (
-          <p className="max-w-[70ch] text-base leading-7 break-words whitespace-pre-wrap">
-            {issue.description}
-          </p>
-        ) : (
-          <p className="text-muted-foreground text-sm">{t("noDescription")}</p>
-        )}
-        {photoUrl ? (
-          <a href={photoUrl} target="_blank" rel="noreferrer" className="self-start">
-            {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-            <img
-              src={photoUrl}
-              alt={t("photoAlt", { title: issue.title })}
-              className="border-border max-h-80 rounded-(--radius-box) border object-contain"
-            />
-          </a>
-        ) : null}
-        <dl className="bg-surface-muted grid gap-3 rounded-(--radius-box) p-5 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-muted-foreground">{t("owner")}</dt>
-            <dd className="font-semibold">
-              {issue.assigned_to ? displayName(people, issue.assigned_to) : t("unassigned")}
-            </dd>
-          </div>
-          {issue.resolved_at ? (
-            <div>
-              <dt className="text-muted-foreground">{t("statuses.resolved")}</dt>
-              <dd className="font-semibold">
-                {t("resolvedBy", {
-                  name: displayName(people, issue.resolved_by),
-                  time: formatDateTime(issue.resolved_at),
-                })}
-              </dd>
-            </div>
+      <TintBox
+        heading="h2"
+        title={t("details")}
+        tone="peach"
+        action={
+          repairOn ? (
+            <Link
+              href={
+                repairJob
+                  ? `/app/${slug}/maintenance/${repairJob.id}`
+                  : `/app/${slug}/maintenance/new?source=incident&sourceId=${issue.id}`
+              }
+              className="text-accent-text inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline"
+            >
+              {repairJob ? t("viewRepairJob") : t("createRepairJob")}
+            </Link>
+          ) : undefined
+        }
+      >
+        <BoxBody>
+          {issue.description ? (
+            <p className="max-w-[70ch] text-base leading-7 break-words whitespace-pre-wrap">
+              {issue.description}
+            </p>
+          ) : (
+            <p className="text-muted-foreground">{t("noDescription")}</p>
+          )}
+          {photoUrl ? (
+            <a href={photoUrl} target="_blank" rel="noreferrer" className="self-start">
+              {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+              <img
+                src={photoUrl}
+                alt={t("photoAlt", { title: issue.title })}
+                className="border-border max-h-80 rounded-(--radius-box) border object-contain"
+              />
+            </a>
           ) : null}
-          {issue.resolution_notes ? (
-            <div className="sm:col-span-2">
-              <dt className="text-muted-foreground">{t("form.resolutionNotes")}</dt>
-              <dd className="max-w-[70ch] break-words whitespace-pre-wrap">
-                {issue.resolution_notes}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-      </section>
+        </BoxBody>
+        <FactRows
+          facts={[
+            { label: t("form.status"), value: t(`statuses.${issue.status}`) },
+            {
+              label: t("form.severity"),
+              value: t(`severities.${issue.severity}`),
+              alert:
+                issue.status !== "resolved" &&
+                (issue.severity === "critical" || issue.severity === "high"),
+            },
+            {
+              label: t("form.kind"),
+              value: issue.food_category
+                ? `${t(`kinds.${issue.kind}`)} · ${t(`foodCategories.${issue.food_category}`)}`
+                : t(`kinds.${issue.kind}`),
+            },
+            {
+              label: t("owner"),
+              value: issue.assigned_to ? displayName(people, issue.assigned_to) : t("unassigned"),
+            },
+            issue.resolved_at
+              ? {
+                  label: t("statuses.resolved"),
+                  value: t("resolvedBy", {
+                    name: displayName(people, issue.resolved_by),
+                    time: formatDateTime(issue.resolved_at),
+                  }),
+                }
+              : null,
+            issue.resolution_notes
+              ? {
+                  label: t("form.resolutionNotes"),
+                  value: <span className="whitespace-pre-wrap">{issue.resolution_notes}</span>,
+                }
+              : null,
+          ]}
+        />
+      </TintBox>
 
       {canUpdate ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{manager ? t("manageTitle") : t("ownerTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <TintBox heading="h2" title={manager ? t("manageTitle") : t("ownerTitle")} tone="mauve">
+          <BoxBody>
             <ActionForm action={updateIssue}>
               <input type="hidden" name="orgSlug" value={slug} />
               <input type="hidden" name="issueId" value={issue.id} />
@@ -243,8 +248,8 @@ export default async function IssuePage({
               </div>
               <SubmitButton className="self-start">{t("form.save")}</SubmitButton>
             </ActionForm>
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : (
         <Alert tone="info">{t("staffFollowUp")}</Alert>
       )}
@@ -256,7 +261,7 @@ export default async function IssuePage({
           handledByName={recovery ? displayName(people, recovery.handled_by) : ""}
         />
       ) : null}
-      <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
+      <p className="text-muted-foreground text-sm">{t("disclaimer")}</p>
     </div>
   );
 }

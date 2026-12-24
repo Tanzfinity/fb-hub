@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { ChevronRight, Clock, ExternalLink, FileSpreadsheet, FileText, Users } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ListRow, ListRows, type RowStatus } from "@/components/ui/list-row";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -14,6 +16,7 @@ import { staffEmails } from "@/core/staff-emails";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { legalPaths } from "@/legal/links";
+import { SettingsTop } from "../_parts/settings-top";
 import { revokeInvitation } from "../actions";
 import { InviteForm } from "./invite-form";
 
@@ -22,13 +25,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("people") };
 }
 
-export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/settings/people">) {
+export default async function PeoplePage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/settings/people">) {
   const { orgSlug } = await params;
+  const { new: newParam } = await searchParams;
   const workspace = await getWorkspace(orgSlug);
   if (!can(workspace, "people.view")) notFound();
   const canManage = can(workspace, "people.manage");
+  const inviting = canManage && newParam === "person";
   const t = await getTranslations("settings.people");
-  const ts = await getTranslations("settings");
   const tc = await getTranslations("common");
   const format = await getFormatter();
   const orgId = workspace.organisation.id;
@@ -119,15 +126,81 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
   const defaultRole = assignable.find((r) => r.key === "team_member") ?? assignable[0];
   const invitations = invitationsRes.data ?? [];
 
+  // Each person as one row: who they are, what they do, where they work and whether they have left.
+  const rows = people.map((m) => {
+    const p = profileById.get(m.user_id);
+    // Each property once, with every department they work in there (main one first).
+    const mine = (assignments ?? []).filter(
+      (a) => a.membership_id === m.id && locationName.has(a.location_id),
+    );
+    const sites = [...new Set(mine.map((a) => a.location_id))].map((l) => {
+      const depts = mine
+        .filter((a) => a.location_id === l && a.department_id)
+        .sort((x, y) => Number(y.is_main_department) - Number(x.is_main_department))
+        .map((a) => departmentName.get(a.department_id!))
+        .filter(Boolean);
+      return depts.length > 0
+        ? t("siteDepartments", {
+            property: locationName.get(l)!,
+            departments: depts.join(", "),
+          })
+        : locationName.get(l)!;
+    });
+    return {
+      m,
+      name: p?.preferred_name || p?.full_name || tc("unnamedColleague"),
+      meta: [roleName.get(m.role_id) ?? "—", emails.get(m.id), sites.join("; ")]
+        .filter(Boolean)
+        .join(" · "),
+    };
+  });
+  const statusOf = (m: (typeof people)[number]): RowStatus | undefined =>
+    hasLeft(m)
+      ? { label: t("statusLeft", { date: formatDate(m.ends_on!) }), tone: "neutral" }
+      : m.status === "suspended"
+        ? { label: t("statusSuspended"), tone: "danger" }
+        : m.ends_on
+          ? { label: t("statusLeaving", { date: formatDate(m.ends_on) }), tone: "warning" }
+          : undefined;
+
   return (
     <div className="flex flex-col gap-6">
-      {canManage ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("inviteTitle")}</CardTitle>
-            <CardDescription>{t("inviteDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      <SettingsTop
+        ws={workspace}
+        title={t("membersTitle")}
+        description={
+          t("membersCount", { count: people.length - leftCount }) +
+          (leftCount > 0 ? ` · ${t("leftCount", { count: leftCount })}` : "")
+        }
+        actions={
+          canManage ? (
+            <>
+              <Button asChild variant="secondary">
+                <Link href={`${base}/deleted`}>{t("deletedLink")}</Link>
+              </Button>
+              <Button asChild variant="secondary">
+                <Link href={`${base}/import`}>{t("import.open")}</Link>
+              </Button>
+              {inviting ? null : (
+                <Button asChild>
+                  <Link href={`${base}?new=person#new-person`}>{t("inviteTitle")}</Link>
+                </Button>
+              )}
+            </>
+          ) : undefined
+        }
+      />
+
+      {inviting ? (
+        <TintBox
+          heading="h2"
+          id="new-person"
+          title={t("inviteTitle")}
+          description={t("inviteDescription")}
+          tone="mauve"
+          className="scroll-mt-24"
+        >
+          <BoxBody>
             <InviteForm
               orgSlug={workspace.organisation.slug}
               roles={assignable.map((r) => ({ id: r.id, name: r.name }))}
@@ -136,202 +209,96 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
                 .filter((d) => !d.archived_at)
                 .map((d) => ({ id: d.id, name: d.name, locationId: d.location_id }))}
               defaultRoleId={defaultRole?.id}
+              cancel={{ href: base, label: tc("closeRow") }}
             />
-            <Link
-              href={`${base}/import`}
-              className="text-primary mt-4 inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
-            >
-              <FileSpreadsheet className="size-4" aria-hidden />
-              {t("import.open")}
-            </Link>
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("membersTitle")}</CardTitle>
-          <CardDescription>
-            {t("membersCount", { count: people.length - leftCount })}
-            {leftCount > 0 ? ` · ${t("leftCount", { count: leftCount })}` : ""}
-          </CardDescription>
-          {canManage ? (
-            <Link
-              href={`${base}/deleted`}
-              className="text-primary self-start text-sm font-semibold hover:underline"
-            >
-              {t("deletedLink")}
-            </Link>
-          ) : null}
-        </CardHeader>
-        <CardContent>
-          {people.length === 0 ? (
-            <EmptyState icon={Users} title={t("empty")} />
+      <ListRows title={t("membersTitle")} count={rows.length}>
+        {rows.length === 0 ? (
+          <EmptyState title={t("empty")} />
+        ) : (
+          rows.map(({ m, name, meta }) => {
+            const isMe = m.id === workspace.membershipId;
+            return (
+              <ListRow
+                key={m.id}
+                href={canManage && !isMe ? `${base}/${m.id}` : undefined}
+                title={name}
+                fullTitle
+                meta={meta}
+                trailing={isMe ? <Badge>{t("you")}</Badge> : null}
+                status={statusOf(m)}
+              />
+            );
+          })
+        )}
+      </ListRows>
+
+      {canManage ? (
+        <ListRows
+          title={t("pendingTitle")}
+          count={invitations.length}
+          description={`${t("pendingDescription")} ${t("newLinkHint")}`}
+          tone="mauve"
+        >
+          {invitations.length === 0 ? (
+            <EmptyState title={t("noPending")} />
           ) : (
-            <ul className="divide-border flex flex-col divide-y">
-              {people.map((m) => {
-                const p = profileById.get(m.user_id);
-                const name = p?.preferred_name || p?.full_name || tc("unnamedColleague");
-                // Each property once, with every department they work in there (main one first).
-                const mine = (assignments ?? []).filter(
-                  (a) => a.membership_id === m.id && locationName.has(a.location_id),
-                );
-                const sites = [...new Set(mine.map((a) => a.location_id))].map((l) => {
-                  const depts = mine
-                    .filter((a) => a.location_id === l && a.department_id)
-                    .sort((x, y) => Number(y.is_main_department) - Number(x.is_main_department))
-                    .map((a) => departmentName.get(a.department_id!))
-                    .filter(Boolean);
-                  return depts.length > 0
-                    ? t("siteDepartments", {
-                        property: locationName.get(l)!,
-                        departments: depts.join(", "),
-                      })
-                    : locationName.get(l)!;
-                });
-                const isMe = m.id === workspace.membershipId;
-                const content = (
-                  <>
-                    <span className="bg-neutral-tint text-foreground flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold">
-                      {initials(name)}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="flex flex-wrap items-center gap-2 font-medium">
-                        {name}
-                        {isMe ? <Badge>{t("you")}</Badge> : null}
-                        {hasLeft(m) ? (
-                          <Badge>{t("statusLeft", { date: formatDate(m.ends_on!) })}</Badge>
-                        ) : m.status === "suspended" ? (
-                          <Badge tone="danger">{t("statusSuspended")}</Badge>
-                        ) : m.ends_on ? (
-                          <Badge tone="warning">
-                            {t("statusLeaving", { date: formatDate(m.ends_on) })}
-                          </Badge>
-                        ) : null}
-                      </span>
-                      {emails.has(m.id) ? (
-                        <span className="text-muted-foreground truncate text-sm">
-                          {emails.get(m.id)}
-                        </span>
-                      ) : null}
-                      {sites.length > 0 ? (
-                        <span className="text-muted-foreground text-sm break-words">
-                          {sites.join("; ")}
-                        </span>
-                      ) : null}
-                    </span>
-                    <Badge tone="info" className="hidden sm:inline-flex">
-                      {roleName.get(m.role_id) ?? "—"}
-                    </Badge>
-                  </>
-                );
-                return (
-                  <li key={m.id}>
-                    {canManage && !isMe ? (
-                      <Link
-                        href={`${base}/${m.id}`}
-                        className="hover:bg-surface-muted -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
+            invitations.map((inv) => {
+              const expired = isExpired(inv.expires_at);
+              return (
+                <ListRow
+                  key={inv.id}
+                  title={inv.email}
+                  fullTitle
+                  tone={expired ? "warning" : "accent"}
+                  meta={[
+                    roleName.get(inv.role_id) ?? "—",
+                    inv.location_id ? locationName.get(inv.location_id) : null,
+                    expired
+                      ? t("expired")
+                      : t("expires", { date: format.dateTime(new Date(inv.expires_at), "short") }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  trailing={
+                    <ActionForm action={revokeInvitation} hideSuccess>
+                      <input type="hidden" name="orgSlug" value={workspace.organisation.slug} />
+                      <input type="hidden" name="invitationId" value={inv.id} />
+                      <SubmitButton
+                        variant="secondary"
+                        aria-label={`${t("withdraw")}, ${inv.email}`}
                       >
-                        {content}
-                        <ChevronRight className="text-muted-foreground size-4" aria-hidden />
-                      </Link>
-                    ) : (
-                      <div className="flex items-center gap-3 py-3">{content}</div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                        {t("withdraw")}
+                      </SubmitButton>
+                    </ActionForm>
+                  }
+                />
+              );
+            })
           )}
-        </CardContent>
-      </Card>
-
-      {canManage ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("pendingTitle")}</CardTitle>
-            <CardDescription>{t("pendingDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {invitations.length === 0 ? (
-              <p className="text-muted-foreground text-sm">{t("noPending")}</p>
-            ) : (
-              <ul className="divide-border flex flex-col divide-y">
-                {invitations.map((inv) => {
-                  const expired = isExpired(inv.expires_at);
-                  return (
-                    <li
-                      key={inv.id}
-                      className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center"
-                    >
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate font-medium">{inv.email}</span>
-                        <span className="text-muted-foreground flex items-center gap-1 text-sm">
-                          <Clock className="size-3.5" aria-hidden />
-                          {roleName.get(inv.role_id) ?? "—"}
-                          {inv.location_id
-                            ? ` · ${locationName.get(inv.location_id) ?? ""}`
-                            : ""} ·{" "}
-                          {expired
-                            ? t("expired")
-                            : t("expires", {
-                                date: format.dateTime(new Date(inv.expires_at), "short"),
-                              })}
-                        </span>
-                      </span>
-                      {expired ? <Badge tone="warning">{t("expired")}</Badge> : null}
-                      <ActionForm action={revokeInvitation} hideSuccess>
-                        <input type="hidden" name="orgSlug" value={workspace.organisation.slug} />
-                        <input type="hidden" name="invitationId" value={inv.id} />
-                        <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
-                          {t("withdraw")}
-                        </SubmitButton>
-                      </ActionForm>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <p className="text-muted-foreground mt-4 text-xs">{t("newLinkHint")}</p>
-          </CardContent>
-        </Card>
+        </ListRows>
       ) : null}
 
-      {canManage ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="text-accent-text size-5" aria-hidden />
-              {t("staffNotice.title")}
-            </CardTitle>
-            <CardDescription>{t("staffNotice.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      <div className="text-muted-foreground flex max-w-5xl flex-col gap-2 text-sm">
+        {canManage ? (
+          <p>
+            <b className="text-foreground">{t("staffNotice.title")}.</b>{" "}
+            {t("staffNotice.description")}{" "}
             <Link
               href={legalPaths.staffPrivacy}
               target="_blank"
-              className="text-primary inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+              className="text-accent-text font-semibold underline"
             >
               {t("staffNotice.link")}
-              <ExternalLink className="size-4" aria-hidden />
             </Link>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <p className="text-muted-foreground text-xs">{ts("people.privacyNote")}</p>
+          </p>
+        ) : null}
+        <p>{t("privacyNote")}</p>
+      </div>
     </div>
-  );
-}
-
-function initials(name: string) {
-  return (
-    name
-      .split(/[\s@.]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "?"
   );
 }
 

@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { ExternalLink, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
 import { siteOrigin } from "@/lib/site-origin";
 import { createClient } from "@/lib/supabase/server";
+import { SpaSetupTabs } from "@/modules/spa/components/setup-tabs";
 import { loadBookingSetup, loadSetupLists, loadTherapists } from "@/modules/spa/data";
 import {
   OnlineBlockers,
@@ -43,7 +44,7 @@ export default async function SpaOnlinePage({
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} back={back} />
-        <EmptyState icon={Sparkles} title={ts("noProperty")} />
+        <EmptyState title={ts("noProperty")} />
       </div>
     );
   }
@@ -89,6 +90,7 @@ export default async function SpaOnlinePage({
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("description")} back={back} />
       <SpaTabs ws={ws} />
+      <SpaSetupTabs orgSlug={slug} open="online" />
       {failed ? (
         <Alert tone="danger">{ts("loadFailed")}</Alert>
       ) : (
@@ -101,40 +103,27 @@ export default async function SpaOnlinePage({
               <OnlineBlockers blockers={blockers} />
             </Alert>
           ) : null}
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("rulesTitle")}</CardTitle>
-              <CardDescription>{t("rulesBody")}</CardDescription>
-            </CardHeader>
-            <CardContent>
+          <TintBox heading="h2" tone="peach" title={t("rulesTitle")} description={t("rulesBody")}>
+            <BoxBody>
               <OnlineSettingsForm orgSlug={slug} locationId={current.id} settings={s} />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("sitesTitle")}</CardTitle>
-              <CardDescription>{t("sitesBody")}</CardDescription>
-            </CardHeader>
-            <CardContent>
+            </BoxBody>
+          </TintBox>
+          <TintBox heading="h2" tone="mauve" title={t("sitesTitle")} description={t("sitesBody")}>
+            <BoxBody>
               <OnlineSitesForm
                 orgSlug={slug}
                 locationId={current.id}
                 sites={(sites.data ?? []).map((r) => r.origin)}
               />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("codesTitle")}</CardTitle>
-              <CardDescription>{t("codesBody")}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
+            </BoxBody>
+            <BoxBody>
+              <h3 className="font-bold">{t("codesTitle")}</h3>
+              <p className="text-muted-foreground text-sm">{t("codesBody")}</p>
               {s?.online_slug ? (
                 <>
                   {s.online_enabled ? (
                     <Button asChild variant="secondary" className="self-start">
                       <a href={`/book/${s.online_slug}`} target="_blank" rel="noopener">
-                        <ExternalLink aria-hidden />
                         {t("preview")}
                         <span className="sr-only"> ({t("newTab")})</span>
                       </a>
@@ -149,8 +138,8 @@ export default async function SpaOnlinePage({
               ) : (
                 <p className="text-muted-foreground text-sm">{t("slugFirst")}</p>
               )}
-            </CardContent>
-          </Card>
+            </BoxBody>
+          </TintBox>
         </>
       )}
     </div>

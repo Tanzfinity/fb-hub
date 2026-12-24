@@ -47,7 +47,7 @@ export default async function EditSopPage({
   if (!version) redirect(base);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
         back={{ href: base, label: doc.title }}
         eyebrow={t("versionShort", { number: version.version_no })}

@@ -30,7 +30,12 @@ async function currentSubscription() {
 }
 
 /** "Turn on notifications on this phone": subscribes this device to Web Push. */
-export function PushToggle() {
+export function PushToggle({
+  inBox = false,
+}: {
+  /** Drawn as a part of another box, without a box or symbol of its own. */
+  inBox?: boolean;
+}) {
   const t = useTranslations("push");
   const [state, setState] = useState<State>("checking");
   const [error, setError] = useState<string | null>(null);
@@ -114,14 +119,24 @@ export function PushToggle() {
     }
   }
 
+  const Wrap = inBox ? "section" : Card;
+  const Heading = inBox ? "h3" : "h2";
   return (
-    <Card role="region" aria-labelledby="push-title" className="flex flex-col gap-3 p-(--card-pad)">
+    <Wrap
+      role="region"
+      aria-labelledby="push-title"
+      className={
+        inBox
+          ? "border-border flex flex-col gap-3 border-t px-5 py-4"
+          : "flex flex-col gap-3 p-(--card-pad)"
+      }
+    >
       <div className="flex items-start gap-3">
-        <IconCircle icon={BellRing} size="sm" />
+        {inBox ? null : <IconCircle icon={BellRing} size="sm" />}
         <div className="flex-1">
-          <h2 id="push-title" className="font-semibold">
+          <Heading id="push-title" className={inBox ? "font-bold" : "font-semibold"}>
             {t("title")}
-          </h2>
+          </Heading>
           <p className="text-muted-foreground text-sm" aria-live="polite">
             {state === "on"
               ? t("on")
@@ -160,6 +175,6 @@ export function PushToggle() {
         </Button>
       ) : null}
       <p className="text-muted-foreground text-xs">{t("privacy")}</p>
-    </Card>
+    </Wrap>
   );
 }

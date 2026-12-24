@@ -62,7 +62,7 @@ export default async function HaccpEditPage({
     if (!versions.length) redirect(`/app/${slug}/food-safety/haccp`);
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader eyebrow={t("haccp.title")} title={plan.propertyName} />
+        <PageHeader title={plan.propertyName} description={t("haccp.title")} />
         <FoodSafetyTabs ws={ws} />
         <Alert tone="info">{t("haccp.noDraft")}</Alert>
         <ActionForm action={newDraft}>
@@ -85,12 +85,10 @@ export default async function HaccpEditPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("haccp.title")}
         title={plan.propertyName}
         description={t("haccp.draftLine", { version: draft.version_no })}
       />
       <FoodSafetyTabs ws={ws} />
-      <Alert tone="info">{t("haccp.templateNote")}</Alert>
       <PlanBuilder
         orgSlug={slug}
         planId={plan.id}

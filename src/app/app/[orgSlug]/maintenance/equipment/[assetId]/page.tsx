@@ -5,13 +5,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { CalendarCog, ChevronRight, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { formatPence } from "@/core/money";
 import { uuidSchema } from "@/core/schemas";
@@ -19,7 +20,7 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { saveAsset, setAssetArchived } from "@/modules/maintenance/actions";
 import { AssetFields } from "@/modules/maintenance/components/asset-fields";
-import { PRIORITY_TONE, STATUS_TONE } from "@/modules/maintenance/constants";
+import { STATUS_TONE } from "@/modules/maintenance/constants";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("maintenance.register");
@@ -99,10 +100,12 @@ export default async function EquipmentDetailPage({
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `${base}/equipment`, label: t("register.title") }}
-        eyebrow={location?.name}
+        eyebrow={[location?.name, asset.archived_at ? t("register.archived") : null]
+          .filter(Boolean)
+          .join(" · ")}
         title={asset.name}
         actions={
           asset.archived_at ? undefined : (
@@ -110,17 +113,13 @@ export default async function EquipmentDetailPage({
               {manager ? (
                 <Button asChild variant="secondary">
                   <Link href={`${base}/new?kind=service&asset=${asset.id}`}>
-                    <CalendarCog aria-hidden />
                     {t("register.planService")}
                   </Link>
                 </Button>
               ) : null}
               {can(ws, "maintenance.report") ? (
-                <Button asChild variant="accent">
-                  <Link href={`${base}/new?asset=${asset.id}`}>
-                    <Wrench aria-hidden />
-                    {t("register.reportFault")}
-                  </Link>
+                <Button asChild>
+                  <Link href={`${base}/new?asset=${asset.id}`}>{t("register.reportFault")}</Link>
                 </Button>
               ) : null}
             </>
@@ -129,111 +128,88 @@ export default async function EquipmentDetailPage({
       />
       {created ? <Alert tone="success">{t("register.created")}</Alert> : null}
 
-      <div className="flex flex-wrap gap-2">
-        {asset.next_service_on ? (
-          <Badge tone={serviceOverdue ? "danger" : "info"}>
-            {serviceOverdue
-              ? t("register.serviceOverdue")
-              : t("register.nextService", { date: formatDate(asset.next_service_on) })}
-          </Badge>
+      <TintBox heading="h2" title={t("details")} tone="peach">
+        <FactRows
+          facts={[
+            asset.next_service_on
+              ? {
+                  label: t("register.nextServiceOn"),
+                  value: serviceOverdue
+                    ? `${t("register.serviceOverdue")} · ${formatDate(asset.next_service_on)}`
+                    : formatDate(asset.next_service_on),
+                  alert: serviceOverdue,
+                }
+              : null,
+            ...facts.map(([label, value]) => (value ? { label, value } : null)),
+            spent > 0 ? { label: t("cost"), value: formatPence(spent) } : null,
+          ]}
+        />
+        {asset.notes ? (
+          <BoxBody>
+            <p className="whitespace-pre-wrap">{asset.notes}</p>
+          </BoxBody>
         ) : null}
-        {asset.archived_at ? <Badge>{t("register.archived")}</Badge> : null}
-      </div>
+      </TintBox>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("details")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            {facts
-              .filter(([, value]) => value)
-              .map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="font-medium">{value}</dd>
-                </div>
-              ))}
-            {spent > 0 ? (
-              <div>
-                <dt className="text-muted-foreground">{t("cost")}</dt>
-                <dd className="font-medium">{formatPence(spent)}</dd>
-              </div>
-            ) : null}
-          </dl>
-          {asset.notes ? <p className="text-sm whitespace-pre-wrap">{asset.notes}</p> : null}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("register.history")}</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          {jobs?.length ? (
-            <ul className="divide-border divide-y">
-              {jobs.map((j) => (
-                <li key={j.id}>
-                  <Link
-                    href={`${base}/${j.id}`}
-                    className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="truncate font-semibold">{j.title}</span>
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <Badge tone={STATUS_TONE[j.status]}>{t(`statuses.${j.status}`)}</Badge>
-                        <Badge tone={PRIORITY_TONE[j.priority]}>
-                          {t(`priorities.${j.priority}`)}
-                        </Badge>
-                        <Badge>{t(`kinds.${j.kind}`)}</Badge>
-                      </span>
-                      <span className="text-muted-foreground text-xs">
-                        {[
-                          formatDateTime(j.fixed_at ?? j.reported_at),
-                          cost.has(j.id) ? formatPence(cost.get(j.id)!) : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </div>
-                    <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground px-6 pb-6 text-sm">{t("register.noHistory")}</p>
-          )}
-        </CardContent>
-      </Card>
+      {jobs?.length ? (
+        <ListRows title={t("register.history")} count={jobs.length} tone="mauve">
+          {jobs.map((j) => (
+            <ListRow
+              key={j.id}
+              href={`${base}/${j.id}`}
+              title={j.title}
+              fullTitle
+              meta={[
+                t(`kinds.${j.kind}`),
+                t(`priorities.${j.priority}`),
+                formatDateTime(j.fixed_at ?? j.reported_at),
+                cost.has(j.id) ? formatPence(cost.get(j.id)!) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              status={{ label: t(`statuses.${j.status}`), tone: STATUS_TONE[j.status] }}
+            />
+          ))}
+        </ListRows>
+      ) : (
+        <TintBox
+          heading="h2"
+          title={t("register.history")}
+          tone="mauve"
+          description={t("register.noHistory")}
+        />
+      )}
 
       {limited("maintenance") ? (
         <DepartmentLimit area="maintenance" failed={limits.failed} />
       ) : null}
       {costs.error ? <Alert tone="danger">{tl("costFailed")}</Alert> : null}
       {manager ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("register.editTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-6">
-            <ActionForm action={saveAsset}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <AssetFields values={asset} />
-              <SubmitButton className="self-start">{t("register.save")}</SubmitButton>
-            </ActionForm>
+        <TintBox heading="h2" title={t("register.manageTitle")} tone="cream">
+          <OpenRows>
+            <OpenRow title={t("register.changeDetails")}>
+              <ActionForm action={saveAsset}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <AssetFields values={asset} />
+                <SubmitButton variant="secondary" className="self-start">
+                  {t("register.save")}
+                </SubmitButton>
+              </ActionForm>
+            </OpenRow>
+          </OpenRows>
+          <BoxBody>
             <ActionForm action={setAssetArchived}>
               <input type="hidden" name="orgSlug" value={slug} />
               <input type="hidden" name="assetId" value={asset.id} />
               <input type="hidden" name="archive" value={asset.archived_at ? "0" : "1"} />
-              <SubmitButton size="sm" variant="secondary" className="self-start">
+              <SubmitButton variant="secondary" className="self-start">
                 {asset.archived_at ? t("register.restore") : t("register.archive")}
               </SubmitButton>
             </ActionForm>
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
-      <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
+      <p className="text-muted-foreground text-sm">{t("disclaimer")}</p>
     </div>
   );
 }

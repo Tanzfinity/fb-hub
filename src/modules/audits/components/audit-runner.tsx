@@ -2,23 +2,13 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import {
-  AlertTriangle,
-  Camera,
-  Check,
-  CheckCircle2,
-  CloudOff,
-  Loader2,
-  Minus,
-  RefreshCw,
-  X,
-} from "lucide-react";
 import { Alert, Badge } from "@/components/ui/feedback";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/images";
-import { cn } from "@/lib/utils";
 import { recordAnswer, submitAudit } from "../actions";
 import { groupBySection, scoreAudit, type AnswerResult } from "../constants";
 import { auditOutbox, type AuditOutboxEntry } from "../outbox";
@@ -227,7 +217,6 @@ export function AuditRunner({
       {queued > 0 ? (
         <Alert tone="info">
           <span className="flex flex-wrap items-center gap-2">
-            <CloudOff className="size-4" aria-hidden />
             {t("queued", { count: queued })}
             {online ? (
               <Button
@@ -237,7 +226,6 @@ export function AuditRunner({
                 className="h-auto px-0"
                 onClick={() => void flush()}
               >
-                <RefreshCw aria-hidden />
                 {t("syncNow")}
               </Button>
             ) : null}
@@ -246,56 +234,49 @@ export function AuditRunner({
       ) : null}
 
       <div
-        className="bg-surface shadow-card sticky top-(--app-header-h) z-10 rounded-(--radius-box) border border-(--card-edge) px-4 py-3"
+        className="bg-background border-border sticky top-(--app-header-h) z-10 flex flex-wrap items-center justify-between gap-2 border-b py-3 font-semibold"
         aria-live="polite"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
-          <span>{t("progress", { done: answered, total: questions.length })}</span>
-          <span className="flex items-center gap-2">
-            {score.pct !== null ? (
-              <span>{t("runningScore", { pct: score.pct, mark: passMark })}</span>
-            ) : (
-              <span className="text-muted-foreground">{t("passMark", { mark: passMark })}</span>
-            )}
-            {score.criticalFailed ? <Badge tone="danger">{ta("criticalFailed")}</Badge> : null}
-          </span>
-        </div>
-        <div className="bg-surface-muted mt-2 h-2 overflow-hidden rounded-full">
-          <div
-            className="bg-primary h-full rounded-full transition-all"
-            style={{
-              width: `${questions.length ? (answered / questions.length) * 100 : 0}%`,
-            }}
-          />
-        </div>
+        <span>{t("progress", { done: answered, total: questions.length })}</span>
+        <span className="flex items-center gap-2">
+          {score.pct !== null ? (
+            <span>{t("runningScore", { pct: score.pct, mark: passMark })}</span>
+          ) : (
+            <span className="text-muted-foreground">{t("passMark", { mark: passMark })}</span>
+          )}
+          {score.criticalFailed ? <Badge tone="danger">{ta("criticalFailed")}</Badge> : null}
+        </span>
       </div>
 
       {groupBySection(questions).map((group) => (
-        <section key={group.section} className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">{group.section}</h2>
-          <ol className="flex flex-col gap-3">
+        <TintBox
+          key={group.section}
+          heading="h2"
+          tone="peach"
+          title={group.section}
+          count={group.items.length}
+        >
+          <ol className="divide-border border-border divide-y border-t">
             {group.items.map((q) => {
               const a = answers[q.id];
               const fail = a?.result === "fail";
               const number = questions.indexOf(q) + 1;
               return (
-                <li
-                  key={q.id}
-                  className={cn(
-                    "bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) p-4 sm:p-5",
-                    fail && "border-danger",
-                  )}
-                >
+                <li key={q.id} className="px-5 py-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-semibold">
                         <span className="text-muted-foreground mr-2 text-sm">{number}.</span>
                         {q.label}
                       </p>
-                      <p className="mt-1 flex flex-wrap gap-1.5">
-                        {q.critical ? <Badge tone="danger">{ta("critical")}</Badge> : null}
-                        <Badge>{ta("weight", { weight: q.weight })}</Badge>
-                        {q.photo_on_fail ? <Badge>{ta("photoOnFail")}</Badge> : null}
+                      <p className="text-muted-foreground text-sm">
+                        {[
+                          q.critical ? ta("critical") : null,
+                          ta("weight", { weight: q.weight }),
+                          q.photo_on_fail ? ta("photoOnFail") : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                       {q.guidance ? (
                         <p className="text-muted-foreground mt-1 text-sm">{q.guidance}</p>
@@ -310,7 +291,6 @@ export function AuditRunner({
                     aria-label={t("answerFor", { label: q.label })}
                   >
                     {(["pass", "fail", "na"] as const).map((r) => {
-                      const Icon = r === "pass" ? Check : r === "fail" ? X : Minus;
                       const selected = a?.result === r;
                       return (
                         <Button
@@ -323,7 +303,6 @@ export function AuditRunner({
                           aria-pressed={selected}
                           onClick={() => void save(q, { result: r })}
                         >
-                          <Icon aria-hidden />
                           {ta(`results.${r}`)}
                         </Button>
                       );
@@ -407,7 +386,6 @@ export function AuditRunner({
                             <p className="text-muted-foreground text-sm">{t("photoAttached")}</p>
                           ) : null}
                           <label className="border-foreground/15 hover:bg-surface-muted has-focus-visible:outline-ring inline-flex h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-md border px-6 text-sm font-semibold has-focus-visible:outline-2">
-                            <Camera className="size-5" aria-hidden />
                             {a.photoPath ? t("retakePhoto") : t("takePhoto")}
                             <input
                               type="file"
@@ -428,7 +406,7 @@ export function AuditRunner({
                       ) : null}
 
                       {a.status === "error" && a.error ? (
-                        <p className="text-danger text-sm" role="alert">
+                        <p className="text-sm text-(--danger-text)" role="alert">
                           {a.error}
                         </p>
                       ) : null}
@@ -438,56 +416,52 @@ export function AuditRunner({
               );
             })}
           </ol>
-        </section>
+        </TintBox>
       ))}
 
-      <section className="bg-surface shadow-card flex flex-col gap-3 rounded-(--radius-box) border border-(--card-edge) p-4 sm:p-5">
-        <h2 className="text-lg font-semibold">{t("finishTitle")}</h2>
-        <p className="text-muted-foreground text-sm">
-          {failures > 0 ? t("finishActions", { count: failures }) : t("finishNoActions")}
-        </p>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="audit-summary">
-            {t("summary")}
-            <span className="text-muted-foreground ml-1 font-normal">({t("optional")})</span>
-          </Label>
-          <Textarea
-            id="audit-summary"
-            maxLength={2000}
-            rows={3}
-            value={summary}
-            onChange={(e) => setSummary(e.target.value)}
-          />
-        </div>
-        {submitError ? <Alert tone="danger">{submitError}</Alert> : null}
-        {answered < questions.length ? (
+      <TintBox heading="h2" tone="mauve" title={t("finishTitle")}>
+        <BoxBody>
           <p className="text-muted-foreground text-sm">
-            {t("left", { count: questions.length - answered })}
+            {failures > 0 ? t("finishActions", { count: failures }) : t("finishNoActions")}
           </p>
-        ) : null}
-        {photosMissing > 0 ? (
-          <p className="text-muted-foreground text-sm">
-            {t("photosLeft", { count: photosMissing })}
-          </p>
-        ) : null}
-        {queued > 0 ? (
-          <p className="text-muted-foreground text-sm">{t("syncBeforeSubmit")}</p>
-        ) : null}
-        <Button
-          type="button"
-          size="lg"
-          className="w-full sm:w-auto sm:self-start"
-          disabled={!ready || submitting}
-          onClick={submit}
-        >
-          {submitting ? (
-            <Loader2 className="animate-spin" aria-hidden />
-          ) : (
-            <CheckCircle2 aria-hidden />
-          )}
-          {t("submit")}
-        </Button>
-      </section>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="audit-summary">
+              {t("summary")}
+              <span className="text-muted-foreground ml-1 font-normal">({t("optional")})</span>
+            </Label>
+            <Textarea
+              id="audit-summary"
+              maxLength={2000}
+              rows={3}
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+            />
+          </div>
+          {submitError ? <Alert tone="danger">{submitError}</Alert> : null}
+          {answered < questions.length ? (
+            <p className="text-muted-foreground text-sm">
+              {t("left", { count: questions.length - answered })}
+            </p>
+          ) : null}
+          {photosMissing > 0 ? (
+            <p className="text-muted-foreground text-sm">
+              {t("photosLeft", { count: photosMissing })}
+            </p>
+          ) : null}
+          {queued > 0 ? (
+            <p className="text-muted-foreground text-sm">{t("syncBeforeSubmit")}</p>
+          ) : null}
+          <Button
+            type="button"
+            size="lg"
+            className="w-full sm:w-auto sm:self-start"
+            disabled={!ready || submitting}
+            onClick={submit}
+          >
+            {t("submit")}
+          </Button>
+        </BoxBody>
+      </TintBox>
     </div>
   );
 }
@@ -497,32 +471,12 @@ function SaveStatus({ state }: { state: State | undefined }) {
   if (!state) return null;
   switch (state.status) {
     case "saving":
-      return (
-        <Badge>
-          <Loader2 className="animate-spin" aria-hidden />
-          {t("saving")}
-        </Badge>
-      );
+      return <Badge>{t("saving")}</Badge>;
     case "saved":
-      return (
-        <Badge tone="success">
-          <Check aria-hidden />
-          {t("saved")}
-        </Badge>
-      );
+      return <Badge tone="success">{t("saved")}</Badge>;
     case "offline":
-      return (
-        <Badge tone="warning">
-          <CloudOff aria-hidden />
-          {t("onDevice")}
-        </Badge>
-      );
+      return <Badge tone="warning">{t("onDevice")}</Badge>;
     default:
-      return (
-        <Badge tone="danger">
-          <AlertTriangle aria-hidden />
-          {t("notSaved")}
-        </Badge>
-      );
+      return <Badge tone="danger">{t("notSaved")}</Badge>;
   }
 }

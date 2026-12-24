@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft, FileText, History, Truck } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { FoodSafetyTabs } from "@/components/app-shell/section-tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
-import Link from "@/components/ui/link";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { ListRows } from "@/components/ui/list-row";
+import { ActionRow, BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/core/schemas";
 import { ForbiddenError } from "@/core/permissions";
@@ -30,17 +31,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("suppliers.detailTitle") };
 }
 
-const OUTCOME_TONE = {
-  accepted: "success",
-  accepted_with_issue: "warning",
-  rejected: "danger",
-} as const;
+const TABS = ["details", "documents", "deliveries"] as const;
 
 /** One supplier: approval checks and decision, history, documents and delivery checks. */
 export default async function SupplierPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/food-safety/suppliers/[supplierId]">) {
   const { orgSlug, supplierId } = await params;
+  const sp = await searchParams;
+  const tab = TABS.find((x) => x === sp.tab) ?? "details";
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "food_safety");
   const canManage = can(ws, "food_safety.manage");
@@ -75,173 +75,184 @@ export default async function SupplierPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("suppliers.title")}
+        back={{ href: base, label: t("suppliers.back") }}
         title={supplier?.name ?? t("suppliers.detailTitle")}
         description={t("suppliers.detailDescription")}
       />
       <FoodSafetyTabs ws={ws} />
-      <Link
-        href={base}
-        className="text-accent-text inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {t("suppliers.back")}
-      </Link>
       <SetupNote access={setup} about="suppliers" />
       {data.error ? <Alert tone="danger">{t("suppliers.loadError")}</Alert> : null}
       {supplier?.archived_at ? <Alert tone="info">{t("suppliers.archivedNote")}</Alert> : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("suppliers.currentHeading")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <SupplierStatusBadge status={status} />
-            {current?.review_due_on ? (
-              <span className="text-sm">
-                {t("suppliers.reviewOn", { date: formatDate(current.review_due_on) })}
-              </span>
-            ) : null}
-            {attention.reviewOverdue ? (
-              <Badge tone="overdue">{t("suppliers.overdue")}</Badge>
-            ) : null}
-            {attention.expired ? (
-              <Badge tone="danger">
-                {t("suppliers.expiredDocs", { count: attention.expired })}
-              </Badge>
-            ) : null}
-          </div>
-          {current?.condition_text ? (
-            <p className="text-sm">
-              <span className="font-semibold">{t("suppliers.checks.condition")}: </span>
-              {current.condition_text}
-            </p>
-          ) : null}
-          {status === "suspended" && current?.reason ? (
-            <p className="text-sm">
-              <span className="font-semibold">{t("suppliers.checks.reason")}: </span>
-              {current.reason}
-            </p>
-          ) : null}
-          {attention.needsReason ? (
-            <Alert tone="warning">{t("suppliers.needsReasonNote")}</Alert>
-          ) : null}
-        </CardContent>
-      </Card>
+      <LinkTabs
+        label={supplier?.name ?? t("suppliers.detailTitle")}
+        tabs={TABS.map((x) => ({
+          href: x === "details" ? `${base}/${supplierId}` : `${base}/${supplierId}?tab=${x}`,
+          label: t(`suppliers.tabs.${x}`),
+          active: x === tab,
+        }))}
+      />
 
-      {setup.allowed && supplier ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("suppliers.checks.heading")}</CardTitle>
-            <CardDescription>{t("suppliers.checks.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <SupplierStatusForm
-              orgSlug={ws.organisation.slug}
-              supplierId={supplier.id}
-              last={current}
-            />
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("suppliers.historyHeading")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {history.length ? (
-            <ol className="divide-border flex flex-col divide-y">
-              {history.map((h) => (
-                <li key={h.id} className="flex flex-col gap-1 py-3">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <SupplierStatusBadge status={h.status} />
-                    <span className="text-muted-foreground text-sm tabular-nums">
-                      {[formatDateTime(h.set_at), names.get(h.set_by ?? "")]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
+      {tab === "details" ? (
+        <>
+          <TintBox heading="h2" tone="peach" title={t("suppliers.currentHeading")}>
+            <BoxBody className="gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <SupplierStatusBadge status={status} />
+                {current?.review_due_on ? (
+                  <span className="text-sm">
+                    {t("suppliers.reviewOn", { date: formatDate(current.review_due_on) })}
                   </span>
-                  <span className="text-muted-foreground text-sm">
-                    {[
-                      h.la_registered === null
-                        ? null
-                        : `${t("suppliers.checks.laRegistered")}: ${t(h.la_registered ? "suppliers.checks.yes" : "suppliers.checks.no")}`,
-                      h.hygiene_rating
-                        ? `${t("suppliers.checks.hygieneRating")}: ${t(`suppliers.ratings.${h.hygiene_rating}`)}`
-                        : null,
-                      h.certification
-                        ? `${h.certification}${h.certification_expires_on ? ` (${formatDate(h.certification_expires_on)})` : ""}`
-                        : null,
-                      h.review_due_on
-                        ? t("suppliers.reviewOn", { date: formatDate(h.review_due_on) })
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                  {h.condition_text ? <span className="text-sm">{h.condition_text}</span> : null}
-                  {h.reason ? <span className="text-sm">{h.reason}</span> : null}
-                  {h.notes ? <span className="text-sm">{h.notes}</span> : null}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <EmptyState icon={History} title={t("suppliers.noHistory")} />
-          )}
-        </CardContent>
-      </Card>
+                ) : null}
+                {attention.reviewOverdue ? (
+                  <Badge tone="overdue">{t("suppliers.overdue")}</Badge>
+                ) : null}
+                {attention.expired ? (
+                  <Badge tone="danger">
+                    {t("suppliers.expiredDocs", { count: attention.expired })}
+                  </Badge>
+                ) : null}
+              </div>
+              {current?.condition_text ? (
+                <p className="text-sm">
+                  <span className="font-semibold">{t("suppliers.checks.condition")}: </span>
+                  {current.condition_text}
+                </p>
+              ) : null}
+              {status === "suspended" && current?.reason ? (
+                <p className="text-sm">
+                  <span className="font-semibold">{t("suppliers.checks.reason")}: </span>
+                  {current.reason}
+                </p>
+              ) : null}
+              {attention.needsReason ? (
+                <Alert tone="warning">{t("suppliers.needsReasonNote")}</Alert>
+              ) : null}
+            </BoxBody>
+            {setup.allowed && supplier ? (
+              <OpenRows className="rounded-none border-t">
+                <OpenRow
+                  title={t("suppliers.checks.heading")}
+                  meta={t("suppliers.checks.description")}
+                >
+                  <SupplierStatusForm
+                    orgSlug={ws.organisation.slug}
+                    supplierId={supplier.id}
+                    last={current}
+                  />
+                </OpenRow>
+                <OpenRow
+                  title={t("suppliers.detailsHeading")}
+                  meta={t("suppliers.detailsDescription")}
+                >
+                  <SupplierDetailsForm orgSlug={ws.organisation.slug} supplier={supplier} />
+                </OpenRow>
+              </OpenRows>
+            ) : null}
+          </TintBox>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("suppliers.documents.heading")}</CardTitle>
-          <CardDescription>{t("suppliers.documents.description")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          {documents.length ? (
-            <ul className="divide-border flex flex-col divide-y">
-              {documents.map((d) => {
-                const expired = d.expires_on !== null && d.expires_on < today;
-                const url = links.get(d.path);
-                return (
-                  <li
-                    key={d.id}
-                    className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <span className="flex flex-col gap-1">
-                      <span className="flex flex-wrap items-center gap-2">
-                        {url ? (
-                          <a
-                            href={url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-accent-text font-semibold underline underline-offset-4"
-                          >
-                            {d.title}
-                          </a>
-                        ) : (
-                          <span className="font-semibold">{d.title}</span>
-                        )}
-                        <Badge>{t(`suppliers.documents.types.${d.doc_type}`)}</Badge>
-                        {expired ? (
-                          <Badge tone="danger">{t("suppliers.documents.expired")}</Badge>
-                        ) : null}
+          <ListRows
+            tone="mauve"
+            title={t("suppliers.historyHeading")}
+            count={history.length || undefined}
+          >
+            {history.length ? (
+              history.map((h) => (
+                <ActionRow
+                  key={h.id}
+                  title={t(`suppliers.statuses.${h.status}`)}
+                  meta={
+                    <div className="flex flex-col gap-1">
+                      <span>
+                        {[formatDateTime(h.set_at), names.get(h.set_by ?? "")]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
-                      <span className="text-muted-foreground text-sm">
+                      <span>
                         {[
-                          d.expires_on
-                            ? t("suppliers.documents.expiresOn", { date: formatDate(d.expires_on) })
-                            : t("suppliers.documents.noExpiry"),
-                          t("suppliers.documents.uploaded", {
-                            date: formatDate(d.uploaded_at.slice(0, 10)),
-                          }),
-                          names.get(d.uploaded_by ?? ""),
+                          h.la_registered === null
+                            ? null
+                            : `${t("suppliers.checks.laRegistered")}: ${t(h.la_registered ? "suppliers.checks.yes" : "suppliers.checks.no")}`,
+                          h.hygiene_rating
+                            ? `${t("suppliers.checks.hygieneRating")}: ${t(`suppliers.ratings.${h.hygiene_rating}`)}`
+                            : null,
+                          h.certification
+                            ? `${h.certification}${h.certification_expires_on ? ` (${formatDate(h.certification_expires_on)})` : ""}`
+                            : null,
+                          h.review_due_on
+                            ? t("suppliers.reviewOn", { date: formatDate(h.review_due_on) })
+                            : null,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
-                    </span>
+                      {h.condition_text ? (
+                        <span className="text-foreground">{h.condition_text}</span>
+                      ) : null}
+                      {h.reason ? <span className="text-foreground">{h.reason}</span> : null}
+                      {h.notes ? <span className="text-foreground">{h.notes}</span> : null}
+                    </div>
+                  }
+                />
+              ))
+            ) : (
+              <EmptyState title={t("suppliers.noHistory")} />
+            )}
+          </ListRows>
+        </>
+      ) : null}
+
+      {tab === "documents" ? (
+        <>
+          <ListRows
+            title={t("suppliers.documents.heading")}
+            description={t("suppliers.documents.description")}
+            count={documents.length || undefined}
+          >
+            {documents.length ? (
+              documents.map((d) => {
+                const expired = d.expires_on !== null && d.expires_on < today;
+                const url = links.get(d.path);
+                return (
+                  <ActionRow
+                    key={d.id}
+                    title={
+                      url ? (
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-accent-text inline-flex min-h-11 items-center underline underline-offset-4"
+                        >
+                          {d.title}
+                        </a>
+                      ) : (
+                        d.title
+                      )
+                    }
+                    meta={
+                      <>
+                        <p>{t(`suppliers.documents.types.${d.doc_type}`)}</p>
+                        <p>
+                          {[
+                            d.expires_on
+                              ? t("suppliers.documents.expiresOn", {
+                                  date: formatDate(d.expires_on),
+                                })
+                              : t("suppliers.documents.noExpiry"),
+                            t("suppliers.documents.uploaded", {
+                              date: formatDate(d.uploaded_at.slice(0, 10)),
+                            }),
+                            names.get(d.uploaded_by ?? ""),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </>
+                    }
+                    word={expired ? t("suppliers.documents.expired") : undefined}
+                    alert
+                  >
                     {setup.allowed ? (
                       <RemoveSupplierDocument
                         orgSlug={ws.organisation.slug}
@@ -249,77 +260,63 @@ export default async function SupplierPage({
                         title={d.title}
                       />
                     ) : null}
-                  </li>
+                  </ActionRow>
                 );
-              })}
-            </ul>
-          ) : (
-            <EmptyState icon={FileText} title={t("suppliers.documents.none")} />
-          )}
+              })
+            ) : (
+              <EmptyState title={t("suppliers.documents.none")} />
+            )}
+          </ListRows>
           {setup.allowed && supplier ? (
-            <div className="flex flex-col gap-3">
-              <h3 className="text-base font-bold">{t("suppliers.documents.addHeading")}</h3>
-              <SupplierDocumentUpload
-                orgSlug={ws.organisation.slug}
-                orgId={ws.organisation.id}
-                supplierId={supplier.id}
-              />
-            </div>
+            <TintBox heading="h2" tone="mauve" title={t("suppliers.documents.addHeading")}>
+              <BoxBody>
+                <SupplierDocumentUpload
+                  orgSlug={ws.organisation.slug}
+                  orgId={ws.organisation.id}
+                  supplierId={supplier.id}
+                />
+              </BoxBody>
+            </TintBox>
           ) : null}
-        </CardContent>
-      </Card>
+        </>
+      ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("suppliers.deliveriesHeading")}</CardTitle>
-        </CardHeader>
-        <CardContent>
+      {tab === "deliveries" ? (
+        <ListRows title={t("suppliers.deliveriesHeading")} count={deliveries.length || undefined}>
           {deliveries.length ? (
-            <ul className="divide-border flex flex-col divide-y">
-              {deliveries.map((d) => (
-                <li key={d.id} className="flex flex-col gap-1 py-3">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <Badge tone={OUTCOME_TONE[d.outcome]}>{t(`outcomes.${d.outcome}`)}</Badge>
-                    <span className="text-muted-foreground text-sm tabular-nums">
-                      {[formatDateTime(d.recorded_at), locationNames.get(d.location_id)]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
+            deliveries.map((d) => (
+              <ActionRow
+                key={d.id}
+                title={[formatDateTime(d.recorded_at), locationNames.get(d.location_id)]
+                  .filter(Boolean)
+                  .join(" · ")}
+                word={t(`outcomes.${d.outcome}`)}
+                alert={d.outcome !== "accepted"}
+                meta={
+                  <div className="flex flex-col gap-1">
                     {d.supplier_status_at_delivery &&
                     d.supplier_status_at_delivery !== "approved" ? (
-                      <span className="text-sm">
+                      <span className="text-foreground">
                         {t("suppliers.statusAtDelivery", {
                           status: t(`suppliers.statuses.${d.supplier_status_at_delivery}`),
                         })}
                       </span>
                     ) : null}
-                  </span>
-                  {d.items ? <span className="text-sm">{d.items}</span> : null}
-                  {d.issue ? <span className="text-sm">{d.issue}</span> : null}
-                  {d.unapproved_reason ? (
-                    <span className="text-sm">
-                      {t("suppliers.unapprovedReason", { reason: d.unapproved_reason })}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+                    {d.items ? <span className="text-foreground">{d.items}</span> : null}
+                    {d.issue ? <span className="text-foreground">{d.issue}</span> : null}
+                    {d.unapproved_reason ? (
+                      <span className="text-foreground">
+                        {t("suppliers.unapprovedReason", { reason: d.unapproved_reason })}
+                      </span>
+                    ) : null}
+                  </div>
+                }
+              />
+            ))
           ) : (
-            <EmptyState icon={Truck} title={t("suppliers.noDeliveries")} />
+            <EmptyState title={t("suppliers.noDeliveries")} />
           )}
-        </CardContent>
-      </Card>
-
-      {setup.allowed && supplier ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("suppliers.detailsHeading")}</CardTitle>
-            <CardDescription>{t("suppliers.detailsDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <SupplierDetailsForm orgSlug={ws.organisation.slug} supplier={supplier} />
-          </CardContent>
-        </Card>
+        </ListRows>
       ) : null}
     </div>
   );

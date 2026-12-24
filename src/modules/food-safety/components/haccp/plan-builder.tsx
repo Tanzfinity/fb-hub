@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useNotice } from "@/components/forms/notices";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { moveStep, validateDraft, type DraftError } from "../../haccp/draft";
 import { publishVersion, saveDraft } from "../../haccp/actions";
 import type {
@@ -39,11 +39,22 @@ const EMPTY_CCP: HaccpCcp = {
 
 type Target = { id: string; name: string };
 
+/** The steps with something to fix, by their place in the plan. */
+const errorSteps = (errors: DraftError[]) => [
+  ...new Set(
+    errors.flatMap((e) => {
+      const at = /^steps\.(\d+)\./.exec(e.path);
+      return at ? [Number(at[1])] : [];
+    }),
+  ),
+];
+
 /**
  * The HACCP draft builder: scope, prerequisites and the process steps, each with its hazards
  * and, where it is a critical control point, the limit, monitoring, corrective action and the
  * records that prove it. Steps move with up and down buttons (keyboard accessible, no drag).
- * Saving keeps an unfinished plan; publishing checks every CCP and signs it as the publisher.
+ * Each step is a row that opens; what is typed lives in the draft above the rows, so opening,
+ * closing or moving one never loses it. Saving keeps an unfinished plan; publishing checks every CCP and signs it as the publisher.
  */
 export function PlanBuilder({
   orgSlug,
@@ -73,6 +84,8 @@ export function PlanBuilder({
   const router = useRouter();
   const notice = useNotice();
   const [draft, setDraft] = useState<HaccpDraft>(initial);
+  // One steady key per step, in the order of the steps, so an open row stays open when it moves.
+  const [rows, setRows] = useState(() => initial.steps.map((_, i) => ({ key: i, isNew: false })));
   const [dirty, setDirty] = useState(false);
   const [errors, setErrors] = useState<DraftError[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -130,6 +143,10 @@ export function PlanBuilder({
     if (!check.ok) {
       setErrors(check.errors);
       setMessage(t("errors.fixFirst", { count: check.errors.length }));
+      for (const i of errorSteps(check.errors)) {
+        const row = document.getElementById(rowId(rows[i].key));
+        if (row instanceof HTMLDetailsElement) row.open = true;
+      }
       return;
     }
     setErrors([]);
@@ -148,6 +165,14 @@ export function PlanBuilder({
     });
   }
 
+  const move = (from: number, to: number) => {
+    const next = [...rows];
+    next.splice(to, 0, ...next.splice(from, 1));
+    setRows(next);
+    update(moveStep(draft, from, to));
+  };
+  const rowId = (key: number) => `haccp-${planId}-row-${key}`;
+  const wrong = new Set(errorSteps(errors));
   const id = (path: string) => `haccp-${planId}-${path.replace(/\./g, "-")}`;
   const textField = (
     path: string,
@@ -181,11 +206,8 @@ export function PlanBuilder({
       <Alert tone="info">{t("templateNote")}</Alert>
       {message ? <Alert tone="danger">{message}</Alert> : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("builder.scopeHeading")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+      <TintBox heading="h2" tone="peach" title={t("builder.scopeHeading")}>
+        <BoxBody>
           {textField(
             "scope",
             t("builder.scope"),
@@ -236,327 +258,338 @@ export function PlanBuilder({
               { max: 300, optional: true, hint: t("builder.prereq.pestControlHint") },
             )}
           </fieldset>
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
 
-      <section aria-labelledby={id("steps-heading")} className="flex flex-col gap-4">
-        <h2 id={id("steps-heading")} className="text-lg font-bold">
-          {t("builder.stepsHeading")}
-        </h2>
-        {errorAt.get("steps") ? <Alert tone="danger">{errorAt.get("steps")}</Alert> : null}
-        <ol className="flex flex-col gap-4">
+      <TintBox
+        heading="h2"
+        tone="mauve"
+        title={t("builder.stepsHeading")}
+        count={draft.steps.length}
+      >
+        {errorAt.get("steps") ? (
+          <BoxBody>
+            <Alert tone="danger">{errorAt.get("steps")}</Alert>
+          </BoxBody>
+        ) : null}
+        <OpenRows className="rounded-none border-t">
           {draft.steps.map((step, i) => {
             const p = `steps.${i}`;
             const stepLabel = step.name || t("builder.stepNumber", { n: i + 1 });
             return (
-              <li key={i}>
-                <Card>
-                  <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-                    <CardTitle>
-                      <span className="text-muted-foreground mr-2 tabular-nums">{i + 1}.</span>
-                      {step.name || t("builder.untitled")}
-                    </CardTitle>
-                    <div className="flex gap-1">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="icon"
-                        disabled={i === 0}
-                        aria-label={t("builder.moveUp", { step: stepLabel })}
-                        onClick={() => update(moveStep(draft, i, i - 1))}
-                      >
-                        <ArrowUp aria-hidden />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="icon"
-                        disabled={i === draft.steps.length - 1}
-                        aria-label={t("builder.moveDown", { step: stepLabel })}
-                        onClick={() => update(moveStep(draft, i, i + 1))}
-                      >
-                        <ArrowDown aria-hidden />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="icon"
-                        aria-label={t("builder.removeStep", { step: stepLabel })}
-                        onClick={() =>
-                          update({ ...draft, steps: draft.steps.filter((_, j) => j !== i) })
-                        }
-                      >
-                        <Trash2 aria-hidden />
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-4">
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {textField(
-                        `${p}.name`,
-                        t("builder.stepName"),
-                        step.name,
-                        (v) => updateStep(i, { name: v }),
-                        { max: 120 },
-                      )}
-                      {textField(
-                        `${p}.description`,
-                        t("builder.stepDescription"),
-                        step.description,
-                        (v) => updateStep(i, { description: v }),
-                        { max: 1000, optional: true },
-                      )}
-                    </div>
+              <OpenRow
+                key={rows[i].key}
+                id={rowId(rows[i].key)}
+                open={rows[i].isNew || undefined}
+                title={`${i + 1}. ${step.name || t("builder.untitled")}`}
+                meta={[
+                  t("builder.hazardCount", { count: step.hazards.length }),
+                  step.ccp ? t("builder.isCcp") : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                word={wrong.has(i) ? t("builder.toFix") : undefined}
+                alert
+              >
+                <div className="flex flex-col gap-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {textField(
+                      `${p}.name`,
+                      t("builder.stepName"),
+                      step.name,
+                      (v) => updateStep(i, { name: v }),
+                      { max: 120 },
+                    )}
+                    {textField(
+                      `${p}.description`,
+                      t("builder.stepDescription"),
+                      step.description,
+                      (v) => updateStep(i, { description: v }),
+                      { max: 1000, optional: true },
+                    )}
+                  </div>
 
-                    <fieldset className="flex flex-col gap-3">
-                      <legend className="mb-1 text-sm font-bold">{t("builder.hazards")}</legend>
-                      {step.hazards.map((h, j) => (
-                        <div
-                          key={j}
-                          className="border-border grid gap-3 rounded-md border p-3 sm:grid-cols-[12rem_1fr_1fr_auto] sm:items-end"
-                        >
-                          <Field id={id(`${p}.hazards.${j}.type`)} label={t("builder.hazardType")}>
-                            <Select
-                              value={h.type}
-                              onChange={(e) =>
-                                updateStep(i, {
-                                  hazards: step.hazards.map((x, k) =>
-                                    k === j ? { ...x, type: e.target.value as HazardType } : x,
-                                  ),
-                                })
-                              }
-                            >
-                              {HAZARD_TYPES.map((type) => (
-                                <option key={type} value={type}>
-                                  {t(`hazardTypes.${type}`)}
-                                </option>
-                              ))}
-                            </Select>
-                          </Field>
-                          {textField(
-                            `${p}.hazards.${j}.description`,
-                            t("builder.hazardDescription"),
-                            h.description,
-                            (v) =>
+                  <fieldset className="flex flex-col gap-3">
+                    <legend className="mb-1 text-sm font-bold">{t("builder.hazards")}</legend>
+                    {step.hazards.map((h, j) => (
+                      <div
+                        key={j}
+                        className="border-border grid gap-3 border-b pb-4 sm:grid-cols-[12rem_1fr_1fr_auto] sm:items-end"
+                      >
+                        <Field id={id(`${p}.hazards.${j}.type`)} label={t("builder.hazardType")}>
+                          <Select
+                            value={h.type}
+                            onChange={(e) =>
                               updateStep(i, {
                                 hazards: step.hazards.map((x, k) =>
-                                  k === j ? { ...x, description: v } : x,
+                                  k === j ? { ...x, type: e.target.value as HazardType } : x,
                                 ),
-                              }),
-                            { max: 500 },
-                          )}
-                          {textField(
-                            `${p}.hazards.${j}.control`,
-                            t("builder.hazardControl"),
-                            h.control,
-                            (v) =>
-                              updateStep(i, {
-                                hazards: step.hazards.map((x, k) =>
-                                  k === j ? { ...x, control: v } : x,
-                                ),
-                              }),
-                            { max: 500 },
-                          )}
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="icon"
-                            aria-label={t("builder.removeHazard", { n: j + 1, step: stepLabel })}
-                            onClick={() =>
-                              updateStep(i, { hazards: step.hazards.filter((_, k) => k !== j) })
+                              })
                             }
                           >
-                            <Trash2 aria-hidden />
-                          </Button>
-                        </div>
-                      ))}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="self-start"
-                        disabled={step.hazards.length >= 20}
-                        onClick={() =>
-                          updateStep(i, {
-                            hazards: [
-                              ...step.hazards,
-                              { type: "microbiological", description: "", control: "" },
-                            ],
-                          })
-                        }
-                      >
-                        <Plus aria-hidden />
-                        {t("builder.addHazard")}
-                      </Button>
-                    </fieldset>
-
-                    <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        className="accent-primary size-5"
-                        checked={step.ccp !== null}
-                        onChange={(e) =>
-                          updateStep(i, { ccp: e.target.checked ? { ...EMPTY_CCP } : null })
-                        }
-                      />
-                      {t("builder.isCcp")}
-                    </label>
-
-                    {step.ccp ? (
-                      <div className="border-primary flex flex-col gap-4 border-l-4 pl-4">
+                            {HAZARD_TYPES.map((type) => (
+                              <option key={type} value={type}>
+                                {t(`hazardTypes.${type}`)}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
                         {textField(
-                          `${p}.ccp.critical_limit`,
-                          t("builder.ccp.criticalLimit"),
-                          step.ccp.critical_limit,
-                          (v) => updateCcp(i, { critical_limit: v }),
-                          { max: 300, multiline: true, hint: t("builder.ccp.criticalLimitHint") },
+                          `${p}.hazards.${j}.description`,
+                          t("builder.hazardDescription"),
+                          h.description,
+                          (v) =>
+                            updateStep(i, {
+                              hazards: step.hazards.map((x, k) =>
+                                k === j ? { ...x, description: v } : x,
+                              ),
+                            }),
+                          { max: 500 },
                         )}
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          <Field
-                            id={id(`${p}.ccp.limit_value`)}
-                            label={t("builder.ccp.limitValue")}
-                            optionalLabel={tf("optional")}
-                          >
-                            <Input
-                              inputMode="decimal"
-                              className="tabular-nums"
-                              value={step.ccp.limit_value ?? ""}
-                              onChange={(e) => {
-                                const raw = e.target.value.trim().replace(",", ".");
-                                const n = raw === "" ? null : Number(raw);
-                                if (n === null || Number.isFinite(n))
-                                  updateCcp(i, { limit_value: n });
-                              }}
-                            />
-                          </Field>
-                          <Field
-                            id={id(`${p}.ccp.limit_unit`)}
-                            label={t("builder.ccp.limitUnit")}
-                            optionalLabel={tf("optional")}
-                          >
-                            <Select
-                              value={step.ccp.limit_unit ?? ""}
-                              onChange={(e) =>
-                                updateCcp(i, {
-                                  limit_unit: (e.target.value || null) as LimitUnit | null,
-                                })
-                              }
-                            >
-                              <option value="">{t("builder.ccp.noUnit")}</option>
-                              {UNITS.map((u) => (
-                                <option key={u} value={u}>
-                                  {t(`units.${u === "°C" ? "celsius" : u}`)}
-                                </option>
-                              ))}
-                            </Select>
-                          </Field>
-                        </div>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          {textField(
-                            `${p}.ccp.monitoring`,
-                            t("builder.ccp.monitoring"),
-                            step.ccp.monitoring,
-                            (v) => updateCcp(i, { monitoring: v }),
-                            { max: 500, multiline: true },
-                          )}
-                          {textField(
-                            `${p}.ccp.corrective_action`,
-                            t("builder.ccp.correctiveAction"),
-                            step.ccp.corrective_action,
-                            (v) => updateCcp(i, { corrective_action: v }),
-                            { max: 500, multiline: true },
-                          )}
-                          {textField(
-                            `${p}.ccp.frequency`,
-                            t("builder.ccp.frequency"),
-                            step.ccp.frequency,
-                            (v) => updateCcp(i, { frequency: v }),
-                            { max: 120 },
-                          )}
-                          {textField(
-                            `${p}.ccp.responsible`,
-                            t("builder.ccp.responsible"),
-                            step.ccp.responsible,
-                            (v) => updateCcp(i, { responsible: v }),
-                            { max: 120 },
-                          )}
-                        </div>
                         {textField(
-                          `${p}.ccp.verification`,
-                          t("builder.ccp.verification"),
-                          step.ccp.verification,
-                          (v) => updateCcp(i, { verification: v }),
-                          { max: 500, multiline: true, optional: true },
+                          `${p}.hazards.${j}.control`,
+                          t("builder.hazardControl"),
+                          h.control,
+                          (v) =>
+                            updateStep(i, {
+                              hazards: step.hazards.map((x, k) =>
+                                k === j ? { ...x, control: v } : x,
+                              ),
+                            }),
+                          { max: 500 },
                         )}
-                        <fieldset className="flex flex-col gap-1">
-                          <legend className="mb-1 text-sm font-medium">
-                            {t("builder.ccp.records")}
-                          </legend>
-                          <p className="text-muted-foreground mb-2 text-sm">
-                            {t("builder.ccp.recordsHint")}
-                          </p>
-                          {[
-                            {
-                              type: "deliveries" as const,
-                              id: null,
-                              name: t("builder.ccp.deliveries"),
-                            },
-                            ...equipment.map((e) => ({ type: "equipment" as const, ...e })),
-                            ...cleaningTasks.map((c) => ({ type: "cleaning_task" as const, ...c })),
-                          ].map((target) => {
-                            const checked = step.ccp!.links.some(
-                              (l) => l.type === target.type && l.id === target.id,
-                            );
-                            return (
-                              <label
-                                key={`${target.type}-${target.id ?? "all"}`}
-                                className="flex min-h-11 items-center gap-3 text-sm"
-                              >
-                                <input
-                                  type="checkbox"
-                                  className="accent-primary size-5"
-                                  checked={checked}
-                                  disabled={!checked && step.ccp!.links.length >= 10}
-                                  onChange={(e) =>
-                                    toggleLink(i, target.type, target.id, e.target.checked)
-                                  }
-                                />
-                                <span>
-                                  {target.name}
-                                  <span className="text-muted-foreground ml-2 text-xs">
-                                    {t(`linkTypes.${target.type}`)}
-                                  </span>
-                                </span>
-                              </label>
-                            );
-                          })}
-                        </fieldset>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          aria-label={t("builder.removeHazard", { n: j + 1, step: stepLabel })}
+                          onClick={() =>
+                            updateStep(i, { hazards: step.hazards.filter((_, k) => k !== j) })
+                          }
+                        >
+                          {t("builder.removeHazardShort")}
+                        </Button>
                       </div>
-                    ) : null}
-                  </CardContent>
-                </Card>
-              </li>
+                    ))}
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="self-start"
+                      disabled={step.hazards.length >= 20}
+                      onClick={() =>
+                        updateStep(i, {
+                          hazards: [
+                            ...step.hazards,
+                            { type: "microbiological", description: "", control: "" },
+                          ],
+                        })
+                      }
+                    >
+                      {t("builder.addHazard")}
+                    </Button>
+                  </fieldset>
+
+                  <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      className="accent-primary size-5"
+                      checked={step.ccp !== null}
+                      onChange={(e) =>
+                        updateStep(i, { ccp: e.target.checked ? { ...EMPTY_CCP } : null })
+                      }
+                    />
+                    {t("builder.isCcp")}
+                  </label>
+
+                  {step.ccp ? (
+                    <div className="flex flex-col gap-4">
+                      {textField(
+                        `${p}.ccp.critical_limit`,
+                        t("builder.ccp.criticalLimit"),
+                        step.ccp.critical_limit,
+                        (v) => updateCcp(i, { critical_limit: v }),
+                        { max: 300, multiline: true, hint: t("builder.ccp.criticalLimitHint") },
+                      )}
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <Field
+                          id={id(`${p}.ccp.limit_value`)}
+                          label={t("builder.ccp.limitValue")}
+                          optionalLabel={tf("optional")}
+                        >
+                          <Input
+                            inputMode="decimal"
+                            className="tabular-nums"
+                            value={step.ccp.limit_value ?? ""}
+                            onChange={(e) => {
+                              const raw = e.target.value.trim().replace(",", ".");
+                              const n = raw === "" ? null : Number(raw);
+                              if (n === null || Number.isFinite(n))
+                                updateCcp(i, { limit_value: n });
+                            }}
+                          />
+                        </Field>
+                        <Field
+                          id={id(`${p}.ccp.limit_unit`)}
+                          label={t("builder.ccp.limitUnit")}
+                          optionalLabel={tf("optional")}
+                        >
+                          <Select
+                            value={step.ccp.limit_unit ?? ""}
+                            onChange={(e) =>
+                              updateCcp(i, {
+                                limit_unit: (e.target.value || null) as LimitUnit | null,
+                              })
+                            }
+                          >
+                            <option value="">{t("builder.ccp.noUnit")}</option>
+                            {UNITS.map((u) => (
+                              <option key={u} value={u}>
+                                {t(`units.${u === "°C" ? "celsius" : u}`)}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
+                      </div>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {textField(
+                          `${p}.ccp.monitoring`,
+                          t("builder.ccp.monitoring"),
+                          step.ccp.monitoring,
+                          (v) => updateCcp(i, { monitoring: v }),
+                          { max: 500, multiline: true },
+                        )}
+                        {textField(
+                          `${p}.ccp.corrective_action`,
+                          t("builder.ccp.correctiveAction"),
+                          step.ccp.corrective_action,
+                          (v) => updateCcp(i, { corrective_action: v }),
+                          { max: 500, multiline: true },
+                        )}
+                        {textField(
+                          `${p}.ccp.frequency`,
+                          t("builder.ccp.frequency"),
+                          step.ccp.frequency,
+                          (v) => updateCcp(i, { frequency: v }),
+                          { max: 120 },
+                        )}
+                        {textField(
+                          `${p}.ccp.responsible`,
+                          t("builder.ccp.responsible"),
+                          step.ccp.responsible,
+                          (v) => updateCcp(i, { responsible: v }),
+                          { max: 120 },
+                        )}
+                      </div>
+                      {textField(
+                        `${p}.ccp.verification`,
+                        t("builder.ccp.verification"),
+                        step.ccp.verification,
+                        (v) => updateCcp(i, { verification: v }),
+                        { max: 500, multiline: true, optional: true },
+                      )}
+                      <fieldset className="flex flex-col gap-1">
+                        <legend className="mb-1 text-sm font-medium">
+                          {t("builder.ccp.records")}
+                        </legend>
+                        <p className="text-muted-foreground mb-2 text-sm">
+                          {t("builder.ccp.recordsHint")}
+                        </p>
+                        {[
+                          {
+                            type: "deliveries" as const,
+                            id: null,
+                            name: t("builder.ccp.deliveries"),
+                          },
+                          ...equipment.map((e) => ({ type: "equipment" as const, ...e })),
+                          ...cleaningTasks.map((c) => ({ type: "cleaning_task" as const, ...c })),
+                        ].map((target) => {
+                          const checked = step.ccp!.links.some(
+                            (l) => l.type === target.type && l.id === target.id,
+                          );
+                          return (
+                            <label
+                              key={`${target.type}-${target.id ?? "all"}`}
+                              className="flex min-h-11 items-center gap-3 text-sm"
+                            >
+                              <input
+                                type="checkbox"
+                                className="accent-primary size-5"
+                                checked={checked}
+                                disabled={!checked && step.ccp!.links.length >= 10}
+                                onChange={(e) =>
+                                  toggleLink(i, target.type, target.id, e.target.checked)
+                                }
+                              />
+                              <span>
+                                {target.name}
+                                <span className="text-muted-foreground ml-2 text-xs">
+                                  {t(`linkTypes.${target.type}`)}
+                                </span>
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </fieldset>
+                    </div>
+                  ) : null}
+                  <div className="border-border flex flex-wrap gap-2 border-t pt-4">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={i === 0}
+                      aria-label={t("builder.moveUp", { step: stepLabel })}
+                      onClick={() => move(i, i - 1)}
+                    >
+                      {t("builder.moveUpShort")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={i === draft.steps.length - 1}
+                      aria-label={t("builder.moveDown", { step: stepLabel })}
+                      onClick={() => move(i, i + 1)}
+                    >
+                      {t("builder.moveDownShort")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      aria-label={t("builder.removeStep", { step: stepLabel })}
+                      onClick={() => {
+                        setRows(rows.filter((_, j) => j !== i));
+                        update({ ...draft, steps: draft.steps.filter((_, j) => j !== i) });
+                      }}
+                    >
+                      {t("builder.removeStepShort")}
+                    </Button>
+                  </div>
+                </div>
+              </OpenRow>
             );
           })}
-        </ol>
-        <Button
-          type="button"
-          variant="outline"
-          className="self-start"
-          disabled={draft.steps.length >= 40}
-          onClick={() =>
-            update({
-              ...draft,
-              steps: [...draft.steps, { name: "", description: "", hazards: [], ccp: null }],
-            })
-          }
-        >
-          <Plus aria-hidden />
-          {t("builder.addStep")}
-        </Button>
-      </section>
+        </OpenRows>
+        <BoxBody>
+          <Button
+            type="button"
+            variant="secondary"
+            className="self-start"
+            disabled={draft.steps.length >= 40}
+            onClick={() => {
+              const key = Math.max(-1, ...rows.map((r) => r.key)) + 1;
+              setRows([...rows, { key, isNew: true }]);
+              update({
+                ...draft,
+                steps: [...draft.steps, { name: "", description: "", hazards: [], ccp: null }],
+              });
+            }}
+          >
+            {t("builder.addStep")}
+          </Button>
+        </BoxBody>
+      </TintBox>
 
-      <div className="bg-background/95 border-border sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t py-3">
+      {/* At the end of the form, not over it: a bar that sticks hides what is being typed. */}
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="button" onClick={save} disabled={pending}>
           {t("builder.save")}
         </Button>
@@ -571,7 +604,7 @@ export function PlanBuilder({
       <dialog
         ref={dialog}
         aria-labelledby={id("publish-title")}
-        className="bg-surface text-foreground border-border m-auto w-[min(32rem,calc(100vw-2rem))] rounded-lg border p-0 shadow-xl backdrop:bg-black/40"
+        className="bg-surface text-foreground border-border m-auto w-[min(32rem,calc(100vw-2rem))] rounded-(--radius-box) border p-0 backdrop:bg-black/40"
       >
         <div className="flex flex-col gap-4 p-5">
           <h2 id={id("publish-title")} className="text-lg font-semibold">

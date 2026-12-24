@@ -2,8 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Trash2 } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { Alert } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
@@ -65,11 +65,8 @@ export function HandoverForm({
         </Alert>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("form.shiftTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+      <TintBox heading="h2" title={t("form.shiftTitle")} tone="peach">
+        <BoxBody className="grid sm:grid-cols-2">
           <Field id="ho-location" label={t("form.location")}>
             <Select
               value={locationId}
@@ -112,7 +109,7 @@ export function HandoverForm({
                   type="button"
                   onClick={() => setShift(t(`shifts.${s}`))}
                   aria-pressed={shift === t(`shifts.${s}`)}
-                  className="bg-surface-muted text-foreground hover:bg-tint aria-pressed:bg-tint aria-pressed:text-tint-foreground focus-visible:outline-ring inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-9"
+                  className="border-input hover:bg-surface-muted aria-pressed:bg-tint aria-pressed:text-tint-foreground aria-pressed:border-primary focus-visible:outline-ring inline-flex min-h-11 items-center rounded-(--radius-button) border px-4 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:font-bold"
                 >
                   {t(`shifts.${s}`)}
                 </button>
@@ -124,107 +121,102 @@ export function HandoverForm({
               <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
             </Field>
           </div>
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("form.itemsTitle")}</CardTitle>
-          <CardDescription>{t("form.itemsDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {items.map((item) => (
-            <div
-              key={item.key}
-              className="border-border bg-surface-muted grid gap-3 rounded-md border p-3 sm:grid-cols-[10rem_9rem_1fr_auto] sm:items-end"
-            >
-              <Field id={`${item.key}-kind`} label={t("form.kind")}>
-                <Select
-                  value={item.kind}
-                  onChange={(e) =>
-                    setItems((l) =>
-                      l.map((x) =>
-                        x.key === item.key ? { ...x, kind: e.target.value as Item["kind"] } : x,
-                      ),
-                    )
-                  }
-                >
-                  {HANDOVER_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {t(`kinds.${k}`)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field id={`${item.key}-severity`} label={t("form.severity")}>
-                <Select
-                  value={item.severity}
-                  onChange={(e) =>
-                    setItems((l) =>
-                      l.map((x) =>
-                        x.key === item.key
-                          ? { ...x, severity: e.target.value as Item["severity"] }
-                          : x,
-                      ),
-                    )
-                  }
-                >
-                  {SEVERITIES.map((s) => (
-                    <option key={s} value={s}>
-                      {t(`severities.${s}`)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field id={`${item.key}-body`} label={t("form.details")}>
-                <Input
-                  value={item.body}
-                  maxLength={1000}
-                  onChange={(e) =>
-                    setItems((l) =>
-                      l.map((x) => (x.key === item.key ? { ...x, body: e.target.value } : x)),
-                    )
-                  }
-                />
-              </Field>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={t("form.removeItem")}
-                onClick={() => setItems((l) => l.filter((x) => x.key !== item.key))}
-              >
-                <Trash2 aria-hidden />
-              </Button>
-            </div>
-          ))}
-          <div className="flex flex-wrap gap-2">
-            {HANDOVER_KINDS.map((k) => (
-              <Button
-                key={k}
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="h-11 sm:h-9"
-                onClick={() =>
-                  setItems((l) => [
-                    ...l,
-                    {
-                      key: key(),
-                      kind: k,
-                      severity: k === "incident" ? "important" : "normal",
-                      body: "",
-                    },
-                  ])
+      <TintBox
+        heading="h2"
+        title={t("form.itemsTitle")}
+        count={items.length || undefined}
+        tone="mauve"
+        description={t("form.itemsDescription")}
+      >
+        {items.map((item) => (
+          <div
+            key={item.key}
+            className="border-border grid gap-3 border-t px-5 py-4 sm:grid-cols-[10rem_9rem_1fr_auto] sm:items-end"
+          >
+            <Field id={`${item.key}-kind`} label={t("form.kind")}>
+              <Select
+                value={item.kind}
+                onChange={(e) =>
+                  setItems((l) =>
+                    l.map((x) =>
+                      x.key === item.key ? { ...x, kind: e.target.value as Item["kind"] } : x,
+                    ),
+                  )
                 }
               >
-                <Plus aria-hidden />
-                {t(`kinds.${k}`)}
-              </Button>
-            ))}
+                {HANDOVER_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {t(`kinds.${k}`)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field id={`${item.key}-severity`} label={t("form.severity")}>
+              <Select
+                value={item.severity}
+                onChange={(e) =>
+                  setItems((l) =>
+                    l.map((x) =>
+                      x.key === item.key
+                        ? { ...x, severity: e.target.value as Item["severity"] }
+                        : x,
+                    ),
+                  )
+                }
+              >
+                {SEVERITIES.map((s) => (
+                  <option key={s} value={s}>
+                    {t(`severities.${s}`)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field id={`${item.key}-body`} label={t("form.details")}>
+              <Input
+                value={item.body}
+                maxLength={1000}
+                onChange={(e) =>
+                  setItems((l) =>
+                    l.map((x) => (x.key === item.key ? { ...x, body: e.target.value } : x)),
+                  )
+                }
+              />
+            </Field>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setItems((l) => l.filter((x) => x.key !== item.key))}
+            >
+              {t("form.removeItem")}
+            </Button>
           </div>
-        </CardContent>
-      </Card>
+        ))}
+        <BoxBody className="flex-row flex-wrap items-center gap-2">
+          {HANDOVER_KINDS.map((k) => (
+            <Button
+              key={k}
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                setItems((l) => [
+                  ...l,
+                  {
+                    key: key(),
+                    kind: k,
+                    severity: k === "incident" ? "important" : "normal",
+                    body: "",
+                  },
+                ])
+              }
+            >
+              {t(`kinds.${k}`)}
+            </Button>
+          ))}
+        </BoxBody>
+      </TintBox>
 
       <SubmitButton className="self-start">{t("form.submit")}</SubmitButton>
     </form>

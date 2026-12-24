@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Archive, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { AiLabel } from "@/components/assistant/ai-label";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Alert } from "@/components/ui/feedback";
 import { RichText } from "@/components/ui/rich-text";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -38,7 +36,6 @@ export default async function BriefingPage({
   requireModule(ws, "briefings");
   if (!uuidSchema.safeParse(briefingId).success) notFound();
   const t = await getTranslations("briefings");
-  const tAssistant = await getTranslations("assistant");
   const slug = ws.organisation.slug;
 
   const supabase = await createClient();
@@ -79,65 +76,60 @@ export default async function BriefingPage({
   const copilot = gates.copilot(ws);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `/app/${slug}/briefings`, label: t("title") }}
+        title={b.title}
         eyebrow={[
           formatDate(b.briefing_date),
           location?.name ?? t("everyProperty"),
           department?.name,
+          t("byline", {
+            name: displayName(people, b.published_by) || t("aManager"),
+            time: formatDateTime(b.published_at),
+          }),
         ]
           .filter(Boolean)
           .join(" · ")}
-        title={b.title}
-        description={t("byline", {
-          name: displayName(people, b.published_by) || t("aManager"),
-          time: formatDateTime(b.published_at),
-        })}
       />
       {published ? <Alert tone="success">{t("published")}</Alert> : null}
       {b.archived_at ? <Alert tone="info">{t("archivedNotice")}</Alert> : null}
 
-      <Card>
+      <section className="border-border bg-surface rounded-(--radius-box) border">
         {/* Reading view: 16px text, lines no longer than 70 characters. */}
-        <CardContent className="max-w-[70ch] pt-6 text-base leading-7">
+        <div className="max-w-[70ch] px-5 py-4 text-base leading-7">
           <RichText text={b.body} />
-        </CardContent>
-      </Card>
+        </div>
+        {b.requires_ack && !b.archived_at && b.published_by !== ws.user.id ? (
+          <BoxBody>
+            <BriefingAck
+              orgSlug={slug}
+              briefingId={b.id}
+              acknowledgedAt={myAck?.acknowledged_at ?? null}
+            />
+          </BoxBody>
+        ) : null}
+      </section>
 
       {copilot ? (
-        <Button variant="assistant" asChild className="self-start">
+        <Button variant="secondary" asChild className="self-start">
           <Link
             href={`/app/${slug}/assistant/copilot?q=${encodeURIComponent(
               t("askQuestion", { title: b.title }),
             )}`}
           >
-            <Sparkles className="size-4!" aria-hidden />
             {t("askAssistant")}
-            <AiLabel label={tAssistant("aiLabel")} />
           </Link>
         </Button>
       ) : null}
 
-      {b.requires_ack && !b.archived_at && b.published_by !== ws.user.id ? (
-        <BriefingAck
-          orgSlug={slug}
-          briefingId={b.id}
-          acknowledgedAt={myAck?.acknowledged_at ?? null}
-        />
-      ) : null}
-
       {publisher ? (
-        <section aria-labelledby="read-by" className="flex flex-col gap-3">
+        <>
           {/* A failed read never says "Read by 0 people". */}
-          <SectionHeading
-            id="read-by"
-            title={acksError ? t("readByTitle") : t("readBy", { count: (acks ?? []).length })}
-          />
           {acksError ? (
             <Alert tone="danger">{t("readByError")}</Alert>
           ) : acks?.length ? (
-            <ListRows>
+            <ListRows title={t("readBy", { count: acks.length })}>
               {acks.map((a) => (
                 <ListRow
                   key={a.user_id}
@@ -147,19 +139,23 @@ export default async function BriefingPage({
               ))}
             </ListRows>
           ) : (
-            <p className="text-muted-foreground text-sm">{t("noReadsYet")}</p>
+            <TintBox
+              heading="h2"
+              title={t("readByTitle")}
+              tone="peach"
+              description={t("noReadsYet")}
+            />
           )}
           {!b.archived_at && mayArchive ? (
             <ActionForm action={archiveBriefing}>
               <input type="hidden" name="orgSlug" value={slug} />
               <input type="hidden" name="briefingId" value={b.id} />
-              <SubmitButton variant="secondary" size="sm" className="h-11 self-start sm:h-9">
-                <Archive aria-hidden />
+              <SubmitButton variant="secondary" className="self-start">
                 {t("archive")}
               </SubmitButton>
             </ActionForm>
           ) : null}
-        </section>
+        </>
       ) : null}
     </div>
   );

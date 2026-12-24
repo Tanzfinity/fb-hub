@@ -2,14 +2,13 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { PageHelp } from "@/components/help/page-help";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { LinkTabs } from "@/components/ui/link-tabs";
+import { TintBox } from "@/components/ui/tint-box";
 import { CustomiseBoard } from "@/components/workspace/customise-board";
 import { customiseLabels } from "@/components/workspace/customise-labels";
 import { departmentCover } from "@/core/department-kind";
-import { canManageDepartmentPage } from "@/core/department-access";
 import { onlyHomeDepartmentId, type HomeDepartment } from "@/core/home";
 import type { Workspace } from "@/core/tenancy";
 import { formatLongDate, londonToday, nowMs } from "@/core/time";
@@ -25,24 +24,16 @@ import { TodayRotaPanel, TodayRotaSkeleton } from "@/modules/rota/components/tod
 import { loadDeptRotaDay } from "@/modules/rota/dept-day";
 import { TodayDiaryPanel, TodayDiarySkeleton } from "@/modules/spa/components/today-diary-panel";
 import { loadSpaDay, spaLinkFor } from "@/modules/spa/dept-day";
-import { cn } from "@/lib/utils";
 import { AtProperty } from "./at-property";
 import {
   DEPARTMENT_CARD_KEYS,
-  DEPARTMENT_MANDATORY,
   departmentCards,
   departmentSurface,
   ownItemsOnly,
   quickButtons,
 } from "./cards";
 import { hasOwnEquipment, placeFor } from "./data";
-import {
-  CardFailed,
-  DepartmentCard,
-  orFailed,
-  WIDE_DEPARTMENT_CARDS,
-  type DepartmentRow,
-} from "./department-cards";
+import { CardFailed, DepartmentCard, orFailed, type DepartmentRow } from "./department-cards";
 import { NeedsAttention } from "./needs-attention";
 
 const NO_TEMPLATE: ResolvedTemplate = { doc: null, mandatoryKeys: [], source: null };
@@ -86,15 +77,20 @@ export async function DepartmentHome({
   return (
     // Keyed on the department, so a switch starts each part again instead of keeping the old one.
     <div key={dept.id} data-department-home={dept.id} className="flex flex-col gap-5 md:gap-6">
-      <header className="flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-accent-text text-xs font-bold tracking-[0.12em] uppercase">
-              {[formatLongDate(today), place].filter(Boolean).join(" · ")}
-            </p>
-            <h1 className="text-[26px] leading-[1.1] font-extrabold tracking-[-0.03em] break-words lg:text-[34px]">
+      <header className="flex flex-col gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 lg:flex lg:items-center lg:gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h1 className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] break-words lg:text-[32px]">
               {dept.name}
             </h1>
+            <p className="text-muted-foreground text-base">
+              {[place, formatLongDate(today)].filter(Boolean).join(", ")}
+            </p>
+          </div>
+          <div className="col-span-2 row-start-2 empty:hidden lg:col-auto lg:row-auto">
+            <Suspense fallback={<div aria-hidden className="h-11" />}>
+              <QuickButtons ws={ws} dept={row} />
+            </Suspense>
           </div>
           <PageHelp />
         </div>
@@ -108,9 +104,6 @@ export async function DepartmentHome({
             }))}
           />
         ) : null}
-        <Suspense fallback={<div aria-hidden className="h-11 sm:h-10" />}>
-          <QuickButtons ws={ws} dept={row} />
-        </Suspense>
       </header>
 
       <div data-first-panel className="min-w-0 empty:hidden">
@@ -165,7 +158,7 @@ async function QuickButtons({ ws, dept }: Props) {
     >
       <nav aria-label={t("buttons.label")} className="flex flex-wrap gap-2">
         {buttons.map((b, i) => (
-          <Button key={b.key} asChild variant={i === 0 ? "accent" : "secondary"} className="px-4">
+          <Button key={b.key} asChild variant={i === 0 ? undefined : "secondary"}>
             <Link href={`/app/${ws.organisation.slug}${b.path}`}>
               {t(`buttons.${b.key}` as never)}
             </Link>
@@ -226,12 +219,9 @@ async function FirstPanel({ ws, dept }: Props) {
 async function PanelHidden({ body }: { body: string }) {
   const t = await getTranslations("departmentHome");
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("firstPanel")}</CardTitle>
-        <CardDescription>{body}</CardDescription>
-      </CardHeader>
-    </Card>
+    <TintBox heading="h2" title={t("firstPanel")} tone="peach">
+      <p className="border-border text-muted-foreground border-t px-5 py-2.5">{body}</p>
+    </TintBox>
   );
 }
 
@@ -249,7 +239,6 @@ async function Part({
 /** The kind's cards in the person's order, then "Needs attention", then Customise. */
 async function DepartmentBoard({ ws, dept }: Props) {
   const surface = departmentSurface(dept.kind);
-  const manages = canManageDepartmentPage(ws, dept.id);
   const [t, link, template, pref, labels, equipment] = await Promise.all([
     getTranslations("departmentHome"),
     spaLinkFor(ws, dept.id).catch(() => ({ ok: false }) as const),
@@ -261,18 +250,14 @@ async function DepartmentBoard({ ws, dept }: Props) {
   ]);
   const spaLocationId = link.ok ? link.locationId : null;
   const place = await placeFor(ws, dept, spaLocationId).catch(() => null);
-  const allowed = departmentCards(dept.kind, ws, manages, spaLocationId !== null, equipment);
+  const allowed = departmentCards(dept.kind, ws, spaLocationId !== null, equipment);
   const names: Record<string, string> = Object.fromEntries(
     DEPARTMENT_CARD_KEYS.map((k) => [k, t(`cards.${k}`)]),
   );
   // The editor names tasks and issues the way the cards do ("Your tasks" for own items only).
   if (ownItemsOnly("tasks", ws)) names.tasks = t("cards.tasksOwn");
   if (ownItemsOnly("issues", ws)) names.issues = t("cards.issuesOwn");
-  const shown = layoutFor(
-    allowed,
-    { ...template, mandatoryKeys: [...template.mandatoryKeys, ...DEPARTMENT_MANDATORY] },
-    pref,
-  );
+  const shown = layoutFor(allowed, template, pref);
   const day = londonToday(new Date(nowMs()));
   const base = `/app/${ws.organisation.slug}`;
 
@@ -280,7 +265,7 @@ async function DepartmentBoard({ ws, dept }: Props) {
     <CustomiseBoard
       orgSlug={ws.organisation.slug}
       surface={surface}
-      cards={editableLayout(allowed, template, pref, DEPARTMENT_MANDATORY)}
+      cards={editableLayout(allowed, template, pref)}
       names={names}
       labels={labels}
       placement="bottom"
@@ -291,19 +276,14 @@ async function DepartmentBoard({ ws, dept }: Props) {
         <p className="text-muted-foreground text-sm">{t("noCards")}</p>
       ) : (
         <AtProperty ws={ws} deptId={dept.id} locationId={dept.location_id ?? spaLocationId}>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+          <div className="box-tones grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
             {shown.map(({ key }) => (
-              <div
-                key={key}
-                data-card={key}
-                className={cn("empty:hidden", WIDE_DEPARTMENT_CARDS.has(key) && "sm:col-span-2")}
-              >
+              <div key={key} data-card={key} className="empty:hidden">
                 <Suspense fallback={<Skeleton className="h-44 w-full rounded-(--radius-box)" />}>
                   <DepartmentCard
                     card={key}
                     ws={ws}
                     dept={dept}
-                    manages={manages}
                     place={place}
                     spaLocationId={spaLocationId}
                     day={day}

@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, ClipboardList, Play } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { HeroCard } from "@/components/ui/hero-card";
 import { overdue } from "@/core/hero-figures";
 import { AuditsTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { EmptyState } from "@/components/ui/feedback";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { Label, Select } from "@/components/ui/form-controls";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { ActionRow, BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -20,7 +20,6 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
 import { startAudit } from "@/modules/audits/actions";
-import { RUN_STATUS_TONE } from "@/modules/audits/constants";
 import { ScoreBadge } from "@/modules/audits/components/score-badge";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,6 +39,7 @@ export default async function AuditsPage({
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "audits");
   const t = await getTranslations("audits");
+  const tc = await getTranslations("common");
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/audits`;
   const manager = can(ws, "audits.manage");
@@ -85,6 +85,7 @@ export default async function AuditsPage({
   const late = overdue(due, today, (s) => ({ due: s.next_due_on, active: !s.in_progress_run }));
   const templateName = new Map((templates ?? []).map((tpl) => [tpl.id, tpl.name]));
   const site = new Map(properties.map((p) => [p.id, p.name]));
+  const adding = sp.new === "1";
   const startable = (templates ?? []).filter((tpl) => !tpl.archived_at && tpl.current_version_id);
 
   return (
@@ -92,105 +93,33 @@ export default async function AuditsPage({
       <PageHeader
         title={t("title")}
         description={manager ? t("descriptionManager") : t("descriptionStaff")}
+        actions={
+          adding ? undefined : (
+            <Button asChild>
+              <Link href={`${base}?new=1`}>{t("startTitle")}</Link>
+            </Button>
+          )
+        }
       />
       <AuditsTabs ws={ws} />
 
-      <HeroCard
-        title={t("hero.title")}
-        note={t("hero.note")}
-        value={due.length}
-        pill={
-          late.length
-            ? { label: t("hero.overdue", { count: late.length }), tone: "danger" }
-            : undefined
-        }
-        zeroNote={t("hero.none")}
-        href="#due"
-        linkLabel={t("hero.link")}
-      />
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card id="due" className="scroll-mt-24">
-          <CardHeader>
-            <CardTitle>{t("dueTitle")}</CardTitle>
-            <CardDescription>{t("dueHint")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {due.length === 0 ? (
-              <p className="text-muted-foreground text-sm">{t("noneDue")}</p>
-            ) : (
-              <ul className="divide-border divide-y">
-                {due.map((s) => {
-                  const overdue = s.next_due_on < today;
-                  return (
-                    <li
-                      key={`${s.template_id}-${s.location_id}`}
-                      className="flex flex-wrap items-center gap-3 py-3"
-                    >
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="font-semibold">{s.template_name}</span>
-                        <span className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
-                          {current ? null : <span>{s.location_name} ·</span>}
-                          {s.in_progress_run ? (
-                            <Badge tone="info">{t("statuses.in_progress")}</Badge>
-                          ) : overdue ? (
-                            <Badge tone="danger">
-                              {t("overdueSince", { date: formatDate(s.next_due_on) })}
-                            </Badge>
-                          ) : (
-                            <span>{t("dueOn", { date: formatDate(s.next_due_on) })}</span>
-                          )}
-                          {s.last_submitted_at ? (
-                            <span>
-                              ·{" "}
-                              {t("lastDone", {
-                                date: formatDate(s.last_submitted_at.slice(0, 10)),
-                              })}
-                            </span>
-                          ) : null}
-                        </span>
-                      </div>
-                      {s.in_progress_run ? (
-                        <Button asChild size="sm" className="h-11 sm:h-9" variant="secondary">
-                          <Link href={`${base}/runs/${s.in_progress_run}`}>{t("open")}</Link>
-                        </Button>
-                      ) : (
-                        <ActionForm action={startAudit}>
-                          <input type="hidden" name="orgSlug" value={slug} />
-                          <input type="hidden" name="templateId" value={s.template_id} />
-                          <input type="hidden" name="locationId" value={s.location_id} />
-                          <ClientIdField />
-                          <SubmitButton size="sm" className="h-11 sm:h-9">
-                            <Play aria-hidden />
-                            {t("start")}
-                          </SubmitButton>
-                        </ActionForm>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("startTitle")}</CardTitle>
-            <CardDescription>{t("startHint")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      {adding ? (
+        <TintBox heading="h2" tone="mauve" title={t("startTitle")} description={t("startHint")}>
+          <BoxBody>
             {startable.length === 0 ? (
-              <div className="flex flex-col gap-3">
-                <p className="text-muted-foreground text-sm">
-                  {manager ? t("noTemplatesManager") : t("noTemplatesStaff")}
-                </p>
-                {manager ? (
-                  <Button asChild variant="secondary" className="self-start">
-                    <Link href={`${base}/templates`}>{t("templates.title")}</Link>
+              <>
+                <p>{manager ? t("noTemplatesManager") : t("noTemplatesStaff")}</p>
+                <div className="flex flex-wrap gap-2">
+                  {manager ? (
+                    <Button asChild variant="secondary">
+                      <Link href={`${base}/templates`}>{t("templates.title")}</Link>
+                    </Button>
+                  ) : null}
+                  <Button asChild variant="secondary">
+                    <Link href={base}>{tc("cancel")}</Link>
                   </Button>
-                ) : null}
-              </div>
+                </div>
+              </>
             ) : (
               <ActionForm action={startAudit}>
                 <input type="hidden" name="orgSlug" value={slug} />
@@ -223,15 +152,77 @@ export default async function AuditsPage({
                     ))}
                   </Select>
                 </div>
-                <SubmitButton className="self-start">
-                  <Play aria-hidden />
-                  {t("start")}
-                </SubmitButton>
+                <div className="flex flex-wrap gap-2">
+                  <SubmitButton>{t("start")}</SubmitButton>
+                  <Button asChild variant="secondary">
+                    <Link href={base}>{tc("cancel")}</Link>
+                  </Button>
+                </div>
               </ActionForm>
             )}
-          </CardContent>
-        </Card>
-      </div>
+          </BoxBody>
+        </TintBox>
+      ) : null}
+
+      {due.length === 0 ? (
+        <TintBox heading="h2" id="due" tone="peach" title={t("dueTitle")} count={0}>
+          <EmptyState title={t("noneDue")} />
+        </TintBox>
+      ) : (
+        <ListRows
+          id="due"
+          title={t("dueTitle")}
+          count={
+            <>
+              {due.length}
+              {late.length ? (
+                <span className="font-bold text-(--danger-text)">
+                  {" "}
+                  · {t("overdueCount", { count: late.length })}
+                </span>
+              ) : null}
+            </>
+          }
+          description={t("dueHint")}
+        >
+          {due.map((s) => (
+            <ActionRow
+              key={`${s.template_id}-${s.location_id}`}
+              title={s.template_name}
+              meta={[
+                current ? null : s.location_name,
+                s.last_submitted_at
+                  ? t("lastDone", { date: formatDate(s.last_submitted_at.slice(0, 10)) })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              word={
+                s.in_progress_run
+                  ? t("statuses.in_progress")
+                  : t("dueOn", { date: formatDate(s.next_due_on) })
+              }
+              alert={!s.in_progress_run && s.next_due_on < today}
+            >
+              {s.in_progress_run ? (
+                <Button asChild variant="secondary" className="self-start md:self-auto">
+                  <Link href={`${base}/runs/${s.in_progress_run}`}>{t("open")}</Link>
+                </Button>
+              ) : (
+                <ActionForm action={startAudit}>
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="templateId" value={s.template_id} />
+                  <input type="hidden" name="locationId" value={s.location_id} />
+                  <ClientIdField />
+                  <SubmitButton variant="secondary" className="self-start">
+                    {t("start")}
+                  </SubmitButton>
+                </ActionForm>
+              )}
+            </ActionRow>
+          ))}
+        </ListRows>
+      )}
 
       <LinkTabs
         label={t("viewsLabel")}
@@ -243,50 +234,40 @@ export default async function AuditsPage({
       />
 
       {(runRows ?? []).length === 0 ? (
-        <EmptyState icon={ClipboardList} title={t(`none.${view}`)} body={t("noneBody")} />
+        <TintBox heading="h2" tone="cream" title={t(`views.${view}`)} count={0}>
+          <EmptyState title={t(`none.${view}`)} body={t("noneBody")} />
+        </TintBox>
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <ul className="divide-border divide-y">
-              {(runRows ?? []).map((run) => (
-                <li key={run.id}>
-                  <Link
-                    href={`${base}/runs/${run.id}`}
-                    className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="truncate font-semibold">
-                        {templateName.get(run.template_id)}
-                      </span>
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <Badge tone={RUN_STATUS_TONE[run.status]}>
-                          {t(`statuses.${run.status}`)}
-                        </Badge>
-                        {run.status !== "in_progress" ? (
-                          <ScoreBadge
-                            pct={run.score_pct}
-                            passed={run.passed}
-                            criticalFailed={run.critical_failed}
-                          />
-                        ) : null}
-                      </span>
-                      <span className="text-muted-foreground text-xs">
-                        {[
-                          site.get(run.location_id),
-                          displayName(people, run.started_by),
-                          formatDateTime(run.submitted_at ?? run.started_at),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </div>
-                    <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <ListRows title={t(`views.${view}`)} tone="cream" count={runRows?.length}>
+          {(runRows ?? []).map((run) => (
+            <ListRow
+              key={run.id}
+              href={`${base}/runs/${run.id}`}
+              fullTitle
+              title={templateName.get(run.template_id)}
+              meta={[
+                // Said only where the list holds more than one kind.
+                view === "recent" ? t(`statuses.${run.status}`) : null,
+                site.get(run.location_id),
+                displayName(people, run.started_by),
+                formatDateTime(run.submitted_at ?? run.started_at),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              trailing={
+                run.status !== "in_progress" ? (
+                  <span className="max-w-[45%] text-right [&_[data-badge]]:whitespace-normal">
+                    <ScoreBadge
+                      pct={run.score_pct}
+                      passed={run.passed}
+                      criticalFailed={run.critical_failed}
+                    />
+                  </span>
+                ) : null
+              }
+            />
+          ))}
+        </ListRows>
       )}
       <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
     </div>

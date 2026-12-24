@@ -2,12 +2,22 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, ClipboardList, Plus } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AuditsTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/feedback";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { TableScroll } from "@/components/ui/table-scroll";
+import { TintBox } from "@/components/ui/tint-box";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -46,86 +56,88 @@ export default async function AuditTemplatesPage({
         title={t("templates.title")}
         description={t("templates.intro")}
         actions={
-          <Button asChild variant="accent">
-            <Link href={`${base}/new`}>
-              <Plus aria-hidden />
-              {t("templates.new")}
-            </Link>
+          <Button asChild>
+            <Link href={`${base}/new`}>{t("templates.new")}</Link>
           </Button>
         }
       />
       <AuditsTabs ws={ws} />
 
-      {(templates ?? []).length === 0 ? (
-        <EmptyState
-          icon={ClipboardList}
-          title={t("templates.none")}
-          body={t("templates.noneBody")}
-        />
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <ul className="divide-border divide-y">
-              {(templates ?? []).map((tpl) => (
-                <li key={tpl.id}>
-                  <Link
-                    href={`${base}/${tpl.id}`}
-                    className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="truncate font-semibold">{tpl.name}</span>
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <Badge tone="info">{t(`categories.${tpl.category}`)}</Badge>
-                        <Badge>{t(`frequencies.${tpl.frequency}`)}</Badge>
-                        {tpl.archived_at ? <Badge>{t("templates.archived")}</Badge> : null}
-                      </span>
-                      <span className="text-muted-foreground text-xs">
-                        {[
-                          tpl.location_id
-                            ? site.get(tpl.location_id)
-                            : t("templates.allProperties"),
-                          t("templates.passMarkShort", { mark: tpl.pass_mark }),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </div>
-                    <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
+      <TintBox
+        heading="h2"
+        tone="peach"
+        title={t("templates.title")}
+        count={templates?.length ?? 0}
+      >
+        {(templates ?? []).length === 0 ? (
+          <EmptyState title={t("templates.none")} body={t("templates.noneBody")} />
+        ) : (
+          <TableScroll label={t("templates.title")}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("templates.name")}</TableHead>
+                  <TableHead>{t("templates.category")}</TableHead>
+                  <TableHead>{t("templates.frequency")}</TableHead>
+                  <TableHead>{t("templates.property")}</TableHead>
+                  <TableHead>{t("templates.passMark")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(templates ?? []).map((tpl) => (
+                  <TableRow key={tpl.id}>
+                    <TableRowHead>
+                      <Link
+                        href={`${base}/${tpl.id}`}
+                        className="inline-flex min-h-11 items-center underline-offset-4 hover:underline sm:min-h-0"
+                      >
+                        {tpl.name}
+                      </Link>
+                      {tpl.archived_at ? (
+                        <span className="text-muted-foreground block text-xs font-normal">
+                          {t("templates.archived")}
+                        </span>
+                      ) : null}
+                    </TableRowHead>
+                    <TableCell>{t(`categories.${tpl.category}`)}</TableCell>
+                    <TableCell>{t(`frequencies.${tpl.frequency}`)}</TableCell>
+                    <TableCell>
+                      {tpl.location_id
+                        ? (site.get(tpl.location_id) ?? "—")
+                        : t("templates.allProperties")}
+                    </TableCell>
+                    <TableCell>{t("scorePct", { pct: tpl.pass_mark })}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableScroll>
+        )}
+      </TintBox>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("templates.examplesTitle")}</CardTitle>
-          <CardDescription>{t("templates.examplesHint")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ul className="grid gap-3 sm:grid-cols-3">
-            {(Object.keys(EXAMPLE_TEMPLATES) as ExampleKey[]).map((key) => {
-              const ex = EXAMPLE_TEMPLATES[key];
-              return (
-                <li key={key}>
-                  <Link
-                    href={`${base}/new?example=${key}`}
-                    className="border-border hover:bg-surface-muted flex h-full flex-col gap-1 rounded-md border p-4"
-                  >
-                    <span className="font-semibold">{ex.name}</span>
-                    <span className="text-muted-foreground text-sm">{ex.description}</span>
-                    <span className="text-muted-foreground mt-auto pt-2 text-xs">
-                      {t("templates.exampleCount", { count: ex.questions.length })}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </CardContent>
-      </Card>
+      <ListRows
+        title={t("templates.examplesTitle")}
+        tone="cream"
+        description={t("templates.examplesHint")}
+      >
+        {(Object.keys(EXAMPLE_TEMPLATES) as ExampleKey[]).map((key) => {
+          const ex = EXAMPLE_TEMPLATES[key];
+          return (
+            <ListRow
+              key={key}
+              href={`${base}/new?example=${key}`}
+              fullTitle
+              title={ex.name}
+              meta={ex.description}
+              trailing={
+                <span className="shrink-0 font-bold">
+                  {t("templates.exampleCount", { count: ex.questions.length })}
+                </span>
+              }
+            />
+          );
+        })}
+      </ListRows>
     </div>
   );
 }

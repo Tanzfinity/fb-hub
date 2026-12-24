@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Upload } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Alert } from "@/components/ui/feedback";
 import { Label } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/client";
@@ -70,11 +70,7 @@ export function SpecUpload({
         htmlFor="spec-file"
         className="border-input bg-surface hover:bg-surface-muted has-focus-visible:outline-ring inline-flex h-11 cursor-pointer items-center gap-2 self-start rounded-md border px-5 font-semibold has-focus-visible:outline-2"
       >
-        {pending ? (
-          <Loader2 className="size-5 animate-spin" aria-hidden />
-        ) : (
-          <Upload className="size-5" aria-hidden />
-        )}
+        {pending ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
         {pending ? t("specUploading") : t("specUpload")}
         <input
           id="spec-file"

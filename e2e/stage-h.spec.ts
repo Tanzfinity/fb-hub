@@ -103,7 +103,7 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -182,7 +182,7 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
     await expect(phone.getByText("Request sent. Your manager has been told.")).toBeVisible();
     await expect(phone.getByRole("heading", { name: "Waiting for a decision" })).toBeVisible();
 
-    await phone.locator("summary").filter({ hasText: "Request unavailability" }).click();
+    await phone.goto(`/app/${slug}/requests?new=unavailability`);
     await phone.getByText("Every week", { exact: true }).click();
     await phone.getByLabel("Day of the week").selectOption({ label: "Wed" });
     await phone.getByRole("button", { name: "Send", exact: true }).click();
@@ -195,10 +195,12 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
     await expect(page.getByRole("heading", { name: "Open-shift claims" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Leave requests" })).toBeVisible();
     await shot(page, "h4-approvals");
-    await page.getByRole("button", { name: "Give them the shift" }).click();
+    await page.getByRole("button", { name: /^Give them the shift/ }).click();
     await expect(page.getByText("Shift given to them.")).toBeVisible();
-    await page.getByLabel("Note for them (optional)").fill("Enjoy the wedding");
-    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    const noteBox = page.locator("#leave details");
+    await noteBox.locator("summary").click();
+    await noteBox.getByLabel("Note for them (optional)").fill("Enjoy the wedding");
+    await noteBox.getByRole("button", { name: /^Approve/ }).click();
     await expect(page.getByText("Approved. They have been told.")).toBeVisible();
 
     await page.goto(`/app/${slug}/rota?week=${week}`);

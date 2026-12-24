@@ -63,7 +63,7 @@ describe("maintenance pages when a read fails", () => {
   });
 
   it("says there are no jobs only when the read worked", async () => {
-    expect(await jobs()).toContain("maintenance.openJobsNone");
+    expect(await jobs()).toContain("maintenance.none");
     failed = ["mt_jobs"];
     const html = await jobs();
     expect(html).toContain("maintenance.loadFailed");

@@ -1,6 +1,5 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { PoundSterling } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { formatPence } from "@/core/money";
@@ -49,9 +48,6 @@ export async function WeeklyCost({ ws }: { ws: Workspace }) {
   return (
     <Card>
       <CardHeader className="flex-row items-start gap-3">
-        <span className="bg-neutral-tint text-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
-          <PoundSterling className="text-primary size-5" aria-hidden />
-        </span>
         <div>
           <CardTitle>{t("title")}</CardTitle>
           <CardDescription>{current.name}</CardDescription>

@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { Luggage } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -62,10 +61,7 @@ export async function LostItemForm({
           <Input name="storage" maxLength={120} />
         </Field>
       </div>
-      <SubmitButton variant="accent" className="w-full sm:w-auto sm:self-start">
-        <Luggage aria-hidden />
-        {t("lost.save")}
-      </SubmitButton>
+      <SubmitButton className="w-full sm:w-auto sm:self-start">{t("lost.save")}</SubmitButton>
     </ActionForm>
   );
 }
@@ -148,7 +144,7 @@ export async function LostOwnerForm({
           <Input name="contact" maxLength={200} defaultValue={values.contact} autoComplete="off" />
         </Field>
       </div>
-      <SubmitButton size="md" className="self-start">
+      <SubmitButton size="md" variant="secondary" className="self-start">
         {t("lost.saveOwner")}
       </SubmitButton>
     </ActionForm>

@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2, Circle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import type { Workspace } from "@/core/tenancy";
@@ -24,15 +23,10 @@ export async function MyFirst90Days({ ws }: { ws: Workspace }) {
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <p className="text-sm">{buddy ? t("buddy", { name: buddy }) : t("noBuddy")}</p>
+        <p>{buddy ? t("buddy", { name: buddy }) : t("noBuddy")}</p>
         <ul className="flex flex-col gap-2">
           {data.map((r) => (
-            <li key={r.day} className="flex items-center gap-2 text-sm">
-              {r.done ? (
-                <CheckCircle2 className="text-success size-5" aria-hidden />
-              ) : (
-                <Circle className="text-muted-foreground size-5" aria-hidden />
-              )}
+            <li key={r.day}>
               <span>
                 {r.done
                   ? t("done", { day: r.day, date: formatDate(r.due_on) })

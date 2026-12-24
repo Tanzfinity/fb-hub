@@ -1,11 +1,12 @@
 import { DepartmentLimitPage } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { PackageCheck } from "lucide-react";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody } from "@/components/ui/open-row";
+import { TableScroll } from "@/components/ui/table-scroll";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { StockTabs } from "@/components/app-shell/section-tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatPence } from "@/core/money";
@@ -13,13 +14,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { PrintButton } from "@/modules/stock/components/print-button";
-import {
-  LEVEL_TONE,
-  formatQuantity,
-  orderList,
-  stockLevel,
-  valuePence,
-} from "@/modules/stock/constants";
+import { formatQuantity, orderList, stockLevel, valuePence } from "@/modules/stock/constants";
 import { loadStock } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -77,93 +72,107 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
       </p>
 
       {groups.length === 0 ? (
-        <EmptyState icon={PackageCheck} title={t("order.noneTitle")} body={t("order.noneBody")} />
+        failed ? null : (
+          <EmptyState title={t("order.noneTitle")} body={t("order.noneBody")} />
+        )
       ) : (
-        <>
-          <p className="text-sm">
-            {t("order.total", { value: formatPence(total) })}{" "}
-            <span className="text-muted-foreground">{t("order.totalHint")}</span>
-          </p>
-          {groups.map((g) => {
-            const d = g.supplierId ? detailById.get(g.supplierId) : undefined;
-            const subtotal = g.lines.reduce(
-              (s, l) => s + valuePence(l.suggested, l.unit_cost_pence ?? 0),
-              0,
-            );
-            return (
-              <Card key={g.supplierId ?? "none"} className="break-inside-avoid">
-                <CardHeader>
-                  <CardTitle>
-                    {g.supplierId ? (
-                      <Link href={`${base}/suppliers/${g.supplierId}`} className="hover:underline">
-                        {g.supplier}
-                      </Link>
-                    ) : (
-                      t("order.noSupplier")
-                    )}
-                  </CardTitle>
-                  {d ? (
-                    <p className="text-muted-foreground text-sm">
-                      {[
-                        d.phone,
-                        d.email,
-                        d.account_ref && t("order.account", { ref: d.account_ref }),
-                        d.order_days,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  ) : null}
-                </CardHeader>
-                <CardContent className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <caption className="sr-only">{g.supplier ?? t("order.noSupplier")}</caption>
-                    <thead>
-                      <tr className="text-muted-foreground border-border border-b text-left">
-                        <th scope="col" className="py-2 pr-3 font-medium">
-                          {t("order.item")}
-                        </th>
-                        <th scope="col" className="py-2 pr-3 text-right font-medium">
-                          {t("order.onHand")}
-                        </th>
-                        <th scope="col" className="py-2 pr-3 text-right font-medium">
-                          {t("order.par")}
-                        </th>
-                        <th scope="col" className="py-2 pr-3 text-right font-medium">
-                          {t("order.suggested")}
-                        </th>
-                        <th scope="col" className="py-2 text-right font-medium">
-                          {t("order.estimate")}
+        <TintBox
+          heading="h2"
+          tone="peach"
+          title={t("order.toOrder")}
+          count={groups.reduce((n, g) => n + g.lines.length, 0)}
+          description={
+            <>
+              {t("order.total", { value: formatPence(total) })} {t("order.totalHint")}
+            </>
+          }
+        >
+          <BoxBody className="pt-1">
+            <TableScroll label={t("order.title")}>
+              <table className="w-full min-w-[36rem]">
+                <thead>
+                  <tr className="text-muted-foreground border-border border-b text-left text-sm">
+                    <th scope="col" className="py-2 pr-3 font-semibold">
+                      {t("order.item")}
+                    </th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">
+                      {t("order.onHand")}
+                    </th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">
+                      {t("order.par")}
+                    </th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">
+                      {t("order.suggested")}
+                    </th>
+                    <th scope="col" className="py-2 text-right font-semibold">
+                      {t("order.estimate")}
+                    </th>
+                  </tr>
+                </thead>
+                {groups.map((g) => {
+                  const d = g.supplierId ? detailById.get(g.supplierId) : undefined;
+                  const subtotal = g.lines.reduce(
+                    (s, l) => s + valuePence(l.suggested, l.unit_cost_pence ?? 0),
+                    0,
+                  );
+                  return (
+                    <tbody key={g.supplierId ?? "none"} className="break-inside-avoid">
+                      <tr className="border-border border-b">
+                        <th scope="rowgroup" colSpan={5} className="pt-5 pb-2 text-left">
+                          {g.supplierId ? (
+                            <Link
+                              href={`${base}/suppliers/${g.supplierId}`}
+                              className="underline-offset-4 hover:underline"
+                            >
+                              {g.supplier}
+                            </Link>
+                          ) : (
+                            t("order.noSupplier")
+                          )}
+                          {d ? (
+                            <span className="text-muted-foreground block text-sm font-normal">
+                              {[
+                                d.phone,
+                                d.email,
+                                d.account_ref && t("order.account", { ref: d.account_ref }),
+                                d.order_days,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          ) : null}
                         </th>
                       </tr>
-                    </thead>
-                    <tbody>
                       {g.lines.map((l) => {
-                        const level = stockLevel(l);
+                        const out = stockLevel(l) === "out";
                         return (
-                          <tr key={l.id} className="border-border border-b last:border-0">
+                          <tr key={l.id} className="border-border border-b">
                             <th scope="row" className="py-2 pr-3 text-left font-normal">
-                              <span className="flex flex-wrap items-center gap-2">
-                                <Link href={`${base}/items/${l.id}`} className="hover:underline">
-                                  {l.name}
-                                </Link>
-                                {l.supplier_code ? (
-                                  <span className="text-muted-foreground text-xs">
-                                    {l.supplier_code}
-                                  </span>
-                                ) : null}
-                                {level === "out" ? (
-                                  <Badge tone={LEVEL_TONE.out}>{t("levels.out")}</Badge>
-                                ) : null}
-                              </span>
+                              <Link
+                                href={`${base}/items/${l.id}`}
+                                className="underline-offset-4 hover:underline"
+                              >
+                                {l.name}
+                              </Link>
+                              {l.supplier_code ? (
+                                <span className="text-muted-foreground text-sm">
+                                  {" "}
+                                  {l.supplier_code}
+                                </span>
+                              ) : null}
                             </th>
                             <td className="py-2 pr-3 text-right tabular-nums">
                               {formatQuantity(l.on_hand)}
+                              {out ? (
+                                <span className="block text-sm font-bold text-(--danger-text)">
+                                  {t("levels.out")}
+                                </span>
+                              ) : null}
                             </td>
                             <td className="py-2 pr-3 text-right tabular-nums">
                               {l.par_level !== null ? formatQuantity(l.par_level) : "—"}
                             </td>
-                            <td className="py-2 pr-3 text-right font-semibold tabular-nums">
+                            <td className="py-2 pr-3 text-right font-bold tabular-nums">
                               {formatQuantity(l.suggested)} {t(`units.${l.unit}`)}
                             </td>
                             <td className="py-2 text-right tabular-nums">
@@ -172,23 +181,21 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
                           </tr>
                         );
                       })}
-                    </tbody>
-                    <tfoot>
                       <tr>
-                        <th scope="row" colSpan={4} className="pt-2 pr-3 text-right font-medium">
+                        <th scope="row" colSpan={4} className="py-2 pr-3 text-right font-normal">
                           {t("order.subtotal")}
                         </th>
-                        <td className="pt-2 text-right font-semibold tabular-nums">
+                        <td className="py-2 text-right font-bold tabular-nums">
                           {formatPence(subtotal)}
                         </td>
                       </tr>
-                    </tfoot>
-                  </table>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </>
+                    </tbody>
+                  );
+                })}
+              </table>
+            </TableScroll>
+          </BoxBody>
+        </TintBox>
       )}
       <p className="text-muted-foreground text-xs">{t("order.disclaimer")}</p>
     </div>

@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { Field, Input } from "@/components/ui/form-controls";
-import { CheckboxTile } from "@/components/ui/checkbox-tile";
-import { Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { BUSINESS_TYPES } from "@/core/modules";
 import { LISTED_WIDGETS, recommendedWidgets, WIDGETS } from "@/core/widgets";
 import { can, getWorkspace } from "@/core/tenancy";
+import { SettingsTop } from "./_parts/settings-top";
+import { Tick } from "./_parts/tick";
 import { updateDashboardWidgets, updateOrganisation } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings");
-  return { title: t("title") };
+  return { title: t("nav.organisation") };
 }
 
 export default async function OrganisationSettingsPage({
@@ -37,102 +38,109 @@ export default async function OrganisationSettingsPage({
   const current = new Set(org.dashboard_widgets);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("organisation.title")}</CardTitle>
-          <CardDescription>{t("organisation.description")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ActionForm action={updateOrganisation}>
-            <input type="hidden" name="orgSlug" value={org.slug} />
-            <Field id="org-name" label={t("organisation.name")}>
-              <Input
-                name="name"
-                defaultValue={org.name}
-                required
-                maxLength={120}
-                disabled={!editable}
-              />
-            </Field>
-            <dl className="text-sm">
-              <dt className="text-muted-foreground">{t("organisation.address")}</dt>
-              <dd className="font-medium">/app/{org.slug}</dd>
-            </dl>
-            <fieldset className="flex flex-col gap-3" disabled={!editable}>
-              <legend className="mb-1 text-sm font-medium">
-                {t("organisation.businessTypes")}
-              </legend>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {BUSINESS_TYPES.map((type) => (
-                  <CheckboxTile
-                    key={type}
-                    name="businessTypes"
-                    value={type}
-                    label={tb(type)}
-                    defaultChecked={org.business_types.includes(type)}
-                  />
-                ))}
-              </div>
-            </fieldset>
-            {editable ? <SubmitButton>{t("save")}</SubmitButton> : null}
-          </ActionForm>
-        </CardContent>
-      </Card>
+    <div className="flex flex-col gap-6">
+      <SettingsTop ws={workspace} title={t("nav.organisation")} />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <TintBox
+          heading="h2"
+          title={t("organisation.title")}
+          description={t("organisation.description")}
+          tone="peach"
+        >
+          <BoxBody>
+            <ActionForm action={updateOrganisation}>
+              <input type="hidden" name="orgSlug" value={org.slug} />
+              <Field id="org-name" label={t("organisation.name")}>
+                <Input
+                  name="name"
+                  defaultValue={org.name}
+                  required
+                  maxLength={120}
+                  disabled={!editable}
+                />
+              </Field>
+              <dl className="flex flex-wrap items-baseline justify-between gap-x-6">
+                <dt>{t("organisation.address")}</dt>
+                <dd className="font-semibold break-all">/app/{org.slug}</dd>
+              </dl>
+              <fieldset disabled={!editable}>
+                <legend className="mb-1 font-semibold">{t("organisation.businessTypes")}</legend>
+                <div className="grid gap-x-6 sm:grid-cols-2">
+                  {BUSINESS_TYPES.map((type) => (
+                    <Tick
+                      key={type}
+                      name="businessTypes"
+                      value={type}
+                      label={tb(type)}
+                      defaultChecked={org.business_types.includes(type)}
+                    />
+                  ))}
+                </div>
+              </fieldset>
+              {editable ? <SubmitButton className="self-start">{t("save")}</SubmitButton> : null}
+            </ActionForm>
+          </BoxBody>
+        </TintBox>
 
-      <Card id="dashboard" className="scroll-mt-24">
-        <CardHeader>
-          <CardTitle>{t("dashboard.title")}</CardTitle>
-          <CardDescription>{t("dashboard.description")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <ActionForm action={updateDashboardWidgets}>
-            <input type="hidden" name="orgSlug" value={org.slug} />
-            <fieldset className="grid gap-2" disabled={!editable}>
-              <legend className="sr-only">{t("dashboard.title")}</legend>
-              {LISTED_WIDGETS.map((key) => {
-                const moduleKey = WIDGETS[key].module;
-                return (
-                  <div key={key} className="relative">
-                    <CheckboxTile
+        {/* The business-wide choice. Home's own "Customise" is one person's, and it has no switch
+            for "Getting started", so this stays (T5, checked 24/12/2026). */}
+        <TintBox
+          heading="h2"
+          id="dashboard"
+          title={t("dashboard.title")}
+          description={t("dashboard.description")}
+          tone="mauve"
+          className="scroll-mt-24"
+        >
+          <BoxBody>
+            <ActionForm action={updateDashboardWidgets}>
+              <input type="hidden" name="orgSlug" value={org.slug} />
+              <fieldset disabled={!editable}>
+                <legend className="sr-only">{t("dashboard.title")}</legend>
+                {LISTED_WIDGETS.map((key) => {
+                  const moduleKey = WIDGETS[key].module;
+                  return (
+                    <Tick
+                      key={key}
                       name="widgets"
                       value={key}
                       label={tw(key)}
-                      hint={
+                      hint={[
                         moduleKey
                           ? t("dashboard.poweredBy", { module: tmod(moduleKey) })
-                          : t("dashboard.core")
-                      }
+                          : t("dashboard.core"),
+                        recommended.includes(key) ? t("dashboard.recommended") : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                       defaultChecked={key === "action_centre" || current.has(key)}
                       disabled={key === "action_centre"}
-                      className="pr-32"
                     />
-                    {recommended.includes(key) ? (
-                      <Badge tone="accent" className="absolute top-1/2 right-3 -translate-y-1/2">
-                        {t("dashboard.recommended")}
-                      </Badge>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </fieldset>
-            {editable ? <SubmitButton>{t("save")}</SubmitButton> : null}
-          </ActionForm>
-          {editable ? (
-            <ActionForm action={updateDashboardWidgets} hideSuccess>
-              <input type="hidden" name="orgSlug" value={org.slug} />
-              {recommended
-                .filter((w) => (LISTED_WIDGETS as readonly string[]).includes(w))
-                .map((w) => (
-                  <input key={w} type="hidden" name="widgets" value={w} />
-                ))}
-              <SubmitButton variant="secondary" size="md">
-                {t("dashboard.useRecommended")}
-              </SubmitButton>
+                  );
+                })}
+              </fieldset>
+              {editable ? (
+                <SubmitButton variant="secondary" className="self-start">
+                  {t("save")}
+                </SubmitButton>
+              ) : null}
             </ActionForm>
-          ) : null}
-        </CardContent>
-      </Card>
+            {editable ? (
+              <ActionForm action={updateDashboardWidgets} hideSuccess>
+                <input type="hidden" name="orgSlug" value={org.slug} />
+                {recommended
+                  .filter((w) => (LISTED_WIDGETS as readonly string[]).includes(w))
+                  .map((w) => (
+                    <input key={w} type="hidden" name="widgets" value={w} />
+                  ))}
+                <SubmitButton variant="secondary" className="self-start">
+                  {t("dashboard.useRecommended")}
+                </SubmitButton>
+              </ActionForm>
+            ) : null}
+          </BoxBody>
+        </TintBox>
+      </div>
     </div>
   );
 }

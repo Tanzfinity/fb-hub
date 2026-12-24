@@ -116,7 +116,6 @@ describe(".rota-classic", () => {
       "src/modules/rota/components/day-view.tsx",
       "src/modules/rota/components/day-agenda.tsx",
       "src/modules/rota/components/staffing-chart.tsx",
-      "src/modules/rota/components/today-rota-panel.tsx",
       "src/app/app/[orgSlug]/rota/range/page.tsx",
     ])
       expect(read(file), file).toContain("rota-classic");

@@ -69,7 +69,7 @@ async function setAllergens(
 }
 
 async function addIngredient(page: Page, slug: string, name: string) {
-  await page.goto(`/app/${slug}/allergens/ingredients`);
+  await page.goto(`/app/${slug}/allergens/ingredients?new=ingredient`);
   await page.getByLabel("Name").fill(name);
   await page.getByLabel(/^Supplier/).selectOption({ label: "Fresh Foods Ltd" });
   await page.getByRole("button", { name: "Add ingredient" }).click();
@@ -128,7 +128,7 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
   });
 
   await test.step("owner appoints Sam as Head Chef", async () => {
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Head Chef" });
     await page
@@ -149,7 +149,7 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
   });
 
   await test.step("Head Chef adds a supplier and ingredients with their 14 allergens", async () => {
-    await chef.goto(`/app/${slug}/allergens/suppliers`);
+    await chef.goto(`/app/${slug}/allergens/suppliers?new=supplier`);
     await chef.getByLabel("Name").fill("Fresh Foods Ltd");
     await chef.getByRole("button", { name: "Add supplier" }).click();
     await expect(chef.getByText("Supplier added.").last()).toBeVisible();
@@ -176,7 +176,7 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
   });
 
   await test.step("sub-recipe and dish; approval blocked until everything is checked", async () => {
-    await chef.goto(`/app/${slug}/allergens/dishes`);
+    await chef.goto(`/app/${slug}/allergens/dishes?new=dish`);
     await chef.getByLabel("Name").fill("Shortcrust pastry");
     await chef.getByText("This is a sub-recipe", { exact: true }).click();
     await chef.getByRole("button", { name: "Add", exact: true }).click();
@@ -184,7 +184,7 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
     await addLine(chef, "Plain flour");
     await addLine(chef, "Butter");
 
-    await chef.goto(`/app/${slug}/allergens/dishes`);
+    await chef.goto(`/app/${slug}/allergens/dishes?new=dish`);
     await chef.getByLabel("Name").fill("Apple pie");
     await chef.getByLabel(/^Category/).fill("Desserts");
     await chef.getByRole("button", { name: "Add", exact: true }).click();

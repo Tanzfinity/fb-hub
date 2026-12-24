@@ -73,7 +73,7 @@ test("Phase 4: team records — profiles, onboarding, certificates and skills", 
         .getByRole("button", { name: "Switch off" }),
     ).toBeVisible();
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -99,7 +99,7 @@ test("Phase 4: team records — profiles, onboarding, certificates and skills", 
     await page.getByRole("button", { name: "Add suggested steps" }).click();
     await expect(page.getByText("Contract signed")).toBeVisible();
 
-    await page.goto(`/app/${slug}/staff/skills`);
+    await page.goto(`/app/${slug}/staff/skills?new=1`);
     await page.getByLabel("Skill", { exact: true }).fill("Barista");
     await page.getByRole("button", { name: "Add skill" }).click();
     await expect(page.getByRole("columnheader", { name: "Barista" })).toBeVisible();
@@ -112,9 +112,11 @@ test("Phase 4: team records — profiles, onboarding, certificates and skills", 
     await page.getByRole("button", { name: "Save details" }).click();
     await expect(page.getByText("Saved.")).toBeVisible();
 
+    await page.goto(`${staffProfileUrl}?tab=onboarding`);
     await page.getByRole("button", { name: "Mark done: Contract signed" }).click();
     await expect(page.getByText("Step marked as done.")).toBeVisible();
 
+    await page.goto(`${staffProfileUrl}?tab=qualifications`);
     await page.getByText("Add a certificate").click();
     await page.getByLabel("Certificate", { exact: true }).fill("Level 2 Food Hygiene and Safety");
     await page.getByLabel("Expires on").fill(inTenDays());
@@ -135,9 +137,10 @@ test("Phase 4: team records — profiles, onboarding, certificates and skills", 
   await test.step("the member sees their own record only", async () => {
     await staffPage.goto(`/app/${slug}/staff`);
     await staffPage.waitForURL(`**${staffProfileUrl}`);
-    await expect(staffPage.getByText("Level 2 Food Hygiene and Safety")).toBeVisible();
     await expect(staffPage.getByText("Commis chef")).toBeVisible();
     await expect(staffPage.getByRole("button", { name: "Save details" })).toHaveCount(0);
+    await staffPage.goto(`${staffProfileUrl}?tab=qualifications`);
+    await expect(staffPage.getByText("Level 2 Food Hygiene and Safety")).toBeVisible();
   });
 
   // Checked before the next step, whose 404 responses are expected.

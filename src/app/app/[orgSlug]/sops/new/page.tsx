@@ -23,7 +23,7 @@ export default async function NewSopPage({ params }: PageProps<"/app/[orgSlug]/s
   const options = await getSopEditorOptions(ws);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
         back={{ href: `/app/${ws.organisation.slug}/sops`, label: t("title") }}
         title={t("new")}

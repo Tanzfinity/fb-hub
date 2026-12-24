@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody } from "@/components/ui/open-row";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { listPeople } from "@/core/people";
@@ -71,15 +72,15 @@ export default async function EditEventPage({
       ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader back={{ href: `${base}/${e.id}`, label: e.title }} title={t("edit")} />
       {closed ? (
         <Alert tone="info">{t("closedHint")}</Alert>
       ) : (
         <>
           {answersRead.failed ? <Alert tone="warning">{t("answersLoadError")}</Alert> : null}
-          <Card>
-            <CardContent className="pt-6">
+          <TintBox heading="h2" tone="peach" title={t("bookingDetails")}>
+            <BoxBody className="[&>form]:max-w-3xl">
               <EventForm
                 orgSlug={ws.organisation.slug}
                 spaces={spaces}
@@ -100,8 +101,8 @@ export default async function EditEventPage({
                   sales_notes: details?.sales_notes ?? null,
                 }}
               />
-            </CardContent>
-          </Card>
+            </BoxBody>
+          </TintBox>
         </>
       )}
     </div>

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { QrCode, Tablet } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
@@ -45,7 +44,7 @@ export default async function ClockPage({
 
   if (!place || !can(ws, "time.clock")) {
     return (
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+      <div className="flex w-full max-w-xl flex-col gap-6">
         <PageHeader title={t("title")} />
         <Alert tone="info">{t("notForYou")}</Alert>
       </div>
@@ -68,7 +67,7 @@ export default async function ClockPage({
     : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+    <div className="flex w-full max-w-xl flex-col gap-6">
       <PageHeader title={t("title")} />
 
       {error ? (
@@ -78,10 +77,7 @@ export default async function ClockPage({
       ) : status.method === "kiosk" ? (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Tablet className="text-accent-text size-5" aria-hidden />
-              {t("kioskTitle")}
-            </CardTitle>
+            <CardTitle>{t("kioskTitle")}</CardTitle>
             <CardDescription>
               {status.state === "out"
                 ? t("kioskBody", { place: place.name })
@@ -109,10 +105,7 @@ export default async function ClockPage({
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <QrCode className="text-accent-text size-5" aria-hidden />
-              {status.state === "out" ? t("scanToIn") : t("scanToOut")}
-            </CardTitle>
+            <CardTitle>{status.state === "out" ? t("scanToIn") : t("scanToOut")}</CardTitle>
             <CardDescription>{t("scanBody", { place: place.name })}</CardDescription>
           </CardHeader>
           {status.state !== "out" ? (
@@ -127,7 +120,7 @@ export default async function ClockPage({
 
       <Link
         href={`/app/${slug}/rota/me`}
-        className="text-primary text-sm font-semibold hover:underline"
+        className="text-accent-text inline-flex min-h-11 items-center self-start font-semibold hover:underline"
       >
         {t("myTime")}
       </Link>

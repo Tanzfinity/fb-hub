@@ -5,7 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
@@ -54,37 +55,35 @@ export default async function EditRoomPage({
   const archived = room.archived_at !== null;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
-        back={{ href: `/app/${slug}/housekeeping/setup`, label: t("title") }}
+        back={{ href: `/app/${slug}/housekeeping/setup?tab=rooms`, label: t("title") }}
         title={th("roomTitle", { number: room.number })}
-        description={archived ? t("archived") : t("editRoom")}
+        description={archived ? t("archived") : undefined}
       />
-      {archived ? null : (
-        <Card>
-          <CardContent className="pt-6">
+      <TintBox heading="h2" tone="peach" title={t("editRoom")}>
+        {archived ? null : (
+          <BoxBody>
             <RoomForm orgSlug={slug} values={room} types={typeChoices} departments={departments} />
-          </CardContent>
-        </Card>
-      )}
-      <Card>
-        <CardHeader>
-          <CardTitle>{archived ? t("restoreRoom") : t("archiveRoom")}</CardTitle>
-          <CardDescription>
-            {archived ? t("restoreRoomBody") : t("archiveRoomBody")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ActionForm action={setRoomArchived}>
-            <input type="hidden" name="orgSlug" value={slug} />
-            <input type="hidden" name="roomId" value={room.id} />
-            <input type="hidden" name="archived" value={archived ? "0" : "1"} />
-            <SubmitButton size="md" variant="secondary" className="self-start">
-              {archived ? t("restoreRoom") : t("archiveRoom")}
-            </SubmitButton>
-          </ActionForm>
-        </CardContent>
-      </Card>
+          </BoxBody>
+        )}
+        <OpenRows>
+          <OpenRow
+            open={archived}
+            title={archived ? t("restoreRoom") : t("archiveRoom")}
+            meta={archived ? t("restoreRoomBody") : t("archiveRoomBody")}
+          >
+            <ActionForm action={setRoomArchived}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="roomId" value={room.id} />
+              <input type="hidden" name="archived" value={archived ? "0" : "1"} />
+              <SubmitButton size="md" variant="secondary" className="self-start">
+                {archived ? t("restoreRoom") : t("archiveRoom")}
+              </SubmitButton>
+            </ActionForm>
+          </OpenRow>
+        </OpenRows>
+      </TintBox>
     </div>
   );
 }

@@ -2,8 +2,9 @@ import { DepartmentLimitPage } from "@/components/department-limit";
 import { stockAccess } from "@/modules/stock/data";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody } from "@/components/ui/open-row";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
@@ -48,14 +49,14 @@ export default async function NewStockItemPage({
   const mine = properties.filter((p) => limits.covers("stock", p.id));
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: base, label: t("title") }}
         title={t("items.new")}
         description={t("items.newHint")}
       />
-      <Card>
-        <CardContent className="pt-6">
+      <TintBox heading="h2" tone="peach" title={t("items.details")}>
+        <BoxBody className="[&>form]:max-w-3xl">
           <ItemForm
             orgSlug={ws.organisation.slug}
             properties={mine}
@@ -74,8 +75,8 @@ export default async function NewStockItemPage({
               reorder_level: null,
             }}
           />
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
     </div>
   );
 }

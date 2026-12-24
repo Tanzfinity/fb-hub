@@ -114,7 +114,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -227,6 +227,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     ).toHaveCount(0);
     await page.goto(`/app/${slug}/rota/history?week=${next}`);
     await expect(page.getByText("Reverted").or(page.getByText("Changed")).first()).toBeVisible();
+    await page.getByRole("link", { name: /^Publications/ }).click();
     await expect(page.getByText(/2 new, 0 changed, 0 removed/)).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/rota-history.png`, fullPage: true });
   });
@@ -277,6 +278,8 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     const after = plusDays(next, 7);
     const uk = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
     await page.goto(`/app/${slug}/rota/people`);
+    await page.getByRole("link", { name: /^Edit.*Sam Staff/ }).click();
+    await page.waitForURL(/person=/);
     const regular = page.getByRole("region", { name: "Regular shifts for Sam Staff" });
     await regular.getByText("Add a regular shift").click();
     await regular.getByLabel("Day", { exact: true }).selectOption({ label: "Wed" });

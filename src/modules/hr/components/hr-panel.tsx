@@ -43,7 +43,7 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
 
   const t = await getTranslations("hr");
   const slug = ws.organisation.slug;
-  const path = `/app/${slug}/staff/${membershipId}`;
+  const path = `/app/${slug}/staff/${membershipId}?tab=pay`;
   const verified = ws.user.aal === "aal2";
   const personalAllowed = showPersonal && (self || verified);
   const payAllowed = showPay && (self || verified);
@@ -77,6 +77,17 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
     current?.pay_type === "salary" ? salaryHourlyPence(current.amount_pence, weeklyHours) : null;
   const canSetPayrollId = hr && verified;
 
+  // Someone else's record before two-step sign-in: one message for everything on this tab.
+  if (!self && !verified)
+    return (
+      <MfaRequired
+        next={path}
+        title={[showPersonal ? t("personal.title") : null, showPay ? t("pay.title") : null]
+          .filter(Boolean)
+          .join(" · ")}
+      />
+    );
+
   return (
     <>
       {showPersonal ? (
@@ -91,14 +102,17 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
             <CardContent className="flex flex-col gap-4">
               {p.ni_masked ? (
                 // Outside the details form: forms cannot be nested.
-                <div className="bg-surface-muted flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md p-3 text-sm">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <span>
                     {t("personal.niStored")} <span className="font-mono">{p.ni_masked}</span>
                   </span>
                   <RevealNi orgSlug={slug} membershipId={membershipId} />
                 </div>
               ) : null}
-              <ActionForm action={saveHrDetails} className="grid gap-4 sm:grid-cols-2">
+              <ActionForm
+                action={saveHrDetails}
+                className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              >
                 <input type="hidden" name="orgSlug" value={slug} />
                 <input type="hidden" name="membershipId" value={membershipId} />
                 <Field
@@ -121,7 +135,7 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
                     max={londonToday()}
                   />
                 </Field>
-                <div className="flex flex-col gap-2 sm:col-span-2">
+                <div className="flex flex-col gap-2">
                   <Field
                     id="ni"
                     label={t("personal.ni")}
@@ -137,8 +151,8 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
                     />
                   </Field>
                   {p.ni_masked ? (
-                    <Label className="flex items-center gap-2 text-sm font-normal">
-                      <input type="checkbox" name="clearNi" className="accent-primary size-4" />
+                    <Label className="flex min-h-11 items-center gap-2 text-sm font-normal">
+                      <input type="checkbox" name="clearNi" className="accent-primary size-5" />
                       {t("personal.niClear")}
                     </Label>
                   ) : null}
@@ -209,90 +223,84 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
                 ) : (
                   <input type="hidden" name="payroll_id" value={p.payroll_id ?? ""} />
                 )}
-                <p className="text-muted-foreground text-sm sm:col-span-2">
+                <p className="text-muted-foreground text-sm sm:col-span-full">
                   {t("personal.notStored")}
                 </p>
                 <SubmitButton className="self-start">{t("personal.save")}</SubmitButton>
               </ActionForm>
             </CardContent>
           </Card>
-        ) : !personalAllowed ? (
-          <MfaRequired next={path} title={t("personal.title")} />
         ) : null
       ) : null}
 
       {showPay ? (
-        payAllowed ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("pay.title")}</CardTitle>
-              <CardDescription>{self ? t("pay.selfHint") : t("pay.hint")}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
-              {history.length ? (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-muted-foreground text-left">
-                      <th className="py-1 pr-3 font-medium">{t("pay.from")}</th>
-                      <th className="py-1 pr-3 font-medium">{t("pay.amount")}</th>
-                      <th className="py-1 font-medium">{t("pay.note")}</th>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("pay.title")}</CardTitle>
+            <CardDescription>{self ? t("pay.selfHint") : t("pay.hint")}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-6">
+            {history.length ? (
+              <table className="w-full">
+                <thead>
+                  <tr className="text-muted-foreground text-left">
+                    <th className="py-1 pr-3 font-medium">{t("pay.from")}</th>
+                    <th className="py-1 pr-3 font-medium">{t("pay.amount")}</th>
+                    <th className="py-1 font-medium">{t("pay.note")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {history.map((r) => (
+                    <tr key={r.id} className="border-border border-t">
+                      <td className="py-2 pr-3">{formatDate(r.effective_from)}</td>
+                      <td className="py-2 pr-3 font-semibold">
+                        {t(r.pay_type === "salary" ? "pay.perYear" : "pay.perHour", {
+                          amount: formatPence(r.amount_pence),
+                        })}
+                      </td>
+                      <td className="text-muted-foreground py-2">{r.note ?? ""}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {history.map((r) => (
-                      <tr key={r.id} className="border-border border-t">
-                        <td className="py-2 pr-3">{formatDate(r.effective_from)}</td>
-                        <td className="py-2 pr-3 font-semibold">
-                          {t(r.pay_type === "salary" ? "pay.perYear" : "pay.perHour", {
-                            amount: formatPence(r.amount_pence),
-                          })}
-                        </td>
-                        <td className="text-muted-foreground py-2">{r.note ?? ""}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <p className="text-muted-foreground text-sm">{t("pay.none")}</p>
-              )}
-              {salaryHourly !== null && weeklyHours !== null ? (
-                <p className="text-muted-foreground text-sm">
-                  {t("pay.salaryHourly", { amount: formatPence(salaryHourly), hours: weeklyHours })}
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("pay.none")}</p>
+            )}
+            {salaryHourly !== null && weeklyHours !== null ? (
+              <p className="text-muted-foreground text-sm">
+                {t("pay.salaryHourly", { amount: formatPence(salaryHourly), hours: weeklyHours })}
+              </p>
+            ) : current?.pay_type === "salary" && !self && can(ws, "rota.manage") ? (
+              // Only people who can read and set contracted hours are told they are missing.
+              <p className="text-muted-foreground text-sm">{t("pay.salaryNoHours")}</p>
+            ) : null}
+            {payEditable ? (
+              <ActionForm action={setPayRate} className="grid gap-4 sm:grid-cols-2">
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="membershipId" value={membershipId} />
+                <Field id="payType" label={t("pay.type")}>
+                  <Select name="payType" defaultValue="hourly">
+                    <option value="hourly">{t("pay.hourly")}</option>
+                    <option value="salary">{t("pay.salary")}</option>
+                  </Select>
+                </Field>
+                <Field id="amount" label={t("pay.amountLabel")} hint={t("pay.amountHint")}>
+                  <Input name="amount" inputMode="decimal" required maxLength={15} />
+                </Field>
+                <Field id="effectiveFrom" label={t("pay.from")}>
+                  <Input type="date" name="effectiveFrom" required defaultValue={londonToday()} />
+                </Field>
+                <Field id="note" label={t("pay.note")}>
+                  <Input name="note" maxLength={200} />
+                </Field>
+                <p className="text-muted-foreground text-sm sm:col-span-2">
+                  {t("pay.minimumWage")}
                 </p>
-              ) : current?.pay_type === "salary" && !self && can(ws, "rota.manage") ? (
-                // Only people who can read and set contracted hours are told they are missing.
-                <p className="text-muted-foreground text-sm">{t("pay.salaryNoHours")}</p>
-              ) : null}
-              {payEditable ? (
-                <ActionForm action={setPayRate} className="grid gap-4 sm:grid-cols-2">
-                  <input type="hidden" name="orgSlug" value={slug} />
-                  <input type="hidden" name="membershipId" value={membershipId} />
-                  <Field id="payType" label={t("pay.type")}>
-                    <Select name="payType" defaultValue="hourly">
-                      <option value="hourly">{t("pay.hourly")}</option>
-                      <option value="salary">{t("pay.salary")}</option>
-                    </Select>
-                  </Field>
-                  <Field id="amount" label={t("pay.amountLabel")} hint={t("pay.amountHint")}>
-                    <Input name="amount" inputMode="decimal" required maxLength={15} />
-                  </Field>
-                  <Field id="effectiveFrom" label={t("pay.from")}>
-                    <Input type="date" name="effectiveFrom" required defaultValue={londonToday()} />
-                  </Field>
-                  <Field id="note" label={t("pay.note")}>
-                    <Input name="note" maxLength={200} />
-                  </Field>
-                  <p className="text-muted-foreground text-sm sm:col-span-2">
-                    {t("pay.minimumWage")}
-                  </p>
-                  <SubmitButton className="self-start">{t("pay.save")}</SubmitButton>
-                </ActionForm>
-              ) : null}
-            </CardContent>
-          </Card>
-        ) : (
-          <MfaRequired next={path} title={t("pay.title")} />
-        )
+                <SubmitButton className="self-start">{t("pay.save")}</SubmitButton>
+              </ActionForm>
+            ) : null}
+          </CardContent>
+        </Card>
       ) : null}
     </>
   );

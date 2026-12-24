@@ -50,7 +50,7 @@ test("Hotel PMS: practice figures, Sync now and the figures on Today and the rot
 
     await page.getByRole("button", { name: "Sync now" }).click();
     await expect(page.getByText("Practice figures updated.")).toBeVisible();
-    await expect(page.getByText("Synced", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/: Synced/).first()).toBeVisible();
 
     // A second Sync now within a minute is refused with the fixed message.
     await page.getByRole("button", { name: "Sync now" }).click();

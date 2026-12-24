@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { History } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AssistantTabs } from "@/components/app-shell/section-tabs";
 import { ListRow, ListRows } from "@/components/ui/list-row";
@@ -55,9 +54,9 @@ export default async function AssistantLogPage({
       <AssistantTabs ws={ws} />
       {error ? <Alert tone="danger">{t("loadError")}</Alert> : null}
       {error ? null : rows.length === 0 ? (
-        <EmptyState icon={History} title={t("noneTitle")} body={t("none")} />
+        <EmptyState title={t("noneTitle")} body={t("none")} />
       ) : (
-        <ListRows label={t("title")}>
+        <ListRows title={t("listTitle")} count={rows.length}>
           {rows.map((r) => (
             <ListRow
               key={r.id}

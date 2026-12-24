@@ -2,27 +2,12 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import {
-  BookOpenCheck,
-  CalendarDays,
-  CalendarPlus,
-  CalendarClock,
-  Repeat,
-  CheckCircle2,
-  Inbox,
-  MessagesSquare,
-  TriangleAlert,
-  UserCheck,
-  ArrowRight,
-} from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { buttonVariants } from "@/components/ui/button";
-import { FeatureCard } from "@/components/ui/feature-card";
-import { GlassPanel } from "@/components/ui/glass-panel";
-import { SeeMoreLink } from "@/components/ui/see-more-link";
-import { ListRows } from "@/components/ui/list-row";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
+import { BoxRow } from "@/components/ui/box-row";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { TintBox, type BoxTone } from "@/components/ui/tint-box";
+import { EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -33,34 +18,59 @@ import { getWorkspace } from "@/core/tenancy";
 import { formatDate, formatDateTime, isoToLondonLocal } from "@/core/time";
 import { decideAvailability, decideClaim } from "@/modules/rota/actions";
 import { BulkLeaveList } from "@/modules/rota/requests/components/bulk-leave-list";
-import { LeaveDecision } from "@/modules/rota/requests/components/leave-decision";
+import {
+  LeaveDecision,
+  LeaveQuickDecision,
+} from "@/modules/rota/requests/components/leave-decision";
 import { decideSwap } from "@/modules/rota/planning-actions";
 import { mondayOf } from "@/modules/rota/week";
 import { transitionSop } from "@/modules/sops/actions";
 import { acknowledgeHandover, acknowledgeHandovers } from "@/modules/handovers/actions";
 import { takeIssue } from "@/modules/incidents/actions";
 import { issueRowView } from "@/modules/incidents/row-view";
-import { oldestRequests, type ApprovalKind } from "./_parts/oldest";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("approvals");
   return { title: t("title") };
 }
 
-/** One inbox for everything waiting on this manager's decision. */
-export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug]/approvals">) {
-  const { orgSlug } = await params;
+const KINDS = ["sops", "handovers", "issues", "leave", "claims", "swaps", "availability"] as const;
+type Kind = (typeof KINDS)[number];
+const TONES: BoxTone[] = ["peach", "mauve", "cream"];
+/** Rows of each kind under All, as on My work; the kind's own tab has them all. */
+const SHOWN = 3;
+
+/** The buttons of a row, as on My work: under the line on a phone, at the end on a computer. */
+const BUTTONS =
+  "flex flex-row flex-wrap gap-2.5 px-4 pt-1 pb-4 md:max-w-xl md:justify-end md:gap-2 md:p-0";
+const SUMMARY =
+  "text-accent-text inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold hover:underline";
+const TEXT_LINK =
+  "text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline";
+
+/**
+ * Everything waiting on this manager's decision, drawn as My work is: one tinted box for each
+ * kind, one line for each request with its buttons, and the note behind its own words.
+ */
+export default async function ApprovalsPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/approvals">) {
+  const [{ orgSlug }, sp] = await Promise.all([params, searchParams]);
   const ws = await getWorkspace(orgSlug);
   if (!canApprove(ws)) notFound();
-  const t = await getTranslations("approvals");
-  const ti = await getTranslations("incidents");
   const slug = ws.organisation.slug;
   const base = `/app/${slug}`;
 
   const supabase = await createClient();
-  const tr = await getTranslations("rota");
-  const tw = await getTranslations("rota.weekdays");
-  const trq = await getTranslations("requests");
+  const [t, ti, tr, tw, trq, tin] = await Promise.all([
+    getTranslations("approvals"),
+    getTranslations("incidents"),
+    getTranslations("rota"),
+    getTranslations("rota.weekdays"),
+    getTranslations("requests"),
+    getTranslations("inbox"),
+  ]);
   const [a, people, team, { data: locations }] = await Promise.all([
     getApprovals(ws),
     listPeople(ws),
@@ -68,361 +78,363 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
     supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
   ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
-  const counts = {
-    sops: a.sops.length,
-    handovers: a.handovers.length,
-    issues: a.issues.length,
-    leave: a.leave.length,
-    claims: a.claims.length,
-    swaps: a.swaps.length,
-    availability: a.availability.length,
-  };
-  const total = Object.values(counts).reduce((n, c) => n + c, 0);
-  // The sections are listed in this order, so the first non-empty one is the first on the page.
-  const first = (Object.keys(counts) as (keyof typeof counts)[]).find((k) => counts[k] > 0);
+  const total = KINDS.reduce((n, k) => n + a[k].length, 0);
+  const kinds = KINDS.filter((k) => a[k].length > 0);
+  const only = kinds.find((k) => k === sp.kind) ?? null;
+  const several = only === "leave" && sp.several === "1" && a.leave.length > 1;
   const member = new Map(team.map((m) => [m.membershipId, m.name]));
+  const someone = (id: string) => member.get(id) ?? t("someone");
   const local = (iso: string) => isoToLondonLocal(iso);
+  const times = (from: string, to: string) =>
+    `${formatDate(local(from).slice(0, 10))} ${local(from).slice(11, 16)}–${local(to).slice(11, 16)}`;
+  const tabHref = (k: Kind) => `${base}/approvals?kind=${k}`;
+
   const reviewLink = (
-    <Link
-      href={`${base}/approvals/requests`}
-      className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline sm:min-h-9"
-    >
+    <Link href={`${base}/approvals/requests`} className={TEXT_LINK}>
       {trq("review.link")}
     </Link>
   );
+  const openButton = (href: string, name: string) => (
+    <Button asChild variant="secondary">
+      <Link href={href}>
+        <span>
+          {tin("open")}
+          <span className="sr-only">, {name}</span>
+        </span>
+      </Link>
+    </Button>
+  );
+  const named = (label: string, name: string) => (
+    <span>
+      {label}
+      <span className="sr-only">, {name}</span>
+    </span>
+  );
+  /** Under All only the first rows of each kind. */
+  const some = <T,>(rows: T[]) => (only ? rows : rows.slice(0, SHOWN));
 
-  const kindIcon: Record<ApprovalKind, typeof Inbox> = {
-    sops: BookOpenCheck,
-    handovers: MessagesSquare,
-    issues: TriangleAlert,
-    leave: CalendarDays,
-    claims: CalendarPlus,
-    swaps: Repeat,
-    availability: CalendarClock,
-  };
-  const rowTitle = (kind: ApprovalKind, id: string): string => {
-    if (kind === "sops") {
-      const s = a.sops.find((x) => x.versionId === id)!;
-      return `${s.title} · v${s.versionNo}`;
-    }
-    if (kind === "handovers") {
-      const h = a.handovers.find((x) => x.id === id)!;
-      return `${h.shiftLabel} · ${site.get(h.locationId) ?? ""}`;
-    }
-    if (kind === "issues") return a.issues.find((x) => x.id === id)!.title;
-    if (kind === "leave") {
-      const l = a.leave.find((x) => x.id === id)!;
-      return `${member.get(l.membershipId) ?? t("someone")} · ${l.typeName ?? tr(`leaveKinds.${l.kind}`)}`;
-    }
-    if (kind === "claims")
-      return member.get(a.claims.find((x) => x.id === id)!.membershipId) ?? t("someone");
-    const w = a.swaps.find((x) => x.id === id)!;
-    return t("swapLine", {
-      from: member.get(w.fromMembershipId) ?? t("someone"),
-      to: member.get(w.takerMembershipId) ?? t("someone"),
-    });
-  };
-  const oldest = oldestRequests(a);
-  const kinds = (Object.keys(counts) as ApprovalKind[]).filter((k) => counts[k] > 0);
-  const strips = [1, 2, 3, 4] as const;
-
-  return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        eyebrow={ws.organisation.name}
-        title={t("title")}
-        description={total ? t("waiting", { count: total }) : t("description")}
-        actions={
-          // The old figure card's button, now the hero's main action (same words, same place).
-          <Link
-            href={first ? `#${first}` : `${base}/actions`}
-            className={buttonVariants({ variant: "primary", size: "lg" })}
-          >
-            {first ? t("hero.link") : t("hero.linkActions")}
-            <ArrowRight aria-hidden />
-          </Link>
-        }
-        visual={
-          <GlassPanel
-            kicker={t("oldest.kicker")}
-            title={t("oldest.title")}
-            count={total}
-            footer={
-              first ? <SeeMoreLink href={`#${first}`} total={total} shown={oldest.length} /> : null
-            }
-          >
-            {oldest.length === 0 ? (
-              <p className="text-muted-foreground text-sm">{t("hero.none")}</p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {oldest.map((r) => {
-                  const Icon = kindIcon[r.kind];
-                  return (
-                    <li key={`${r.kind}-${r.id}`} data-oldest={r.kind}>
-                      <a
-                        href={`#${r.kind}`}
-                        className="hover:bg-surface/60 -mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 py-1"
-                      >
-                        <span
-                          aria-hidden
-                          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-(image:--band) text-white [&_svg]:size-4"
-                        >
-                          <Icon />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[15px] font-bold">
-                            {rowTitle(r.kind, r.id)}
-                          </span>
-                          <span className="text-muted-foreground block truncate text-xs">
-                            {t(r.kind)} ·{" "}
-                            {r.since
-                              ? t("oldest.since", { time: formatDateTime(r.since) })
-                              : t("oldest.starts", {
-                                  date: formatDate(
-                                    r.starts!.length > 10
-                                      ? local(r.starts!).slice(0, 10)
-                                      : r.starts!,
-                                  ),
-                                })}
-                          </span>
-                        </span>
-                      </a>
-                    </li>
-                  );
+  const rowsOf: Record<Kind, () => React.ReactNode> = {
+    sops: () =>
+      some(a.sops).map((s) => {
+        const name = `${s.title} · v${s.versionNo}`;
+        const hidden = (
+          <>
+            <input type="hidden" name="orgSlug" value={slug} />
+            <input type="hidden" name="versionId" value={s.versionId} />
+          </>
+        );
+        return (
+          <BoxRow
+            key={s.versionId}
+            href={`${base}/sops/${s.documentId}`}
+            title={name}
+            sub={
+              <>
+                {t("submittedBy", {
+                  name: displayName(people, s.submittedBy) || t("someone"),
+                  time: formatDateTime(s.submittedAt),
                 })}
-              </ul>
-            )}
-          </GlassPanel>
-        }
-      />
-
-      {kinds.length ? (
-        <ul aria-label={t("cards.label")} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {kinds.map((k, i) => {
-            const Icon = kindIcon[k];
-            return (
-              <li key={k} className="min-w-0" data-approval-card={k}>
-                <FeatureCard strip={strips[i % 4]} icon={<Icon />} title={t(k)} className="h-full">
-                  <p className="text-muted-foreground text-sm">
-                    {t(`hero.kinds.${k}`, { count: counts[k] })}
-                  </p>
-                  <a
-                    href={`#${k}`}
-                    className="text-cta mt-auto inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-bold hover:underline"
-                  >
-                    {t("cards.open")}
-                    <ArrowRight aria-hidden className="size-4" />
-                  </a>
-                </FeatureCard>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-
-      {total === 0 ? <EmptyState icon={Inbox} title={t("empty")} body={t("emptyBody")} /> : null}
-
-      {a.sops.length ? (
-        <section
-          id="sops"
-          aria-labelledby="sops-title"
-          className="flex scroll-mt-24 flex-col gap-3"
-        >
-          <SectionHeading
-            id="sops-title"
-            title={t("sops")}
-            count={counts.sops}
-            description={t("sopsHint")}
-          />
-          <ListRows>
-            {a.sops.map((s) => (
-              <li key={s.versionId} className="flex flex-col gap-3 px-4 py-4">
-                <div>
-                  <Link
-                    href={`${base}/sops/${s.documentId}`}
-                    className="font-semibold hover:underline"
-                  >
-                    {s.title} · v{s.versionNo}
-                  </Link>
-                  {s.changeSummary ? (
-                    <p className="text-muted-foreground text-sm">{s.changeSummary}</p>
-                  ) : null}
-                  <p className="text-muted-foreground text-xs">
-                    {t("submittedBy", {
-                      name: displayName(people, s.submittedBy) || t("someone"),
-                      time: formatDateTime(s.submittedAt),
-                    })}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-start gap-3">
-                  <ActionForm action={transitionSop}>
-                    <input type="hidden" name="orgSlug" value={slug} />
-                    <input type="hidden" name="versionId" value={s.versionId} />
-                    <input type="hidden" name="action" value="approve" />
-                    <SubmitButton size="sm" className="h-11 sm:h-9">
-                      <CheckCircle2 aria-hidden />
-                      {t("approve")}
-                    </SubmitButton>
-                  </ActionForm>
-                  <details className="group">
-                    <summary className="bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 cursor-pointer list-none items-center rounded-full px-3.5 text-sm font-semibold sm:min-h-9 [&::-webkit-details-marker]:hidden">
-                      {t("requestChanges")}
-                    </summary>
-                    <ActionForm action={transitionSop} className="mt-2 w-full max-w-md">
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="versionId" value={s.versionId} />
-                      <input type="hidden" name="action" value="reject" />
-                      <Label htmlFor={`comment-${s.versionId}`}>{t("whatToChange")}</Label>
-                      <Textarea
-                        id={`comment-${s.versionId}`}
-                        name="comment"
-                        rows={3}
-                        maxLength={1000}
-                        required
-                      />
-                      <SubmitButton
-                        size="sm"
-                        variant="secondary"
-                        className="h-11 self-start sm:h-9"
-                      >
-                        {t("sendBack")}
-                      </SubmitButton>
-                    </ActionForm>
-                  </details>
-                </div>
-              </li>
-            ))}
-          </ListRows>
-        </section>
-      ) : null}
-
-      {a.handovers.length ? (
-        <section
-          id="handovers"
-          aria-labelledby="handovers-title"
-          className="flex scroll-mt-24 flex-col gap-3"
-        >
-          <SectionHeading
-            id="handovers-title"
-            title={t("handovers")}
-            count={counts.handovers}
-            description={t("handoversHint")}
-            action={
-              a.handovers.length > 1 ? (
-                <ActionForm action={acknowledgeHandovers}>
-                  <input type="hidden" name="orgSlug" value={slug} />
-                  {a.handovers.map((h) => (
-                    <input key={h.id} type="hidden" name="handoverId" value={h.id} />
-                  ))}
-                  <SubmitButton size="sm" className="h-11 sm:h-9" variant="secondary">
-                    <CheckCircle2 aria-hidden />
-                    {t("markAllRead")}
+                {s.changeSummary ? <span className="block">{s.changeSummary}</span> : null}
+              </>
+            }
+            word={null}
+            open={tin("open")}
+            buttons={
+              <div className={BUTTONS}>
+                {openButton(`${base}/sops/${s.documentId}`, name)}
+                <ActionForm action={transitionSop}>
+                  {hidden}
+                  <input type="hidden" name="action" value="approve" />
+                  <SubmitButton>{named(t("approve"), name)}</SubmitButton>
+                </ActionForm>
+              </div>
+            }
+            more={
+              <details className="px-5 pb-3">
+                <summary className={SUMMARY}>{named(t("requestChanges"), name)}</summary>
+                <ActionForm action={transitionSop} className="w-full max-w-xl pt-1 pb-2">
+                  {hidden}
+                  <input type="hidden" name="action" value="reject" />
+                  <Label htmlFor={`comment-${s.versionId}`}>{t("whatToChange")}</Label>
+                  <Textarea
+                    id={`comment-${s.versionId}`}
+                    name="comment"
+                    rows={3}
+                    maxLength={1000}
+                    required
+                  />
+                  <SubmitButton variant="secondary" className="self-start">
+                    {t("sendBack")}
                   </SubmitButton>
                 </ActionForm>
-              ) : undefined
+              </details>
             }
           />
-          <ListRows>
-            {a.handovers.map((h) => (
-              <li
-                key={h.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-              >
-                <div className="min-w-0">
-                  <Link
-                    href={`${base}/handovers/${h.id}`}
-                    className="font-semibold hover:underline"
-                  >
-                    {h.shiftLabel} · {site.get(h.locationId)}
-                  </Link>
-                  <p className="text-muted-foreground text-xs">
-                    {t("submittedBy", {
-                      name: displayName(people, h.authorId) || t("someone"),
-                      time: formatDateTime(h.submittedAt),
-                    })}
-                  </p>
-                </div>
+        );
+      }),
+    handovers: () =>
+      some(a.handovers).map((h) => {
+        const name = `${h.shiftLabel} · ${site.get(h.locationId) ?? ""}`;
+        return (
+          <BoxRow
+            key={h.id}
+            href={`${base}/handovers/${h.id}`}
+            title={name}
+            sub={t("submittedBy", {
+              name: displayName(people, h.authorId) || t("someone"),
+              time: formatDateTime(h.submittedAt),
+            })}
+            word={null}
+            open={tin("open")}
+            buttons={
+              <div className={BUTTONS}>
+                {openButton(`${base}/handovers/${h.id}`, name)}
                 <ActionForm action={acknowledgeHandover}>
                   <input type="hidden" name="orgSlug" value={slug} />
                   <input type="hidden" name="handoverId" value={h.id} />
-                  <SubmitButton size="sm" className="h-11 sm:h-9" variant="secondary">
-                    <CheckCircle2 aria-hidden />
-                    {t("acknowledge")}
-                  </SubmitButton>
+                  <SubmitButton>{named(t("acknowledge"), name)}</SubmitButton>
                 </ActionForm>
-              </li>
-            ))}
-          </ListRows>
-        </section>
-      ) : null}
-
-      {a.issues.length ? (
-        <section
-          id="issues"
-          aria-labelledby="issues-title"
-          className="flex scroll-mt-24 flex-col gap-3"
-        >
-          <SectionHeading
-            id="issues-title"
-            title={t("issues")}
-            count={counts.issues}
-            description={t("issuesHint")}
+              </div>
+            }
           />
-          <ListRows>
-            {a.issues.map((i) => (
-              <li
-                key={i.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-              >
-                <div className="min-w-0">
-                  <Link href={`${base}/issues/${i.id}`} className="font-semibold hover:underline">
-                    {i.title}
-                  </Link>
-                  <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-                    <Badge tone={issueRowView({ severity: i.severity, status: "open" }).pill}>
-                      {ti(`severities.${i.severity}`)}
-                    </Badge>
-                    {site.get(i.locationId)} · {formatDateTime(i.reportedAt)}
-                  </p>
+        );
+      }),
+    issues: () =>
+      some(a.issues).map((i) => (
+        <BoxRow
+          key={i.id}
+          href={`${base}/issues/${i.id}`}
+          title={i.title}
+          sub={[site.get(i.locationId), formatDateTime(i.reportedAt)].filter(Boolean).join(" · ")}
+          word={ti(`severities.${i.severity}`)}
+          alert={issueRowView({ severity: i.severity, status: "open" }).tone === "danger"}
+          open={tin("open")}
+          buttons={
+            <div className={BUTTONS}>
+              {openButton(`${base}/issues/${i.id}`, i.title)}
+              <ActionForm action={takeIssue}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="issueId" value={i.id} />
+                <SubmitButton>{named(t("takeIt"), i.title)}</SubmitButton>
+              </ActionForm>
+            </div>
+          }
+        />
+      )),
+    leave: () =>
+      some(a.leave).map((l) => {
+        const name = someone(l.membershipId);
+        return (
+          <BoxRow
+            key={l.id}
+            href={`${base}/approvals/requests?person=${l.membershipId}`}
+            title={name}
+            sub={t("leaveLine", {
+              kind: l.typeName ?? tr(`leaveKinds.${l.kind}`),
+              from: formatDate(l.startsOn),
+              to: formatDate(l.endsOn),
+            })}
+            word={null}
+            open={tin("open")}
+            buttons={<LeaveQuickDecision orgSlug={slug} id={l.id} name={name} />}
+            more={
+              <details className="px-5 pb-3">
+                <summary className={SUMMARY}>{named(tin("noteOrQuestion"), name)}</summary>
+                <div className="flex flex-col gap-3 pt-1 pb-2">
+                  <LeaveDecision orgSlug={slug} request={l} />
                 </div>
-                <ActionForm action={takeIssue}>
-                  <input type="hidden" name="orgSlug" value={slug} />
-                  <input type="hidden" name="issueId" value={i.id} />
-                  <SubmitButton size="sm" className="h-11 sm:h-9" variant="secondary">
-                    <UserCheck aria-hidden />
-                    {t("takeIt")}
-                  </SubmitButton>
-                </ActionForm>
-              </li>
-            ))}
-          </ListRows>
-        </section>
+              </details>
+            }
+          />
+        );
+      }),
+    claims: () =>
+      some(a.claims).map((c) => {
+        const name = someone(c.membershipId);
+        const week = `${base}/rota?week=${mondayOf(local(c.startsAt).slice(0, 10))}`;
+        return (
+          <BoxRow
+            key={c.id}
+            href={week}
+            title={name}
+            sub={t("claimLine", {
+              day: formatDate(local(c.startsAt).slice(0, 10)),
+              start: local(c.startsAt).slice(11, 16),
+              end: local(c.endsAt).slice(11, 16),
+              place: site.get(c.locationId) ?? "",
+            })}
+            word={null}
+            open={tin("open")}
+            buttons={
+              <ActionForm action={decideClaim} className={BUTTONS}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="claimId" value={c.id} />
+                {openButton(week, `${t("openRota")}, ${name}`)}
+                <SubmitButton variant="secondary" name="decision" value="declined">
+                  {named(t("declineClaim"), name)}
+                </SubmitButton>
+                <SubmitButton name="decision" value="approved">
+                  {named(t("approveClaim"), name)}
+                </SubmitButton>
+              </ActionForm>
+            }
+          />
+        );
+      }),
+    swaps: () =>
+      some(a.swaps).map((w) => {
+        const name = t("swapLine", {
+          from: someone(w.fromMembershipId),
+          to: someone(w.takerMembershipId),
+        });
+        return (
+          <BoxRow
+            key={w.id}
+            href={`${base}/rota?week=${mondayOf(local(w.startsAt).slice(0, 10))}`}
+            title={name}
+            sub={
+              <>
+                {`${times(w.startsAt, w.endsAt)} · ${site.get(w.locationId) ?? ""}`}
+                {w.returnStartsAt && w.returnEndsAt ? (
+                  <span className="block">
+                    {t("swapBack", { when: times(w.returnStartsAt, w.returnEndsAt) })}
+                  </span>
+                ) : null}
+              </>
+            }
+            word={null}
+            open={tin("open")}
+            buttons={
+              <ActionForm action={decideSwap} className={BUTTONS}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="swapId" value={w.id} />
+                <SubmitButton variant="secondary" name="decision" value="declined">
+                  {named(t("declineClaim"), name)}
+                </SubmitButton>
+                <SubmitButton name="decision" value="approved">
+                  {named(t("approveSwap"), name)}
+                </SubmitButton>
+              </ActionForm>
+            }
+          />
+        );
+      }),
+    // One form with ticks. Every ticked row is on screen: never "Show more" here, or people would
+    // approve times they had not seen.
+    availability: () =>
+      some(a.availability).map((v) => (
+        <li key={v.id} className="border-border border-t px-5 py-2 first:border-t-0">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              name="availabilityId"
+              value={v.id}
+              defaultChecked
+              className="accent-primary size-5 shrink-0"
+            />
+            <span className="min-w-0">
+              <span className="block font-bold">{someone(v.membershipId)}</span>
+              <span className="text-muted-foreground block text-[15px] break-words">
+                {v.weekday !== null
+                  ? `${tw(String(v.weekday))} `
+                  : `${formatDate(v.startsOn)}${v.endsOn !== v.startsOn ? ` – ${formatDate(v.endsOn)}` : ""} `}
+                {v.startTime && v.endTime
+                  ? `${v.startTime.slice(0, 5)}–${v.endTime.slice(0, 5)}`
+                  : tr("notAvailableAllDay")}
+                {v.weekday !== null && (v.startsOn || v.endsOn) ? (
+                  <span className="block">
+                    {t("availabilityDates", {
+                      from: v.startsOn ? formatDate(v.startsOn) : "—",
+                      to: v.endsOn ? formatDate(v.endsOn) : "—",
+                    })}
+                  </span>
+                ) : null}
+                {v.note ? <span className="block">{v.note}</span> : null}
+              </span>
+            </span>
+          </label>
+        </li>
+      )),
+  };
+
+  const action: Partial<Record<Kind, React.ReactNode>> = {
+    leave: reviewLink,
+    availability: reviewLink,
+    // Only where every handover it marks is on screen.
+    handovers:
+      a.handovers.length > 1 && (only !== null || a.handovers.length <= SHOWN) ? (
+        <ActionForm action={acknowledgeHandovers}>
+          <input type="hidden" name="orgSlug" value={slug} />
+          {a.handovers.map((h) => (
+            <input key={h.id} type="hidden" name="handoverId" value={h.id} />
+          ))}
+          <SubmitButton variant="secondary">{t("markAllRead")}</SubmitButton>
+        </ActionForm>
+      ) : undefined,
+  };
+
+  const list = (k: Kind) => (
+    <ul className="border-border border-t" aria-label={t(k)}>
+      {rowsOf[k]()}
+    </ul>
+  );
+
+  return (
+    <div className="flex w-full flex-col gap-3.5 md:gap-[22px]">
+      <PageHeader
+        title={t("title")}
+        description={total ? t("waiting", { count: total }) : t("description")}
+        actions={
+          a.leave.length > 1 ? (
+            <Button asChild variant="secondary">
+              <Link href={several ? tabHref("leave") : `${tabHref("leave")}&several=1`}>
+                {tin(several ? "severalDone" : "several")}
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
+
+      {kinds.length > 1 ? (
+        <LinkTabs
+          label={t("tabsLabel")}
+          tabs={[
+            {
+              href: `${base}/approvals`,
+              label: `${tin("tabs.all")} ${total}`,
+              active: only === null,
+            },
+            ...kinds.map((k) => ({
+              href: tabHref(k),
+              label: `${t(k)} ${a[k].length}`,
+              active: only === k,
+            })),
+          ]}
+        />
       ) : null}
 
-      {a.leave.length ? (
-        <section
-          id="leave"
-          aria-labelledby="leave-title"
-          className="flex scroll-mt-24 flex-col gap-3"
-        >
-          <SectionHeading
-            id="leave-title"
-            title={t("leave")}
-            count={counts.leave}
-            description={t("leaveHint")}
-            action={reviewLink}
-          />
+      {total === 0 ? <EmptyState title={t("empty")} body={t("emptyBody")} /> : null}
+
+      {several ? (
+        <section aria-labelledby="leave-title" className="flex flex-col gap-3">
+          <h2 id="leave-title" className="sr-only">
+            {t("leave")}
+          </h2>
+          <p className="text-muted-foreground flex flex-wrap items-center justify-between gap-x-4">
+            {t("leaveHint")}
+            {reviewLink}
+          </p>
           <BulkLeaveList
             orgSlug={slug}
             me={ws.user.fullName || ws.user.email || ""}
             rows={a.leave.map((l) => ({
               id: l.id,
-              name: member.get(l.membershipId) ?? t("someone"),
+              name: someone(l.membershipId),
               body: (
                 <>
                   <div>
-                    <p className="font-semibold">{member.get(l.membershipId) ?? t("someone")}</p>
-                    <p className="text-sm">
+                    <p className="font-bold">{someone(l.membershipId)}</p>
+                    <p className="text-muted-foreground text-[15px]">
                       {t("leaveLine", {
                         kind: l.typeName ?? tr(`leaveKinds.${l.kind}`),
                         from: formatDate(l.startsOn),
@@ -436,198 +448,62 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
             }))}
           />
         </section>
-      ) : null}
-
-      {a.claims.length ? (
-        <section
-          id="claims"
-          aria-labelledby="claims-title"
-          className="flex scroll-mt-24 flex-col gap-3"
-        >
-          <SectionHeading
-            id="claims-title"
-            title={t("claims")}
-            count={counts.claims}
-            description={t("claimsHint")}
-          />
-          <ListRows>
-            {a.claims.map((c) => (
-              <li
-                key={c.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold">{member.get(c.membershipId) ?? t("someone")}</p>
-                  <Link
-                    href={`${base}/rota?week=${mondayOf(local(c.startsAt).slice(0, 10))}`}
-                    className="text-sm hover:underline"
-                  >
-                    {t("claimLine", {
-                      day: formatDate(local(c.startsAt).slice(0, 10)),
-                      start: local(c.startsAt).slice(11, 16),
-                      end: local(c.endsAt).slice(11, 16),
-                      place: site.get(c.locationId) ?? "",
-                    })}
-                  </Link>
+      ) : (
+        (only ? [only] : kinds).map((k, i) => (
+          <TintBox
+            key={k}
+            id={k}
+            data-approval={k}
+            heading="h2"
+            title={t(k)}
+            count={a[k].length}
+            tone={TONES[i % TONES.length]}
+            description={t(`${k}Hint`)}
+            action={action[k]}
+            className="scroll-mt-24"
+          >
+            {k === "availability" ? (
+              <ActionForm action={decideAvailability} className="gap-0">
+                <input type="hidden" name="orgSlug" value={slug} />
+                {list(k)}
+                <div className="border-border flex flex-col gap-2 border-t px-5 pt-2 pb-4">
+                  <details>
+                    <summary className={SUMMARY}>{t("addNote")}</summary>
+                    <div className="flex max-w-xl flex-col gap-1.5 pb-2">
+                      <Label htmlFor="availability-note">{t("decisionNote")}</Label>
+                      <Input id="availability-note" name="note" maxLength={200} />
+                    </div>
+                  </details>
+                  <div className="flex flex-wrap gap-2">
+                    <SubmitButton name="decision" value="approve">
+                      {t("approveSelected")}
+                    </SubmitButton>
+                    <SubmitButton variant="secondary" name="decision" value="decline">
+                      {t("declineSelected")}
+                    </SubmitButton>
+                  </div>
                 </div>
-                <ActionForm action={decideClaim} className="flex-row flex-wrap gap-2">
-                  <input type="hidden" name="orgSlug" value={slug} />
-                  <input type="hidden" name="claimId" value={c.id} />
-                  <SubmitButton size="sm" className="h-11 sm:h-9" name="decision" value="approved">
-                    <CheckCircle2 aria-hidden />
-                    {t("approveClaim")}
-                  </SubmitButton>
-                  <SubmitButton
-                    size="sm"
-                    className="h-11 sm:h-9"
-                    variant="secondary"
-                    name="decision"
-                    value="declined"
-                  >
-                    {t("declineClaim")}
-                  </SubmitButton>
-                </ActionForm>
-              </li>
-            ))}
-          </ListRows>
-        </section>
-      ) : null}
-
-      {a.swaps.length ? (
-        <section
-          id="swaps"
-          aria-labelledby="swaps-title"
-          className="flex scroll-mt-24 flex-col gap-3"
-        >
-          <SectionHeading
-            id="swaps-title"
-            title={t("swaps")}
-            count={counts.swaps}
-            description={t("swapsHint")}
-          />
-          <ListRows>
-            {a.swaps.map((w) => (
-              <li
-                key={w.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+              </ActionForm>
+            ) : (
+              list(k)
+            )}
+            {!only && a[k].length > SHOWN ? (
+              <Link
+                href={tabHref(k)}
+                className="border-border text-accent-text flex min-h-12 items-center border-t px-5 font-bold underline-offset-4 hover:underline"
               >
-                <div className="min-w-0 text-sm">
-                  <p className="font-semibold">
-                    {t("swapLine", {
-                      from: member.get(w.fromMembershipId) ?? t("someone"),
-                      to: member.get(w.takerMembershipId) ?? t("someone"),
-                    })}
-                  </p>
-                  <p>
-                    {formatDate(local(w.startsAt).slice(0, 10))} {local(w.startsAt).slice(11, 16)}–
-                    {local(w.endsAt).slice(11, 16)} · {site.get(w.locationId)}
-                  </p>
-                  {w.returnStartsAt && w.returnEndsAt ? (
-                    <p className="text-muted-foreground">
-                      {t("swapBack", {
-                        when: `${formatDate(local(w.returnStartsAt).slice(0, 10))} ${local(w.returnStartsAt).slice(11, 16)}–${local(w.returnEndsAt).slice(11, 16)}`,
-                      })}
-                    </p>
-                  ) : null}
-                </div>
-                <ActionForm action={decideSwap} className="flex-row flex-wrap gap-2">
-                  <input type="hidden" name="orgSlug" value={slug} />
-                  <input type="hidden" name="swapId" value={w.id} />
-                  <SubmitButton size="sm" className="h-11 sm:h-9" name="decision" value="approved">
-                    <CheckCircle2 aria-hidden />
-                    {t("approveSwap")}
-                  </SubmitButton>
-                  <SubmitButton
-                    size="sm"
-                    className="h-11 sm:h-9"
-                    variant="secondary"
-                    name="decision"
-                    value="declined"
-                  >
-                    {t("declineClaim")}
-                  </SubmitButton>
-                </ActionForm>
-              </li>
-            ))}
-          </ListRows>
-        </section>
-      ) : null}
+                {named(tin("seeMore", { count: a[k].length - SHOWN }), t(k))}
+              </Link>
+            ) : null}
+          </TintBox>
+        ))
+      )}
 
-      {a.availability.length ? (
-        <section
-          id="availability"
-          aria-labelledby="availability-title"
-          className="flex scroll-mt-24 flex-col gap-3"
-        >
-          <SectionHeading
-            id="availability-title"
-            title={t("availability")}
-            count={counts.availability}
-            description={t("availabilityHint")}
-            action={reviewLink}
-          />
-          <ActionForm action={decideAvailability} className="flex flex-col gap-4">
-            <input type="hidden" name="orgSlug" value={slug} />
-            <ListRows>
-              {a.availability.map((v) => (
-                <li key={v.id} className="px-4 py-3">
-                  <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
-                    <input
-                      type="checkbox"
-                      name="availabilityId"
-                      value={v.id}
-                      defaultChecked
-                      className="accent-primary mt-1 size-4"
-                    />
-                    <span>
-                      <span className="font-semibold">
-                        {member.get(v.membershipId) ?? t("someone")}
-                      </span>
-                      {" · "}
-                      {v.weekday !== null
-                        ? `${tw(String(v.weekday))} `
-                        : `${formatDate(v.startsOn)}${v.endsOn !== v.startsOn ? ` – ${formatDate(v.endsOn)}` : ""} `}
-                      {v.startTime && v.endTime
-                        ? `${v.startTime.slice(0, 5)}–${v.endTime.slice(0, 5)}`
-                        : tr("notAvailableAllDay")}
-                      {v.weekday !== null && (v.startsOn || v.endsOn) ? (
-                        <span className="text-muted-foreground block">
-                          {t("availabilityDates", {
-                            from: v.startsOn ? formatDate(v.startsOn) : "—",
-                            to: v.endsOn ? formatDate(v.endsOn) : "—",
-                          })}
-                        </span>
-                      ) : null}
-                      {v.note ? (
-                        <span className="text-muted-foreground block">{v.note}</span>
-                      ) : null}
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ListRows>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="flex min-w-56 flex-1 flex-col gap-1">
-                <Label htmlFor="availability-note">{t("decisionNote")}</Label>
-                <Input id="availability-note" name="note" maxLength={200} />
-              </div>
-              <SubmitButton size="sm" className="h-11 sm:h-9" name="decision" value="approve">
-                <CheckCircle2 aria-hidden />
-                {t("approveSelected")}
-              </SubmitButton>
-              <SubmitButton
-                size="sm"
-                className="h-11 sm:h-9"
-                variant="secondary"
-                name="decision"
-                value="decline"
-              >
-                {t("declineSelected")}
-              </SubmitButton>
-            </div>
-          </ActionForm>
-        </section>
-      ) : null}
+      <p>
+        <Link href={`${base}/actions`} className={TEXT_LINK}>
+          {tin("actionCentre")}
+        </Link>
+      </p>
     </div>
   );
 }

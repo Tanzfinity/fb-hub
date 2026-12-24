@@ -3,11 +3,11 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { useFormStatus } from "react-dom";
-import { ClipboardList, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import type { ActionResult } from "@/core/action-result";
 import type { Answer } from "../constants";
 import { AnswerCard } from "./ask-panel";
@@ -28,9 +28,13 @@ export function BriefingPanel({
   const answer = state.status === "success" ? (state.data as Answer | undefined) : undefined;
   return (
     <div className="flex flex-col gap-4">
-      <Card>
-        <CardContent className="flex flex-col gap-4 pt-6">
-          <SectionHeading title={t("briefingHeading")} description={t("briefingHint")} />
+      <TintBox
+        heading="h2"
+        tone="cream"
+        title={t("briefingHeading")}
+        description={t("briefingHint")}
+      >
+        <BoxBody>
           <form action={action}>
             <input type="hidden" name="orgSlug" value={orgSlug} />
             <BriefingButton label={t("briefingButton")} />
@@ -40,8 +44,8 @@ export function BriefingPanel({
               {state.message || t("briefingFailed")}
             </Alert>
           ) : null}
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
       {answer ? (
         <div aria-live="polite">
           <AnswerCard
@@ -64,7 +68,7 @@ function BriefingButton({ label }: { label: string }) {
       aria-busy={pending}
       className="w-full sm:w-auto"
     >
-      {pending ? <Loader2 className="animate-spin" aria-hidden /> : <ClipboardList aria-hidden />}
+      {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
       {label}
     </Button>
   );

@@ -68,17 +68,17 @@ export async function StaffDocuments({
             {docs.map((d) => (
               <li
                 key={d.id}
-                className="flex flex-col gap-2 py-3 first:pt-0 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 py-2 first:pt-0 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium break-words">{d.title}</span>
-                    <Badge>{t(`kinds.${d.kind}`)}</Badge>
+                    <span className="font-semibold break-words">{d.title}</span>
                     {d.check_again_on && d.check_again_on <= dueBy ? (
                       <Badge tone="warning">{t("checkDue")}</Badge>
                     ) : null}
                   </div>
                   <p className="text-muted-foreground text-sm">
+                    {t(`kinds.${d.kind}`)} ·{" "}
                     {d.uploaded_by_name
                       ? t("uploadedBy", {
                           date: formatDate(d.uploaded_at),
@@ -107,7 +107,7 @@ export async function StaffDocuments({
             membershipId={membershipId}
           />
         ) : null}
-        <p className="text-muted-foreground text-xs">{t("retention")}</p>
+        <p className="text-muted-foreground text-sm">{t("retention")}</p>
       </CardContent>
     </Card>
   );

@@ -1,6 +1,5 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ShieldAlert } from "lucide-react";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
@@ -28,9 +27,6 @@ export async function AllergenChangesWidget({ workspace }: { workspace: Workspac
     <Card>
       <CardHeader className="flex-row items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="bg-neutral-tint text-foreground flex size-10 items-center justify-center rounded-full">
-            <ShieldAlert className="text-primary size-5" aria-hidden />
-          </span>
           <CardTitle>{tw("allergen_changes")}</CardTitle>
         </div>
         {review ? <Badge tone="warning">{t("allergenReview", { count: review })}</Badge> : null}

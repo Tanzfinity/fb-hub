@@ -2,22 +2,12 @@
 
 import { useActionState, useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  AlertTriangle,
-  Camera,
-  Check,
-  CheckCircle2,
-  CloudOff,
-  Loader2,
-  RefreshCw,
-  Thermometer,
-} from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/form-controls";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
 import { completeRun, recordResponse } from "../actions";
 import { addToOutbox, flushOutbox, readOutbox, type OutboxEntry } from "../outbox";
@@ -225,17 +215,15 @@ export function ChecklistRunner({
       {queued > 0 ? (
         <Alert tone="info">
           <span className="flex flex-wrap items-center gap-2">
-            <CloudOff className="size-4" aria-hidden />
             {t("queued", { count: queued })}
             {online ? (
               <Button
                 type="button"
                 variant="link"
                 size="sm"
-                className="h-auto px-0"
+                className="min-h-11 px-0"
                 onClick={() => void flush()}
               >
-                <RefreshCw aria-hidden />
                 {t("syncNow")}
               </Button>
             ) : null}
@@ -244,167 +232,148 @@ export function ChecklistRunner({
       ) : null}
       {syncMessage ? <Alert tone="success">{syncMessage}</Alert> : null}
 
-      <div
-        className="bg-surface shadow-card sticky top-(--app-header-h) z-10 rounded-(--radius-box) border border-(--card-edge) px-4 py-3"
-        aria-live="polite"
-      >
-        <div className="flex items-center justify-between text-sm font-semibold">
+      <section className="border-border bg-surface rounded-(--radius-box) border">
+        <div
+          className="bg-box-peach sticky top-(--app-header-h) z-10 flex items-center justify-between gap-3 rounded-t-[13px] px-5 py-3.5 text-[17px] font-bold"
+          aria-live="polite"
+        >
           <span>{t("progress", { done, total: items.length })}</span>
           {missing > 0 ? (
-            <span className="text-muted-foreground">{t("requiredLeft", { count: missing })}</span>
+            <span className="text-muted-foreground font-semibold">
+              {t("requiredLeft", { count: missing })}
+            </span>
           ) : null}
         </div>
-        <div className="bg-surface-muted mt-2 h-2 overflow-hidden rounded-full">
-          <div
-            className="bg-primary h-full rounded-full transition-all"
-            style={{ width: `${items.length ? (done / items.length) * 100 : 0}%` }}
-          />
-        </div>
-      </div>
-
-      <ol className="flex flex-col gap-3">
-        {items.map((item, index) => {
-          const a = answers[item.id];
-          return (
-            <li
-              key={item.id}
-              className={cn(
-                "bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) p-4 sm:p-5",
-                a.outOfRange && "border-danger",
-              )}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-semibold">
-                    <span className="text-muted-foreground mr-2 text-sm">{index + 1}.</span>
-                    {item.label}
-                    {!item.required ? (
-                      <span className="text-muted-foreground ml-2 text-xs font-normal">
-                        {t("optional")}
-                      </span>
+        <ol className="divide-border border-border flex flex-col divide-y border-t">
+          {items.map((item, index) => {
+            const a = answers[item.id];
+            return (
+              <li key={item.id} className="px-5 py-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold">
+                      <span className="text-muted-foreground mr-2 text-sm">{index + 1}.</span>
+                      {item.label}
+                      {!item.required ? (
+                        <span className="text-muted-foreground ml-2 text-sm font-normal">
+                          {t("optional")}
+                        </span>
+                      ) : null}
+                    </p>
+                    {item.guidance ? (
+                      <p className="text-muted-foreground mt-1 text-sm">{item.guidance}</p>
                     ) : null}
-                  </p>
-                  {item.guidance ? (
-                    <p className="text-muted-foreground mt-1 text-sm">{item.guidance}</p>
+                    {(item.kind === "temperature" || item.kind === "number") &&
+                    (item.min !== null || item.max !== null) ? (
+                      <p className="text-muted-foreground mt-1 text-sm">
+                        {t("range", {
+                          min: item.min ?? "—",
+                          max: item.max ?? "—",
+                          unit: item.unit ?? "",
+                        })}
+                      </p>
+                    ) : null}
+                  </div>
+                  <ItemStatus state={a} t={t} />
+                </div>
+
+                <div className="mt-3">
+                  {item.kind === "check" ? (
+                    <Button
+                      type="button"
+                      size="lg"
+                      variant={a.valueBool ? "primary" : "secondary"}
+                      className="w-full sm:w-auto"
+                      aria-pressed={!!a.valueBool}
+                      onClick={() => void save(item, { valueBool: !a.valueBool })}
+                    >
+                      {a.valueBool ? t("done") : t("markDone")}
+                    </Button>
                   ) : null}
-                  {(item.kind === "temperature" || item.kind === "number") &&
-                  (item.min !== null || item.max !== null) ? (
-                    <p className="text-muted-foreground mt-1 text-sm">
-                      {t("range", {
-                        min: item.min ?? "—",
-                        max: item.max ?? "—",
-                        unit: item.unit ?? "",
-                      })}
+
+                  {item.kind === "temperature" || item.kind === "number" ? (
+                    <form
+                      className="flex gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const n = Number(drafts[item.id]?.replace(",", "."));
+                        if (drafts[item.id]?.trim() && Number.isFinite(n))
+                          void save(item, { valueNumber: n });
+                      }}
+                    >
+                      <div className="flex-1">
+                        <Input
+                          inputMode="decimal"
+                          aria-label={item.label}
+                          className="tabular-nums"
+                          value={drafts[item.id] ?? ""}
+                          onChange={(e) => setDrafts((d) => ({ ...d, [item.id]: e.target.value }))}
+                          placeholder={item.unit ?? ""}
+                        />
+                      </div>
+                      <Button type="submit" size="lg" variant="secondary">
+                        {t("record")}
+                      </Button>
+                    </form>
+                  ) : null}
+
+                  {item.kind === "text" ? (
+                    <Textarea
+                      aria-label={item.label}
+                      className="min-h-20"
+                      value={drafts[item.id] ?? ""}
+                      maxLength={1000}
+                      onChange={(e) => setDrafts((d) => ({ ...d, [item.id]: e.target.value }))}
+                      onBlur={() => {
+                        const v = drafts[item.id]?.trim() ?? "";
+                        if (v !== (a.valueText ?? "")) void save(item, { valueText: v });
+                      }}
+                    />
+                  ) : null}
+
+                  {item.kind === "photo" ? (
+                    <div className="flex flex-col gap-3">
+                      {a.photoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={a.photoUrl}
+                          alt={t("photoAlt", { label: item.label })}
+                          className="max-h-60 w-auto rounded-md object-contain"
+                        />
+                      ) : null}
+                      <label className="border-foreground/15 hover:bg-surface-muted inline-flex h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-(--radius-button) border px-6 font-semibold">
+                        {a.photoPath ? t("retakePhoto") : t("takePhoto")}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) void uploadPhoto(item, file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                  ) : null}
+
+                  {a.outOfRange ? (
+                    <Alert tone="danger" className="mt-3" title={t("outOfRangeTitle")}>
+                      {t("outOfRangeBody")}
+                    </Alert>
+                  ) : null}
+                  {a.status === "error" && a.error ? (
+                    <p className="mt-2 text-sm text-(--danger-text)" role="alert">
+                      {a.error}
                     </p>
                   ) : null}
                 </div>
-                <ItemStatus state={a} t={t} />
-              </div>
-
-              <div className="mt-3">
-                {item.kind === "check" ? (
-                  <Button
-                    type="button"
-                    size="lg"
-                    variant={a.valueBool ? "primary" : "secondary"}
-                    className="w-full sm:w-auto"
-                    aria-pressed={!!a.valueBool}
-                    onClick={() => void save(item, { valueBool: !a.valueBool })}
-                  >
-                    <Check aria-hidden />
-                    {a.valueBool ? t("done") : t("markDone")}
-                  </Button>
-                ) : null}
-
-                {item.kind === "temperature" || item.kind === "number" ? (
-                  <form
-                    className="flex gap-2"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const n = Number(drafts[item.id]?.replace(",", "."));
-                      if (drafts[item.id]?.trim() && Number.isFinite(n))
-                        void save(item, { valueNumber: n });
-                    }}
-                  >
-                    <div className="relative flex-1">
-                      {item.kind === "temperature" ? (
-                        <Thermometer
-                          className="text-muted-foreground absolute top-1/2 left-3 size-5 -translate-y-1/2"
-                          aria-hidden
-                        />
-                      ) : null}
-                      <Input
-                        inputMode="decimal"
-                        aria-label={item.label}
-                        className={cn("tabular-nums", item.kind === "temperature" && "pl-10")}
-                        value={drafts[item.id] ?? ""}
-                        onChange={(e) => setDrafts((d) => ({ ...d, [item.id]: e.target.value }))}
-                        placeholder={item.unit ?? ""}
-                      />
-                    </div>
-                    <Button type="submit" size="lg" variant="secondary">
-                      {t("record")}
-                    </Button>
-                  </form>
-                ) : null}
-
-                {item.kind === "text" ? (
-                  <Textarea
-                    aria-label={item.label}
-                    className="min-h-20"
-                    value={drafts[item.id] ?? ""}
-                    maxLength={1000}
-                    onChange={(e) => setDrafts((d) => ({ ...d, [item.id]: e.target.value }))}
-                    onBlur={() => {
-                      const v = drafts[item.id]?.trim() ?? "";
-                      if (v !== (a.valueText ?? "")) void save(item, { valueText: v });
-                    }}
-                  />
-                ) : null}
-
-                {item.kind === "photo" ? (
-                  <div className="flex flex-col gap-3">
-                    {a.photoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={a.photoUrl}
-                        alt={t("photoAlt", { label: item.label })}
-                        className="max-h-60 w-auto rounded-md object-contain"
-                      />
-                    ) : null}
-                    <label className="border-foreground/15 hover:bg-surface-muted inline-flex h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-md border px-6 text-sm font-semibold">
-                      <Camera className="size-5" aria-hidden />
-                      {a.photoPath ? t("retakePhoto") : t("takePhoto")}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        className="sr-only"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) void uploadPhoto(item, file);
-                          e.target.value = "";
-                        }}
-                      />
-                    </label>
-                  </div>
-                ) : null}
-
-                {a.outOfRange ? (
-                  <Alert tone="danger" className="mt-3" title={t("outOfRangeTitle")}>
-                    {t("outOfRangeBody")}
-                  </Alert>
-                ) : null}
-                {a.status === "error" && a.error ? (
-                  <p className="text-danger mt-2 text-sm" role="alert">
-                    {a.error}
-                  </p>
-                ) : null}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
 
       <form action={completeAction} className="flex flex-col gap-3">
         <input type="hidden" name="orgSlug" value={orgSlug} />
@@ -422,7 +391,6 @@ export function ChecklistRunner({
           disabled={missing > 0 || queued > 0 || !online}
           className="w-full sm:w-auto sm:self-start"
         >
-          <CheckCircle2 aria-hidden />
           {t("complete")}
         </SubmitButton>
       </form>
@@ -441,23 +409,12 @@ function ItemStatus({ state, t }: { state: ItemState; t: ReturnType<typeof useTr
       );
     case "saved":
       return state.outOfRange ? (
-        <Badge tone="danger">
-          <AlertTriangle aria-hidden />
-          {t("outOfRange")}
-        </Badge>
+        <Badge tone="danger">{t("outOfRange")}</Badge>
       ) : (
-        <Badge tone="success">
-          <Check aria-hidden />
-          {t("saved")}
-        </Badge>
+        <Badge tone="success">{t("saved")}</Badge>
       );
     case "offline":
-      return (
-        <Badge tone="warning">
-          <CloudOff aria-hidden />
-          {t("onDevice")}
-        </Badge>
-      );
+      return <Badge tone="warning">{t("onDevice")}</Badge>;
     case "error":
       return <Badge tone="danger">{t("notSaved")}</Badge>;
     default:

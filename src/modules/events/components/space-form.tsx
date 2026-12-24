@@ -2,6 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input, Label, Textarea } from "@/components/ui/form-controls";
+import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { saveSpace } from "../actions";
 import type { Space } from "../data";
 
@@ -10,13 +12,17 @@ export async function SpaceForm({
   orgSlug,
   locationId,
   space,
+  cancelHref,
 }: {
   orgSlug: string;
   locationId: string | null;
   space: Space | null;
+  /** Where an add form closes to. */
+  cancelHref?: string;
 }) {
   const t = await getTranslations("events.rooms");
   const te = await getTranslations("events");
+  const tc = await getTranslations("common");
   const id = space?.id ?? "new";
   const optional = (
     <span className="text-muted-foreground ml-1 font-normal">({te("optional")})</span>
@@ -76,9 +82,16 @@ export async function SpaceForm({
           defaultValue={space?.notes ?? ""}
         />
       </div>
-      <SubmitButton size="sm" className="self-start">
-        {space ? t("save") : t("add")}
-      </SubmitButton>
+      <div className="flex flex-wrap gap-2">
+        <SubmitButton variant={space ? "secondary" : "primary"}>
+          {space ? t("save") : t("add")}
+        </SubmitButton>
+        {cancelHref ? (
+          <Button asChild variant="secondary">
+            <Link href={cancelHref}>{tc("cancel")}</Link>
+          </Button>
+        ) : null}
+      </div>
     </ActionForm>
   );
 }

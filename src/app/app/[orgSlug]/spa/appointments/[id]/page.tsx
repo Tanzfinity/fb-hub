@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { MfaRequired } from "@/components/mfa/mfa-required";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { BoxBody, FactRows, OpenRow } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
@@ -92,17 +91,17 @@ export default async function SpaAppointmentPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={`${formatDate(day)} · ${londonTime(a.starts_at)}–${londonTime(a.ends_at)}`}
         title={a.guest_name ?? t("importedGuest")}
-        description={
+        description={[
+          `${formatDate(day)}, ${londonTime(a.starts_at)}–${londonTime(a.ends_at)}`,
           item.treatmentFailed
             ? t("treatmentLoadFailed")
-            : (item.treatment?.name ?? t("needsMapping", { code: a.unmapped_code ?? "" }))
-        }
+            : (item.treatment?.name ?? t("needsMapping", { code: a.unmapped_code ?? "" })),
+        ].join(" · ")}
         back={{ href: `${base}/diary?date=${day}`, label: t("back") }}
       />
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
         {header.failed ? null : <Badge tone={WORD_TONE[word]}>{tf(`statuses.${word}`)}</Badge>}
         {imported ? <Badge tone="info">{t("imported")}</Badge> : null}
         {a.clash ? <Badge tone="danger">{t("clash")}</Badge> : null}
@@ -110,57 +109,53 @@ export default async function SpaAppointmentPage({
       {header.failed ? <Alert tone="danger">{ts("loadFailed")}</Alert> : null}
       {a.clash ? <Alert tone="danger">{t("clashBody")}</Alert> : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("details")}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-muted-foreground">{t("therapist")}</dt>
-              <dd>{item.failed.therapist ? t("notLoaded") : (item.therapistName ?? t("none"))}</dd>
-              <dt className="text-muted-foreground">{t("room")}</dt>
-              <dd>{item.failed.room ? t("notLoaded") : (item.room?.name ?? t("none"))}</dd>
-              <dt className="text-muted-foreground">{t("stayRef")}</dt>
-              <dd>{a.guest_stay_ref ?? t("dayGuest")}</dd>
-              {header.failed ? (
-                <>
-                  <dt className="text-muted-foreground">{t("booking")}</dt>
-                  <dd>{t("notLoaded")}</dd>
-                </>
-              ) : booking ? (
-                <>
-                  <dt className="text-muted-foreground">{t("booking")}</dt>
-                  <dd>
-                    <Link
-                      href={`${base}/bookings/${booking.ref}`}
-                      className="text-accent-text font-semibold"
-                    >
-                      {booking.ref}
-                    </Link>
-                  </dd>
-                </>
-              ) : null}
-              {booking?.confirmed_at ? (
-                <>
-                  <dt className="text-muted-foreground">{tf("confirmedAt")}</dt>
-                  <dd>{formatDateTime(booking.confirmed_at)}</dd>
-                </>
-              ) : null}
-            </dl>
-            {canBook && a.status === "booked" && booking?.status === "confirmed" ? (
-              <ConfirmButton
-                orgSlug={ws.organisation.slug}
-                bookingId={booking.id}
-                confirmed={Boolean(booking.confirmed_at)}
-              />
-            ) : null}
-            {canBook && !imported ? (
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <TintBox heading="h2" tone="peach" title={t("details")}>
+          <FactRows
+            facts={[
+              {
+                label: t("therapist"),
+                value: item.failed.therapist ? t("notLoaded") : (item.therapistName ?? t("none")),
+              },
+              {
+                label: t("room"),
+                value: item.failed.room ? t("notLoaded") : (item.room?.name ?? t("none")),
+              },
+              { label: t("stayRef"), value: a.guest_stay_ref ?? t("dayGuest") },
+              header.failed
+                ? { label: t("booking"), value: t("notLoaded") }
+                : booking
+                  ? {
+                      label: t("booking"),
+                      value: (
+                        <Link
+                          href={`${base}/bookings/${booking.ref}`}
+                          className="text-accent-text underline"
+                        >
+                          {booking.ref}
+                        </Link>
+                      ),
+                    }
+                  : null,
+              booking?.confirmed_at
+                ? { label: tf("confirmedAt"), value: formatDateTime(booking.confirmed_at) }
+                : null,
+            ]}
+          />
+          <BoxBody className="empty:hidden">
+            {canBook && !imported && NEXT[a.status]?.length ? (
               <StatusButtons
                 orgSlug={ws.organisation.slug}
                 appointmentId={a.id}
                 status={a.status}
                 statuses={NEXT[a.status] ?? []}
+              />
+            ) : null}
+            {canBook && a.status === "booked" && booking?.status === "confirmed" ? (
+              <ConfirmButton
+                orgSlug={ws.organisation.slug}
+                bookingId={booking.id}
+                confirmed={Boolean(booking.confirmed_at)}
               />
             ) : null}
             {imported ? (
@@ -179,51 +174,43 @@ export default async function SpaAppointmentPage({
                 rooms={rooms}
               />
             ) : null}
-            {canBook &&
-            !choicesFailed &&
-            !imported &&
-            a.status === "booked" &&
-            therapists.length &&
-            rooms.length ? (
-              <details>
-                <summary className="text-accent-text min-h-11 cursor-pointer content-center text-sm font-semibold">
-                  {t("moveTitle")}
-                </summary>
-                <div className="pt-3">
-                  <MoveForm
-                    orgSlug={ws.organisation.slug}
-                    appointmentId={a.id}
-                    values={{
-                      therapistId: a.therapist_id,
-                      roomId: a.room_id,
-                      date: day,
-                      start: londonTime(a.starts_at),
-                      startsAt: a.starts_at,
-                    }}
-                    therapists={therapists}
-                    rooms={rooms}
-                  />
-                </div>
-              </details>
-            ) : null}
-          </CardContent>
-        </Card>
+          </BoxBody>
+          {canBook &&
+          !choicesFailed &&
+          !imported &&
+          a.status === "booked" &&
+          therapists.length &&
+          rooms.length ? (
+            <OpenRow title={t("moveTitle")} className="border-border border-t">
+              <MoveForm
+                orgSlug={ws.organisation.slug}
+                appointmentId={a.id}
+                values={{
+                  therapistId: a.therapist_id,
+                  roomId: a.room_id,
+                  date: day,
+                  start: londonTime(a.starts_at),
+                  startsAt: a.starts_at,
+                }}
+                therapists={therapists}
+                rooms={rooms}
+              />
+            </OpenRow>
+          ) : null}
+        </TintBox>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("consentTitle")}</CardTitle>
+        <TintBox heading="h2" tone="mauve" title={t("consentTitle")}>
+          <BoxBody>
             {item.failed.consentForm ? null : (
-              <CardDescription>
+              <p className="text-muted-foreground text-sm">
                 {item.consentForm
                   ? t("consentForm", {
                       title: item.consentForm.title,
                       version: item.consentForm.version,
                     })
                   : t("noConsentForm")}
-              </CardDescription>
+              </p>
             )}
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
             {item.failed.consentForm ? (
               <Alert tone="danger">{t("consentFormLoadFailed")}</Alert>
             ) : null}
@@ -248,20 +235,20 @@ export default async function SpaAppointmentPage({
                 given={consentGiven}
               />
             ) : null}
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       </div>
 
       {needsConsult || consultUnknown ? (
-        <Card id="consultation" className="scroll-mt-24">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="text-accent-text size-5" aria-hidden />
-              {t("consultTitle")}
-            </CardTitle>
-            <CardDescription>{t("consultBody")}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
+        <TintBox
+          id="consultation"
+          className="scroll-mt-24"
+          heading="h2"
+          tone="cream"
+          title={t("consultTitle")}
+          description={t("consultBody")}
+        >
+          <BoxBody>
             {consultUnknown ? (
               <Alert tone="danger">{ts("consultStatus.unknown")}</Alert>
             ) : (
@@ -316,50 +303,45 @@ export default async function SpaAppointmentPage({
               </div>
             ) : null}
             <p className="text-muted-foreground text-xs">{t("logged")}</p>
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      <section aria-labelledby="spa-history" className="flex flex-col gap-3">
-        <SectionHeading
-          id="spa-history"
-          title={t("history")}
-          count={item.failed.history ? null : item.events.length}
-        />
-        {item.failed.history ? (
-          <Alert tone="danger">{t("historyLoadFailed")}</Alert>
-        ) : (
-          <ListRows label={t("history")}>
-            {item.events.map((e) => (
-              <ListRow
-                key={e.id}
-                tone="neutral"
-                title={
-                  e.kind === "consent"
-                    ? t(e.to_value === "given" ? "events.consentGiven" : "events.consentWithdrawn")
-                    : e.kind === "confirmed" || e.kind === "unconfirmed"
-                      ? tf(`events.${e.kind}`)
-                      : tv(`events.${e.kind}`, {
-                          from:
-                            e.kind === "status" ? statusName(e.from_value) : (e.from_value ?? ""),
-                          to: e.kind === "status" ? statusName(e.to_value) : (e.to_value ?? ""),
-                        })
-                }
-                meta={[
-                  formatDateTime(e.at),
-                  e.actor_id
-                    ? item.failed.names
-                      ? t("nameNotLoaded")
-                      : item.names.get(e.actor_id)
-                    : t("bookingSystem"),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              />
-            ))}
-          </ListRows>
-        )}
-      </section>
+      {item.failed.history ? (
+        <TintBox heading="h2" tone="peach" title={t("history")}>
+          <BoxBody>
+            <Alert tone="danger">{t("historyLoadFailed")}</Alert>
+          </BoxBody>
+        </TintBox>
+      ) : (
+        <ListRows title={t("history")} count={item.events.length}>
+          {item.events.map((e) => (
+            <ListRow
+              key={e.id}
+              title={
+                e.kind === "consent"
+                  ? t(e.to_value === "given" ? "events.consentGiven" : "events.consentWithdrawn")
+                  : e.kind === "confirmed" || e.kind === "unconfirmed"
+                    ? tf(`events.${e.kind}`)
+                    : tv(`events.${e.kind}`, {
+                        from: e.kind === "status" ? statusName(e.from_value) : (e.from_value ?? ""),
+                        to: e.kind === "status" ? statusName(e.to_value) : (e.to_value ?? ""),
+                      })
+              }
+              meta={[
+                formatDateTime(e.at),
+                e.actor_id
+                  ? item.failed.names
+                    ? t("nameNotLoaded")
+                    : item.names.get(e.actor_id)
+                  : t("bookingSystem"),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            />
+          ))}
+        </ListRows>
+      )}
     </div>
   );
 }

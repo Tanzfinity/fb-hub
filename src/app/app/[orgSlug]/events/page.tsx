@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, ChevronRight, PartyPopper, Plus } from "lucide-react";
+import { ListRows } from "../_hubs/list-rows";
+import { WordFilter } from "../_hubs/word-filter";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { LinkTabs } from "@/components/ui/link-tabs";
-import { HeroCard } from "@/components/ui/hero-card";
-import { GlassPanel } from "@/components/ui/glass-panel";
-import { GlassRow, GlassRows } from "@/components/ui/glass-row";
-import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { EventsTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -21,7 +16,7 @@ import { formatClock, formatDate, nowMs } from "@/core/time";
 import { eventsWorkspace } from "@/modules/events/access";
 import { EventsLimit } from "@/modules/events/components/events-limit";
 import { eventHref, isReader, listAccess, type EventListView } from "@/modules/events/reader-view";
-import { STATUS_TONE, guestsToCater } from "@/modules/events/constants";
+import { guestsToCater } from "@/modules/events/constants";
 import { EVENT_COLUMNS, loadSpaces, type EventRow, type Space } from "@/modules/events/data";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -92,50 +87,9 @@ export default async function EventsPage({
   const events = data ?? [];
   const roomName = new Map(spaces.map((s) => [s.id, s.name]));
 
-  // Group by the London date the event starts.
-  const groups: { date: string; events: EventRow[] }[] = [];
-  for (const e of events) {
-    const date = formatDate(e.starts_at);
-    const last = groups[groups.length - 1];
-    if (last?.date === date) last.events.push(e);
-    else groups.push({ date, events: [e] });
-  }
-
-  // The "Next events" panel: the first three upcoming events, already sorted by start.
-  const next = events.slice(0, 3);
-  const panel =
-    view === "upcoming" && !reader && !error ? (
-      <GlassPanel
-        kicker={t("nextKicker")}
-        title={t("nextTitle")}
-        count={events.length}
-        footer={<SeeMoreLink href="#event-list" total={events.length} shown={next.length} />}
-      >
-        {next.length === 0 ? (
-          <p className="text-sm">{t("hero.none")}</p>
-        ) : (
-          <GlassRows>
-            {next.map((e) => (
-              <GlassRow
-                key={e.id}
-                href={eventHref(base, e.id, reader)}
-                icon={CalendarDays}
-                title={e.title}
-                meta={[
-                  `${formatDate(e.starts_at)} ${formatClock(e.starts_at)}`,
-                  t("guestsCount", { count: guestsToCater(e) }),
-                ].join(" · ")}
-              />
-            ))}
-          </GlassRows>
-        )}
-      </GlassPanel>
-    ) : undefined;
-
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        visual={panel}
         title={reader ? t("sharedWithYou.title") : t("title")}
         description={
           reader
@@ -149,10 +103,7 @@ export default async function EventsPage({
         actions={
           manager && current ? (
             <Button asChild>
-              <Link href={`${base}/new`}>
-                <Plus aria-hidden />
-                {t("new")}
-              </Link>
+              <Link href={`${base}/new`}>{t("new")}</Link>
             </Button>
           ) : undefined
         }
@@ -161,109 +112,75 @@ export default async function EventsPage({
       {limited ? <EventsLimit failed={cover.failed} /> : null}
       {error ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
-      {view === "upcoming" && !reader && !error ? (
-        <HeroCard
-          title={t("hero.title")}
-          value={events.length}
-          note={
-            events[0]
-              ? t("hero.next", { title: events[0].title, date: formatDate(events[0].starts_at) })
-              : undefined
-          }
-          zeroNote={t("hero.none")}
-          href={events[0] ? eventHref(base, events[0].id, reader) : "#views"}
-          linkLabel={events[0] ? t("hero.link") : t("hero.linkViews")}
-        />
-      ) : null}
+      <WordFilter
+        label={t("views.label")}
+        options={views.map((v) => ({
+          href: v === "upcoming" ? base : `${base}?view=${v}`,
+          label: t(`views.${v}`),
+          active: v === view,
+        }))}
+      />
 
-      <div id="views" className="scroll-mt-24">
-        <LinkTabs
-          label={t("views.label")}
-          tabs={views.map((v) => ({
-            href: v === "upcoming" ? base : `${base}?view=${v}`,
-            label: t(`views.${v}`),
-            active: v === view,
-          }))}
-        />
-      </div>
-
-      {events.length === 0 ? (
-        <EmptyState
-          icon={PartyPopper}
-          title={reader ? t("sharedWithYou.emptyTitle") : t(`empty.${view}Title`)}
-          body={
-            reader
-              ? t("sharedWithYou.empty")
-              : copy === "manager"
-                ? t(`empty.${view}Manager`)
-                : copy === "all"
-                  ? t(`empty.${view}All`)
-                  : t(`empty.${view}`)
-          }
-          action={
-            !reader && manager && current ? (
-              <Button asChild>
-                <Link href={`${base}/new`}>
-                  <Plus aria-hidden />
-                  {t("new")}
+      {error && events.length === 0 ? null : (
+        <ListRows tone="peach" title={t(`views.${view}`)} count={events.length}>
+          {events.length === 0 ? (
+            <EmptyState
+              title={reader ? t("sharedWithYou.emptyTitle") : t(`empty.${view}Title`)}
+              body={
+                reader
+                  ? t("sharedWithYou.empty")
+                  : copy === "manager"
+                    ? t(`empty.${view}Manager`)
+                    : copy === "all"
+                      ? t(`empty.${view}All`)
+                      : t(`empty.${view}`)
+              }
+            />
+          ) : null}
+          {events.map((e) => {
+            const sheet =
+              e.status === "confirmed" && e.sheet_version === 0 && manager
+                ? t("sheetNotIssued")
+                : e.sheet_changed_at && manager && e.sheet_version > 0
+                  ? t("sheetChanged")
+                  : null;
+            return (
+              <li key={e.id}>
+                <Link
+                  href={eventHref(base, e.id, reader)}
+                  className="hover:bg-surface-muted flex min-h-14 items-center gap-4 px-5 py-2 focus-visible:outline-offset-[-3px]"
+                >
+                  <span className="flex w-24 shrink-0 flex-col tabular-nums">
+                    <span>{formatDate(e.starts_at)}</span>
+                    <span className="text-muted-foreground text-sm">
+                      {formatClock(e.starts_at)}
+                    </span>
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="leading-[1.45] font-semibold break-words">{e.title}</span>
+                    <span className="text-muted-foreground text-sm">
+                      {[
+                        t(`types.${e.event_type}`),
+                        e.space_id ? roomName.get(e.space_id) : null,
+                        t("guestsCount", { count: guestsToCater(e) }),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end">
+                    {allStatuses || e.status !== "confirmed" ? (
+                      <span className="font-bold">{t(`statuses.${e.status}`)}</span>
+                    ) : null}
+                    {sheet ? (
+                      <span className="text-sm font-bold text-(--danger-text)">{sheet}</span>
+                    ) : null}
+                  </span>
                 </Link>
-              </Button>
-            ) : null
-          }
-        />
-      ) : (
-        <div id="event-list" className="flex scroll-mt-24 flex-col gap-4">
-          {groups.map((g) => (
-            <section key={g.date} aria-labelledby={`d-${g.date}`} className="flex flex-col gap-2">
-              <h2 id={`d-${g.date}`} className="text-muted-foreground text-sm font-semibold">
-                {g.date}
-              </h2>
-              <Card>
-                <CardContent className="p-0">
-                  <ul className="divide-border divide-y">
-                    {g.events.map((e) => (
-                      <li key={e.id}>
-                        <Link
-                          href={eventHref(base, e.id, reader)}
-                          className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                        >
-                          <span className="w-12 shrink-0 font-semibold tabular-nums">
-                            {formatClock(e.starts_at)}
-                          </span>
-                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="font-semibold">{e.title}</span>
-                            <span className="text-muted-foreground text-sm">
-                              {[
-                                t(`types.${e.event_type}`),
-                                e.space_id ? roomName.get(e.space_id) : null,
-                                t("guestsCount", { count: guestsToCater(e) }),
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </span>
-                          </span>
-                          <span className="flex shrink-0 flex-col items-end gap-1">
-                            {allStatuses || e.status !== "confirmed" ? (
-                              <Badge tone={STATUS_TONE[e.status]}>
-                                {t(`statuses.${e.status}`)}
-                              </Badge>
-                            ) : null}
-                            {e.status === "confirmed" && e.sheet_version === 0 && manager ? (
-                              <span className="text-warning text-xs">{t("sheetNotIssued")}</span>
-                            ) : e.sheet_changed_at && manager && e.sheet_version > 0 ? (
-                              <span className="text-warning text-xs">{t("sheetChanged")}</span>
-                            ) : null}
-                          </span>
-                          <ChevronRight aria-hidden className="text-muted-foreground size-4" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            </section>
-          ))}
-        </div>
+              </li>
+            );
+          })}
+        </ListRows>
       )}
     </div>
   );

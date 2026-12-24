@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Gift } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { ListRow, ListRows } from "@/components/ui/list-row";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
@@ -82,25 +81,36 @@ export default async function SpaBookingPage({
   const roomCharge = isRoomCharge(b);
   const contact = item.contact;
   const word = bookingWord(b);
+  const arrived = item.lines.filter((l) => l.status === "checked_in").length;
+  // A request is accepted or declined side by side; otherwise ending a booking waits in its own row.
+  const request = b.status === "requested";
+  const isEnding = (s: string) => !request && (s === "cancelled" || s === "no_show");
+  const onward = next.filter((s) => !isEnding(s));
+  const ending = next.filter(isEnding);
   const canConfirm =
     canBook && b.status === "confirmed" && item.lines.some((l) => l.status === "booked");
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={[day ? formatDate(day) : null, b.ref].filter(Boolean).join(" · ")}
         title={erased ? t("erasedGuest") : (b.guest_name ?? t("erasedGuest"))}
-        description={t("summary", {
-          lines: item.lines.length,
-          guests: b.party_size,
-          total: formatPence(b.total_pence),
-        })}
+        description={[
+          day ? formatDate(day) : null,
+          b.ref,
+          t("summary", {
+            lines: item.lines.length,
+            guests: b.party_size,
+            total: formatPence(b.total_pence),
+          }),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         back={{
           href: day ? `${base}/bookings?date=${day}` : `${base}/bookings`,
           label: t("back"),
         }}
       />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
         <Badge tone={WORD_TONE[word]}>{tf(`statuses.${word}`)}</Badge>
         <Badge tone="neutral">{t(`sources.${b.source}`)}</Badge>
         {b.guest_cancelled_at ? <Badge tone="neutral">{t("guestCancelled")}</Badge> : null}
@@ -114,119 +124,67 @@ export default async function SpaBookingPage({
         <Alert tone="danger">{ts("loadFailed")}</Alert>
       ) : null}
 
-      <section aria-labelledby="spa-lines" className="flex flex-col gap-3">
-        <SectionHeading id="spa-lines" title={t("lines")} count={item.lines.length} />
-        <ListRows label={t("lines")}>
-          {item.lines.map((l) => (
-            <ListRow
-              key={l.id}
-              href={`${base}/appointments/${l.id}`}
-              tone={l.status === "cancelled" || l.status === "no_show" ? "neutral" : "accent"}
-              title={`${londonTime(l.starts_at)}–${londonTime(l.ends_at)} · ${
-                treatmentName.get(l.treatment_id ?? "") ?? t("unknownTreatment")
-              }`}
-              meta={[
-                l.guest_label,
-                l.therapist_id ? therapistName.get(l.therapist_id) : t("noTherapist"),
-                l.room_id ? roomName.get(l.room_id) : null,
-                l.price_pence !== null ? formatPence(l.price_pence) : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              status={{
-                tone: WORD_TONE[appointmentWord(l.status, b.confirmed_at)],
-                label: tf(`statuses.${appointmentWord(l.status, b.confirmed_at)}`),
-              }}
-            />
-          ))}
-        </ListRows>
-      </section>
+      <ListRows title={t("lines")} count={item.lines.length} tone="mauve">
+        {item.lines.map((l) => (
+          <ListRow
+            key={l.id}
+            href={`${base}/appointments/${l.id}`}
+            title={`${londonTime(l.starts_at)}–${londonTime(l.ends_at)} · ${
+              treatmentName.get(l.treatment_id ?? "") ?? t("unknownTreatment")
+            }`}
+            meta={[
+              l.guest_label,
+              l.therapist_id ? therapistName.get(l.therapist_id) : t("noTherapist"),
+              l.room_id ? roomName.get(l.room_id) : null,
+              l.price_pence !== null ? formatPence(l.price_pence) : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            status={{
+              tone: WORD_TONE[appointmentWord(l.status, b.confirmed_at)],
+              label: tf(`statuses.${appointmentWord(l.status, b.confirmed_at)}`),
+            }}
+          />
+        ))}
+      </ListRows>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("details")}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm break-words">
-              {canBook && !erased && contact ? (
-                <>
-                  <dt className="text-muted-foreground">{t("email")}</dt>
-                  <dd className="min-w-0">{contact.guest_email ?? t("none")}</dd>
-                  <dt className="text-muted-foreground">{t("phone")}</dt>
-                  <dd>{contact.guest_phone ?? t("none")}</dd>
-                </>
-              ) : null}
-              <dt className="text-muted-foreground">{t("stayRef")}</dt>
-              <dd>{b.guest_stay_ref ?? t("dayGuest")}</dd>
-              <dt className="text-muted-foreground">{t("package")}</dt>
-              <dd>{item.packageName ?? t("none")}</dd>
-              <dt className="text-muted-foreground">{t("payment")}</dt>
-              <dd>{t(`payments.${b.payment}`)}</dd>
-              <dt className="text-muted-foreground">{t("total")}</dt>
-              <dd>
-                {t("totalWithVat", {
-                  total: formatPence(b.total_pence),
-                  vat: formatPence(b.vat_pence),
-                })}
-              </dd>
-              <dt className="text-muted-foreground">{t("createdAt")}</dt>
-              <dd>{formatDateTime(b.created_at)}</dd>
-              {b.confirmed_at ? (
-                <>
-                  <dt className="text-muted-foreground">{tf("confirmedAt")}</dt>
-                  <dd>{formatDateTime(b.confirmed_at)}</dd>
-                </>
-              ) : null}
-              {b.posted_to_room_at ? (
-                <>
-                  <dt className="text-muted-foreground">{t("postedAt")}</dt>
-                  <dd>{formatDateTime(b.posted_to_room_at)}</dd>
-                </>
-              ) : null}
-            </dl>
-            {canBook && contact ? (
-              <div className="flex flex-col gap-2">
-                <h3 className="text-sm font-semibold">{t("notes")}</h3>
-                <p className="text-sm whitespace-pre-line">{contact.notes ?? t("noNotes")}</p>
-              </div>
-            ) : null}
-            {canConfirm ? (
-              <ConfirmButton
-                orgSlug={ws.organisation.slug}
-                bookingId={b.id}
-                confirmed={Boolean(b.confirmed_at)}
-              />
-            ) : null}
-            {canBook && next.length ? (
-              <BookingStatusButtons
-                orgSlug={ws.organisation.slug}
-                bookingId={b.id}
-                arrived={item.lines.filter((l) => l.status === "checked_in").length}
-                statuses={next}
-                request={b.status === "requested"}
-              />
-            ) : null}
-            {imported ? <p className="text-muted-foreground text-sm">{t("importedNote")}</p> : null}
-            {canBook && roomCharge && b.status === "completed" && !b.posted_to_room_at ? (
-              <div className="flex flex-col gap-2">
-                <p className="text-muted-foreground text-sm">{t("postHint")}</p>
-                <div>
-                  <MarkPostedButton orgSlug={ws.organisation.slug} bookingId={b.id} />
-                </div>
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Gift className="text-accent-text size-5" aria-hidden />
-              {tv("onBooking")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+      <TintBox heading="h2" tone="peach" title={t("details")}>
+        <FactRows
+          facts={[
+            canBook && !erased && contact
+              ? { label: t("email"), value: contact.guest_email ?? t("none") }
+              : null,
+            canBook && !erased && contact
+              ? { label: t("phone"), value: contact.guest_phone ?? t("none") }
+              : null,
+            { label: t("stayRef"), value: b.guest_stay_ref ?? t("dayGuest") },
+            { label: t("package"), value: item.packageName ?? t("none") },
+            { label: t("payment"), value: t(`payments.${b.payment}`) },
+            {
+              label: t("total"),
+              value: t("totalWithVat", {
+                total: formatPence(b.total_pence),
+                vat: formatPence(b.vat_pence),
+              }),
+            },
+            { label: t("createdAt"), value: formatDateTime(b.created_at) },
+            b.confirmed_at
+              ? { label: tf("confirmedAt"), value: formatDateTime(b.confirmed_at) }
+              : null,
+            b.posted_to_room_at
+              ? { label: t("postedAt"), value: formatDateTime(b.posted_to_room_at) }
+              : null,
+          ]}
+        />
+        <BoxBody>
+          {canBook && contact ? (
+            <div className="flex flex-col gap-2">
+              <h3 className="font-bold">{t("notes")}</h3>
+              <p className="text-sm whitespace-pre-line">{contact.notes ?? t("noNotes")}</p>
+            </div>
+          ) : null}
+          <div className="flex flex-col gap-2">
+            <h3 className="font-bold">{tv("onBooking")}</h3>
             {item.voucher ? (
               <>
                 <p className="text-sm">
@@ -255,41 +213,79 @@ export default async function SpaBookingPage({
             ) : (
               <p className="text-muted-foreground text-sm">{tv("noneOnBooking")}</p>
             )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {canManage ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("guestData")}</CardTitle>
-            <CardDescription>{t("guestDataBody")}</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-6 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold">{t("exportTitle")}</h3>
-              <p className="text-muted-foreground text-sm">{t("exportBody")}</p>
-              <ExportButton
+          </div>
+          <div className="flex flex-wrap items-start gap-2 empty:hidden">
+            {canBook && onward.length ? (
+              <BookingStatusButtons
                 orgSlug={ws.organisation.slug}
-                kind="booking"
-                id={b.id}
-                fileName={`${b.ref}.json`}
+                bookingId={b.id}
+                arrived={arrived}
+                statuses={onward}
+                request={request}
               />
-            </div>
+            ) : null}
+            {canConfirm ? (
+              <ConfirmButton
+                orgSlug={ws.organisation.slug}
+                bookingId={b.id}
+                confirmed={Boolean(b.confirmed_at)}
+              />
+            ) : null}
+          </div>
+          {imported ? <p className="text-muted-foreground text-sm">{t("importedNote")}</p> : null}
+          {canBook && roomCharge && b.status === "completed" && !b.posted_to_room_at ? (
             <div className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold">{t("eraseTitle")}</h3>
-              {erased ? (
-                <p className="text-muted-foreground text-sm">{t("alreadyErased")}</p>
-              ) : (
-                <>
-                  <p className="text-muted-foreground text-sm">{t("eraseBody")}</p>
-                  <EraseForm orgSlug={ws.organisation.slug} kind="booking" id={b.id} />
-                </>
-              )}
+              <p className="text-muted-foreground text-sm">{t("postHint")}</p>
+              <div>
+                <MarkPostedButton orgSlug={ws.organisation.slug} bookingId={b.id} />
+              </div>
             </div>
-          </CardContent>
-        </Card>
-      ) : null}
+          ) : null}
+        </BoxBody>
+        {(canBook && ending.length) || canManage ? (
+          <OpenRows className="rounded-none border-t">
+            {canBook && ending.length ? (
+              <OpenRow title={ending.includes("no_show") ? t("cancelMore") : t("cancelOnly")}>
+                <BookingStatusButtons
+                  orgSlug={ws.organisation.slug}
+                  bookingId={b.id}
+                  arrived={arrived}
+                  statuses={ending}
+                  request={false}
+                />
+              </OpenRow>
+            ) : null}
+            {canManage ? (
+              <OpenRow title={t("guestData")} meta={t("guestDataMeta")}>
+                <p className="text-muted-foreground pb-4 text-sm">{t("guestDataBody")}</p>
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div className="flex flex-col gap-2">
+                    <h3 className="font-bold">{t("exportTitle")}</h3>
+                    <p className="text-muted-foreground text-sm">{t("exportBody")}</p>
+                    <ExportButton
+                      orgSlug={ws.organisation.slug}
+                      kind="booking"
+                      id={b.id}
+                      fileName={`${b.ref}.json`}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <h3 className="font-bold">{t("eraseTitle")}</h3>
+                    {erased ? (
+                      <p className="text-muted-foreground text-sm">{t("alreadyErased")}</p>
+                    ) : (
+                      <>
+                        <p className="text-muted-foreground text-sm">{t("eraseBody")}</p>
+                        <EraseForm orgSlug={ws.organisation.slug} kind="booking" id={b.id} />
+                      </>
+                    )}
+                  </div>
+                </div>
+              </OpenRow>
+            ) : null}
+          </OpenRows>
+        ) : null}
+      </TintBox>
     </div>
   );
 }

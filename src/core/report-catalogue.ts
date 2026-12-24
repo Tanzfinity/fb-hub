@@ -67,7 +67,7 @@ const DEFS: Def[] = [
   {
     key: "foodSafety",
     group: "foodSafety",
-    open: "reports/summary#food-safety",
+    open: "reports/summary?tab=food",
     download: "reports/export",
     period: "ops",
     allowed: (ws) => ops(ws) && ws.enabledModules.has("food_safety"),
@@ -124,7 +124,7 @@ const DEFS: Def[] = [
   {
     key: "labourCost",
     group: "pay",
-    open: "staff/reports",
+    open: "staff/reports?report=cost",
     download: "staff/reports/labour-cost/export",
     period: "range",
     pay: true,

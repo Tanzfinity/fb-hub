@@ -4,11 +4,10 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, ClipboardList, Plus } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -27,7 +26,7 @@ export default async function TemplatesPage({
   searchParams,
 }: PageProps<"/app/[orgSlug]/checklists/templates">) {
   const { orgSlug } = await params;
-  const { saved } = await searchParams;
+  const { saved, archived: archivedParam } = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "daily_operations");
   if (!can(ws, "checklists.manage")) notFound();
@@ -71,6 +70,8 @@ export default async function TemplatesPage({
   const active = (templates ?? []).filter((x) => !x.archived_at);
   const archived = (templates ?? []).filter((x) => x.archived_at);
 
+  const showArchived = archivedParam === "1" && archived.length > 0;
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -79,10 +80,7 @@ export default async function TemplatesPage({
         description={t("templatesDescription")}
         actions={
           <Button asChild>
-            <Link href={`${base}/templates/new`}>
-              <Plus aria-hidden />
-              {t("newTemplate")}
-            </Link>
+            <Link href={`${base}/templates/new`}>{t("newTemplate")}</Link>
           </Button>
         }
       />
@@ -95,88 +93,74 @@ export default async function TemplatesPage({
       ) : null}
       {departmentsError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
-      <Card>
-        <CardContent className="pt-5 sm:pt-6">
-          {active.length === 0 ? (
-            <EmptyState
-              icon={ClipboardList}
-              title={t("noTemplates")}
-              body={t("noTemplatesBody")}
-              action={
-                <Button asChild>
-                  <Link href={`${base}/templates/new`}>
-                    <Plus aria-hidden />
-                    {t("newTemplate")}
-                  </Link>
-                </Button>
+      {active.length === 0 ? (
+        <EmptyState title={t("noTemplates")} body={t("noTemplatesBody")} />
+      ) : (
+        <ListRows title={t("title")} count={active.length}>
+          {active.map((tpl) => (
+            <li key={tpl.id} className="flex items-center gap-2 pr-5">
+              <ListRow
+                className="min-w-0 flex-1 pr-0"
+                href={`${base}/templates/${tpl.id}`}
+                title={tpl.name}
+                fullTitle
+                meta={[
+                  t(`categories.${tpl.category}`),
+                  t(`frequencies.${tpl.frequency}`),
+                  tpl.due_time ? t("dueBy", { time: formatTime(tpl.due_time) }) : null,
+                  tpl.location_id ? locationName.get(tpl.location_id) : t("builder.allLocations"),
+                  tpl.department_id ? departmentName.get(tpl.department_id) : null,
+                  tpl.current_version_id
+                    ? t("version", { number: versionNo.get(tpl.current_version_id) ?? 1 })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
+              {mayChange(tpl) ? (
+                <ActionForm action={archiveChecklistTemplate}>
+                  <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                  <input type="hidden" name="templateId" value={tpl.id} />
+                  <SubmitButton variant="ghost" size="sm" className="h-11">
+                    {t("archive")}
+                  </SubmitButton>
+                </ActionForm>
+              ) : null}
+            </li>
+          ))}
+        </ListRows>
+      )}
+
+      {showArchived ? (
+        <ListRows title={t("archivedTemplates")} count={archived.length} tone="cream">
+          {archived.map((tpl) => (
+            <ListRow
+              key={tpl.id}
+              title={tpl.name}
+              fullTitle
+              trailing={
+                mayChange(tpl) ? (
+                  <ActionForm action={archiveChecklistTemplate}>
+                    <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                    <input type="hidden" name="templateId" value={tpl.id} />
+                    <input type="hidden" name="archive" value="false" />
+                    <SubmitButton variant="secondary" size="sm" className="h-11">
+                      {t("restore")}
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null
               }
             />
-          ) : (
-            <ul className="divide-border flex flex-col divide-y">
-              {active.map((tpl) => (
-                <li key={tpl.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
-                  <Link
-                    href={`${base}/templates/${tpl.id}`}
-                    className="hover:bg-surface-muted -mx-3 flex min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-1"
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="font-semibold">{tpl.name}</span>
-                      <span className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-                        <Badge>{t(`categories.${tpl.category}`)}</Badge>
-                        {t(`frequencies.${tpl.frequency}`)}
-                        {tpl.due_time ? ` · ${t("dueBy", { time: formatTime(tpl.due_time) })}` : ""}
-                        {` · ${tpl.location_id ? locationName.get(tpl.location_id) : t("builder.allLocations")}`}
-                        {tpl.department_id && departmentName.has(tpl.department_id)
-                          ? ` · ${departmentName.get(tpl.department_id)}`
-                          : ""}
-                        {tpl.current_version_id
-                          ? ` · ${t("version", { number: versionNo.get(tpl.current_version_id) ?? 1 })}`
-                          : ""}
-                      </span>
-                    </span>
-                    <ChevronRight className="text-muted-foreground size-4" aria-hidden />
-                  </Link>
-                  {mayChange(tpl) ? (
-                    <ActionForm action={archiveChecklistTemplate}>
-                      <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                      <input type="hidden" name="templateId" value={tpl.id} />
-                      <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
-                        {t("archive")}
-                      </SubmitButton>
-                    </ActionForm>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-
+          ))}
+        </ListRows>
+      ) : null}
       {archived.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("archivedTemplates")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-border flex flex-col divide-y">
-              {archived.map((tpl) => (
-                <li key={tpl.id} className="flex items-center justify-between py-3 text-sm">
-                  <span className="text-muted-foreground">{tpl.name}</span>
-                  {mayChange(tpl) ? (
-                    <ActionForm action={archiveChecklistTemplate}>
-                      <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                      <input type="hidden" name="templateId" value={tpl.id} />
-                      <input type="hidden" name="archive" value="false" />
-                      <SubmitButton variant="secondary" size="sm" className="h-11 sm:h-9">
-                        {t("restore")}
-                      </SubmitButton>
-                    </ActionForm>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <Link
+          href={showArchived ? `${base}/templates` : `${base}/templates?archived=1`}
+          className="text-accent-text inline-flex min-h-11 items-center self-start font-semibold hover:underline"
+        >
+          {showArchived ? t("hideArchived") : t("showArchived", { count: archived.length })}
+        </Link>
       ) : null}
     </div>
   );

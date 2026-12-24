@@ -77,7 +77,7 @@ export async function EventForm({
       )}
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-2 font-semibold">{t("booking")}</legend>
+        <legend className="mb-3 text-[17px] font-bold">{t("booking")}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2 sm:col-span-2">
             <Label htmlFor="ev-title">{t("title")}</Label>
@@ -208,14 +208,14 @@ export async function EventForm({
             defaultValue={values.team_notes ?? ""}
             aria-describedby="ev-team-notes-hint"
           />
-          <p id="ev-team-notes-hint" className="text-muted-foreground text-xs">
+          <p id="ev-team-notes-hint" className="text-muted-foreground text-sm">
             {t("teamNotesHint")}
           </p>
         </div>
       </fieldset>
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-1 font-semibold">{t("organiser")}</legend>
+        <legend className="mb-1 text-[17px] font-bold">{t("organiser")}</legend>
         <p className="text-muted-foreground text-sm">{t("organiserHint")}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">

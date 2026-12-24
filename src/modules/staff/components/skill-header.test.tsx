@@ -7,6 +7,7 @@ vi.mock("@/components/forms/notices", () => ({ useNotice: () => null }));
 const { SkillHeader } = await import("./skill-header");
 
 const labels = {
+  renameButton: "Rename",
   rename: "Rename Cocktails",
   newName: "New name for Cocktails",
   remove: "Remove Cocktails",

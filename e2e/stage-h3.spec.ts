@@ -70,7 +70,7 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -93,6 +93,7 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
   await test.step("the workspace starts with the default leave types", async () => {
     await page.goto(`/app/${slug}/rota`);
     await page.getByRole("link", { name: "Leave and absence" }).click();
+    await page.getByRole("link", { name: "Types of leave" }).click();
     await expect(page.getByRole("heading", { name: "Types of leave" })).toBeVisible();
     for (const name of [
       "Holiday leave",
@@ -101,23 +102,24 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
       "No-show",
       "Statutory sick leave",
     ])
-      await expect(page.locator("summary").filter({ hasText: name }).first()).toBeVisible();
+      await expect(page.getByRole("listitem").filter({ hasText: name }).first()).toBeVisible();
     await expect(
       page.getByText(/records only that someone was off, never the reason/),
     ).toBeVisible();
   });
 
   await test.step("owner adds a type that needs no approval", async () => {
-    await page.locator("summary").filter({ hasText: "Add a type of leave" }).click();
+    await page.goto(`/app/${slug}/rota/leave?tab=types&new=1`);
     await page.locator("#new-type-name").fill("Study leave");
     const form = page.locator("form").filter({ has: page.locator("#new-type-name") });
     await form.getByText("Needs a manager's approval").click();
     await form.getByRole("button", { name: "Add a type of leave" }).click();
     await expect(page.getByText("Type of leave added.")).toBeVisible();
-    await expect(page.locator("summary").filter({ hasText: "Study leave" })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "Study leave" })).toBeVisible();
   });
 
   await test.step("bank holidays: standard dates and a one-off day on the rota", async () => {
+    await page.goto(`/app/${slug}/rota/leave?tab=bank`);
     await page.getByRole("button", { name: `Add standard dates for ${nextYear}` }).click();
     await expect(page.getByText(`Standard bank holidays for ${nextYear} added.`)).toBeVisible();
     await expect(page.getByText("Christmas Day").first()).toBeVisible();

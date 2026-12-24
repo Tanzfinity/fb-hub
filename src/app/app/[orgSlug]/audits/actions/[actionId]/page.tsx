@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert } from "@/components/ui/feedback";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
+import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -15,7 +16,6 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { canChangeAudit } from "@/modules/audits/access";
 import { manageAction, setActionStatus } from "@/modules/audits/actions";
-import { ACTION_STATUS_TONE } from "@/modules/audits/constants";
 import { ActionDoneForm } from "@/modules/audits/components/action-done-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -89,34 +89,39 @@ export default async function AuditActionPage({
   const fixUrl = photo.data?.signedUrl ?? null;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `${base}/actions`, label: t("actionsTitle") }}
-        eyebrow={[location?.name, question?.section].filter(Boolean).join(" · ")}
         title={action.title}
-        description={t("action.byline", {
-          name: who(action.assigned_to),
-          date: formatDate(action.due_on),
-        })}
+        eyebrow={[
+          location?.name,
+          question?.section,
+          t("action.byline", { name: who(action.assigned_to), date: formatDate(action.due_on) }),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       />
-
-      <div className="flex flex-wrap gap-2">
-        <Badge tone={ACTION_STATUS_TONE[action.status]}>
-          {t(`actionStatuses.${action.status}`)}
-        </Badge>
-        {action.critical ? <Badge tone="danger">{t("critical")}</Badge> : null}
-        {overdue ? <Badge tone="danger">{t("overdue")}</Badge> : null}
-      </div>
 
       {notYours ? (
         <Alert tone="info">{t(open && owner ? "notYours.owned" : "notYours.action")}</Alert>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("action.found")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+      <TintBox
+        heading="h2"
+        tone="peach"
+        title={t("action.found")}
+        count={
+          <>
+            {overdue ? (
+              <span className="font-bold text-(--danger-text)">{t("overdue")}</span>
+            ) : (
+              t(`actionStatuses.${action.status}`)
+            )}
+            {action.critical ? ` · ${t("critical")}` : null}
+          </>
+        }
+      >
+        <BoxBody>
           {question?.label && question.label !== action.title ? (
             <p className="font-medium">{question.label}</p>
           ) : null}
@@ -140,7 +145,7 @@ export default async function AuditActionPage({
           ) : null}
           {run ? (
             <Link
-              className="text-primary self-start text-sm underline"
+              className="text-accent-text inline-flex min-h-11 items-center self-start font-semibold hover:underline sm:min-h-0"
               href={`${base}/runs/${run.id}`}
             >
               {t("action.fromAudit", {
@@ -149,15 +154,12 @@ export default async function AuditActionPage({
               })}
             </Link>
           ) : null}
-        </CardContent>
-      </Card>
+        </BoxBody>
+      </TintBox>
 
       {!open ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t(`actionStatuses.${action.status}`)}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+        <TintBox heading="h2" tone="mauve" title={t(`actionStatuses.${action.status}`)}>
+          <BoxBody>
             <p className="text-sm">
               {t("action.closedBy", {
                 name: who(action.closed_by),
@@ -182,96 +184,90 @@ export default async function AuditActionPage({
                 <input type="hidden" name="orgSlug" value={slug} />
                 <input type="hidden" name="actionId" value={action.id} />
                 <input type="hidden" name="status" value="open" />
-                <SubmitButton variant="secondary" size="sm" className="self-start">
+                <SubmitButton variant="secondary" className="self-start">
                   {t("action.reopen")}
                 </SubmitButton>
               </ActionForm>
             ) : null}
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
       {open && (owner || manager) ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("action.doneTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <TintBox heading="h2" tone="mauve" title={t("action.doneTitle")}>
+          <BoxBody>
             <ActionDoneForm
               orgSlug={slug}
               orgId={ws.organisation.id}
               userId={ws.user.id}
               actionId={action.id}
             />
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {open && manager ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("action.manageTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-6">
-            <ActionForm action={manageAction}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="actionId" value={action.id} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="action-owner">{t("action.owner")}</Label>
-                  <Select
-                    id="action-owner"
-                    name="assignedTo"
-                    defaultValue={action.assigned_to ?? ""}
-                    required
-                  >
-                    {action.assigned_to ? null : (
-                      <option value="">{t("action.chooseOwner")}</option>
-                    )}
-                    {people.map((p) => (
-                      <option key={p.userId} value={p.userId}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="action-due">{t("action.due")}</Label>
-                  <Input
-                    id="action-due"
-                    name="dueOn"
-                    type="date"
-                    required
-                    defaultValue={action.due_on}
-                  />
-                </div>
-              </div>
-              <SubmitButton variant="secondary" className="self-start">
-                {t("action.save")}
-              </SubmitButton>
-            </ActionForm>
-
-            <ActionForm action={setActionStatus}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="actionId" value={action.id} />
-              <input type="hidden" name="status" value="cancelled" />
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="action-cancel-note">{t("action.cancelReason")}</Label>
-                <Textarea
-                  id="action-cancel-note"
-                  name="note"
-                  rows={2}
-                  required
-                  minLength={3}
-                  maxLength={2000}
-                />
-              </div>
-              <SubmitButton variant="ghost" size="sm" className="self-start">
-                {t("action.cancel")}
-              </SubmitButton>
-            </ActionForm>
-          </CardContent>
-        </Card>
+          </BoxBody>
+          {manager ? (
+            <OpenRows>
+              <OpenRow title={t("action.manageTitle")}>
+                <ActionForm action={manageAction}>
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="actionId" value={action.id} />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="action-owner">{t("action.owner")}</Label>
+                      <Select
+                        id="action-owner"
+                        name="assignedTo"
+                        defaultValue={action.assigned_to ?? ""}
+                        required
+                      >
+                        {action.assigned_to ? null : (
+                          <option value="">{t("action.chooseOwner")}</option>
+                        )}
+                        {people.map((p) => (
+                          <option key={p.userId} value={p.userId}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="action-due">{t("action.due")}</Label>
+                      <Input
+                        id="action-due"
+                        name="dueOn"
+                        type="date"
+                        required
+                        defaultValue={action.due_on}
+                      />
+                    </div>
+                  </div>
+                  <SubmitButton variant="secondary" className="self-start">
+                    {t("action.save")}
+                  </SubmitButton>
+                </ActionForm>
+              </OpenRow>
+              <OpenRow title={t("action.cancel")}>
+                <ActionForm action={setActionStatus}>
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="actionId" value={action.id} />
+                  <input type="hidden" name="status" value="cancelled" />
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="action-cancel-note">{t("action.cancelReason")}</Label>
+                    <Textarea
+                      id="action-cancel-note"
+                      name="note"
+                      rows={2}
+                      required
+                      minLength={3}
+                      maxLength={2000}
+                    />
+                  </div>
+                  <SubmitButton variant="secondary" className="self-start">
+                    {t("action.cancel")}
+                  </SubmitButton>
+                </ActionForm>
+              </OpenRow>
+            </OpenRows>
+          ) : null}
+        </TintBox>
       ) : null}
     </div>
   );

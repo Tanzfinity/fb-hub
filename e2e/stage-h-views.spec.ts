@@ -115,7 +115,7 @@ test("Rota views: colours, department filter, day view and printing", async ({ b
     await page.reload();
     await expect(page.getByLabel("Rota colour for Bar")).toHaveValue("green");
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page

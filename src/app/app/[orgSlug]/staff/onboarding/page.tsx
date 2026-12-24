@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Archive } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/form-controls";
@@ -55,18 +54,18 @@ export default async function OnboardingStepsPage({
           {steps?.length ? (
             <ol className="divide-border flex flex-col divide-y">
               {steps.map((s, i) => (
-                <li key={s.id} className="flex items-center gap-3 py-2">
-                  <span className="text-muted-foreground w-6 text-sm tabular-nums">{i + 1}.</span>
+                <li key={s.id} className="flex items-center gap-3 py-1">
+                  <span className="text-muted-foreground w-6 tabular-nums">{i + 1}.</span>
                   <span className="flex-1">{s.title}</span>
                   <ActionForm action={archiveOnboardingStep}>
                     <input type="hidden" name="orgSlug" value={slug} />
                     <input type="hidden" name="stepId" value={s.id} />
                     <SubmitButton
-                      size="icon"
+                      size="md"
                       variant="ghost"
                       aria-label={t("onboarding.remove", { title: s.title })}
                     >
-                      <Archive aria-hidden />
+                      {t("skills.removeButton")}
                     </SubmitButton>
                   </ActionForm>
                 </li>

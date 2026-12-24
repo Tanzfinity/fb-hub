@@ -39,7 +39,7 @@ export default async function NewHandoverPage({
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `/app/${ws.organisation.slug}/handovers`, label: t("title") }}
         title={t("write")}

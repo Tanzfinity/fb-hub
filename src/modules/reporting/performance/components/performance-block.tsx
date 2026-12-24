@@ -1,7 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import Link from "@/components/ui/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TintBox, type BoxTone } from "@/components/ui/tint-box";
 import { Badge } from "@/components/ui/feedback";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
@@ -54,7 +53,6 @@ export function ChangeBadge({
     m.unit === "pct" ? "points" : "percent",
   );
   if (!c.direction) return null;
-  const Icon = c.direction === "same" ? Minus : c.direction === "better" ? ArrowDown : ArrowUp;
   const tone =
     c.direction === "better" ? "success" : c.direction === "worse" ? "danger" : "neutral";
   const amount =
@@ -66,15 +64,14 @@ export function ChangeBadge({
         });
   return (
     <Badge tone={tone}>
-      <Icon aria-hidden />
       {amount} · {t(`tone.${c.direction}`)}
-      <span className="sr-only"> {label}</span>
+      <span className="text-muted-foreground font-normal"> {label}</span>
     </Badge>
   );
 }
 
 /**
- * One site's (or the whole business's) figures: a table on wider screens, small cards on phones.
+ * One site's (or the whole business's) figures: a table on wider screens, rows on phones.
  * Figures the person may not see are left out; figures that need a step first show a note.
  */
 export async function PerformanceBlock({
@@ -85,8 +82,10 @@ export async function PerformanceBlock({
   states,
   links,
   headingId,
+  tone,
 }: {
   title: string;
+  tone: BoxTone;
   current: SiteFigures;
   previous: SiteFigures | null;
   lastYear: SiteFigures | null | undefined;
@@ -136,7 +135,7 @@ export async function PerformanceBlock({
     );
   const dash = <span className="text-muted-foreground">—</span>;
   const changes = (m: Measure) => (
-    <span className="inline-flex flex-wrap justify-end gap-1">
+    <span className="inline-flex flex-col gap-0.5 md:items-end">
       <ChangeBadge t={t} m={m} now={current} before={previous} label={t("vsPrevious")} />
       {showLastYear ? (
         <ChangeBadge t={t} m={m} now={current} before={lastYear} label={t("vsLastYear")} />
@@ -145,99 +144,93 @@ export async function PerformanceBlock({
   );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle id={headingId} className="text-base">
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {/* Wider screens: one table */}
-        <div className="hidden md:block">
-          <TableScroll>
-            <Table aria-labelledby={headingId}>
-              <TableHeader>
-                <tr>
-                  <TableHead>{t("cols.figure")}</TableHead>
-                  <TableHead className="text-right">{t("cols.current")}</TableHead>
-                  <TableHead className="text-right">{t("cols.previous")}</TableHead>
-                  {showLastYear ? (
-                    <TableHead className="text-right">{t("cols.lastYear")}</TableHead>
-                  ) : null}
-                  <TableHead className="text-right">{t("cols.change")}</TableHead>
-                </tr>
-              </TableHeader>
-              <TableBody>
-                {measures.map((m) => {
-                  const n = note(m);
-                  const x = extra(m);
-                  return (
-                    <TableRow key={m.key}>
-                      <TableRowHead className="font-normal">
-                        <span className="block font-semibold">{label(m)}</span>
-                        {x ? (
-                          <span className="text-muted-foreground block text-xs">{x}</span>
-                        ) : null}
-                      </TableRowHead>
-                      {n ? (
-                        <TableCell
-                          colSpan={showLastYear ? 4 : 3}
-                          className="text-muted-foreground text-right text-sm"
-                        >
-                          {n}
+    <TintBox id={headingId} heading="h2" title={title} tone={tone}>
+      {/* Wider screens: one table */}
+      <div className="hidden md:block">
+        <TableScroll
+          label={title}
+          className="border-border border-t [&_td:last-child]:pr-5 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5"
+        >
+          <Table aria-label={title}>
+            <TableHeader>
+              <tr>
+                <TableHead>{t("cols.figure")}</TableHead>
+                <TableHead className="text-right">{t("cols.current")}</TableHead>
+                <TableHead className="text-right">{t("cols.previous")}</TableHead>
+                {showLastYear ? (
+                  <TableHead className="text-right">{t("cols.lastYear")}</TableHead>
+                ) : null}
+                <TableHead className="text-right">{t("cols.change")}</TableHead>
+              </tr>
+            </TableHeader>
+            <TableBody>
+              {measures.map((m) => {
+                const n = note(m);
+                const x = extra(m);
+                return (
+                  <TableRow key={m.key}>
+                    <TableRowHead className="font-normal">
+                      <span className="block font-semibold">{label(m)}</span>
+                      {x ? <span className="text-muted-foreground block text-sm">{x}</span> : null}
+                    </TableRowHead>
+                    {n ? (
+                      <TableCell
+                        colSpan={showLastYear ? 4 : 3}
+                        className="text-muted-foreground text-right text-sm"
+                      >
+                        {n}
+                      </TableCell>
+                    ) : (
+                      <>
+                        <TableCell className="text-right font-semibold tabular-nums">
+                          {value(m, current) ?? dash}
                         </TableCell>
-                      ) : (
-                        <>
-                          <TableCell className="text-right font-semibold tabular-nums">
-                            {value(m, current) ?? dash}
-                          </TableCell>
+                        <TableCell className="text-muted-foreground text-right tabular-nums">
+                          {value(m, previous) ?? dash}
+                        </TableCell>
+                        {showLastYear ? (
                           <TableCell className="text-muted-foreground text-right tabular-nums">
-                            {value(m, previous) ?? dash}
+                            {value(m, lastYear ?? null) ?? dash}
                           </TableCell>
-                          {showLastYear ? (
-                            <TableCell className="text-muted-foreground text-right tabular-nums">
-                              {value(m, lastYear ?? null) ?? dash}
-                            </TableCell>
-                          ) : null}
-                          <TableCell className="text-right">{changes(m)}</TableCell>
-                        </>
-                      )}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableScroll>
-        </div>
+                        ) : null}
+                        <TableCell className="text-right">{changes(m)}</TableCell>
+                      </>
+                    )}
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TableScroll>
+      </div>
 
-        {/* Phones: a small card per figure */}
-        <ul className="flex flex-col gap-2 md:hidden" aria-labelledby={headingId}>
-          {measures.map((m) => {
-            const n = note(m);
-            const x = extra(m);
-            return (
-              <li key={m.key} className="bg-surface-muted rounded-xl p-3">
-                <p className="text-sm font-semibold">{label(m)}</p>
-                {n ? (
-                  <p className="text-muted-foreground text-sm">{n}</p>
-                ) : (
-                  <>
-                    <p className="text-lg font-bold tabular-nums">{value(m, current) ?? "—"}</p>
-                    <p className="text-muted-foreground text-xs tabular-nums">
-                      {t("cols.previous")}: {value(m, previous) ?? "—"}
-                      {showLastYear
-                        ? ` · ${t("cols.lastYear")}: ${value(m, lastYear ?? null) ?? "—"}`
-                        : ""}
-                    </p>
-                    {x ? <p className="text-muted-foreground text-xs">{x}</p> : null}
-                    <div className="mt-1">{changes(m)}</div>
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </CardContent>
-    </Card>
+      {/* Phones: a row per figure */}
+      <ul className="divide-border border-border divide-y border-t md:hidden" aria-label={title}>
+        {measures.map((m) => {
+          const n = note(m);
+          const x = extra(m);
+          return (
+            <li key={m.key} className="px-5 py-3">
+              <p className="font-semibold">{label(m)}</p>
+              {n ? (
+                <p className="text-muted-foreground text-sm">{n}</p>
+              ) : (
+                <>
+                  <p className="text-lg font-bold tabular-nums">{value(m, current) ?? "—"}</p>
+                  <p className="text-muted-foreground text-sm tabular-nums">
+                    {t("cols.previous")}: {value(m, previous) ?? "—"}
+                    {showLastYear
+                      ? ` · ${t("cols.lastYear")}: ${value(m, lastYear ?? null) ?? "—"}`
+                      : ""}
+                  </p>
+                  {x ? <p className="text-muted-foreground text-sm">{x}</p> : null}
+                  <div className="mt-1">{changes(m)}</div>
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </TintBox>
   );
 }

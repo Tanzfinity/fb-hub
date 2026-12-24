@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2, CircleAlert, ListPlus, RotateCcw, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
-import { LIST_ICON_TONE, ListRows } from "@/components/ui/list-row";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { Alert } from "@/components/ui/feedback";
 import { cn } from "@/lib/utils";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -27,15 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-const SEVERITY_TONE = { normal: "neutral", important: "warning", urgent: "danger" } as const;
-const META_TONE = {
-  normal: "text-muted-foreground",
-  important: "text-warning font-semibold",
-  urgent: "text-danger font-semibold",
-} as const;
-/** Item actions: pills, 44px tall on phones. */
-const PILL_LINK =
-  "bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold sm:min-h-9";
+const ITEM_LINK =
+  "text-accent-text inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline";
 
 export default async function HandoverPage({
   params,
@@ -91,157 +82,154 @@ export default async function HandoverPage({
   const tasksOn = ws.enabledModules.has("tasks");
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `/app/${slug}/handovers`, label: t("title") }}
-        eyebrow={[location?.name, department?.name].filter(Boolean).join(" · ")}
         title={h.shift_label}
-        description={t("byline", {
-          name: displayName(people, h.author_id),
-          time: formatDateTime(h.submitted_at),
-        })}
+        eyebrow={[
+          location?.name,
+          department?.name,
+          t("byline", {
+            name: displayName(people, h.author_id),
+            time: formatDateTime(h.submitted_at),
+          }),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       />
       {created ? <Alert tone="success">{t("submitted")}</Alert> : null}
 
-      {h.acknowledged_at ? (
-        <Alert tone="success" title={t("acknowledgedBadge")}>
-          {t("acknowledgedBy", {
-            name: displayName(people, h.acknowledged_by),
-            time: formatDateTime(h.acknowledged_at),
-          })}
-        </Alert>
-      ) : canAck ? (
-        <ActionForm action={acknowledgeHandover}>
-          <input type="hidden" name="orgSlug" value={slug} />
-          <input type="hidden" name="handoverId" value={h.id} />
-          <Alert tone="warning" title={t("ackTitle")}>
-            {t("ackBody")}
-          </Alert>
-          <SubmitButton className="self-start">
-            <CheckCircle2 aria-hidden />
-            {t("acknowledge")}
-          </SubmitButton>
-        </ActionForm>
-      ) : (
-        <Alert tone="info">{t("awaitingAck")}</Alert>
-      )}
-
       {h.notes ? (
-        <Card>
-          <CardContent className="flex flex-col gap-2 pt-6">
-            <h2 className="text-lg leading-6 font-semibold tracking-tight">{t("form.notes")}</h2>
-            {/* Reading view: 16px text, lines no longer than 70 characters. */}
+        <TintBox heading="h2" title={t("form.notes")} tone="peach">
+          {/* Reading view: 16px text, lines no longer than 70 characters. */}
+          <BoxBody>
             <p className="max-w-[70ch] text-base leading-7 whitespace-pre-wrap">{h.notes}</p>
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      <section aria-labelledby="items-title" className="flex flex-col gap-3">
-        <SectionHeading id="items-title" title={t("form.itemsTitle")} />
+      <TintBox
+        heading="h2"
+        title={t("form.itemsTitle")}
+        count={itemsError ? undefined : (items?.length ?? 0)}
+        tone="mauve"
+      >
         {/* A failed read never says "No issues". */}
         {itemsError ? (
-          <Alert tone="danger">{t("itemsError")}</Alert>
+          <BoxBody>
+            <Alert tone="danger">{t("itemsError")}</Alert>
+          </BoxBody>
         ) : !items?.length ? (
-          <p className="text-muted-foreground text-sm">{t("noItems")}</p>
+          <p className="border-border text-muted-foreground border-t px-5 py-3">{t("noItems")}</p>
         ) : (
-          <ListRows>
+          <ul className="divide-border border-border divide-y border-t">
             {items.map((item) => {
-              const severity = item.severity as keyof typeof SEVERITY_TONE;
               const resolved = item.status === "resolved";
-              // A resolved issue no longer needs anyone: its icon goes quiet.
-              const tone = resolved ? "accent" : SEVERITY_TONE[severity];
               return (
-                <li key={item.id} className="flex gap-3 px-4 py-3">
-                  <span
-                    className={cn(
-                      "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
-                      LIST_ICON_TONE[tone],
-                    )}
-                  >
-                    {resolved ? <CheckCircle2 aria-hidden /> : <CircleAlert aria-hidden />}
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <p className="text-base leading-7 break-words">{item.body}</p>
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
-                      <span className={META_TONE[severity]}>{t(`severities.${severity}`)}</span>
-                      <span className="text-muted-foreground">· {t(`kinds.${item.kind}`)}</span>
-                      <Badge tone={resolved ? "success" : "neutral"}>
-                        {t(`itemStatus.${item.status}`)}
-                      </Badge>
-                    </p>
-                    {item.resolved_at ? (
-                      <p className="text-muted-foreground text-xs">
-                        {t("resolvedBy", {
-                          name: displayName(people, item.resolved_by),
-                          time: formatDateTime(item.resolved_at),
-                        })}
-                      </p>
-                    ) : null}
-                    {canWork ? (
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <ActionForm action={setHandoverItemStatus}>
-                          <input type="hidden" name="orgSlug" value={slug} />
-                          <input type="hidden" name="itemId" value={item.id} />
-                          <input
-                            type="hidden"
-                            name="status"
-                            value={item.status === "open" ? "resolved" : "open"}
-                          />
-                          <SubmitButton variant="secondary" size="sm" className="h-11 sm:h-9">
-                            {item.status === "open" ? (
-                              <CheckCircle2 aria-hidden />
-                            ) : (
-                              <RotateCcw aria-hidden />
-                            )}
-                            {item.status === "open" ? t("resolve") : t("reopen")}
-                          </SubmitButton>
-                        </ActionForm>
-                        {tasksOn && item.status === "open" ? (
-                          item.converted_task_id ? (
-                            <Link
-                              href={`/app/${slug}/tasks/${item.converted_task_id}`}
-                              className={PILL_LINK}
-                            >
-                              {t("viewTask")}
-                            </Link>
-                          ) : (
-                            <ActionForm action={convertItemToTask}>
-                              <input type="hidden" name="orgSlug" value={slug} />
-                              <input type="hidden" name="itemId" value={item.id} />
-                              <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
-                                <ListPlus aria-hidden />
-                                {t("makeTask")}
-                              </SubmitButton>
-                            </ActionForm>
-                          )
-                        ) : null}
-                        {maintenanceOn && item.kind === "maintenance" ? (
-                          jobFor.has(item.id) ? (
-                            <Link
-                              href={`/app/${slug}/maintenance/${jobFor.get(item.id)}`}
-                              className={PILL_LINK}
-                            >
-                              {t("viewRepairJob")}
-                            </Link>
-                          ) : item.status === "open" ? (
-                            <Link
-                              href={`/app/${slug}/maintenance/new?source=handover&sourceId=${item.id}`}
-                              className={PILL_LINK}
-                            >
-                              <Wrench className="size-4" aria-hidden />
-                              {t("reportAsFault")}
-                            </Link>
-                          ) : null
-                        ) : null}
-                      </div>
-                    ) : null}
+                <li key={item.id} className="flex flex-col gap-1 px-5 py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 font-semibold break-words">{item.body}</p>
+                    <span
+                      className={cn(
+                        "shrink-0 font-bold",
+                        !resolved && item.severity === "urgent" && "text-(--danger-text)",
+                      )}
+                    >
+                      {t(`itemStatus.${item.status}`)}
+                    </span>
                   </div>
+                  <p className="text-muted-foreground text-sm">
+                    {t(`severities.${item.severity}`)} · {t(`kinds.${item.kind}`)}
+                  </p>
+                  {item.resolved_at ? (
+                    <p className="text-muted-foreground text-sm">
+                      {t("resolvedBy", {
+                        name: displayName(people, item.resolved_by),
+                        time: formatDateTime(item.resolved_at),
+                      })}
+                    </p>
+                  ) : null}
+                  {canWork ? (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <ActionForm action={setHandoverItemStatus}>
+                        <input type="hidden" name="orgSlug" value={slug} />
+                        <input type="hidden" name="itemId" value={item.id} />
+                        <input
+                          type="hidden"
+                          name="status"
+                          value={item.status === "open" ? "resolved" : "open"}
+                        />
+                        <SubmitButton variant="secondary" size="sm" className="h-11">
+                          {item.status === "open" ? t("resolve") : t("reopen")}
+                        </SubmitButton>
+                      </ActionForm>
+                      {tasksOn && item.status === "open" ? (
+                        item.converted_task_id ? (
+                          <Link
+                            href={`/app/${slug}/tasks/${item.converted_task_id}`}
+                            className={ITEM_LINK}
+                          >
+                            {t("viewTask")}
+                          </Link>
+                        ) : (
+                          <ActionForm action={convertItemToTask}>
+                            <input type="hidden" name="orgSlug" value={slug} />
+                            <input type="hidden" name="itemId" value={item.id} />
+                            <SubmitButton variant="ghost" size="sm" className="h-11">
+                              {t("makeTask")}
+                            </SubmitButton>
+                          </ActionForm>
+                        )
+                      ) : null}
+                      {maintenanceOn && item.kind === "maintenance" ? (
+                        jobFor.has(item.id) ? (
+                          <Link
+                            href={`/app/${slug}/maintenance/${jobFor.get(item.id)}`}
+                            className={ITEM_LINK}
+                          >
+                            {t("viewRepairJob")}
+                          </Link>
+                        ) : item.status === "open" ? (
+                          <Link
+                            href={`/app/${slug}/maintenance/new?source=handover&sourceId=${item.id}`}
+                            className={ITEM_LINK}
+                          >
+                            {t("reportAsFault")}
+                          </Link>
+                        ) : null
+                      ) : null}
+                    </div>
+                  ) : null}
                 </li>
               );
             })}
-          </ListRows>
+          </ul>
         )}
-      </section>
+      </TintBox>
+
+      <TintBox heading="h2" title={t("ackBox")} tone="cream">
+        <BoxBody>
+          {h.acknowledged_at ? (
+            <p>
+              {t("acknowledgedBy", {
+                name: displayName(people, h.acknowledged_by),
+                time: formatDateTime(h.acknowledged_at),
+              })}
+            </p>
+          ) : canAck ? (
+            <ActionForm action={acknowledgeHandover}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="handoverId" value={h.id} />
+              <p>
+                <strong>{t("ackTitle")}</strong>: {t("ackBody")}
+              </p>
+              <SubmitButton className="self-start">{t("acknowledge")}</SubmitButton>
+            </ActionForm>
+          ) : (
+            <p className="text-muted-foreground">{t("awaitingAck")}</p>
+          )}
+        </BoxBody>
+      </TintBox>
     </div>
   );
 }

@@ -2,22 +2,26 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft, Plus } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
-import { Badge } from "@/components/ui/feedback";
+import { EmptyState } from "@/components/ui/feedback";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { BoxBody, OpenRow } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { DEPARTMENT_KINDS } from "@/core/schemas";
 import { can, getWorkspace } from "@/core/tenancy";
+import { SettingsTop } from "../../_parts/settings-top";
 import {
   archiveJobPosition,
   createJobPosition,
   deleteJobPosition,
   updateJobPosition,
 } from "../../actions";
+import { RolesTabs } from "../roles-tabs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings.positions");
@@ -31,14 +35,18 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function JobPositionsPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/settings/roles/positions">) {
   const { orgSlug } = await params;
   const workspace = await getWorkspace(orgSlug);
   if (!can(workspace, "people.view")) notFound();
   const canManage = can(workspace, "people.manage");
-  const [t, tk] = await Promise.all([
+  const { new: newParam, archived: archivedParam } = await searchParams;
+  const adding = canManage && newParam === "position";
+  const [t, tk, tc] = await Promise.all([
     getTranslations("settings.positions"),
     getTranslations("departmentKinds"),
+    getTranslations("common"),
   ]);
   const slug = workspace.organisation.slug;
   const orgId = workspace.organisation.id;
@@ -83,109 +91,113 @@ export default async function JobPositionsPage({
 
   const row = (p: NonNullable<typeof positions>[number]) => {
     const count = useCount.get(p.id) ?? 0;
+    const facts = [p.department_kind ? tk(p.department_kind as never) : null, t("inUse", { count })]
+      .filter(Boolean)
+      .join(" · ");
+    if (!canManage) return <ListRow key={p.id} title={p.name} fullTitle meta={facts} />;
     return (
-      <li key={p.id} className="flex flex-col gap-3 py-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{p.name}</span>
-          {p.department_kind ? <Badge>{tk(p.department_kind as never)}</Badge> : null}
-          <span className="text-muted-foreground text-sm">{t("inUse", { count })}</span>
-        </div>
-        {canManage ? (
-          <div className="flex flex-col gap-3">
-            {!p.archived_at ? (
-              <ActionForm action={updateJobPosition} className="grid gap-3 sm:grid-cols-3">
+      <OpenRow key={p.id} title={p.name} meta={facts}>
+        <div className="flex flex-col gap-4">
+          {!p.archived_at ? (
+            <ActionForm action={updateJobPosition} className="grid gap-3 sm:grid-cols-3">
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="positionId" value={p.id} />
+              <Field id={`pos-name-${p.id}`} label={t("name")}>
+                <Input name="name" required maxLength={80} defaultValue={p.name} />
+              </Field>
+              {kindSelect(`pos-kind-${p.id}`, p.department_kind)}
+              <SubmitButton size="md" variant="secondary" className="self-end">
+                {t("save")}
+              </SubmitButton>
+            </ActionForm>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <ActionForm action={archiveJobPosition}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="positionId" value={p.id} />
+              <input type="hidden" name="archive" value={p.archived_at ? "false" : "true"} />
+              <SubmitButton size="md" variant="secondary">
+                {p.archived_at ? t("restore") : t("archive")}
+              </SubmitButton>
+            </ActionForm>
+            {count === 0 ? (
+              <ActionForm action={deleteJobPosition}>
                 <input type="hidden" name="orgSlug" value={slug} />
                 <input type="hidden" name="positionId" value={p.id} />
-                <Field id={`pos-name-${p.id}`} label={t("name")}>
-                  <Input name="name" required maxLength={80} defaultValue={p.name} />
-                </Field>
-                {kindSelect(`pos-kind-${p.id}`, p.department_kind)}
-                <SubmitButton size="md" variant="secondary" className="self-end">
-                  {t("save")}
+                <SubmitButton size="md" variant="destructive">
+                  {t("delete")}
                 </SubmitButton>
               </ActionForm>
             ) : null}
-            <div className="flex flex-wrap gap-2">
-              <ActionForm action={archiveJobPosition}>
-                <input type="hidden" name="orgSlug" value={slug} />
-                <input type="hidden" name="positionId" value={p.id} />
-                <input type="hidden" name="archive" value={p.archived_at ? "false" : "true"} />
-                <SubmitButton size="md" variant="secondary">
-                  {p.archived_at ? t("restore") : t("archive")}
-                </SubmitButton>
-              </ActionForm>
-              {count === 0 ? (
-                <ActionForm action={deleteJobPosition}>
-                  <input type="hidden" name="orgSlug" value={slug} />
-                  <input type="hidden" name="positionId" value={p.id} />
-                  <SubmitButton size="md" variant="destructive">
-                    {t("delete")}
-                  </SubmitButton>
-                </ActionForm>
-              ) : null}
-            </div>
           </div>
-        ) : null}
-      </li>
+        </div>
+      </OpenRow>
     );
   };
+  const base = `/app/${slug}/settings/roles/positions`;
+  const showArchived = archivedParam === "1" && archived.length > 0;
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href={`/app/${slug}/settings/roles`}
-        className="text-primary flex min-h-11 items-center gap-1 self-start text-sm font-semibold hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {t("back")}
-      </Link>
+      <SettingsTop
+        ws={workspace}
+        title={t("title")}
+        description={t("description")}
+        actions={
+          canManage && !adding ? (
+            <Button asChild>
+              <Link href={`${base}?new=position#new-position`}>{t("addTitle")}</Link>
+            </Button>
+          ) : undefined
+        }
+      />
+      <RolesTabs ws={workspace} />
 
-      {canManage ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("addTitle")}</CardTitle>
-            <CardDescription>{t("description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      {adding ? (
+        <TintBox
+          heading="h2"
+          id="new-position"
+          title={t("addTitle")}
+          tone="mauve"
+          className="scroll-mt-24"
+        >
+          <BoxBody>
             <ActionForm action={createJobPosition} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="orgSlug" value={slug} />
               <Field id="pos-new-name" label={t("name")}>
                 <Input name="name" required maxLength={80} placeholder={t("namePlaceholder")} />
               </Field>
               {kindSelect("pos-new-kind", null)}
-              <SubmitButton className="sm:col-span-2 sm:justify-self-start">
-                <Plus aria-hidden />
-                {t("add")}
-              </SubmitButton>
+              <div className="flex flex-wrap gap-2 sm:col-span-2">
+                <SubmitButton>{t("add")}</SubmitButton>
+                <Button asChild variant="secondary">
+                  <Link href={base}>{tc("cancel")}</Link>
+                </Button>
+              </div>
             </ActionForm>
-          </CardContent>
-        </Card>
+          </BoxBody>
+        </TintBox>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("listTitle")}</CardTitle>
-          {!canManage ? <CardDescription>{t("description")}</CardDescription> : null}
-        </CardHeader>
-        <CardContent>
-          {active.length === 0 ? (
-            <p className="text-muted-foreground text-sm">{t("empty")}</p>
-          ) : (
-            <ul className="divide-border flex flex-col divide-y">{active.map(row)}</ul>
-          )}
-        </CardContent>
-      </Card>
+      <ListRows
+        title={showArchived ? t("archivedTitle") : t("listTitle")}
+        count={showArchived ? archived.length : active.length}
+        description={showArchived ? t("archivedHint") : undefined}
+      >
+        {!showArchived && active.length === 0 ? (
+          <EmptyState title={t("empty")} />
+        ) : (
+          (showArchived ? archived : active).map(row)
+        )}
+      </ListRows>
 
       {archived.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("archivedTitle")}</CardTitle>
-            <CardDescription>{t("archivedHint")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-border flex flex-col divide-y">{archived.map(row)}</ul>
-          </CardContent>
-        </Card>
+        <Link
+          href={showArchived ? base : `${base}?archived=1`}
+          className="text-muted-foreground inline-flex min-h-11 items-center self-start text-sm underline"
+        >
+          {showArchived ? t("hideArchived") : t("showArchived", { count: archived.length })}
+        </Link>
       ) : null}
     </div>
   );

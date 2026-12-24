@@ -12,7 +12,7 @@ export function UseMyLocation({ latId, lngId }: { latId: string; lngId: string }
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col items-start gap-1">
       <Button
         type="button"
         variant="secondary"
@@ -40,6 +40,7 @@ export function UseMyLocation({ latId, lngId }: { latId: string; lngId: string }
         <LocateFixed aria-hidden />
         {t("useHere")}
       </Button>
+      <p className="text-muted-foreground text-sm">{t("useHereHint")}</p>
       {message ? (
         <p className="text-muted-foreground text-xs" role="status">
           {message}

@@ -32,16 +32,13 @@ export function whenText(r: RequestItem, t: T, tw: TW) {
       : dates;
 }
 
-/** Kind (leave type or Unavailability) and status, in words as well as colour. */
-export function RequestBadges({ r, t }: { r: RequestItem; t: T }) {
-  return (
-    <span className="flex flex-wrap items-center gap-2">
-      <Badge tone={r.kind === "leave" ? "leave" : "info"}>
-        {r.kind === "leave" ? (r.typeName ?? t("kinds.leave")) : t("kinds.unavailability")}
-      </Badge>
-      <Badge tone={STATUS_TONE[r.status]}>{t(`status.${r.status}`)}</Badge>
-    </span>
-  );
+/** The leave type, or Unavailability. */
+export const kindText = (r: RequestItem, t: T) =>
+  r.kind === "leave" ? (r.typeName ?? t("kinds.leave")) : t("kinds.unavailability");
+
+/** The request's status in one word, on the right of its row. */
+export function RequestStatus({ r, t }: { r: RequestItem; t: T }) {
+  return <Badge tone={STATUS_TONE[r.status]}>{t(`status.${r.status}`)}</Badge>;
 }
 
 /** The request's history, oldest first. Internal notes appear only where RLS returned them. */
@@ -59,7 +56,7 @@ export function RequestHistory({
   if (!r.events.length) return null;
   return (
     <details className="text-sm">
-      <summary className="text-accent-text inline-flex min-h-11 cursor-pointer items-center font-semibold sm:min-h-9">
+      <summary className="text-accent-text inline-flex min-h-11 cursor-pointer items-center font-semibold hover:underline">
         {t("history.title", { n: r.events.length })}
       </summary>
       <ol className="border-border mt-2 flex flex-col gap-2 border-l-2 pl-3">
@@ -69,7 +66,7 @@ export function RequestHistory({
               <span className="font-semibold">{t(`events.${e.event}`)}</span>
               {e.internal ? <Badge tone="neutral">{t("history.internal")}</Badge> : null}
             </span>
-            <span className="text-muted-foreground text-xs">
+            <span className="text-muted-foreground">
               {formatDateTime(e.createdAt)}
               {e.actorMembershipId
                 ? ` · ${

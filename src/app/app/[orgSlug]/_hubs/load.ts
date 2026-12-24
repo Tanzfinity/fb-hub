@@ -22,7 +22,7 @@ import {
   type HubPlan,
   type StockRow,
 } from "./plan";
-import { prepProgress } from "@/modules/fnb/rules";
+import { prepProgress, type PrepPeriod } from "@/modules/fnb/rules";
 
 /** Who may see each part of a hub: the module on and the same permission as its page. */
 export function hubGates(ws: Workspace): HubGates {
@@ -56,9 +56,13 @@ export type HubData = {
     rows: { id: string; name: string; done: boolean; overdue: boolean }[];
   } | null;
   temperatures: CountSummary | null;
+  /** The kitchen's equipment by name, with today's readings, newest first. */
+  equipment: EquipmentToday[];
   /** Equipment that belongs to a department outside the kitchen, so not in `temperatures`. */
   temperaturesElsewhere: number;
   cleaning: CountSummary | null;
+  /** Cleaning due today that was missed. */
+  cleaningMissed: { id: string; title: string; area: string | null }[];
   deliveries: { id: string; label: string; at: string; problem: boolean }[] | null;
   issues: { id: string; title: string; severity: string; reported_at: string }[] | null;
   team: { people: number; shifts: number; open: number } | null;
@@ -67,13 +71,40 @@ export type HubData = {
   stock: StockRow[] | null;
   recipes: { approved: number; total: number } | null;
   /** Today's prep tasks; null when today has no list. */
-  prep: { done: number; open: number; total: number } | null;
+  prep: {
+    done: number;
+    open: number;
+    tasks: PrepRow[];
+    /** The first of today's lists that still takes tasks. */
+    openList: string | null;
+  } | null;
   /** Items 86 now (the kitchen and bar hubs show their own area). */
   eightySix: { id: string; name: string; area: string; marked_at: string }[] | null;
   /** Refusals recorded today that the person can see (their own, or all for managers). */
   refusals: number | null;
   /** The count is only the person's own: the full log belongs to the bar and the restaurant. */
   refusalsOwn: boolean;
+};
+
+export type EquipmentToday = {
+  id: string;
+  name: string;
+  kind: string;
+  min_c: number | null;
+  max_c: number | null;
+  readings: { reading_c: number; in_range: boolean; recorded_at: string }[];
+};
+
+export type PrepRow = {
+  id: string;
+  name: string;
+  quantity: number | null;
+  unit: string;
+  status: string;
+  assigned_to: string | null;
+  /** The service, when today has more than one list. */
+  period: PrepPeriod | null;
+  closed: boolean;
 };
 
 type Result<T> = { data: T | null; error?: unknown };
@@ -125,22 +156,28 @@ export async function loadHub(
     temps
       ? supabase
           .from("fs_equipment")
-          .select("id")
+          .select("id, name, kind, min_c, max_c")
           .eq("organisation_id", org)
           .eq("location_id", loc)
           .is("archived_at", null)
+          .order("name")
+          .order("id")
           .limit(1000)
-      : skip<{ id: string }[]>(),
+      : skip<Omit<EquipmentToday, "readings">[]>(),
     temps
       ? supabase
           .from("fs_temperature_logs")
-          .select("equipment_id, in_range")
+          .select("equipment_id, in_range, reading_c, recorded_at")
           .eq("organisation_id", org)
           .eq("location_id", loc)
           .gte("recorded_at", dayStart)
           .lt("recorded_at", dayEnd)
+          .order("recorded_at", { ascending: false })
+          .order("id")
           .limit(1000)
-      : skip<{ equipment_id: string; in_range: boolean }[]>(),
+      : skip<
+          { equipment_id: string; in_range: boolean; reading_c: number; recorded_at: string }[]
+        >(),
     want.has("cleaning")
       ? supabase.rpc("fs_cleaning_schedule", { p_org: org, p_from: today, p_to: today })
       : skip(),
@@ -235,7 +272,7 @@ export async function loadHub(
           .is("archived_at", null)
           .not("approved_version_id", "is", null)
       : Promise.resolve({ data: null, count: null }),
-    want.has("prep") ? loadPrepToday(supabase, org, loc, today) : skip<{ status: string }[]>(),
+    want.has("prep") ? loadPrepToday(supabase, org, loc, today) : skip<PrepRead>(),
     want.has("eightySix")
       ? (() => {
           const q = supabase
@@ -294,7 +331,14 @@ export async function loadHub(
     is_overdue: boolean;
   };
   const checkRows = ((checks.data as CheckRow[] | null) ?? []).filter((c) => c.location_id === loc);
-  type CleanRow = { location_id: string; period_end: string; status: string };
+  type CleanRow = {
+    task_id: string;
+    title: string;
+    area: string | null;
+    location_id: string;
+    period_end: string;
+    status: string;
+  };
   const cleanRows = ((cleaning.data as CleanRow[] | null) ?? []).filter(
     (c) => c.location_id === loc && c.period_end >= today,
   );
@@ -349,7 +393,14 @@ export async function loadHub(
         )
       : null,
     temperaturesElsewhere: checked.left,
+    equipment: checked.equipment.map((e) => ({
+      ...e,
+      readings: checked.logs.filter((l) => l.equipment_id === e.id),
+    })),
     cleaning: want.has("cleaning") ? cleaningSummary(cleanRows) : null,
+    cleaningMissed: cleanRows
+      .filter((c) => c.status === "missed")
+      .map((c) => ({ id: c.task_id, title: c.title, area: c.area })),
     deliveries,
     issues: want.has("issues") ? (issues.data ?? []) : null,
     team: want.has("team")
@@ -366,12 +417,17 @@ export async function loadHub(
       want.has("recipes") && dishes.count !== null && approved.count !== null
         ? { approved: approved.count, total: dishes.count }
         : null,
-    prep: want.has("prep") && prepTasks.data ? prepProgress(prepTasks.data) : null,
+    prep:
+      want.has("prep") && prepTasks.data
+        ? { ...prepProgress(prepTasks.data.tasks), ...prepTasks.data }
+        : null,
     eightySix: want.has("eightySix") ? (eightySix.data ?? []) : null,
     refusals: want.has("refusals") ? (refusals.count ?? null) : null,
     refusalsOwn: !log.covered,
   };
 }
+
+type PrepRead = { tasks: PrepRow[]; openList: string | null };
 
 /** Today's prep tasks at a property (every service), or null data when no list was built. */
 async function loadPrepToday(
@@ -379,21 +435,39 @@ async function loadPrepToday(
   org: string,
   loc: string,
   today: string,
-): Promise<Result<{ status: string }[]>> {
+): Promise<Result<PrepRead>> {
   const lists = await supabase
     .from("fnb_prep_lists")
-    .select("id")
+    .select("id, period, closed_at")
     .eq("organisation_id", org)
     .eq("location_id", loc)
     .eq("service_date", today)
+    .order("period")
     .limit(10);
   if (lists.error) return { data: null, error: lists.error };
-  const ids = (lists.data ?? []).map((l) => l.id);
-  if (!ids.length) return { data: null };
-  return supabase
+  const rows = lists.data ?? [];
+  if (!rows.length) return { data: null };
+  const { data, error } = await supabase
     .from("fnb_prep_tasks")
-    .select("status")
+    .select("id, name, quantity, unit, status, assigned_to, list_id")
     .eq("organisation_id", org)
-    .in("list_id", ids)
+    .in(
+      "list_id",
+      rows.map((l) => l.id),
+    )
+    .order("sort")
+    .order("id")
     .limit(1000);
+  if (error) return { data: null, error };
+  const list = new Map(rows.map((l) => [l.id, l]));
+  return {
+    data: {
+      openList: rows.find((l) => !l.closed_at)?.id ?? null,
+      tasks: (data ?? []).map(({ list_id, ...task }) => ({
+        ...task,
+        period: rows.length > 1 ? (list.get(list_id)?.period ?? null) : null,
+        closed: Boolean(list.get(list_id)?.closed_at),
+      })),
+    },
+  };
 }

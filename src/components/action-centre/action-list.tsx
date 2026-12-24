@@ -1,7 +1,6 @@
 import { cache } from "react";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ListChecks } from "lucide-react";
 import { actionDetail } from "./action-detail";
 import { actionIcon } from "./action-icons";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
@@ -86,7 +85,7 @@ function ItemLink({ item, base, t, tc }: { item: ActionItem; base: string; t: T;
       trailing={
         // On phones the badges go on their own line under the text (owner's narrow screens):
         // beside it they never shrink and left the title one letter wide.
-        <span className="flex shrink-0 flex-wrap justify-end gap-1.5 max-sm:order-last max-sm:basis-full max-sm:justify-start max-sm:pl-12">
+        <span className="flex shrink-0 flex-wrap justify-end gap-1.5 max-sm:order-last max-sm:basis-full max-sm:justify-start">
           {item.escalated ? <Badge tone="danger">{t("escalated", { hours })}</Badge> : null}
           <Badge tone={view.pill}>{t(`severity.${item.severity}`)}</Badge>
         </span>
@@ -133,12 +132,13 @@ export async function ActionList({
   const base = `/app/${ws.organisation.slug}`;
 
   if (shown.length === 0) {
-    return <EmptyState icon={ListChecks} title={t("empty")} body={t("emptyHint")} />;
+    return <EmptyState title={t("empty")} body={t("emptyHint")} />;
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <ListRows>
+      {/* Always inside a box: the rows run to its edges, with no second frame. */}
+      <ListRows className="-mx-5 rounded-none border-x-0">
         {shown.map((item) => (
           <ItemLink key={`${item.kind}-${item.ref_id}`} item={item} base={base} t={t} tc={tc} />
         ))}
@@ -158,6 +158,10 @@ export async function ActionList({
 /** Full list for the Action Centre page, with owner and snooze controls for managers. */
 export async function ManagedActionList({
   ws,
+  id,
+  title,
+  count,
+  description,
   items,
   manage,
   assignees,
@@ -165,6 +169,11 @@ export async function ManagedActionList({
   emptyTitle,
 }: {
   ws: Workspace;
+  id?: string;
+  /** The box's name, count and line. */
+  title: string;
+  count?: React.ReactNode;
+  description?: string;
   items: ActionItem[];
   manage: boolean;
   assignees: { user_id: string; name: string }[];
@@ -175,27 +184,31 @@ export async function ManagedActionList({
   const base = `/app/${ws.organisation.slug}`;
   const slug = ws.organisation.slug;
 
-  if (items.length === 0) {
-    return <EmptyState icon={ListChecks} title={emptyTitle ?? t("empty")} body={t("emptyHint")} />;
-  }
-
   return (
     <AssigneesProvider assignees={assignees}>
-      <ListRows>
-        {items.map((item) => {
-          const key = `${item.kind}-${item.ref_id}`;
-          const snoozed = !!item.snoozed_until;
-          return (
-            <li key={key} className="flex flex-col">
-              <ItemLink item={item} base={base} t={t} tc={tc} />
-              {snoozed ? (
-                <p className="text-muted-foreground px-4 pb-2 text-xs">
-                  {t("snoozedUntil", { when: formatDateTime(item.snoozed_until!) })}
-                  {item.snooze_note ? ` · ${item.snooze_note}` : ""}
-                </p>
-              ) : null}
-              {manage ? (
-                <div className="px-4 pb-3">
+      <ListRows id={id} title={title} count={count} description={description}>
+        {items.length === 0 ? (
+          <EmptyState
+            title={emptyTitle ?? t("empty")}
+            body={emptyTitle ? undefined : t("emptyHint")}
+          />
+        ) : (
+          items.map((item) => {
+            const key = `${item.kind}-${item.ref_id}`;
+            const snoozed = !!item.snoozed_until;
+            return (
+              <li key={key} className="flex flex-wrap items-center">
+                {/* The row opens the item; "Owner and snooze" is on the same line and opens under it. */}
+                <div className="min-w-0 flex-1">
+                  <ItemLink item={item} base={base} t={t} tc={tc} />
+                  {snoozed ? (
+                    <p className="text-muted-foreground px-5 pb-2 text-sm">
+                      {t("snoozedUntil", { when: formatDateTime(item.snoozed_until!) })}
+                      {item.snooze_note ? ` · ${item.snooze_note}` : ""}
+                    </p>
+                  ) : null}
+                </div>
+                {manage ? (
                   <ManagePanel
                     slug={slug}
                     kind={item.kind}
@@ -205,11 +218,11 @@ export async function ManagedActionList({
                     meId={meId}
                     snoozed={snoozed}
                   />
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
+                ) : null}
+              </li>
+            );
+          })
+        )}
       </ListRows>
     </AssigneesProvider>
   );

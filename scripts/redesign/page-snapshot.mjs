@@ -23,6 +23,7 @@ const { values: o, positionals } = parseArgs({
     only: { type: "string" },
     shots: { type: "string" },
     width: { type: "string", default: "1440" },
+    open: { type: "boolean" }, // also follow links that open a form, tab or row on the same page
   },
 });
 const read = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
@@ -153,6 +154,20 @@ const measure = () => {
     height: document.documentElement.scrollHeight,
     over: document.documentElement.scrollWidth - innerWidth,
     links: [...document.querySelectorAll("a[href]")].map((a) => new URL(a.href).pathname),
+    opens: [...main.querySelectorAll("a[href]:not([download])")]
+      .map((a) => new URL(a.href))
+      .filter((u) => u.origin === location.origin && u.pathname === location.pathname && u.search)
+      .map((u) => u.pathname + u.search)
+      // Lists that choose what the page shows ("Report", "View"), but not people or places.
+      .concat(
+        [...main.querySelectorAll("form:not([method=post]) select")]
+          .filter((e) => /^(report|view|tab)$/.test(e.name))
+          .flatMap((e) =>
+            [...e.options].map(
+              (x) => `${location.pathname}?${e.name}=${encodeURIComponent(x.value)}`,
+            ),
+          ),
+      ),
   };
 };
 
@@ -177,11 +192,12 @@ await Promise.all(
     const app = `/app/${person.business}`;
     const found = new Set();
     const rows = (result[key] = {});
-    const visit = async (route, at) => {
+    const opened = new Set();
+    const visit = async (route, at, depth = 0) => {
       errors.length = 0;
       const response = await page.goto(base + app + at, { waitUntil: "load" }).catch(() => null);
       await page.waitForLoadState("networkidle", { timeout: 6000 }).catch(() => {});
-      const { links, ...r } = await page.evaluate(measure);
+      const { links, opens, ...r } = await page.evaluate(measure);
       links.forEach((l) => found.add(l));
       rows[route] = {
         asked: at,
@@ -194,6 +210,21 @@ await Promise.all(
         fs.mkdirSync(o.shots, { recursive: true });
         const name = `${key}-${o.width}${route.replaceAll(/[^a-zA-Z0-9]+/g, "-") || "-home"}.png`;
         await page.screenshot({ path: path.join(o.shots, name), fullPage: true }).catch(() => {});
+      }
+      if (!o.open || depth > 3) return;
+      for (const href of opens) {
+        // One of each kind: ids, dates and numbers are the same kind of row.
+        const kind = href
+          .replace(app, "")
+          .replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id")
+          .replace(/\d+/g, "#");
+        if (opened.has(kind)) continue;
+        opened.add(kind);
+        await visit(
+          `${route.split(" ?")[0]} ?${kind.split("?")[1]}`,
+          href.replace(app, ""),
+          depth + 1,
+        );
       }
     };
     if (before) {

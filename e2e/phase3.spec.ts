@@ -61,11 +61,7 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await page.waitForURL(`**/app/${slug}`);
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
-    // The navy Overview (N3.2) has Key Priorities, whose count links to the Action Centre.
-    await expect(page.getByRole("heading", { name: "Key Priorities" })).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: /needs? your attention|Open the Action Centre/ }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Needs you" })).toBeVisible();
 
     // The platform admin granted every module, so Tasks is on.
     await page.goto(`/app/${slug}/settings/modules`);
@@ -77,7 +73,7 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
         .getByRole("button", { name: "Switch off" }),
     ).toBeVisible();
 
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -140,13 +136,14 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await page.goto(`/app/${slug}`);
     await expect(page.getByText("Corrective action").first()).toBeVisible();
     await shot(page, "04-dashboard-action-centre");
-    await page.goto(`/app/${slug}/actions`);
+    await page.goto(`/app/${slug}/actions?tab=corrective`);
     await page
       .getByLabel("What was done?")
       .fill("Moved stock to fridge 2 and called the engineer.");
     await page.getByRole("button", { name: "Mark as resolved" }).click();
     await expect(page.getByText("Corrective action resolved.")).toBeVisible();
     await expect(page.getByText("No open corrective actions.")).toBeVisible();
+    await page.goto(`/app/${slug}/actions?tab=resolved`);
     await expect(page.getByText(/Moved stock to fridge 2/)).toBeVisible();
   });
 

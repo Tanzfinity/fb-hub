@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays } from "lucide-react";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,16 +32,16 @@ export default async function RotaTodayPage({ params }: PageProps<"/app/[orgSlug
   const base = `/app/${ws.organisation.slug}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageHeader title={t("title")} />
       <Suspense fallback={<Skeleton className="h-72 w-full rounded-lg" />}>
         <WorkingToday ws={ws} />
       </Suspense>
+      {/* On a computer the card has this link already. */}
       <Link
         href={`${base}/rota`}
-        className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}
+        className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full md:hidden")}
       >
-        <CalendarDays aria-hidden />
         {t("openFull")}
       </Link>
     </div>

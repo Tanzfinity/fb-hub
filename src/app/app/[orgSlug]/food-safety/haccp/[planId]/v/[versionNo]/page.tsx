@@ -45,22 +45,19 @@ export default async function HaccpVersionPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("haccp.title")}
         title={plan.propertyName}
         description={t("haccp.versionLine", {
           version: version.version_no,
           date: formatDate(version.published_at?.slice(0, 10) ?? null),
         })}
+        actions={<HaccpPrintButton label={t("haccp.print")} />}
       />
-      <div className="flex flex-wrap items-center gap-3 print:hidden">
-        <Link
-          href={`/app/${ws.organisation.slug}/food-safety/haccp/${plan.id}`}
-          className="text-accent-text inline-flex min-h-11 items-center font-bold"
-        >
-          {t("haccp.backToPlan")}
-        </Link>
-        <HaccpPrintButton label={t("haccp.print")} />
-      </div>
+      <Link
+        href={`/app/${ws.organisation.slug}/food-safety/haccp/${plan.id}`}
+        className="text-accent-text inline-flex min-h-11 items-center self-start font-semibold hover:underline print:hidden"
+      >
+        {t("haccp.backToPlan")}
+      </Link>
       {version.status === "superseded" ? (
         <Alert tone="warning">{t("haccp.supersededNote")}</Alert>
       ) : null}

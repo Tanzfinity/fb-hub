@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Camera, Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -151,18 +151,15 @@ export function JobForm({
 
       <fieldset>
         <legend className="mb-3 text-sm font-medium">{t("form.priority")}</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-4">
           {JOB_PRIORITIES.map((p) => (
-            <label
-              key={p}
-              className="border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-sm font-medium has-focus-visible:outline-2"
-            >
+            <label key={p} className="flex min-h-11 cursor-pointer items-center gap-2">
               <input
                 type="radio"
                 name="priority"
                 value={p}
                 defaultChecked={p === "normal"}
-                className="sr-only"
+                className="accent-primary size-5 shrink-0"
               />
               {t(`priorities.${p}`)}
             </label>
@@ -201,20 +198,17 @@ export function JobForm({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-11 sm:h-9"
+                className="h-11"
                 onClick={() => setPhoto(null)}
               >
-                <X aria-hidden />
                 {t("form.removePhoto")}
               </Button>
             </div>
           ) : (
-            <label className="border-input bg-surface hover:bg-surface-muted has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-md border-[1.5px] border-dashed px-4 text-sm font-semibold has-focus-visible:outline-2">
+            <label className="border-input bg-surface hover:bg-surface-muted has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-(--radius-button) border px-4 font-semibold has-focus-visible:outline-2">
               {photoState === "uploading" ? (
                 <Loader2 className="size-5 animate-spin" aria-hidden />
-              ) : (
-                <Camera className="size-5" aria-hidden />
-              )}
+              ) : null}
               {photoState === "uploading" ? t("form.photoUploading") : t("form.addPhoto")}
               <input
                 type="file"

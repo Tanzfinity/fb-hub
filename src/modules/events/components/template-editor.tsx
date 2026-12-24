@@ -7,6 +7,8 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Alert } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { saveTemplate } from "../actions";
 import { EVENT_TYPES, type SheetLine } from "../constants";
 import type { EventField } from "../fields";
@@ -96,45 +98,56 @@ export function TemplateEditor({
       )}
 
       <fieldset
-        aria-labelledby="tpl-fields"
-        className="flex min-w-0 flex-col gap-3"
+        aria-label={t("fieldValuesTitle")}
+        className="min-w-0"
         disabled={!ready}
         aria-busy={!ready}
       >
-        <h2 id="tpl-fields" className="text-lg font-semibold">
-          {t("fieldValuesTitle")}
-        </h2>
-        <p className="text-muted-foreground text-sm">{t("fieldValuesHint")}</p>
-        {active.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t("noFields")}</p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {active.map((f) => (
-              <div key={f.id} className="flex flex-col gap-2">
-                <Label htmlFor={`tpl-field-${f.id}`}>{f.name}</Label>
-                <Input
-                  id={`tpl-field-${f.id}`}
-                  maxLength={500}
-                  value={values[f.id] ?? ""}
-                  onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.value }))}
-                />
+        <TintBox
+          heading="h2"
+          tone="mauve"
+          title={t("fieldValuesTitle")}
+          description={t("fieldValuesHint")}
+        >
+          <BoxBody>
+            {active.length === 0 ? (
+              <p className="text-muted-foreground text-sm">{t("noFields")}</p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {active.map((f) => (
+                  <div key={f.id} className="flex flex-col gap-2">
+                    <Label htmlFor={`tpl-field-${f.id}`}>{f.name}</Label>
+                    <Input
+                      id={`tpl-field-${f.id}`}
+                      maxLength={500}
+                      value={values[f.id] ?? ""}
+                      onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.value }))}
+                    />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
+            )}
+          </BoxBody>
+        </TintBox>
       </fieldset>
 
       <fieldset
-        aria-labelledby="tpl-lines"
-        className="flex min-w-0 flex-col gap-3"
+        aria-label={ts("linesTitle")}
+        className="min-w-0"
         disabled={!ready}
         aria-busy={!ready}
       >
-        <h2 id="tpl-lines" className="text-lg font-semibold">
-          {ts("linesTitle")}
-        </h2>
-        <p className="text-muted-foreground text-sm">{t("linesHint")}</p>
-        <SheetLinesEditor lines={lines} showPrices lockPriced={false} onChange={setLines} />
+        <TintBox
+          heading="h2"
+          tone="peach"
+          title={ts("linesTitle")}
+          count={lines.length}
+          description={t("linesHint")}
+        >
+          <BoxBody>
+            <SheetLinesEditor lines={lines} showPrices lockPriced={false} onChange={setLines} />
+          </BoxBody>
+        </TintBox>
       </fieldset>
 
       {problems.length ? (

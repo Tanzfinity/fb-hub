@@ -77,6 +77,8 @@ test("Module plans: grants, Not in your plan and department allocation", async (
     await expect(page.getByText("Kitchen", { exact: true }).first()).toBeVisible();
 
     await page.goto(`/app/${slug}/settings/modules/departments`);
+    // Each department opens from its row.
+    await page.locator("summary").filter({ hasText: "Kitchen" }).click();
     const kitchen = page.getByRole("group", { name: "Modules for Kitchen" });
     await kitchen.getByLabel("Stock and Inventory").uncheck({ force: true });
     await kitchen.getByLabel("Food Safety").check({ force: true });
@@ -89,7 +91,7 @@ test("Module plans: grants, Not in your plan and department allocation", async (
   });
 
   await test.step("a Kitchen team member cannot open Stock", async () => {
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
     await page
@@ -110,6 +112,7 @@ test("Module plans: grants, Not in your plan and department allocation", async (
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByRole("link", { name: /Sam Staff/ }).click();
     await page.waitForURL(/\/settings\/people\/[0-9a-f-]{36}/);
+    await page.goto(`${page.url()}?tab=departments`);
     const site = page.getByRole("group", { name: "Main site" });
     await site.getByLabel("Whole property (every department)").uncheck();
     await site.getByLabel("Kitchen", { exact: true }).check();

@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, Luggage, Plus } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { HousekeepingTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
+import { ListRow, ListRows } from "@/components/ui/list-row";
 import { getCurrentProperty } from "@/core/properties";
 import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -48,7 +47,7 @@ export default async function LostPropertyPage({
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("lost.title")} />
-        <EmptyState icon={Luggage} title={t("noProperty")} />
+        <EmptyState title={t("noProperty")} />
       </div>
     );
   }
@@ -80,11 +79,8 @@ export default async function LostPropertyPage({
         description={t("lost.intro")}
         actions={
           canLog ? (
-            <Button asChild variant="accent">
-              <Link href={`${base}/new`}>
-                <Plus aria-hidden />
-                {t("lost.logItem")}
-              </Link>
+            <Button asChild>
+              <Link href={`${base}/new`}>{t("lost.logItem")}</Link>
             </Button>
           ) : undefined
         }
@@ -93,7 +89,7 @@ export default async function LostPropertyPage({
 
       <form
         method="get"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
+        className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto]"
         aria-label={t("lost.filtersLabel")}
       >
         <div className="flex flex-col gap-2">
@@ -130,7 +126,7 @@ export default async function LostPropertyPage({
           <Label htmlFor="lf-q">{t("lost.search")}</Label>
           <Input id="lf-q" name="q" type="search" maxLength={100} defaultValue={filters.q} />
         </div>
-        <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-5">
+        <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-1">
           <Button type="submit" variant="secondary" size="md">
             {t("lost.applyFilters")}
           </Button>
@@ -143,60 +139,47 @@ export default async function LostPropertyPage({
       </form>
 
       {list.failed ? <Alert tone="danger">{t("lost.loadFailed")}</Alert> : null}
-      {list.items.length === 0 ? (
-        <EmptyState
-          icon={Luggage}
-          title={filtered ? t("lost.noneFiltered") : t("lost.none")}
-          body={t("lost.noneBody")}
-        />
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <ul className="divide-border divide-y" aria-label={t("lost.title")}>
-              {list.items.map((item) => {
-                const status = item.status as LostStatus;
-                const past = status === "held" && isPastKeeping(item.dispose_after, today);
-                return (
-                  <li key={item.id}>
-                    <Link
-                      href={`${base}/${item.id}`}
-                      className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                    >
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="font-semibold break-words">{item.description}</span>
-                        <span className="flex flex-wrap items-center gap-1.5">
-                          <Badge tone={lostStatusTone(status)}>
-                            {t(`lost.statuses.${status}`)}
-                          </Badge>
-                          {past ? <Badge tone="danger">{t("lost.pastDate")}</Badge> : null}
-                          <Badge>
-                            {t(`lost.categories.${item.category}` as "lost.categories.other")}
-                          </Badge>
-                        </span>
-                        <span className="text-muted-foreground text-xs">
-                          {[
-                            place(item.room_id),
-                            t("lost.foundOn", { when: formatDateTime(item.found_at) }),
-                            item.storage_location
-                              ? t("lost.keptInValue", { place: item.storage_location })
-                              : null,
-                            status === "held"
-                              ? t("lost.keepUntil", { date: formatDate(item.dispose_after) })
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      </div>
-                      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
+      <ListRows
+        title={
+          filters.status === "all" ? t("lost.allStatuses") : t(`lost.statuses.${filters.status}`)
+        }
+        count={list.items.length}
+      >
+        {list.items.length === 0 ? (
+          <EmptyState
+            title={filtered ? t("lost.noneFiltered") : t("lost.none")}
+            body={t("lost.noneBody")}
+          />
+        ) : (
+          list.items.map((item) => {
+            const status = item.status as LostStatus;
+            const past = status === "held" && isPastKeeping(item.dispose_after, today);
+            return (
+              <ListRow
+                key={item.id}
+                href={`${base}/${item.id}`}
+                title={item.description}
+                fullTitle
+                meta={[
+                  t(`lost.categories.${item.category}` as "lost.categories.other"),
+                  place(item.room_id),
+                  t("lost.foundOn", { when: formatDateTime(item.found_at) }),
+                  item.storage_location
+                    ? t("lost.keptInValue", { place: item.storage_location })
+                    : null,
+                  status === "held"
+                    ? t("lost.keepUntil", { date: formatDate(item.dispose_after) })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                trailing={past ? <Badge tone="danger">{t("lost.pastDate")}</Badge> : null}
+                status={{ label: t(`lost.statuses.${status}`), tone: lostStatusTone(status) }}
+              />
+            );
+          })
+        )}
+      </ListRows>
       {list.more ? <p className="text-muted-foreground text-sm">{t("lost.more")}</p> : null}
       <p className="text-muted-foreground text-xs">{t("lost.disclaimer")}</p>
     </div>

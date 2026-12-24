@@ -1,5 +1,4 @@
 import { useTranslations } from "next-intl";
-import { BedDouble, Clock, FlaskConical } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
@@ -35,14 +34,8 @@ export function PmsTodayCard({
   return (
     <Card>
       <CardHeader className="flex-row flex-wrap items-center gap-3">
-        <BedDouble className="text-primary size-5" aria-hidden />
         <CardTitle>{t("title")}</CardTitle>
-        {practice ? (
-          <Badge tone="warning">
-            <FlaskConical aria-hidden />
-            {t("practice")}
-          </Badge>
-        ) : null}
+        {practice ? <Badge tone="warning">{t("practice")}</Badge> : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
         {!figures ? (
@@ -98,7 +91,6 @@ export function PmsTodayCard({
         {syncedAt ? (
           stale ? (
             <p className="text-warning flex items-center gap-1.5 text-xs font-semibold">
-              <Clock className="size-3.5" aria-hidden />
               {t("lastUpdated", { time: syncTime(syncedAt, now) })}
             </p>
           ) : (

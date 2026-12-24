@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ListChecks } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
+import { ListRow } from "@/components/ui/list-row";
+import { ListRows } from "../../_hubs/list-rows";
+import { TintBox } from "@/components/ui/tint-box";
+import { BoxBody, OpenRow } from "@/components/ui/open-row";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AllergenTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -22,8 +26,10 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Staff menus: named dish lists that narrow the Allergy check. Kitchen managers edit them. */
 export default async function AllergenMenusPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/allergens/menus">) {
   const { orgSlug } = await params;
+  const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "allergens");
   const canManage = can(ws, "allergens.manage");
@@ -35,12 +41,22 @@ export default async function AllergenMenusPage({
   ]);
   const names = new Map(dishes.map((d) => [d.id, d.name]));
 
+  const base = `/app/${ws.organisation.slug}/allergens/menus`;
+  const canAdd = canManage && !dishesFailed;
+  const adding = canAdd && sp.new === "menu";
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("title")}
         title={t("menus.title")}
         description={t("menus.description")}
+        actions={
+          canAdd && !adding ? (
+            <Button asChild>
+              <Link href={`${base}?new=menu#new-menu`}>{t("menus.addHeading")}</Link>
+            </Button>
+          ) : undefined
+        }
       />
       <AllergenTabs ws={ws} />
 
@@ -48,44 +64,52 @@ export default async function AllergenMenusPage({
       {/* Saving a menu without its dishes on screen would empty it, so the forms wait too. */}
       {dishesFailed ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
 
-      {menus.length ? (
-        <div className="flex flex-col gap-3">
-          {menus.map((m) => (
-            <Card key={m.id}>
-              <CardContent className="flex flex-col gap-3 p-4 sm:p-5">
-                <div className="flex flex-wrap items-start gap-3">
-                  <div className="min-w-0 flex-1">
-                    <h2 className="font-semibold">{m.name}</h2>
-                    <p className="text-muted-foreground text-sm">
-                      {t("menus.dishCount", { count: m.recipeIds.length })}
-                      {m.recipeIds.length
-                        ? ` · ${m.recipeIds
-                            .map((id) => names.get(id))
-                            .filter(Boolean)
-                            .sort((a, b) => a!.localeCompare(b!, "en-GB"))
-                            .join(", ")}`
-                        : ""}
-                    </p>
-                  </div>
-                  {canManage ? (
-                    <ActionForm action={archiveMenu} className="gap-0">
-                      <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                      <input type="hidden" name="menuId" value={m.id} />
-                      <SubmitButton
-                        variant="ghost"
-                        size="sm"
-                        aria-label={t("menus.archiveNamed", { name: m.name })}
-                      >
-                        {t("menus.archive")}
-                      </SubmitButton>
-                    </ActionForm>
-                  ) : null}
-                </div>
-                {canManage && !dishesFailed ? (
-                  <details className="group">
-                    <summary className="text-accent-text min-h-11 cursor-pointer py-2 text-sm font-semibold">
-                      {t("menus.edit", { name: m.name })}
-                    </summary>
+      {adding ? (
+        <TintBox
+          heading="h2"
+          id="new-menu"
+          title={t("menus.addHeading")}
+          description={t("menus.addDescription")}
+          tone="peach"
+          className="scroll-mt-24"
+        >
+          <BoxBody>
+            <MenuForm
+              orgSlug={ws.organisation.slug}
+              idPrefix="menu-new"
+              menuId=""
+              name=""
+              chosen={new Set()}
+              dishes={dishes}
+              submit={t("menus.add")}
+              cancel={base}
+              t={t}
+            />
+          </BoxBody>
+        </TintBox>
+      ) : null}
+
+      {menusFailed && !menus.length ? null : (
+        <ListRows title={t("menus.title")} count={menus.length}>
+          {menus.length ? null : (
+            <EmptyState title={t("menus.empty")} body={t("menus.emptyBody")} />
+          )}
+          {menus.map((m) => {
+            const line = [
+              t("menus.dishCount", { count: m.recipeIds.length }),
+              m.recipeIds
+                .map((id) => names.get(id))
+                .filter(Boolean)
+                .sort((a, b) => a!.localeCompare(b!, "en-GB"))
+                .join(", "),
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            if (!canManage) return <ListRow key={m.id} title={m.name} fullTitle meta={line} />;
+            return (
+              <OpenRow key={m.id} title={m.name} meta={line}>
+                <div className="flex flex-col gap-4">
+                  {dishesFailed ? null : (
                     <MenuForm
                       orgSlug={ws.organisation.slug}
                       idPrefix={`menu-${m.id}`}
@@ -96,43 +120,30 @@ export default async function AllergenMenusPage({
                       submit={t("menus.save")}
                       t={t}
                     />
-                  </details>
-                ) : null}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : menusFailed ? null : (
-        <Card>
-          <EmptyState icon={ListChecks} title={t("menus.empty")} body={t("menus.emptyBody")} />
-        </Card>
+                  )}
+                  <ActionForm action={archiveMenu}>
+                    <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                    <input type="hidden" name="menuId" value={m.id} />
+                    <SubmitButton
+                      variant="ghost"
+                      size="sm"
+                      className="self-start"
+                      aria-label={t("menus.archiveNamed", { name: m.name })}
+                    >
+                      {t("menus.archive")}
+                    </SubmitButton>
+                  </ActionForm>
+                </div>
+              </OpenRow>
+            );
+          })}
+        </ListRows>
       )}
-
-      {canManage && !dishesFailed ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("menus.addHeading")}</CardTitle>
-            <CardDescription>{t("menus.addDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <MenuForm
-              orgSlug={ws.organisation.slug}
-              idPrefix="menu-new"
-              menuId=""
-              name=""
-              chosen={new Set()}
-              dishes={dishes}
-              submit={t("menus.add")}
-              t={t}
-            />
-          </CardContent>
-        </Card>
-      ) : null}
     </div>
   );
 }
 
-function MenuForm({
+async function MenuForm({
   orgSlug,
   idPrefix,
   menuId,
@@ -140,6 +151,7 @@ function MenuForm({
   chosen,
   dishes,
   submit,
+  cancel,
   t,
 }: {
   orgSlug: string;
@@ -149,8 +161,11 @@ function MenuForm({
   chosen: Set<string>;
   dishes: CheckDish[];
   submit: string;
+  /** Where "Cancel" goes: the page without the add form. */
+  cancel?: string;
   t: Awaited<ReturnType<typeof getTranslations<"allergens">>>;
 }) {
+  const tc = await getTranslations("common");
   return (
     <ActionForm action={saveMenu}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
@@ -169,7 +184,7 @@ function MenuForm({
                   name="dish"
                   value={d.id}
                   defaultChecked={chosen.has(d.id)}
-                  className="size-4 shrink-0"
+                  className="accent-primary size-5 shrink-0"
                 />
                 <span>
                   {d.name}
@@ -187,7 +202,16 @@ function MenuForm({
           <p className="text-muted-foreground text-sm">{t("menus.noDishes")}</p>
         )}
       </fieldset>
-      <SubmitButton className="self-start">{submit}</SubmitButton>
+      <div className="flex flex-wrap gap-2">
+        <SubmitButton size="md" variant={cancel ? "primary" : "secondary"}>
+          {submit}
+        </SubmitButton>
+        {cancel ? (
+          <Button asChild variant="secondary">
+            <Link href={cancel}>{tc("cancel")}</Link>
+          </Button>
+        ) : null}
+      </div>
     </ActionForm>
   );
 }

@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ExternalLink } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { ActionRow, BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { ForbiddenError } from "@/core/permissions";
 import { listMyProperties } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -102,32 +101,72 @@ export default async function RegulatoryItemPage({
         </Alert>
       ) : null}
 
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-bold">{t("item.factsTitle")}</h2>
-            <Badge
-              tone={item.status === "verified" ? "success" : unverified ? "neutral" : "warning"}
-            >
-              {t(`item.statuses.${item.status}`)}
-            </Badge>
-            {unverified ? <Badge tone="neutral">{t("unverified")}</Badge> : null}
-            {item.withdrawn_at ? (
-              <Badge tone="danger">
-                {t("item.withdrawn", { date: formatDate(item.withdrawn_at) })}
-              </Badge>
-            ) : null}
-          </div>
-          <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            {facts.map(([label, value]) => (
-              <div key={label} className="flex flex-col gap-0.5">
-                <dt className="text-muted-foreground text-xs font-semibold">{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </CardContent>
-      </Card>
+      {item.changes_not_applied ? (
+        <Alert tone="warning" live={false}>
+          {t("item.changesNotApplied")}
+        </Alert>
+      ) : null}
+
+      <TintBox heading="h2" tone="peach" title={t("item.factsTitle")}>
+        <FactRows
+          facts={[
+            {
+              label: t("item.status"),
+              value: (
+                <span className="flex flex-wrap justify-end gap-x-2">
+                  <Badge
+                    tone={
+                      item.status === "verified" ? "success" : unverified ? "neutral" : "warning"
+                    }
+                  >
+                    {t(`item.statuses.${item.status}`)}
+                  </Badge>
+                  {unverified ? <Badge tone="neutral">{t("unverified")}</Badge> : null}
+                  {item.withdrawn_at ? (
+                    <Badge tone="danger">
+                      {t("item.withdrawn", { date: formatDate(item.withdrawn_at) })}
+                    </Badge>
+                  ) : null}
+                </span>
+              ),
+            },
+            ...facts.map(([label, value]) => ({ label, value })),
+          ]}
+        />
+        <OpenRows>
+          <Record
+            title={t("item.versionsTitle")}
+            empty={t("item.noVersions")}
+            rows={detail.versions.map((v) => [
+              t("item.version", { n: v.version_no }),
+              t(`item.changeKinds.${v.change_kind}`),
+              formatDateTime(v.retrieved_at),
+            ])}
+          />
+          <Record
+            title={t("item.verificationTitle")}
+            empty={t("item.noVerification")}
+            rows={detail.verifications.map((v) => [
+              t(`item.decisions.${v.decision}`),
+              t("item.version", { n: v.version_no }),
+              formatDateTime(v.created_at),
+            ])}
+          />
+          <Record
+            title={t("item.sightingsTitle")}
+            empty={t("item.noSightings")}
+            rows={detail.sightings.map((x) => [x.source, formatDateTime(x.seen_at)])}
+          />
+          <Record
+            title={t("item.historyTitle")}
+            empty={t("item.noHistory")}
+            rows={detail.events.map((e) => [
+              t(`item.eventKinds.${e.kind}`),
+              formatDateTime(e.created_at),
+            ])}
+          />
+        </OpenRows>
+      </TintBox>
 
       {detail.explanation ? (
         <ExplanationCard
@@ -138,222 +177,152 @@ export default async function RegulatoryItemPage({
           labels={explanationLabels(t)}
         />
       ) : null}
-      <section className="flex flex-col gap-3">
-        <SectionHeading title={t("item.readerTitle")} />
-        {item.changes_not_applied ? (
-          <Alert tone="warning" live={false}>
-            {t("item.changesNotApplied")}
-          </Alert>
-        ) : null}
-        {current ? (
-          <p className="text-muted-foreground text-xs">
-            {t("item.retrieved", { date: formatDateTime(current.retrieved_at) })}
-          </p>
-        ) : null}
-        <Card>
-          <CardContent className="p-5">
-            {detail.sections.length === 0 ? (
-              <div className="flex flex-col gap-3">
-                <p className="text-muted-foreground text-sm">{t("item.noText")}</p>
-                {official ? (
-                  <a
-                    href={official}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-accent-text inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold hover:underline"
-                  >
-                    {t("reader.official")}
-                    <ExternalLink className="size-4" aria-hidden />
-                    <span className="sr-only"> {t("card.opensInNewTab")}</span>
-                  </a>
-                ) : null}
-              </div>
-            ) : (
-              <Reader
-                sections={detail.sections}
-                officialUrl={item.canonical_url}
-                canonicalUrl={item.canonical_url}
-                changedAnchors={detail.changedAnchors}
-                labels={readerLabels(t)}
-              />
-            )}
-          </CardContent>
-        </Card>
-        {detail.removedSections.length ? (
-          <Card>
-            <CardContent className="flex flex-col gap-4 p-5">
-              <h3 className="text-base font-bold">{t("reader.removedTitle")}</h3>
-              <p className="text-muted-foreground text-sm">{t("reader.removedHint")}</p>
-              {detail.removedSections.map((r) => (
-                <div key={r.anchor} className="flex flex-col gap-1">
-                  {r.heading ? <h4 className="text-sm font-semibold">{r.heading}</h4> : null}
-                  <p className="text-muted-foreground text-sm leading-relaxed break-words whitespace-pre-line">
-                    {r.body}
-                  </p>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        ) : null}
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title={t("item.assessmentTitle")}>
-          {assess ? (
-            item.status === "verified" ? (
-              <details className="border-border rounded-md border p-3">
-                <summary className="min-h-11 cursor-pointer content-center font-semibold">
-                  {t("assess.title")}
-                </summary>
-                <p className="text-muted-foreground my-2 text-sm">{t("assess.hint")}</p>
-                <AssessForm
-                  orgSlug={ws.organisation.slug}
-                  itemId={item.id}
-                  properties={properties}
-                  defaultAreas={firstCategory ? categoryAreas[firstCategory] : []}
-                />
-              </details>
-            ) : (
-              <p className="text-muted-foreground text-sm">{t("assess.notVerifiedYet")}</p>
-            )
-          ) : null}
-          {detail.assessments.length === 0 ? (
-            <Empty>{t("item.noAssessment")}</Empty>
-          ) : (
-            <ul className="flex flex-col gap-2 text-sm">
-              {detail.assessments.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">
-                    {a.location_id
+      <TintBox heading="h2" tone="cream" title={t("item.assessmentTitle")}>
+        {detail.assessments.length === 0 ? (
+          <BoxBody>
+            <p className="text-muted-foreground">{t("item.noAssessment")}</p>
+          </BoxBody>
+        ) : (
+          <ul className="divide-border border-border divide-y border-t">
+            {detail.assessments.map((a) => (
+              <li key={a.id}>
+                <ActionRow
+                  title={
+                    a.location_id
                       ? (propertyName.get(a.location_id) ?? "—")
-                      : t("item.allProperties")}
-                  </span>
-                  <Badge tone={a.status === "action_required" ? "warning" : "neutral"}>
-                    {t(`item.businessStatuses.${a.status}`)}
-                  </Badge>
-                  <span className="text-muted-foreground text-xs">{formatDate(a.decided_at)}</span>
-                  {a.notes ? <p className="w-full whitespace-pre-line">{a.notes}</p> : null}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-        <Panel title={t("item.obligationsTitle")}>
-          {obligations.length === 0 ? (
-            <Empty>{t("item.noObligations")}</Empty>
-          ) : (
-            <ul className="flex flex-col gap-4 text-sm">
-              {obligations.map((o) => (
-                <li
-                  key={o.id}
-                  className="border-border flex flex-col gap-2 border-b pb-4 last:border-0"
-                >
-                  <p className="whitespace-pre-line">{o.requirement}</p>
-                  <p className="text-muted-foreground flex flex-wrap gap-2 text-xs">
-                    <Badge tone={o.status === "action_required" ? "warning" : "neutral"}>
-                      {t(`workspace.obligationStatus.${o.status}`)}
-                    </Badge>
-                    {o.review_due ? (
-                      <span>{t("workspace.reviewDue", { date: formatDate(o.review_due) })}</span>
-                    ) : null}
-                  </p>
-                  {controlOptions && controlLinks ? (
+                      : t("item.allProperties")
+                  }
+                  meta={
+                    <>
+                      {formatDate(a.decided_at)}
+                      {a.notes ? <p className="whitespace-pre-line">{a.notes}</p> : null}
+                    </>
+                  }
+                  word={t(`item.businessStatuses.${a.status}`)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        {assess && item.status !== "verified" ? (
+          <BoxBody>
+            <p className="text-muted-foreground">{t("assess.notVerifiedYet")}</p>
+          </BoxBody>
+        ) : null}
+        {assess && item.status === "verified" ? (
+          <OpenRows className="rounded-none">
+            <OpenRow title={t("assess.title")}>
+              <p className="text-muted-foreground mb-3 text-sm">{t("assess.hint")}</p>
+              <AssessForm
+                orgSlug={ws.organisation.slug}
+                itemId={item.id}
+                properties={properties}
+                defaultAreas={firstCategory ? categoryAreas[firstCategory] : []}
+              />
+            </OpenRow>
+          </OpenRows>
+        ) : null}
+        <h3 className="border-border border-t px-5 pt-4 pb-2 font-bold">
+          {t("item.obligationsTitle")}
+        </h3>
+        {obligations.length === 0 ? (
+          <p className="text-muted-foreground px-5 pb-4">{t("item.noObligations")}</p>
+        ) : null}
+        <OpenRows>
+          {obligations.map((o) => {
+            const links = controlLinks?.filter((l) => l.obligationId === o.id);
+            const canEdit = assess && item.status === "verified";
+            const facts = {
+              title: <span className="whitespace-pre-line">{o.requirement}</span>,
+              meta: [
+                o.review_due ? t("workspace.reviewDue", { date: formatDate(o.review_due) }) : null,
+                links?.length === 0 ? t("controls.none") : null,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+              word: t(`workspace.obligationStatus.${o.status}`),
+            };
+            // Nothing to open: only the facts.
+            if (!(controlOptions && links) && !canEdit) return <ActionRow key={o.id} {...facts} />;
+            return (
+              <OpenRow key={o.id} {...facts}>
+                <div className="flex flex-col gap-4">
+                  {controlOptions && links ? (
                     <ControlPicker
                       orgSlug={ws.organisation.slug}
                       target={{ obligationId: o.id }}
-                      links={controlLinks.filter((l) => l.obligationId === o.id)}
+                      links={links}
                       options={controlOptions}
                       canEdit={assess}
                     />
                   ) : null}
-                  {assess && item.status === "verified" ? (
-                    <details>
-                      <summary className="text-accent-text min-h-11 cursor-pointer content-center font-semibold">
-                        {t("obligation.editTitle")}
-                      </summary>
+                  {canEdit ? (
+                    <div className="border-border flex flex-col gap-3 border-t pt-4">
+                      <h4 className="font-semibold">{t("obligation.editTitle")}</h4>
                       <ObligationForm orgSlug={ws.organisation.slug} itemId={item.id} values={o} />
-                    </details>
+                    </div>
                   ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
+                </div>
+              </OpenRow>
+            );
+          })}
           {assess && item.status === "verified" ? (
-            <details className="border-border rounded-md border p-3">
-              <summary className="min-h-11 cursor-pointer content-center font-semibold">
-                {t("obligation.title")}
-              </summary>
+            <OpenRow title={t("obligation.title")}>
               <ObligationForm orgSlug={ws.organisation.slug} itemId={item.id} />
-            </details>
+            </OpenRow>
           ) : null}
-        </Panel>
-        <Panel title={t("item.versionsTitle")}>
-          {detail.versions.length === 0 ? (
-            <Empty>{t("item.noVersions")}</Empty>
+        </OpenRows>
+      </TintBox>
+
+      <TintBox
+        heading="h2"
+        tone="peach"
+        title={t("item.readerTitle")}
+        description={
+          current ? t("item.retrieved", { date: formatDateTime(current.retrieved_at) }) : undefined
+        }
+      >
+        <BoxBody>
+          {detail.sections.length === 0 ? (
+            <>
+              <p className="text-muted-foreground">{t("item.noText")}</p>
+              {official ? (
+                <a
+                  href={official}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-accent-text inline-flex min-h-11 items-center self-start font-semibold hover:underline"
+                >
+                  {t("reader.official")}
+                  <span className="sr-only"> {t("card.opensInNewTab")}</span>
+                </a>
+              ) : null}
+            </>
           ) : (
-            <ul className="flex flex-col gap-2 text-sm">
-              {detail.versions.map((v) => (
-                <li key={v.id} className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{t("item.version", { n: v.version_no })}</span>
-                  <span>{t(`item.changeKinds.${v.change_kind}`)}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {formatDateTime(v.retrieved_at)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <Reader
+              sections={detail.sections}
+              officialUrl={item.canonical_url}
+              canonicalUrl={item.canonical_url}
+              changedAnchors={detail.changedAnchors}
+              labels={readerLabels(t)}
+            />
           )}
-        </Panel>
-        <Panel title={t("item.verificationTitle")}>
-          {detail.verifications.length === 0 ? (
-            <Empty>{t("item.noVerification")}</Empty>
-          ) : (
-            <ul className="flex flex-col gap-2 text-sm">
-              {detail.verifications.map((v, i) => (
-                <li key={i} className="flex flex-wrap items-center gap-2">
-                  <Badge tone={v.decision === "verified" ? "success" : "warning"}>
-                    {t(`item.decisions.${v.decision}`)}
-                  </Badge>
-                  <span>{t("item.version", { n: v.version_no })}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {formatDateTime(v.created_at)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-        <Panel title={t("item.sightingsTitle")}>
-          {detail.sightings.length === 0 ? (
-            <Empty>{t("item.noSightings")}</Empty>
-          ) : (
-            <ul className="flex flex-col gap-2 text-sm">
-              {detail.sightings.map((s, i) => (
-                <li key={i} className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{s.source}</span>
-                  <span className="text-muted-foreground text-xs">{formatDateTime(s.seen_at)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-        <Panel title={t("item.historyTitle")}>
-          {detail.events.length === 0 ? (
-            <Empty>{t("item.noHistory")}</Empty>
-          ) : (
-            <ul className="flex flex-col gap-2 text-sm">
-              {detail.events.map((e, i) => (
-                <li key={i} className="flex flex-wrap items-center gap-2">
-                  <span>{t(`item.eventKinds.${e.kind}`)}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {formatDateTime(e.created_at)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
+        </BoxBody>
+        {detail.removedSections.length ? (
+          <BoxBody>
+            <h3 className="font-bold">{t("reader.removedTitle")}</h3>
+            <p className="text-muted-foreground text-sm">{t("reader.removedHint")}</p>
+            {detail.removedSections.map((r) => (
+              <div key={r.anchor} className="flex max-w-prose flex-col gap-1">
+                {r.heading ? <h4 className="text-sm font-semibold">{r.heading}</h4> : null}
+                <p className="text-muted-foreground text-sm leading-relaxed break-words whitespace-pre-line">
+                  {r.body}
+                </p>
+              </div>
+            ))}
+          </BoxBody>
+        ) : null}
+      </TintBox>
       <p className="text-muted-foreground text-xs">{t("notLegalAdvice")}</p>
       <p className="text-muted-foreground text-xs">{t("licence")}</p>
     </div>
@@ -393,17 +362,22 @@ function explanationLabels(t: T) {
   };
 }
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+/** One part of the document's record: how many entries, and the entries when it is opened. */
+function Record({ title, empty, rows }: { title: string; empty: string; rows: string[][] }) {
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-3 p-5">
-        <h2 className="text-base font-bold">{title}</h2>
-        {children}
-      </CardContent>
-    </Card>
+    <OpenRow title={title} word={rows.length}>
+      {rows.length === 0 ? (
+        <p className="text-muted-foreground text-sm">{empty}</p>
+      ) : (
+        <ul className="flex flex-col gap-2 text-sm">
+          {rows.map(([what, ...rest], i) => (
+            <li key={i}>
+              <span className="font-semibold">{what}</span>
+              <span className="text-muted-foreground"> · {rest.join(" · ")}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </OpenRow>
   );
-}
-
-function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="text-muted-foreground text-sm">{children}</p>;
 }

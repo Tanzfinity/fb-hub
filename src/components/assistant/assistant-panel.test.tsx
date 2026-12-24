@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AssistantPanel } from "./assistant-panel";
-import { InsightLine } from "./insight-line";
 
 const panel = (
   <AssistantPanel
@@ -11,11 +10,7 @@ const panel = (
     askLabel="Ask"
     askHref="/app/oak/assistant"
   >
-    <InsightLine
-      href="/app/oak/food-safety"
-      text="2 fridge checks are overdue"
-      source="Food safety"
-    />
+    <p>2 fridge checks are overdue</p>
   </AssistantPanel>
 );
 
@@ -39,23 +34,6 @@ describe("AssistantPanel", () => {
     const html = renderToStaticMarkup(panel);
     expect(html).toContain("var(--ai-border)");
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
-  });
-});
-
-describe("InsightLine", () => {
-  it("links the recorded fact to its source page and names the source", () => {
-    const html = renderToStaticMarkup(
-      <ul>
-        <InsightLine
-          href="/app/oak/food-safety"
-          text="2 fridge checks are overdue"
-          source="Food safety"
-        />
-      </ul>,
-    );
-    expect(html).toMatch(/<li><a [^>]*href="\/app\/oak\/food-safety"/);
-    expect(html).toContain("2 fridge checks are overdue");
-    expect(html).toContain("Food safety");
   });
 });
 

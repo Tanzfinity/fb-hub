@@ -89,7 +89,7 @@ test("Stage D: overview, approvals and department-level access", async ({ browse
   });
 
   await test.step("owner invites a Department Manager and limits them to the Kitchen", async () => {
-    await page.goto(`/app/${slug}/settings/people`);
+    await page.goto(`/app/${slug}/settings/people?new=person`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Department Manager" });
     await page
@@ -111,6 +111,7 @@ test("Stage D: overview, approvals and department-level access", async ({ browse
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByRole("link", { name: /Sam Staff/ }).click();
     await page.waitForURL(/\/settings\/people\/[0-9a-f-]{36}/);
+    await page.goto(`${page.url()}?tab=departments`);
     const site = page.getByRole("group", { name: "Main site" });
     await site.getByLabel("Whole property (every department)").uncheck();
     await site.getByLabel("Kitchen", { exact: true }).check();
@@ -134,9 +135,9 @@ test("Stage D: overview, approvals and department-level access", async ({ browse
     await expect(page.getByRole("heading", { name: "Departments today" })).toBeVisible();
     await shot(page, "d1-overview");
     await page.goto(`/app/${slug}/approvals`);
-    // The "Oldest requests" panel (13/12/2026) also links the issue; check the Issues list.
+    // The row's title and its Open button both link the issue.
     await expect(
-      page.locator("#issues").getByRole("link", { name: "Lift out of order" }),
+      page.locator("#issues").getByRole("link", { name: "Lift out of order" }).first(),
     ).toBeVisible();
     await page.getByRole("button", { name: "I'll take it" }).click();
     await expect(page.getByText("You now own this issue.")).toBeVisible();
@@ -147,8 +148,8 @@ test("Stage D: overview, approvals and department-level access", async ({ browse
     await phone.goto(`/app/${slug}`);
     const tabs = phone.getByRole("navigation", { name: "Main" }).last();
     // A department manager's phone bar opens on their own department (22/12/2026).
-    for (const name of ["Home", "Approvals", "Rota", "More"])
-      await expect(tabs.getByRole("link", { name, exact: true })).toBeVisible();
+    for (const name of ["Home", "My work", "Rota", "Menu"])
+      await expect(tabs.getByText(name, { exact: true })).toBeVisible();
     await phone.goto(`/app/${slug}/tasks?view=team`);
     await expect(phone.getByText("Descale the combi oven")).toBeVisible();
     await expect(phone.getByText("Deep clean the bar fridges")).toHaveCount(0);

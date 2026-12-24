@@ -144,14 +144,14 @@ export default async function WeekPlanPage({
   const link = (w: string) => `${base}/week-plan?week=${w}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={t("title")}
         description={t("description")}
         back={{ href: `${base}?week=${monday}`, label: tr("backToRota") }}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="secondary" size="sm">
+        <Button asChild variant="secondary" size="icon">
           <Link href={link(addDays(monday, -7))} aria-label={tr("previousWeek")}>
             <ChevronLeft aria-hidden />
           </Link>
@@ -159,7 +159,7 @@ export default async function WeekPlanPage({
         <p className="font-semibold">
           {tr("weekOf", { start: formatDate(monday), end: formatDate(days[6]) })}
         </p>
-        <Button asChild variant="secondary" size="sm">
+        <Button asChild variant="secondary" size="icon">
           <Link href={link(addDays(monday, 7))} aria-label={tr("nextWeek")}>
             <ChevronRight aria-hidden />
           </Link>
@@ -167,7 +167,7 @@ export default async function WeekPlanPage({
         {lock.data ? <Badge tone="warning">{t("locked")}</Badge> : null}
       </div>
       {(events.data ?? []).length ? (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-x-5 gap-y-1">
           {(events.data ?? []).map((e, i) => (
             <li key={i}>
               <Badge tone={e.kind === "blackout" ? "danger" : "info"}>
@@ -288,15 +288,13 @@ export default async function WeekPlanPage({
                   </TableBody>
                 </Table>
               </TableScroll>
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground text-sm">
                 {ratio ? t("ratioUsed", { n: ratio }) : t("noRatio")}
               </p>
-              <SubmitButton size="md" className="self-start">
-                {t("save")}
-              </SubmitButton>
+              <SubmitButton className="self-start">{t("save")}</SubmitButton>
             </ActionForm>
             {budget.data?.cost_budget_pence ? (
-              <p className="text-muted-foreground mt-3 text-xs">
+              <p className="text-muted-foreground mt-3 text-sm">
                 {t("costBudgetNow", { amount: formatPence(budget.data.cost_budget_pence) })}
               </p>
             ) : null}
@@ -312,9 +310,9 @@ export default async function WeekPlanPage({
             {dailyCovers?.error ? (
               <Alert tone="danger">{td("coversError")}</Alert>
             ) : (
-              <dl className="flex flex-col gap-2 text-sm">
+              <dl className="divide-border flex flex-col divide-y">
                 {days.map((d) => (
-                  <div key={d} className="flex justify-between gap-4">
+                  <div key={d} className="flex min-h-11 items-center justify-between gap-4">
                     <dt className="font-semibold">{dayName(d)}</dt>
                     <dd className="tabular-nums">{coversOn.get(d) ?? td("coversNone")}</dd>
                   </div>
@@ -334,7 +332,7 @@ export default async function WeekPlanPage({
         />
       ) : null}
 
-      <Card id="comments">
+      <Card id="comments" className="scroll-mt-24">
         <CardHeader>
           <CardTitle>{t("commentsTitle")}</CardTitle>
           <CardDescription>{t("commentsHint")}</CardDescription>
@@ -344,10 +342,10 @@ export default async function WeekPlanPage({
           {comments.error ? (
             <Alert tone="danger">{td("loadError")}</Alert>
           ) : (comments.data ?? []).length ? (
-            <ul className="flex flex-col gap-2">
+            <ul className="divide-border flex flex-col divide-y">
               {(comments.data ?? []).map((c) => (
-                <li key={c.id} className="border-border rounded-md border p-2 text-sm">
-                  <p className="text-muted-foreground text-xs">
+                <li key={c.id} className="py-3 first:pt-0">
+                  <p className="text-muted-foreground text-sm">
                     {dayName(c.day)}
                     {c.membership_id
                       ? ` · ${names.get(c.membership_id) ?? tr("someone")}`
@@ -359,7 +357,7 @@ export default async function WeekPlanPage({
                     <ActionForm action={deleteRotaComment} hideSuccess className="mt-1 gap-0">
                       <input type="hidden" name="orgSlug" value={slug} />
                       <input type="hidden" name="commentId" value={c.id} />
-                      <SubmitButton size="sm" variant="ghost" className="self-start">
+                      <SubmitButton size="md" variant="ghost" className="self-start">
                         {t("deleteComment")}
                       </SubmitButton>
                     </ActionForm>
@@ -399,11 +397,11 @@ export default async function WeekPlanPage({
               <Label htmlFor="comment-body">{t("comment")}</Label>
               <Textarea id="comment-body" name="body" required maxLength={500} rows={2} />
             </div>
-            <SubmitButton size="md" className="self-start">
+            <SubmitButton variant="secondary" className="self-start">
               {t("addComment")}
             </SubmitButton>
           </ActionForm>
-          <p className="text-muted-foreground text-xs">{t("commentsPrivacy")}</p>
+          <p className="text-muted-foreground text-sm">{t("commentsPrivacy")}</p>
         </CardContent>
       </Card>
     </div>
