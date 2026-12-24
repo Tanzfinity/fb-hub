@@ -1512,15 +1512,19 @@ export function RotaBoard(props: RotaBoardProps) {
                         className={cn(
                           // Top-aligned so the day and its weather sit on one line across the
                           // week, whether or not a day has comments or events under it.
-                          "border-border sticky top-0 z-20 border-b bg-(--rota-head) px-3 py-3 text-left align-top text-sm font-bold",
+                          "border-border sticky top-0 z-20 border-b bg-(--rota-head) px-2 py-3 text-left align-top text-sm font-bold xl:px-3",
                           d.date === props.today && "text-accent-text",
                         )}
                       >
-                        <span className="flex items-center justify-between gap-2 whitespace-nowrap">
-                          <span>{d.short ?? d.label}</span>
-                          {props.weather ? (
-                            <DayWeather weather={props.weather.days[d.date] ?? null} />
-                          ) : null}
+                        {/* The weather sits beside the day, or under it when the column is too
+                            narrow for both (laptops and tablets), so nothing is cut off. */}
+                        <span className="@container/day block">
+                          <span className="flex items-center justify-between gap-1.5 whitespace-nowrap @max-[126px]/day:flex-col @max-[126px]/day:items-start">
+                            <span>{d.short ?? d.label}</span>
+                            {props.weather ? (
+                              <DayWeather weather={props.weather.days[d.date] ?? null} />
+                            ) : null}
+                          </span>
                         </span>
                         {props.bankHolidays[d.date] ? (
                           <Badge

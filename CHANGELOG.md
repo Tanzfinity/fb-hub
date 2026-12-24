@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Rota weather no longer cut off (24/12/2026, not live yet)
+
+- **The weather picture in each day's heading always fits.** On laptops and tablets it slid under the next day, worst with two-digit or minus temperatures. The lower temperature now sits under the higher one, and in narrow columns the weather goes under the day. Wide screens look as before.
+
 ## Sunrise on the rota grid and the spa diary (24/12/2026, live 24/12/2026)
 
 - **The rota wears the Sunrise colours** (owner request), light and dark: week grid, day view, phone day list, staffing chart, stats, 2 weeks and Dates. Peach head row, cream column for today, plum links and buttons, mauve leave; breakfast, lunch and dinner are gold, peach and mauve; rain and snow are plum and rose instead of blue. The key matches: "Training" is now the colour of the cap on the shift.

@@ -132,11 +132,16 @@ describe("Met Office weather in the day headers (FINAL-rota board)", () => {
   it("keeps every day's weather in the same place: top line, a box always, '–' when there is none", () => {
     expect(board).toContain("<DayWeather weather={props.weather.days[d.date] ?? null} />");
     expect(board).toMatch(
-      /sticky top-0 z-20 border-b bg-\(--rota-head\) px-3 py-3 text-left align-top/,
+      /sticky top-0 z-20 border-b bg-\(--rota-head\) px-2 py-3 text-left align-top/,
     );
     const day = read("src/components/weather/day-weather.tsx");
     expect(day).toMatch(/if \(!weather\)[\s\S]*t\("noData"\)[\s\S]*border-dashed/);
     expect(day).not.toMatch(/\{picture \? \(\s*<span/);
+  });
+  it("fits the weather to a narrow column: low under high, then under the day, never cut off", () => {
+    expect(board).toContain('className="@container/day block"');
+    expect(board).toContain("@max-[126px]/day:flex-col");
+    expect(read("src/components/weather/day-weather.tsx")).toContain("@max-[160px]/day:flex-col");
   });
   it("anchors hidden labels to the grid's scroll box, so the page cannot grow below its content", () => {
     expect(board).toContain('"rota-shape bg-surface relative overflow-auto",');

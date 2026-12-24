@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 /**
  * Met Office day forecast: "9° 4°" (high, low), then the picture in a small box, as on the
  * FINAL-rota board. Credit is shown by the page. With no forecast for the day it shows "–"
- * and an empty box, so every day's weather sits in the same place.
+ * and an empty box, so every day's weather sits in the same place. Inside a narrow
+ * `@container/day` (a rota column on a laptop or tablet) the low goes under the high.
  */
 export function DayWeather({ weather, className }: { weather: Day | null; className?: string }) {
   const t = useTranslations("weather");
@@ -51,9 +52,12 @@ export function DayWeather({ weather, className }: { weather: Day | null; classN
       )}
       title={full}
     >
-      <span aria-hidden className="tabular-nums">
-        <b className="text-foreground text-[13px] font-bold">{temp(weather.max)}</b>{" "}
-        {temp(weather.min)}
+      <span
+        aria-hidden
+        className="inline-flex items-baseline gap-1 tabular-nums @max-[160px]/day:flex-col @max-[160px]/day:items-end @max-[160px]/day:gap-0 @max-[160px]/day:leading-[15px] @max-[126px]/day:items-start"
+      >
+        <b className="text-foreground text-[13px] font-bold">{temp(weather.max)}</b>
+        <span>{temp(weather.min)}</span>
       </span>
       <span
         aria-hidden
