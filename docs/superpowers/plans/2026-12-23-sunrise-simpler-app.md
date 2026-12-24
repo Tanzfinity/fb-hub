@@ -20,7 +20,7 @@
 - Existing server actions, forms, permission checks and page addresses stay as they are. Hiding a link is never the control.
 - British English through `src/messages/en-GB.json`; £, DD/MM/YYYY, 24-hour, Europe/London. Say "Manager Assistant" only.
 - Text at least 4.5:1, field borders at least 3:1, targets at least 44 px, visible focus, reduced motion respected, no sideways scroll at 360 px.
-- Sunrise values are exactly those in spec §7. No raw colours in components (`no-hex-in-pages.test.ts` stays green).
+- Sunrise values are exactly those in spec §8. No raw colours in components (`no-hex-in-pages.test.ts` stays green).
 - A failed read shows an error and "Try again"; never 0 and never "All clear".
 - Before each commit: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`, and the leak check at 0.
 - Tests and timings run on the local copy only (`scripts/local-app`, `scripts/db-local`), never on live.
@@ -46,6 +46,23 @@
 | `src/app/app/[orgSlug]/inbox/*` | My work page |
 | `src/app/app/[orgSlug]/_home/*` (new) | The new Home; `_dashboard/*` loaders and cards are reused |
 | `src/app/app/[orgSlug]/reports/page.tsx` | "Figures by area" |
+
+---
+
+## First: two faults found while checking
+
+### Task 0: Fix the licence page and the event sheet title
+
+**Files:** create `src/modules/regulatory/licence-copy-labels.ts`; modify `src/modules/regulatory/components/licence-copy.tsx`, `src/app/app/[orgSlug]/regulatory/licences/[id]/page.tsx`, and `SheetHeaderActions` in the events module, with tests.
+
+`/regulatory/licences/[id]` crashes in a production build: the server page reads `COPY_LABELS` from a browser-only file.
+
+- [ ] **Step 1:** Write a test that no server page imports a plain value from a `"use client"` file. Run it. Expected: FAIL, naming this page and any other.
+- [ ] **Step 2:** Move the list to the new shared file. Run again. Expected: PASS. Open a licence in a production build on the local copy. Expected: it opens.
+- [ ] **Step 3:** Give the event sheet title its full width at 1440, 768 and 390 px.
+- [ ] **Step 4:** Commit "Fix: licence page crash and event sheet title".
+
+"Manager Copilot" still shows on two settings pages because it is stored in the database. Changing it needs a migration, so it is **not** in this plan; ask the owner separately.
 
 ---
 
@@ -395,15 +412,26 @@ it("no menu, tab or breadcrumb links to /areas/*, and /areas/people still opens"
 - [ ] **Step 2:** Run them (FAIL), implement, run again (PASS).
 - [ ] **Step 3:** Commit "Reports: figures by area".
 
-### Task 10: The rest of the pages
+### Task 10: The rest of the pages, cleaned up
 
-**Files:** pages and components under `src/app/app/[orgSlug]` and `src/modules` that still set their own look (`area-*`, `glass-*`, `gloss-*`, `band-*`, hero panels), plus the department home and staff home (colours only). The coverage file lists 56 pages that need their own look replaced and 23 whose cards should be merged. It also covers `/today`, `/areas/[area]`, `/me`, `/assistant*`, the account pages and `loading.tsx`.
+**Files:** pages and components under `src/app/app/[orgSlug]` and `src/modules`, following two lists: `docs/redesign/sunrise/coverage.md` (56 pages with their own look, 23 with cards to merge) and `docs/redesign/sunrise/clutter.md` (what to remove, merge or move on each page, naming the component). It includes `/today`, `/areas/[area]`, `/me`, `/assistant*`, the account pages, `loading.tsx`, and the department home and staff home. The staff phone layout does not change.
 
-- [ ] **Step 1:** Before changing anything, save every page's links, buttons and fields with `scripts/redesign/controls-snapshot.mjs`, as owner, kitchen manager and staff.
-- [ ] **Step 2:** Work through one menu at a time: one title, one main button, word tabs, `Box` with strips. Commit per menu.
-- [ ] **Step 3:** Compare the controls after each menu. Expected: no control lost or added, other than the header, menus and tabs of Tasks 4 and 5. A page that would need a behaviour change is left alone and listed for the owner.
-- [ ] **Step 4:** Remove styles nothing uses. Run `pnpm test`. Expected: PASS.
-- [ ] **Step 5:** Send the owner pictures of one page per menu.
+Labels in the clutter list: **A** look only; **B** something moves to a named place; **C** only when the owner agreed it in spec §10. Any C item without a yes is left as it is.
+
+- [ ] **Step 1:** Before changing anything, save every page's links, buttons and fields with `scripts/redesign/controls-snapshot.mjs`, as owner, kitchen manager, spa manager and staff. Extend the script to open tabs, rows and menus, so a moved control is found in its new place.
+- [ ] **Step 2: Write the failing tests for the shared rules**
+
+```ts
+it("PageHeader draws one h1, at most one line, and at most one primary button");
+it("a list over 25 rows shows 25 and 'Show more (N)'; print and download still hold every row");
+it("changing tab keeps unsaved work in the HACCP plan editor");
+it("a tab, open row and filter are in the address, so Back and a shared link return to them");
+```
+
+- [ ] **Step 3:** Work one menu at a time: Operations, Food & Beverage, Events, Rooms, Spa, HR & Payroll, Safety & Compliance, Reports, Settings, then pages in no menu. Within a menu do label A first, then B, then agreed C. For each B page write its own test first: the moved control is there, opens by keyboard, and sends the same fields to the same action.
+- [ ] **Step 4:** After each menu compare the controls. Expected: none lost and none added, apart from the listed moves and agreed C items. Commit per menu, and send the owner before-and-after pictures of its worst page.
+- [ ] **Step 5:** Pages holding safety, allergen, legal or permission wording: compare that wording before and after. Expected: every sentence is still there.
+- [ ] **Step 6:** Remove styles nothing uses. Count boxes again with the same survey. Expected: about 270 in all, and no page over the limits in spec §7. List any exception for the owner.
 
 ---
 

@@ -89,7 +89,24 @@ Tabs: All, Checks, To approve, Team, Waiting on others, Updates.
 - **Order:** most serious first, then late, then oldest.
 - The Action Centre and Approvals pages stay, reached from My work and from old links. Snooze, owner and settings stay on the Action Centre.
 
-## 7. Colours
+## 7. Clean pages
+
+The owner, 23/12/2026: "I don't want unnecessary cards, everything on the SaaS should look clean and easy to navigate."
+
+On the demo business the 177 pages hold about 1,020 boxes. The target is about 270. Each page's change is listed in `docs/redesign/sunrise/clutter.md`.
+
+1. One plain title and at most one short line. No banner panel.
+2. One main button; the rest are plain or under More.
+3. One row of tabs, one line of filters, one way back.
+4. At most four boxes on an overview, one on a list and three on a detail page. Never a box inside a box. Home is the exception, with its six approved boxes.
+5. A number appears once, above the list it counts. No box for one number, one sentence or one link.
+6. Things of the same kind share one table. Edit opens from the row, Add from the button.
+7. A page longer than two screens gets tabs, or 25 rows and "Show more". Prints and downloads still hold everything.
+8. An empty list is one sentence. Safety, allergen, legal, permission and practice-mode wording stays beside what it covers.
+
+Moving something to a tab, a row or a button is part of this design. Removing something is not, unless it is agreed in section 10.
+
+## 8. Colours
 
 | Use | Light | Dark |
 |---|---|---|
@@ -114,7 +131,7 @@ Tabs: All, Checks, To approve, Team, Waiting on others, Updates.
 - Sunrise applies inside the signed-in workspace and the account page only. Every other page, and everything printed, keeps its current colours. Error and "Page not found" screens inside the workspace keep the menus and Sunrise.
 - The rota grid keeps today's colours exactly. The buttons and header around it follow Sunrise.
 
-## 8. Points for the owner to check
+## 9. Points for the owner to check
 
 These follow from the approved drawings, but change what people see:
 
@@ -126,11 +143,27 @@ These follow from the approved drawings, but change what people see:
 6. **More pages in the menus:** pages such as Waste, Waitlist and Licences were only reachable from inside other pages. They now show, only to people already allowed to open them.
 7. **"Checks" also holds repairs, tasks and stock,** as it is the group for everything that is not an approval or about the team.
 
-## 9. Decisions left to the builder
+## 10. Tidying that removes or changes something
+
+These need the owner's yes, because something disappears or works differently.
+
+| | Change | Recommendation |
+|---|---|---|
+| T1 | My details, on a computer: remove the long "Everything else" list, which repeats All pages | Yes |
+| T2 | Department pages: remove two boxes that only hold links now in the menus, and show empty boxes as one line | Yes |
+| T3 | Timesheets: break buttons open from "Correct", one more click. The break length stays in the row | Yes |
+| T4 | Spa "Who does what": list therapists only to start with, and one Save for the page | Yes |
+| T5 | Settings: remove the Overview cards setting, once the new Home is shown to cover it | Yes |
+| T6 | Integrations: hide the seven test-only connections from customers | Yes |
+| T7 | Join the two Manager Assistant pages | Not now: who may see what must be checked first |
+| T8 | Join the three supplier lists and two delivery lists | Not now: it changes stored records. Name each one clearly instead |
+| T9 | Close the old Today and area dashboard addresses | Not now: old links and notifications use them |
+
+## 11. Decisions left to the builder
 
 File layout, how the menu panel animates (none when reduced motion is on), and the exact wording of empty and error messages, in British English.
 
-## 10. Safety and rollout
+## 12. Safety and rollout
 
 - Everything is built on the side branch `claude/sunrise-simpler-app`, taken from the live version `0a289be`. The live app does not change until the owner says so.
 - No database change, setting, secret or paid service is needed.
