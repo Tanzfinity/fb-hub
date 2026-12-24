@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## "Page not found" keeps the menus (24/12/2026, not live yet)
+
+- **A mistyped address inside a workspace now shows "Page not found" with the menus**, so people can carry on; before, it was a bare page. Signed-out visitors are asked to sign in, as on any workspace page. A business you do not belong to still shows the plain page.
+
 ## Rota weather no longer cut off (24/12/2026, live 24/12/2026)
 
 - **The weather picture in each day's heading always fits.** On laptops and tablets it slid under the next day, worst with two-digit or minus temperatures. The lower temperature now sits under the higher one, and in narrow columns the weather goes under the day. Very wide screens look as before.

@@ -53,6 +53,14 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
+  await test.step("an unknown address keeps the menus", async () => {
+    await page.goto(`/app/${slug}/no-such-page`);
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+    await page.getByRole("main").getByRole("link").last().click();
+    await page.waitForURL(`**/app/${slug}`);
+  });
+
   await test.step("owner adds a department, an outlet and a second location", async () => {
     await page.goto(`/app/${slug}/settings/locations`);
     await page.getByLabel("Department name").fill("Kitchen");
