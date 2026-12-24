@@ -3,10 +3,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * One row of My work, as in the approved picture: bold title, quiet line, one word, then Open or
+ * One row in a tinted box, as in the approved My work picture: bold title, quiet line, one word, then Open or
  * its own buttons. On a phone the whole row opens it, and the buttons sit under the line.
  */
-export function WorkRow({
+export function BoxRow({
   href,
   title,
   sub,

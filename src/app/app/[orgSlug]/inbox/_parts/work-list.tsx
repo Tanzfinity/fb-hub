@@ -15,7 +15,7 @@ import {
   LeaveQuickDecision,
 } from "@/modules/rota/requests/components/leave-decision";
 import { workRows, type WorkRow as Row } from "../_lib/rows";
-import { WorkRow } from "./work-row";
+import { BoxRow } from "@/components/ui/box-row";
 
 const TONE: Record<WorkGroup, BoxTone> = { checks: "peach", approve: "mauve", team: "cream" };
 /** Rows of each group under All, as drawn: a phone shows fewer. */
@@ -108,7 +108,7 @@ async function Group({
           {rows.slice(0, wide).map(({ item, leave }, i) => {
             const line = workLine(item, now, { t: tw, ta, tc }, leave?.typeName);
             return (
-              <WorkRow
+              <BoxRow
                 key={`${item.kind}-${item.ref_id}-${item.title}`}
                 href={`/app/${slug}${item.link}`}
                 title={line.title}

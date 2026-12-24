@@ -96,6 +96,31 @@ export async function loadAreaInputs(
   return Object.fromEntries(sources.map((s, i) => [s, results[i]])) as FigureInputs;
 }
 
+type FigureT = Awaited<ReturnType<typeof getTranslations<"areaDashboard.figures">>>;
+
+/** A figure's value and its note in words, the same on the area dashboards and in Reports. */
+export function figureWords(t: FigureT) {
+  return {
+    show: (f: AreaFigure) => {
+      const v = f.value;
+      if (v === null) return null;
+      if (typeof v === "number") return v;
+      if ("done" in v) return t("ofTotal", { done: v.done, total: v.total });
+      if ("now" in v) return t("ofTotal", { done: v.now, total: v.rostered });
+      return formatPence(v.pence);
+    },
+    note: (f: AreaFigure) => {
+      if (f.missing === "chooseProperty") return t("chooseProperty");
+      const v = f.value;
+      if (v && typeof v === "object" && "pence" in v)
+        return v.budgetPence === null
+          ? t("noBudget")
+          : t("budget", { amount: formatPence(v.budgetPence) });
+      return t.has(`notes.${f.key}`) ? t(`notes.${f.key}`) : undefined;
+    },
+  };
+}
+
 /**
  * An area's key figures (owner, 11/12/2026): three to five tiles from the Overview's own
  * loaders, for the current property scope and today. Missing figures say so in words.
@@ -109,23 +134,7 @@ export async function FiguresCard({ ctx, area }: { ctx: DashCtx; area: NavGroupK
     scopeMode: ctx.scope.mode,
   });
 
-  const show = (f: AreaFigure) => {
-    const v = f.value;
-    if (v === null) return null;
-    if (typeof v === "number") return v;
-    if ("done" in v) return t("ofTotal", { done: v.done, total: v.total });
-    if ("now" in v) return t("ofTotal", { done: v.now, total: v.rostered });
-    return formatPence(v.pence);
-  };
-  const note = (f: AreaFigure) => {
-    if (f.missing === "chooseProperty") return t("chooseProperty");
-    const v = f.value;
-    if (v && typeof v === "object" && "pence" in v)
-      return v.budgetPence === null
-        ? t("noBudget")
-        : t("budget", { amount: formatPence(v.budgetPence) });
-    return t.has(`notes.${f.key}`) ? t(`notes.${f.key}`) : undefined;
-  };
+  const { show, note } = figureWords(t);
 
   return (
     <Card className="h-full">

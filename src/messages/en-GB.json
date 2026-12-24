@@ -3104,9 +3104,7 @@
   },
   "reportsHub": {
     "title": "Reports",
-    "description": "Open a report to see it on screen for the period and property you choose, print it, or download it as Excel, CSV or PDF. Anything outside its limits is shown in red.",
     "range": "{from} – {to}",
-    "periodNote": "The period applies to the reports marked “Uses the period”; the problem counts are for this period. Reports cover the property chosen in the menu.",
     "empty": "No reports are available to you yet. Your manager can give you access.",
     "open": "Open",
     "openLabel": "Open {name}",
@@ -3127,7 +3125,6 @@
       "rotaTime": "Rota & time",
       "pay": "Pay"
     },
-    "payNote": "Pay permission and two-step sign-in",
     "cards": {
       "operations": "Checklists, tasks, issues, handovers and briefings.",
       "food-safety": "Temperatures, cleaning, deliveries and incidents by property.",
@@ -3157,8 +3154,11 @@
       "haccp-suppliers": "HACCP plans, critical control point monitoring and supplier approval.",
       "dish-costing": "Expected cost, price and GP for each dish, by site."
     },
-    "usesPeriod": "Uses the period",
-    "usesNow": "As it stands today"
+    "usesNow": "As it stands today",
+    "figures": "Figures by area",
+    "figuresFor": "Today, {property}",
+    "allProperties": "all properties",
+    "turnOnLabel": "Turn on two-step sign-in, {name}"
   },
   "reports": {
     "title": "Reports",
@@ -7971,7 +7971,7 @@
         "steps": {
           "hub": {
             "title": "Find the report you need",
-            "body": "Open <b>Reports</b> in the menu. You see only the reports you can use, in groups: Operations, Food safety, People, Rota & time and Pay. Choose a period once at the top; it applies to the reports marked “Uses the period”. <b>Open</b> shows the report; <b>Download</b> gives it as Excel, CSV or PDF. Pay reports need the two-step sign-in: until it is on, they show a <b>Turn it on</b> link instead of the downloads."
+            "body": "Open <b>Reports</b> in the menu. You see only the reports you can use, in groups: Operations, Food safety, People, Rota & time and Pay. Choose a period and a property once at the top; reports marked “As it stands today” do not use the period. Problems are in red. <b>Open</b> shows the report; <b>Download</b> gives it as Excel, CSV or PDF. Pay reports need the two-step sign-in: until it is on, they show a <b>Turn it on</b> link instead of the downloads. <b>Figures by area</b> shows today’s numbers for each part of the business."
           },
           "performance": {
             "title": "See how the week, month or year went",
@@ -11564,7 +11564,9 @@
       "noProblemsInPeriod": "No problems in this period",
       "noProblemsNow": "No problems now",
       "countFailed": "Open the report to see its figures",
-      "counting": "Checking for problems…"
+      "counting": "Checking for problems…",
+      "problemsShort": "{count, plural, one {# problem} other {# problems}}",
+      "noProblemsShort": "No problems"
     },
     "names": {
       "operations": "Operations summary",
@@ -12406,7 +12408,8 @@
         "roomUse": "Room use",
         "therapistUse": {
           "shifts": "Therapist use (of shifts)",
-          "opening_hours": "Therapist use (of opening hours)"
+          "opening_hours": "Therapist use (of opening hours)",
+          "none": "Therapist use"
         },
         "noShowRate": "No-show rate",
         "cancelRate": "Cancellation rate",

@@ -991,7 +991,8 @@ export async function buildSpa(ctx: BuildContext): Promise<ReportFile> {
       { label: t("fig.noShow"), value: String(totals.noShow), problem: totals.noShow > 0 },
       { label: t("fig.hours"), value: hours(totals.minutes) },
       ...sums.map((f) => ({
-        label: f.basis ? t(`fig.${f.key}.${f.basis}`) : t(`fig.${f.key}`),
+        label:
+          f.key === "therapistUse" ? t(`fig.therapistUse.${f.basis ?? "none"}`) : t(`fig.${f.key}`),
         value: f.value,
         problem: f.problem,
       })),

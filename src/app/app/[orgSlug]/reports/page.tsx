@@ -1,4 +1,9 @@
 import { propertyLimits } from "@/core/property-limits";
+import { Suspense } from "react";
+import { BoxRow } from "@/components/ui/box-row";
+import { TintBox, type BoxTone } from "@/components/ui/tint-box";
+import { loadMenuScope } from "@/core/home";
+import { getPropertyScope } from "@/core/properties";
 import { DepartmentLimit } from "@/components/department-limit";
 import { reportAccess } from "@/modules/reporting/reports/access";
 import type { Metadata } from "next";
@@ -8,14 +13,13 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { getMfaLevel } from "@/core/mfa";
 import { getWorkspace } from "@/core/tenancy";
 import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
-import { HubCard } from "@/modules/reporting/components/hub-card";
-import Link from "@/components/ui/link";
-import { TrendingDown } from "lucide-react";
+import { ReportRow } from "@/modules/reporting/components/report-row";
 import { PropertyPicker, scopeQuery } from "@/modules/reporting/components/property-picker";
 import { ReportPeriod } from "@/modules/reporting/components/report-period";
 import { CALENDAR, type Period } from "@/modules/reporting/report";
 import { resolveScope } from "@/modules/reporting/reports/context";
 import { GROUPS, REPORTS } from "@/modules/reporting/reports/registry";
+import { FigureBox, FigureBoxWaiting, figureBoxes } from "./_parts/area-figures";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("reportsHub");
@@ -24,11 +28,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const PRESETS: Period[] = [...CALENDAR];
 
+const TONES: BoxTone[] = ["peach", "mauve", "cream"];
+
 /**
- * The Reports hub: every report this person may open, grouped by task, full width. Each card
- * shows its problem count for the chosen period and property (streamed in), Open (the report
- * on screen) and Download (Excel, CSV, PDF). Which cards appear is each report's own rule; the
- * report page and the download route check it again.
+ * Reports: every report this person may open, one box per group and one row per report, with its
+ * problem count for the chosen period and property (streamed in), Open (the report on screen) and
+ * Download (Excel, CSV, PDF). Which reports appear is each report's own rule; the report page and
+ * the download route check it again. "Figures by area" holds today's figures of the area
+ * dashboards, which are no longer in the menus (design 2026-12-23): above the reports on a
+ * computer, after them on a phone.
  */
 export default async function ReportsHubPage({
   params,
@@ -50,7 +58,13 @@ export default async function ReportsHubPage({
   const tp = await getTranslations("performance");
   const showPerformance = ws.enabledModules.has("reporting") && ws.permissions.has("reports.view");
   const scope = await resolveScope(ws, sp);
-  const limits = await propertyLimits(ws);
+  const [limits, menuScope, property] = await Promise.all([
+    propertyLimits(ws),
+    loadMenuScope(ws),
+    getPropertyScope(ws),
+  ]);
+  // Those figures cover the whole property, so not for someone limited to their departments.
+  const figures = menuScope === null ? figureBoxes(ws) : [];
   const generatedAt = new Date();
   // Reports on another department's work here are not offered; opened by link, they say why.
   const shown = REPORTS.filter((r) => r.allowed(ws)).flatMap((def) => {
@@ -81,73 +95,78 @@ export default async function ReportsHubPage({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[22px]">
       <PageHeader
         eyebrow={t("range", { from: formatDate(scope.from), to: formatDate(scope.to) })}
         title={t("title")}
-        description={t("description")}
       />
 
       {limits.failed ? <DepartmentLimit area="report" failed /> : null}
+      {figures.length ? (
+        <section
+          aria-labelledby="reports-figures"
+          className="flex flex-col gap-3 max-md:order-last"
+        >
+          <h2 id="reports-figures" className="text-[17px] font-bold">
+            {t("figures")}
+            <span className="text-muted-foreground ml-2 text-base font-normal">
+              {t("figuresFor", {
+                property:
+                  property.mode === "all"
+                    ? t("allProperties")
+                    : (property.current?.name ?? ws.organisation.name),
+              })}
+            </span>
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {figures.map((box) => (
+              <Suspense key={box.menu} fallback={<FigureBoxWaiting box={box} />}>
+                <FigureBox ws={ws} scope={property} today={londonToday()} box={box} />
+              </Suspense>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {groups.length === 0 ? (
         <p className="text-muted-foreground">{t("empty")}</p>
       ) : (
         <>
-          <div className="flex flex-col gap-2">
-            <div className="bg-surface flex flex-wrap items-center gap-2 rounded-2xl p-3 shadow-(--shadow-card)">
-              <ReportPeriod
-                action={base}
-                href={href}
-                period={scope.period}
-                from={scope.from}
-                to={scope.to}
-                since={isoToLondonLocal(ws.organisation.created_at).slice(0, 10)}
-                today={londonToday()}
-                presets={PRESETS}
-                hidden={scope.location ? { location: scope.location } : {}}
-                idPrefix="hub"
-              />
-              <PropertyPicker action={base} scope={scope} id="hub-location" />
-            </div>
-            <p className="text-muted-foreground text-sm">{t("periodNote")}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <ReportPeriod
+              action={base}
+              href={href}
+              period={scope.period}
+              from={scope.from}
+              to={scope.to}
+              since={isoToLondonLocal(ws.organisation.created_at).slice(0, 10)}
+              today={londonToday()}
+              presets={PRESETS}
+              hidden={scope.location ? { location: scope.location } : {}}
+              idPrefix="hub"
+            />
+            <PropertyPicker action={base} scope={scope} id="hub-location" />
           </div>
-
-          {showPerformance ? (
-            <Link
-              href={`${base}/performance`}
-              className="bg-surface hover:bg-surface-muted flex items-center gap-3 rounded-2xl p-4 shadow-(--shadow-card)"
-            >
-              <TrendingDown aria-hidden className="text-primary size-6 shrink-0" />
-              <span className="min-w-0">
-                <span className="block font-bold">{tp("hubTitle")}</span>
-                <span className="text-muted-foreground block text-sm">{tp("hubBody")}</span>
-              </span>
-              <span className="text-primary ml-auto hidden text-sm font-semibold sm:block">
-                {tp("hubOpen")}
-              </span>
-            </Link>
-          ) : null}
-
-          {groups.map((g) => (
-            <section
+          {groups.map((g, i) => (
+            <TintBox
               key={g.key}
-              aria-labelledby={`reports-${g.key}`}
-              className="flex flex-col gap-3"
+              data-reports={g.key}
+              title={t(`groups.${g.key}`)}
+              count={g.defs.length}
+              tone={TONES[i % TONES.length]}
             >
-              <h2
-                id={`reports-${g.key}`}
-                className="flex flex-wrap items-baseline gap-x-2 text-base font-bold"
-              >
-                {t(`groups.${g.key}`)}
-                {g.key === "pay" ? (
-                  <span className="text-muted-foreground text-[13px] font-normal">
-                    {t("payNote")}
-                  </span>
+              <ul className="border-border border-t">
+                {i === 0 && showPerformance ? (
+                  <BoxRow
+                    href={`${base}/performance`}
+                    title={tp("hubTitle")}
+                    sub={tp("hubBody")}
+                    word={null}
+                    open={t("open")}
+                  />
                 ) : null}
-              </h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
                 {g.defs.map((def) => (
-                  <HubCard
+                  <ReportRow
                     key={def.key}
                     def={def}
                     ctx={def.ctx}
@@ -156,8 +175,8 @@ export default async function ReportsHubPage({
                     turnOnHref={turnOnHref}
                   />
                 ))}
-              </div>
-            </section>
+              </ul>
+            </TintBox>
           ))}
         </>
       )}

@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { LinkTabs } from "@/components/ui/link-tabs";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/form-controls";
 import { formatDate } from "@/core/time";
 import { cn } from "@/lib/utils";
@@ -57,10 +57,9 @@ export async function ReportPeriod({
         <summary
           aria-current={period === "custom" ? "page" : undefined}
           className={cn(
-            "border-border flex min-h-11 cursor-pointer list-none items-center rounded-full border px-4 text-[13px] font-bold whitespace-nowrap sm:min-h-9 [&::-webkit-details-marker]:hidden",
-            period === "custom"
-              ? "bg-ink text-ink-foreground"
-              : "bg-surface-muted text-muted-foreground hover:text-foreground",
+            buttonVariants({ variant: "secondary" }),
+            "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+            period === "custom" && "shadow-[inset_0_-3px_var(--accent-text)]",
           )}
         >
           {period === "custom" ? `${formatDate(from)} – ${formatDate(to)}` : t("customDates")}
@@ -68,7 +67,7 @@ export async function ReportPeriod({
         <form
           method="get"
           action={action}
-          className="border-border bg-surface absolute top-full left-0 z-20 mt-2 flex w-max max-w-[calc(100vw-2rem)] flex-wrap items-end gap-3 rounded-lg border p-3 shadow-lg"
+          className="border-border bg-surface absolute top-full left-0 z-20 mt-2 flex w-max max-w-[calc(100vw-2rem)] flex-wrap items-end gap-3 rounded-(--radius-box) border p-3 shadow-lg"
         >
           <input type="hidden" name="period" value="custom" />
           {Object.entries(hidden).map(([name, value]) => (
@@ -84,7 +83,7 @@ export async function ReportPeriod({
               min={since}
               max={today}
               defaultValue={from}
-              className="sm:h-10"
+              className="sm:h-11"
             />
           </div>
           <div className="flex flex-col gap-1">
@@ -97,10 +96,10 @@ export async function ReportPeriod({
               min={since}
               max={today}
               defaultValue={to}
-              className="sm:h-10"
+              className="sm:h-11"
             />
           </div>
-          <Button type="submit" size="sm" className="h-11 sm:h-9">
+          <Button type="submit" size="sm" className="h-11 sm:h-11">
             {t("show")}
           </Button>
         </form>

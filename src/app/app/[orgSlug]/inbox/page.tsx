@@ -15,7 +15,7 @@ import { formatDate, formatDateTime } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { loadUpdates, loadWaiting } from "./_lib/load";
 import { loadWork, WorkList, WorkWaiting } from "./_parts/work-list";
-import { WorkRow } from "./_parts/work-row";
+import { BoxRow } from "@/components/ui/box-row";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("inbox");
@@ -182,7 +182,7 @@ async function Waiting({ ws, base }: { ws: Workspace; base: string }) {
         const to = row.endsOn && row.endsOn !== row.startsOn ? formatDate(row.endsOn) : null;
         const dates = from && to ? `${from} ${tw("to")} ${to}` : from;
         return (
-          <WorkRow
+          <BoxRow
             key={`${row.kind}-${row.id}`}
             href={waitingHref(base, row)}
             title={row.title ?? t(`kinds.${row.kind}`)}
@@ -215,7 +215,7 @@ async function Updates({ ws, base }: { ws: Workspace; base: string }) {
       ) : (
         <ul aria-label={t("tabs.updates")} className={BOX}>
           {items.map((n) => (
-            <WorkRow
+            <BoxRow
               key={n.id}
               href={`${base}/notifications/${n.id}`}
               // Opening a notification marks it as read, so it is never prefetched.

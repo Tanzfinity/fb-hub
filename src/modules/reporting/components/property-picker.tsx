@@ -31,7 +31,7 @@ export async function PropertyPicker({
         id={id}
         name="location"
         defaultValue={scope.location}
-        className="border-input bg-surface h-11 rounded-lg border px-3 text-base sm:h-10"
+        className="border-input bg-surface h-11 rounded-(--radius-button) border px-3 text-base"
       >
         <option value="all">{t("allProperties")}</option>
         {scope.properties.map((p) => (
@@ -40,7 +40,7 @@ export async function PropertyPicker({
           </option>
         ))}
       </select>
-      <Button type="submit" size="sm" variant="secondary" className="h-11 sm:h-10">
+      <Button type="submit" size="sm" variant="secondary" className="h-11 sm:h-11">
         {t("show")}
       </Button>
     </form>
