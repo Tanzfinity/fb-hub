@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
   // pages are rendered dynamically so tenant data can never be cached and
   // served to another session. Revisit for marketing pages (see ARCHITECTURE.md).
   cacheComponents: false,
+  // Never start a build from the previous build's saved work. Vercel restores `.next/cache`, and with
+  // the Tailwind loader below Turbopack kept the previous stylesheet, so a release went out with new
+  // pages and old colours (24/12/2026). Slower builds, always right.
+  experimental: { turbopackFileSystemCacheForBuild: false },
   poweredByHeader: false,
   // The legal pages read docs/legal/drafts/*.md on the server (src/legal/documents.ts).
   outputFileTracingIncludes: {
