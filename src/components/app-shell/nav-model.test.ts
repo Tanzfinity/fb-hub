@@ -466,7 +466,7 @@ describe("navigation model", () => {
     expect(flat.find((i) => i.label === "approvals")?.liveBadge).toBeUndefined();
     const myWork = flat.find((i) => i.label === "myWork");
     expect(myWork?.href).toBe("/app/x/inbox");
-    expect(myWork?.liveBadge).toBe("inbox");
+    expect(myWork?.liveBadge).toBe("work");
     expect(live.pinned.map((i) => i.label)).toContain("myWork");
   });
 

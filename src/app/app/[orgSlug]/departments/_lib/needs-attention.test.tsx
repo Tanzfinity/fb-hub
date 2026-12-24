@@ -54,6 +54,7 @@ const item = (over: Record<string, unknown> = {}) => ({
 const ready = (items: ReturnType<typeof item>[]): NeedsState => ({
   status: "ready",
   at: AT,
+  readAt: AT,
   items,
   counts: {},
   late: [],

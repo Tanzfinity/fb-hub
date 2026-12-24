@@ -16,20 +16,20 @@ describe("ItemCount", () => {
     expect(await html(<ItemCount item={{ badge: 0 }}>{draw}</ItemCount>)).toContain("none");
   });
 
-  it("shows the Approvals count once it has arrived", async () => {
+  it("shows the Regulatory count once it has arrived", async () => {
     const markup = await html(
-      <LiveCountsProvider value={{ approvals: 7 }}>
-        <ItemCount item={{ liveBadge: "approvals" }}>{draw}</ItemCount>
+      <LiveCountsProvider value={{ regulatory: 7 }}>
+        <ItemCount item={{ liveBadge: "regulatory" }}>{draw}</ItemCount>
       </LiveCountsProvider>,
     );
     expect(markup).toContain("count 7");
   });
 
   it("shows no badge while loading, when the count could not be read, or is 0", async () => {
-    for (const value of [{}, { approvals: null }, { approvals: 0 }]) {
+    for (const value of [{}, { regulatory: null }, { regulatory: 0 }]) {
       const markup = await html(
         <LiveCountsProvider value={value}>
-          <ItemCount item={{ liveBadge: "approvals" }}>{draw}</ItemCount>
+          <ItemCount item={{ liveBadge: "regulatory" }}>{draw}</ItemCount>
         </LiveCountsProvider>,
       );
       expect(markup).toContain("none");

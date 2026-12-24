@@ -160,7 +160,7 @@ export function navItemsFor(input: {
     href: `${base}/inbox`,
     label: t("myWork"),
     icon: "inbox",
-    liveBadge: "inbox",
+    liveBadge: "work",
   });
 
   // Briefing

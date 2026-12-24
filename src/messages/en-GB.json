@@ -625,7 +625,8 @@
     "notFound": "We couldn't find that organisation, or you don't have access to it.",
     "newOrganisation": "New organisation",
     "notificationsLabel": "Notifications ({count} unread)",
-    "myWorkLabel": "My work ({count} waiting)",
+    "myWorkOne": "My work, 1 thing needs you",
+    "myWorkMany": "My work, {count} things need you",
     "propertySelect": "Current property",
     "noProperties": "No properties yet",
     "sectionTabs": {

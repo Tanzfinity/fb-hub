@@ -6,38 +6,50 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { needsStore, type NeedsState } from "./needs-store";
+import { needsReadFor } from "./tab-counts";
 
-type Setup = { url: string; shared: boolean };
-const NeedsContext = createContext<Setup>({ url: "", shared: false });
+const NeedsContext = createContext("");
 
 /**
- * Tells the shell and the page where the person's Action Centre items are read from.
- * `shared`: the header dropdowns and tab counts use the one shared read (people whose home is
- * their department); for everyone else they work as before.
+ * The shell's one read of the person's Action Centre items, for the red number and the staff
+ * tabs: after the page has drawn, at most once a minute and never on a timer. Pages that read the
+ * list themselves hand it over instead (NeedsFromPage), so no page view reads it twice.
  */
 export function NeedsProvider({
   url,
-  shared,
+  owner,
   children,
-}: Setup & {
+}: {
+  url: string;
+  /** The business and person (their membership), so one person's number never shows for another. */
+  owner: string;
   children: ReactNode;
 }) {
+  const pathname = usePathname();
   // Cleanups run before the next page's effects: nothing of one business, or of someone who has
   // signed out, is left for the next.
-  useEffect(() => () => needsStore.clear(), [url]);
-  const value = useMemo(() => ({ url, shared }), [url, shared]);
-  return <NeedsContext.Provider value={value}>{children}</NeedsContext.Provider>;
+  useEffect(() => {
+    needsStore.begin(owner);
+    return () => needsStore.clear();
+  }, [owner]);
+  const previous = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const read = needsReadFor(previous.current, pathname);
+    previous.current = pathname;
+    if (read !== "none") void needsStore.ensure(url, { fresh: read === "fresh" });
+  }, [url, pathname]);
+  return <NeedsContext.Provider value={url}>{children}</NeedsContext.Provider>;
 }
 
 export type SharedNeeds = {
   /** What is known now: idle, pending, ready (items, counts, late) or failed. */
   state: NeedsState;
-  /** Whether the header and tabs use this store for the person. */
-  shared: boolean;
   /** Reads the items unless they are being read or were read in the last minute (`fresh`: always). */
   ensure: (opts?: { fresh?: boolean }) => Promise<void>;
   /** "Try again". */
@@ -46,13 +58,18 @@ export type SharedNeeds = {
 
 const idle: NeedsState = { status: "idle" };
 
+/** What the shared store holds now. */
+export function useNeedsState(): NeedsState {
+  return useSyncExternalStore(needsStore.subscribe, needsStore.get, () => idle);
+}
+
 export function useSharedNeeds(): SharedNeeds {
-  const { url, shared } = useContext(NeedsContext);
-  const state = useSyncExternalStore(needsStore.subscribe, needsStore.get, () => idle);
+  const url = useContext(NeedsContext);
+  const state = useNeedsState();
   const ensure = useCallback(
     (opts?: { fresh?: boolean }) => (url ? needsStore.ensure(url, opts) : Promise.resolve()),
     [url],
   );
   const retry = useCallback(() => ensure({ fresh: true }), [ensure]);
-  return useMemo(() => ({ state, shared, ensure, retry }), [state, shared, ensure, retry]);
+  return useMemo(() => ({ state, ensure, retry }), [state, ensure, retry]);
 }

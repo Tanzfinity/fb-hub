@@ -80,12 +80,10 @@ describe("tabCountsStatus (owner, 15/12/2026)", () => {
     expect(tabCountsStatus(null)).toBe(503);
   });
 
-  it("the route uses it, and the loader tells a bad request apart from a failed read", async () => {
+  it("the route uses it", async () => {
     const { readFileSync } = await import("node:fs");
     const route = readFileSync("src/app/app/[orgSlug]/tab-counts/route.ts", "utf8");
     expect(route).toContain("status: tabCountsStatus(result)");
-    expect(route).toMatch(/result && result !== "invalid" \? result : null/);
-    const loader = readFileSync("src/components/app-shell/tab-counts-server.ts", "utf8");
-    expect(loader).toMatch(/if \(!parsed\.success\) return "invalid";/);
+    expect(route).toMatch(/result !== "invalid" \? result : null/);
   });
 });

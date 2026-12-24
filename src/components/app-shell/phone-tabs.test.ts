@@ -36,7 +36,7 @@ describe("phone tabs", () => {
   });
 
   it("My work carries the one red number", () => {
-    expect(tabsOf("(a) everything on, owner")[1].liveBadge).toBe("inbox");
+    expect(tabsOf("(a) everything on, owner")[1].liveBadge).toBe("work");
   });
 });
 

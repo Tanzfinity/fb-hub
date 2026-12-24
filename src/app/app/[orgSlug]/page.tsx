@@ -8,6 +8,7 @@ import { londonToday } from "@/core/time";
 import { editableLayout } from "@/core/workspace-customise";
 import { getPreference, getTemplate, layoutFor } from "@/core/workspace-prefs";
 import { cn } from "@/lib/utils";
+import { NeedsFromPage } from "@/components/app-shell/needs-from-page";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { StaffHome } from "@/components/staff-home/staff-home";
@@ -55,7 +56,14 @@ async function StaffLanding({ ws }: { ws: Workspace }) {
       </h1>
     </div>
   );
-  return <StaffHome ws={ws} greeting={greeting} />;
+  return (
+    <>
+      <Suspense fallback={null}>
+        <NeedsFromPage ws={ws} />
+      </Suspense>
+      <StaffHome ws={ws} greeting={greeting} />
+    </>
+  );
 }
 
 /** The person's departments could not be read: say so and offer another try. */
@@ -153,6 +161,9 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
       openClassName="max-md:hidden"
       sizes={{ fixed: ["header"] }}
     >
+      <Suspense fallback={null}>
+        <NeedsFromPage ws={workspace} />
+      </Suspense>
       {/* Phones always show "Needs you now"; larger screens only with one of these cards. */}
       <OpenItemsStatus
         ctx={ctx}

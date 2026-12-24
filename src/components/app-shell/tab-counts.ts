@@ -12,12 +12,10 @@ export type TabItem = {
 };
 
 /**
- * What every area's tab counts are worked out from (22/12/2026): the person's open items, and
- * how many of their own requests are still open (null when that could not be read). Read once,
- * used for every area. `at` is the server's time when the read began, so an older list never
- * replaces a newer one.
+ * What the tab counts are worked out from: the person's open items, and how many of their own
+ * requests are still open (null when that could not be read).
  */
-export type TabSource = { items: TabItem[]; own: number | null; at: number };
+export type TabSource = { items: TabItem[]; own: number | null };
 
 /** The counts for these tabs (`base` is `/app/<org>`); own requests go on the Requests tab. */
 export function countsFrom(
@@ -38,18 +36,33 @@ export function countsFrom(
  * The tab-counts answer's HTTP status: 200 with counts, 400 for a bad request ("invalid"), 503 when
  * the counts could not be read (for example a database timeout), so the logs show the real cause.
  */
-export function tabCountsStatus(result: TabCountsResult | "invalid" | null): number {
+export function tabCountsStatus(result: object | "invalid" | null): number {
   if (result === "invalid") return 400;
   return result ? 200 : 503;
 }
 
 /**
- * Pages that read the Action Centre themselves (an area's dashboard, the Action Centre and the
- * SOP list): asking for tab counts there as well would run its heavy query twice for one page.
- * They hand their list to the tabs with `<TabCountsFromPage>` instead.
+ * Pages that read the Action Centre themselves (Home, My work, Today, an area's dashboard, the
+ * Action Centre and the SOP list): asking for it there as well would run its heavy query twice for
+ * one page. They hand their list over with `<NeedsFromPage>` (Home for someone who runs one
+ * department: "Needs attention" reads it into the shared store).
  */
 export function pageReadsActionCentre(pathname: string): boolean {
-  return /^\/app\/[^/]+\/(areas\/[^/]+|actions|sops)\/?$/.test(pathname);
+  return /^\/app\/[^/]+(\/(areas\/[^/]+|actions|sops|inbox|today))?\/?$/.test(pathname);
+}
+
+/**
+ * How the shell reads the list for a page: not at all where the page does it, afresh on the first
+ * page after Approvals (so the red number follows the person's own decisions), else at most once
+ * a minute.
+ */
+export function needsReadFor(
+  previous: string | undefined,
+  pathname: string,
+): "none" | "kept" | "fresh" {
+  if (pageReadsActionCentre(pathname)) return "none";
+  const approvals = (p: string | undefined) => /^\/app\/[^/]+\/approvals(\/|$)/.test(p ?? "");
+  return approvals(previous) && !approvals(pathname) ? "fresh" : "kept";
 }
 
 /**

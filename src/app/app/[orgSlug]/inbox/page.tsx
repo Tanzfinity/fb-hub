@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import {
@@ -11,6 +12,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
+import { NeedsFromPage } from "@/components/app-shell/needs-from-page";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card } from "@/components/ui/card";
 import { LinkTabs } from "@/components/ui/link-tabs";
@@ -59,6 +61,9 @@ export default async function InboxPage({
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <Suspense fallback={null}>
+        <NeedsFromPage ws={ws} />
+      </Suspense>
       <PageHeader title={t("title")} description={t("description")} />
       <LinkTabs
         label={t("tabsLabel")}

@@ -23,11 +23,6 @@ export function menuReducer(state: MenuState, event: MenuEvent): MenuState {
   }
 }
 
-/** A "Needs you" item in a dropdown (from the Action Centre, loaded when the dropdown opens). */
-export type NeedsYouItem = { title: string; detail: string; href: string; urgent: boolean };
-export type NeedsYouState =
-  { status: "loading" } | { status: "error" } | { status: "ready"; items: NeedsYouItem[] };
-
 /** The header's words, from `app.header` and `app.nav.lines` in the messages file. */
 export type HeaderLabels = {
   areasLabel: string;

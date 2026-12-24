@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { TabCountsFromPage } from "@/components/app-shell/tab-counts-from-page";
+import { NeedsFromPage } from "@/components/app-shell/needs-from-page";
 import Link from "@/components/ui/link";
 import { getActionItems, ManagedActionList } from "@/components/action-centre/action-list";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
@@ -143,7 +143,7 @@ export default async function ActionCentrePage({
   return (
     <div className="flex flex-col gap-6">
       <Suspense fallback={null}>
-        <TabCountsFromPage ws={ws} />
+        <NeedsFromPage ws={ws} />
       </Suspense>
       <PageHeader title={t("title")} description={t("description")} />
 

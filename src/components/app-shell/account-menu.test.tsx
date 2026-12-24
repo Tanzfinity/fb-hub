@@ -79,7 +79,7 @@ describe("accountMenuLinks", () => {
 describe("server-called shell helpers", () => {
   it("live outside client files, so the server can call them", async () => {
     const { readFileSync } = await import("node:fs");
-    for (const f of ["account-links.ts", "header-areas.ts", "needs-you.ts", "nav-model.ts"]) {
+    for (const f of ["account-links.ts", "header-areas.ts", "nav-model.ts"]) {
       const src = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
       expect(src.trimStart().startsWith('"use client"'), f).toBe(false);
     }

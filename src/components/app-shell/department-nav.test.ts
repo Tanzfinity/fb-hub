@@ -159,10 +159,10 @@ describe("the home and department pages", () => {
 });
 
 describe("pageReadsActionCentre", () => {
-  it("knows the tabbed pages that read the Action Centre themselves", () => {
-    for (const p of ["/areas/people", "/actions", "/sops"])
+  it("knows the pages that read the Action Centre themselves", () => {
+    for (const p of ["", "/areas/people", "/actions", "/sops", "/inbox", "/today"])
       expect(pageReadsActionCentre(BASE + p), p).toBe(true);
-    for (const p of ["", "/tasks", "/sops/1", "/rota"])
+    for (const p of ["/tasks", "/sops/1", "/rota"])
       expect(pageReadsActionCentre(BASE + p), p).toBe(false);
   });
 });

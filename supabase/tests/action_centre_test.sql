@@ -231,6 +231,29 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'ACTION CENTRE TESTS PASSED (%/9)', passed;
+  -- A10 One list, one count (Sunrise, 24/12/2026): for an approver, the seven kinds in My work's
+  --     "To approve" that approvals_count also counts give the same number (an issue counts
+  --     there only while nobody is given it)
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  insert into public.availability (organisation_id, weekday) values (org_a, 7);
+  reset role;
+  insert into public.incident_reports (organisation_id, location_id, kind, severity, title, reported_by)
+  values (org_a, loc, 'other', 'medium', 'AC issue nobody has', us);
+  insert into public.incident_reports (organisation_id, location_id, kind, severity, title, reported_by, assigned_to)
+  values (org_a, loc, 'other', 'medium', 'AC issue given to the manager', us, um);
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  select count(*) into n from public.action_centre(org_a) a
+   where a.kind in ('sop_review', 'handover_unacknowledged', 'leave_pending', 'claim_pending', 'swap_pending', 'availability_pending')
+      or (a.kind = 'incident_open' and exists (
+            select 1 from public.incident_reports r where r.id = a.ref_id and r.assigned_to is null));
+  if n < 3 or n <> public.approvals_count(org_a) then
+    raise exception 'ACTION CENTRE TEST FAILED: A10 list has %, approvals_count %', n, public.approvals_count(org_a);
+  end if;
+  reset role;
+  passed := passed + 1;
+
+  raise exception 'ACTION CENTRE TESTS PASSED (%/10)', passed;
 end
 $t$;

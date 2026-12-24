@@ -1,10 +1,15 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AreaTabs } from "./area-tabs";
+import type { NeedsState } from "./needs-store";
+import { needsReadFor } from "./tab-counts";
 import { testNavModel as model } from "./test-nav-model";
 
 let pathname = "/app/x/rota";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+let state: NeedsState = { status: "idle" };
+vi.mock("./needs-provider", () => ({ useNeedsState: () => state }));
 
 const LABELS = { overview: "Overview", sections: "{area} sections" };
 const html = (path: string) => {
@@ -55,65 +60,60 @@ describe("AreaTabs (owner, 11/12/2026)", () => {
   });
 });
 
-describe("AreaTabs counts (owner, 12/12/2026)", () => {
-  it("loads its counts after the page shows, through the store that keeps them a minute", async () => {
-    const { readFileSync } = await import("node:fs");
-    const src = readFileSync("src/components/app-shell/area-tabs.tsx", "utf8");
-    expect(src).toMatch(/useEffect\(/);
-    expect(src).toContain("shellCounts.tabs(");
-    const store = readFileSync("src/components/app-shell/shell-counts.ts", "utf8");
-    expect(store).toMatch(/SHELL_COUNTS_FRESH_MS = 60_000/);
+describe("AreaTabs counts (24/12/2026: from the one shared list)", () => {
+  it("shows each tab's count, red when something there is late; none until the list is here", () => {
+    const counted = () =>
+      renderToStaticMarkup(
+        <AreaTabs model={model} labels={{ ...LABELS, count: "{count} to do" }} />,
+      );
+    pathname = "/app/x/rota";
+    expect(counted()).not.toContain("to do");
+    state = {
+      status: "ready",
+      at: 1,
+      readAt: 1,
+      items: [],
+      counts: { "/app/x/rota": 3, "/app/x/tasks": 9 },
+      late: ["/app/x/rota"],
+    };
+    const markup = counted();
+    state = { status: "failed", at: 1 };
+    expect(markup.match(/to do/g)).toHaveLength(1);
+    expect(markup).toContain("3 to do");
+    expect(counted()).not.toContain("to do");
   });
 
-  it("marks a tab late when the loader names it, so its count turns soft red (Option A)", async () => {
-    const { readFileSync } = await import("node:fs");
-    const src = readFileSync("src/components/app-shell/area-tabs.tsx", "utf8");
-    expect(src).toMatch(/late: !dashboard && late\.includes\(item\.href\)/);
-    const loader = readFileSync("src/components/app-shell/tab-counts-server.ts", "utf8");
-    expect(loader).toContain("countsFrom(");
-    const { countsFrom } = await import("./tab-counts");
-    const item = { link: "/app/x/tasks/1", snoozed_until: null, kind: "task_overdue" };
-    const at = (due_at: string) => ({ items: [{ ...item, due_at }], own: 0, at: 1 });
-    const now = Date.parse("2026-12-22T12:00:00Z");
-    const late = (due: string) => countsFrom(at(due), ["/app/x/tasks"], "/app/x", now).late;
-    expect(late("2026-12-21T12:00:00Z")).toEqual(["/app/x/tasks"]);
-    expect(late("2026-12-23T12:00:00Z")).toEqual([]);
-  });
-});
-
-describe("AreaTabs counts never hold up saves (owner, 15/12/2026)", () => {
-  it("reads the counts with a plain GET, not a server action (actions run one at a time)", async () => {
-    const { readFileSync, existsSync } = await import("node:fs");
+  it("reads through plain GET routes, never a server action or the layout (they hold up saves)", () => {
     const shell = readFileSync("src/components/app-shell/app-shell.tsx", "utf8");
-    expect(shell).not.toContain("loadTabCounts");
     expect(shell).toMatch(/countsUrl=\{`\/app\/\$\{workspace\.organisation\.slug\}\/tab-counts`\}/);
-    // The header badges ride on the same GET (17/12/2026), not on a database call per page.
+    expect(shell).toContain("url={`${base}/needs`}");
     expect(shell).not.toContain("countApprovals(");
     expect(shell).not.toContain("regulatoryBadgeCount(");
-    expect(existsSync("src/app/app/[orgSlug]/tab-counts/route.ts")).toBe(true);
   });
 });
 
-describe("Pages that read the Action Centre give their list to the tabs (22/12/2026)", () => {
-  it("every such page renders TabCountsFromPage, and the tabs do not ask there", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { pageReadsActionCentre } = await import("./tab-counts");
+describe("no page view reads the Action Centre twice", () => {
+  it("every page that reads it hands its list over, and the shell does not ask there", () => {
     for (const [path, file] of [
+      ["/app/x", "page.tsx"],
+      ["/app/x/inbox", "inbox/page.tsx"],
+      ["/app/x/today", "today/page.tsx"],
       ["/app/x/actions", "actions/page.tsx"],
       ["/app/x/sops", "sops/page.tsx"],
       ["/app/x/areas/people", "areas/[area]/page.tsx"],
     ]) {
-      expect(pageReadsActionCentre(path)).toBe(true);
-      expect(readFileSync(`src/app/app/[orgSlug]/${file}`, "utf8")).toContain("<TabCountsFromPage");
+      expect(needsReadFor(undefined, path)).toBe("none");
+      expect(readFileSync(`src/app/app/[orgSlug]/${file}`, "utf8")).toContain("<NeedsFromPage");
     }
-    const src = readFileSync("src/components/app-shell/area-tabs.tsx", "utf8");
-    // People whose home is their department use the shared read, so nothing is read for them here.
-    const given = readFileSync("src/components/app-shell/tab-counts-from-page.tsx", "utf8");
-    expect(given).toMatch(/if \(await loadMenuScope\(ws\)\) return null/);
-    // Signing out drops one person's counts before the next person's.
-    const provider = readFileSync("src/components/app-shell/shell-counts-provider.tsx", "utf8");
-    expect(provider).toMatch(/useEffect\(\(\) => \(\) => shellCounts\.clear\(\), \[\]\)/);
-    expect(src).toMatch(/if \(readsItself\) show\(shellCounts\.known/);
+    for (const path of ["/app/x/rota", "/app/x/actions/1", "/app/x/today-old", "/app/x/sops/1"])
+      expect(needsReadFor(undefined, path)).toBe("kept");
+  });
+
+  it("reads afresh on the first page after Approvals, so the number follows decisions", () => {
+    expect(needsReadFor("/app/x/approvals/leave", "/app/x/rota")).toBe("fresh");
+    expect(needsReadFor("/app/x/approvals", "/app/x")).toBe("none");
+    expect(needsReadFor("/app/x/approvals", "/app/x/approvals/leave")).toBe("kept");
+    expect(needsReadFor("/app/x/approvals-old", "/app/x/rota")).toBe("kept");
   });
 });
 
@@ -134,8 +134,7 @@ describe("AreaTabs sub-menu row (owner, 12/12/2026)", () => {
     expect(markup).toContain("data-lead");
     expect(markup).not.toContain("<nav");
   });
-  it("shows only on staff phones: everyone else has the menus (24/12/2026)", async () => {
-    const { readFileSync } = await import("node:fs");
+  it("shows only on staff phones: everyone else has the menus (24/12/2026)", () => {
     const shell = readFileSync("src/components/app-shell/app-shell.tsx", "utf8");
     expect(shell).toMatch(/isStaff \? \(\s*<div className="md:hidden">\s*<AreaTabs/);
     expect(shell.match(/<AreaTabs/g)).toHaveLength(1);

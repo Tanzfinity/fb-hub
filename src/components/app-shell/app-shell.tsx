@@ -64,21 +64,15 @@ export async function AppShell({
   const tc = await getTranslations("common");
   const tl = await getTranslations("legal");
   const tb = await getTranslations("brand");
-  // The approvals and Regulatory badges are read by the browser with the tab counts, at most
-  // once a minute (17/12/2026; shell-counts-provider.tsx), not on every page. The counts route
-  // checks the same permissions again.
+  // The red number and the Regulatory badge are read by the browser after the page, at most once a
+  // minute (needs-provider.tsx, shell-counts-provider.tsx). Their routes check permissions again.
   const [{ base, nav, scope, menus, settings, home, pages }, pinPref] = await Promise.all([
     loadMenus(workspace),
     getPreference(workspace, PINS_SURFACE),
   ]);
   const seesRegulatory =
     showsRegulatory(workspace) && (!scope || menuPagesFor(scope).has("/regulatory"));
-  const liveBadges: ShellBadge[] = [
-    // My work's one count (Phase A4) replaces the separate approvals count; the route adds
-    // approvals only for approvers.
-    "inbox",
-    ...(seesRegulatory ? (["regulatory"] as const) : []),
-  ];
+  const liveBadges: ShellBadge[] = seesRegulatory ? ["regulatory"] : [];
   // Phones: Home, My work, Rota and Menu. Staff-level people keep their own set (Today, Rota,
   // Checklists, Me), by level.
   const isStaff = workspace.workspaceLevel === "staff";
@@ -247,9 +241,11 @@ export async function AppShell({
     <ShellCountsProvider
       countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}
       badges={liveBadges}
-      approvalsPath={`${base}/approvals`}
     >
-      <NeedsProvider url={`${base}/needs`} shared={!!scope}>
+      <NeedsProvider
+        url={`${base}/needs`}
+        owner={`${workspace.organisation.id}:${workspace.membershipId ?? workspace.user.id}`}
+      >
         <div className="flex min-h-full flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
             {workspace.organisation.is_demo ? (
@@ -306,7 +302,7 @@ export async function AppShell({
                 <MyWorkLink
                   href={`${base}/inbox`}
                   label={t("nav.myWork")}
-                  countLabel={t.raw("myWorkLabel") as string}
+                  countLabels={{ one: t("myWorkOne"), many: t.raw("myWorkMany") as string }}
                 />
               }
               assistant={
@@ -344,7 +340,6 @@ export async function AppShell({
                       sections: t.raw("nav.areaSections") as string,
                       count: t.raw("nav.areaTabCount") as string,
                     }}
-                    countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}
                   />
                 </div>
               ) : null}

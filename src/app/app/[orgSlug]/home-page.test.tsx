@@ -48,6 +48,7 @@ vi.mock("@/core/home", async () => ({
   loadHomeDepartments: async () => h.loaded,
 }));
 vi.mock("@/components/app-shell/app-shell", () => ({ AppShell: () => null }));
+vi.mock("@/components/app-shell/needs-from-page", () => ({ NeedsFromPage: () => null }));
 vi.mock("@/components/forms/notices", () => ({ NoticeProvider: () => null }));
 vi.mock("@/components/app-shell/page-header", () => ({
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,

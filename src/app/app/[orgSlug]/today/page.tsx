@@ -17,6 +17,7 @@ import {
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
+import { NeedsFromPage } from "@/components/app-shell/needs-from-page";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert, Badge, Skeleton } from "@/components/ui/feedback";
 import { FeatureCard } from "@/components/ui/feature-card";
@@ -76,6 +77,12 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
   const base = `/app/${ws.organisation.slug}`;
   const today = londonToday();
 
+  // The red number uses the list this page reads (streamed: nothing waits for it).
+  const needs = (
+    <Suspense fallback={null}>
+      <NeedsFromPage ws={ws} />
+    </Suspense>
+  );
   const header = (
     <PageHeader
       eyebrow={ws.organisation.name}
@@ -86,6 +93,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
+        {needs}
         {header}
         <Alert tone="info">{t("noProperty")}</Alert>
       </div>
@@ -94,6 +102,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
   if (isFrontline(ws)) {
     return (
       <div className="flex flex-col gap-6">
+        {needs}
         {header}
         <Alert tone="info">{t("frontline")}</Alert>
       </div>
@@ -336,6 +345,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
 
   return (
     <div className="flex flex-col gap-6">
+      {needs}
       {heroHeader}
       {loadFailed ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 

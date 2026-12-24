@@ -21,9 +21,13 @@ vi.mock("@/components/app-shell/nav-items", () => ({
   buildNavItems: async () =>
     ["", "/tasks", "/requests"].map((p) => ({ href: `/app/x${p}`, label: p, icon: "tasks" })),
 }));
-vi.mock("@/components/app-shell/tab-counts-server", () => ({ ownOpenRequests: async () => 2 }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
+    // Their own two open leave requests.
+    from: () => {
+      const q = { select: () => q, eq: () => q, in: async () => ({ count: 2, error: null }) };
+      return q;
+    },
     rpc: (name: string) => {
       h.rpc(name);
       const c: Record<string, unknown> = {};
@@ -62,7 +66,7 @@ describe("GET /app/[orgSlug]/needs", () => {
     const res = await call();
     expect(res.status).toBe(503);
     expect(res.headers.get("cache-control")).toBe("private, no-store");
-    expect(await res.json()).toEqual({ ok: false });
+    expect(await res.json()).toEqual({ ok: false, readAt: expect.any(Number) });
     expect(h.rpc).toHaveBeenCalledTimes(1);
   });
 });

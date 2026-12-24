@@ -1,12 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { areaTabs, isNavItemActive, type NavModel } from "./nav-model";
 import { SectionTabList } from "./section-tab-list";
-import { pageReadsActionCentre, type TabCountsResult } from "./tab-counts";
-import { shellCounts } from "./shell-counts";
-import { useSharedNeeds } from "./needs-provider";
+import { useNeedsState } from "./needs-provider";
 
 export type AreaTabsLabels = {
   /** The tab for the area's own dashboard, with `{area}` for its short name ("{area} dashboard"). */
@@ -25,7 +22,6 @@ export type AreaTabsLabels = {
 export function AreaTabs({
   model,
   labels,
-  countsUrl,
   lead,
   names,
 }: {
@@ -35,43 +31,14 @@ export function AreaTabs({
   /** Short area names by key (the header's: "People"); else the area's full name. */
   names?: Partial<Record<string, string>>;
   labels: AreaTabsLabels;
-  /** The GET address for open Action Centre items per tab (and the late tabs), read after the page shows. */
-  countsUrl?: string;
 }) {
   const pathname = usePathname();
   const area = areaTabs(model, pathname);
-  const key = area ? area.tabs.map((i) => i.href).join("|") : "";
-  const [own, setCounts] = useState<TabCountsResult>({ counts: {}, late: [] });
-  // People whose home is their department: one read shared with the header dropdowns, and none at
-  // all where the page reads the Action Centre itself. A failed read shows no count, never 0.
-  const { state, shared, ensure } = useSharedNeeds();
-  const readsItself = pageReadsActionCentre(pathname);
-  const askShared = shared && !!key && !readsItself;
-  useEffect(() => {
-    if (askShared) void ensure();
-  }, [askShared, ensure, pathname]);
-  const { counts, late } = !shared
-    ? own
-    : state.status === "ready"
-      ? state
-      : { counts: {} as Record<string, number>, late: [] };
-  useEffect(() => {
-    if (!key || !countsUrl || shared) return;
-    let live = true;
-    // Through the shared store: one list a minute for every area (shell-counts.ts). The area's own dashboard tab has no count.
-    const hrefs = key.split("|").filter((h) => !h.includes("/areas/"));
-    const show = (c: TabCountsResult | null) => {
-      if (live && c) setCounts(c);
-    };
-    const stop = shellCounts.onGiven(() => show(shellCounts.known(countsUrl, hrefs)));
-    // A page that reads the Action Centre itself gives its list to the tabs (TabCountsFromPage).
-    if (readsItself) show(shellCounts.known(countsUrl, hrefs));
-    else void shellCounts.tabs(countsUrl, hrefs).then(show);
-    return () => {
-      live = false;
-      stop();
-    };
-  }, [key, countsUrl, shared, readsItself]);
+  // Counts come from the person's one shared list; while it loads, or after a failure, none show.
+  const state = useNeedsState();
+  const known = state.status === "ready" || state.status === "kept" ? state : null;
+  const counts = known?.counts ?? {};
+  const late = known?.late ?? [];
   const leadBox = lead ? <div className="hidden shrink-0 md:block print:hidden">{lead}</div> : null;
   if (!area) {
     // No tab row on the home and Today pages: the header and hero already open both (owner,

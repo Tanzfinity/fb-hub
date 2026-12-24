@@ -1,20 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inboxCount, waitingOnOthers, type WaitingRow } from "./inbox";
-
-describe("inboxCount", () => {
-  it("adds only the parts the person may see", () => {
-    expect(inboxCount({ approvals: 3, actions: 2, unread: 4 })).toBe(9);
-    // No approvals part at all (not an approver): it is left out, not counted as 0 or null.
-    expect(inboxCount({ actions: 2, unread: 1 })).toBe(3);
-    expect(inboxCount({})).toBe(0);
-  });
-
-  it("gives null, never a wrong 0, when a part could not be read", () => {
-    expect(inboxCount({ approvals: null, actions: 2, unread: 1 })).toBeNull();
-    expect(inboxCount({ actions: null, unread: 0 })).toBeNull();
-    expect(inboxCount({ approvals: 0, actions: 0, unread: null })).toBeNull();
-  });
-});
+import { waitingOnOthers, type WaitingRow } from "./inbox";
 
 describe("waitingOnOthers", () => {
   const me = { userId: "u-me", membershipId: "m-me" };

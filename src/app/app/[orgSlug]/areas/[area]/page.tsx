@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { TabCountsFromPage } from "@/components/app-shell/tab-counts-from-page";
+import { NeedsFromPage } from "@/components/app-shell/needs-from-page";
 import { buildNav } from "@/components/app-shell/nav-items";
 import { areaBySlug, areaLink } from "@/components/app-shell/nav-model";
 import { Skeleton } from "@/components/ui/feedback";
@@ -113,7 +113,7 @@ export default async function AreaPage({
       )}
     >
       <Suspense fallback={null}>
-        <TabCountsFromPage ws={ws} />
+        <NeedsFromPage ws={ws} />
       </Suspense>
       <PageHeader
         title={title}
