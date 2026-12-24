@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -74,10 +75,9 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
     await page.goto(`/app/${slug}`);
   });
 
-  await test.step("the overview shows its headings and the glance list", async () => {
-    await expect(page.getByRole("heading", { name: "Key Priorities" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Today at a glance" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Dashboard settings" })).toBeVisible();
+  await test.step("Home shows its boxes", async () => {
+    for (const name of ["Needs you", "Today", "Jobs by area"])
+      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   });
 
   await test.step("Ctrl+K focuses the jump box and 'time' opens Timesheets", async () => {
@@ -110,8 +110,7 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
     const d = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const pad = (n: number) => String(n).padStart(2, "0");
     const yesterday = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T09:00`;
-    await page.goto(`/app/${slug}/tasks`);
-    await page.getByText("New task").click();
+    await page.goto(`/app/${slug}/tasks?new=task`);
     await page.getByLabel("Task", { exact: true }).fill("Check the cellar cooler");
     await page.getByLabel(/^Due/).fill(yesterday);
     await page.getByRole("button", { name: "Create task" }).click();

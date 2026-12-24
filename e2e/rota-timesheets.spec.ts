@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -159,7 +160,7 @@ test("Timesheets from the published rota", async ({ browser }) => {
     if (await confirm.count()) await confirm.check();
     await review.getByRole("button", { name: "Save changes" }).click();
     await expect(saveBar()).toBeHidden();
-    await page.getByRole("button", { name: /^Publish 1 change/ }).click();
+    await page.getByRole("button", { name: "Publish rota" }).click();
     const publish = page.getByRole("dialog", { name: "Publish this week" });
     await publish.getByRole("checkbox").check();
     await publish.getByRole("button", { name: "Publish" }).click();

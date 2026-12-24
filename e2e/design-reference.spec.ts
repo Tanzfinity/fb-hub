@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 
 /**
  * Measurable values from the approved Sunrise design (24/12/2026), checked with computed styles:
@@ -73,7 +74,7 @@ test("desktop header: two rows, with the menus as words", async ({ page }) => {
   await expect(topMenu(page, "HR & Payroll")).toHaveAttribute("aria-current", "true");
   await expect(page.locator("[data-sidebar], [data-rail]")).toHaveCount(0);
   await expect(page.locator("[data-bottom-bar]")).toBeHidden();
-  expect(await css(page, "body", "font-family")).toMatch(/Plus Jakarta Sans/i);
+  expect(await css(page, "body", "font-family")).toMatch(/Inter/);
 });
 
 test("a menu opens its pages; Esc closes it and focus returns", async ({ page }) => {
@@ -133,7 +134,7 @@ test("no sideways scroll at 1440, 1280, 1024 and 768 px", async ({ page }) => {
   for (const width of [1440, 1280, 1024, 768]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(base);
-    await expect(page.locator("h1").first()).toBeVisible();
+    await expect(page.locator("h1:visible").first()).toBeVisible();
     await noSidewaysScroll(page);
   }
 });
@@ -160,7 +161,7 @@ test("long property name keeps the phone header in one row at 360 px", async ({ 
   try {
     await nameField.fill(long);
     await details.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText(long).first()).toBeVisible();
+    await expect(page.getByText(long).filter({ visible: true }).first()).toBeVisible();
 
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(base);
@@ -173,7 +174,7 @@ test("long property name keeps the phone header in one row at 360 px", async ({ 
     const again = await openPropertyDetails(page);
     await again.getByLabel("Property name").fill(original);
     await again.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText(original).first()).toBeVisible();
+    await expect(page.getByText(original).filter({ visible: true }).first()).toBeVisible();
   }
 });
 
@@ -233,7 +234,7 @@ for (const width of [390, 360])
     const base = await signIn(page);
     for (const path of ["", "/settings", "/rota"]) {
       await page.goto(base + path);
-      await expect(page.locator("h1").first()).toBeVisible();
+      await expect(page.locator("h1:visible").first()).toBeVisible();
       await page.waitForLoadState("networkidle");
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       const { last, barTop, padding, barHeight } = await page.evaluate(() => {
@@ -321,7 +322,7 @@ test("no sideways scroll at 430, 390 and 360 px", async ({ page }) => {
       "/me",
     ]) {
       await page.goto(base + path);
-      await expect(page.locator("h1").first()).toBeVisible();
+      await expect(page.locator("h1:visible").first()).toBeVisible();
       await noSidewaysScroll(page);
     }
   }
@@ -339,7 +340,7 @@ for (const [width, height] of [
     // From the top of the page (the demo banner pushes the header down) and with the header stuck.
     for (const scrolled of [false, true]) {
       await page.goto(base);
-      await expect(page.locator("h1").first()).toBeVisible();
+      await expect(page.locator("h1:visible").first()).toBeVisible();
       if (scrolled) await page.evaluate(() => window.scrollTo(0, 400));
       const button = page.locator("[data-phone-header]").getByRole("button", {
         name: "New",

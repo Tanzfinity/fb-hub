@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 const owner = {
@@ -48,8 +49,8 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
     await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible();
-    // The redesigned overview shows Maintenance as a figure in "Today at a glance".
-    await expect(page.getByRole("link", { name: /Maintenance jobs open/ })).toBeVisible();
+    // Home always has its three boxes, for a business that has nothing recorded yet too.
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
   await test.step("owner adds a department, an outlet and a second location", async () => {

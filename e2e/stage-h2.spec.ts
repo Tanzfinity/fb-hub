@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -141,7 +142,10 @@ test("Stage H2: clocking by QR and tablet, timesheets and approval", async ({ br
     await expect(page.getByText(/Clocked 1\d\d\.\d km away/)).toBeVisible();
     await expect(page.getByText("Not on the rota").first()).toBeVisible();
     await shot(page, "h2c-timesheets");
-    await page.getByText("Correct", { exact: true }).first().click();
+    await page
+      .getByRole("button", { name: /^Correct/ })
+      .first()
+      .click();
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(
       new Date(),
     );
@@ -176,13 +180,15 @@ test("Stage H2: clocking by QR and tablet, timesheets and approval", async ({ br
     expect(kioskLink).toMatch(/\/kiosk\/[0-9a-f]{48}$/);
   });
 
-  await test.step("the team member sets a PIN and clocks in on the tablet", async () => {
+  await test.step("the team member looks up their PIN and clocks in on the tablet", async () => {
     await phone.goto(`/app/${slug}/clock`);
     await expect(phone.getByRole("heading", { name: "Clock in on the tablet" })).toBeVisible();
-    await phone.getByLabel("New PIN").fill("2580");
-    await phone.getByLabel("Type it again").fill("2580");
-    await phone.getByRole("button", { name: "Save PIN" }).click();
-    await expect(phone.getByText(/PIN saved/)).toBeVisible();
+    // The PIN is given by the business; the person can look up their own (10/12/2026).
+    await phone.getByRole("button", { name: "Show", exact: true }).click();
+    const shown = await phone.getByLabel(/^PIN \d/).getAttribute("aria-label");
+    const pin = (shown ?? "").replace(/\D/g, "");
+    expect(pin).toMatch(/^\d{4}$/);
+    const wrong = pin === "0000" ? "1111" : "0000";
 
     const tabletCtx = await browser.newContext({
       viewport: { width: 1024, height: 768 },
@@ -193,14 +199,13 @@ test("Stage H2: clocking by QR and tablet, timesheets and approval", async ({ br
     await tablet.goto(new URL(kioskLink).pathname);
     await expect(tablet.getByRole("heading", { name: "Main site" })).toBeVisible();
     await shot(tablet, "h2d-kiosk");
-    await tablet.getByRole("button", { name: /Sam S\./ }).click();
-    await tablet.getByRole("button", { name: "Clock in" }).click();
-    for (const d of "0000") await tablet.getByRole("button", { name: d, exact: true }).click();
-    await tablet.getByRole("button", { name: "OK" }).click();
+    // Only the PIN pad shows: no names until a PIN is right.
+    await expect(tablet.getByText(/Sam/)).toHaveCount(0);
+    for (const d of wrong) await tablet.getByRole("button", { name: d, exact: true }).click();
     await expect(tablet.getByText("That PIN isn't right. Try again.")).toBeVisible();
-    for (const d of "2580") await tablet.getByRole("button", { name: d, exact: true }).click();
-    await tablet.getByRole("button", { name: "OK" }).click();
-    await expect(tablet.getByText(/Welcome, Sam S\.: clocked in at \d\d:\d\d/)).toBeVisible();
+    for (const d of pin) await tablet.getByRole("button", { name: d, exact: true }).click();
+    await tablet.getByRole("button", { name: "Clock in" }).click();
+    await expect(tablet.getByText(/Welcome, Sam.*: clocked in at \d\d:\d\d/)).toBeVisible();
     await shot(tablet, "h2e-kiosk-done");
     await tabletCtx.close();
 

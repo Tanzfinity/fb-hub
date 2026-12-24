@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { openAddShift } from "./support/rota";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -46,9 +48,7 @@ async function addShift(
   opts: { who: RegExp | string; dayIndex: number; start: string; end: string; role?: string },
 ) {
   const who = page.getByLabel("Who");
-  const panel = page.locator("details").filter({ hasText: "Add a shift" });
-  await expect(panel).toBeVisible();
-  if ((await panel.getAttribute("open")) === null) await panel.locator("summary").click();
+  await openAddShift(page);
   await expect(who).toBeVisible();
   const option = who.locator("option").filter({ hasText: opts.who }).first();
   await who.selectOption((await option.getAttribute("value")) ?? "");
@@ -63,8 +63,8 @@ async function addShift(
 }
 
 /** Publishes the week from the rota board (R1 publish dialog). */
-async function publishWeek(page: Page, changes: number) {
-  await page.getByRole("button", { name: new RegExp(`^Publish ${changes} change`) }).click();
+async function publishWeek(page: Page) {
+  await page.getByRole("button", { name: "Publish rota" }).click();
   const dialog = page.getByRole("dialog", { name: "Publish this week" });
   await dialog.getByRole("checkbox").last().check();
   const reasons = dialog.getByRole("textbox");
@@ -153,6 +153,8 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
       role: "Bar",
     });
     const grid = page.getByRole("table");
+    // The cover row shows with "Totals and filters" open.
+    await page.getByRole("button", { name: "Totals and filters" }).click();
     const staffing = grid.getByRole("row").filter({ hasText: "Staffing" });
     await expect(staffing.getByText("0/2 people")).toBeVisible();
 
@@ -162,11 +164,12 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
       page.getByLabel("Who").locator("option", { hasText: /Sam Staff — Working 09:00–17:00/ }),
     ).toHaveCount(1);
 
-    await grid.getByRole("link", { name: /17:00–23:00/ }).click();
+    const openShift = grid.locator("[data-shift]").filter({ hasText: "17:00–23:00" }).first();
+    await page.goto(`/app/${slug}/rota/shifts/${await openShift.getAttribute("data-shift")}`);
     await expect(page.getByRole("heading", { name: "Who could take this shift" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Give to Sam Staff" })).toBeVisible();
     await shot(page, "hb1-suggestions");
-    await page.getByRole("link", { name: "Back to the rota" }).click();
+    await page.goto(`/app/${slug}/rota?week=${week}`);
 
     // Build week suggests a person for the open shift; it is saved after review.
     await page.getByRole("button", { name: "Build week" }).click();
@@ -189,7 +192,7 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
   await test.step("drag a shift to another day, and download the week", async () => {
     const grid = page.getByRole("table");
     const sam = grid.getByRole("row").filter({ hasText: "Sam Staff" });
-    const chip = sam.getByRole("link", { name: /09:00–17:00/ });
+    const chip = sam.getByRole("button", { name: /09:00–17:00/ });
     await chip.dragTo(sam.getByRole("cell").nth(2)); // Wednesday
     // A drag is an unsaved change until it is reviewed and saved.
     const saveBar = page.getByRole("region", { name: "Unsaved rota changes" });
@@ -200,7 +203,7 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
     if (await confirm.count()) await confirm.check();
     await review.getByRole("button", { name: "Save changes" }).click();
     await expect(saveBar).toBeHidden();
-    await expect(sam.getByRole("cell").nth(2).getByText("09:00–17:00")).toBeVisible();
+    await expect(sam.getByRole("cell").nth(2).getByText("09:00–17:00").first()).toBeVisible();
 
     const csv = await page.request.get(`/app/${slug}/rota/export?week=${week}`);
     expect(csv.status()).toBe(200);
@@ -208,11 +211,11 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
   });
 
   await test.step("save the week as a template and use it the following week", async () => {
-    await page.locator("#templates > summary").click();
+    await page.getByRole("link", { name: "Templates", exact: true }).click();
     await page.getByLabel("Save this week as a template").fill("Standard week");
     await page.getByRole("button", { name: "Save template" }).click();
     await expect(page.getByText(/Template saved with 2 shifts/)).toBeVisible();
-    await publishWeek(page, 2);
+    await publishWeek(page);
 
     // Using a template goes through Build week: a preview, then unsaved changes.
     await page.goto(`/app/${slug}/rota?week=${plusDays(week, 7)}`);
@@ -258,7 +261,7 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
     await page.getByRole("button", { name: "Take this shift" }).click();
     await expect(page.getByText("The shift is yours.")).toBeVisible();
     await page.goto(`/app/${slug}`);
-    await expect(page.getByRole("heading", { name: "Who's working today" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "On shift" })).toBeVisible();
   });
 
   expect(consoleErrors).toEqual([]);

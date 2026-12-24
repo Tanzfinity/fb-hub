@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -96,7 +97,7 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
     await page.getByRole("button", { name: "Publish briefing" }).click();
     await page.waitForURL(/\/briefings\/[0-9a-f-]{36}/);
     await expect(page.getByText("Briefing published.")).toBeVisible();
-    await expect(page.getByText("Not read yet")).toBeVisible();
+    await expect(page.getByText("Nobody has marked it as read yet.")).toBeVisible();
   });
 
   await test.step("the team member gets the staff home and acknowledges the briefing", async () => {

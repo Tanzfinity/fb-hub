@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 
 /**
  * Shared pieces (navy redesign N1, 08/12/2026): the page title is 26 to 30 px, cards have a 20 px radius
@@ -36,12 +37,13 @@ test("page title and cards use the shared sizes", async ({ page }) => {
     .first()
     .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(titleSize).toBeGreaterThanOrEqual(26);
-  // DESIGN_SYSTEM.md: PageHeader titles are 30px (26px on phones).
-  expect(titleSize).toBeLessThanOrEqual(30);
+  // DESIGN_SYSTEM.md: page titles are 32px in Sunrise (26px on phones).
+  expect(titleSize).toBeLessThanOrEqual(32);
 
-  const card = page.locator('[data-slot="card"]').first();
+  // Boxes have 14px corners in Sunrise.
+  const card = page.locator("main section.border").first();
   await expect(card).toBeVisible();
-  expect(await card.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("20px");
+  expect(await card.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("14px");
 });
 
 test("no sideways scroll at 360 px", async ({ page }) => {

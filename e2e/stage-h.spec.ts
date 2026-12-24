@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { openAddShift } from "./support/rota";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -45,9 +47,7 @@ async function addShift(
   opts: { who: string; dayIndex: number; start: string; end: string; role?: string },
 ) {
   const who = page.getByLabel("Who");
-  const panel = page.locator("details").filter({ hasText: "Add a shift" });
-  await expect(panel).toBeVisible();
-  if ((await panel.getAttribute("open")) === null) await panel.locator("summary").click();
+  await openAddShift(page);
   await expect(who).toBeVisible();
   const option = who.locator("option").filter({ hasText: opts.who }).first();
   await who.selectOption((await option.getAttribute("value")) ?? "");
@@ -62,8 +62,8 @@ async function addShift(
 }
 
 /** Publishes the week from the rota board (R1 publish dialog). */
-async function publishWeek(page: Page, changes: number) {
-  await page.getByRole("button", { name: new RegExp(`^Publish ${changes} change`) }).click();
+async function publishWeek(page: Page) {
+  await page.getByRole("button", { name: "Publish rota" }).click();
   const dialog = page.getByRole("dialog", { name: "Publish this week" });
   await dialog.getByRole("checkbox").last().check();
   const reasons = dialog.getByRole("textbox");
@@ -143,22 +143,25 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
       role: "Bar",
     });
 
+    // The warning waits behind the small "1 warning" button beside the week line.
+    await page.locator("summary").filter({ hasText: "1 warning" }).click();
     await expect(page.getByText("1 Working Time warning")).toBeVisible();
     const grid = page.getByRole("table");
-    await expect(grid.getByText(/Only 8 h rest before this shift/)).toBeAttached();
+    await expect(
+      grid.getByRole("button", { name: /Only 8 h rest before this shift/ }).first(),
+    ).toBeAttached();
     await shot(page, "h1-rota-draft");
 
-    await publishWeek(page, 3);
+    await publishWeek(page);
     await expect(page.getByRole("button", { name: "All published" })).toBeDisabled();
   });
 
   await test.step("the team member sees the rota on the phone and claims the open shift", async () => {
     await phone.goto(`/app/${slug}`);
-    await expect(phone.getByText("Your next shift")).toBeVisible();
-    await expect(phone.getByText(/14:00–23:00/)).toBeVisible();
+    await expect(phone.getByText(/^Next shift: .*14:00–23:00/)).toBeVisible();
     const tabs = phone.getByRole("navigation", { name: "Main" }).last();
-    // Staff phone bar (08/12/2026): "My shifts" opens their own rota page.
-    await tabs.getByRole("link", { name: "My shifts", exact: true }).click();
+    // Staff phone bar: "Rota" opens their own rota page.
+    await tabs.getByRole("link", { name: "Rota", exact: true }).click();
     await phone.waitForURL(`**/app/${slug}/rota/me`);
     await phone.goto(`/app/${slug}/rota?week=${week}`);
     await expect(phone.getByText("Draft")).toHaveCount(0);
@@ -250,11 +253,11 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
     if (await confirm.count()) await confirm.check();
     await review.getByRole("button", { name: "Save changes" }).click();
     await expect(saveBar).toBeHidden();
-    await page
+    const early = page
       .getByRole("table")
-      .getByRole("link", { name: /07:00–15:00/ })
-      .click();
-    await page.waitForURL(/\/rota\/shifts\/[0-9a-f-]{36}/);
+      .locator("[data-shift]")
+      .filter({ hasText: "07:00–15:00" });
+    await page.goto(`/app/${slug}/rota/shifts/${await early.first().getAttribute("data-shift")}`);
     await page.getByLabel("Start", { exact: true }).fill("08:00");
     await page.getByRole("button", { name: "Save shift" }).click();
     await expect(page.getByText("Shift saved.")).toBeVisible();

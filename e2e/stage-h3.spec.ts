@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -91,9 +92,8 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
   });
 
   await test.step("the workspace starts with the default leave types", async () => {
-    await page.goto(`/app/${slug}/rota`);
-    await page.getByRole("link", { name: "Leave and absence" }).click();
-    await page.getByRole("link", { name: "Types of leave" }).click();
+    await page.goto(`/app/${slug}/rota/leave`);
+    await page.getByRole("link", { name: "Leave types" }).click();
     await expect(page.getByRole("heading", { name: "Types of leave" })).toBeVisible();
     for (const name of [
       "Holiday leave",

@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { openAddShift } from "./support/rota";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -44,10 +46,7 @@ function nextMonday() {
 const ddmmyyyy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 async function addShift(page: Page, o: { dayIndex: number; start: string; end: string }) {
-  const panel = page.locator("details").filter({ hasText: "Add a shift" });
-  await expect(panel).toBeVisible();
-  if ((await panel.getAttribute("open")) === null)
-    await page.getByText("Add a shift", { exact: true }).click();
+  await openAddShift(page);
   const who = page.getByLabel("Who");
   const option = who.locator("option").filter({ hasText: "Sam Staff" }).first();
   await who.selectOption((await option.getAttribute("value")) ?? "");
@@ -172,9 +171,14 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
     await addShift(page, { dayIndex: 4, start: "17:00", end: "23:00" });
     const totals = page.getByLabel("Stats and tools");
     // The panel starts closed; open it.
-    await totals.getByRole("button", { name: "Stats and tools" }).click();
+    await page.getByRole("button", { name: "Totals and filters" }).click();
     await expect(totals.getByText("Rota hours")).toBeVisible();
     await expect(page.getByText("Draft: not published yet")).toBeVisible();
+    await page
+      .getByRole("main")
+      .locator("summary")
+      .filter({ hasText: /^More$/ })
+      .click();
     await page.locator("#rota-sort").selectOption("hours");
     await page.waitForURL(/sort=hours/);
     await shot(page, "h3c-week-totals");
@@ -221,7 +225,7 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
   await test.step("staff cannot open the reports", async () => {
     // The workspace layout streams, so notFound() shows the 404 page inside a 200 response.
     await phone.goto(`/app/${slug}/staff/reports`);
-    await expect(phone.getByText("Page not found")).toBeVisible();
+    await expect(phone.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await expect(phone.getByRole("heading", { name: "Workforce reports" })).toHaveCount(0);
   });
 
@@ -231,7 +235,13 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
     await phone.locator("#bd-month").selectOption(String(Number(today.slice(5, 7))));
     await phone.getByRole("button", { name: "Share" }).click();
     await expect(phone.getByText("Birthday shared.")).toBeVisible();
+    // Birthdays are in "More for today", which a person adds to Home through Customise.
     await page.goto(`/app/${slug}`);
+    await page.getByRole("button", { name: "Customise" }).click();
+    await page.getByRole("button", { name: "Add More for today" }).click();
+    await page.getByRole("button", { name: "Save layout" }).click();
+    await expect(page.getByText("Layout saved.")).toBeVisible();
+    await page.reload();
     await expect(page.getByRole("heading", { name: "Birthdays coming up" })).toBeVisible();
     await expect(page.getByRole("listitem").filter({ hasText: /^Sam StaffToday$/ })).toBeVisible();
     await expect(page.getByText("Clocked in today")).toBeVisible();

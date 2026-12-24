@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -44,10 +45,13 @@ test("housekeeping faults and lost property", async ({ page }) => {
     await page.waitForURL(`**/app/${slug}`);
     await grantAllModules(page, slug);
 
-    await page.goto(`${base}/setup`);
+    await page.goto(`${base}/setup?tab=types&new=1`);
     await page.getByLabel("Name", { exact: true }).first().fill("Double");
     await page.getByRole("button", { name: "Add room type" }).click();
-    await expect(page.getByText("Double").first()).toBeVisible();
+    await expect(
+      page.getByRole("main").getByText("Double").filter({ visible: true }).first(),
+    ).toBeVisible();
+    await page.goto(`${base}/setup?tab=rooms&new=1`);
     await page.getByLabel("Room numbers or names").fill("101-102");
     await page.getByRole("button", { name: "Add rooms" }).click();
     await expect(page.getByText("2 rooms added.").last()).toBeVisible();
@@ -57,8 +61,9 @@ test("housekeeping faults and lost property", async ({ page }) => {
     await page.goto(base);
     await page.locator(`a[href*="${base}/rooms/"]`).first().click();
     await page.waitForURL(`**${base}/rooms/*`);
+    await page.locator("summary").filter({ hasText: "Report a fault" }).click();
     await page.getByLabel(/What's wrong\?/).fill("Shower leaking");
-    await page.getByLabel("Priority").selectOption("high");
+    await page.getByLabel("Priority").filter({ visible: true }).selectOption("high");
     await page.getByLabel("Take the room out of order until it's fixed").check();
     await page.getByRole("button", { name: "Send to Maintenance" }).click();
     await expect(page.getByText("Sent to Maintenance.").last()).toBeVisible();
@@ -77,8 +82,12 @@ test("housekeeping faults and lost property", async ({ page }) => {
     await page.getByRole("button", { name: "Log item" }).click();
     await page.waitForURL(`**${base}/lost/*`);
     await expect(page.getByText("Black umbrella with wooden handle").first()).toBeVisible();
+    await page
+      .locator("summary")
+      .filter({ hasText: /^Outcome/ })
+      .click();
     await page.getByRole("button", { name: "Claimed", exact: true }).click();
-    await expect(page.getByText("Claimed").first()).toBeVisible();
+    await expect(page.getByRole("definition").filter({ hasText: /^Claimed$/ })).toBeVisible();
     await shot(page, "hk-lost-item");
   });
 
@@ -87,6 +96,10 @@ test("housekeeping faults and lost property", async ({ page }) => {
     await page.getByLabel(/What was found\?/).fill("Odd sock");
     await page.getByRole("button", { name: "Log item" }).click();
     await page.waitForURL(`**${base}/lost/*`);
+    await page
+      .locator("summary")
+      .filter({ hasText: /^Dispose of this item/ })
+      .click();
     await page.getByLabel("Reason").fill("Not worth keeping");
     await page.getByRole("button", { name: "Dispose of…" }).click();
     await expect(page.getByText("Disposed of").first()).toBeVisible();

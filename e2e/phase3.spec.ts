@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -134,9 +135,10 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
 
   await test.step("the out-of-range reading reaches the owner and is resolved", async () => {
     await page.goto(`/app/${slug}`);
-    await expect(page.getByText("Corrective action").first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Walk-in fridge/ }).first()).toBeVisible();
     await shot(page, "04-dashboard-action-centre");
     await page.goto(`/app/${slug}/actions?tab=corrective`);
+    await page.locator("summary").filter({ hasText: "What was done?" }).click();
     await page
       .getByLabel("What was done?")
       .fill("Moved stock to fridge 2 and called the engineer.");
@@ -197,8 +199,7 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
   });
 
   await test.step("owner assigns a task; staff complete it", async () => {
-    await page.goto(`/app/${slug}/tasks`);
-    await page.getByText("New task").click();
+    await page.goto(`/app/${slug}/tasks?new=task`);
     await page.getByLabel("Task", { exact: true }).fill("Deep clean the fryer");
     await page.getByLabel("Assign to").selectOption({ label: "Sam Staff" });
     await page.getByRole("button", { name: "Create task" }).click();
@@ -212,11 +213,16 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await page.goto(`/app/${slug}/search?q=fryer`);
     await expect(page.getByRole("link", { name: /Deep clean the fryer/ })).toBeVisible();
     await page.goto(`/app/${slug}/tasks`);
-    // Tasks is a section of Operations: the area is lit in the menu and Tasks in its tab row.
+    // Tasks is a page of the Operations menu: its line opens from the header and marks this page.
+    await page
+      .getByRole("navigation", { name: "Main menu" })
+      .getByRole("button", { name: "Operations" })
+      .click();
     await expect(
       page
-        .getByRole("navigation", { name: "Operations sections" })
-        .getByRole("link", { name: "Tasks", exact: true }),
+        .getByRole("banner")
+        .getByRole("link", { name: /^Tasks/ })
+        .first(),
     ).toHaveAttribute("aria-current", "page");
   });
 

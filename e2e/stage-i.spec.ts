@@ -1,6 +1,8 @@
 import { createHmac } from "node:crypto";
 import { grantAllModules } from "./support/grant-modules";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { openAddShift } from "./support/rota";
+import { test } from "./support/test";
 
 /**
  * Stage I: HR & Pay. A team member fills in their own personal details; the
@@ -63,8 +65,8 @@ async function freshCode(page: Page, secret: string, lastWindow: number) {
 }
 
 /** Publishes the week from the rota board (R1 publish dialog). */
-async function publishWeek(page: Page, changes: number) {
-  await page.getByRole("button", { name: new RegExp(`^Publish ${changes} change`) }).click();
+async function publishWeek(page: Page) {
+  await page.getByRole("button", { name: "Publish rota" }).click();
   const dialog = page.getByRole("dialog", { name: "Publish this week" });
   await dialog.getByRole("checkbox").last().check();
   const reasons = dialog.getByRole("textbox");
@@ -208,19 +210,18 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     await expect(page.getByRole("row").filter({ hasText: "£12.21 an hour" })).toBeVisible();
     await page.goto(`/app/${slug}/staff/pay?view=payroll`);
     await page.getByRole("button", { name: "Show" }).click();
-    await expect(page.getByText("No finished timesheets in this period.")).toBeVisible();
+    await expect(
+      page.getByText("No finished timesheets in this period.").filter({ visible: true }),
+    ).toBeVisible();
     await shot(page, "i5-pay");
 
     await page.goto(`/app/${slug}/rota`);
-    // Labour cost sits in the stats panel, which starts closed.
-    await page
-      .getByLabel("Stats and tools")
-      .getByRole("button", { name: "Stats and tools" })
-      .click();
+    // Labour cost sits in "Totals and filters", which starts closed.
+    await page.getByRole("button", { name: "Totals and filters" }).click();
     await expect(page.getByText(/Estimated labour cost this week: £0\.00/)).toBeVisible();
 
     await page.goto(`/app/${slug}/staff/hr-log`);
-    await expect(page.getByRole("heading", { name: "HR access log" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "HR access log", level: 1 })).toBeVisible();
     for (const what of [
       "Showed the full National Insurance number",
       "Added a pay rate",
@@ -244,9 +245,7 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
 
     // A shift yesterday that nobody clocked.
     await page.goto(`/app/${slug}/rota?week=${week}`);
-    const panel = page.locator("details").filter({ hasText: "Add a shift" });
-    if ((await panel.getAttribute("open")) === null)
-      await page.getByText("Add a shift", { exact: true }).click();
+    await openAddShift(page);
     const who = page.getByLabel("Who");
     const option = who.locator("option").filter({ hasText: "Sam Staff" }).first();
     await who.selectOption((await option.getAttribute("value")) ?? "");
@@ -255,14 +254,14 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     await page.getByLabel("Finish").fill("15:00");
     await page.getByRole("button", { name: "Add shift" }).click();
     await expect(page.getByText(/Shift added/).last()).toBeVisible();
-    await publishWeek(page, 1);
+    await publishWeek(page);
 
     // Timesheets: add the time as rostered, then approve it.
     await page.goto(`/app/${slug}/rota/timesheets?week=${week}`);
     await page.getByRole("button", { name: "They worked it" }).click();
     await expect(page.getByText("Time added as rostered.")).toBeVisible();
     await expect(page.getByText("±0 min against the rota")).toBeVisible();
-    await page.getByRole("button", { name: /^Approve, / }).click();
+    await page.getByRole("button", { name: /^Approve ?, / }).click();
     await expect(page.getByText("Approved.").first()).toBeVisible();
     await shot(page, "h3b-timesheets");
     await page.goto(`/app/${slug}/rota/timesheets?week=${week}&view=cost`);
@@ -280,9 +279,16 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     expect(blocked.status()).toBe(409);
     await shot(page, "h3b-payroll-blocked");
 
+    // At or above the 2026 minimum wage (£12.71), or the payroll check blocks the export.
     // Backdate the rate: ready, and the CSV has the new columns.
     await page.goto(staffProfile);
-    await page.getByLabel("Amount (£)").fill("12.21");
+    if (!(await page.getByLabel("Amount (£)").isVisible()))
+      await page
+        .locator("summary")
+        .filter({ hasText: /pay rate/i })
+        .first()
+        .click();
+    await page.getByLabel("Amount (£)").fill("12.80");
     await page.locator('input[name="effectiveFrom"]').fill(yesterday);
     await page.getByRole("button", { name: "Add pay rate" }).click();
     await expect(page.getByText(/Pay rate (added|saved)/)).toBeVisible();
@@ -294,7 +300,7 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     expect(csv.status()).toBe(200);
     const body = await csv.text();
     expect(body).toContain("Paid leave hours");
-    expect(body).toContain("54.95"); // 4.5 paid hours (30 min break) × £12.21
+    expect(body).toContain("57.60"); // 4.5 paid hours (30 min break) × £12.80
   });
 
   await test.step("the next sign-in asks for a code", async () => {
@@ -306,7 +312,7 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     await page.getByLabel("6-digit code").fill(c.code);
     await page.getByRole("button", { name: "Continue" }).click();
     await page.waitForURL(`**/app/${slug}/staff/hr-log`);
-    await expect(page.getByRole("heading", { name: "HR access log" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "HR access log", level: 1 })).toBeVisible();
   });
 
   await test.step("clean up: remove the authenticator app", async () => {

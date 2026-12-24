@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./support/test";
 
 /**
  * Access by approval (02/12/2026): visitors request access, unapproved people
@@ -15,7 +16,7 @@ test.skip(!staff.email, "Set E2E_STAFF_* to run the end-to-end tests.");
 test("Access: request form, waiting screen and admin protection", async ({ page }) => {
   await test.step("the landing page offers the demo and access, not sign-up", async () => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Try the demo" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Try the live demo/ }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Request access" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /Get started|Create your workspace/ })).toHaveCount(
       0,

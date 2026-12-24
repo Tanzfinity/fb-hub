@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { openAddShift } from "./support/rota";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -53,10 +55,7 @@ async function addShift(
     training?: boolean;
   },
 ) {
-  const panel = page.locator("details").filter({ hasText: "Add a shift" });
-  await expect(panel).toBeVisible();
-  if ((await panel.getAttribute("open")) === null)
-    await page.getByText("Add a shift", { exact: true }).click();
+  await openAddShift(page);
   const who = page.getByLabel("Who");
   const option = who.locator("option").filter({ hasText: o.who }).first();
   await who.selectOption((await option.getAttribute("value")) ?? "");
@@ -165,7 +164,7 @@ test("Stage H4: department rota, training shifts and naming someone on an open s
       department: "Kitchen",
       training: true,
     });
-    await expect(page.getByText("Training", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /Training/ }).first()).toBeVisible();
     await page
       .getByRole("group", { name: "Show the rota as" })
       .getByRole("button", { name: "Stats" })
@@ -181,9 +180,9 @@ test("Stage H4: department rota, training shifts and naming someone on an open s
   await test.step("Sam sees and plans only the Kitchen", async () => {
     await sam.goto(`/app/${slug}/rota?week=${week}`);
     const open = sam.getByRole("row").filter({ hasText: "Open shifts" });
-    await expect(open.getByText("10:00–16:00")).toBeVisible();
+    await expect(open.getByText("10:00–16:00").first()).toBeVisible();
     await expect(open.getByText("18:00–23:00")).toHaveCount(0);
-    await sam.getByText("Add a shift", { exact: true }).click();
+    await openAddShift(sam);
     const depts = sam.locator("#shift-department option");
     await expect(depts).toHaveText(["Kitchen"]);
     await shot(sam, "h4-department-manager-week");
@@ -198,7 +197,7 @@ test("Stage H4: department rota, training shifts and naming someone on an open s
     await open.getByRole("button", { name: "Assign" }).click();
     await expect(sam.getByText("Shift given to them.")).toBeVisible();
     const row = sam.getByRole("row").filter({ hasText: "Sam Staff" });
-    await expect(row.getByText("10:00–16:00")).toBeVisible();
+    await expect(row.getByText("10:00–16:00").first()).toBeVisible();
   });
 
   await test.step("Sam's Build week skips other departments instead of failing at save", async () => {
@@ -228,7 +227,7 @@ test("Stage H4: department rota, training shifts and naming someone on an open s
     await review.getByRole("button", { name: "Save changes" }).click();
     await expect(saveBar).toBeHidden();
     const open = sam.getByRole("row").filter({ hasText: "Open shifts" });
-    await expect(open.getByText("10:00–16:00")).toBeVisible();
+    await expect(open.getByText("10:00–16:00").first()).toBeVisible();
   });
 
   await test.step("the day view offers the same picker for open shifts", async () => {

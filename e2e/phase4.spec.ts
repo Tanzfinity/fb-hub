@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -97,7 +98,7 @@ test("Phase 4: team records — profiles, onboarding, certificates and skills", 
   await test.step("owner sets up onboarding, a profile, a certificate and skills", async () => {
     await page.goto(`/app/${slug}/staff/onboarding`);
     await page.getByRole("button", { name: "Add suggested steps" }).click();
-    await expect(page.getByText("Contract signed")).toBeVisible();
+    await expect(page.getByText("Contract signed").last()).toBeVisible();
 
     await page.goto(`/app/${slug}/staff/skills?new=1`);
     await page.getByLabel("Skill", { exact: true }).fill("Barista");
@@ -117,7 +118,12 @@ test("Phase 4: team records — profiles, onboarding, certificates and skills", 
     await expect(page.getByText("Step marked as done.")).toBeVisible();
 
     await page.goto(`${staffProfileUrl}?tab=qualifications`);
-    await page.getByText("Add a certificate").click();
+    await page
+      .getByRole("main")
+      .getByText("Add a certificate")
+      .filter({ visible: true })
+      .first()
+      .click();
     await page.getByLabel("Certificate", { exact: true }).fill("Level 2 Food Hygiene and Safety");
     await page.getByLabel("Expires on").fill(inTenDays());
     await page.getByRole("button", { name: "Save certificate" }).click();

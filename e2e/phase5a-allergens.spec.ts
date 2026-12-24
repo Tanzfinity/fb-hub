@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -220,7 +221,9 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
     await expect(pie).toContainText("cereals containing gluten (wheat), milk");
     await shot(page, "5a-owner-lookup");
     await page.goto(dishUrl);
-    await expect(page.getByText("Approved allergen information (version 1)")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Approved allergen information (version 1)" }),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "Approve and publish" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Add to recipe" })).toHaveCount(0);
     await page.goto(`/app/${slug}/allergens/ingredients`);

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -33,8 +34,7 @@ async function shot(page: Page, name: string) {
 }
 
 async function addTask(page: Page, slug: string, title: string, place: string) {
-  await page.goto(`/app/${slug}/tasks`);
-  await page.getByText("New task", { exact: true }).click();
+  await page.goto(`/app/${slug}/tasks?new=task`);
   await page.getByLabel("Task", { exact: true }).fill(title);
   await page.getByLabel("Property or department").selectOption({ label: place });
   await page.getByRole("button", { name: "Create task" }).click();
@@ -131,8 +131,8 @@ test("Stage D: overview, approvals and department-level access", async ({ browse
 
   await test.step("the owner's overview and approvals inbox", async () => {
     await page.goto(`/app/${slug}`);
-    await expect(page.getByRole("list", { name: "Today at a glance" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Departments today" })).toBeVisible();
+    for (const name of ["Needs you", "Today", "Jobs by area"])
+      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     await shot(page, "d1-overview");
     await page.goto(`/app/${slug}/approvals`);
     // The row's title and its Open button both link the issue.
@@ -148,8 +148,8 @@ test("Stage D: overview, approvals and department-level access", async ({ browse
     await phone.goto(`/app/${slug}`);
     const tabs = phone.getByRole("navigation", { name: "Main" }).last();
     // A department manager's phone bar opens on their own department (22/12/2026).
-    for (const name of ["Home", "My work", "Rota", "Menu"])
-      await expect(tabs.getByText(name, { exact: true })).toBeVisible();
+    for (const name of [/^Home/, /^My work/, /^Rota/, /^Menu/])
+      await expect(tabs.getByRole("link", { name })).toBeVisible();
     await phone.goto(`/app/${slug}/tasks?view=team`);
     await expect(phone.getByText("Descale the combi oven")).toBeVisible();
     await expect(phone.getByText("Deep clean the bar fridges")).toHaveCount(0);

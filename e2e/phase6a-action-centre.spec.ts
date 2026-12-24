@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -103,7 +104,7 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
     const d = await manage();
     await d.getByLabel("Snooze for").selectOption("4");
     await d.getByLabel("Reason (optional)").fill("Will read after service");
-    await d.getByRole("button", { name: "Snooze" }).click();
+    await d.getByRole("button", { name: "Snooze", exact: true }).click();
     await expect(page.getByText("Item snoozed.")).toBeVisible();
 
     await page.goto(`/app/${slug}/actions`);
@@ -144,7 +145,7 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
   await test.step("team member sees no owner or snooze controls or settings", async () => {
     await staffPage.goto(`/app/${slug}/actions`);
     await expect(staffPage.getByRole("heading", { name: "Action Centre" })).toBeVisible();
-    await expect(staffPage.getByText("Owner and snooze")).toHaveCount(0);
+    await expect(staffPage.getByRole("button", { name: /Owner and snooze/ })).toHaveCount(0);
     await expect(staffPage.getByRole("heading", { name: "Priorities and alerts" })).toHaveCount(0);
     await staffPage.goto(`/app/${slug}/today`);
     await expect(staffPage.getByText(/Your day is on the Overview page/)).toBeVisible();

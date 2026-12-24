@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -52,6 +53,7 @@ test("HACCP plan and supplier approval", async ({ page }) => {
 
   await test.step("start a plan from the template, publish it, then open a new draft", async () => {
     await page.goto(`${base}/haccp`);
+    await page.getByRole("main").locator("summary").filter({ hasText: "Main site" }).click();
     await page.getByLabel("Nation").selectOption("england");
     await page.getByRole("button", { name: "Start a plan" }).click();
     await page.waitForURL(`**${base}/haccp/*/edit`);
@@ -76,11 +78,12 @@ test("HACCP plan and supplier approval", async ({ page }) => {
   });
 
   await test.step("suspend a supplier", async () => {
-    await page.goto(`${base}/suppliers`);
+    await page.goto(`${base}/suppliers?new=1`);
     await page.getByLabel("Name", { exact: true }).fill("E2E Seafood Ltd");
     await page.getByRole("button", { name: "Add supplier" }).click();
     await expect(page.getByText("Supplier added.").last()).toBeVisible();
     await page.getByRole("link", { name: "E2E Seafood Ltd" }).click();
+    await page.locator("summary").filter({ hasText: "Approval checks" }).click();
     await page
       .getByRole("group", { name: "Decision" })
       .getByText("Suspended", { exact: true })
@@ -91,7 +94,7 @@ test("HACCP plan and supplier approval", async ({ page }) => {
   });
 
   await test.step("a delivery from it needs a reason and is still recorded", async () => {
-    await page.goto(`${base}/deliveries`);
+    await page.goto(`${base}/deliveries?new=1`);
     await page
       .getByLabel("Supplier", { exact: true })
       .selectOption({ label: "E2E Seafood Ltd (suspended)" });
@@ -111,7 +114,7 @@ test("HACCP plan and supplier approval", async ({ page }) => {
     ).toBeVisible();
     const cell = page.getByRole("cell", { name: "Usual supplier out of stock." });
     await expect(cell).toBeVisible();
-    await expect(cell).toHaveClass(/text-danger/);
+    await expect(cell).toHaveClass(/danger-text/);
     await shot(page, "haccp-report");
   });
 

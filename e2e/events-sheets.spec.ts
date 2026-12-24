@@ -1,5 +1,6 @@
 import { grantAllModules } from "./support/grant-modules";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 
 /**
  * Events function sheets (05/12/2026): extra booking fields, a ready-made template, sheet
@@ -159,7 +160,7 @@ test("Events sheets: fields, template, writers, issued sheet, menu, readers and 
     await expect(page.getByText(/Function sheet issued/)).toBeVisible();
     await page.goto(`${eventUrl}/sheet`);
     await expect(page.getByRole("heading", { name: "Extra details" })).toBeVisible();
-    await expect(page.getByText("Cake", { exact: true })).toBeVisible();
+    await expect(page.getByText("Cake", { exact: true }).last()).toBeVisible();
     await expect(page.getByText("Three tier")).toBeVisible();
     await expect(page.getByText("Check the cake stand")).toBeVisible();
     await expect(page.getByText("(version 1)", { exact: true })).toBeVisible();

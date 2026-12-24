@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { test } from "./support/test";
 
 /** Opens the rota's More menu (views, this week's actions, downloads). */
 const openMore = (page: Page) =>
@@ -226,7 +227,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
       cellOf(samRow(), plusDays(next, 3)).getByRole("button", { name: /Changed/ }),
     ).toHaveCount(0);
     await page.goto(`/app/${slug}/rota/history?week=${next}`);
-    await expect(page.getByText("Reverted").or(page.getByText("Changed")).first()).toBeVisible();
+    await expect(page.getByRole("cell", { name: /^(Reverted|Changed)/ }).first()).toBeVisible();
     await page.getByRole("link", { name: /^Publications/ }).click();
     await expect(page.getByText(/2 new, 0 changed, 0 removed/)).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/rota-history.png`, fullPage: true });
@@ -319,9 +320,9 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await expect(build.getByText(/Row 3: nobody called "Nobody Here"/)).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/rota-build.png` });
     await build.getByRole("button", { name: "Add 1 change to the board" }).click();
-    await expect(cellOf(samRow(), sunday).getByText("12:00–16:00")).toBeVisible();
+    await expect(cellOf(samRow(), sunday).getByText("12:00–16:00").first()).toBeVisible();
     await reviewAndSave();
-    await expect(cellOf(samRow(), sunday).getByText("12:00–16:00")).toBeVisible();
+    await expect(cellOf(samRow(), sunday).getByText("12:00–16:00").first()).toBeVisible();
 
     const xlsx = await page.request.get(`/app/${slug}/rota/export?week=${after}&format=xlsx`);
     expect(xlsx.status()).toBe(200);
@@ -361,7 +362,10 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     if (shots) await page.screenshot({ path: `${shots}/rota-board.png` });
 
     await page.goto(`/app/${slug}`);
-    await expect(page.getByRole("heading", { name: "Who's working today" })).toBeVisible();
+    // Home names who is on; the full list with each person's state is on the rota's Today page.
+    await expect(page.getByRole("heading", { name: "On shift" })).toBeVisible();
+    await expect(page.getByRole("main").getByText("Sam Staff").first()).toBeVisible();
+    await page.goto(`/app/${slug}/rota/today`);
     const row = page.locator("[data-status]").filter({ hasText: "Sam Staff" });
     await expect(row).toHaveAttribute("data-status", /working|notIn/);
 
@@ -397,7 +401,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
       todayCell.getByRole("button", { name: /^Holiday leave: Sam Staff/ }),
     ).toBeVisible();
 
-    await page.goto(`/app/${slug}`);
+    await page.goto(`/app/${slug}/rota/today`);
     await expect(row).toHaveAttribute("data-status", "leave");
     if (shots) await page.screenshot({ path: `${shots}/dashboard-working-today.png` });
 

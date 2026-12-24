@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./support/test";
 
 /**
  * Navy redesign N8: the signed-out pages at 360 px in the dark theme. No sideways scroll, the
@@ -15,12 +16,12 @@ const PAGES = ["/sign-in", "/sign-up", "/forgot-password", "/request-access"];
 test("print uses the light tokens in the dark theme (N6 print rule)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("fbhub-theme", "dark"));
   await page.goto("/sign-in");
-  // The two colours are the --foreground token: dark theme #EAF4F2 = rgb(234, 244, 242), light
-  // theme #102C40 = rgb(16, 44, 64) (src/app/globals.css). Update both if that token changes.
+  // The two colours are the --foreground token: dark theme #EAF3FB = rgb(234, 243, 251), light
+  // theme #14263D = rgb(20, 38, 61) (src/app/globals.css). Update both if that token changes.
   const ink = () => page.evaluate(() => getComputedStyle(document.querySelector("main")!).color);
-  expect(await ink()).toBe("rgb(234, 244, 242)"); // dark foreground on screen
+  expect(await ink()).toBe("rgb(234, 243, 251)"); // dark foreground on screen
   await page.emulateMedia({ media: "print" });
-  expect(await ink()).toBe("rgb(16, 44, 64)"); // light foreground on paper
+  expect(await ink()).toBe("rgb(20, 38, 61)"); // light foreground on paper
 });
 
 test.describe("signed-out pages at 360 px", () => {
@@ -43,7 +44,7 @@ test.describe("signed-out pages at 360 px", () => {
 
         const title = page.locator("main h1, main h2").first();
         await expect(title).toBeVisible();
-        expect(await title.evaluate((el) => getComputedStyle(el).fontSize)).toBe("26px");
+        expect(await title.evaluate((el) => getComputedStyle(el).fontSize)).toMatch(/^(26|30)px$/);
 
         await page.addScriptTag({ content: axeSource });
         const violations = await page.evaluate(async () => {

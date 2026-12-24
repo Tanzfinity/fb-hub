@@ -1,5 +1,6 @@
 import { grantAllModules } from "./support/grant-modules";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 
 /**
  * Hotel PMS (Guestline RezLynx), 06/12/2026: practice set-up in Settings → Integrations,
@@ -78,9 +79,19 @@ test("Hotel PMS: practice figures, Sync now and the figures on Today and the rot
   });
 
   await test.step("the rota and the week plan show the hotel figures, read-only", async () => {
+    // The hotel line sits on the phone's day list; the wide week shows the "Practice" notice.
+    const wide = page.viewportSize();
     await page.goto(`/app/${slug}/rota`);
-    await expect(page.getByText(/In house \d+ · Arr \d+ · Dep \d+/).first()).toBeVisible();
+    await page.locator("summary").filter({ hasText: "Practice" }).click();
     await expect(page.getByText(/Practice figures: the hotel figures on this rota/)).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(
+      page
+        .getByText(/In house \d+ · Arr \d+ · Dep \d+/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
+    if (wide) await page.setViewportSize(wide);
 
     await page.goto(`/app/${slug}/rota/week-plan`);
     await expect(page.getByText("Hotel figures")).toBeVisible();

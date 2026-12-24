@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { openAddShift } from "./support/rota";
+import { test } from "./support/test";
 
 /** Opens the rota's More menu (views, this week's actions, downloads). */
 const openMore = (page: Page) =>
@@ -50,9 +52,7 @@ async function addShift(
   page: Page,
   o: { who: string; day: number; start: string; end: string; dept: string },
 ) {
-  const panel = page.locator("details").filter({ hasText: "Add a shift" });
-  await expect(panel).toBeVisible();
-  if ((await panel.getAttribute("open")) === null) await panel.locator("summary").click();
+  await openAddShift(page);
   const who = page.getByLabel("Who");
   const option = who.locator("option").filter({ hasText: o.who }).first();
   await who.selectOption((await option.getAttribute("value")) ?? "");

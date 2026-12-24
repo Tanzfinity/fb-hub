@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -37,16 +38,14 @@ function tomorrow(): string {
 }
 
 async function book(page: Page, base: string, date: string, guest: string) {
-  await page.goto(`${base}/diary?date=${date}`);
-  await page
-    .getByLabel("Treatment", { exact: true })
-    .selectOption({ label: "Back massage (30 min)" });
+  await page.goto(`${base}/diary?date=${date}&book=1`);
+  await page.getByLabel("Treatment", { exact: true }).selectOption({ index: 1 });
   const therapist = page.getByLabel("Therapist", { exact: true });
   await therapist.selectOption({ index: 1 });
   await page.getByLabel("Room", { exact: true }).selectOption({ label: "Willow Room" });
   await page.getByLabel("Date", { exact: true }).fill(date);
   await page.getByLabel("Start", { exact: true }).fill("10:00");
-  await page.getByLabel("Guest's name").fill(guest);
+  await page.getByLabel("Lead guest's name").fill(guest);
   await page.getByRole("button", { name: "Book", exact: true }).click();
 }
 
@@ -68,10 +67,12 @@ test("spa booking, clash, consent and the DPIA notice", async ({ page }) => {
     await page.waitForURL(`**/app/${slug}`);
     await grantAllModules(page, slug);
 
-    await page.goto(`${base}/setup`);
+    await page.goto(`${base}/setup?tab=rooms&new=room`);
     await page.getByLabel("Room name").first().fill("Willow Room");
     await page.getByRole("button", { name: "Add room" }).click();
     await expect(page.getByText("Willow Room").first()).toBeVisible();
+    await page.goto(`${base}/setup?tab=consultations`);
+    await page.locator("summary").filter({ hasText: "Consent form" }).click();
     await page.getByLabel("Title", { exact: true }).fill("Treatment consent");
     await page
       .getByLabel("Wording the guest agrees to")
@@ -79,25 +80,27 @@ test("spa booking, clash, consent and the DPIA notice", async ({ page }) => {
     await page.getByRole("button", { name: "Publish new version" }).first().click();
     await expect(page.getByText("Published as a new version.").last()).toBeVisible();
 
-    await page.goto(`${base}/treatments`);
+    await page.goto(`${base}/treatments?new=1`);
     await page.getByLabel("Name", { exact: true }).last().fill("Back massage");
     await page.getByLabel("Minutes", { exact: true }).last().fill("30");
     // The consultation section (and its DPIA notice) shows only for treatments that need one.
     await page.getByLabel("Needs a health consultation before treatment").last().check();
     await page.getByRole("button", { name: "Add treatment" }).click();
     await expect(page.getByText("Back massage").first()).toBeVisible();
-    const links = page
-      .locator("fieldset")
-      .filter({ has: page.getByRole("checkbox") })
-      .first();
-    await links.getByRole("checkbox", { name: "Back massage" }).check();
-    await links.locator("xpath=..").getByRole("button", { name: "Save treatments" }).click();
-    await expect(links.getByRole("checkbox", { name: "Back massage" })).toBeChecked();
+    // Who does what: one closed row a person, and one Save for the page.
+    await page.goto(`${base}/treatments?tab=who`);
+    const main = page.getByRole("main");
+    const person = main.locator("summary").filter({ hasText: "Olivia Owner" });
+    if (!(await person.isVisible())) await main.locator("summary").first().click();
+    await person.click();
+    await main.getByRole("checkbox", { name: "Back massage" }).first().check();
+    await main.getByRole("button", { name: /^Save/ }).click();
+    await expect(main.getByText(/saved/i).filter({ visible: true }).first()).toBeVisible();
   });
 
   await test.step("book a treatment, then see a clash refused", async () => {
     await book(page, base, date, "E2E Guest");
-    await expect(page.getByText("Booked.").last()).toBeVisible();
+    await expect(page.getByText(/^Booked/).last()).toBeVisible();
     await page.goto(`${base}/diary?date=${date}`);
     await expect(page.getByText("E2E Guest").first()).toBeVisible();
     await shot(page, "spa-diary");

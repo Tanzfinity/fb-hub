@@ -1,5 +1,6 @@
 import { grantAllModules } from "./support/grant-modules";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 
 /**
  * Navy redesign review fix: the allergen chart and the issued event function sheet print light
@@ -34,14 +35,16 @@ type Finding = { tag: string; text: string; background: string; color: string; r
 /** Visible elements under `selector` whose own background is dark or whose text is faint on white. */
 async function darkOnPaper(page: Page, selector: string): Promise<Finding[]> {
   return page.evaluate((sel) => {
+    // A canvas turns any colour the browser reports (rgb, color(), oklab …) into plain RGBA.
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const ink = canvas.getContext("2d", { willReadFrequently: true })!;
     const parse = (c: string) => {
-      const m = c.match(/rgba?\(([^)]+)\)/);
-      if (!m) return null;
-      const [r, g, b, a = 1] = m[1]
-        .split(/[ ,/]+/)
-        .filter(Boolean)
-        .map(Number);
-      return { r, g, b, a };
+      ink.clearRect(0, 0, 1, 1);
+      ink.fillStyle = c;
+      ink.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ink.getImageData(0, 0, 1, 1).data;
+      return { r, g, b, a: a / 255 };
     };
     const lum = ({ r, g, b }: { r: number; g: number; b: number }) => {
       const ch = (v: number) => {
@@ -58,8 +61,8 @@ async function darkOnPaper(page: Page, selector: string): Promise<Finding[]> {
       const box = el.getBoundingClientRect();
       if (style.display === "none" || style.visibility === "hidden" || box.width === 0) continue;
       const bg = parse(style.backgroundColor);
-      const fg = parse(style.color)!;
-      const bgDark = bg && bg.a > 0.5 && lum(bg) < 0.6;
+      const fg = parse(style.color);
+      const bgDark = bg.a > 0.5 && lum(bg) < 0.6;
       const ownText = [...el.childNodes].some(
         (n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim() !== "",
       );
@@ -102,11 +105,11 @@ test("allergen chart and function sheet print dark text on white in the dark the
     await page.emulateMedia({ media: "screen" });
     // On screen the dark theme is on, so the check below proves the print switch.
     expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe(
-      "rgb(234, 244, 242)", // --foreground, dark theme (#EAF4F2)
+      "rgb(248, 236, 238)", // --foreground, Sunrise dark (#F8ECEE)
     );
     await page.emulateMedia({ media: "print" });
     expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe(
-      "rgb(16, 44, 64)", // --foreground, light theme (#102C40)
+      "rgb(20, 38, 61)", // --foreground, light theme (#14263D)
     );
     expect(await darkOnPaper(page, "main")).toEqual([]);
   });
@@ -124,6 +127,11 @@ test("allergen chart and function sheet print dark text on white in the dark the
     const eventUrl = page.url().split("?")[0];
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.getByText("Confirmed", { exact: true }).first()).toBeVisible();
+    await page.goto(`${eventUrl}/sheet/edit`);
+    await page.getByRole("button", { name: "Add a line" }).click();
+    await page.getByLabel("Description").last().fill("Check the cake stand");
+    await page.getByRole("button", { name: "Save working sheet" }).click();
+    await expect(page.getByText("Working sheet saved.")).toBeVisible();
     await page.goto(`${eventUrl}?tab=sheet`);
     await page.getByRole("button", { name: "Issue to the team" }).click();
     await expect(page.getByText(/Function sheet issued/)).toBeVisible();

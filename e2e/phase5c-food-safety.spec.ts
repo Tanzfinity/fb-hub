@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/test";
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -58,15 +59,16 @@ test("Phase 5c: offline records, photo evidence and record keeping", async ({ pa
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
 
-    await page.goto(`${base}/equipment`);
+    await page.goto(`${base}/equipment?new=1`);
     await page.getByLabel("Name").last().fill("Walk-in fridge");
     await page.getByRole("button", { name: "Add equipment" }).click();
     await expect(page.getByText("Equipment added.").last()).toBeVisible();
 
-    await page.goto(`${base}/cleaning`);
+    await page.goto(`${base}/cleaning?tab=schedule&new=1`);
     await page.getByLabel("Task").fill("Wipe down prep benches");
     await page.getByRole("button", { name: "Add task" }).click();
     await expect(page.getByText("Cleaning task added.").last()).toBeVisible();
+    await page.goto(`${base}/cleaning`);
   });
 
   await test.step("sign off cleaning offline, then it is sent when back online", async () => {
@@ -110,11 +112,12 @@ test("Phase 5c: offline records, photo evidence and record keeping", async ({ pa
     await expect(page.getByAltText("Photo you added")).toBeVisible();
     await page.getByRole("button", { name: "Log", exact: true }).click();
     await expect(page.getByText(/corrective action has been opened/).last()).toBeVisible();
+    await page.goto(`${base}?tab=recent`);
     await expect(page.getByRole("link", { name: "Photo" }).first()).toBeVisible();
   });
 
   await test.step("record a delivery with a photo", async () => {
-    await page.goto(`${base}/deliveries`);
+    await page.goto(`${base}/deliveries?new=1`);
     await page.getByLabel("Supplier").fill("Fresh Foods Ltd");
     // A supplier not on the list yet needs a reason before the delivery is taken.
     await page
@@ -146,6 +149,7 @@ test("Phase 5c: offline records, photo evidence and record keeping", async ({ pa
     await expect(page.getByText("Records will be kept for 24 months.").last()).toBeVisible();
     await expect(page.getByLabel("Keep records for")).toHaveValue("24");
     await expect(page.getByText(/^Nothing is older than \d{2}\/\d{2}\/\d{4}\.$/)).toBeVisible();
+    await page.goto(`${base}?tab=recent`);
     await expect(page.getByRole("link", { name: "Photo" }).first()).toBeVisible();
     await shot(page, "5c-records-retention");
   });
