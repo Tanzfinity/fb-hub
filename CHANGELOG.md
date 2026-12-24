@@ -2,18 +2,17 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Sunrise on the rota grid and the spa diary (24/12/2026, not live yet)
+## Sunrise on the rota grid and the spa diary (24/12/2026, live 24/12/2026)
 
 - **The rota wears the Sunrise colours** (owner request), light and dark: week grid, day view, phone day list, staffing chart, stats, 2 weeks and Dates. Peach head row, cream column for today, plum links and buttons, mauve leave; breakfast, lunch and dinner are gold, peach and mauve; rain and snow are plum and rose instead of blue. The key matches: "Training" is now the colour of the cap on the shift.
 - **The spa diary too:** booked gold, confirmed mauve, checked in green, and plum stripes while a room is made ready. Completed, cancelled, no-show, clash, blocked and closed keep their patterns. The words are always shown. The help guide names the new colours.
 - Colours only: layout, wording and behaviour are unchanged. Department colours and everything printed stay as they were.
 
-## Home header pictures in Sunrise colours (24/12/2026, not live yet)
+## Home header pictures in Sunrise colours (24/12/2026, live 24/12/2026)
 
 - **The nine drawn pictures for the top of Home are redrawn in plum, mauve, rose, peach and cream** instead of navy and teal: Aurora, Tide, City at night, Coast at dusk, Mountain lodge, Botanical, Contours, Facets and Classic (was "Classic navy"). Same scenes and same saved choices; text on them stays white.
 - White text is at least 4.5:1 wherever it sits, measured on the drawn pictures. A test keeps navy, teal and green out of them.
 - `scripts/backgrounds/generate.py` now also draws the sign-in panel's Sunrise lines; both sign-in files are unchanged.
-- Waits for the owner to see the pictures.
 
 ## Sunrise on the other public pages (24/12/2026, live 24/12/2026)
 

@@ -40,7 +40,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Sunrise look and simpler menus: live 24/12/2026. Design `docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md`, plan `docs/superpowers/plans/2026-12-23-sunrise-simpler-app.md`.
 - [x] Sunrise colours on the landing page: live 24/12/2026.
 - [x] Sunrise colours on the other public pages (sign-in, help, legal, integrations, demo), the admin pages, spa guest booking and the clock-in tablet: live 24/12/2026.
-- [ ] Sunrise on the rota grid, the spa diary and the nine Home pictures (Claude, then you): built 24/12/2026; waits for your go-ahead to publish.
+- [x] Sunrise on the rota grid, the spa diary and the nine Home pictures: live 24/12/2026.
 - [x] Spa treatments kept per property when "Who does what" is saved, and clearer Events list on phones: live 24/12/2026.
 - [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.
 - [x] Staff phone app: its own layout, different from the manager's (Claude): added 12/12/2026 at your request. Done 18/12/2026: tabs Today, Rota, Checklists, Me; slim header; Who's on today (boards ST1–ST5).
