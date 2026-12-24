@@ -59,7 +59,7 @@ Each link follows the access rule its page already has. The page checks again wh
 
 ### Phone (managers)
 
-Header: leaf, property, Search, New. Bottom bar: Home, My work with its number, Rota, Menu. Menu is a plain list of areas; each opens its grouped pages with "Back to menu". All pages, Settings and Help sit at the foot. If someone has no Rota, that tab is left out. Staff keep their own four tabs.
+Header: leaf, property, Search, New. Bottom bar: Home, My work with its number, Rota, Menu. Menu is a plain list of areas; each opens its grouped pages with "Back to menu". Manager Assistant, All pages, Settings and Help sit at the foot. If someone has no Rota, that tab is left out. Staff keep their own four tabs.
 
 ## 5. Home
 
@@ -111,7 +111,7 @@ Tabs: All, Checks, To approve, Team, Waiting on others, Updates.
 - On the Home band, text uses the main text colour only: quieter text is 3.93:1 and red text 3.87:1 at its mauve end, which is too faint.
 - Colour never carries meaning alone; a word always goes with it.
 - Boxes have 14 px corners and buttons 10 px, both at least 44 px high where they can be pressed.
-- Sunrise applies inside the signed-in workspace and the account page only. Every other page keeps its current colours.
+- Sunrise applies inside the signed-in workspace and the account page only. Every other page, and everything printed, keeps its current colours. Error and "Page not found" screens inside the workspace keep the menus and Sunrise.
 - The rota grid keeps today's colours exactly. The buttons and header around it follow Sunrise.
 
 ## 8. Points for the owner to check

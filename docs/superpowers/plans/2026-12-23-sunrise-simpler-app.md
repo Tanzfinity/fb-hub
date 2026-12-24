@@ -6,11 +6,11 @@
 
 **Goal:** a manager sees on one screen what needs them and what is on today, and reaches any page from plain word menus, in the Sunrise colours.
 
-**Architecture:** the colours are a token layer that applies only when the workspace shell is on the page. The menus are data (`menu-map.ts`) laid over the existing navigation model, so existing access rules are reused. Home, My work and the red number share one pure grouping module (`src/core/my-work.ts`) and one list of open items.
+**Architecture:** the colours are a token layer that applies only on screen, and only when the workspace shell or an account page is showing. The menus are data (`menu-map.ts`) laid over the existing navigation model, so existing access rules are reused. Home, My work and the red number share one pure grouping module (`src/core/my-work.ts`) and one list of open items.
 
 **Tech Stack:** Next.js 16 App Router, React 19, TypeScript strict, Tailwind 4 tokens, next-intl (en-GB), Supabase (read through the existing functions), Vitest, Playwright. No new packages.
 
-**Spec:** `docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md`. Drawings: canvas "Taventra Hub: simpler layout", page "Sunrise, chosen".
+**Spec:** `docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md`. **Page lists:** `docs/redesign/sunrise/coverage.md` (all 177 pages) and `docs/redesign/sunrise/clutter.md`. Drawings: canvas "Taventra Hub: simpler layout", page "Sunrise, chosen".
 
 ## Global Constraints
 
@@ -54,13 +54,14 @@
 ### Task 1: The Sunrise colours
 
 **Files:**
-- Modify: `src/app/globals.css`, `src/app/app/[orgSlug]/layout.tsx`, the `/account` layout or page, `src/modules/rota/components/rota-board.tsx` (one class on the grid's container)
-- Test: `src/lib/contrast.test.ts`, `src/lib/sunrise-scope.test.ts` (new)
+- Modify: `src/app/globals.css`, `src/app/app/[orgSlug]/layout.tsx`, `src/app/account/security/page.tsx`, `src/app/account/terms/page.tsx`, `src/components/brand/logo.tsx` (own colour tokens, same values), and every rota view (week grid, day view, day agenda, phone list, staffing chart, `/rota/range`, today's rota panel)
+- Create: `src/app/app/[orgSlug]/error.tsx`, `src/app/app/[orgSlug]/not-found.tsx`, so an error keeps the menus and colours
+- Test: `src/lib/contrast.test.ts`, `src/lib/sunrise-scope.test.ts` (new), `print-theme.test.ts`
 
 **Interfaces:**
 - Produces: `data-look="sunrise"` on the workspace shell; tokens `--home-band`, `--box-peach`, `--box-mauve`, `--box-cream`, `--count`, `--count-foreground`, `--header`, `--header-foreground`; class `.rota-classic`.
 
-Selectors: light `:root:has([data-look="sunrise"])`; dark `:root[data-theme="dark"]:has([data-look="sunrise"])`; device preference `:root:not([data-theme="light"]):has([data-look="sunrise"])` inside the dark media query. Dialogs render outside the shell, so the layer must sit on `:root`, not on the shell itself. Every existing token that shows blue, navy or turquoise in the app gets a Sunrise value in both themes.
+Selectors: light `:root:has([data-look="sunrise"])`; dark `:root[data-theme="dark"]:has([data-look="sunrise"])`; device preference `:root:not([data-theme="light"]):has([data-look="sunrise"])` inside the dark media query. All three sit inside `@media screen`, so paper keeps today's colours. The layer sits on `:root`, so nothing drawn outside the shell is missed. Every token listed in section 3 of the coverage file gets a Sunrise value in both themes, including `--cta*` (the real main button) and `--glass-*`. `.area-*`, `.gloss-*`, `.band-*` and `HEADER_AREA_COLOURS` go when nothing uses them.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -80,19 +81,21 @@ it("the two dark Sunrise blocks are identical");
 it("every token in the light Sunrise block has a dark value");
 it("no Sunrise value is set outside a [data-look='sunrise'] selector");
 it("does not redefine --dept-*, --rota-head, weather, meal or --logo-* tokens");
+it("Sunrise is inside @media screen, so printed pages do not change");
+it("the logo's words and leaves have their own tokens with today's values");
 it(".rota-classic repeats today's :root value, light and dark, for each token it sets");
 ```
 
 - [ ] **Step 2:** Run `pnpm vitest run src/lib`. Expected: the new tests fail with "No block for …".
-- [ ] **Step 3:** Add the token layer, the marker attribute and `.rota-classic` (it sets back `--surface`, `--surface-muted`, `--border`, `--foreground`, `--muted-foreground`, `--table-head` and any other token the grid reads).
+- [ ] **Step 3:** Add the token layer, the marker attribute and `.rota-classic` (it sets back `--surface`, `--surface-muted`, `--border`, `--foreground`, `--muted-foreground`, `--table-head` `--accent-text`, `--ring`, the corner sizes and any other token a rota view reads).
 - [ ] **Step 4:** Run `pnpm vitest run src/lib`. Expected: PASS.
-- [ ] **Step 5:** On the local copy take the rota grid, landing page, sign-in and guest booking page before and after, light and dark. Expected: no pixel differs in those four.
+- [ ] **Step 5:** On the local copy take pictures before and after, light and dark, of every rota view, the logo, the landing page, sign-in, guest booking, the spa embed, `/onboarding`, `/admin`, the tablet kiosk, `/verify`, and the printed rota, allergen chart, HACCP plan and event sheet. Expected: no pixel differs in any of them.
 - [ ] **Step 6:** Commit "Sunrise: colours for the signed-in app".
 
 ### Task 2: Shared pieces
 
 **Files:**
-- Modify: `src/components/ui/button.tsx`, `card.tsx`, `link-tabs.tsx`, `src/components/app-shell/section-tab-list.tsx`, `area-tabs.tsx`, `page-header.tsx`
+- Modify: `src/components/ui/button.tsx`, `card.tsx`, `link-tabs.tsx`, `src/components/app-shell/section-tab-list.tsx`, `area-tabs.tsx`, `page-header.tsx`, and in `src/components/ui`: `glass-panel`, `glass-row`, `hero-card`, `feature-card`, `stat-tile`, `list-row`, `feedback`, `form-controls`, `tabs`; also `settings-nav.tsx` and the Assistant panel
 - Create: `src/components/ui/box.tsx`
 - Test: beside each file
 
@@ -109,7 +112,7 @@ it("PageHeader shows one title, one line and its actions, with no hero panel");
 ```
 
 - [ ] **Step 2:** Run them. Expected: FAIL.
-- [ ] **Step 3:** Implement: boxes 14 px corners, buttons 10 px and 44 px high, tabs underlined 3 px. Public pages keep today's look, because `.brand-navy` keeps its own values.
+- [ ] **Step 3:** Implement: boxes 14 px corners, buttons 10 px and 44 px high, tabs underlined 3 px. Shapes come from tokens whose defaults are today's values, and only the Sunrise layer changes them, because sign-in, booking, the kiosk and `/verify` share these pieces without `.brand-navy`. Repeat the pictures of Task 1 Step 5. Fix the undefined `bg-card` on the HACCP dialog and quick waste form.
 - [ ] **Step 4:** Run `pnpm test`. Expected: PASS.
 - [ ] **Step 5:** Commit "Sunrise: boxes, buttons, tabs and page titles".
 
@@ -144,7 +147,7 @@ A page already in `NavModel` shows when the model has it, so its rule is not wri
 | `/allergens/menus` | `allergens`, and `allergens.manage` or `allergens.approve` |
 | `/events/tasks` | `events` |
 | `/events/rooms` | `events`, and `events.manage` |
-| `/housekeeping/assign` | `housekeeping`, and `housekeeping.inspect` or `housekeeping.manage` |
+| `/housekeeping/assign` | `housekeeping`, and `housekeeping.inspect` |
 | `/spa/bookings`, `/spa/waitlist` | the Spa menu's present rule |
 | `/spa/packages` | `spa`, and `spa.manage` |
 | `/spa/vouchers` | `spa`, and `spa.manage` or `spa.book` |
@@ -154,17 +157,17 @@ A page already in `NavModel` shows when the model has it, so its rule is not wri
 | `/staff/skills` | `staff` |
 | `/staff/competency` | `staff`, and `staff.view` |
 | `/staff/pay/sickness` | `staff`, `hr_pay` and `rota`, and `pay.manage` |
-| `/staff/hr-log` | `hr_pay`, and `audit.view` |
-| `/staff/reports` | `workforceReportAccess(ws).any` |
+| `/staff/hr-log` | `staff` and `hr_pay`, and `audit.view` |
+| `/staff/reports` | `staff`, and `workforceReportAccess(ws).any` |
 | `/food-safety/cleaning`, `/food-safety/deliveries` | `food_safety` |
 | `/food-safety/records` | `food_safety`, and `food_safety.manage` |
 | `/audits/actions` | `audits` |
 | `/regulatory/licences` | `regulatory_intelligence`, and `regulatory.view` |
 | `/regulatory/martyns-law` | `regulatory_intelligence`, and `regulatory.protect` |
-| `/reports/summary`, `/reports/performance` | `reporting`, and `reports.view` |
+| `/reports/performance` | `reporting`, and `reports.view` |
 | `/settings/integrations` | `pms` with `pms.manage`, or `integrations.manage` |
 
-Before writing the tests, open each page's own check and correct this table if the page is stricter; the page wins.
+Each row was compared with its page on 24/12/2026. The stock and spa rows are deliberately narrower than their pages, so people without those tasks are not offered them. `/reports/summary` is linked from Reports, not the menu. The page's own check always decides.
 
 Additions to `department-menu.ts`:
 
@@ -173,9 +176,11 @@ Additions to `department-menu.ts`:
 | Every kind | `/rota/week-plan`, `/rota/planning`, `/rota/absence`, `/staff/skills`, `/staff/competency`, `/staff/new-starters` |
 | Kitchen | `/kitchen/prep`, `/eighty-six`, `/stock/costing`, `/stock/deliveries`, `/stock/stocktakes`, `/stock/waste`, `/allergens/check`, `/allergens/menus`, `/food-safety/cleaning`, `/food-safety/deliveries`, `/food-safety/records`, `/audits/actions`, `/events/tasks` |
 | Front of house | `/eighty-six`, `/allergens/check`, `/allergens/menus`, `/events/tasks` |
-| Bar | `/eighty-six`, `/stock/deliveries`, `/stock/stocktakes`, `/stock/waste`, `/allergens/check`, `/events/tasks` |
+| Bar | `/eighty-six`, `/stock/deliveries`, `/stock/stocktakes`, `/stock/waste`, `/allergens/check`, `/allergens/menus`, `/events/tasks` |
 | Housekeeping | `/housekeeping/assign`, `/maintenance/equipment` |
 | Spa | `/spa/bookings`, `/spa/waitlist`, `/spa/packages`, `/spa/vouchers` |
+| Maintenance | `/maintenance/equipment` |
+| Events, Reception | `/events/tasks`, `/events/rooms` |
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -201,7 +206,7 @@ it("every address in the map has a page file");
 
 **Files:**
 - Create: `src/components/app-shell/app-header.tsx`, `menu-panel.tsx`, and their tests
-- Modify: `app-shell.tsx`, `all-pages-panel.tsx`, `header-labels.ts`, `jump-box.tsx`, `breadcrumb-trail.ts`, `e2e/dashboard.spec.ts`
+- Modify: `app-shell.tsx`, `all-pages-panel.tsx`, `header-labels.ts`, `jump-box.tsx`, `breadcrumb-trail.ts`, `area-tabs.tsx`, `section-tabs.tsx`, `account-links.ts`, `e2e/dashboard.spec.ts`
 - Remove once unused: `area-bar.tsx`, `area-dropdown.tsx`, `header-pins.tsx`, `my-work-link.tsx`, `regulatory-link.tsx`, `notifications-link.tsx` with their tests
 
 **Interfaces:**
@@ -217,6 +222,8 @@ it("the open page's menu has aria-current and the underline");
 it("All pages lists 'Pinned by you' first, then every menu, then Settings");
 it("a saved pin to /today still shows under 'Pinned by you' and opens");
 it("search finds pages that are only in the new menus");
+it("page tabs come from the new menus, one row only; breadcrumbs follow the same menus");
+it("the account menu has My details (/me)");
 it("the Manager Assistant link shows only with its module and permission");
 it("below 1024 px the second row is one Menu button");
 ```
@@ -242,6 +249,7 @@ it("without the Rota module: Home, My work, Menu");
 it("staff keep Today, Rota, Checklists, Me exactly"); // snapshot of today's result
 it("Approvals, Action Centre and Today light the My work, My work and Home tabs");
 it("Menu lists the person's areas; an area opens its grouped pages with 'Back to menu'");
+it("Manager Assistant is in Menu, by the same rule as on a computer");
 it("All pages, Settings and Help are at the foot of Menu, by the same rules as today");
 ```
 
@@ -389,7 +397,7 @@ it("no menu, tab or breadcrumb links to /areas/*, and /areas/people still opens"
 
 ### Task 10: The rest of the pages
 
-**Files:** pages and components under `src/app/app/[orgSlug]` and `src/modules` that still set their own look (`area-*`, `glass-*`, `gloss-*`, `band-*`, hero panels), plus the department home and staff home (colours only).
+**Files:** pages and components under `src/app/app/[orgSlug]` and `src/modules` that still set their own look (`area-*`, `glass-*`, `gloss-*`, `band-*`, hero panels), plus the department home and staff home (colours only). The coverage file lists 56 pages that need their own look replaced and 23 whose cards should be merged. It also covers `/today`, `/areas/[area]`, `/me`, `/assistant*`, the account pages and `loading.tsx`.
 
 - [ ] **Step 1:** Before changing anything, save every page's links, buttons and fields with `scripts/redesign/controls-snapshot.mjs`, as owner, kitchen manager and staff.
 - [ ] **Step 2:** Work through one menu at a time: one title, one main button, word tabs, `Box` with strips. Commit per menu.
