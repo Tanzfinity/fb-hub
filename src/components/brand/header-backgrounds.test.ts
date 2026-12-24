@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -28,6 +28,27 @@ describe("header backgrounds", () => {
       "classic",
     ]);
     expect(DEFAULT_HEADER_BACKGROUND).toBe("aurora");
+  });
+
+  it("draws every picture in Sunrise colours: no navy, teal or green", () => {
+    for (const id of HEADER_BACKGROUNDS) {
+      for (const shape of ["wide", "phone"] as const) {
+        const file = join(process.cwd(), "public", headerBackgroundSrc(id, shape));
+        const svg = readFileSync(file, "utf8");
+        const used = [...new Set(svg.toLowerCase().match(/#[0-9a-f]{3,8}\b/g))];
+        expect(used.length, file).toBeGreaterThan(3);
+        // Plum, mauve, rose, peach and cream all have at least as much red as green or blue.
+        const cold = used.filter((hex) => {
+          const full = hex.length === 4 ? hex.replace(/[0-9a-f]/g, "$&$&") : hex;
+          const [r, g, b] = [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16));
+          return g > r || b > r;
+        });
+        expect(cold, file).toEqual([]);
+        expect(svg, file).not.toMatch(
+          /\b(?:rgb|hsl)a?\(|(?:fill|stroke|stop-color)="(?!#|url\(|none)/,
+        );
+      }
+    }
   });
 
   it("falls back to the default for a missing or unknown value", () => {
@@ -88,7 +109,7 @@ describe("headerBackgroundImage", () => {
     expect(headerBackgroundImage("tide", null, "wide")).toBe('url("/backgrounds/tide-wide.svg")');
   });
 
-  it("puts the navy shade over a photo, with an even veil on phones", () => {
+  it("puts the dark shade over a photo, with an even veil on phones", () => {
     const wide = headerBackgroundImage("photo", "https://x.test/p?token=a", "wide");
     expect(wide).toMatch(
       /^linear-gradient\(90deg, .*var\(--sidebar\).*\), url\("https:\/\/x\.test\/p\?token=a"\)$/,

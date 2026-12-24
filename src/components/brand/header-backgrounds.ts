@@ -1,7 +1,7 @@
 /**
  * The Overview header backgrounds (owner-approved boards, 09/12/2026): nine designs drawn
- * for Taventra (`scripts/backgrounds/generate.py` writes them to `public/backgrounds/`), all
- * dark enough for white text. Each person picks their own, or uses a photo of their own
+ * for Taventra (`scripts/backgrounds/generate.py` writes them to `public/backgrounds/`), in the
+ * Sunrise colours since 24/12/2026 and dark enough for white text wherever text sits. Each person picks their own, or uses a photo of their own
  * (part 2, 09/12/2026). The choice is saved to the person's account
  * (`public.header_backgrounds`, written by `set_header_background()`); the device cookie
  * from part 1 is only a fallback until they first save.
