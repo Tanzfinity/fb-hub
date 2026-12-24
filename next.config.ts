@@ -33,6 +33,8 @@ const nextConfig: NextConfig = {
     "/legal/\\[slug\\]": ["./docs/legal/drafts/*.md"],
   },
   turbopack: {
+    // Optional add-on of a spreadsheet dependency; not installed and never used.
+    resolveAlias: { "@aws-sdk/client-s3": "./src/lib/empty-module.ts" },
     rules: {
       "*.css": {
         // CSS Modules must bypass this Tailwind loader rule so their class names are exported.

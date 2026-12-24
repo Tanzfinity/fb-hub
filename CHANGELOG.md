@@ -14,7 +14,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Fixed:** opening a licence no longer crashes.
 - **Help guides** match the new menus, with every picture retaken. "Use the Action Centre" replaces the guide to the old Today page.
 - **Release fix:** the first build went live with the new pages and the old colours, because Vercel restored the last build's cache and Turbopack reused the old stylesheet. Builds no longer start from saved work (`next.config.ts`, guarded by `src/lib/build-cache.test.ts`).
-- **Dependency:** `unzipper` (used by the spreadsheet library) moved to 0.12.5 for security advisory GHSA-2756-j7rr-9464. The app does not use the affected part.
+- **Dependency:** `unzipper` (used by the spreadsheet library) moved to 0.12.5 for security advisory GHSA-2756-j7rr-9464. The app does not use the affected part. Its optional Amazon storage add-on is replaced with an empty file (`src/lib/empty-module.ts`).
 - **Spa booking test:** it failed when the test day fell on a Sunday, because an earlier step left the pretend spa closing at noon. Real bookings were not affected.
 - No database change.
 
