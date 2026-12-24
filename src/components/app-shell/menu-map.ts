@@ -1,0 +1,427 @@
+import type { PermissionKey } from "@/core/permissions";
+import type { NavItem } from "./nav-link";
+import { flattenNav, isNavItemActive, type NavModel } from "./nav-model";
+
+/**
+ * The eight word menus of the header, All pages and the phone's Menu (design 2026-12-23, section
+ * 4). A page `NavModel` already has is shown when the model has it, so its rule is written once;
+ * the pages added here carry the rule their own page checks. Hiding a link is a convenience: every
+ * page and the database check again. Pure.
+ */
+export type MenuKey =
+  "operations" | "fnb" | "events" | "rooms" | "spa" | "people" | "safety" | "reports";
+export type MenuColumn = { key: string; label: string | null; pages: NavItem[] };
+export type Menu = { key: MenuKey; label: string; columns: MenuColumn[] };
+export type MenuGate = {
+  modules: ReadonlySet<string>;
+  can: (p: PermissionKey) => boolean;
+  /** The person can open at least one workforce report (core/workforce-reports.ts). */
+  workforceReports: boolean;
+};
+
+type Page = {
+  /** Its words are `app.menus.pages.<key>`. */
+  key: string;
+  /** Address under the workspace. Several: the first one the person has. */
+  path: string | string[];
+  /** Pages that are not in `NavModel`: the same check the page makes. */
+  show?: (g: MenuGate) => boolean;
+  /** Other addresses that belong to this page. */
+  match?: string[];
+};
+type Column = { key: string; heading?: false; pages: Page[] };
+
+const any = (g: MenuGate, ...keys: PermissionKey[]) => keys.some((k) => g.can(k));
+const stock = (g: MenuGate) => g.modules.has("stock") && any(g, "stock.count", "stock.manage");
+const spa = (g: MenuGate) =>
+  g.modules.has("spa") && any(g, "spa.view", "spa.book", "spa.manage", "spa.consult");
+const planner = (g: MenuGate) => g.modules.has("rota") && g.can("rota.manage");
+
+const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
+  {
+    key: "operations",
+    columns: [
+      {
+        key: "day",
+        pages: [
+          { key: "checklists", path: "/checklists" },
+          { key: "tasks", path: "/tasks" },
+          { key: "handovers", path: "/handovers" },
+          { key: "briefings", path: "/briefings" },
+        ],
+      },
+      {
+        key: "problems",
+        pages: [
+          { key: "issues", path: "/issues" },
+          { key: "maintenance", path: "/maintenance" },
+          {
+            key: "equipment",
+            path: "/maintenance/equipment",
+            show: (g) => g.modules.has("maintenance"),
+          },
+        ],
+      },
+      {
+        key: "guides",
+        pages: [
+          { key: "sops", path: "/sops" },
+          { key: "departments", path: "/departments" },
+        ],
+      },
+    ],
+  },
+  {
+    key: "fnb",
+    columns: [
+      {
+        key: "service",
+        pages: [
+          { key: "restaurant", path: "/restaurant" },
+          { key: "kitchen", path: "/kitchen" },
+          { key: "bar", path: "/bar" },
+          {
+            key: "prep",
+            path: "/kitchen/prep",
+            show: (g) => g.modules.has("daily_operations") && any(g, "fnb.prep", "fnb.prep_manage"),
+          },
+          {
+            key: "eightySix",
+            path: "/eighty-six",
+            show: (g) => g.modules.has("daily_operations"),
+          },
+        ],
+      },
+      {
+        key: "allergens",
+        pages: [
+          { key: "allergens", path: "/allergens" },
+          {
+            key: "allergyCheck",
+            path: "/allergens/check",
+            show: (g) => g.modules.has("allergens"),
+          },
+          {
+            key: "staffMenus",
+            path: "/allergens/menus",
+            show: (g) =>
+              g.modules.has("allergens") && any(g, "allergens.manage", "allergens.approve"),
+          },
+          {
+            key: "costing",
+            path: "/stock/costing",
+            show: (g) =>
+              g.modules.has("stock") && g.modules.has("allergens") && g.can("stock.manage"),
+          },
+        ],
+      },
+      {
+        key: "stock",
+        pages: [
+          { key: "stock", path: "/stock" },
+          { key: "deliveries", path: "/stock/deliveries", show: stock },
+          { key: "stocktakes", path: "/stock/stocktakes", show: stock },
+          { key: "waste", path: "/stock/waste", show: stock },
+          { key: "suppliers", path: ["/food-safety/suppliers", "/stock/suppliers"] },
+        ],
+      },
+    ],
+  },
+  {
+    key: "events",
+    columns: [
+      {
+        key: "events",
+        heading: false,
+        pages: [
+          { key: "events", path: "/events" },
+          { key: "eventTasks", path: "/events/tasks", show: (g) => g.modules.has("events") },
+          {
+            key: "eventRooms",
+            path: "/events/rooms",
+            show: (g) => g.modules.has("events") && g.can("events.manage"),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    key: "rooms",
+    columns: [
+      {
+        key: "rooms",
+        heading: false,
+        pages: [
+          { key: "housekeeping", path: "/housekeeping" },
+          {
+            key: "assignRooms",
+            path: "/housekeeping/assign",
+            show: (g) => g.modules.has("housekeeping") && g.can("housekeeping.inspect"),
+          },
+          { key: "lostProperty", path: "/housekeeping/lost" },
+        ],
+      },
+    ],
+  },
+  {
+    key: "spa",
+    columns: [
+      {
+        key: "spaDay",
+        pages: [
+          { key: "spa", path: "/spa" },
+          { key: "spaDiary", path: "/spa/diary" },
+          { key: "spaMyDay", path: "/spa/my-day" },
+          { key: "spaBookings", path: "/spa/bookings", show: spa },
+          { key: "spaWaitlist", path: "/spa/waitlist", show: spa },
+        ],
+      },
+      {
+        key: "spaSetup",
+        pages: [
+          { key: "spaTreatments", path: "/spa/treatments" },
+          {
+            key: "spaPackages",
+            path: "/spa/packages",
+            show: (g) => g.modules.has("spa") && g.can("spa.manage"),
+          },
+          {
+            key: "spaVouchers",
+            path: "/spa/vouchers",
+            show: (g) => g.modules.has("spa") && any(g, "spa.manage", "spa.book"),
+          },
+          { key: "spaSettings", path: "/spa/setup" },
+        ],
+      },
+    ],
+  },
+  {
+    key: "people",
+    columns: [
+      {
+        key: "rota",
+        pages: [
+          { key: "rota", path: "/rota" },
+          { key: "weekPlan", path: "/rota/week-plan", show: planner },
+          { key: "labour", path: "/rota/planning" },
+        ],
+      },
+      {
+        key: "time",
+        pages: [
+          { key: "requests", path: "/requests" },
+          { key: "clock", path: "/clock" },
+          { key: "timesheets", path: "/rota/timesheets" },
+          { key: "absence", path: "/rota/absence", show: planner },
+        ],
+      },
+      {
+        key: "team",
+        pages: [
+          { key: "staff", path: "/staff" },
+          {
+            key: "newStarters",
+            path: "/staff/new-starters",
+            show: (g) => g.modules.has("staff") && g.can("staff.new_starters"),
+          },
+          { key: "skills", path: "/staff/skills", show: (g) => g.modules.has("staff") },
+          {
+            key: "qualifications",
+            path: "/staff/competency",
+            show: (g) => g.modules.has("staff") && g.can("staff.view"),
+          },
+        ],
+      },
+      {
+        key: "payroll",
+        pages: [
+          { key: "pay", path: "/staff/pay" },
+          {
+            key: "sicknessCost",
+            path: "/staff/pay/sickness",
+            show: (g) =>
+              g.modules.has("staff") &&
+              g.modules.has("hr_pay") &&
+              g.modules.has("rota") &&
+              g.can("pay.manage"),
+          },
+          {
+            key: "hrLog",
+            path: "/staff/hr-log",
+            show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("audit.view"),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    key: "safety",
+    columns: [
+      {
+        key: "food",
+        pages: [
+          { key: "foodSafety", path: "/food-safety" },
+          {
+            key: "cleaning",
+            path: "/food-safety/cleaning",
+            show: (g) => g.modules.has("food_safety"),
+          },
+          {
+            key: "deliveryChecks",
+            path: "/food-safety/deliveries",
+            show: (g) => g.modules.has("food_safety"),
+          },
+          { key: "haccp", path: "/food-safety/haccp" },
+          {
+            key: "records",
+            path: "/food-safety/records",
+            show: (g) => g.modules.has("food_safety") && g.can("food_safety.manage"),
+          },
+        ],
+      },
+      {
+        key: "audits",
+        pages: [
+          { key: "audits", path: "/audits" },
+          { key: "auditActions", path: "/audits/actions", show: (g) => g.modules.has("audits") },
+        ],
+      },
+      {
+        key: "law",
+        pages: [
+          { key: "regulatory", path: "/regulatory" },
+          {
+            key: "licences",
+            path: "/regulatory/licences",
+            show: (g) => g.modules.has("regulatory_intelligence") && g.can("regulatory.view"),
+          },
+          {
+            key: "martynsLaw",
+            path: "/regulatory/martyns-law",
+            show: (g) => g.modules.has("regulatory_intelligence") && g.can("regulatory.protect"),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    key: "reports",
+    columns: [
+      {
+        key: "reports",
+        heading: false,
+        pages: [
+          { key: "reports", path: "/reports" },
+          {
+            key: "performance",
+            path: "/reports/performance",
+            show: (g) => g.modules.has("reporting") && g.can("reports.view"),
+          },
+          {
+            key: "workforceReports",
+            path: "/staff/reports",
+            show: (g) => g.modules.has("staff") && g.workforceReports,
+          },
+          {
+            key: "takings",
+            path: "/rota/takings",
+            show: (g) => g.modules.has("rota") && g.can("takings.manage"),
+          },
+        ],
+      },
+    ],
+  },
+];
+
+const ICON: Record<MenuKey, string> = {
+  operations: "operations",
+  fnb: "fnb",
+  events: "events",
+  rooms: "rooms",
+  spa: "spa",
+  people: "people",
+  safety: "safety",
+  reports: "intelligence",
+};
+
+/** Every address the menus can offer, under the workspace. */
+export const MENU_ADDRESSES: readonly string[] = MAP.flatMap((m) =>
+  m.columns.flatMap((c) => c.pages.flatMap((p) => p.path)),
+);
+
+/** The person's menus in order. Menus and columns with nothing in them are left out. */
+export function buildMenus(input: {
+  base: string;
+  model: NavModel;
+  gate: MenuGate;
+  /** The pages that fit someone limited to their departments (core/department-menu.ts). */
+  scope: ReadonlySet<string> | null;
+  /** Words under `app.menus`: `names.<menu>`, `columns.<column>`, `pages.<page>`. */
+  t: (key: string) => string;
+}): Menu[] {
+  const { base, gate, scope, t } = input;
+  const inModel = new Map(flattenNav(input.model).map((i) => [i.href, i]));
+  return MAP.map((menu) => ({
+    key: menu.key,
+    label: t(`names.${menu.key}`),
+    columns: menu.columns
+      .map((column) => ({
+        key: column.key,
+        label: column.heading === false ? null : t(`columns.${column.key}`),
+        pages: column.pages.flatMap((page): NavItem[] => {
+          const label = t(`pages.${page.key}`);
+          if (page.show) {
+            const path = page.path as string;
+            if (!page.show(gate) || (scope && !scope.has(path))) return [];
+            return [{ href: base + path, label, icon: ICON[menu.key] }];
+          }
+          const found = [page.path]
+            .flat()
+            .map((p) => inModel.get(base + p))
+            .find((i) => i !== undefined);
+          return found ? [{ ...found, label }] : [];
+        }),
+      }))
+      .filter((c) => c.pages.length > 0),
+  })).filter((m) => m.columns.length > 0);
+}
+
+export const menuPagesOf = (menu: Menu): NavItem[] => menu.columns.flatMap((c) => c.pages);
+
+/**
+ * The menu and page an address belongs to, or null outside the menus. The longest address wins,
+ * so /stock/waste/new is Waste, not Stock & ordering.
+ */
+export function menuFor(menus: Menu[], pathname: string): { menu: Menu; page: NavItem } | null {
+  let best: { menu: Menu; page: NavItem } | null = null;
+  for (const menu of menus)
+    for (const page of menuPagesOf(menu)) {
+      // Which sibling owns the address is decided here by length, not by each item's `exclude`.
+      const own = { href: page.href, label: page.label, icon: page.icon, match: page.match };
+      if (isNavItemActive(own, pathname) && (!best || page.href.length > best.page.href.length))
+        best = { menu, page };
+    }
+  return best;
+}
+
+/** Properties, Settings, Integrations and Help: the foot of All pages and of the phone's Menu. */
+export function settingsLinks(input: {
+  base: string;
+  model: Pick<NavModel, "footer">;
+  gate: Pick<MenuGate, "modules" | "can">;
+  /** The word for Integrations. */
+  label: string;
+}): NavItem[] {
+  const { base, model, gate } = input;
+  const integrations =
+    (gate.modules.has("pms") && gate.can("pms.manage")) || gate.can("integrations.manage");
+  const at = model.footer.findIndex((i) => i.external);
+  const end = at < 0 ? model.footer.length : at;
+  return [
+    ...model.footer.slice(0, end),
+    ...(integrations
+      ? [{ href: `${base}/settings/integrations`, label: input.label, icon: "settings" }]
+      : []),
+    ...model.footer.slice(end),
+  ];
+}

@@ -22,12 +22,51 @@ describe("menuPagesFor", () => {
   });
 
   it.each<[string, string[]]>([
-    ["foh", ["/allergens", "/events", "/restaurant"]],
-    ["bar", ["/allergens", "/bar", "/events", "/stock", "/stock/suppliers"]],
-    ["housekeeping", ["/housekeeping", "/housekeeping/lost", "/maintenance"]],
-    ["reception", ["/events", "/housekeeping", "/housekeeping/lost"]],
-    ["maintenance", ["/maintenance"]],
-    ["events", ["/allergens", "/events"]],
+    [
+      "foh",
+      [
+        "/allergens",
+        "/allergens/check",
+        "/allergens/menus",
+        "/eighty-six",
+        "/events",
+        "/events/tasks",
+        "/restaurant",
+      ],
+    ],
+    [
+      "bar",
+      [
+        "/allergens",
+        "/allergens/check",
+        "/allergens/menus",
+        "/bar",
+        "/eighty-six",
+        "/events",
+        "/events/tasks",
+        "/stock",
+        "/stock/deliveries",
+        "/stock/stocktakes",
+        "/stock/suppliers",
+        "/stock/waste",
+      ],
+    ],
+    [
+      "housekeeping",
+      [
+        "/housekeeping",
+        "/housekeeping/assign",
+        "/housekeeping/lost",
+        "/maintenance",
+        "/maintenance/equipment",
+      ],
+    ],
+    [
+      "reception",
+      ["/events", "/events/rooms", "/events/tasks", "/housekeeping", "/housekeeping/lost"],
+    ],
+    ["maintenance", ["/maintenance", "/maintenance/equipment"]],
+    ["events", ["/allergens", "/events", "/events/rooms", "/events/tasks"]],
     ["management", []],
     ["other", []],
     ["added_later", []],
@@ -55,9 +94,9 @@ describe("menuPagesFor", () => {
     expect(menuPagesFor(scope(["bar"]), 1).has("/departments")).toBe(false);
   });
 
-  it("never lists the property-wide Today, labour budgets or pay pages", () => {
+  it("never lists the property-wide Today, takings or pay pages", () => {
     const all = menuPagesFor(scope([...DEPARTMENT_KINDS], true), 9);
-    for (const p of ["/today", "/rota/planning", "/staff/pay", "/regulatory"])
+    for (const p of ["/today", "/rota/takings", "/staff/pay", "/staff/hr-log", "/regulatory"])
       expect(all.has(p), p).toBe(false);
   });
 });

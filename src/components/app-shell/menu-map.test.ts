@@ -1,0 +1,257 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { menuPagesFor } from "@/core/department-menu";
+import type { PermissionKey } from "@/core/permissions";
+import messages from "@/messages/en-GB.json";
+import { buildMenus, menuFor, MENU_ADDRESSES, settingsLinks, type MenuGate } from "./menu-map";
+import { flattenNav, narrowNav, navItemsFor, shapeNav } from "./nav-model";
+import { GROUP_LABELS } from "./test-nav-model";
+
+const base = "/app/x";
+const EVERY_MODULE = [
+  "tasks",
+  "daily_operations",
+  "briefings",
+  "incidents",
+  "handovers",
+  "food_safety",
+  "allergens",
+  "audits",
+  "rota",
+  "time_attendance",
+  "staff",
+  "hr_pay",
+  "maintenance",
+  "stock",
+  "events",
+  "sop_library",
+  "assistant",
+  "reporting",
+  "housekeeping",
+  "spa",
+  "pms",
+  "regulatory_intelligence",
+];
+const words = (key: string) =>
+  key
+    .split(".")
+    .reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], messages.app.menus) as string;
+
+type Person = {
+  modules?: string[];
+  /** Everything unless given. */
+  perms?: string[];
+  scope?: ReadonlySet<string>;
+  workforceReports?: boolean;
+  approver?: boolean;
+};
+function build(p: Person = {}) {
+  const modules = new Set(p.modules ?? EVERY_MODULE);
+  const can = (k: PermissionKey) => (p.perms ? p.perms.includes(k) : true);
+  let items = navItemsFor({
+    base,
+    modules,
+    can,
+    frontline: false,
+    approver: p.approver ?? true,
+    seeSettings: can("org.manage"),
+    departments: true,
+    regulatory: modules.has("regulatory_intelligence") && can("regulatory.view"),
+    t: (k) => k,
+  });
+  if (p.scope)
+    items = narrowNav(items, { base, pages: p.scope, homeLabel: "Home", departmentIds: [] });
+  const model = shapeNav(items, GROUP_LABELS);
+  const gate: MenuGate = { modules, can, workforceReports: p.workforceReports ?? true };
+  return {
+    model,
+    menus: buildMenus({ base, model, gate, scope: p.scope ?? null, t: words }),
+    settings: settingsLinks({ base, model, gate, label: "Integrations" }),
+  };
+}
+const paths = (p?: Person) =>
+  build(p).menus.flatMap((m) =>
+    m.columns.flatMap((c) => c.pages.map((i) => i.href.slice(base.length))),
+  );
+
+describe("the menus", () => {
+  it("lists the eight menus, columns and pages of spec section 4 in order, for an owner with every module", () => {
+    const text = build().menus.map((m) => [
+      m.label,
+      ...m.columns.map((c) => `${c.label ?? ""}: ${c.pages.map((p) => p.label).join(", ")}`),
+    ]);
+    expect(text).toEqual([
+      [
+        "Operations",
+        "Every day: Checklists, Tasks, Handovers, Briefings",
+        "Problems and repairs: Issues, Maintenance, Equipment",
+        "Guides: SOPs, Departments",
+      ],
+      [
+        "Food & Beverage",
+        "Service: Restaurant, Kitchen, Bar & drinks, Prep list, 86 board",
+        "Menus and allergens: Recipes & allergens, Allergy check, Staff menus, Recipe costing",
+        "Stock: Stock & ordering, Deliveries, Stocktakes, Waste, Suppliers",
+      ],
+      ["Events", ": Events and function sheets, My event tasks, Event rooms"],
+      ["Rooms", ": Housekeeping, Assign rooms, Lost property"],
+      [
+        "Spa",
+        "Spa day: Spa dashboard, Diary, My spa day, Bookings, Waitlist",
+        "Spa set-up: Treatments, Packages, Vouchers, Spa settings",
+      ],
+      [
+        "HR & Payroll",
+        "Rota: Rota, Week plan, Labour & budgets",
+        "Time and leave: Requests, Clock in and out, Timesheets, Absence report",
+        "Team: Staff, New starters, Skills matrix, Qualifications",
+        "Payroll: Pay & payroll, Sickness cost, HR access log",
+      ],
+      [
+        "Safety & Compliance",
+        "Food safety: Food safety, Cleaning, Delivery checks, HACCP plan, Inspection records",
+        "Audits: Audits, Audit actions",
+        "Law and licences: Regulatory, Licences, Martyn's Law",
+      ],
+      ["Reports", ": All reports, Performance summary, Workforce reports, Takings"],
+    ]);
+  });
+
+  it("has one address per page, never twice", () => {
+    const all = paths();
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  // [address, module(s), permissions of which one is enough]
+  const GATES: [string, string[], string[]][] = [
+    ["/maintenance/equipment", ["maintenance"], []],
+    ["/eighty-six", ["daily_operations"], []],
+    ["/kitchen/prep", ["daily_operations"], ["fnb.prep", "fnb.prep_manage"]],
+    ["/stock/costing", ["stock", "allergens"], ["stock.manage"]],
+    ["/stock/deliveries", ["stock"], ["stock.count", "stock.manage"]],
+    ["/stock/stocktakes", ["stock"], ["stock.count", "stock.manage"]],
+    ["/stock/waste", ["stock"], ["stock.count", "stock.manage"]],
+    ["/allergens/check", ["allergens"], []],
+    ["/allergens/menus", ["allergens"], ["allergens.manage", "allergens.approve"]],
+    ["/events/tasks", ["events"], []],
+    ["/events/rooms", ["events"], ["events.manage"]],
+    ["/housekeeping/assign", ["housekeeping"], ["housekeeping.inspect"]],
+    ["/spa/bookings", ["spa"], ["spa.view", "spa.book", "spa.manage", "spa.consult"]],
+    ["/spa/waitlist", ["spa"], ["spa.view", "spa.book", "spa.manage", "spa.consult"]],
+    ["/spa/packages", ["spa"], ["spa.manage"]],
+    ["/spa/vouchers", ["spa"], ["spa.manage", "spa.book"]],
+    ["/rota/week-plan", ["rota"], ["rota.manage"]],
+    ["/rota/absence", ["rota"], ["rota.manage"]],
+    ["/rota/takings", ["rota"], ["takings.manage"]],
+    ["/staff/new-starters", ["staff"], ["staff.new_starters"]],
+    ["/staff/skills", ["staff"], []],
+    ["/staff/competency", ["staff"], ["staff.view"]],
+    ["/staff/pay/sickness", ["staff", "hr_pay", "rota"], ["pay.manage"]],
+    ["/staff/hr-log", ["staff", "hr_pay"], ["audit.view"]],
+    ["/food-safety/cleaning", ["food_safety"], []],
+    ["/food-safety/deliveries", ["food_safety"], []],
+    ["/food-safety/records", ["food_safety"], ["food_safety.manage"]],
+    ["/audits/actions", ["audits"], []],
+    ["/regulatory/licences", ["regulatory_intelligence"], ["regulatory.view"]],
+    ["/regulatory/martyns-law", ["regulatory_intelligence"], ["regulatory.protect"]],
+    ["/reports/performance", ["reporting"], ["reports.view"]],
+  ];
+  it.each(GATES)("%s shows only when its module and permission are both there", (p, mods, any) => {
+    expect(paths({ modules: mods, perms: any })).toContain(p);
+    for (const one of any) expect(paths({ modules: mods, perms: [one] }), one).toContain(p);
+    for (const gone of mods)
+      expect(paths({ modules: mods.filter((m) => m !== gone), perms: any }), gone).not.toContain(p);
+    if (any.length) expect(paths({ modules: mods, perms: [] })).not.toContain(p);
+  });
+
+  it("Workforce reports shows only with a workforce report to open", () => {
+    expect(paths({ modules: ["staff"], perms: [], workforceReports: true })).toContain(
+      "/staff/reports",
+    );
+    expect(paths({ modules: ["staff"], perms: [], workforceReports: false })).not.toContain(
+      "/staff/reports",
+    );
+    expect(paths({ modules: [], perms: [], workforceReports: true })).not.toContain(
+      "/staff/reports",
+    );
+  });
+
+  it("Integrations is a settings link only for people who manage them", () => {
+    const has = (p: Person) => build(p).settings.some((l) => l.href.endsWith("/integrations"));
+    expect(has({ modules: [], perms: ["integrations.manage"] })).toBe(true);
+    expect(has({ modules: ["pms"], perms: ["pms.manage"] })).toBe(true);
+    expect(has({ modules: [], perms: ["pms.manage"] })).toBe(false);
+    expect(has({ modules: ["pms"], perms: [] })).toBe(false);
+    expect(build().settings.at(-1)?.href).toBe("/help");
+  });
+
+  it("a menu with no pages is left out, and so is a column with none", () => {
+    const { menus } = build({ modules: ["tasks"], perms: [] });
+    expect(menus.map((m) => m.key)).toEqual(["operations"]);
+    expect(menus[0].columns.map((c) => c.key)).toEqual(["day", "guides"]);
+  });
+
+  it("a business with only Rota shows HR & Payroll and no empty menu", () => {
+    const { menus } = build({ modules: ["rota"], perms: ["rota.manage"] });
+    expect(menus.map((m) => m.label)).toEqual(["Operations", "Food & Beverage", "HR & Payroll"]);
+    for (const m of menus) for (const c of m.columns) expect(c.pages.length).toBeGreaterThan(0);
+  });
+
+  it("nothing is lost: every page of today's menu is in a menu, the settings links or the header", () => {
+    const { model, menus, settings } = build();
+    const placed = new Set([
+      ...menus.flatMap((m) => m.columns.flatMap((c) => c.pages.map((p) => p.href))),
+      ...settings.map((s) => s.href),
+      ...["", "/today", "/inbox", "/actions", "/approvals", "/assistant"].map((p) => base + p),
+    ]);
+    expect(
+      flattenNav(model, { includeExternal: true })
+        .map((i) => i.href)
+        .filter((h) => !placed.has(h)),
+    ).toEqual([]);
+  });
+
+  it("without Food safety, Suppliers is the stock list", () => {
+    expect(paths({ modules: ["stock"], perms: ["stock.manage"] })).toContain("/stock/suppliers");
+    expect(paths()).toContain("/food-safety/suppliers");
+    expect(paths()).not.toContain("/stock/suppliers");
+  });
+
+  it("a kitchen manager gets Prep list and Waste, and no Spa or Rooms menu", () => {
+    const scope = menuPagesFor({ kinds: ["kitchen"], spa: false });
+    expect(paths({ scope })).toEqual(
+      expect.arrayContaining(["/kitchen/prep", "/stock/waste", "/rota/week-plan"]),
+    );
+    const keys = build({ scope }).menus.map((m) => m.key);
+    expect(keys).not.toContain("spa");
+    expect(keys).not.toContain("rooms");
+    expect(paths({ scope }).filter((p) => !scope.has(p))).toEqual([]);
+  });
+
+  it("a spa manager gets Bookings and Waitlist, and no Food & Beverage menu", () => {
+    const scope = menuPagesFor({ kinds: [], spa: true });
+    expect(paths({ scope })).toEqual(expect.arrayContaining(["/spa/bookings", "/spa/waitlist"]));
+    expect(build({ scope }).menus.map((m) => m.key)).not.toContain("fnb");
+  });
+
+  it("menuFor picks the longest match", () => {
+    const { menus } = build();
+    const at = (p: string) => menuFor(menus, base + p)?.menu.key ?? null;
+    expect(at("/stock/waste/new")).toBe("fnb");
+    expect(at("/rota/takings")).toBe("reports");
+    expect(at("/rota/me")).toBe("people");
+    expect(at("/rota/clocking")).toBe("people");
+    expect(at("/spa/appointments/1")).toBe("spa");
+    expect(at("/food-safety/suppliers/1")).toBe("fnb");
+    expect(at("/staff/reports")).toBe("reports");
+    expect(at("")).toBeNull();
+    expect(at("/settings")).toBeNull();
+    expect(menuFor(menus, `${base}/stock/waste/new`)?.page.href).toBe(`${base}/stock/waste`);
+  });
+
+  it("every address in the map has a page file", () => {
+    for (const p of MENU_ADDRESSES)
+      expect(existsSync(join(process.cwd(), "src/app/app/[orgSlug]", p, "page.tsx")), p).toBe(true);
+  });
+});
