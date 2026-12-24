@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## "Page not found" keeps the menus (24/12/2026, not live yet)
+## "Page not found" keeps the menus (24/12/2026, live 24/12/2026)
 
 - **A mistyped address inside a workspace now shows "Page not found" with the menus**, so people can carry on; before, it was a bare page. Signed-out visitors are asked to sign in, as on any workspace page. A business you do not belong to still shows the plain page.
 
