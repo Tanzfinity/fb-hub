@@ -40,6 +40,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Sunrise look and simpler menus: live 24/12/2026. Design `docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md`, plan `docs/superpowers/plans/2026-12-23-sunrise-simpler-app.md`.
 - [x] Sunrise colours on the landing page: live 24/12/2026.
 - [ ] Sunrise colours on the other public pages (sign-in, help, legal, integrations, demo): built 24/12/2026, not live yet.
+- [ ] Spa treatments kept per property when "Who does what" is saved, and clearer Events list on phones: built 24/12/2026, not live yet.
 - [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.
 - [x] Staff phone app: its own layout, different from the manager's (Claude): added 12/12/2026 at your request. Done 18/12/2026: tabs Today, Rota, Checklists, Me; slim header; Who's on today (boards ST1–ST5).
 - [x] Manager phone app, minimal (Claude): added 18/12/2026 at your request; "very important things only". Boards MP1–MP5 approved and built (18/12/2026).

@@ -17,6 +17,7 @@ const words = { nothing: "Nothing was changed.", failed: (n: string, m: string) 
 const sent = (action: ReturnType<typeof vi.fn>) =>
   action.mock.calls.map(([, fd]: FormData[]) => ({
     orgSlug: fd.get("orgSlug"),
+    locationId: fd.get("locationId"),
     membershipId: fd.get("membershipId"),
     treatments: fd.getAll("treatments"),
     fields: [...new Set([...fd.keys()])].sort(),
@@ -24,10 +25,10 @@ const sent = (action: ReturnType<typeof vi.fn>) =>
 const ok = () =>
   vi.fn(async (): Promise<ActionResult> => ({ status: "success", message: "Saved" }));
 const save = (ticks: Ticks, action: ReturnType<typeof ok>) =>
-  saveChanged({ orgSlug: "x", treatments, people, ticks, action, words });
+  saveChanged({ orgSlug: "x", locationId: "lodge", treatments, people, ticks, action, words });
 
 describe("who does what, with one Save", () => {
-  it("sends each changed person exactly what their own Save button used to send", async () => {
+  it("sends each changed person their ticks and the property they belong to", async () => {
     let ticks: Ticks = {};
     ticks = withTick(ticks, "isla", "t2", false);
     ticks = withTick(ticks, "isla", "t3", true);
@@ -37,16 +38,18 @@ describe("who does what, with one Save", () => {
     expect(sent(action)).toEqual([
       {
         orgSlug: "x",
+        locationId: "lodge",
         membershipId: "isla",
         // Every ticked box, in the order of the list; nothing for the unticked ones.
         treatments: ["t1", "t3"],
-        fields: ["membershipId", "orgSlug", "treatments"],
+        fields: ["locationId", "membershipId", "orgSlug", "treatments"],
       },
       {
         orgSlug: "x",
+        locationId: "lodge",
         membershipId: "sam",
         treatments: ["t1"],
-        fields: ["membershipId", "orgSlug", "treatments"],
+        fields: ["locationId", "membershipId", "orgSlug", "treatments"],
       },
     ]);
     expect(result.result).toMatchObject({ status: "success", message: "Saved" });
@@ -57,7 +60,13 @@ describe("who does what, with one Save", () => {
     const action = ok();
     await save(withTick({}, "noah", "t1", false), action);
     expect(sent(action)).toEqual([
-      { orgSlug: "x", membershipId: "noah", treatments: [], fields: ["membershipId", "orgSlug"] },
+      {
+        orgSlug: "x",
+        locationId: "lodge",
+        membershipId: "noah",
+        treatments: [],
+        fields: ["locationId", "membershipId", "orgSlug"],
+      },
     ]);
   });
 

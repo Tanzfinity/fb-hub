@@ -8,6 +8,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Colours only: layout, lettering, corners, wording, links and forms are unchanged. Buttons lose their glossy edge and cards their blue shadow, as in the app.
 - The logo and the partner logos keep their colours. The landing page, the signed-in app, spa booking pages, the clock-in tablet and printed pages are unchanged.
 
+## Spa treatments kept per property, clearer Events list on phones (24/12/2026, not live yet)
+
+- **Fixed:** saving "Who does what" at one property removed those people's treatments at every other property. Each save now changes only the property on screen, and needs spa set-up rights at that property alone. Migration `20261227100000_spa_who_does_what_property`; `spa_test.sql` S21 (21/21).
+- **Events list on phones:** the title has the full width of the row, under the date and time, so long names are no longer split mid-word. Computers look the same.
+
 ## Sunrise landing page (24/12/2026, owner approved; live 24/12/2026)
 
 - **The public landing page wears the Sunrise colours** (owner request): cream ground, the cream to peach to lilac band behind the opening section, plum buttons and links, peach, lilac and cream feature cards, and plum bands. Layout, wording, links, forms and movement are unchanged, and the page still stays light when someone has saved the dark theme.

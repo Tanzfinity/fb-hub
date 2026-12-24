@@ -21,10 +21,12 @@ import {
  */
 export function WhoDoesWhat({
   orgSlug,
+  locationId,
   treatments,
   people,
 }: {
   orgSlug: string;
+  locationId: string;
   treatments: WhoTreatment[];
   people: WhoPerson[];
 }) {
@@ -75,6 +77,7 @@ export function WhoDoesWhat({
       action={async () => {
         const { result, saved } = await saveChanged({
           orgSlug,
+          locationId,
           treatments,
           people,
           ticks,

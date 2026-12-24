@@ -213,13 +213,22 @@ export async function setTherapistTreatmentsAction(_: ActionResult, fd: FormData
     { namespace: NS, module: MODULE, permissions: ["spa.manage"] },
     async ({ ws, supabase }) => {
       const parsed = z
-        .object({ membershipId: z.uuid(), treatments: z.array(z.uuid()).max(200) })
-        .safeParse({ membershipId: fd.get("membershipId"), treatments: fd.getAll("treatments") });
+        .object({
+          locationId: z.uuid(),
+          membershipId: z.uuid(),
+          treatments: z.array(z.uuid()).max(200),
+        })
+        .safeParse({
+          locationId: fd.get("locationId"),
+          membershipId: fd.get("membershipId"),
+          treatments: fd.getAll("treatments"),
+        });
       if (!parsed.success) return invalidInput();
       const { error } = await supabase.rpc("spa_set_therapist_treatments", {
         p_org: ws.organisation.id,
         p_membership: parsed.data.membershipId,
         p_treatments: parsed.data.treatments,
+        p_location: parsed.data.locationId,
       });
       if (error) return spaDbError(error);
     },

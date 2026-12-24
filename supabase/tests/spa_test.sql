@@ -7,8 +7,9 @@
 -- Task 4 (I1–I4): the booking-system import, its allow-list, unknown codes and local assignment.
 -- Task 6 (A1–A4): Action Centre kinds, the 15-minute alert window, the module switch and
 -- report downloads.
+-- S21: who does which treatment is saved for one property at a time.
 -- Plan: docs/superpowers/plans/2026-12-15-spa-wellness-v0.md.
--- Self-rolling-back. success → "SPA TESTS PASSED (20/20)". Development database only.
+-- Self-rolling-back. success → "SPA TESTS PASSED (21/21)". Development database only.
 do $t$
 declare
   -- uo: owner; um: manager; ut: team member in Spa (therapist); uk: team member in Kitchen;
@@ -598,6 +599,57 @@ begin
   if not ok then raise exception 'SPA TEST FAILED: A4 download logged without spa.manage'; end if;
   npass := npass + 1;
 
-  raise exception 'SPA TESTS PASSED (%/20)', npass;
+  -- S21 Who does what is saved for one property at a time: the person's treatments at another
+  -- property stay, a treatment from another property is refused, no property and nothing ticked
+  -- is refused (it used to clear every property), and it needs spa.manage at that property.
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  tr2 := public.spa_save_treatment(org_a, null, loc2, 'Lodge massage', 60, false, null, false);
+  perform public.spa_set_therapist_treatments(org_a, mk, array[tr1], loc);
+  perform public.spa_set_therapist_treatments(org_a, mk, array[tr2], loc2);
+  select count(*) into n from public.spa_therapist_treatments where membership_id = mk and treatment_id in (tr1, tr2);
+  if n <> 2 then raise exception 'SPA TEST FAILED: S21 saving at one property cleared another (%)', n; end if;
+  perform public.spa_set_therapist_treatments(org_a, mk, '{}', loc);
+  select count(*) into n from public.spa_therapist_treatments where membership_id = mk;
+  if n <> 1 or not exists (select 1 from public.spa_therapist_treatments where membership_id = mk and treatment_id = tr2) then
+    raise exception 'SPA TEST FAILED: S21 clearing one property (%)', n;
+  end if;
+  -- no property given: only the properties of the treatments sent are touched
+  perform public.spa_set_therapist_treatments(org_a, mk, array[tr1]);
+  select count(*) into n from public.spa_therapist_treatments where membership_id = mk;
+  if n <> 2 then raise exception 'SPA TEST FAILED: S21 no property given cleared another (%)', n; end if;
+  ok := false;
+  begin
+    perform public.spa_set_therapist_treatments(org_a, mk, '{}');
+  exception when invalid_parameter_value then ok := true;
+  end;
+  if not ok then raise exception 'SPA TEST FAILED: S21 nothing ticked and no property accepted'; end if;
+  ok := false;
+  begin
+    perform public.spa_set_therapist_treatments(org_a, mk, array[tr1, tr2], loc);
+  exception when insufficient_privilege then ok := true;
+  end;
+  if not ok then raise exception 'SPA TEST FAILED: S21 a treatment from another property accepted'; end if;
+  ok := false;
+  begin
+    perform public.spa_set_therapist_treatments(org_a, mk, '{}', loc_b);
+  exception when insufficient_privilege then ok := true;
+  end;
+  if not ok then raise exception 'SPA TEST FAILED: S21 another business''s property accepted'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  ok := false;
+  begin
+    perform public.spa_set_therapist_treatments(org_a, mk, '{}', loc2);
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if not ok then raise exception 'SPA TEST FAILED: S21 saved without spa.manage'; end if;
+  select count(*) into n from public.spa_therapist_treatments where membership_id = mk;
+  if n <> 2 then raise exception 'SPA TEST FAILED: S21 a refused save changed something (%)', n; end if;
+  npass := npass + 1;
+
+  raise exception 'SPA TESTS PASSED (%/21)', npass;
 end
 $t$;

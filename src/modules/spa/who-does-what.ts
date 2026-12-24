@@ -34,11 +34,12 @@ export function changedPeople(people: WhoPerson[], treatments: WhoTreatment[], t
 }
 
 /**
- * Sends each changed person on their own, with the fields their own Save button used to send, so
- * the action's checks and what is stored are the same. Someone nobody changed is not sent.
+ * Sends each changed person on their own, with the property whose treatments are listed: what they
+ * do at another property is left alone. Someone nobody changed is not sent.
  */
 export async function saveChanged({
   orgSlug,
+  locationId,
   treatments,
   people,
   ticks,
@@ -46,6 +47,7 @@ export async function saveChanged({
   words,
 }: {
   orgSlug: string;
+  locationId: string;
   treatments: WhoTreatment[];
   people: WhoPerson[];
   ticks: Ticks;
@@ -59,6 +61,8 @@ export async function saveChanged({
     const on = ticked(person, ticks);
     const fd = new FormData();
     fd.set("orgSlug", orgSlug);
+    // The property these tick boxes belong to: only its treatments are changed.
+    fd.set("locationId", locationId);
     fd.set("membershipId", person.id);
     for (const t of treatments) if (on.has(t.id)) fd.append("treatments", t.id);
     const result = await action({}, fd);

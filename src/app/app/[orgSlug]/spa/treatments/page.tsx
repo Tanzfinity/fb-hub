@@ -108,7 +108,9 @@ export default async function SpaTreatmentsPage({
           >
             {inUse.length ? (
               <WhoDoesWhat
+                key={current.id}
                 orgSlug={slug}
+                locationId={current.id}
                 treatments={inUse.map((tr) => ({ id: tr.id, name: tr.name }))}
                 people={members.map((p) => ({ ...p, linked: linksOf(p.id) }))}
               />

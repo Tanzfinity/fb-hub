@@ -2504,7 +2504,7 @@ export type Database = {
         Returns: string;
       };
       spa_set_therapist_treatments: {
-        Args: { p_org: string; p_membership: string; p_treatments: string[] };
+        Args: { p_org: string; p_membership: string; p_treatments: string[]; p_location?: string };
         Returns: undefined;
       };
       spa_publish_consent_form: {

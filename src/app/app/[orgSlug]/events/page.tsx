@@ -148,15 +148,15 @@ export default async function EventsPage({
               <li key={e.id}>
                 <Link
                   href={eventHref(base, e.id, reader)}
-                  className="hover:bg-surface-muted flex min-h-14 items-center gap-4 px-5 py-2 focus-visible:outline-offset-[-3px]"
+                  className="hover:bg-surface-muted flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2 focus-visible:outline-offset-[-3px]"
                 >
-                  <span className="flex w-24 shrink-0 flex-col tabular-nums">
+                  <span className="flex shrink-0 gap-x-2 tabular-nums sm:w-24 sm:flex-col">
                     <span>{formatDate(e.starts_at)}</span>
-                    <span className="text-muted-foreground text-sm">
+                    <span className="text-muted-foreground sm:text-sm">
                       {formatClock(e.starts_at)}
                     </span>
                   </span>
-                  <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="order-last flex w-full min-w-0 flex-col sm:order-none sm:w-auto sm:flex-1">
                     <span className="leading-[1.45] font-semibold break-words">{e.title}</span>
                     <span className="text-muted-foreground text-sm">
                       {[
@@ -168,7 +168,7 @@ export default async function EventsPage({
                         .join(" · ")}
                     </span>
                   </span>
-                  <span className="flex shrink-0 flex-col items-end">
+                  <span className="ml-auto flex shrink-0 flex-col items-end">
                     {allStatuses || e.status !== "confirmed" ? (
                       <span className="font-bold">{t(`statuses.${e.status}`)}</span>
                     ) : null}
