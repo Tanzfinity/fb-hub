@@ -311,6 +311,8 @@ begin
        or not (x - interval '3 hours' = any (ts)) or (select max(v) from unnest(ts) v) + interval '2 hours' > x then
       raise exception 'SPA ONLINE TEST FAILED: O7 clock change % %', x, ts; end if;
   end loop;
+  -- back to the usual Sunday: d itself can be one
+  update public.spa_opening_hours set opens = '09:00', closes = '18:00' where location_id = loc and weekday = 7;
   npass := npass + 1;
 
   -- O8 One spa's flood stops at 60 calculations a minute and leaves other spas alone; repeats are free

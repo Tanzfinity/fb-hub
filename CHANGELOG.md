@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Sunrise and simpler menus (24/12/2026, owner approved; not live yet)
+## Sunrise and simpler menus (24/12/2026, owner approved; live 24/12/2026)
 
 - **New look:** the owner's Sunrise colours and lettering in the signed-in app, light and dark. The rota grid keeps its design and department colours. The logo, public site, booking pages, clock-in tablet and printed pages are unchanged.
 - **Menus in words:** Home, Operations, Food & Beverage, Events, Rooms, Spa, HR & Payroll, Safety & Compliance, Reports and All pages. Phones have Home, My work, Rota and Menu. Staff keep their own phone layout.
@@ -13,6 +13,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Agreed tidying:** no "Everything else" list on My details on a computer; no link-only boxes on department pages; timesheet break buttons open from "Correct"; the spa's "Who does what" starts with therapists and has one Save; test-only connections are hidden from customers.
 - **Fixed:** opening a licence no longer crashes.
 - **Help guides** match the new menus, with every picture retaken. "Use the Action Centre" replaces the guide to the old Today page.
+- **Release fix:** the first build went live with the new pages and the old colours, because Vercel restored the last build's cache and Turbopack reused the old stylesheet. Builds no longer start from saved work (`next.config.ts`, guarded by `src/lib/build-cache.test.ts`).
+- **Dependency:** `unzipper` (used by the spreadsheet library) moved to 0.12.5 for security advisory GHSA-2756-j7rr-9464. The app does not use the affected part.
+- **Spa booking test:** it failed when the test day fell on a Sunday, because an earlier step left the pretend spa closing at noon. Real bookings were not affected.
 - No database change.
 
 ## Spa online booking (23/12/2026, owner approved; live 23/12/2026)
