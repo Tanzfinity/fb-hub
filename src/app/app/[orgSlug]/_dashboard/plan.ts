@@ -23,7 +23,7 @@ export type PlanItem =
       href: string;
     }
   | { key: string; time: string; kind: "event"; title: string; guests: number; href: string }
-  | { key: string; time: string; kind: "shifts"; count: number; href: string };
+  | { key: string; time: string; kind: "shifts"; count: number; people: string[]; href: string };
 
 const KIND_ORDER = { shifts: 0, check: 1, event: 2 } as const;
 
@@ -63,19 +63,24 @@ export function todaysPlan(input: {
     });
   }
 
-  const starts = new Map<string, number>();
+  // Everyone who starts at each time, in rota order; open shifts count but have no name.
+  const starts = new Map<string, { count: number; people: string[] }>();
   for (const s of shifts.data?.shifts ?? []) {
     const local = isoToLondonLocal(s.starts_at);
     if (local.slice(0, 10) !== today) continue;
     const time = local.slice(11, 16);
-    starts.set(time, (starts.get(time) ?? 0) + 1);
+    const at = starts.get(time) ?? { count: 0, people: [] };
+    at.count += 1;
+    if (s.membership_id) at.people.push(s.membership_id);
+    starts.set(time, at);
   }
-  for (const [time, count] of starts)
+  for (const [time, { count, people }] of starts)
     items.push({
       key: `shifts-${time}`,
       time,
       kind: "shifts",
       count,
+      people,
       href: `${base}/rota?view=day`,
     });
 

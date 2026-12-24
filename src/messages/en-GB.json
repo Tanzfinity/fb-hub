@@ -1097,6 +1097,59 @@
         "takings": "Takings"
       },
       "integrations": "Integrations"
+    },
+    "home": {
+      "greeting": "Good {period}, {name}",
+      "greetingNoName": "Good {period}",
+      "figures": {
+        "label": "Today's figures",
+        "onShift": "On shift now",
+        "onShiftShort": "On shift",
+        "checks": "Checks done today",
+        "checksShort": "Checks done",
+        "covers": "Covers forecast",
+        "coversShort": "Covers",
+        "health": "Operational health",
+        "of": "{part} of {whole}",
+        "percent": "{score}%",
+        "none": "No data",
+        "unavailable": "Not available",
+        "retry": "Try again"
+      },
+      "needs": {
+        "title": "Needs you",
+        "count": "{count, plural, =0 {Nothing is waiting for you} one {# thing, most urgent first} other {# things, most urgent first}}",
+        "failed": "Your work couldn't be loaded just now.",
+        "tabs": "Show"
+      },
+      "today": {
+        "title": "Today",
+        "intro": "What is on, who is here and where the jobs are",
+        "plan": "Plan",
+        "planEmpty": "Nothing planned today",
+        "planFailed": "Part of the plan couldn't be loaded.",
+        "done": "done",
+        "guests": "{title}, {count, plural, one {# guest} other {# guests}}",
+        "startOne": "{a} starts",
+        "startTwo": "{a} and {b} start",
+        "startMany": "{a}, {b} and {n, plural, one {# other} other {# others}} start",
+        "startOpen": "{count, plural, one {# shift starts} other {# shifts start}}",
+        "seeAll": "See all {count}",
+        "onShift": "On shift",
+        "onShiftEmpty": "Nobody on shift now",
+        "onShiftFailed": "The rota couldn't be loaded just now.",
+        "finished": "Finished today",
+        "jobs": "Jobs by area",
+        "jobsToDo": "{count} to do",
+        "allClear": "All clear",
+        "other": "Other",
+        "someone": "A colleague"
+      },
+      "band": {
+        "label": "Top of the page",
+        "sunrise": "Sunrise colours",
+        "picture": "My picture"
+      }
     }
   },
   "moreMenu": {
@@ -10995,7 +11048,10 @@
       "needs_you_now": "Needs you now",
       "calendar": "Calendar",
       "food_safety": "Food safety",
-      "more": "More for today"
+      "more": "More for today",
+      "today_plan": "Plan",
+      "on_shift": "On shift",
+      "jobs_by_area": "Jobs by area"
     },
     "staffCards": {
       "today_shift": "Today's shift",
@@ -15467,5 +15523,71 @@
       "callToCancel": "To change or cancel, call {phone}.",
       "call": "Call {phone}"
     }
+  },
+  "work": {
+    "titles": {
+      "allergen_review": "Allergens: {title}",
+      "allergen_unapproved": "Dish: {title}",
+      "allergen_unread": "Allergen change: {title}",
+      "audit_approval": "Audit: {title}",
+      "audit_due": "Audit: {title}",
+      "availability_pending": "Availability: {title}",
+      "briefing_unread": "Briefing: {title}",
+      "checklist_countersign": "Countersign: {title}",
+      "claim_pending": "Shift claim: {title}",
+      "clock_in_missing": "Not clocked in: {title}",
+      "delivery_unapproved_supplier": "Delivery: {title}",
+      "dish_gp_below_target": "Dish: {title}",
+      "event_numbers_due": "Final numbers: {title}",
+      "event_sheet_unissued": "Function sheet: {title}",
+      "handover_unacknowledged": "Handover: {title}",
+      "haccp_change_recorded": "HACCP plan: {title}",
+      "haccp_no_plan": "HACCP plan: {title}",
+      "haccp_review_due": "HACCP plan: {title}",
+      "leave_pending": "Leave: {title}",
+      "lost_item_due": "Lost property: {title}",
+      "open_shift_soon": "Open shift: {title}",
+      "prep_open": "Prep list: {title}",
+      "refusal_review": "Refusal: {title}",
+      "reg_assessment": "Regulation: {title}",
+      "reg_licence_due": "Licence: {title}",
+      "service_due": "Service: {title}",
+      "sop_acknowledgement": "Read: {title}",
+      "sop_review": "Procedure: {title}",
+      "spa_clash": "Booking clash: {title}",
+      "spa_consent_missing": "Spa consent: {title}",
+      "spa_consult_undecided": "Consultation: {title}",
+      "spa_online_request": "Spa booking: {title}",
+      "spa_unmapped_code": "Treatment code: {title}",
+      "spa_waitlist_match": "Slot free: {title}",
+      "stock_low": "Low stock: {title}",
+      "stocktake_approval": "Stocktake: {title}",
+      "stocktake_open": "Stocktake: {title}",
+      "supplier_document_expiring": "Supplier: {title}",
+      "supplier_review_due": "Supplier: {title}",
+      "swap_pending": "Shift swap: {title}",
+      "timesheets_to_approve": "Timesheets: {title}",
+      "warranty_expiring": "Warranty: {title}"
+    },
+    "to": "to",
+    "days": "{n, plural, one {# day} other {# days}}",
+    "daysLeft": "{n, plural, one {# day} other {# days}} left",
+    "today": "Today",
+    "expired": "Expired",
+    "missing": "Missing",
+    "pastDate": "Past its date",
+    "urgent": "Urgent",
+    "new": "New",
+    "toDecide": "To decide",
+    "toDo": "To do",
+    "groups": {
+      "checks": "Checks",
+      "approve": "To approve",
+      "team": "Team"
+    },
+    "nothing": "Nothing waiting",
+    "seeAll": "See all {count}",
+    "openMyWork": "Open in My work",
+    "since": "Since {since}"
   }
 }

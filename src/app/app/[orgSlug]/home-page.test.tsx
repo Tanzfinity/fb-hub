@@ -35,14 +35,6 @@ vi.mock("@/core/properties", () => ({
     return { mode: "one", current: null, properties: [], locationIds: [] };
   },
 }));
-vi.mock("@/core/workspace-prefs", () => ({
-  getPreference: async () => overviewRead("pref"),
-  getTemplate: async () => {
-    overviewRead("template");
-    return { doc: null, mandatoryKeys: [] };
-  },
-  layoutFor: () => [],
-}));
 vi.mock("@/core/home", async () => ({
   ...(await vi.importActual<object>("@/core/home-rule")),
   loadHomeDepartments: async () => h.loaded,
@@ -54,18 +46,8 @@ vi.mock("@/components/app-shell/page-header", () => ({
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 vi.mock("@/components/staff-home/staff-home", () => ({ StaffHome: () => <p>staff home</p> }));
-vi.mock("./_dashboard/registry", () => ({ DASHBOARD_CARDS: [] }));
-vi.mock("./_dashboard/grid", () => ({ OverviewGrid: () => null }));
-vi.mock("./_dashboard/your-areas", () => ({ YourAreas: () => null }));
-vi.mock("./_dashboard/open-items", () => ({ OpenItemsStatus: () => null }));
-vi.mock("./_dashboard/phone-today", () => ({ ManagerPhoneToday: () => null }));
-vi.mock("@/components/workspace/customise-board", () => ({
-  CustomiseBoard: () => <p>overview</p>,
-}));
-vi.mock("@/components/workspace/customise-labels", () => ({
-  cardNames: async () => ({}),
-  customiseLabels: async () => ({}),
-}));
+vi.mock("./_home/home", () => ({ Home: () => <p>overview</p> }));
+vi.mock("./_home/band", () => ({ dayPeriod: () => "evening" }));
 vi.mock("./departments/_lib/department-home", () => ({
   preloadFirstPanel: () => {},
   DepartmentHome: (p: { dept: { id: string }; departments: unknown[]; atHome: boolean }) => (

@@ -23,8 +23,8 @@ function CardSkeleton() {
 }
 
 /**
- * "More for today": the existing smaller cards, unchanged inside. Getting started, shift
- * handovers and allergen changes keep their switches in Settings → Dashboard. Most of these
+ * "More for today": the existing smaller cards, unchanged inside. Shift handovers and allergen
+ * changes keep their switches in Settings → Dashboard. Most of these
  * cards read the current property only, so under "All properties" the section names it.
  */
 export async function MoreForToday({ ctx }: { ctx: DashCtx }) {
@@ -46,11 +46,6 @@ export async function MoreForToday({ ctx }: { ctx: DashCtx }) {
         ) : null}
       </div>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
-        {widgets.has("getting_started") ? (
-          <Suspense fallback={<CardSkeleton />}>
-            <GettingStartedWidget workspace={ws} />
-          </Suspense>
-        ) : null}
         {widgets.has("handovers") && m.has("handovers") ? (
           <Suspense fallback={<CardSkeleton />}>
             <HandoversWidget workspace={ws} />
@@ -149,7 +144,12 @@ async function HandoversWidget({ workspace }: { workspace: Workspace }) {
   );
 }
 
-async function GettingStartedWidget({ workspace }: { workspace: Workspace }) {
+/**
+ * "Getting started", at the top of Home until every step is done (design 2026-12-23, section 5),
+ * unless the business switched it off. A failed read shows every step as not done yet.
+ */
+export async function GettingStarted({ workspace }: { workspace: Workspace }) {
+  if (!workspace.organisation.dashboard_widgets.includes("getting_started")) return null;
   const t = await getTranslations("app.dashboard");
   const supabase = await createClient();
   const orgSlug = workspace.organisation.slug;
@@ -187,6 +187,7 @@ async function GettingStartedWidget({ workspace }: { workspace: Workspace }) {
     href: s.path ? `/app/${orgSlug}/${s.path}` : undefined,
   }));
   const doneCount = steps.filter((s) => s.done).length;
+  if (doneCount === steps.length) return null;
 
   return (
     <Card>

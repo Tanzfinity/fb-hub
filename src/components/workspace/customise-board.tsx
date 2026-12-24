@@ -63,6 +63,49 @@ export type CustomiseLabels = {
 /** Pages with card sizes: cards can be full or half width, and these keys keep their size. */
 export type CardSizes = { fixed: readonly string[] };
 
+/** One choice about the page itself (the top of Home), saved in the same document as the cards. */
+export type PageChoice = {
+  /** Its key in the saved `values`. */
+  name: string;
+  legend: string;
+  value: string;
+  options: { value: string; label: string }[];
+  /** Shown under the choice (Home: the person's own picture picker). */
+  extra?: React.ReactNode;
+};
+
+/** For pages that place the button and the editor themselves (`placement="inside"`). */
+const Board = React.createContext<{
+  editing: boolean;
+  openId: string;
+  label: string;
+  open: () => void;
+  editor: React.ReactNode;
+} | null>(null);
+
+/** The Customise button, wherever the page wants it inside its CustomiseBoard. */
+export function CustomiseButton({ className }: { className?: string }) {
+  const board = React.useContext(Board);
+  if (!board) return null;
+  return (
+    <Button
+      id={board.openId}
+      type="button"
+      onClick={board.open}
+      aria-expanded={board.editing}
+      className={className}
+    >
+      {board.label}
+    </Button>
+  );
+}
+
+/** Where the editor opens inside its CustomiseBoard. Nothing while it is closed. */
+export function CustomiseEditor({ className }: { className?: string }) {
+  const board = React.useContext(Board);
+  return board?.editing ? <div className={className}>{board.editor}</div> : null;
+}
+
 const fill = (template: string, card: string) => template.replace("{card}", card);
 
 /**
@@ -82,6 +125,7 @@ export function CustomiseBoard({
   placement = "top",
   openClassName,
   sizes,
+  choice,
   children,
 }: {
   orgSlug: string;
@@ -90,15 +134,18 @@ export function CustomiseBoard({
   /** Card key → its name, as shown in the list. */
   names: Record<string, string>;
   labels: CustomiseLabels;
-  placement?: "top" | "bottom";
+  /** "inside": the page places CustomiseButton and CustomiseEditor among its children. */
+  placement?: "top" | "bottom" | "inside";
   /** Extra classes for the Customise button's row (the Overview hides it on phones). */
   openClassName?: string;
   /** Turns on drag and drop, full/half width and the Add widgets list. */
   sizes?: CardSizes;
+  choice?: PageChoice;
   children: React.ReactNode;
 }) {
   const [editing, setEditing] = React.useState(false);
   const [cards, setCards] = React.useState(initial);
+  const [chosen, setChosen] = React.useState(choice?.value);
   const [status, setStatus] = React.useState<{ tone: "success" | "danger"; text: string } | null>(
     null,
   );
@@ -127,67 +174,100 @@ export function CustomiseBoard({
       }
     });
 
-  const save = () => run(() => savePreference({ orgSlug, surface, doc: layoutDoc(cards) }));
+  const doc = {
+    ...layoutDoc(cards),
+    ...(choice ? { values: { [choice.name]: chosen ?? choice.value } } : {}),
+  };
+  const save = () => run(() => savePreference({ orgSlug, surface, doc }));
   const reset = () => run(() => resetPreference({ orgSlug, surface }));
+
+  const open = () => {
+    setCards(initial);
+    setChosen(choice?.value);
+    setStatus(null);
+    setEditing(true);
+  };
 
   const openButton = (
     <div className={cn("flex justify-end", placement === "bottom" && "pt-2", openClassName)}>
-      <Button
-        id={openId}
-        type="button"
-        variant="ghost"
-        onClick={() => {
-          setCards(initial);
-          setStatus(null);
-          setEditing(true);
-        }}
-      >
+      <Button id={openId} type="button" variant="ghost" onClick={open}>
         <SlidersHorizontal aria-hidden />
         {labels.open}
       </Button>
     </div>
   );
 
+  const editor = editing ? (
+    <Card aria-labelledby={headingId}>
+      <CardHeader>
+        <CardTitle id={headingId} tabIndex={-1} className="outline-none">
+          {labels.title}
+        </CardTitle>
+        <CardDescription>{labels.intro}</CardDescription>
+        {labels.note ? <CardDescription>{labels.note}</CardDescription> : null}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {status?.tone === "danger" ? <Alert tone="danger">{status.text}</Alert> : null}
+        {choice ? (
+          <fieldset className="flex flex-col gap-2" disabled={pending}>
+            <legend className="mb-2 text-sm font-semibold">{choice.legend}</legend>
+            <div className="flex flex-wrap items-center gap-x-6">
+              {choice.options.map((o) => (
+                <label key={o.value} className="flex min-h-11 items-center gap-2.5">
+                  <input
+                    type="radio"
+                    name={`${headingId}-${choice.name}`}
+                    value={o.value}
+                    checked={chosen === o.value}
+                    onChange={() => setChosen(o.value)}
+                    className="size-5 accent-(--accent-text)"
+                  />
+                  {o.label}
+                </label>
+              ))}
+              {choice.extra}
+            </div>
+          </fieldset>
+        ) : null}
+        <CardRows
+          cards={cards}
+          names={names}
+          labels={labels}
+          sizes={sizes}
+          pending={pending}
+          onChange={setCards}
+        />
+        <div className="flex flex-wrap gap-3">
+          <Button type="button" onClick={save} disabled={pending}>
+            {labels.save}
+          </Button>
+          <Button type="button" variant="secondary" onClick={close} disabled={pending}>
+            {labels.cancel}
+          </Button>
+          <Button type="button" variant="ghost" onClick={reset} disabled={pending}>
+            {labels.reset}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  ) : null;
+
+  if (placement === "inside")
+    return (
+      <Board.Provider value={{ editing, openId, label: labels.open, open, editor }}>
+        <p role="status" className="sr-only">
+          {status?.tone === "success" ? status.text : ""}
+        </p>
+        {children}
+      </Board.Provider>
+    );
+
   return (
     <div className="flex flex-col gap-4">
       <p role="status" className="sr-only">
         {status?.tone === "success" ? status.text : ""}
       </p>
-      {editing ? (
-        <Card aria-labelledby={headingId}>
-          <CardHeader>
-            <CardTitle id={headingId} tabIndex={-1} className="outline-none">
-              {labels.title}
-            </CardTitle>
-            <CardDescription>{labels.intro}</CardDescription>
-            {labels.note ? <CardDescription>{labels.note}</CardDescription> : null}
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {status?.tone === "danger" ? <Alert tone="danger">{status.text}</Alert> : null}
-            <CardRows
-              cards={cards}
-              names={names}
-              labels={labels}
-              sizes={sizes}
-              pending={pending}
-              onChange={setCards}
-            />
-            <div className="flex flex-wrap gap-3">
-              <Button type="button" onClick={save} disabled={pending}>
-                {labels.save}
-              </Button>
-              <Button type="button" variant="secondary" onClick={close} disabled={pending}>
-                {labels.cancel}
-              </Button>
-              <Button type="button" variant="ghost" onClick={reset} disabled={pending}>
-                {labels.reset}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : placement === "top" ? (
-        openButton
-      ) : null}
+      {editing ? editor : placement === "top" ? openButton : null}
       {children}
       {!editing && placement === "bottom" ? openButton : null}
     </div>

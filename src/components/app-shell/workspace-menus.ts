@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { menuPagesFor } from "@/core/department-menu";
 import { loadMenuScope } from "@/core/home";
@@ -13,8 +14,9 @@ import { flattenNav } from "./nav-model";
 /**
  * The person's menus in plain words (design 2026-12-23), read by the header, the phone's Menu,
  * All pages, the search box and the path above a page, so they always hold the same pages.
+ * Once per request: the header and Home share it.
  */
-export async function loadMenus(ws: Workspace) {
+export const loadMenus = cache(async (ws: Workspace) => {
   const base = `/app/${ws.organisation.slug}`;
   // `scope`: someone limited to their departments (core/home.ts); everything here follows it.
   const [nav, scope, t] = await Promise.all([
@@ -44,4 +46,4 @@ export async function loadMenus(ws: Workspace) {
     ...settings.filter((p) => !p.external),
   ].filter((p, i, all) => all.findIndex((q) => q.href === p.href) === i);
   return { base, nav, scope, menus, settings, home, pages };
-}
+});

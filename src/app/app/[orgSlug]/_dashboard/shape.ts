@@ -96,6 +96,8 @@ export type ShiftRow = {
   membership_id: string | null;
   starts_at: string;
   ends_at: string;
+  /** The job on the shift ("Commis chef"), when the rota gives one. */
+  role_label?: string | null;
 };
 export type EntryRow = {
   id: string;
