@@ -7723,7 +7723,7 @@
           },
           "publish": {
             "title": "Publish the week",
-            "body": "When the week is ready, select <b>Publish rota</b> <m>1</m>. The next window shows how many shifts are new, changed or removed. Once published, everyone gets a reminder before their shift; choose when (or turn reminders off) under <b>Rota</b>, <b>Planning</b>.",
+            "body": "When the week is ready, select <b>Publish rota</b> <m>1</m>. The next window shows how many shifts are new, changed or removed. Once published, everyone gets a reminder before their shift; choose when (or turn reminders off) under <b>HR & Payroll</b>, <b>Labour & budgets</b>.",
             "alt": "The rota for a week with changes, with the Publish rota button highlighted."
           },
           "confirm": {
@@ -8160,7 +8160,7 @@
         "steps": {
           "shifts": {
             "title": "See your shifts",
-            "body": "Tap <b>Rota</b> in the bar at the bottom of the screen, or choose <b>My shifts</b> in the menu. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. <b>My time</b> <m>2</m> shows the time you clocked for the last two weeks.",
+            "body": "Tap <b>Rota</b> in the bar at the bottom of the screen, or <b>See my shifts</b> on Home. On a computer, managers choose <b>HR & Payroll</b>, <b>Clock in and out</b>, then <b>See my time</b>. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. <b>My time</b> <m>2</m> shows the time you clocked for the last two weeks.",
             "alt": "My shifts on a phone, with Upcoming shifts and My time highlighted."
           },
           "leave": {
