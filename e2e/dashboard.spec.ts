@@ -92,23 +92,17 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
     await page.goto(`/app/${slug}`);
   });
 
-  await test.step("the People area opens its dashboard, with its sections as tabs", async () => {
-    // The header's area row (12/12/2026): the area is a menu button; its menu links to the dashboard.
-    await page.locator('[data-area-button="people"]').click();
-    await page.getByRole("link", { name: /^Open .*dashboard$/ }).click();
-    await page.waitForURL(`**/app/${slug}/areas/people`);
-    const tabs = page.getByRole("navigation", { name: "People & Workforce sections" });
-    // The first tab is the area's dashboard ("People dashboard").
-    await expect(tabs.getByRole("link", { name: /dashboard$/ })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    await tabs.getByRole("link", { name: "Timesheets" }).click();
+  await test.step("the HR & Payroll menu opens a page, which marks its menu", async () => {
+    const menu = page
+      .locator("[data-top-header]")
+      .getByRole("button", { name: "HR & Payroll", exact: true });
+    await menu.click();
+    await page
+      .locator("#header-menu-people")
+      .getByRole("link", { name: "Timesheets", exact: true })
+      .click();
     await page.waitForURL(`**/app/${slug}/rota/timesheets`);
-    await expect(tabs.getByRole("link", { name: "Timesheets" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(menu).toHaveAttribute("aria-current", "true");
     await page.goto(`/app/${slug}`);
   });
 

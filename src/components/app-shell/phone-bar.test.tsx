@@ -80,30 +80,26 @@ describe("PhoneTabBar", () => {
     expect(markup).toContain('<span class="sr-only"> (13)</span>');
   });
 
-  it("opens the More sheet from the More tab, which still links to /more without JavaScript", () => {
-    path.current = "/app/x";
+  it("a manager's tabs are words, 56 px high, and Menu opens its sheet (still a link without JavaScript)", () => {
+    path.current = "/app/x/approvals";
     const markup = renderToStaticMarkup(
       <PhoneTabBar
         tabs={tabs}
         label="Main"
-        more={{
-          initials: "AT",
+        menu={{
+          menus: [],
+          more: [],
           name: "Alex Taylor",
           roleLine: "Owner · Oakmere",
           profileHref: "/app/x/me",
-          allPagesHref: "/app/x/more",
-          links: [],
           showSecurity: false,
           organisations: [{ id: "o1", name: "Oakmere", slug: "x" }],
           currentOrgId: "o1",
           labels: {
-            title: "More",
+            title: "Menu",
+            back: "Back to menu",
             close: "Close",
-            profile: "Profile",
-            allPages: "All pages",
-            allPagesHint: "Every page",
-            yourBusiness: "Your business",
-            support: "Support",
+            profile: "My details",
             account: "Account",
             theme: "Theme",
             security: "Security",
@@ -112,16 +108,24 @@ describe("PhoneTabBar", () => {
             switchBusiness: "Switch business",
             newBusiness: "New business",
             signOut: "Sign out",
-            hints: {},
           },
         }}
       />,
     );
-    const more = markup.match(/<a [^>]*href="\/app\/x\/more"[^>]*>/)?.[0] ?? "";
-    expect(more).toContain('aria-haspopup="dialog"');
-    const id = more.match(/aria-controls="([^"]+)"/)?.[1];
+    const bar = markup.slice(0, markup.indexOf("<dialog"));
+    expect(bar).toMatch(/<ul class="[^"]*\bh-14\b/);
+    expect(bar).not.toContain("<svg");
+    expect(bar).toContain('<span class="sr-only"> (13)</span>');
+    const current = links(bar).filter((a) => a.includes("aria-current"));
+    expect(current).toHaveLength(1);
+    expect(current[0]).toContain("inset_0_3px");
+    for (const a of links(bar)) expect(a).toContain("min-h-11");
+    const last = bar.match(/<a [^>]*href="\/app\/x\/more"[^>]*>/)?.[0] ?? "";
+    expect(last).toContain('aria-haspopup="dialog"');
+    const id = last.match(/aria-controls="([^"]+)"/)?.[1];
     expect(markup).toMatch(new RegExp(`<dialog [^>]*id="${id}"`));
-    // Without the sheet (staff), More is a plain link and there is no dialog.
+    // Without the sheet (staff) there is no dialog, and the tabs keep their icons.
     expect(html("/app/x")).not.toContain("<dialog");
+    expect(html("/app/x")).toContain("<svg");
   });
 });

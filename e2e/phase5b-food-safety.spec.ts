@@ -49,12 +49,13 @@ test("Phase 5b: temperatures, deliveries, cleaning, issues and inspection record
     await page.waitForURL(`**/app/${slug}`);
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
-    // Food safety is in the Safety & Compliance dropdown in the header (owner, 12/12/2026).
-    await page.locator('[data-area-button="safety"]').click();
+    // Food safety is in the Safety & Compliance menu in the header (24/12/2026).
+    await page
+      .locator("[data-top-header]")
+      .getByRole("button", { name: "Safety & Compliance", exact: true })
+      .click();
     await expect(
-      page
-        .getByRole("dialog", { name: "Safety & Compliance pages" })
-        .locator('a[href$="/food-safety"]'),
+      page.locator("#header-menu-safety").locator('a[href$="/food-safety"]'),
     ).toBeVisible();
   });
 

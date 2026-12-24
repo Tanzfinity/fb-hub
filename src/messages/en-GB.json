@@ -986,37 +986,20 @@
       }
     },
     "phoneMore": {
-      "title": "More",
       "close": "Close",
-      "profile": "Profile",
       "roleLine": "{role} · {business}",
-      "allPages": "All pages",
-      "allPagesHint": "Every page, by business area",
-      "yourBusiness": "Your business",
-      "support": "Support",
       "account": "Account",
-      "theme": "Theme",
-      "hints": {
-        "properties": "Sites, departments, opening hours",
-        "settings": "Roles, modules, integrations, billing",
-        "help": "Guides, what's new, contact us"
-      }
-    },
-    "moreShort": {
-      "label": "Most used",
-      "search": "Search pages, people and records",
-      "items": {
-        "checklists": "Checklists",
-        "foodSafety": "Food safety",
-        "issues": "Issues",
-        "briefings": "Briefings",
-        "people": "People",
-        "reports": "Reports"
-      },
-      "allPages": "All pages",
-      "me": "Me"
+      "theme": "Theme"
     },
     "menus": {
+      "back": "Back to menu",
+      "bar": "Main menu",
+      "home": "Home",
+      "menu": "Menu",
+      "allPages": "All pages",
+      "pinned": "Pinned by you",
+      "settings": "Settings",
+      "myDetails": "My details",
       "names": {
         "operations": "Operations",
         "fnb": "Food & Beverage",

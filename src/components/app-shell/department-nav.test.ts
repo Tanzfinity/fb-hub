@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { menuPagesFor, type MenuScope } from "@/core/department-menu";
 import { trailFor } from "./breadcrumb-trail";
-import { headerAreas } from "./header-areas";
-import { jumpPages } from "./more-sections";
+import { buildMenus, menuJumpPages, menuPagesOf } from "./menu-map";
+import { menuWord } from "./test-menus";
 import {
   areaBySlug,
   areaTabs,
@@ -12,10 +12,11 @@ import {
   narrowNav,
   navItemsFor,
   shapeNav,
+  type NavModel,
 } from "./nav-model";
 import { activePhoneTab, phoneTabs } from "./phone-tabs";
 import { pinsFor } from "./pins";
-import { ALL_MODULES, buildNavFixture, GROUP_LABELS, NAV_FIXTURES } from "./test-nav-model";
+import { ALL_MODULES, GROUP_LABELS, NAV_FIXTURES } from "./test-nav-model";
 import { pageReadsActionCentre } from "./tab-counts";
 
 const BASE = "/app/x";
@@ -45,6 +46,19 @@ function narrowed(scope: MenuScope, departments = 1) {
     GROUP_LABELS,
   );
 }
+/** The word menus for the same person. */
+const menusOf = (model: NavModel, scope: MenuScope | null) =>
+  buildMenus({
+    base: BASE,
+    model,
+    gate: {
+      modules: new Set([...ALL_MODULES, "housekeeping", "spa", "hr_pay"]),
+      can: () => true,
+      workforceReports: true,
+    },
+    scope: scope ? menuPagesFor(scope) : null,
+    t: menuWord,
+  });
 const kitchen = narrowed({ kinds: ["kitchen"], spa: false });
 const spa = narrowed({ kinds: ["other"], spa: true }, 2);
 const paths = (m: typeof kitchen) => flattenNav(m).map((i) => i.href.slice(BASE.length));
@@ -57,11 +71,14 @@ describe("a department manager's menu", () => {
     expect(paths(spa)).toEqual(expect.arrayContaining(["/spa/diary", "/departments"]));
     expect(paths(spa)).not.toContain("/food-safety");
 
-    const names = Object.fromEntries(
-      ["operations", "fnb", "events", "rooms", "people", "safety", "reports"].map((k) => [k, k]),
-    ) as Parameters<typeof headerAreas>[1];
-    expect(headerAreas(spa, names).map((a) => a.key)).not.toContain("fnb");
-    const jump = jumpPages(kitchen, GROUP_LABELS, "{area} overview").map((p) => p.href);
+    expect(menusOf(spa, { kinds: ["other"], spa: true }).map((m) => m.key)).not.toContain("fnb");
+    const menus = menusOf(kitchen, { kinds: ["kitchen"], spa: false });
+    const pages = [...flattenNav(kitchen), ...menus.flatMap(menuPagesOf)];
+    const jump = menuJumpPages({ menus, settings: [], pages, settingsLabel: "Settings" }).map(
+      (p) => p.href,
+    );
+    // The search box also finds pages that are only in the new menus.
+    expect(jump).toContain(`${BASE}/stock/waste`);
     expect(jump).toContain(`${BASE}/kitchen`);
     expect(jump).not.toContain(`${BASE}/restaurant`);
   });
@@ -85,15 +102,15 @@ describe("a department manager's menu", () => {
 
   it("lights Home on the home and on their own department's page only", () => {
     const labels = {
-      overview: "Overview",
       home: "Home",
-      briefing: "b",
       today: "Today",
       tasks: "Tasks",
-      actionCentre: "a",
-      approvals: "Approvals",
+      myWork: "My work",
       rota: "Rota",
-      more: "More",
+      menu: "Menu",
+      checklists: "Checklists",
+      clock: "Clock",
+      me: "Me",
     };
     const tabs = phoneTabs(spa, BASE, labels, { level: "department" });
     expect(tabs[0]).toMatchObject({ href: BASE, label: "Home" });
@@ -103,10 +120,6 @@ describe("a department manager's menu", () => {
     expect(activePhoneTab(tabs, `${BASE}/tasks/1`)).toBe(tabs.length - 1);
     const lit = flattenNav(spa).filter((i) => isNavItemActive(i, `${BASE}/departments/${OWN}`));
     expect(lit.map((i) => i.href)).toEqual([BASE]);
-    // Without a home label the first tab stays Today, as it was.
-    expect(
-      phoneTabs(spa, BASE, { ...labels, home: undefined }, { level: "management" })[0].label,
-    ).toBe("Today");
   });
 });
 
@@ -125,19 +138,23 @@ describe("the home and department pages", () => {
   );
 
   it("have no area tabs (which would read the Action Centre again) and no breadcrumbs", () => {
-    for (const model of [owner, spa])
+    for (const [model, scope] of [
+      [owner, null],
+      [spa, { kinds: ["other"], spa: true }],
+    ] as const)
       for (const p of [BASE, dept]) {
         expect(areaTabs(model, p), p).toBeNull();
-        expect(trailFor(model, p), p).toEqual([]);
+        expect(
+          trailFor(menusOf(model, scope && { ...scope, kinds: [...scope.kinds] }), p),
+          p,
+        ).toEqual([]);
       }
   });
   it("leave the list of departments and pages below other addresses as they were", () => {
     expect(isDepartmentPage(`${BASE}/departments`)).toBe(false);
     expect(isDepartmentPage(`${BASE}/departments/a/b`)).toBe(false);
     expect(areaTabs(owner, `${BASE}/departments`)?.key).toBe("operations");
-    expect(
-      trailFor(buildNavFixture(NAV_FIXTURES["(a) everything on, owner"]), `${BASE}/tasks/1`),
-    ).not.toEqual([]);
+    expect(trailFor(menusOf(owner, null), `${BASE}/tasks/1`)).not.toEqual([]);
   });
 });
 

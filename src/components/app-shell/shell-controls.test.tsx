@@ -41,14 +41,14 @@ describe("long property names", () => {
   });
 });
 
-describe("on the navy phone header", () => {
-  it("the property name is light text, not muted grey", () => {
-    const markup = renderToStaticMarkup(<PropertyName name="Oakmere House" tone="navy" />);
-    expect(markup).toContain("text-sidebar-foreground");
-    expect(markup).not.toContain("text-muted-foreground");
+describe("in the header (plain)", () => {
+  it("the one property is its name, without a pin", () => {
+    const markup = renderToStaticMarkup(<PropertyName name="Oakmere House" tone="plain" />);
+    expect(markup).toContain("Oakmere House");
+    expect(markup).not.toContain("<svg");
   });
 
-  it("the picker is light text on a translucent pill, with readable options", () => {
+  it("the picker is a bordered box without the initials, 44 px high", () => {
     const markup = renderToStaticMarkup(
       <PropertySelect
         orgSlug="x"
@@ -62,13 +62,11 @@ describe("on the navy phone header", () => {
         allInitials="AP"
         scopeAll={false}
         overviewHref="/app/x"
-        tone="navy"
+        tone="plain"
       />,
     );
-    const select = markup.match(/<select[^>]*>/)?.[0] ?? "";
-    expect(select).toContain("text-sidebar-foreground");
-    // Native options open on a light list: they keep the page's text colour.
-    expect(select).toContain("[&amp;_option]:text-foreground");
-    expect(markup).not.toContain("text-muted-foreground");
+    expect(markup).toMatch(/<div class="[^"]*h-11[^"]*border-input/);
+    expect(markup).not.toContain("glass-button");
+    expect(markup).not.toContain(">A<");
   });
 });

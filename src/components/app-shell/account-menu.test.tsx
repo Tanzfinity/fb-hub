@@ -84,4 +84,12 @@ describe("server-called shell helpers", () => {
       expect(src.trimStart().startsWith('"use client"'), f).toBe(false);
     }
   });
+
+  it("My details comes first for someone with a page of their own", async () => {
+    const { accountMenuLinks } = await import("./account-links");
+    const help = { href: "/help", label: "Help", icon: "help" as const };
+    const me = { href: "/app/x/me", label: "My details", icon: "me" as const };
+    expect(accountMenuLinks({ footer: [help] }, me)).toEqual([me, help]);
+    expect(accountMenuLinks({ footer: [help] })).toEqual([help]);
+  });
 });

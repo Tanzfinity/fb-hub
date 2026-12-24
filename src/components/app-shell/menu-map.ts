@@ -1,4 +1,5 @@
 import type { PermissionKey } from "@/core/permissions";
+import type { JumpItem } from "./jump-filter";
 import type { NavItem } from "./nav-link";
 import { flattenNav, isNavItemActive, type NavModel } from "./nav-model";
 
@@ -424,4 +425,22 @@ export function settingsLinks(input: {
       : []),
     ...model.footer.slice(end),
   ];
+}
+
+/**
+ * The search box's pages: Home, My work and the others outside the menus first, then each menu's
+ * pages with the menu's name (so a menu's name finds its pages), then the settings.
+ */
+export function menuJumpPages(input: {
+  menus: Menu[];
+  settings: NavItem[];
+  /** Every page the person has. */
+  pages: NavItem[];
+  settingsLabel: string;
+}): JumpItem[] {
+  const group = new Map<string, string>();
+  for (const menu of input.menus)
+    for (const page of menuPagesOf(menu)) group.set(page.href, menu.label);
+  for (const page of input.settings) group.set(page.href, input.settingsLabel);
+  return input.pages.map((p) => ({ label: p.label, href: p.href, group: group.get(p.href) }));
 }

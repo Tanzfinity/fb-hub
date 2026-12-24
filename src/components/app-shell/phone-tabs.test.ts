@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { activePhoneTab, phoneTabs, type PhoneTabLabels } from "./phone-tabs";
-import { ALL_MODULES, buildNavFixture, NAV_FIXTURES } from "./test-nav-model";
+import { buildNavFixture, NAV_FIXTURES } from "./test-nav-model";
 
 const base = "/app/x";
 const labels: PhoneTabLabels = {
-  overview: "Overview",
-  briefing: "Briefing",
+  home: "Home",
   today: "Today",
   tasks: "Tasks",
-  actionCentre: "Action Centre",
-  approvals: "Approvals",
   myWork: "My work",
   rota: "Rota",
-  more: "More",
+  menu: "Menu",
+  checklists: "Checklists",
+  me: "Me",
+  clock: "Clock",
 };
 const rel = (href: string) => (href === base ? "/" : href.slice(base.length));
 const tabsOf = (name: keyof typeof NAV_FIXTURES) =>
@@ -20,82 +20,23 @@ const tabsOf = (name: keyof typeof NAV_FIXTURES) =>
 const summary = (name: keyof typeof NAV_FIXTURES) =>
   tabsOf(name).map((t) => `${t.label} ${rel(t.href)}`);
 
-/**
- * Tabs and destinations for each of the six N2.1 mixes. Managers (minimal manager phone, boards
- * MP1-MP5, owner approved 18/12/2026): Today (the home), Approvals (its count), Rota (Rota today)
- * and More; a missing tab lets the next of Rota and Tasks (or the Action Centre) move up, so
- * there are never more than four.
- */
-const EXPECTED: Record<keyof typeof NAV_FIXTURES, string[]> = {
-  "(a) everything on, owner": ["Today /", "Approvals /approvals", "Rota /rota/today", "More /more"],
-  "(b) frontline staff with a few modules": [
-    "Today /",
-    "Rota /rota/today",
-    "Tasks /tasks",
-    "More /more",
-  ],
-  "(c) events on, no events permission": [
-    "Today /",
-    "Rota /rota/today",
-    "Action Centre /actions",
-    "More /more",
-  ],
-  "(d) time_attendance without rota": [
-    "Today /",
-    "Approvals /approvals",
-    "Action Centre /actions",
-    "More /more",
-  ],
-  "(e) one module only": ["Today /", "Action Centre /actions", "More /more"],
-  "(f) no optional modules (core only)": [
-    "Today /",
-    "Approvals /approvals",
-    "Action Centre /actions",
-    "More /more",
-  ],
-};
-
 describe("phone tabs", () => {
-  it.each(Object.entries(EXPECTED))("%s", (name, expected) => {
-    expect(summary(name as keyof typeof NAV_FIXTURES)).toEqual(expected);
-  });
-
-  it("keeps the Approvals count on the Approvals tab", () => {
-    const tab = tabsOf("(a) everything on, owner").find((t) => t.label === "Approvals");
-    expect(tab?.icon).toBe("approvals");
-    expect(tab?.badge ?? tab?.liveBadge).toBeDefined();
-  });
-
-  it("without Approvals, Rota moves up and Tasks follows it", () => {
-    const tabs = tabsOf("(b) frontline staff with a few modules");
-    expect(tabs[1].label).toBe("Rota");
-    expect(tabs[2].label).toBe("Tasks");
-    expect(tabs.map((t) => t.label)).not.toContain("Approvals");
-  });
-
-  it("has no Briefing or Today-page tab any more (they live in More)", () => {
-    const tabs = phoneTabs(
-      buildNavFixture({
-        modules: ["assistant"],
-        perms: ["assistant.ask"],
-        frontline: true,
-        approver: false,
-        seeSettings: false,
-      }),
-      base,
-      labels,
-    );
-    expect(tabs.map((t) => `${t.label} ${rel(t.href)}`)).toEqual([
-      "Today /",
-      "Action Centre /actions",
-      "More /more",
+  it("a manager gets Home, My work, Rota, Menu", () => {
+    expect(summary("(a) everything on, owner")).toEqual([
+      "Home /",
+      "My work /inbox",
+      "Rota /rota/today",
+      "Menu /more",
     ]);
   });
 
-  it("never has more than four tabs", () => {
-    for (const fixture of Object.values(NAV_FIXTURES))
-      expect(phoneTabs(buildNavFixture(fixture), base, labels).length).toBeLessThanOrEqual(4);
-    expect(ALL_MODULES.length).toBeGreaterThan(4);
+  it("without the Rota module: Home, My work, Menu", () => {
+    for (const name of ["(d) time_attendance without rota", "(e) one module only"] as const)
+      expect(summary(name)).toEqual(["Home /", "My work /inbox", "Menu /more"]);
+  });
+
+  it("My work carries the one red number", () => {
+    expect(tabsOf("(a) everything on, owner")[1].liveBadge).toBe("inbox");
   });
 });
 
@@ -104,34 +45,23 @@ describe("the lit phone tab", () => {
   const lit = (path: string) => tabs[activePhoneTab(tabs, base + path)]?.label ?? null;
 
   it("lights the tab for its own pages", () => {
-    expect(lit("")).toBe("Today");
-    expect(lit("/approvals")).toBe("Approvals");
-    expect(lit("/rota/today")).toBe("Rota");
-    expect(lit("/rota")).toBe("Rota");
-    expect(lit("/rota/me")).toBe("Rota");
-    expect(lit("/more")).toBe("More");
+    expect(lit("")).toBe("Home");
+    expect(lit("/inbox")).toBe("My work");
+    for (const p of ["/rota/today", "/rota", "/rota/me", "/rota/leave", "/rota/shifts/3"])
+      expect(lit(p), p).toBe("Rota");
+    expect(lit("/more")).toBe("Menu");
   });
 
-  it("lights Rota and its sub-pages on the frontline bar", () => {
-    const front = tabsOf("(b) frontline staff with a few modules");
-    const at = (path: string) => front[activePhoneTab(front, base + path)]?.label;
-    expect(at("/rota")).toBe("Rota");
-    expect(at("/rota/leave")).toBe("Rota");
-    expect(at("/rota/shifts/3")).toBe("Rota");
-    expect(at("/stock")).toBe("More");
+  it("Approvals, Action Centre and Today light the My work, My work and Home tabs", () => {
+    expect(lit("/approvals")).toBe("My work");
+    expect(lit("/actions/1")).toBe("My work");
+    expect(lit("/notifications")).toBe("My work");
+    expect(lit("/today")).toBe("Home");
   });
 
-  it("lights More for pages without a tab of their own", () => {
-    expect(lit("/today")).toBe("More");
-    expect(lit("/inbox")).toBe("More");
-    expect(lit("/tasks/1")).toBe("More");
-    expect(lit("/settings/locations")).toBe("More");
-    expect(lit("/actions")).toBe("More");
-  });
-
-  it("lights Action Centre when it stands in for Tasks", () => {
-    const core = tabsOf("(f) no optional modules (core only)");
-    expect(core[activePhoneTab(core, `${base}/actions/1`)].label).toBe("Action Centre");
+  it("lights Menu for pages without a tab of their own", () => {
+    for (const p of ["/tasks/1", "/settings/locations", "/stock", "/rota/timesheets"])
+      expect(lit(p), p).toBe("Menu");
   });
 
   it("lights nothing outside the workspace", () => {
@@ -140,16 +70,8 @@ describe("the lit phone tab", () => {
 });
 
 describe("the staff tab set (workspace level staff)", () => {
-  const staffLabels: PhoneTabLabels = {
-    ...labels,
-    today: "Today",
-    rota: "Rota",
-    checklists: "Checklists",
-    me: "Me",
-    clock: "Clock",
-  };
   const staffTabs = (fixture: Parameters<typeof buildNavFixture>[0]) =>
-    phoneTabs(buildNavFixture(fixture), base, staffLabels, { level: "staff" }).map(
+    phoneTabs(buildNavFixture(fixture), base, labels, { level: "staff" }).map(
       (t) => `${t.label} ${rel(t.href)}`,
     );
 
@@ -167,7 +89,7 @@ describe("the staff tab set (workspace level staff)", () => {
 
   it("is chosen by the level: the same menu at management level gets the manager set", () => {
     const fixture = NAV_FIXTURES["(b) frontline staff with a few modules"];
-    const mgmt = phoneTabs(buildNavFixture(fixture), base, staffLabels, { level: "management" });
+    const mgmt = phoneTabs(buildNavFixture(fixture), base, labels, { level: "management" });
     expect(mgmt.map((t) => t.label)).not.toContain("Me");
   });
 
@@ -187,7 +109,7 @@ describe("the staff tab set (workspace level staff)", () => {
     const tabs = phoneTabs(
       buildNavFixture({ ...NAV_FIXTURES["(a) everything on, owner"] }),
       base,
-      staffLabels,
+      labels,
       { level: "staff" },
     );
     expect(tabs.length).toBeLessThanOrEqual(4);
@@ -198,7 +120,7 @@ describe("the staff tab set (workspace level staff)", () => {
     const tabs = phoneTabs(
       buildNavFixture(NAV_FIXTURES["(b) frontline staff with a few modules"]),
       base,
-      staffLabels,
+      labels,
       { level: "staff" },
     );
     const at = (path: string) => tabs[activePhoneTab(tabs, base + path)]?.label;

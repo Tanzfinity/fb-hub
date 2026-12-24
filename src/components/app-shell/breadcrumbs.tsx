@@ -5,16 +5,16 @@ import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import Link from "@/components/ui/link";
 import { trailFor } from "./breadcrumb-trail";
-import type { NavModel } from "./nav-model";
+import type { Menu } from "./menu-map";
 
 /**
- * Area › Section › this page, above pages below an area's first level (Phase A3). The trail
+ * Menu › Section › this page, above pages that are not in the menus themselves (Phase A3). The trail
  * comes from the menu; the last step is the page's own heading, read once the page shows, so
  * the detail pages need no edits. Existing "back" links stay.
  */
-export function Breadcrumbs({ model, label }: { model: NavModel; label: string }) {
+export function Breadcrumbs({ menus, label }: { menus: Menu[]; label: string }) {
   const pathname = usePathname();
-  const trail = trailFor(model, pathname);
+  const trail = trailFor(menus, pathname);
   const [here, setHere] = useState<{ path: string; title: string } | null>(null);
 
   useEffect(() => {
@@ -41,14 +41,18 @@ export function Breadcrumbs({ model, label }: { model: NavModel; label: string }
     <nav aria-label={label} className="mb-3 print:hidden">
       <ol className="text-muted-foreground flex flex-wrap items-center gap-1 text-sm">
         {trail.map((c, i) => (
-          <li key={c.href + i} className="flex min-w-0 items-center gap-1">
+          <li key={c.label + i} className="flex min-w-0 items-center gap-1">
             {i > 0 ? <ChevronRight className="size-3.5 shrink-0" aria-hidden /> : null}
-            <Link
-              href={c.href}
-              className="hover:text-foreground inline-flex min-h-6 items-center truncate rounded-sm underline-offset-4 hover:underline"
-            >
-              {c.label}
-            </Link>
+            {c.href ? (
+              <Link
+                href={c.href}
+                className="hover:text-foreground inline-flex min-h-6 items-center truncate rounded-sm underline-offset-4 hover:underline"
+              >
+                {c.label}
+              </Link>
+            ) : (
+              <span className="truncate">{c.label}</span>
+            )}
           </li>
         ))}
         {current ? (

@@ -90,8 +90,6 @@ describe("AreaTabs counts never hold up saves (owner, 15/12/2026)", () => {
     // The header badges ride on the same GET (17/12/2026), not on a database call per page.
     expect(shell).not.toContain("countApprovals(");
     expect(shell).not.toContain("regulatoryBadgeCount(");
-    const actions = readFileSync("src/components/app-shell/needs-you-actions.ts", "utf8");
-    expect(actions).not.toContain("loadTabCounts");
     expect(existsSync("src/app/app/[orgSlug]/tab-counts/route.ts")).toBe(true);
   });
 });
@@ -136,20 +134,11 @@ describe("AreaTabs sub-menu row (owner, 12/12/2026)", () => {
     expect(markup).toContain("data-lead");
     expect(markup).not.toContain("<nav");
   });
-  it("the separate date row is gone from the shell", async () => {
+  it("shows only on staff phones: everyone else has the menus (24/12/2026)", async () => {
     const { readFileSync } = await import("node:fs");
     const shell = readFileSync("src/components/app-shell/app-shell.tsx", "utf8");
-    expect(shell).not.toContain("formatLongDate(new Date())");
-    // 12b (owner, 17/12/2026): the site picker moved up into the navy header.
-    expect(shell).not.toMatch(/lead=\{propertyPicker\(\)\}/);
-    expect(shell).toContain('propertyPicker("navy")');
-  });
-  it("12b header: large search, Regulatory for those who see it, the phone keeps its picker", async () => {
-    const { readFileSync } = await import("node:fs");
-    const shell = readFileSync("src/components/app-shell/app-shell.tsx", "utf8");
-    expect(shell).toMatch(/<SearchPopover[\s\S]{0,80}size="large"/);
-    expect(shell).toMatch(/seesRegulatory \? \(\s*<RegulatoryLink/);
-    expect(shell).toContain("<PhoneContext>{propertyPicker()}</PhoneContext>");
+    expect(shell).toMatch(/isStaff \? \(\s*<div className="md:hidden">\s*<AreaTabs/);
+    expect(shell.match(/<AreaTabs/g)).toHaveLength(1);
   });
 });
 

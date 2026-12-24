@@ -3,14 +3,13 @@ import { getTranslations } from "next-intl/server";
 import { can, canSeeSettings, type OrganisationSummary, type Workspace } from "@/core/tenancy";
 import { newItemsFor, type NewItemKey } from "./new-menu-items";
 import { NewMenu } from "./new-menu";
+import { HEADER_WORD } from "./header-classes";
 import { MyWorkLink } from "./my-work-link";
-import { RegulatoryLink } from "./regulatory-link";
 import { Breadcrumbs } from "./breadcrumbs";
 import { settingsPages } from "@/core/settings-pages";
 import { menuPagesFor } from "@/core/department-menu";
 import { helpGuides } from "@/help/guides";
 import { withHelpAndSettings } from "./jump-filter";
-import { loadMenuScope } from "@/core/home";
 import type { Property } from "@/core/properties";
 import { AccountMenu } from "./account-menu";
 import { DemoBanner } from "./demo-banner";
@@ -18,34 +17,29 @@ import { accountMenuLinks } from "./account-links";
 import { ShellCountsProvider } from "./shell-counts-provider";
 import type { ShellBadge } from "./shell-counts";
 import { SearchPopover } from "./jump-box";
-import { buildNav, navGroupLabels } from "./nav-items";
-import { jumpPages } from "./more-sections";
 import { initialsOf } from "./initials";
 import { PropertyName, PropertySelect } from "./shell-controls";
-import { NotificationsLink } from "./notifications-link";
-import { Sparkles } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { AllPagesMenu } from "./all-pages-panel";
-import { AreaBar } from "./area-bar";
-import { HeaderMenuProvider } from "./header-menu";
-import { HeaderPins } from "./header-pins";
+import { AppHeader } from "./app-header";
+import { menuJumpPages } from "./menu-map";
+import { loadMenus } from "./workspace-menus";
 import { PinsEditor } from "./pins-editor";
 import { RecentPageTracker } from "./recent-page-tracker";
 import { PINS_SURFACE, pinKey, pinsFor } from "./pins";
 import { getPreference } from "@/core/workspace-prefs";
 import type { PhoneCustomiseLabels } from "@/app/app/[orgSlug]/_dashboard/phone-customise";
-import { headerAreas } from "./header-areas";
-import { headerLabels as getHeaderLabels } from "./header-labels";
-import { flattenNav } from "./nav-model";
-import { loadNeedsYou } from "./needs-you-actions";
 import { showsRegulatory } from "@/core/regulatory-badge";
 import { PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
-import type { MoreSheetProps } from "./phone-more-sheet";
+import type { MenuSheetProps } from "./phone-menu-sheet";
 import { MainColumn } from "./main-column";
 import { AreaTabs } from "./area-tabs";
 import { phoneTabs } from "./phone-tabs";
 import { NeedsProvider } from "./needs-provider";
+
+/** A bordered control in the header: search and the person's name. */
+const HEADER_CONTROL =
+  "bg-surface border-input text-foreground hover:bg-surface-muted rounded-(--radius-button) border";
 
 /**
  * Authenticated workspace chrome. Navigation is derived from the user's
@@ -74,20 +68,12 @@ export async function AppShell({
   const tc = await getTranslations("common");
   const tl = await getTranslations("legal");
   const tb = await getTranslations("brand");
-  const td = await getTranslations("departmentNav");
-  const base = `/app/${workspace.organisation.slug}`;
-  // Bound server action: the dropdowns read "Needs you" items only when they open.
-  const loadNeeds = loadNeedsYou.bind(null, workspace.organisation.slug);
-
   // The approvals and Regulatory badges are read by the browser with the tab counts, at most
   // once a minute (17/12/2026; shell-counts-provider.tsx), not on every page. The counts route
   // checks the same permissions again.
-  // `scope`: someone limited to their departments (core/home.ts); the header, search and "+ New"
-  // follow it. Read beside the others, so it adds no wait of its own.
-  const [nav, pinPref, scope] = await Promise.all([
-    buildNav(workspace),
+  const [{ base, nav, scope, menus, settings, home, pages }, pinPref] = await Promise.all([
+    loadMenus(workspace),
     getPreference(workspace, PINS_SURFACE),
-    loadMenuScope(workspace),
   ]);
   const seesRegulatory =
     showsRegulatory(workspace) && (!scope || menuPagesFor(scope).has("/regulatory"));
@@ -97,23 +83,20 @@ export async function AppShell({
     "inbox",
     ...(seesRegulatory ? (["regulatory"] as const) : []),
   ];
-  // Phones: Overview, Today, Approvals, Rota (Tasks moves up when one is missing) and More, from the menu.
-  // Staff-level people get their own set (Today, Rota, Checklists, Me), by level.
+  // Phones: Home, My work, Rota and Menu. Staff-level people keep their own set (Today, Rota,
+  // Checklists, Me), by level.
   const isStaff = workspace.workspaceLevel === "staff";
+  const tm = await getTranslations("app.menus");
   const tabs = phoneTabs(
     nav,
     base,
     {
-      overview: t("nav.overview"),
-      home: scope ? td("home") : undefined,
-      briefing: t("nav.briefing"),
+      home: tm("home"),
       today: t("nav.today"),
       tasks: t("nav.tasks"),
-      actionCentre: t("nav.actions"),
-      approvals: t("nav.approvals"),
       myWork: t("nav.myWork"),
       rota: t("nav.rota"),
-      more: t("nav.more"),
+      menu: tm("menu"),
       checklists: t("nav.checklistsTab"),
       me: t("nav.me"),
       clock: t("nav.clockTab"),
@@ -121,13 +104,7 @@ export async function AppShell({
     { level: workspace.workspaceLevel },
   );
 
-  // Pages for the jump box, with their group's name (one-page groups too, as on the More page),
-  // so "safety" finds Allergens and "rooms" finds Maintenance.
-  const navJumpItems = jumpPages(
-    nav,
-    await navGroupLabels(),
-    t.raw("nav.areaOverviewOf") as string,
-  );
+  const navJumpItems = menuJumpPages({ menus, settings, pages, settingsLabel: tm("settings") });
   // Phase A2 (17/12/2026): the jump box also finds settings pages and help guides.
   const [ts, thelp] = await Promise.all([getTranslations("settings"), getTranslations("help")]);
   const jumpItems = withHelpAndSettings(
@@ -147,11 +124,8 @@ export async function AppShell({
   );
 
   const th = await getTranslations("app.header");
-  const headerLabels = await getHeaderLabels();
-  const areas = headerAreas(nav, headerLabels.names);
-  // The pinned pages beside the logo: the person's own choice of up to six (Phase A1,
-  // 17/12/2026), else Overview, My work and Rota; only pages the menu offers them.
-  const pages = flattenNav(nav);
+  // "Pinned by you" in All pages: the person's own choice of up to six (Phase A1, 17/12/2026),
+  // else Home, My work and Rota; only pages the menus offer them.
   const pins = pinsFor(pages, base, pinPref?.order ?? null);
   const pinEditor = (
     <PinsEditor
@@ -186,7 +160,7 @@ export async function AppShell({
     noPages: t("jump.noPages"),
     recent: t("jump.recent"),
   };
-  const propertyPicker = (tone?: "navy") =>
+  const propertyPicker = (tone?: "plain") =>
     properties.length > 1 && property ? (
       <PropertySelect
         tone={tone}
@@ -211,16 +185,15 @@ export async function AppShell({
       organisations={organisations}
       currentOrgId={workspace.organisation.id}
       showSecurity={!workspace.user.isAnonymous}
-      // Phones have no Me tab: the person's own page is in the account menu.
-      // The same three links as the foot of All pages (Properties, Settings, Help; each only
-      // when permitted), after the person's own page on phones (they have no Me tab).
-      links={accountMenuLinks(
-        nav,
-        phone ? { href: `${base}/me`, label: t("nav.me"), icon: "profile" } : undefined,
-      )}
+      // The person's own page, then the same links as the foot of All pages.
+      links={accountMenuLinks(nav, {
+        href: `${base}/me`,
+        label: phone ? t("nav.me") : tm("myDetails"),
+        icon: "profile",
+      })}
       panelClassName={phone ? PHONE_MENU_PANEL : undefined}
-      // On the header band (desktop and phone) the initials are a white pill with navy letters.
-      buttonClassName="band-pill"
+      showName={!phone}
+      buttonClassName={HEADER_CONTROL}
       above={phone ? "[data-bottom-bar]" : undefined}
       labels={{
         account: t("account.label"),
@@ -233,31 +206,31 @@ export async function AppShell({
       }}
     />
   );
-  // Managers' phone More tab opens a sheet (approved board, 12/12/2026); staff have a Me tab
-  // instead (minimal staff layout, 18/12/2026).
-  const moreSheet: MoreSheetProps | undefined = isStaff
+  // The manager phone's Menu tab opens this sheet; staff have a Me tab instead (minimal staff
+  // layout, 18/12/2026).
+  const menuSheet: MenuSheetProps | undefined = isStaff
     ? undefined
     : {
-        initials: initialsOf(displayName),
+        menus,
+        more: [
+          ...(assistantPage ? [{ ...assistantPage, label: th("assistant") }] : []),
+          { href: `${base}/more`, label: tm("allPages"), icon: "more" },
+          ...settings,
+        ],
         name: displayName,
         roleLine: t("phoneMore.roleLine", {
           role: workspace.role.name,
           business: workspace.organisation.name,
         }),
         profileHref: `${base}/me`,
-        allPagesHref: `${base}/more`,
-        links: accountMenuLinks(nav),
         showSecurity: !workspace.user.isAnonymous,
         organisations,
         currentOrgId: workspace.organisation.id,
         labels: {
-          title: t("phoneMore.title"),
+          title: tm("menu"),
+          back: tm("back"),
           close: t("phoneMore.close"),
-          profile: t("phoneMore.profile"),
-          allPages: t("phoneMore.allPages"),
-          allPagesHint: t("phoneMore.allPagesHint"),
-          yourBusiness: t("phoneMore.yourBusiness"),
-          support: t("phoneMore.support"),
+          profile: tm("myDetails"),
           account: t("phoneMore.account"),
           theme: t("phoneMore.theme"),
           security: tc("security"),
@@ -266,7 +239,6 @@ export async function AppShell({
           switchBusiness: t("account.switchBusiness"),
           newBusiness: t("account.newBusiness"),
           signOut: tc("signOut"),
-          hints: t.raw("phoneMore.hints") as Record<string, string>,
         },
       };
   const notifications = {
@@ -276,8 +248,7 @@ export async function AppShell({
   };
 
   return (
-    // Phones: edge-to-edge ground with a bottom bar. 768 px up: the navy rail (to 1279 px) or the
-    // navy sidebar (1280 px up) flush left, and the page on the ground beside it.
+    // Phones: edge-to-edge ground with a bottom bar. From 768 px: the two-row header.
     <ShellCountsProvider
       countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}
       badges={liveBadges}
@@ -289,118 +260,120 @@ export async function AppShell({
             {workspace.organisation.is_demo ? (
               <DemoBanner expiresAt={workspace.organisation.demo_expires_at} />
             ) : null}
-            {/* Staff get a slim header: logo, alerts and their initials (minimal staff layout,
-              owner 18/12/2026); their pages are in the four tabs and on Me. */}
-            <PhoneHeader
-              home={base}
-              search={isStaff ? undefined : { href: `${base}/search`, label: t("search.label") }}
-              notifications={notifications}
-              newMenu={
-                isStaff ? undefined : (
+            {/* Staff keep their slim header: logo, alerts and their initials, with the property
+              below (minimal staff layout, 18/12/2026). Managers: leaf, property, Search, New; the
+              rest is in Menu and My work. */}
+            {isStaff ? (
+              <>
+                <PhoneHeader
+                  home={base}
+                  notifications={notifications}
+                  account={accountMenu(true)}
+                />
+                <PhoneContext>{propertyPicker()}</PhoneContext>
+              </>
+            ) : (
+              <PhoneHeader
+                home={base}
+                property={propertyPicker("plain")}
+                search={{ href: `${base}/search`, label: t("search.label") }}
+                newMenu={
                   <NewMenu
                     items={newItems}
                     labels={newLabels}
                     compact
-                    buttonClassName="band-control"
+                    buttonClassName="bg-primary text-primary-foreground hover:bg-primary-hover rounded-(--radius-button)"
                   />
-                )
-              }
-              account={accountMenu(true)}
-            />
-            <PhoneContext>{propertyPicker()}</PhoneContext>
-            {/* Header from 768 px: the owner's 12b menu bar (17/12/2026; board MB13). A navy header
-              with the logo, the site picker, pinned pages, Regulatory, My work, + New, alerts and
-              the account menu; a large search and Manager Assistant; then the area cards over its
-              foot. Not sticky: it is tall, so it scrolls away with the page. */}
-            <HeaderMenuProvider>
-              <header data-top-header className="relative z-30 hidden md:block print:hidden">
-                <div data-band className="command-band px-4 pb-16 sm:px-8">
-                  <div className="flex h-16 items-center gap-3 lg:gap-4">
-                    <Link href={base} className="shrink-0 rounded-md" aria-label={tb("name")}>
-                      <Logo tone="onDark" />
-                    </Link>
-                    <span aria-hidden className="command-divider shrink-0 max-lg:hidden" />
-                    <div className="min-w-0 shrink-0">{propertyPicker("navy")}</div>
-                    {/* Icons only below 1440 px; below 1024 px there is no room beside the site
-                      picker, and the same pages are in the cards and the search. */}
-                    <div className="min-w-0 max-lg:hidden">
-                      <HeaderPins pins={pins} label={th("pinnedLabel")} editor={pinEditor} />
-                    </div>
-                    <RecentPageTracker
-                      orgSlug={workspace.organisation.slug}
-                      hrefs={navJumpItems.map((i) => i.href)}
-                    />
-                    <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
-                      {seesRegulatory ? (
-                        <RegulatoryLink
-                          href={`${base}/regulatory`}
-                          label={th("regulatory")}
-                          countLabel={th.raw("regulatoryCount") as string}
-                          className="band-control"
-                        />
-                      ) : null}
-                      <MyWorkLink
-                        href={`${base}/inbox`}
-                        label={t("nav.myWork")}
-                        countLabel={t.raw("myWorkLabel") as string}
-                        className="band-control"
-                      />
-                      <NewMenu items={newItems} labels={newLabels} buttonClassName="band-control" />
-                      <NotificationsLink {...notifications} className="band-control" />
-                      {accountMenu()}
-                    </div>
-                  </div>
-                  <div className="mx-auto flex max-w-5xl items-center gap-3 pt-3">
-                    <SearchPopover
-                      size="large"
-                      className="min-w-0 flex-1"
-                      buttonLabel={t("search.label")}
-                      boxText={th("searchBox")}
-                      items={jumpItems}
-                      searchAction={`${base}/search`}
-                      labels={jumpLabels}
-                      recentKey={workspace.organisation.slug}
-                      buttonClassName="command-search"
-                    />
-                    {assistantPage ? (
-                      <Link
-                        href={assistantPage.href}
-                        className="command-assistant flex h-14 shrink-0 items-center gap-2 px-5 text-base font-bold whitespace-nowrap"
-                      >
-                        <Sparkles className="size-5" aria-hidden />
-                        <span className="max-lg:sr-only">{th("assistant")}</span>
-                      </Link>
-                    ) : null}
-                  </div>
-                </div>
-                <AreaBar
-                  areas={areas}
-                  labels={headerLabels}
-                  allPagesHref={`${base}/more`}
-                  allPages={<AllPagesMenu model={nav} areas={areas} labels={headerLabels} />}
-                  load={loadNeeds}
-                />
-              </header>
-            </HeaderMenuProvider>
-            <MainColumn>
-              <AreaTabs
-                model={nav}
-                labels={{
-                  overview: t.raw("nav.areaDashboard") as string,
-                  // Keeps the {area} placeholder for the client to fill in.
-                  sections: t.raw("nav.areaSections") as string,
-                  count: t.raw("nav.areaTabCount") as string,
-                }}
-                countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}
-                names={headerLabels.names}
+                }
               />
-              <Breadcrumbs model={nav} label={t("breadcrumbs")} />
+            )}
+            <RecentPageTracker
+              orgSlug={workspace.organisation.slug}
+              hrefs={navJumpItems.map((i) => i.href)}
+            />
+            <AppHeader
+              logo={
+                <Link
+                  href={base}
+                  className="flex min-h-11 items-center rounded-md"
+                  aria-label={tb("name")}
+                >
+                  <Logo />
+                </Link>
+              }
+              property={propertyPicker("plain")}
+              search={
+                <SearchPopover
+                  className="lg:w-full lg:max-w-md"
+                  buttonLabel={t("search.label")}
+                  boxText={th("searchBox")}
+                  items={jumpItems}
+                  searchAction={`${base}/search`}
+                  labels={jumpLabels}
+                  recentKey={workspace.organisation.slug}
+                  buttonClassName={HEADER_CONTROL}
+                />
+              }
+              newMenu={
+                <NewMenu
+                  items={newItems}
+                  labels={newLabels}
+                  buttonClassName="bg-primary text-primary-foreground hover:bg-primary-hover rounded-(--radius-button)"
+                />
+              }
+              work={
+                <MyWorkLink
+                  href={`${base}/inbox`}
+                  label={t("nav.myWork")}
+                  countLabel={t.raw("myWorkLabel") as string}
+                />
+              }
+              assistant={
+                assistantPage ? (
+                  <Link href={assistantPage.href} className={HEADER_WORD}>
+                    {th("assistant")}
+                  </Link>
+                ) : undefined
+              }
+              account={accountMenu()}
+              home={home}
+              menus={menus}
+              settings={settings}
+              pins={pins}
+              pinsEditor={pinEditor}
+              labels={{
+                bar: tm("bar"),
+                allPages: tm("allPages"),
+                menu: tm("menu"),
+                pinned: tm("pinned"),
+                settings: tm("settings"),
+                newTab: t("nav.opensInNewTab"),
+              }}
+            />
+            <MainColumn>
+              {/* The menus replaced the row of sections above a page (24/12/2026). Staff phones have
+                no menus, so they keep it. */}
+              {isStaff ? (
+                <div className="md:hidden">
+                  <AreaTabs
+                    model={nav}
+                    labels={{
+                      overview: t.raw("nav.areaDashboard") as string,
+                      // Keeps the {area} placeholder for the client to fill in.
+                      sections: t.raw("nav.areaSections") as string,
+                      count: t.raw("nav.areaTabCount") as string,
+                    }}
+                    countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}
+                  />
+                </div>
+              ) : null}
+              <Breadcrumbs menus={menus} label={t("breadcrumbs")} />
               {children}
             </MainColumn>
           </div>
 
           {/* Phone bottom navigation (below 768 px); the page above is padded clear of it. */}
-          <PhoneTabBar tabs={tabs} label={t("nav.mainLabel")} more={moreSheet} />
+          <PhoneTabBar tabs={tabs} label={t("nav.mainLabel")} menu={menuSheet} />
         </div>
       </NeedsProvider>
     </ShellCountsProvider>

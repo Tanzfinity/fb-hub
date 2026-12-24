@@ -54,12 +54,12 @@ test("no sideways scroll at 360 px", async ({ page }) => {
   expect(scroll).toBeLessThanOrEqual(view);
 });
 
-test("the header's area buttons show a visible focus ring", async ({ page }) => {
+test("the header's menus show a visible focus ring", async ({ page }) => {
   for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     if (width === 1440) await openSettings(page);
     else await page.reload();
-    const first = page.locator("[data-area-button]").first();
+    const first = page.locator("[data-top-header] [data-menu-button]").first();
     await first.focus();
     await page.keyboard.press("Tab");
     const ring = await page.evaluate(() => {

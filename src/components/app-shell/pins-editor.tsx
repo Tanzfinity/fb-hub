@@ -2,7 +2,6 @@
 
 import { useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Pin } from "lucide-react";
 import {
   PhoneCustomiseBody,
   type PhoneCustomiseLabels,
@@ -11,7 +10,7 @@ import { resetPreference, savePreference } from "@/core/workspace-prefs-actions"
 import { MAX_PINS, PINS_SURFACE } from "./pins";
 
 /**
- * "Customise pins" (Phase A1, owner 17/12/2026): a small button at the end of the pinned pages
+ * "Customise pins" (Phase A1, owner 17/12/2026): a small button beside "Pinned by you"
  * that opens a dialog to choose up to six pages and their order, saved for this person only. The
  * list holds only pages the menu already offers them; the shell drops anything else when it reads
  * the saved keys back (pinsFor).
@@ -50,16 +49,14 @@ export function PinsEditor({
       <button
         type="button"
         aria-haspopup="dialog"
-        aria-label={labels.open}
-        title={labels.open}
         onClick={() => {
           setSelected(initial);
           setError(false);
           ref.current?.showModal();
         }}
-        className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white hover:bg-white/15"
+        className="text-accent-text min-h-11 shrink-0 text-sm font-semibold underline underline-offset-4"
       >
-        <Pin aria-hidden className="size-4" />
+        {labels.open}
       </button>
       <dialog
         ref={ref}

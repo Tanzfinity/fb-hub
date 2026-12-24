@@ -129,10 +129,8 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
 
   await test.step("owner runs the day from the Today screen", async () => {
     await page.goto(`/app/${slug}`);
-    // Today is in the Briefing area's dropdown in the header (owner, 12/12/2026).
-    await page.locator('[data-area-button="briefing"]').click();
-    await page.getByRole("dialog", { name: "Briefing pages" }).locator('a[href$="/today"]').click();
-    await page.waitForURL(`**/app/${slug}/today`);
+    // Home does the job of the old Today page (24/12/2026); its address still opens it.
+    await page.goto(`/app/${slug}/today`);
     await expect(page.getByRole("heading", { name: "Today at Main site" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Do now" })).toBeVisible();
     await expect(page.getByText("Handover to acknowledge: ")).toBeVisible();

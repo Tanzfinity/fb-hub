@@ -68,12 +68,12 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
 
   await test.step("the owner opens Reports from the menu and switches period", async () => {
     await page.goto(`/app/${slug}`);
-    // Reports is in the Reports & Insights dropdown in the header (owner, 12/12/2026).
-    await page.locator('[data-area-button="reports"]').click();
+    // Reports is in the Reports menu in the header (24/12/2026).
     await page
-      .getByRole("dialog", { name: "Reports & Insights pages" })
-      .locator(`a[href="/app/${slug}/reports"]`)
+      .locator("[data-top-header]")
+      .getByRole("button", { name: "Reports", exact: true })
       .click();
+    await page.locator("#header-menu-reports").locator(`a[href="/app/${slug}/reports"]`).click();
     await page.waitForURL(`**/app/${slug}/reports`);
     await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Open Operations summary" }).click();

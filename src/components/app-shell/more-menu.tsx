@@ -9,7 +9,7 @@ import { Search } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
-import { LIST_ICON_TONE, ListRows, RowChevron } from "@/components/ui/list-row";
+import { LIST_ICON_TONE, RowChevron } from "@/components/ui/list-row";
 import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/utils";
 import { CountPill } from "./count-pill";
@@ -18,19 +18,10 @@ import { isNavItemActive } from "./nav-model";
 import { filterMoreSections, type MoreSection } from "./more-sections";
 
 /**
- * A menu page as a list row (More, Me): the tinted icon, the name, any count and the chevron,
+ * A menu page as a list row (Me): the tinted icon, the name, any count and the chevron,
  * styled like `ListRow`. The whole row is the link, at least 56 px tall.
  */
-export function NavRow({
-  item,
-  newTab,
-  area,
-}: {
-  item: NavItem;
-  newTab?: string;
-  /** In a header area's list: the icon tile takes that area's tint and ink. */
-  area?: boolean;
-}) {
+export function NavRow({ item, newTab }: { item: NavItem; newTab?: string }) {
   const active = isNavItemActive(item, usePathname());
   return (
     <Link
@@ -42,7 +33,7 @@ export function NavRow({
       <span
         className={cn(
           "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
-          area ? "bg-(--area-soft) text-(--area-ink)" : LIST_ICON_TONE.accent,
+          LIST_ICON_TONE.accent,
         )}
       >
         <NavIcon name={item.icon} />
@@ -66,7 +57,7 @@ export function NavRow({
 }
 
 /**
- * The More page's menu: every page under its group heading, with a box that filters the list as
+ * The All pages page: every page as a word under its menu's name, with a box that filters the list as
  * you type (a page's name or its group's name). When nothing matches it offers the full search.
  */
 export function MoreMenu({
@@ -121,39 +112,46 @@ export function MoreMenu({
           />
         </Card>
       ) : (
-        shown.map((s) => {
-          const headingId = `${id}-${s.key}`;
-          return (
-            <section
-              key={s.key}
-              aria-labelledby={s.label ? headingId : undefined}
-              className={cn("flex flex-col gap-2", s.area && `header-area area-${s.area}`)}
-            >
-              {s.label ? (
-                <h2
-                  id={headingId}
-                  className={cn(
-                    "eyebrow px-1",
-                    s.area && "flex items-center gap-2 text-(--area-ink)",
-                  )}
-                >
-                  {s.area ? (
-                    <span
-                      aria-hidden="true"
-                      className="size-2.5 shrink-0 rounded-full bg-(--area)"
-                    />
-                  ) : null}
-                  {s.label}
-                </h2>
-              ) : null}
-              <ListRows>
-                {s.items.map((item) => (
-                  <NavRow key={item.href} item={item} newTab={newTab} area={!!s.area} />
-                ))}
-              </ListRows>
-            </section>
-          );
-        })
+        <div className="gap-x-10 md:columns-2">
+          {shown.map((s) => {
+            const headingId = `${id}-${s.key}`;
+            return (
+              <section
+                key={s.key}
+                aria-labelledby={s.label ? headingId : undefined}
+                className="mb-6 break-inside-avoid"
+              >
+                {s.label ? (
+                  <h2 id={headingId} className="pb-1 text-base font-bold">
+                    {s.label}
+                  </h2>
+                ) : null}
+                <ul>
+                  {s.items.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        {...externalProps(item)}
+                        className="flex min-h-11 items-center gap-2 text-[15px] underline-offset-4 hover:underline"
+                      >
+                        {item.label}
+                        <ExternalNote item={item} newTab={newTab} />
+                        <ItemCount item={item}>
+                          {(n) => (
+                            <>
+                              {n ? <span className="sr-only"> ({n})</span> : null}
+                              <CountPill count={n} />
+                            </>
+                          )}
+                        </ItemCount>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       )}
     </nav>
   );

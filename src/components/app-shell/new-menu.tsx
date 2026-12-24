@@ -2,34 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import {
-  CalendarDays,
-  CalendarPlus,
-  ClipboardPen,
-  Megaphone,
-  Plus,
-  SquareCheckBig,
-  Thermometer,
-  TriangleAlert,
-  Wrench,
-  Trash2,
-  type LucideIcon,
-} from "lucide-react";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 import type { NewItem, NewItemKey } from "./new-menu-items";
-
-const ICONS: Record<NewItemKey, LucideIcon> = {
-  task: SquareCheckBig,
-  issue: TriangleAlert,
-  fault: Wrench,
-  leave: CalendarDays,
-  temperature: Thermometer,
-  waste: Trash2,
-  handover: ClipboardPen,
-  briefing: Megaphone,
-  event: CalendarPlus,
-};
 
 const row =
   "text-foreground hover:bg-surface-muted flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-2 text-left text-sm";
@@ -48,7 +23,7 @@ export function NewMenu({
   items: NewItem[];
   /** "New", the panel's heading, and each item's name by key. */
   labels: { button: string; heading: string; items: Record<NewItemKey, string> };
-  /** The phone header's round icon button (the word is for screen readers only). */
+  /** The phone header: the list hangs across the header's width. */
   compact?: boolean;
   buttonClassName?: string;
 }) {
@@ -99,12 +74,11 @@ export function NewMenu({
         onClick={() => setOpen((o) => !o)}
         className={cn(
           "flex h-11 shrink-0 items-center justify-center gap-2 rounded-full text-sm font-bold",
-          compact ? "w-11" : "px-4",
+          compact ? "px-3" : "px-4",
           buttonClassName,
         )}
       >
-        <Plus className="size-5" aria-hidden />
-        <span className={compact ? "sr-only" : "max-xl:sr-only"}>{labels.button}</span>
+        {labels.button}
       </button>
       <div
         id={panelId}
@@ -118,17 +92,13 @@ export function NewMenu({
           {labels.heading}
         </p>
         <ul>
-          {items.map((item) => {
-            const Icon = ICONS[item.key];
-            return (
-              <li key={item.key}>
-                <Link href={item.href} className={row} onClick={() => setOpen(false)}>
-                  <Icon className="text-muted-foreground size-4.5" aria-hidden />
-                  {labels.items[item.key]}
-                </Link>
-              </li>
-            );
-          })}
+          {items.map((item) => (
+            <li key={item.key}>
+              <Link href={item.href} className={row} onClick={() => setOpen(false)}>
+                {labels.items[item.key]}
+              </Link>
+            </li>
+          ))}
         </ul>
       </div>
     </div>

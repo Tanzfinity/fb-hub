@@ -1,22 +1,12 @@
 import Link from "@/components/ui/link";
 import { Search } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { cn } from "@/lib/utils";
 import { NotificationsLink } from "./notifications-link";
 
-/**
- * Round outlined buttons on the light phone header (approved phone board, 12/12/2026), the same
- * as the desktop header's search and notifications buttons.
- */
-/**
- * Round icon buttons on navy (the Overview's dark hero until Stage 3 restyles it): light ink, a
- * faint ring, a lighter wash on hover and a turquoise focus ring.
- */
-export const NAVY_ICON_BUTTON =
-  "glass-button glass-on-dark text-sidebar-foreground [--ring:var(--accent)]";
-
-/** Crystal-clear glass round buttons with an iPhone-style shadow (owner, 12/12/2026). */
-/** Round outlined buttons on the phone band (landing style, board APP5). */
-export const PHONE_ICON_BUTTON = "band-control";
+/** A bordered 44 px button in the phone header. */
+export const PHONE_ICON_BUTTON =
+  "bg-surface border-input text-foreground hover:bg-surface-muted border";
 
 /**
  * The phone account menu's panel scrolls inside: `AccountMenu above="[data-bottom-bar]"` caps
@@ -27,52 +17,60 @@ export const PHONE_MENU_PANEL =
   "max-h-[calc(100dvh-10rem-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain";
 
 /**
- * The phone header (below 768 px) on the blue-to-teal band (landing style, board APP5): the
- * logo and "Taventra Hub", then round outlined search and notifications buttons and
- * the account menu as a white pill. It stays at the top while the
- * page scrolls (64 px, `--app-header-h`, which sticky page parts such as a checklist's progress
- * use as their `top`).
- * The property picker sits on the light strip below it (`PhoneContext`), which scrolls away.
+ * The phone header (below 768 px; design 2026-12-23, section 4). Managers: the leaf, the property,
+ * Search and New; their account is in the Menu sheet. Staff keep theirs: the logo, alerts and the
+ * account menu, with the property on the strip below (`PhoneContext`). It stays at the top while
+ * the page scrolls (64 px, `--app-header-h`, which sticky page parts such as a checklist's
+ * progress use as their `top`).
  */
 export function PhoneHeader({
   home,
+  property,
   search,
   notifications,
   newMenu,
   account,
 }: {
   home: string;
-  /** Left out for staff (owner's minimal staff layout, 18/12/2026). */
+  /** The property picker, beside the leaf. Without it the whole logo shows. */
+  property?: React.ReactNode;
   search?: { href: string; label: string };
-  notifications: { href: string; label: string; count: number };
-  /** "+ New" (Phase A3), before search. */
+  notifications?: { href: string; label: string; count: number };
+  /** "New" (Phase A3), after search. */
   newMenu?: React.ReactNode;
-  account: React.ReactNode;
+  account?: React.ReactNode;
 }) {
   return (
     <header
       data-phone-header
-      data-band
-      className="sticky top-0 z-30 flex h-(--app-header-h) items-center gap-2 bg-(image:--band) px-4 text-white max-[400px]:gap-1 md:hidden print:hidden"
+      className="bg-header text-header-foreground border-border sticky top-0 z-30 flex h-(--app-header-h) items-center gap-2 border-b px-4 max-[400px]:gap-1.5 md:hidden print:hidden"
     >
       <Link
         href={home}
-        // Below 360 px only the mark is seen (the words are still read out): no sideways scroll.
-        className="mr-auto inline-flex min-h-11 shrink-0 items-center rounded-md max-[359px]:[&_.font-display]:sr-only"
+        className={cn(
+          "inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-md",
+          property
+            ? "[&_.font-display]:sr-only"
+            : // Below 360 px only the leaf is seen (the words are still read out): no sideways scroll.
+              "mr-auto max-[359px]:[&_.font-display]:sr-only",
+        )}
       >
-        <Logo compact tone="onDark" />
+        <Logo compact />
       </Link>
-      {newMenu}
+      {property ? <div className="min-w-0 flex-1">{property}</div> : null}
       {search ? (
         <Link
           href={search.href}
-          className={`${PHONE_ICON_BUTTON} flex size-11 shrink-0 items-center justify-center rounded-full`}
+          className={`${PHONE_ICON_BUTTON} flex size-11 shrink-0 items-center justify-center rounded-(--radius-button)`}
           aria-label={search.label}
         >
           <Search className="size-5" aria-hidden />
         </Link>
       ) : null}
-      <NotificationsLink {...notifications} className={PHONE_ICON_BUTTON} />
+      {newMenu}
+      {notifications ? (
+        <NotificationsLink {...notifications} className={PHONE_ICON_BUTTON} />
+      ) : null}
       {account}
     </header>
   );

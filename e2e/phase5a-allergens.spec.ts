@@ -112,11 +112,12 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
     // Recommended for restaurants, so it is switched on with the workspace.
-    // Allergens is in the Food & Beverage dropdown in the header (owner, 12/12/2026).
-    await page.locator('[data-area-button="fnb"]').click();
-    await expect(
-      page.getByRole("dialog", { name: "Food & Beverage pages" }).locator('a[href$="/allergens"]'),
-    ).toBeVisible();
+    // Allergens is in the Food & Beverage menu in the header (24/12/2026).
+    await page
+      .locator("[data-top-header]")
+      .getByRole("button", { name: "Food & Beverage", exact: true })
+      .click();
+    await expect(page.locator("#header-menu-fnb").locator('a[href$="/allergens"]')).toBeVisible();
 
     await page.goto(`/app/${slug}/allergens`);
     await expect(page.getByText("Only the Head Chef changes allergen information")).toBeVisible();

@@ -35,6 +35,7 @@ export function AccountMenu({
   currentOrgId,
   showSecurity,
   links = [],
+  showName = false,
   buttonClassName,
   panelClassName,
   above,
@@ -48,6 +49,8 @@ export function AccountMenu({
   showSecurity: boolean;
   /** Workspace pages to list (see accountMenuLinks). */
   links?: NavItem[];
+  /** The computer header: the person's name on the button from 1280 px, their initials below. */
+  showName?: boolean;
   /** Replaces the round ink button's colours (the navy phone header uses an outlined one). */
   buttonClassName?: string;
   /** Extra panel classes (the phone header caps its height so it scrolls inside). */
@@ -123,15 +126,19 @@ export function AccountMenu({
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={labels.account}
+        aria-label={showName ? `${name}, ${labels.account}` : labels.account}
         title={name}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex size-11 items-center justify-center rounded-full text-sm font-extrabold",
+          "flex h-11 min-w-11 items-center justify-center rounded-full text-sm font-extrabold",
+          showName && "max-w-44 px-3",
           buttonClassName ?? "bg-ink text-ink-foreground glass-rim",
         )}
       >
-        <span aria-hidden>{initials}</span>
+        {showName ? <span className="truncate max-xl:hidden">{name}</span> : null}
+        <span aria-hidden className={showName ? "xl:hidden" : undefined}>
+          {initials}
+        </span>
       </button>
       <div
         ref={panel}

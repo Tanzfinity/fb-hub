@@ -2,37 +2,47 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PhoneContext, PhoneHeader } from "./phone-header";
 
-const header = () =>
+const manager = () =>
   renderToStaticMarkup(
     <PhoneHeader
       home="/app/x"
+      property={<span>Oakmere House</span>}
       search={{ href: "/app/x/search", label: "Search" }}
+      newMenu={<button type="button">New</button>}
+    />,
+  );
+const staff = () =>
+  renderToStaticMarkup(
+    <PhoneHeader
+      home="/app/x"
       notifications={{ href: "/app/x/notifications", label: "Notifications", count: 2 }}
       account={<button type="button">AT</button>}
     />,
   );
 
-describe("PhoneHeader (landing style band, board APP5)", () => {
-  it("is the blue-to-teal band, only below 768 px, never printed", () => {
-    const tag = header().match(/^<header [^>]*>/)?.[0] ?? "";
-    const cls = tag.match(/class="([^"]*)"/)?.[1] ?? "";
-    expect(tag).toContain("data-band");
-    expect(cls).toContain("bg-(image:--band)");
-    expect(cls).not.toContain("bg-surface");
-    expect(cls).toMatch(/\bmd:hidden\b/);
-    expect(cls).toMatch(/\bprint:hidden\b/);
+describe("PhoneHeader", () => {
+  it("shows only below 768 px, stays at the top and never prints", () => {
+    const cls = manager().match(/^<header [^>]*class="([^"]*)"/)?.[1] ?? "";
+    for (const c of ["bg-header", "sticky", "md:hidden", "print:hidden"]) expect(cls).toContain(c);
   });
 
-  it("has no Regulatory button: Regulatory is in the Safety & Compliance menu (17/12/2026)", () => {
-    expect(header()).not.toContain("/app/x/regulatory");
+  it("a manager's is the leaf, the property, Search and New, in that order", () => {
+    const html = manager();
+    const at = ["font-display", "Oakmere House", "/app/x/search", ">New<"].map((s) =>
+      html.indexOf(s),
+    );
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(at[0]).toBeGreaterThan(-1);
+    // The leaf alone is seen; the name is still read out.
+    expect(html).toContain("[&amp;_.font-display]:sr-only");
+    expect(html).not.toContain("/notifications");
   });
 
-  it("gives search and notifications round outlined band buttons", () => {
-    for (const path of ["search", "notifications"]) {
-      const a = header().match(new RegExp(`<a [^>]*href="/app/x/${path}"[^>]*>`))?.[0] ?? "";
-      expect(a).toContain("band-control");
-      expect(a).not.toContain("glass-");
-    }
+  it("staff keep the logo, alerts and their account", () => {
+    const html = staff();
+    expect(html).toContain("/app/x/notifications");
+    expect(html).toContain(">AT<");
+    expect(html).not.toContain("/app/x/search");
   });
 });
 
@@ -40,6 +50,5 @@ describe("PhoneContext", () => {
   it("is a light strip under the header", () => {
     const html = renderToStaticMarkup(<PhoneContext>x</PhoneContext>);
     expect(html).toContain("bg-surface");
-    expect(html).not.toContain("bg-sidebar");
   });
 });

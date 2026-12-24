@@ -317,63 +317,13 @@ describe("gradient title word", () => {
 });
 
 describe("header band", () => {
-  // White labels sit on the band itself and on the band controls' darker see-through fill.
+  // White labels sit on the band itself.
   it.each(ALL)("white text meets 4.5:1 on every %s band stop", (theme) => {
     const stops = themes[theme].get("--band")!.match(/#[0-9a-f]{6}/gi)!;
     expect(stops.length).toBeGreaterThanOrEqual(2);
     for (const stop of stops) {
       expect(contrastRatio("#ffffff", stop), stop).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio("#ffffff", mixOver("#06182c", stop, 0.22)), stop).toBeGreaterThanOrEqual(
-        4.5,
-      );
     }
-  });
-});
-
-describe("12b command header", () => {
-  // White labels sit on the navy header, where its two glows are strongest, and on the band
-  // controls' darker see-through fill; the Manager Assistant button's white words on its ends.
-  const header = tokens("\\.command-band");
-  const hex = (name: string) => header.get(name)!;
-  it("white text meets 4.5:1 on the navy, under each glow at its strongest", () => {
-    for (const stop of [hex("--command-top"), hex("--command-bottom")]) {
-      expect(contrastRatio("#ffffff", stop), stop).toBeGreaterThanOrEqual(4.5);
-      for (const glow of [hex("--command-glow-teal"), hex("--command-glow-blue")]) {
-        const lit = mixOver(glow, stop, 0.35);
-        expect(contrastRatio("#ffffff", lit), lit).toBeGreaterThanOrEqual(4.5);
-        expect(contrastRatio("#ffffff", mixOver("#06182c", lit, 0.22)), lit).toBeGreaterThanOrEqual(
-          4.5,
-        );
-      }
-    }
-  });
-  it("white words meet 4.5:1 on both ends of the Manager Assistant button", () => {
-    for (const end of [hex("--command-cta-from"), hex("--command-cta-to")])
-      expect(contrastRatio("#ffffff", end), end).toBeGreaterThanOrEqual(4.5);
-  });
-});
-
-describe("liquid glass area cards (18/12/2026)", () => {
-  // The cards are at least 74% surface over whatever is behind them: the navy band at the top,
-  // the page lower down, with up to 10% of the area colour rising from the bottom.
-  const areas = ["operations", "fnb", "events", "rooms", "people", "safety", "reports"].map((k) =>
-    tokens(`\\.area-${k}`).get("--area")!,
-  );
-  const themes = [
-    { surface: "#ffffff", page: "#eaf5fc", text: "#14263d", muted: "#52657c" },
-    { surface: "#132a42", page: "#0d1d30", text: "#eaf3fb", muted: "#a3b8cc" },
-  ];
-  it("names meet 4.5:1 where the card sits on the navy band", () => {
-    for (const t of themes)
-      for (const navy of ["#14263d", "#173a5e"])
-        expect(contrastRatio(t.text, mixOver(t.surface, navy, 0.74))).toBeGreaterThanOrEqual(4.5);
-  });
-  it("hints meet 4.5:1 on the tinted lower part of every card", () => {
-    for (const t of themes)
-      for (const area of areas) {
-        const bottom = mixOver(area, mixOver(t.surface, t.page, 0.84), 0.1);
-        expect(contrastRatio(t.muted, bottom), `${area} ${t.surface}`).toBeGreaterThanOrEqual(4.5);
-      }
   });
 });
 

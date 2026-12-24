@@ -37,7 +37,7 @@ describe("PinsEditor (Phase A1, 17/12/2026)", () => {
       />,
     );
     expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>/);
-    expect(html).toContain('aria-label="Customise pins"');
+    expect(html).toMatch(/<button[^>]*>Customise pins<\/button>/);
     expect(html).toMatch(/<dialog[^>]*aria-labelledby=/);
   });
 });

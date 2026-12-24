@@ -1,12 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Measurable values from the approved boards, checked with computed styles: the desktop header
- * (logo, pinned pages, one button per business area with its dropdown, All pages; owner,
- * 12/12/2026), card corners, the typeface and the page title size; no sideways scroll at the
- * desktop and tablet widths; and, below 768 px, the navy phone header and
- * the bottom bar (five tabs, 44 px targets, a readable current tab) that never covers the page; and
- * the More page listing the menu under its group headings, with a box that filters it.
+ * Measurable values from the approved Sunrise design (24/12/2026), checked with computed styles:
+ * the two-row desktop header (logo, search, My work; then the word menus and All pages), the
+ * typeface; no sideways scroll at the desktop and tablet widths; and, below 768 px, the phone
+ * header and the bar of words (44 px targets, a readable current tab) that never covers the page;
+ * and the All pages page listing the menus, with a box that filters it.
  *
  * Signs in as E2E_OWNER_* and only browses, so it can run against the demo account. With
  * E2E_READ_ONLY=1 every test that writes data is skipped.
@@ -18,9 +17,6 @@ const owner = {
 const readOnly = process.env.E2E_READ_ONLY === "1";
 
 test.skip(!owner.email, "Set E2E_OWNER_* to run the end-to-end tests.");
-
-const SURFACE = "rgb(255, 255, 255)"; // --surface, light
-const SURFACE_DARK = "rgb(17, 44, 64)"; // --surface, dark (#112C40)
 
 /** Signs in and returns the workspace base path (/app/<slug>). */
 async function signIn(page: Page, opts?: { dark?: boolean }) {
@@ -54,87 +50,78 @@ async function noSidewaysScroll(page: Page) {
   expect(scroll).toBeLessThanOrEqual(view);
 }
 
-test("desktop header: logo, pinned pages and one button per business area (owner, 12/12/2026)", async ({
-  page,
-}) => {
+const topMenu = (page: Page, name: string) =>
+  page.locator("[data-top-header]").getByRole("button", { name, exact: true });
+
+test("desktop header: two rows, with the menus as words", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const base = await signIn(page);
   await page.goto(`${base}/rota`);
 
   const header = page.locator("[data-top-header]");
   await expect(header).toBeVisible();
+  expect((await header.boundingBox())?.height ?? 999).toBeLessThanOrEqual(120);
   await expect(header.getByRole("link", { name: "Taventra Hub" })).toBeVisible();
-  await expect(header.getByRole("navigation", { name: "Pinned pages" })).toBeVisible();
-  const areas = header.getByRole("navigation", { name: "Business areas" });
-  const buttons = areas.locator("[data-area-button]");
-  expect(await buttons.count()).toBeGreaterThanOrEqual(4);
-  expect(await buttons.count()).toBeLessThanOrEqual(8);
-  for (const b of await buttons.all()) expect((await b.boundingBox())?.height).toBe(44);
-  // The open page's area is marked.
-  await expect(areas.locator('[data-area-button="people"]')).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
-  // The header stays at the top as the page scrolls; no sidebar or rail any more.
-  expect(await css(page, "[data-top-header]", "position")).toBe("sticky");
+  await expect(header.getByRole("link", { name: /^My work/ })).toBeVisible();
+  const bar = header.getByRole("navigation", { name: "Main menu" });
+  await expect(bar.getByRole("link", { name: "Home", exact: true })).toBeVisible();
+  // Words only.
+  await expect(bar.locator("svg:visible")).toHaveCount(0);
+  for (const b of await bar.locator("button:visible").all())
+    expect((await b.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  // The open page's menu is marked; there is no sidebar or rail.
+  await expect(topMenu(page, "HR & Payroll")).toHaveAttribute("aria-current", "true");
   await expect(page.locator("[data-sidebar], [data-rail]")).toHaveCount(0);
   await expect(page.locator("[data-bottom-bar]")).toBeHidden();
   expect(await css(page, "body", "font-family")).toMatch(/Plus Jakarta Sans/i);
 });
 
-test("an area button opens its pages and Needs you; Esc closes it and focus returns", async ({
-  page,
-}) => {
+test("a menu opens its pages; Esc closes it and focus returns", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const base = await signIn(page);
   await page.goto(base);
-  const button = page.locator('[data-area-button="people"]');
+  const button = topMenu(page, "HR & Payroll");
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
-  const panel = page.getByRole("dialog", { name: "People pages" });
+  const panel = page.locator("#header-menu-people");
   await expect(panel).toBeVisible();
-  await expect(panel.locator('a[href$="/rota"]')).toBeVisible();
-  await expect(panel.getByText("Needs you", { exact: true })).toBeVisible();
-  // Items load when it opens: either cards, "nothing needs you" or a retry line, never stuck.
-  await expect(panel.getByText("Loading…")).toHaveCount(0, { timeout: 15_000 });
+  await expect(panel.locator(`a[href="${base}/rota"]`)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect(button).toBeFocused();
-  // Only one dropdown at a time.
+  // Only one menu at a time.
   await button.click();
-  await page.locator('[data-area-button="operations"]').click();
+  await topMenu(page, "Operations").click();
   await expect(panel).toBeHidden();
-  await expect(page.getByRole("dialog", { name: "Operations pages" })).toBeVisible();
+  await expect(page.locator("#header-menu-operations")).toBeVisible();
   // A click outside closes it.
-  await page.locator("main").click({ position: { x: 5, y: 5 } });
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.mouse.click(5, 890);
+  await expect(page.locator("#header-menu-operations")).toBeHidden();
 });
 
-test("All pages lists every area and the three business links", async ({ page }) => {
+test("All pages lists every menu and the settings", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const base = await signIn(page);
   await page.goto(base);
-  await page.locator('[data-menu-button="all-pages"]').click();
-  const panel = page.getByRole("dialog", { name: "All pages" });
+  await topMenu(page, "All pages").click();
+  const panel = page.locator("#header-menu-all-pages");
   await expect(panel).toBeVisible();
-  const foot = panel.locator("[data-all-pages-footer]");
-  await expect(foot.locator(`a[href="${base}/settings/locations"]`)).toBeVisible();
-  await expect(foot.locator(`a[href="${base}/settings"]`)).toBeVisible();
-  await expect(foot.locator('a[href="/help"]')).toBeVisible();
-  await foot.locator(`a[href="${base}/settings"]`).click();
+  await expect(panel.locator(`a[href="${base}/settings/locations"]`)).toBeVisible();
+  await expect(panel.locator('a[href="/help"]')).toBeVisible();
+  await panel.locator(`a[href="${base}/settings"]`).click();
   await page.waitForURL(`**${base}/settings`);
   await expect(panel).toBeHidden();
 });
 
 for (const width of [1024, 768]) {
-  test(`at ${width} px the header shows area icons and the phone bar is hidden`, async ({
+  test(`at ${width} px the header shows its menus and the phone bar is hidden`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
     const base = await signIn(page);
     await page.goto(base);
     await expect(page.locator("[data-top-header]")).toBeVisible();
-    await expect(page.locator("[data-area-button]").first()).toBeVisible();
+    await expect(topMenu(page, width >= 1024 ? "All pages" : "Menu")).toBeVisible();
     await expect(page.locator("[data-bottom-bar]")).toBeHidden();
     await noSidewaysScroll(page);
   });
@@ -151,7 +138,7 @@ test("no sideways scroll at 1440, 1280, 1024 and 768 px", async ({ page }) => {
   }
 });
 
-test("long property name truncates with a title at 360 px", async ({ page }) => {
+test("long property name keeps the phone header in one row at 360 px", async ({ page }) => {
   test.skip(readOnly, "Writes data (renames a property); skipped with E2E_READ_ONLY=1.");
   const base = await signIn(page);
   await page.goto(`${base}/settings/locations`);
@@ -168,11 +155,8 @@ test("long property name truncates with a title at 360 px", async ({ page }) => 
 
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(base);
-    const shown = page
-      .locator("[data-phone-overview] [title]")
-      .filter({ hasText: long.slice(0, 10) })
-      .first();
-    await expect(shown).toHaveAttribute("title", long);
+    const shown = page.locator("[data-phone-header]").getByText(long.slice(0, 10)).first();
+    await expect(shown).toBeAttached();
     expect((await shown.boundingBox())?.width ?? 0).toBeLessThan(360);
     await noSidewaysScroll(page);
   } finally {
@@ -200,7 +184,7 @@ function contrast(a: string, b: string) {
 }
 
 for (const dark of [false, true])
-  test(`phone bar has Today, Approvals, Rota, More with 44 px targets (${dark ? "dark" : "light"})`, async ({
+  test(`phone bar has Home, My work, Rota, Menu with 44 px targets (${dark ? "dark" : "light"})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -208,36 +192,30 @@ for (const dark of [false, true])
     await page.goto(base);
     const bar = page.locator("[data-bottom-bar]");
     await expect(bar).toBeVisible();
-    const tabs = bar.getByRole("link");
-    // Approvals' text also holds its count pill, so it is matched loosely.
-    await expect(tabs).toHaveText(["Today", /Approvals/, "Rota", "More"]);
-    await expect(bar.getByRole("link", { name: /^Approvals( \(\d+\))?$/ })).toBeVisible();
+    const tabs = bar.locator(":scope > ul").getByRole("link");
+    // My work's text also holds its count pill, so it is matched loosely.
+    await expect(tabs).toHaveText(["Home", /My work/, "Rota", "Menu"]);
+    await expect(bar.getByRole("link", { name: /^My work( \(\d+\))?$/ })).toBeVisible();
     for (const tab of await tabs.all()) {
       const box = await tab.boundingBox();
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
-    // The current tab: one, Today here, and its text reads at 4.5:1 or more on its fill.
-    const current = bar.locator('[aria-current="page"]');
+    // The current tab: one, Home here, and its text reads at 4.5:1 or more on the bar.
+    const current = bar.locator(':scope > ul [aria-current="page"]');
     await expect(current).toHaveCount(1);
-    await expect(current).toHaveText("Today");
+    await expect(current).toHaveText("Home");
     const { bg, fg } = await current.evaluate((el) => ({
-      bg: getComputedStyle(el).backgroundColor,
+      bg: getComputedStyle(el.closest("[data-bottom-bar]")!).backgroundColor,
       fg: getComputedStyle(el).color,
     }));
     expect(contrast(bg, fg)).toBeGreaterThanOrEqual(4.5);
 
-    // The light header (approved phone board, 12/12/2026): the brand, notifications and the
-    // account menu on the surface colour; the desktop header is hidden.
+    // The header: the brand, search and New; the desktop header is hidden.
     const header = page.locator("[data-phone-header]");
-    await expect(header).toBeVisible();
-    expect(await css(page, "[data-phone-header]", "background-color")).toBe(
-      dark ? SURFACE_DARK : SURFACE,
-    );
     await expect(header.getByRole("link", { name: "Taventra Hub" })).toBeVisible();
-    await expect(header.getByRole("link", { name: /^Notifications/ })).toBeVisible();
     await expect(header.getByRole("link", { name: "Search" })).toBeVisible();
-    await expect(header.getByRole("button", { name: "Your account" })).toBeVisible();
+    await expect(header.getByRole("button", { name: "New" })).toBeVisible();
     await expect(page.locator("[data-top-header]")).toBeHidden();
   });
 
@@ -278,28 +256,30 @@ for (const width of [390, 360])
   });
 
 for (const dark of [false, true])
-  test(`More lists the menu under the header areas and filters as you type (${dark ? "dark" : "light"})`, async ({
+  test(`All pages lists the menus and filters as you type (${dark ? "dark" : "light"})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const base = await signIn(page, { dark });
     await page.goto(`${base}/more`);
-    const menu = page.getByRole("main").getByRole("navigation", { name: "More" });
-    // Headings are the header's areas, in header order (whichever the demo shows).
+    const menu = page.getByRole("main").getByRole("navigation", { name: "All pages" });
+    // Headings are the header's menus, in its order (whichever the demo shows), then Settings.
     const groups = [
       "Operations",
       "Food & Beverage",
       "Events",
-      "Rooms & Spa",
-      "People & Pay",
+      "Rooms",
+      "Spa",
+      "HR & Payroll",
       "Safety & Compliance",
-      "Reports & Insights",
+      "Reports",
+      "Settings",
     ];
     const headings = await menu.locator("h2").allTextContents();
     expect(headings.length).toBeGreaterThan(0);
     expect(headings).toEqual(groups.filter((g) => headings.includes(g)));
     const links = menu.getByRole("link");
-    await expect(links.first()).toHaveText("Overview");
+    await expect(links.first()).toHaveText("Home");
     await expect(links.last()).toHaveText(/^Help/);
     for (const link of await links.all()) {
       const box = await link.boundingBox();
@@ -311,8 +291,8 @@ for (const dark of [false, true])
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
     await expect(box).toBeFocused();
-    await page.keyboard.type("overv");
-    await expect(links).toHaveText(["Overview"]);
+    await page.keyboard.type("waste");
+    await expect(links).toHaveText(["Waste"]);
     await box.fill("zzqq");
     await expect(links).toHaveText(["Search everything for “zzqq”"]);
     await expect(links).toHaveAttribute("href", `${base}/search?q=zzqq`);
@@ -343,7 +323,7 @@ for (const [width, height] of [
   [360, 640],
   [375, 667],
 ] as const)
-  test(`at ${width}×${height} the bottom bar never hides an account menu item`, async ({
+  test(`at ${width}×${height} the bottom bar never hides an item in the New menu`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -354,14 +334,14 @@ for (const [width, height] of [
       await expect(page.locator("h1").first()).toBeVisible();
       if (scrolled) await page.evaluate(() => window.scrollTo(0, 400));
       const button = page.locator("[data-phone-header]").getByRole("button", {
-        name: "Your account",
+        name: "New",
       });
       await button.click();
       await expect(button).toHaveAttribute("aria-expanded", "true");
       const panel = page.locator(`[id="${await button.getAttribute("aria-controls")}"]`);
       const items = panel.locator("a, button, input");
       const count = await items.count();
-      expect(count).toBeGreaterThan(4);
+      expect(count).toBeGreaterThan(1);
       for (let i = 0; i < count; i++) {
         const item = items.nth(i);
         if (!(await item.isVisible())) continue; // e.g. the theme choices behind their labels

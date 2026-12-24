@@ -7,8 +7,8 @@ import { setCurrentProperty } from "@/core/property-actions";
 import { cn } from "@/lib/utils";
 import { initialsOf } from "./initials";
 
-/** "navy": on the navy phone header (light text, a translucent pill, turquoise chip). */
-export type ShellTone = "default" | "navy";
+/** "plain": the computer header's bordered box, without the initials. */
+export type ShellTone = "default" | "plain";
 
 /* ---------- Property switch ---------- */
 
@@ -18,10 +18,10 @@ export function PropertyName({ name, tone = "default" }: { name: string; tone?: 
     <p
       className={cn(
         "flex min-w-0 items-center gap-1.5 text-sm",
-        tone === "navy" ? "text-sidebar-foreground" : "text-muted-foreground",
+        tone === "plain" ? "max-w-56" : "text-muted-foreground",
       )}
     >
-      <MapPin className="size-4 shrink-0" aria-hidden />
+      {tone === "plain" ? null : <MapPin className="size-4 shrink-0" aria-hidden />}
       <span className="truncate font-semibold" title={name}>
         {name}
       </span>
@@ -58,7 +58,7 @@ export function PropertySelect({
   overviewHref: string | null;
   tone?: ShellTone;
 }) {
-  const navy = tone === "navy";
+  const plain = tone === "plain";
   const form = useRef<HTMLFormElement>(null);
   // The id is per instance, in case the picker is rendered more than once.
   const selectId = useId();
@@ -81,21 +81,20 @@ export function PropertySelect({
       </label>
       <div
         className={cn(
-          "glass-button relative flex h-11 min-w-0 items-center rounded-full",
-          navy && "glass-on-dark",
+          "relative flex h-11 min-w-0 items-center",
+          plain
+            ? "bg-surface border-input rounded-(--radius-button) border"
+            : "glass-button rounded-full",
         )}
       >
-        <span
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute left-1.5 size-8 items-center justify-center rounded-full text-xs font-extrabold",
-            navy
-              ? "bg-accent text-accent-foreground flex"
-              : "bg-ink text-ink-foreground hidden sm:flex",
-          )}
-        >
-          {chip}
-        </span>
+        {plain ? null : (
+          <span
+            aria-hidden
+            className="bg-ink text-ink-foreground pointer-events-none absolute left-1.5 hidden size-8 items-center justify-center rounded-full text-xs font-extrabold sm:flex"
+          >
+            {chip}
+          </span>
+        )}
         <select
           key={value}
           id={selectId}
@@ -105,11 +104,8 @@ export function PropertySelect({
           title={shown}
           onChange={() => form.current?.requestSubmit()}
           className={cn(
-            "h-full max-w-64 min-w-0 cursor-pointer appearance-none truncate rounded-full bg-transparent pr-9 text-sm font-bold",
-            // Native options open on a light list: they keep the page's colours.
-            navy
-              ? "text-sidebar-foreground [&_option]:bg-surface [&_option]:text-foreground pl-12"
-              : "text-foreground pl-4 sm:pl-12",
+            "text-foreground h-full min-w-0 cursor-pointer appearance-none truncate bg-transparent pr-9 pl-4 text-sm font-bold",
+            plain ? "max-w-44 xl:max-w-64" : "max-w-64 rounded-full sm:pl-12",
           )}
         >
           {offerAll ? <option value={ALL}>{allLabel}</option> : null}
@@ -120,10 +116,7 @@ export function PropertySelect({
           ))}
         </select>
         <ChevronDown
-          className={cn(
-            "pointer-events-none absolute right-3 size-3.5",
-            navy ? "text-sidebar-foreground" : "text-muted-foreground",
-          )}
+          className="text-muted-foreground pointer-events-none absolute right-3 size-3.5"
           aria-hidden
         />
       </div>
