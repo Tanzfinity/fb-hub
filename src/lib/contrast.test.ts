@@ -56,6 +56,41 @@ describe("mixOver", () => {
   });
 });
 
+/** How the three kinds of colour blindness see a colour (Machado and others, 2009), linear RGB. */
+const EYES = {
+  typical: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+  protan: [
+    0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998,
+  ],
+  deutan: [
+    0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.01182, 0.04294, 0.968881,
+  ],
+  tritan: [
+    1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.3039,
+  ],
+};
+
+/** How different two colours look (CIE76), through those eyes. About 2 is the least one can see. */
+function difference(a: string, b: string, eyes: keyof typeof EYES): number {
+  const m = EYES[eyes];
+  const lab = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    const [R, G, B] = [0, 3, 6].map((i) =>
+      Math.min(1, Math.max(0, m[i] * r + m[i + 1] * g + m[i + 2] * bl)),
+    );
+    const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const x = f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047);
+    const y = f(0.2126 * R + 0.7152 * G + 0.0722 * B);
+    const z = f((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  };
+  const [p, q] = [lab(a), lab(b)];
+  return Math.hypot(...p.map((v, i) => v - q[i]));
+}
+
 const ALL = ["light", "dark", "sunrise light", "sunrise dark"] as const;
 
 describe.each(ALL)("%s theme contrast", (theme) => {
@@ -136,6 +171,7 @@ describe.each(ALL)("%s theme contrast", (theme) => {
     ["diary-booked", "diary-booked-edge"],
     ["diary-confirmed", "diary-confirmed-edge"],
     ["diary-checked-in", "success"],
+    ["surface", "success"], // completed
   ])("spa diary --%s is readable, with its edge --%s at 3:1 or more", (fill, edge) => {
     expect(contrastRatio(colour(theme, "foreground"), colour(theme, fill))).toBeGreaterThanOrEqual(
       4.5,
@@ -417,5 +453,86 @@ describe.each(["sunrise light", "sunrise dark"] as const)("%s", (theme) => {
     ["logo-hub", "header"],
   ])("--%s is readable on --%s", (fg, bg) => {
     expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // The spa diary (owner, 24/12/2026: Sunrise). Every fill and edge, on open and on closed time.
+  it("diary words and edges are readable on every ground", () => {
+    for (const fill of ["diary-booked", "diary-confirmed", "diary-checked-in", "neutral-tint"])
+      expect(contrastRatio(colour(theme, "foreground"), colour(theme, fill)), fill).toBeGreaterThan(
+        4.5,
+      );
+    for (const ground of ["surface", "neutral-tint"].map((n) => colour(theme, n))) {
+      for (const edge of ["diary-booked-edge", "diary-confirmed-edge", "success", "input"])
+        expect(contrastRatio(colour(theme, edge), ground), edge).toBeGreaterThanOrEqual(3);
+      // "Getting the room ready" is drawn at 60%.
+      const stripes = mixOver(colour(theme, "diary-turnover"), ground, 0.6);
+      expect(contrastRatio(stripes, ground)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("diary statuses stay apart, for colour-blind people too", () => {
+    const fills = ["diary-booked", "diary-confirmed", "diary-checked-in", "surface"];
+    for (const eyes of Object.keys(EYES) as (keyof typeof EYES)[])
+      for (const [i, a] of fills.entries())
+        for (const b of fills.slice(i + 1))
+          expect(
+            difference(colour(theme, a), colour(theme, b), eyes),
+            `${eyes}: ${a}, ${b}`,
+          ).toBeGreaterThanOrEqual(10);
+  });
+
+  // The rota (owner, 24/12/2026: Sunrise).
+  it("rota words are readable on the head row, today, leave and open time", () => {
+    const grounds: [string, string[]][] = [
+      ["rota-head", ["foreground", "muted-foreground", "accent-text", "info", "danger"]],
+      ["rota-today", ["foreground", "muted-foreground"]],
+    ];
+    for (const [bg, words] of grounds)
+      for (const fg of words)
+        expect(
+          contrastRatio(colour(theme, fg), colour(theme, bg)),
+          `${fg} on ${bg}`,
+        ).toBeGreaterThanOrEqual(4.5);
+    // The leave pill: 12% over a cell that is already 8% leave.
+    const leave = colour(theme, "leave");
+    const pill = mixOver(leave, mixOver(leave, colour(theme, "surface"), 0.08), 0.12);
+    expect(contrastRatio(leave, pill)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("event badges in the rota's head row are readable on their 8% tint", () => {
+    for (const tone of ["info", "danger"]) {
+      const tint =
+        tone === "info"
+          ? mixOver(colour(theme, tone), colour(theme, "rota-head"), 0.08)
+          : colour(theme, "danger-tint");
+      expect(contrastRatio(colour(theme, tone), tint), tone).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("the ring of an unsaved shift is 3:1 on every cell", () => {
+    for (const bg of ["surface", "surface-muted", "rota-today"])
+      expect(contrastRatio(colour(theme, "rota-mark"), colour(theme, bg)), bg).toBeGreaterThan(3);
+  });
+
+  it("meal letters are readable, and the three meals stay apart", () => {
+    const meals = ["breakfast", "lunch", "dinner"];
+    for (const m of meals)
+      expect(
+        contrastRatio(colour(theme, `meal-${m}-fg`), colour(theme, `meal-${m}-bg`)),
+        m,
+      ).toBeGreaterThanOrEqual(4.5);
+    for (const [i, a] of meals.entries())
+      for (const b of meals.slice(i + 1))
+        expect(
+          difference(colour(theme, `meal-${a}-bg`), colour(theme, `meal-${b}-bg`), "typical"),
+          `${a}, ${b}`,
+        ).toBeGreaterThanOrEqual(8);
+  });
+
+  it("rain, snow and cloud pictures stand out on their box (≥3:1)", () => {
+    for (const n of ["wx-cloud-stroke", "wx-rain", "wx-snow"])
+      expect(contrastRatio(colour(theme, n), colour(theme, "surface")), n).toBeGreaterThanOrEqual(
+        3,
+      );
   });
 });

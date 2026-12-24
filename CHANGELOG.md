@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Sunrise on the rota grid and the spa diary (24/12/2026, not live yet)
+
+- **The rota wears the Sunrise colours** (owner request), light and dark: week grid, day view, phone day list, staffing chart, stats, 2 weeks and Dates. Peach head row, cream column for today, plum links and buttons, mauve leave; breakfast, lunch and dinner are gold, peach and mauve; rain and snow are plum and rose instead of blue. The key matches: "Training" is now the colour of the cap on the shift.
+- **The spa diary too:** booked gold, confirmed mauve, checked in green, and plum stripes while a room is made ready. Completed, cancelled, no-show, clash, blocked and closed keep their patterns. The words are always shown. The help guide names the new colours.
+- Colours only: layout, wording and behaviour are unchanged. Department colours and everything printed stay as they were.
+
 ## Sunrise on the other public pages (24/12/2026, live 24/12/2026)
 
 - **Sign-in and the pages around it, invitations, help, legal, integrations, the demo entry and "Page not found" wear the Sunrise colours**, light and dark, to match the landing page and the app: cream ground and header, plum buttons and links, peach strips. The dark panel beside sign-in is plum with rose lines and a peach glow; the numbers on help pictures are plum.

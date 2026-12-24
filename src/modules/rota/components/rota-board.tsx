@@ -71,7 +71,7 @@ import { setWeekLock } from "../calendar-actions";
 import { ADD_SHIFT_DAY } from "./person-day-picker";
 
 const MEALS = ["breakfast", "lunch", "dinner"] as const;
-/** Meal letter badges in the FINAL-rota board's colours (--meal-* tokens, light and dark). */
+/** Meal letter badges in the --meal-* colours (tokens, light and dark). */
 const MEAL_BADGE: Record<(typeof MEALS)[number], string> = {
   breakfast: "border-transparent bg-(--meal-breakfast-bg) text-(--meal-breakfast-fg)",
   lunch: "border-transparent bg-(--meal-lunch-bg) text-(--meal-lunch-fg)",
@@ -693,7 +693,7 @@ export function RotaBoard(props: RotaBoardProps) {
       "dept-tint dept-edge block rounded-[6px] border border-transparent px-2.5 py-1.5 text-[13px]",
       deptClass(s.departmentId ? colourOf.get(s.departmentId) : null),
       s.changed && "ring-warning ring-1",
-      unsaved && "ring-accent ring-2",
+      unsaved && "ring-rota-mark ring-2",
       spotKind && (shiftLit(s) ? "ring-primary ring-2" : "opacity-30"),
     );
     if (!editable)
@@ -782,7 +782,7 @@ export function RotaBoard(props: RotaBoardProps) {
         data-date={d.date}
         className={cn(
           "rota-cell group relative",
-          d.date === props.today && "bg-accent/5",
+          d.date === props.today && "bg-rota-today",
           leave?.approved && "bg-leave/8",
           busy && !leave && "bg-surface-muted/70",
         )}
@@ -935,7 +935,7 @@ export function RotaBoard(props: RotaBoardProps) {
         className={cn(
           deptClass(colourOf.get(p.group) ?? null),
           "border-border bg-surface dept-edge sticky left-0 z-10 w-56 min-w-56 border-r border-b p-2 pl-3 text-left align-middle font-normal",
-          p.isSelf && "bg-accent/5",
+          p.isSelf && "bg-rota-today",
           spotKind && !personLit(p) && "text-muted-foreground",
         )}
       >
@@ -1089,13 +1089,13 @@ export function RotaBoard(props: RotaBoardProps) {
       ? ([
           ["border-border border border-dashed", tb("key.draft")],
           ["border-border border ring-1 ring-warning", tb("key.changed")],
-          ["border-border border ring-2 ring-accent", tb("key.unsaved")],
+          ["border-border border ring-2 ring-rota-mark", tb("key.unsaved")],
         ] as [string, string][])
       : []),
     ["bg-surface-muted border border-border", tb("key.open")],
     ["bg-leave/25", tb("key.leave")],
     ["bg-surface-muted/70 border border-border", tb("key.unavailable")],
-    ["bg-info/20", tb("key.training")],
+    ["bg-info print:bg-info/20", tb("key.training")], // the cap's own colour,
   ];
 
   // ---- Day header extras: opening hours, events, forecast, comments ----
@@ -1142,7 +1142,7 @@ export function RotaBoard(props: RotaBoardProps) {
       tb("statsView.warnings"),
     ];
     return (
-      <div className="rota-classic bg-surface shadow-card relative min-w-0 flex-1 overflow-x-auto rounded-(--radius-box) border border-(--card-edge)">
+      <div className="rota-shape bg-surface shadow-card relative min-w-0 flex-1 overflow-x-auto rounded-(--radius-box) border border-(--card-edge)">
         <table className="w-full min-w-[760px] text-sm">
           <caption className="sr-only">{tb("statsView.caption")}</caption>
           <thead>
@@ -1345,7 +1345,7 @@ export function RotaBoard(props: RotaBoardProps) {
       {legend.map(([cls, label]) => (
         <span key={label} className="flex items-center gap-1.5">
           <span
-            className={cn("rota-classic inline-block size-3.5 shrink-0 rounded-sm", cls)}
+            className={cn("rota-shape inline-block size-3.5 shrink-0 rounded-sm", cls)}
             aria-hidden
           />
           {label}
@@ -1465,7 +1465,7 @@ export function RotaBoard(props: RotaBoardProps) {
             className={cn(
               // relative: hidden screen-reader text inside the grid is placed against this box,
               // not the page, so it cannot make the page taller than its content.
-              "rota-classic bg-surface relative overflow-auto",
+              "rota-shape bg-surface relative overflow-auto",
               full
                 ? "max-h-[calc(100dvh-4.5rem)]"
                 : // The grid shows from 768 px, where there is no phone bar: the 80 px top bar
@@ -1771,7 +1771,7 @@ export function RotaBoard(props: RotaBoardProps) {
               return (
                 <section
                   key={d.date}
-                  className="rota-classic bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) p-3"
+                  className="rota-shape bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) p-3"
                 >
                   <h2
                     className={cn(

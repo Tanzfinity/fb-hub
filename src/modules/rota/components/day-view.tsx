@@ -193,7 +193,7 @@ export async function DayView({
         className="pointer-events-none absolute inset-y-0 flex items-center justify-center"
         style={{ left: pct(x), width: `calc(${pct(y)} - ${pct(x)})` }}
       >
-        <span className="border-accent absolute inset-x-1 top-1/2 border-t-2 border-dashed" />
+        <span className="border-rota-mark absolute inset-x-1 top-1/2 border-t-2 border-dashed" />
         <span className="bg-surface text-accent-text relative rounded px-1 text-[11px] font-semibold whitespace-nowrap">
           {t("timeOff", { time: duration(y - x) })}
         </span>
@@ -202,7 +202,7 @@ export async function DayView({
   };
 
   return (
-    <Card className="rota-classic">
+    <Card className="rota-shape">
       <CardHeader className="pb-2">
         <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-base">
           <span className="flex flex-wrap items-center gap-2">

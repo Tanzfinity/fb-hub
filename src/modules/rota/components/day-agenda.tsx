@@ -57,7 +57,7 @@ export async function DayAgenda({
     .sort((a, b) => a.s.starts_at.localeCompare(b.s.starts_at) || a.s.id.localeCompare(b.s.id));
 
   return (
-    <section className="rota-classic flex flex-col gap-3" aria-label={t("dayTitle")}>
+    <section className="rota-shape flex flex-col gap-3" aria-label={t("dayTitle")}>
       <nav aria-label={t("pickDay")} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
         {dayStrip.map((d) => (
           <Link

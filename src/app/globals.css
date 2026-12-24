@@ -102,10 +102,11 @@
   --danger-text: #b42318; /* red text on pale red glass (4.5:1+) */
   --neutral-tint: #eef2f4; /* neutral chips */
   --neutral-foreground: #102c40;
-  --diary-booked: #e0e5ea; /* spa diary: booked grey, confirmed light blue, checked in green */
+  --diary-booked: #e0e5ea; /* spa diary on paper; Sunrise has its own (end of this file) */
   --diary-booked-edge: #6b7785;
   --diary-confirmed: #cbe5fc;
   --diary-checked-in: #c6ecd0;
+  --diary-turnover: #4e9a78; /* "getting the room ready" */
   --info: #1f5f99;
   --diary-confirmed-edge: #1f5f99;
   --leave: #6b3fa8; /* people on leave (rota, dashboard) */
@@ -172,6 +173,8 @@
   --meal-dinner-bg: #ece9fb;
   --meal-dinner-fg: #5b4bc4;
   --rota-head: #dcebfa;
+  --rota-today: rgb(32 214 190 / 0.05); /* --accent, thinned */
+  --rota-mark: #20d6be; /* unsaved changes */
 }
 
 @media screen and (prefers-color-scheme: dark) {
@@ -413,12 +416,10 @@
 }
 
 /*
- * Help, legal, integrations and demo: Inter, their own corners, the logo and the two tones Sunrise
- * does not colour. On screen their other colours are Sunrise's (data-look="sunrise-colours", end of
+ * Help, legal, integrations and demo: Inter, their own corners and the logo. On screen their colours are Sunrise's (data-look="sunrise-colours", end of
  * this file); paper keeps the navy values of 06/12/2026.
  */
 .brand-navy {
-  --leave: #6b3fa8;
   --logo-plate: #ffffff;
   /* The logo keeps its colours. */
   --logo-word: #14263d;
@@ -482,7 +483,6 @@
 
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .brand-navy {
-    --leave: #b79af0;
     --logo-word: #eaf3fb;
     --logo-hub: #3cc2b6;
     --logo-hub-bright: #1c9b91;
@@ -491,7 +491,6 @@
 
 @media screen {
   :root[data-theme="dark"] .brand-navy {
-    --leave: #b79af0;
     --logo-word: #eaf3fb;
     --logo-hub: #3cc2b6;
     --logo-hub-bright: #1c9b91;
@@ -572,10 +571,13 @@
   --color-sidebar-active: var(--sidebar-active);
   --color-sidebar-active-foreground: var(--sidebar-active-foreground);
   --color-success-tint: var(--success-tint);
+  --color-rota-today: var(--rota-today);
+  --color-rota-mark: var(--rota-mark);
   --color-diary-booked: var(--diary-booked);
   --color-diary-booked-edge: var(--diary-booked-edge);
   --color-diary-confirmed: var(--diary-confirmed);
   --color-diary-checked-in: var(--diary-checked-in);
+  --color-diary-turnover: var(--diary-turnover);
   --color-neutral-tint: var(--neutral-tint);
   --color-neutral-foreground: var(--neutral-foreground);
 
@@ -826,7 +828,7 @@
   /* The cell under a dragged shift (set directly on the cell while dragging). */
   .rota-cell[data-drop],
   .rota-drop[data-drop] {
-    @apply bg-accent/15 outline-accent outline-2 -outline-offset-2;
+    @apply bg-accent/15 outline-rota-mark outline-2 -outline-offset-2;
   }
   .rota-chip {
     @apply relative touch-manipulation select-none [-webkit-touch-callout:none];
@@ -900,6 +902,7 @@
     --diary-booked-edge: #6b7785;
     --diary-confirmed: #cbe5fc;
     --diary-checked-in: #c6ecd0;
+    --diary-turnover: #4e9a78;
     --info: #1f5f99;
     --diary-confirmed-edge: #1f5f99;
     --leave: #6b3fa8;
@@ -942,6 +945,8 @@
     --meal-dinner-bg: #ece9fb;
     --meal-dinner-fg: #5b4bc4;
     --rota-head: #dcebfa;
+    --rota-today: rgb(32 214 190 / 0.05);
+    --rota-mark: #20d6be;
     --sky: #ddeff9;
     --mist: #eaf5fc;
     --cta: #0a7266;
@@ -1010,7 +1015,7 @@
   .dept-band {
     background-color: color-mix(in srgb, var(--dept, var(--dept-slate)) 14%, var(--surface));
   }
-  /* The rota's header row: pale blue (--rota-head), as the FINAL-rota board (owner, 12/12/2026). */
+  /* The rota's header row (--rota-head): Sunrise peach on screen (owner, 24/12/2026). */
   .rota-head-row > th {
     background-color: var(--rota-head);
   }
@@ -1451,6 +1456,31 @@ body:has([data-phone-overview]) [data-phone-context] {
     --chart-track: #f8e9ea;
     --chart-covers: #b85a2b;
     --sea-glass: #f2b79a;
+    /* Rota: head row, today's column, unsaved changes, leave, meals and weather (owner, 24/12/2026).
+       Department colours are the business's own and never change here. */
+    --rota-head: #ffe4d1;
+    --rota-today: #fff4e3;
+    --rota-mark: #b5698f;
+    --leave: #6f4568; /* half the mauve of dark --strip-1, half --primary-hover */
+    --meal-breakfast-bg: #ffe3b3;
+    --meal-breakfast-fg: #6a5137; /* the gold of dark --strip-3, deepened with --foreground */
+    --meal-lunch-bg: #ffd3b6;
+    --meal-lunch-fg: #9a3d0c;
+    --meal-dinner-bg: #d8bfd8;
+    --meal-dinner-fg: #63304f;
+    --wx-moon: #d8bfd8;
+    --wx-cloud-fill: #f6ece8;
+    --wx-cloud-stroke: #8a7380;
+    --wx-rain-cloud: #f3e6f3;
+    --wx-rain: #7b3f66;
+    --wx-snow: #b5698f;
+    /* Spa diary: booked gold, confirmed mauve, checked in green, room being made ready plum */
+    --diary-booked: #ffe3b3;
+    --diary-booked-edge: #7d6538;
+    --diary-confirmed: #d8bfd8;
+    --diary-confirmed-edge: #7b3f66;
+    --diary-checked-in: #c7e3d4; /* --success over --success-tint */
+    --diary-turnover: #63304f;
     /* Manager Assistant, banners and older pieces */
     --hero: #7b3f66;
     --hero-foreground: #ffffff;
@@ -1570,6 +1600,30 @@ body:has([data-phone-overview]) [data-phone-context] {
     --chart-track: #3a2834;
     --chart-covers: #f0b48f;
     --sea-glass: #f2b79a;
+    /* Rota: head row, today's column, unsaved changes, leave, meals and weather */
+    --rota-head: #4a2f28;
+    --rota-today: #352823; /* half --box-cream, half --surface */
+    --rota-mark: #e6a9ce;
+    --leave: #d8bfd8;
+    --meal-breakfast-bg: #40331f;
+    --meal-breakfast-fg: #ffe3b3;
+    --meal-lunch-bg: #4a2f28;
+    --meal-lunch-fg: #ffbd8f;
+    --meal-dinner-bg: #3d2c44;
+    --meal-dinner-fg: #d8bfd8;
+    --wx-moon: #d8bfd8;
+    --wx-cloud-fill: #f1dfe6;
+    --wx-cloud-stroke: #a48a99;
+    --wx-rain-cloud: #cbb3bf;
+    --wx-rain: #e6a9ce;
+    --wx-snow: #f8ecee;
+    /* Spa diary: booked gold, confirmed mauve, checked in green, room being made ready rose */
+    --diary-booked: #40331f;
+    --diary-booked-edge: #ffe3b3;
+    --diary-confirmed: #7a5a80;
+    --diary-confirmed-edge: #e6a9ce;
+    --diary-checked-in: #40644e; /* --success over --success-tint */
+    --diary-turnover: #e6a9ce;
     /* Manager Assistant, banners and older pieces */
     --hero: #7b3f66;
     --hero-foreground: #ffffff;
@@ -1691,6 +1745,30 @@ body:has([data-phone-overview]) [data-phone-context] {
     --chart-track: #3a2834;
     --chart-covers: #f0b48f;
     --sea-glass: #f2b79a;
+    /* Rota: head row, today's column, unsaved changes, leave, meals and weather */
+    --rota-head: #4a2f28;
+    --rota-today: #352823; /* half --box-cream, half --surface */
+    --rota-mark: #e6a9ce;
+    --leave: #d8bfd8;
+    --meal-breakfast-bg: #40331f;
+    --meal-breakfast-fg: #ffe3b3;
+    --meal-lunch-bg: #4a2f28;
+    --meal-lunch-fg: #ffbd8f;
+    --meal-dinner-bg: #3d2c44;
+    --meal-dinner-fg: #d8bfd8;
+    --wx-moon: #d8bfd8;
+    --wx-cloud-fill: #f1dfe6;
+    --wx-cloud-stroke: #a48a99;
+    --wx-rain-cloud: #cbb3bf;
+    --wx-rain: #e6a9ce;
+    --wx-snow: #f8ecee;
+    /* Spa diary: booked gold, confirmed mauve, checked in green, room being made ready rose */
+    --diary-booked: #40331f;
+    --diary-booked-edge: #ffe3b3;
+    --diary-confirmed: #7a5a80;
+    --diary-confirmed-edge: #e6a9ce;
+    --diary-checked-in: #40644e; /* --success over --success-tint */
+    --diary-turnover: #e6a9ce;
     /* Manager Assistant, banners and older pieces */
     --hero: #7b3f66;
     --hero-foreground: #ffffff;
@@ -1726,7 +1804,8 @@ body:has([data-phone-overview]) [data-phone-context] {
  * Public pages in the Sunrise colours: sign-in and the other account pages, invitations, help,
  * legal, integrations, demo and "page not found". First the parts only they have; every value is
  * one of Sunrise's own, the same in light and dark (the sign-in panel is always dark, and the help
- * pictures are always light). Then the corners and button sizes these pages had before.
+ * pictures are always light). Then the corners and button sizes these pages, and the rota grid,
+ * had before.
  */
 @media screen {
   :root:has([data-look="sunrise-colours"]) {
@@ -1737,7 +1816,8 @@ body:has([data-phone-overview]) [data-phone-context] {
     --marker: #7b3f66; /* light --primary */
     --marker-foreground: #ffffff;
   }
-  body:has([data-look="sunrise-colours"]):not(:has([data-look="sunrise"])) {
+  body:has([data-look="sunrise-colours"]):not(:has([data-look="sunrise"])),
+  .rota-shape {
     --radius-sm: 12px;
     --radius-md: 16px;
     --radius-lg: 24px;
@@ -1758,11 +1838,12 @@ body:has([data-phone-overview]) [data-phone-context] {
 /*
  * Sunrise: the shape of the shared parts, from the owner's pictures (Kitchen, My work). Cards with
  * a heading get its tinted strip, status pills become plain bold words, buttons with words have no
- * symbol, and an empty list is one quiet line. The rota keeps its own look (.rota-classic).
+ * symbol, and an empty list is one quiet line. The rota (.rota-shape) takes the colours only: its
+ * pills, card headings and buttons keep their size and place.
  */
 @media screen {
   body:has([data-look="sunrise"]) {
-    [data-slot="card"]:not(.rota-classic, .rota-classic *) {
+    [data-slot="card"]:not(.rota-shape, .rota-shape *) {
       --card-pad: 1.25rem;
 
       &:has([data-slot="card-header"]) {
@@ -1770,26 +1851,26 @@ body:has([data-phone-overview]) [data-phone-context] {
       }
     }
 
-    [data-slot="card-header"]:not(.rota-classic *) {
+    [data-slot="card-header"]:not(.rota-shape *) {
       background: var(--box-peach);
       border-bottom: 1px solid var(--border);
       border-radius: 13px 13px 0 0;
       padding: 0.875rem 1.25rem;
     }
-    [data-slot="card"]:nth-child(3n + 2) > [data-slot="card-header"]:not(.rota-classic *) {
+    [data-slot="card"]:nth-child(3n + 2) > [data-slot="card-header"]:not(.rota-shape *) {
       background: var(--box-mauve);
     }
-    [data-slot="card"]:nth-child(3n + 3) > [data-slot="card-header"]:not(.rota-classic *) {
+    [data-slot="card"]:nth-child(3n + 3) > [data-slot="card-header"]:not(.rota-shape *) {
       background: var(--box-cream);
     }
-    [data-slot="card-title"]:not(.rota-classic *) {
+    [data-slot="card-title"]:not(.rota-shape *) {
       font-size: 1.0625rem;
       font-weight: 700;
       line-height: 1.45;
       letter-spacing: 0;
     }
 
-    [data-badge]:not(.rota-classic *) {
+    [data-badge]:not(.rota-shape *) {
       background: transparent;
       border-color: transparent;
       border-width: 0;
@@ -1797,29 +1878,29 @@ body:has([data-phone-overview]) [data-phone-context] {
       padding: 0;
     }
 
-    .ui-button:not(.ui-button-icon, [aria-label], .rota-classic *, :has(.sr-only))
+    .ui-button:not(.ui-button-icon, [aria-label], .rota-shape *, :has(.sr-only))
       > svg[aria-hidden="true"]:not(.animate-spin, .lucide-chevron-down) {
       display: none;
     }
 
     /* Picked and delete buttons are as flat as the others. */
-    .glass-tint:not(.rota-classic *) {
+    .glass-tint {
       background: var(--tint);
       border-color: var(--card-edge);
       box-shadow: none;
       color: var(--foreground);
     }
-    .tint-ink:not(.rota-classic *) {
+    .tint-ink {
       background: var(--box-mauve);
     }
-    .tint-danger:not(.rota-classic *) {
+    .tint-danger {
       background: var(--surface);
       color: var(--danger-text);
     }
 
     /* A button is as wide as its words; on a phone it may fill the row. */
     @media (width >= 40rem) {
-      .ui-button:not(.rota-classic *) {
+      .ui-button:not(.rota-shape *) {
         justify-self: start;
       }
     }
@@ -1839,7 +1920,7 @@ body:has([data-phone-overview]) [data-phone-context] {
       background-color: var(--box-cream);
     }
 
-    [data-slot="empty"]:not(.rota-classic *) {
+    [data-slot="empty"]:not(.rota-shape *) {
       align-items: flex-start;
       gap: 0.25rem;
       padding: 1rem 1.25rem;
@@ -1851,258 +1932,5 @@ body:has([data-phone-overview]) [data-phone-context] {
     [data-slot="empty-icon"] {
       display: none;
     }
-  }
-}
-
-/*
- * The rota's own colours inside Sunrise (owner: "the rota design is perfect"): each token Sunrise
- * changes goes back to its value above. On the grid, day, phone, chart and range views only.
- */
-.rota-classic {
-  --info: #1f5f99;
-  --background: #eaf5fc;
-  --ground: #eaf5fc;
-  --frame: #f7fbfe;
-  --surface: #ffffff;
-  --surface-muted: #f3f9fd;
-  --table-head: #e2f0fa;
-  --card-edge: #cfe5f5;
-  --border: #cfe5f5;
-  --input: #70878a;
-  --mist: #eaf5fc;
-  --sky: #ddeff9;
-  --shadow-card: 0 18px 40px -22px rgb(31 107 184 / 0.38), 0 2px 6px -2px rgb(31 107 184 / 0.1);
-  --shadow-md: 0 1px 2px rgb(16 44 64 / 0.05), 0 8px 24px -12px rgb(16 44 64 / 0.14);
-  --shadow-lg: 0 24px 48px -20px rgb(16 44 64 / 0.4);
-  --foreground: #14263d;
-  --muted-foreground: #52657c;
-  --accent-text: #1c64ad;
-  --primary: #1c64ad;
-  --primary-hover: #17548f;
-  --primary-foreground: #ffffff;
-  --cta: #0a7266;
-  --cta-hover: #085d54;
-  --cta-foreground: #ffffff;
-  --accent: #20d6be;
-  --accent-foreground: #102c40;
-  --highlight: #14a893;
-  --tint: #ddeff9;
-  --tint-foreground: #154e88;
-  --ink: #14263d;
-  --ink-foreground: #ffffff;
-  --ink-muted: #9db4c2;
-  --ring: #14263d;
-  --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
-  --radius-xl: 20px;
-  --radius-button: 999px;
-  --radius-card-phone: 20px;
-  --success: #0b6b4f;
-  --success-tint: #d7f6ec;
-  --warning: #a5410c;
-  --warning-tint: #fdece3;
-  --danger: #c42b23;
-  --danger-foreground: #ffffff;
-  --danger-tint: #fdecec;
-  --danger-solid: #c42b23;
-  --danger-solid-foreground: #ffffff;
-  --danger-text: #b42318;
-  --neutral-tint: #eef2f4;
-  --neutral-foreground: #102c40;
-  --chart-line: #3a86d6;
-  --chart-highlight: #12355c;
-  --chart-track: #e4edf7;
-  --chart-covers: #2e6fa3;
-  --sea-glass: #8fe3d3;
-  --hero: #1c64ad;
-  --hero-foreground: #ffffff;
-  --ai-surface: #ffffff;
-  --ai-edge: #a9c9ea;
-  --ai-chip: #dcebfa;
-  --ai-border: linear-gradient(135deg, #20d6be, #3a86d6 55%, #e3eaf2);
-  --ai-wave-1: #e3eefa;
-  --ai-wave-2: #cfe2f6;
-  --band: linear-gradient(100deg, #1c64ad, #15728c 55%, #0a7266);
-  --strip-1: linear-gradient(90deg, #1f6bb8, #0e9f8e);
-  --strip-2: linear-gradient(90deg, #0e9f8e, #1f6bb8);
-  --strip-3: linear-gradient(90deg, #3a86d6, #1f6bb8);
-  --strip-4: linear-gradient(90deg, #14263d, #1f6bb8);
-  --icon-disc: linear-gradient(135deg, #1f6bb8, #0e9f8e);
-  --hero-wash: linear-gradient(120deg, #ffffff 0%, #eaf5fc 45%, #ddeff9 100%);
-  --gradient-word: linear-gradient(100deg, #1c64ad, #0a7266);
-  --panel-glass-shadow:
-    inset 0 1px 0 #ffffffe6, inset 0 -1px 0 #ffffff40, 0 30px 60px -36px #1f6bb88c;
-  --panel-glass-edge: rgb(255 255 255 / 0.75);
-  --glass-fill-top: rgb(255 255 255 / 0.94);
-  --glass-fill-bottom: rgb(255 255 255 / 0.72);
-  --glass-fill-hover-top: rgb(255 255 255 / 1);
-  --glass-fill-hover-bottom: rgb(255 255 255 / 0.86);
-  --glass-edge: rgb(255 255 255 / 0.95);
-  --glass-hairline: rgb(16 44 64 / 0.14);
-  --glass-highlight: rgb(255 255 255 / 1);
-  --glass-shadow-near: rgb(16 44 64 / 0.1);
-  --glass-shadow-far: rgb(16 44 64 / 0.16);
-  --radius-2xl: 1rem;
-  --radius-box: 20px;
-  --radius-panel: 26px;
-  --radius-pick: 999px;
-  --button-h: 2.5rem;
-  --button-h-sm: 2.25rem;
-  --button-text: 0.875rem;
-  --button-x: 1.25rem;
-  --tint-ink: #2c4c7a;
-  --rim-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.55),
-    0 1px 2px rgb(16 44 64 / 0.14), 0 8px 20px -6px rgb(16 44 64 / 0.3);
-  --rim-shadow-hover:
-    inset 0 0 0 1px rgb(255 255 255 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.6),
-    0 2px 4px rgb(16 44 64 / 0.16), 0 12px 26px -8px rgb(16 44 64 / 0.36);
-  color: var(--foreground);
-}
-@media screen {
-  :root[data-theme="dark"] .rota-classic {
-    --info: #8cc4f0;
-    --background: #0d1d30;
-    --ground: #0d1d30;
-    --frame: #0f2135;
-    --surface: #132a42;
-    --surface-muted: #163352;
-    --table-head: #163352;
-    --card-edge: #25425f;
-    --border: #25425f;
-    --input: #6f8da1;
-    --mist: #112a44;
-    --sky: #163352;
-    --shadow-card: none;
-    --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 28px -14px rgb(0 0 0 / 0.7);
-    --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.7);
-    --foreground: #eaf3fb;
-    --muted-foreground: #a3b8cc;
-    --accent-text: #7cbcf5;
-    --primary: #7db8f2;
-    --primary-hover: #a3cdf6;
-    --primary-foreground: #102c40;
-    --cta: #4fdcc8;
-    --cta-hover: #7ae6d6;
-    --cta-foreground: #0d1d30;
-    --highlight: #20d6be;
-    --tint: #163d5e;
-    --tint-foreground: #a9d0f5;
-    --ink: #eaf3fb;
-    --ink-foreground: #0d1d30;
-    --ink-muted: #4a6a80;
-    --ring: #20d6be;
-    --success: #6ff0da;
-    --success-tint: #123f3a;
-    --warning: #ffb38f;
-    --warning-tint: #4a2718;
-    --danger: #ffb3b6;
-    --danger-foreground: #102c40;
-    --danger-tint: #4a1f24;
-    --danger-solid: #c2414d;
-    --danger-text: #ffb3b6;
-    --neutral-tint: #1a3e58;
-    --neutral-foreground: #cfe3ea;
-    --chart-highlight: #eaf4fd;
-    --chart-track: #173b53;
-    --chart-covers: #7fc7e6;
-    --sea-glass: #3fe3cc;
-    --ai-surface: #12304a;
-    --ai-edge: #3f86c8;
-    --ai-chip: #1c4a72;
-    --ai-border: linear-gradient(135deg, #20d6be, #2f6da3 55%, #21425a);
-    --ai-wave-1: #163d5e;
-    --ai-wave-2: #1d4f7a;
-    --strip-1: linear-gradient(90deg, #7cbcf5, #4fdcc8);
-    --strip-2: linear-gradient(90deg, #4fdcc8, #7cbcf5);
-    --strip-3: linear-gradient(90deg, #3a86d6, #7cbcf5);
-    --strip-4: linear-gradient(90deg, #7cbcf5, #3a86d6);
-    --hero-wash: linear-gradient(120deg, #163352 0%, #112a44 50%, #0f2338 100%);
-    --gradient-word: linear-gradient(100deg, #7cbcf5, #4fdcc8);
-    --panel-glass-shadow: inset 0 1px 0 #ffffff1f, 0 30px 60px -36px #000000b3;
-    --panel-glass-edge: rgb(255 255 255 / 0.2);
-    --glass-fill-top: rgb(255 255 255 / 0.13);
-    --glass-fill-bottom: rgb(255 255 255 / 0.05);
-    --glass-fill-hover-top: rgb(255 255 255 / 0.19);
-    --glass-fill-hover-bottom: rgb(255 255 255 / 0.09);
-    --glass-edge: rgb(255 255 255 / 0.16);
-    --glass-hairline: rgb(0 0 0 / 0.45);
-    --glass-highlight: rgb(255 255 255 / 0.22);
-    --glass-shadow-near: rgb(0 0 0 / 0.35);
-    --glass-shadow-far: rgb(0 0 0 / 0.45);
-  }
-}
-@media screen and (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .rota-classic {
-    --info: #8cc4f0;
-    --background: #0d1d30;
-    --ground: #0d1d30;
-    --frame: #0f2135;
-    --surface: #132a42;
-    --surface-muted: #163352;
-    --table-head: #163352;
-    --card-edge: #25425f;
-    --border: #25425f;
-    --input: #6f8da1;
-    --mist: #112a44;
-    --sky: #163352;
-    --shadow-card: none;
-    --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 28px -14px rgb(0 0 0 / 0.7);
-    --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.7);
-    --foreground: #eaf3fb;
-    --muted-foreground: #a3b8cc;
-    --accent-text: #7cbcf5;
-    --primary: #7db8f2;
-    --primary-hover: #a3cdf6;
-    --primary-foreground: #102c40;
-    --cta: #4fdcc8;
-    --cta-hover: #7ae6d6;
-    --cta-foreground: #0d1d30;
-    --highlight: #20d6be;
-    --tint: #163d5e;
-    --tint-foreground: #a9d0f5;
-    --ink: #eaf3fb;
-    --ink-foreground: #0d1d30;
-    --ink-muted: #4a6a80;
-    --ring: #20d6be;
-    --success: #6ff0da;
-    --success-tint: #123f3a;
-    --warning: #ffb38f;
-    --warning-tint: #4a2718;
-    --danger: #ffb3b6;
-    --danger-foreground: #102c40;
-    --danger-tint: #4a1f24;
-    --danger-solid: #c2414d;
-    --danger-text: #ffb3b6;
-    --neutral-tint: #1a3e58;
-    --neutral-foreground: #cfe3ea;
-    --chart-highlight: #eaf4fd;
-    --chart-track: #173b53;
-    --chart-covers: #7fc7e6;
-    --sea-glass: #3fe3cc;
-    --ai-surface: #12304a;
-    --ai-edge: #3f86c8;
-    --ai-chip: #1c4a72;
-    --ai-border: linear-gradient(135deg, #20d6be, #2f6da3 55%, #21425a);
-    --ai-wave-1: #163d5e;
-    --ai-wave-2: #1d4f7a;
-    --strip-1: linear-gradient(90deg, #7cbcf5, #4fdcc8);
-    --strip-2: linear-gradient(90deg, #4fdcc8, #7cbcf5);
-    --strip-3: linear-gradient(90deg, #3a86d6, #7cbcf5);
-    --strip-4: linear-gradient(90deg, #7cbcf5, #3a86d6);
-    --hero-wash: linear-gradient(120deg, #163352 0%, #112a44 50%, #0f2338 100%);
-    --gradient-word: linear-gradient(100deg, #7cbcf5, #4fdcc8);
-    --panel-glass-shadow: inset 0 1px 0 #ffffff1f, 0 30px 60px -36px #000000b3;
-    --panel-glass-edge: rgb(255 255 255 / 0.2);
-    --glass-fill-top: rgb(255 255 255 / 0.13);
-    --glass-fill-bottom: rgb(255 255 255 / 0.05);
-    --glass-fill-hover-top: rgb(255 255 255 / 0.19);
-    --glass-fill-hover-bottom: rgb(255 255 255 / 0.09);
-    --glass-edge: rgb(255 255 255 / 0.16);
-    --glass-hairline: rgb(0 0 0 / 0.45);
-    --glass-highlight: rgb(255 255 255 / 0.22);
-    --glass-shadow-near: rgb(0 0 0 / 0.35);
-    --glass-shadow-far: rgb(0 0 0 / 0.45);
   }
 }

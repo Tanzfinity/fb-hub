@@ -2,10 +2,13 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { mixOver } from "./contrast";
+
 /*
  * Sunrise is the look of the signed-in app (design 2026-12-23, section 8), and its colours are also
- * those of every other page (owner, 24/12/2026). These checks keep it away from printed pages, the
- * logo and the rota's own colours.
+ * those of every other page (owner, 24/12/2026), the rota grid and the spa diary included. These
+ * checks keep it away from printed pages, the logo and the colours a business picks for its
+ * departments.
  */
 const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
 const css = read("src/app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -56,6 +59,8 @@ const COLOURS = ':has([data-look="sunrise-colours"])';
 const both = (root: string) => `${root}${COLOURS},\n  ${root}${LOOK}`;
 const LIGHT = both(":root");
 const DARK = both(':root[data-theme="dark"]');
+/** The corners and button sizes from before Sunrise: public pages and the rota keep them. */
+const SHAPE = `body${COLOURS}:not(${LOOK}),\n  .rota-shape`;
 const DEVICE = both(':root:not([data-theme="light"])');
 
 describe("the Sunrise layer", () => {
@@ -81,9 +86,44 @@ describe("the Sunrise layer", () => {
       if (r.vars.get("--background") === value) expect(r.selector).toContain("data-look");
   });
 
-  it("leaves department, weather, meal, diary and logo colours alone", () => {
-    for (const name of one(LIGHT).vars.keys())
-      expect(name).not.toMatch(/^--(dept|wx|meal|rota|diary|logo|font)-/);
+  it("leaves the logo and each business's department colours alone", () => {
+    for (const name of one(LIGHT).vars.keys()) expect(name).not.toMatch(/^--(dept|logo|font)-/);
+  });
+
+  it("colours every rota and diary part, so none keeps its blue (owner, 24/12/2026)", () => {
+    const parts = [...today(false).keys()].filter((n) => /^--(rota|meal|diary|leave)\b/.test(n));
+    expect(parts.length).toBeGreaterThan(12);
+    const wx = ["moon", "cloud-fill", "cloud-stroke", "rain-cloud", "rain", "snow"];
+    for (const name of [...parts, ...wx.map((n) => `--wx-${n}`)])
+      for (const block of [LIGHT, DARK])
+        expect(one(block).vars.get(name), `${block} ${name}`).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it("makes those parts only from its own approved colours", () => {
+    const part = /^--(rota|meal|diary|leave|wx)\b/;
+    const hexes = (names: (n: string) => boolean) =>
+      new Set(
+        [LIGHT, DARK].flatMap((b) =>
+          [...one(b).vars]
+            .filter(([n]) => names(n))
+            .flatMap(([, v]) => v.toLowerCase().match(/#[0-9a-f]{6}/g) ?? []),
+        ),
+      );
+    const approved = hexes((n) => !part.test(n));
+    // The mixes, each of two approved colours: [first, share, second].
+    const mixes = [
+      ["#0b6b4f", 0.12, "#e1f3e6"], // checked in, light: --success into --success-tint
+      ["#9be0b4", 0.25, "#213b2c"], // checked in, dark: the same two
+      ["#7d6538", 0.7, "#3f2434"], // breakfast letter, light: gold of dark --strip-3 into --foreground
+      ["#7a5a80", 0.5, "#63304f"], // leave, light: mauve of dark --strip-1 and --primary-hover
+      ["#40331f", 0.5, "#2a1d26"], // today's column, dark: --box-cream over --surface
+    ] as const;
+    for (const [a, share, b] of mixes) {
+      expect(approved).toContain(a);
+      expect(approved).toContain(b);
+      approved.add(mixOver(a, b, share));
+    }
+    for (const value of hexes((n) => part.test(n))) expect(approved).toContain(value);
   });
 
   it("is switched on by the workspace and both account pages, and by nothing else", () => {
@@ -146,7 +186,7 @@ describe("the Sunrise colours on public pages", () => {
   });
 
   it("change no corner or button size: each one goes back to today's value", () => {
-    const back = one(`body${COLOURS}:not(${LOOK})`).vars;
+    const back = one(SHAPE).vars;
     const shape = [...one(LIGHT).vars.keys()].filter((n) =>
       /^--(radius|button)-|^--(font|leading)/.test(n),
     );
@@ -183,22 +223,13 @@ describe("the Sunrise colours on public pages", () => {
   });
 });
 
-describe(".rota-classic", () => {
-  it("puts back today's value, light and dark, for each token Sunrise changes", () => {
-    expect(today(false).size).toBeGreaterThan(50);
-    const light = one(".rota-classic").vars;
-    const forced = one(':root[data-theme="dark"] .rota-classic').vars;
-    const device = one(':root:not([data-theme="light"]) .rota-classic').vars;
-    expect([...device]).toEqual([...forced]);
-    const [l, d] = [today(false), today(true)];
-    // New tokens have no colours of their own outside Sunrise; no rota view uses them or --sidebar.
-    const own =
-      /^--(header|header-foreground|home-band|box-\w+|count|count-foreground|search-hint|sidebar[\w-]*)$/;
-    for (const name of one(LIGHT).vars.keys()) {
-      if (own.test(name)) continue;
-      expect(light.get(name), name).toBe(l.get(name));
-      expect(forced.get(name) ?? light.get(name), name).toBe(d.get(name));
-    }
+describe(".rota-shape", () => {
+  it("keeps the rota's corners and button sizes, and holds no colour", () => {
+    const shape = one(SHAPE).vars;
+    for (const name of shape.keys()) expect(name).toMatch(/^--(radius|button)-/);
+    for (const r of rules.filter((r) => /\.rota-shape(?! \*)/.test(r.selector)))
+      for (const name of r.vars.keys()) expect(name, r.selector).toMatch(/^--(radius|button)-/);
+    expect(css).not.toContain("rota-classic");
   });
 
   it("is on every rota view", () => {
@@ -209,7 +240,7 @@ describe(".rota-classic", () => {
       "src/modules/rota/components/staffing-chart.tsx",
       "src/app/app/[orgSlug]/rota/range/page.tsx",
     ])
-      expect(read(file), file).toContain("rota-classic");
+      expect(read(file), file).toContain("rota-shape");
   });
 });
 

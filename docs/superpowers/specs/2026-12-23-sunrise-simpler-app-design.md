@@ -22,7 +22,7 @@ The owner finds the app "very messy and very hard to work with". A survey of the
 
 **It has failed if** a page can no longer be found, a permission widens, a record or saved layout is lost, or an error is shown as "0" or "All clear".
 
-**Must stay the same:** the logo; the rota grid and its department, weather and meal colours; every record, feature and permission; the wording that the product does not guarantee compliance; practice mode always labelled.
+**Must stay the same:** the logo; the department colours (the rota grid's other colours follow Sunrise since the owner's change of 24/12/2026, section 8); every record, feature and permission; the wording that the product does not guarantee compliance; practice mode always labelled.
 
 ## 3. Approaches
 
@@ -133,7 +133,7 @@ Moving something to a tab, a row or a button is part of this design. Removing so
 - Colour never carries meaning alone; a word always goes with it.
 - Boxes have 14 px corners and buttons 10 px, both at least 44 px high where they can be pressed.
 - Sunrise applies inside the signed-in workspace and the account page only. Every other page, and everything printed, keeps its current colours. Error and "Page not found" screens inside the workspace keep the menus and Sunrise.
-- The rota grid keeps today's colours exactly. The buttons and header around it follow Sunrise.
+- **Changed by the owner, 24/12/2026** ("add Sunrise to rota grid, spa diary"): the rota grid and the spa diary follow Sunrise too, light and dark, from the values above or a mix of two of them. Department colours stay exactly as each business set them, and printed rotas do not change. Before this, the rota grid kept its old colours.
 
 ## 9. Points for the owner to check
 

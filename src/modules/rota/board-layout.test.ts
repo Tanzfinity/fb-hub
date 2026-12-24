@@ -37,7 +37,7 @@ describe("page head", () => {
 });
 
 describe("grid", () => {
-  it("the header row is pale blue on screen only", () => {
+  it("the header row has its own colour on screen only", () => {
     expect(board).toContain("rota-head-row");
     const start = css.indexOf("@media screen {\n  .dept-ink");
     const block = css.slice(start, css.indexOf("\n}\n", start));
@@ -139,7 +139,7 @@ describe("Met Office weather in the day headers (FINAL-rota board)", () => {
     expect(day).not.toMatch(/\{picture \? \(\s*<span/);
   });
   it("anchors hidden labels to the grid's scroll box, so the page cannot grow below its content", () => {
-    expect(board).toContain('"rota-classic bg-surface relative overflow-auto",');
+    expect(board).toContain('"rota-shape bg-surface relative overflow-auto",');
   });
   it("credits the Met Office whenever weather is shown, else No data or the position hint", () => {
     expect(page).toMatch(/twx\("credit"\)[\s\S]*twx\("setPosition"\)[\s\S]*twx\("noData"\)/);
@@ -176,9 +176,10 @@ describe("Met Office weather in the day headers (FINAL-rota board)", () => {
 });
 
 describe("FINAL-rota colours (owner, 12/12/2026)", () => {
-  it("paints the header row cells pale blue (#dcebfa) through --rota-head", () => {
-    expect(css).toContain("--rota-head: #dcebfa;");
-    expect(css.match(/--rota-head:/g)?.length ?? 0).toBeGreaterThanOrEqual(4);
+  it("paints the header row cells through --rota-head: Sunrise peach on screen, the old pale blue for paper", () => {
+    expect(css).toContain("--rota-head: #dcebfa;"); // :root, for print
+    expect(css.match(/--rota-head: #ffe4d1;/g)).toHaveLength(1); // Sunrise light
+    expect(css.match(/--rota-head: #4a2f28;/g)).toHaveLength(2); // Sunrise dark, both blocks
     const head = board.slice(board.indexOf('<tr className="rota-head-row">'));
     expect(head.slice(0, 6000)).not.toMatch(/border-border bg-surface sticky top-0/);
     expect(head.slice(0, 6000)).toContain("bg-(--rota-head)");

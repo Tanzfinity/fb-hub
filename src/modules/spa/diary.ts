@@ -66,7 +66,7 @@ export type DiaryColumn<A extends DiaryAppointment = DiaryAppointment> = {
 export type BookingTone =
   "booked" | "confirmed" | "checked_in" | "completed" | "cancelled" | "no_show";
 
-/** Grey, light blue, green and so on: one rule for every place a spa booking is shown. */
+/** Gold, mauve, green and so on: one rule for every place a spa booking is shown. */
 export function bookingTone(a: Pick<DiaryAppointment, "status" | "confirmed">): BookingTone {
   return a.status === "booked" && a.confirmed ? "confirmed" : a.status;
 }

@@ -205,7 +205,7 @@ export default async function RotaRangePage({
       {can(ws, "rota.manage") ? null : (
         <p className="text-muted-foreground text-sm">{t("publishedOnly")}</p>
       )}
-      <Card className="rota-classic">
+      <Card className="rota-shape">
         <CardContent className="p-0">
           <TableScroll>
             <Table className="text-xs" style={{ minWidth: `${160 + days.length * 52}px` }}>
@@ -220,7 +220,8 @@ export default async function RotaRangePage({
                       key={d}
                       className={cn(
                         "p-1 text-center font-semibold",
-                        d === today && "bg-accent/10",
+                        d === today && "bg-rota-today",
+                        d === today && dow(d) < 6 && "print:bg-accent/10", // paper is unchanged
                         dow(d) >= 6 && "bg-surface-muted",
                       )}
                     >

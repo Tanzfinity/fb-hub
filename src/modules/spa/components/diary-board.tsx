@@ -399,7 +399,7 @@ export function DiaryBoard({
   const movable = current.some(mayMove);
 
   return (
-    <div className="area-spa header-area flex flex-col gap-2">
+    <div className="flex flex-col gap-2">
       <p
         className={cn(
           "text-muted-foreground text-sm",

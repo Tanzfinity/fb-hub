@@ -21,7 +21,7 @@ export async function DiaryKey() {
   ];
   return (
     <ul
-      className="area-spa header-area text-muted-foreground flex flex-wrap gap-x-4 gap-y-2 text-sm"
+      className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-2 text-sm"
       aria-label={td("key")}
     >
       {items.map((i) => (

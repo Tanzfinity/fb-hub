@@ -45,7 +45,7 @@ export function appointmentWord(
   return status === "booked" && confirmedAt ? "confirmed" : status;
 }
 
-/** Badge tones for the words, close to the diary's colours: grey, light blue, green. */
+/** Badge tones for the words, close to the diary's: confirmed plum, checked in green. */
 export const WORD_TONE = {
   requested: "warning",
   booked: "neutral",

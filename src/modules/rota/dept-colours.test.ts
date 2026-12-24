@@ -24,10 +24,16 @@ function block(selector: string): Map<string, string> {
 }
 
 const light = block("(?:^|\\n):root");
+const dark = new Map([...light, ...block(':root\\[data-theme="dark"\\]')]);
+const LOOK = ':has\\(\\[data-look="sunrise"\\]\\)';
 const themes = {
   light,
-  dark: new Map([...light, ...block(':root\\[data-theme="dark"\\]')]),
+  dark,
+  // What the rota wears on screen (owner, 24/12/2026).
+  "sunrise light": new Map([...light, ...block(`:root${LOOK}`)]),
+  "sunrise dark": new Map([...dark, ...block(`:root\\[data-theme="dark"\\]${LOOK}`)]),
 };
+const THEMES = Object.keys(themes) as (keyof typeof themes)[];
 const DEPTS = ["teal", "blue", "violet", "pink", "red", "orange", "amber", "green", "slate"];
 
 /** The share of the department colour in `.dept-tint`, read from the stylesheet. */
@@ -40,7 +46,7 @@ const tintShare = (() => {
   return Number(m[1]) / 100;
 })();
 
-describe.each(["light", "dark"] as const)(
+describe.each(THEMES)(
   "rota grid keeps department colours as border and tint, with names readable in %s",
   (theme) => {
     const t = themes[theme];
@@ -93,33 +99,27 @@ function share(cls: string, into: string): number {
   return Number(m[1]) / 100;
 }
 
-describe.each(["light", "dark"] as const)(
-  "department names in their darker shade (%s)",
-  (theme) => {
-    const t = themes[theme];
-    const get = (name: string) => t.get(name) as string;
-    const inkShare = share("dept-ink", "foreground");
-    const bandShare = share("dept-band", "surface");
+describe.each(THEMES)("department names in their darker shade (%s)", (theme) => {
+  const t = themes[theme];
+  const get = (name: string) => t.get(name) as string;
+  const inkShare = share("dept-ink", "foreground");
+  const bandShare = share("dept-band", "surface");
 
-    it.each(DEPTS)(
-      "%s: name at least 4.5:1 on the card, the shift tint and the group band",
-      (d) => {
-        const ink = mixOver(get(`--dept-${d}`), get("--foreground"), inkShare);
-        for (const bg of [
-          get("--surface"),
-          mixOver(get(`--dept-${d}`), get("--surface"), tintShare),
-          mixOver(get(`--dept-${d}`), get("--surface"), bandShare),
-        ])
-          expect(contrastRatio(ink, bg)).toBeGreaterThanOrEqual(4.5);
-      },
-    );
+  it.each(DEPTS)("%s: name at least 4.5:1 on the card, the shift tint and the group band", (d) => {
+    const ink = mixOver(get(`--dept-${d}`), get("--foreground"), inkShare);
+    for (const bg of [
+      get("--surface"),
+      mixOver(get(`--dept-${d}`), get("--surface"), tintShare),
+      mixOver(get(`--dept-${d}`), get("--surface"), bandShare),
+    ])
+      expect(contrastRatio(ink, bg)).toBeGreaterThanOrEqual(4.5);
+  });
 
-    it.each(DEPTS)("%s: people count (muted text) at least 4.5:1 on the group band", (d) => {
-      const band = mixOver(get(`--dept-${d}`), get("--surface"), bandShare);
-      expect(contrastRatio(get("--muted-foreground"), band)).toBeGreaterThanOrEqual(4.5);
-    });
-  },
-);
+  it.each(DEPTS)("%s: people count (muted text) at least 4.5:1 on the group band", (d) => {
+    const band = mixOver(get(`--dept-${d}`), get("--surface"), bandShare);
+    expect(contrastRatio(get("--muted-foreground"), band)).toBeGreaterThanOrEqual(4.5);
+  });
+});
 
 describe("the rota shows department names in their darker shade, on screen only", () => {
   it("dept-ink and dept-band live inside @media screen", () => {

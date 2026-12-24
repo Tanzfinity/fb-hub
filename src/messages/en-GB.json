@@ -8308,7 +8308,7 @@
           },
           "colours": {
             "title": "Read the diary colours",
-            "body": "Grey means booked. Light blue means the guest has confirmed. Green means checked in. Completed bookings are plain with a green edge, cancelled ones and no-shows are crossed out, and a red edge means a clash. Each booking also says its status in words. Open a booking and press <b>Mark as confirmed</b> once the guest has confirmed."
+            "body": "Gold means booked. Mauve means the guest has confirmed. Green means checked in. Completed bookings are plain with a green edge, cancelled ones and no-shows are crossed out, and a red edge means a clash. Each booking also says its status in words. Open a booking and press <b>Mark as confirmed</b> once the guest has confirmed."
           },
           "move": {
             "title": "Move a booking",
