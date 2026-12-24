@@ -36,7 +36,7 @@ describe("SectionTabList", () => {
   });
 
   it("keeps a 44px target on phones", () => {
-    expect(link("Order")).toContain("h-11");
+    expect(link("Order")).toContain("h-[46px]");
   });
 });
 

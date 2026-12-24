@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
+import { HEADER_WORD } from "./header-classes";
 import type { NewItem, NewItemKey } from "./new-menu-items";
 
 const row =
@@ -18,14 +19,12 @@ export function NewMenu({
   items,
   labels,
   compact = false,
-  buttonClassName,
 }: {
   items: NewItem[];
   /** "New", the panel's heading, and each item's name by key. */
   labels: { button: string; heading: string; items: Record<NewItemKey, string> };
   /** The phone header: the list hangs across the header's width. */
   compact?: boolean;
-  buttonClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -72,11 +71,7 @@ export function NewMenu({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className={cn(
-          "flex h-11 shrink-0 items-center justify-center gap-2 rounded-full text-sm font-bold",
-          compact ? "px-3" : "px-4",
-          buttonClassName,
-        )}
+        className={cn(HEADER_WORD, compact && "px-2")}
       >
         {labels.button}
       </button>

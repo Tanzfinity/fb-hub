@@ -6,7 +6,7 @@ export function MainColumn({ children }: { children: React.ReactNode }) {
   return (
     <main
       id="main"
-      className="w-full min-w-0 flex-1 px-4 py-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-8 md:pt-8 md:pb-10"
+      className="w-full min-w-0 flex-1 px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-8 md:pt-[26px] md:pb-9"
     >
       {children}
     </main>

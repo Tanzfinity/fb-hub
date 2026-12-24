@@ -21,13 +21,13 @@ export type MenuBarLabels = {
   newTab: string;
 };
 
-/** A word in the row: 44 px or more to press, with a 3 px line under the open or current one. */
+/** A word in the row, 48 px high, with a 3 px line as wide as the word under the open one. */
 const word = (marked: boolean) =>
   cn(
-    "flex h-12 items-center px-2.5 text-[15px] whitespace-nowrap focus-visible:outline-offset-[-3px] xl:px-3.5",
+    "flex h-12 items-center text-base whitespace-nowrap focus-visible:outline-offset-[-3px]",
     marked
-      ? "font-bold shadow-[inset_0_-3px_var(--accent-text)]"
-      : "font-semibold hover:shadow-[inset_0_-3px_var(--border)]",
+      ? "font-bold shadow-[inset_0_-3px_var(--header-foreground)]"
+      : "font-medium hover:underline hover:underline-offset-4",
   );
 
 /**
@@ -60,6 +60,7 @@ export function MenuBar({
   const pathname = usePathname();
   const current = menuFor(menus, pathname);
   const atHome = isNavItemActive(home, pathname);
+  const { otherOpen } = useHeaderMenu("home");
   const everything = (close: () => void) => (
     <AllPages
       {...{ menus, settings, pins, labels, pinsEditor, current: current?.page.href }}
@@ -67,13 +68,13 @@ export function MenuBar({
     />
   );
   return (
-    <nav aria-label={labels.bar}>
-      <ul className="flex items-center max-lg:hidden">
+    <nav aria-label={labels.bar} className="border-header-foreground/20 border-t px-8">
+      <ul className="flex items-center gap-x-4 max-lg:hidden xl:gap-x-[30px]">
         <li>
           <Link
             href={home.href}
             aria-current={atHome ? "page" : undefined}
-            className={cn(word(atHome), "-ml-2.5 xl:-ml-3.5")}
+            className={word(atHome && !otherOpen)}
           >
             {home.label}
           </Link>
@@ -88,7 +89,7 @@ export function MenuBar({
             initialOpen={initialOpen === menu.key}
           >
             {(close) => (
-              <div className="grid gap-x-8 gap-y-5 md:grid-cols-3 xl:grid-cols-4">
+              <div className="flex flex-wrap gap-x-10 gap-y-6">
                 {menu.columns.map((column) => (
                   <Column
                     key={column.key}
@@ -108,7 +109,6 @@ export function MenuBar({
           label={labels.allPages}
           initialOpen={initialOpen === "all-pages"}
           className="ml-auto"
-          buttonClassName="-mr-2.5 xl:-mr-3.5"
         >
           {everything}
         </MenuButton>
@@ -119,7 +119,6 @@ export function MenuBar({
           label={labels.menu}
           initialOpen={initialOpen === "menu"}
           className="lg:hidden"
-          buttonClassName="-ml-2.5"
         >
           {everything}
         </MenuButton>
@@ -137,7 +136,6 @@ function MenuButton({
   current = false,
   initialOpen,
   className,
-  buttonClassName,
   children,
 }: {
   as?: "li" | "div";
@@ -146,10 +144,9 @@ function MenuButton({
   current?: boolean;
   initialOpen?: boolean;
   className?: string;
-  buttonClassName?: string;
   children: (close: () => void) => ReactNode;
 }) {
-  const { open, toggle, close } = useHeaderMenu(id, initialOpen);
+  const { open, otherOpen, toggle, close } = useHeaderMenu(id, initialOpen);
   return (
     <Tag
       data-header-menu-root={id}
@@ -163,14 +160,14 @@ function MenuButton({
         {...menuButtonProps(id, open)}
         aria-current={current ? "true" : undefined}
         onClick={toggle}
-        className={cn(word(current || open), buttonClassName)}
+        className={word(open || (current && !otherOpen))}
       >
         {label}
       </button>
       {open ? (
         <div
           id={panelId(id)}
-          className="bg-surface text-foreground border-border absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-8rem)] overflow-y-auto border-y px-4 py-6 shadow-lg sm:px-8"
+          className="bg-surface text-foreground absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-8rem)] overflow-y-auto px-8 pt-6 pb-[26px] shadow-[0_24px_40px_-24px_rgb(0_0_0/0.5)]"
         >
           {children(close)}
         </div>
@@ -193,8 +190,12 @@ function Column({
   newTab?: string;
 }) {
   return (
-    <div className="min-w-0">
-      {label ? <h3 className="text-muted-foreground pb-1 text-sm font-semibold">{label}</h3> : null}
+    <div className="w-[230px] max-w-full min-w-0">
+      {label ? (
+        <h3 className="border-border text-accent-text mb-1.5 border-b pb-2 text-[15px] leading-[1.45] font-bold">
+          {label}
+        </h3>
+      ) : null}
       <ul>
         {pages.map((page) => (
           <li key={page.href}>
@@ -203,7 +204,7 @@ function Column({
               onClick={close}
               {...externalProps(page)}
               aria-current={page.href === current ? "page" : undefined}
-              className="flex min-h-11 items-center gap-2 text-[15px] underline-offset-4 hover:underline aria-[current=page]:font-bold"
+              className="flex min-h-10 items-center gap-2 text-base underline-offset-4 hover:underline aria-[current=page]:font-bold"
             >
               {page.label}
               <ExternalNote item={page} newTab={newTab} />

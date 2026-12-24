@@ -1,7 +1,7 @@
 import Link from "@/components/ui/link";
-import { Search } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
+import { HEADER_WORD } from "./header-classes";
 import { NotificationsLink } from "./notifications-link";
 
 /** A bordered 44 px button in the phone header. */
@@ -20,7 +20,7 @@ export const PHONE_MENU_PANEL =
  * The phone header (below 768 px; design 2026-12-23, section 4). Managers: the leaf, the property,
  * Search and New; their account is in the Menu sheet. Staff keep theirs: the logo, alerts and the
  * account menu, with the property on the strip below (`PhoneContext`). It stays at the top while
- * the page scrolls (64 px, `--app-header-h`, which sticky page parts such as a checklist's
+ * the page scrolls (60 px, `--app-header-h`, which sticky page parts such as a checklist's
  * progress use as their `top`).
  */
 export function PhoneHeader({
@@ -43,14 +43,14 @@ export function PhoneHeader({
   return (
     <header
       data-phone-header
-      className="bg-header text-header-foreground border-border sticky top-0 z-30 flex h-(--app-header-h) items-center gap-2 border-b px-4 max-[400px]:gap-1.5 md:hidden print:hidden"
+      className="bg-header text-header-foreground sticky top-0 z-30 flex h-(--app-header-h) items-center gap-1 px-3.5 md:hidden print:hidden"
     >
       <Link
         href={home}
         className={cn(
-          "inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-md",
+          "inline-flex min-h-11 shrink-0 items-center rounded-md",
           property
-            ? "[&_.font-display]:sr-only"
+            ? "min-w-8 [&_.font-display]:sr-only [&_svg]:size-[30px]"
             : // Below 360 px only the leaf is seen (the words are still read out): no sideways scroll.
               "mr-auto max-[359px]:[&_.font-display]:sr-only",
         )}
@@ -59,12 +59,8 @@ export function PhoneHeader({
       </Link>
       {property ? <div className="min-w-0 flex-1">{property}</div> : null}
       {search ? (
-        <Link
-          href={search.href}
-          className={`${PHONE_ICON_BUTTON} flex size-11 shrink-0 items-center justify-center rounded-(--radius-button)`}
-          aria-label={search.label}
-        >
-          <Search className="size-5" aria-hidden />
+        <Link href={search.href} className={cn(HEADER_WORD, "px-2")}>
+          {search.label}
         </Link>
       ) : null}
       {newMenu}

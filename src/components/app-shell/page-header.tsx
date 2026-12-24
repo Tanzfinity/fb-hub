@@ -37,14 +37,14 @@ export function PageHeader({
           {back.label}
         </Link>
       ) : null}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="text-[26px] leading-tight font-bold tracking-tight break-words lg:text-[32px]">
+          <h1 className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] break-words lg:text-[32px]">
             {title}
           </h1>
-          {eyebrow ? <p className="text-muted-foreground text-sm font-medium">{eyebrow}</p> : null}
+          {eyebrow ? <p className="text-muted-foreground text-base">{eyebrow}</p> : null}
           {description ? (
-            <p className="text-muted-foreground max-w-3xl text-[15px]">{description}</p>
+            <p className="text-muted-foreground max-w-3xl text-base">{description}</p>
           ) : null}
         </div>
         {/* The "?" sits with the actions; it renders nothing on pages without a guide. Never wider

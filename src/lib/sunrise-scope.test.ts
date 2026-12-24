@@ -101,7 +101,8 @@ describe(".rota-classic", () => {
     expect([...device]).toEqual([...forced]);
     const [l, d] = [today(false), today(true)];
     // New tokens have no colours of their own outside Sunrise, and no rota view uses them.
-    const own = /^--(header|header-foreground|home-band|box-\w+|count|count-foreground)$/;
+    const own =
+      /^--(header|header-foreground|home-band|box-\w+|count|count-foreground|search-hint)$/;
     for (const name of one(LIGHT).vars.keys()) {
       if (own.test(name)) continue;
       expect(light.get(name), name).toBe(l.get(name));

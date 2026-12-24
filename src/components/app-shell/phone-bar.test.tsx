@@ -88,7 +88,8 @@ describe("PhoneTabBar", () => {
         label="Main"
         menu={{
           menus: [],
-          more: [],
+          allPages: { href: "/app/x/more", label: "All pages", icon: "more" },
+          settings: [],
           name: "Alex Taylor",
           roleLine: "Owner · Oakmere",
           profileHref: "/app/x/me",
@@ -98,7 +99,7 @@ describe("PhoneTabBar", () => {
           labels: {
             title: "Menu",
             back: "Back to menu",
-            close: "Close",
+            settings: "Settings",
             profile: "My details",
             account: "Account",
             theme: "Theme",
@@ -112,7 +113,7 @@ describe("PhoneTabBar", () => {
         }}
       />,
     );
-    const bar = markup.slice(0, markup.indexOf("<dialog"));
+    const bar = markup.slice(0, markup.indexOf("<section"));
     expect(bar).toMatch(/<ul class="[^"]*\bh-14\b/);
     expect(bar).not.toContain("<svg");
     expect(bar).toContain('<span class="sr-only"> (13)</span>');
@@ -121,11 +122,11 @@ describe("PhoneTabBar", () => {
     expect(current[0]).toContain("inset_0_3px");
     for (const a of links(bar)) expect(a).toContain("min-h-11");
     const last = bar.match(/<a [^>]*href="\/app\/x\/more"[^>]*>/)?.[0] ?? "";
-    expect(last).toContain('aria-haspopup="dialog"');
+    expect(last).toContain('aria-expanded="false"');
     const id = last.match(/aria-controls="([^"]+)"/)?.[1];
-    expect(markup).toMatch(new RegExp(`<dialog [^>]*id="${id}"`));
-    // Without the sheet (staff) there is no dialog, and the tabs keep their icons.
-    expect(html("/app/x")).not.toContain("<dialog");
+    expect(markup).toMatch(new RegExp(`<section [^>]*id="${id}"`));
+    // Without the menu (staff) there is no panel, and the tabs keep their icons.
+    expect(html("/app/x")).not.toContain("<section");
     expect(html("/app/x")).toContain("<svg");
   });
 });

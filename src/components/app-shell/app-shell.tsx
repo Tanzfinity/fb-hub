@@ -29,17 +29,13 @@ import { PINS_SURFACE, pinKey, pinsFor } from "./pins";
 import { getPreference } from "@/core/workspace-prefs";
 import type { PhoneCustomiseLabels } from "@/app/app/[orgSlug]/_dashboard/phone-customise";
 import { showsRegulatory } from "@/core/regulatory-badge";
-import { PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
+import { PHONE_ICON_BUTTON, PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
 import type { MenuSheetProps } from "./phone-menu-sheet";
 import { MainColumn } from "./main-column";
 import { AreaTabs } from "./area-tabs";
 import { phoneTabs } from "./phone-tabs";
 import { NeedsProvider } from "./needs-provider";
-
-/** A bordered control in the header: search and the person's name. */
-const HEADER_CONTROL =
-  "bg-surface border-input text-foreground hover:bg-surface-muted rounded-(--radius-button) border";
 
 /**
  * Authenticated workspace chrome. Navigation is derived from the user's
@@ -193,7 +189,7 @@ export async function AppShell({
       })}
       panelClassName={phone ? PHONE_MENU_PANEL : undefined}
       showName={!phone}
-      buttonClassName={HEADER_CONTROL}
+      buttonClassName={PHONE_ICON_BUTTON}
       above={phone ? "[data-bottom-bar]" : undefined}
       labels={{
         account: t("account.label"),
@@ -212,11 +208,10 @@ export async function AppShell({
     ? undefined
     : {
         menus,
-        more: [
-          ...(assistantPage ? [{ ...assistantPage, label: th("assistant") }] : []),
-          { href: `${base}/more`, label: tm("allPages"), icon: "more" },
-          ...settings,
-        ],
+        allPages: { href: `${base}/more`, label: tm("allPages"), icon: "more" },
+        assistant: assistantPage && { ...assistantPage, label: th("assistant") },
+        settings: settings.filter((s) => s.href !== "/help"),
+        help: settings.find((s) => s.href === "/help"),
         name: displayName,
         roleLine: t("phoneMore.roleLine", {
           role: workspace.role.name,
@@ -229,7 +224,7 @@ export async function AppShell({
         labels: {
           title: tm("menu"),
           back: tm("back"),
-          close: t("phoneMore.close"),
+          settings: tm("settings"),
           profile: tm("myDetails"),
           account: t("phoneMore.account"),
           theme: t("phoneMore.theme"),
@@ -277,14 +272,7 @@ export async function AppShell({
                 home={base}
                 property={propertyPicker("plain")}
                 search={{ href: `${base}/search`, label: t("search.label") }}
-                newMenu={
-                  <NewMenu
-                    items={newItems}
-                    labels={newLabels}
-                    compact
-                    buttonClassName="bg-primary text-primary-foreground hover:bg-primary-hover rounded-(--radius-button)"
-                  />
-                }
+                newMenu={<NewMenu items={newItems} labels={newLabels} compact />}
               />
             )}
             <RecentPageTracker
@@ -298,29 +286,22 @@ export async function AppShell({
                   className="flex min-h-11 items-center rounded-md"
                   aria-label={tb("name")}
                 >
-                  <Logo />
+                  <Logo className="[&_.font-display]:text-[21px] [&_svg]:size-[30px]" />
                 </Link>
               }
               property={propertyPicker("plain")}
               search={
                 <SearchPopover
-                  className="lg:w-full lg:max-w-md"
+                  className="lg:w-full"
                   buttonLabel={t("search.label")}
                   boxText={th("searchBox")}
                   items={jumpItems}
                   searchAction={`${base}/search`}
                   labels={jumpLabels}
                   recentKey={workspace.organisation.slug}
-                  buttonClassName={HEADER_CONTROL}
                 />
               }
-              newMenu={
-                <NewMenu
-                  items={newItems}
-                  labels={newLabels}
-                  buttonClassName="bg-primary text-primary-foreground hover:bg-primary-hover rounded-(--radius-button)"
-                />
-              }
+              newMenu={<NewMenu items={newItems} labels={newLabels} />}
               work={
                 <MyWorkLink
                   href={`${base}/inbox`}

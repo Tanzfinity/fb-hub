@@ -7,7 +7,7 @@ import { setCurrentProperty } from "@/core/property-actions";
 import { cn } from "@/lib/utils";
 import { initialsOf } from "./initials";
 
-/** "plain": the computer header's bordered box, without the initials. */
+/** "plain": the header's, a plain word (the owner's picture). */
 export type ShellTone = "default" | "plain";
 
 /* ---------- Property switch ---------- */
@@ -17,8 +17,8 @@ export function PropertyName({ name, tone = "default" }: { name: string; tone?: 
   return (
     <p
       className={cn(
-        "flex min-w-0 items-center gap-1.5 text-sm",
-        tone === "plain" ? "max-w-56" : "text-muted-foreground",
+        "flex min-w-0 items-center gap-1.5",
+        tone === "plain" ? "h-11 px-2 text-base md:px-2.5" : "text-muted-foreground text-sm",
       )}
     >
       {tone === "plain" ? null : <MapPin className="size-4 shrink-0" aria-hidden />}
@@ -82,9 +82,7 @@ export function PropertySelect({
       <div
         className={cn(
           "relative flex h-11 min-w-0 items-center",
-          plain
-            ? "bg-surface border-input rounded-(--radius-button) border"
-            : "glass-button rounded-full",
+          !plain && "glass-button rounded-full",
         )}
       >
         {plain ? null : (
@@ -104,8 +102,10 @@ export function PropertySelect({
           title={shown}
           onChange={() => form.current?.requestSubmit()}
           className={cn(
-            "text-foreground h-full min-w-0 cursor-pointer appearance-none truncate bg-transparent pr-9 pl-4 text-sm font-bold",
-            plain ? "max-w-44 xl:max-w-64" : "max-w-64 rounded-full sm:pl-12",
+            "h-full min-w-0 cursor-pointer appearance-none truncate bg-transparent",
+            plain
+              ? "field-sizing-content max-w-full rounded-(--radius-button) px-2 text-base font-semibold underline-offset-4 hover:underline md:px-2.5 lg:max-w-64"
+              : "text-foreground max-w-64 rounded-full pr-9 pl-4 text-sm font-bold sm:pl-12",
           )}
         >
           {offerAll ? <option value={ALL}>{allLabel}</option> : null}
@@ -115,10 +115,12 @@ export function PropertySelect({
             </option>
           ))}
         </select>
-        <ChevronDown
-          className="text-muted-foreground pointer-events-none absolute right-3 size-3.5"
-          aria-hidden
-        />
+        {plain ? null : (
+          <ChevronDown
+            className="text-muted-foreground pointer-events-none absolute right-3 size-3.5"
+            aria-hidden
+          />
+        )}
       </div>
       <noscript>
         <button type="submit" className="text-sm underline">

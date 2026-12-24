@@ -11,13 +11,13 @@ const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   display: "swap",
+  preload: false,
 });
-// Inter is the public site's typeface (.brand-navy). Not preloaded: only those pages use it.
+// Inter is the typeface of the public site (.brand-navy) and the signed-in app (Sunrise).
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   display: "swap",
-  preload: false,
 });
 
 /**

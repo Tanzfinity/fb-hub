@@ -1,12 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { ItemCount } from "./live-badge";
 
 import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { CountPill } from "./count-pill";
+import { CountPill, countText } from "./count-pill";
 import { NavIcon, type NavItem } from "./nav-link";
 import { isNavItemActive } from "./nav-model";
 import { activePhoneTab } from "./phone-tabs";
@@ -34,6 +34,7 @@ export function PhoneTabBar({
   const pathname = usePathname();
   const sheetId = useId();
   const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
   // Close the sheet once one of its links has navigated.
   const [seenPath, setSeenPath] = useState(pathname);
   if (seenPath !== pathname) {
@@ -41,74 +42,79 @@ export function PhoneTabBar({
     setOpen(false);
   }
   const last = tabs.length - 1;
-  const lit = activePhoneTab(tabs, pathname);
+  const here = activePhoneTab(tabs, pathname);
+  // While the menu is open, Menu is the lit tab.
+  const lit = menu && open ? last : here;
   // "page" when the tab is the page shown (or holds it, like Rota's pages); "true" when Menu
   // only stands for the section of a page without a tab of its own.
-  const current = lit < 0 ? undefined : isNavItemActive(tabs[lit], pathname) ? "page" : "true";
+  const current = here < 0 ? undefined : isNavItemActive(tabs[here], pathname) ? "page" : "true";
   return (
-    <nav
-      data-bottom-bar
-      aria-label={label}
-      className="bg-surface border-border fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
-    >
-      <ul className={cn("flex items-stretch px-2", menu ? "h-14" : "h-[4.5rem] gap-1 py-1.5")}>
-        {tabs.map((tab, i) => (
-          <li key={tab.href} className="flex min-w-0 flex-1">
-            <Link
-              href={tab.href}
-              aria-current={i === lit ? current : undefined}
-              {...(menu && i === last
-                ? {
-                    "aria-haspopup": "dialog" as const,
-                    "aria-controls": sheetId,
-                    "aria-expanded": open,
-                    onClick: (e: React.MouseEvent) => {
-                      e.preventDefault();
-                      setOpen(true);
-                    },
-                  }
-                : {})}
-              className={cn(
-                "flex min-h-11 w-full min-w-11 items-center justify-center px-0.5 transition-colors",
-                menu
-                  ? cn(
-                      "gap-1.5 text-sm whitespace-nowrap focus-visible:outline-offset-[-3px]",
-                      i === lit
-                        ? "text-foreground font-bold shadow-[inset_0_3px_var(--accent-text)]"
-                        : "text-muted-foreground font-semibold",
-                    )
-                  : cn(
-                      "flex-col gap-1 rounded-2xl",
-                      i === lit
-                        ? // Filled with the band gradient (landing style, board APP5): white stays 4.5:1.
-                          "bg-(image:--band) font-bold text-white"
-                        : "text-muted-foreground hover:text-foreground font-semibold",
-                    ),
-              )}
-            >
-              {menu ? (
-                <>
-                  {tab.label}
-                  <ItemCount item={tab}>
-                    {(n) => (
-                      <>
-                        {n ? <span className="sr-only"> ({n})</span> : null}
-                        <CountPill count={n} />
-                      </>
-                    )}
-                  </ItemCount>
-                </>
-              ) : (
-                <IconTab tab={tab} />
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {menu ? (
-        <MenuSheet {...menu} id={sheetId} open={open} onClose={() => setOpen(false)} />
-      ) : null}
-    </nav>
+    <>
+      <nav
+        data-bottom-bar
+        aria-label={label}
+        className="bg-surface border-border fixed inset-x-0 bottom-0 z-20 border-t pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden print:hidden"
+      >
+        <ul className={cn("flex items-stretch px-2", menu ? "h-14" : "h-[4.5rem] gap-1 py-1.5")}>
+          {tabs.map((tab, i) => (
+            <li key={tab.href} className="flex min-w-0 flex-1">
+              <Link
+                href={tab.href}
+                aria-current={i === here ? current : undefined}
+                {...(menu && i === last
+                  ? {
+                      "aria-controls": sheetId,
+                      "aria-expanded": open,
+                      onClick: (e: React.MouseEvent) => {
+                        e.preventDefault();
+                        setOpen((o) => !o);
+                      },
+                    }
+                  : {})}
+                className={cn(
+                  "flex min-h-11 w-full min-w-11 items-center justify-center px-0.5 transition-colors",
+                  menu
+                    ? cn(
+                        "gap-[5px] text-base whitespace-nowrap focus-visible:outline-offset-[-3px] max-[359px]:text-sm",
+                        i === lit
+                          ? "text-foreground font-bold shadow-[inset_0_3px_var(--accent-text)]"
+                          : "text-muted-foreground font-medium",
+                      )
+                    : cn(
+                        "flex-col gap-1 rounded-2xl",
+                        i === lit
+                          ? // Filled with the band gradient (landing style, board APP5): white stays 4.5:1.
+                            "bg-(image:--band) font-bold text-white"
+                          : "text-muted-foreground hover:text-foreground font-semibold",
+                      ),
+                )}
+              >
+                {menu ? (
+                  <>
+                    {tab.label}
+                    <ItemCount item={tab}>
+                      {(n) => (
+                        <>
+                          {n ? <span className="sr-only"> ({n})</span> : null}
+                          {n ? (
+                            <b aria-hidden className="text-danger tabular-nums">
+                              {countText(n)}
+                            </b>
+                          ) : null}
+                        </>
+                      )}
+                    </ItemCount>
+                  </>
+                ) : (
+                  <IconTab tab={tab} />
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {menu ? <MenuSheet {...menu} id={sheetId} open={open} onClose={close} /> : null}
+    </>
   );
 }
 

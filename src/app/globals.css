@@ -126,6 +126,7 @@
   --box-cream: var(--surface-muted);
   --count: #c42b23;
   --count-foreground: #ffffff;
+  --search-hint: #757575;
 
   --ring: #14263d;
   --chart-line: #3a86d6; /* chart bars and lines: calm blue (FINAL-dashboard board, 12/12/2026) */
@@ -595,6 +596,7 @@
   --color-box-cream: var(--box-cream);
   --color-count: var(--count);
   --color-count-foreground: var(--count-foreground);
+  --color-search-hint: var(--search-hint);
   --color-logo-leaf: var(--logo-leaf);
   --color-logo-leaf-deep: var(--logo-leaf-deep);
   --color-ring: var(--ring);
@@ -631,7 +633,7 @@
  * that sit under the header (checklist and audit progress) use it as their `top`.
  */
 :root {
-  --app-header-h: 4rem;
+  --app-header-h: 3.75rem;
 }
 /* From 768 px the 12b header scrolls away with the page (not sticky), so nothing sits under it. */
 @media (width >= 48rem) {
@@ -1183,6 +1185,8 @@ body:has(.brand-navy) {
   --radius-pick: 999px;
   --button-h: 2.5rem;
   --button-h-sm: 2.25rem;
+  --button-text: 0.875rem;
+  --button-x: 1.25rem;
   --tint-ink: #2c4c7a;
   --rim-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.55),
@@ -1390,6 +1394,13 @@ body:has([data-phone-overview]) [data-phone-context] {
  * light must be set in both dark blocks too (src/lib/sunrise-scope.test.ts).
  */
 @media screen {
+  /* Lettering, from the owner's picture: Inter, 16 px on a 1.45 line. */
+  body:has([data-look="sunrise"]) {
+    --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --font-serif: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.45;
+  }
   :root:has([data-look="sunrise"]) {
     /* Page and boxes */
     --background: #fffbf7;
@@ -1403,18 +1414,19 @@ body:has([data-phone-overview]) [data-phone-context] {
     --input: #8a7380;
     --mist: #fffbf7;
     --sky: #fff4ec;
-    --shadow-card: 0 1px 2px rgb(63 36 52 / 0.04), 0 10px 24px -20px rgb(63 36 52 / 0.3);
+    --shadow-card: none;
     --shadow-md: 0 1px 2px rgb(63 36 52 / 0.05), 0 8px 24px -12px rgb(63 36 52 / 0.16);
     --shadow-lg: 0 24px 48px -20px rgb(63 36 52 / 0.35);
     /* Header, Home band, box strips and the red number */
     --header: #fff4e3;
     --header-foreground: #3f2434;
-    --home-band: linear-gradient(100deg, #fff4e3, #ffd3b6 55%, #d8bfd8);
+    --home-band: linear-gradient(180deg, #fff4e3, #ffd3b6, #d8bfd8);
     --box-peach: #ffe4d1;
     --box-mauve: #f3e6f3;
     --box-cream: #fff1dc;
     --count: #c42b23;
     --count-foreground: #ffffff;
+    --search-hint: #757575;
     /* Text */
     --foreground: #3f2434;
     --muted-foreground: #6c5663;
@@ -1447,6 +1459,8 @@ body:has([data-phone-overview]) [data-phone-context] {
     --radius-pick: 10px;
     --button-h: 2.75rem;
     --button-h-sm: 2.75rem;
+    --button-text: 1rem;
+    --button-x: 18px;
     --rim-shadow: none;
     --rim-shadow-hover: none;
     --tint-ink: #7b3f66;
@@ -1492,10 +1506,10 @@ body:has([data-phone-overview]) [data-phone-context] {
     --glass-fill-bottom: #ffffff;
     --glass-fill-hover-top: #fff4ec;
     --glass-fill-hover-bottom: #fff4ec;
-    --glass-edge: #dcc3c2;
+    --glass-edge: #f0ddd6;
     --glass-hairline: transparent;
     --glass-highlight: transparent;
-    --glass-shadow-near: rgb(63 36 52 / 0.05);
+    --glass-shadow-near: transparent;
     --glass-shadow-far: transparent;
   }
   :root[data-theme="dark"]:has([data-look="sunrise"]) {
@@ -1517,12 +1531,13 @@ body:has([data-phone-overview]) [data-phone-context] {
     /* Header, Home band, box strips and the red number */
     --header: #241820;
     --header-foreground: #f8ecee;
-    --home-band: linear-gradient(100deg, #33231f, #4a2d2b 55%, #432f49);
+    --home-band: linear-gradient(180deg, #33231f, #4a2d2b, #432f49);
     --box-peach: #4a2f28;
     --box-mauve: #3d2c44;
     --box-cream: #40331f;
     --count: #c42b23;
     --count-foreground: #ffffff;
+    --search-hint: #cbb3bf;
     /* Text */
     --foreground: #f8ecee;
     --muted-foreground: #cbb3bf;
@@ -1555,6 +1570,8 @@ body:has([data-phone-overview]) [data-phone-context] {
     --radius-pick: 10px;
     --button-h: 2.75rem;
     --button-h-sm: 2.75rem;
+    --button-text: 1rem;
+    --button-x: 18px;
     --rim-shadow: none;
     --rim-shadow-hover: none;
     --tint-ink: #e6a9ce;
@@ -1600,10 +1617,10 @@ body:has([data-phone-overview]) [data-phone-context] {
     --glass-fill-bottom: #33242e;
     --glass-fill-hover-top: #3d2c38;
     --glass-fill-hover-bottom: #3d2c38;
-    --glass-edge: #6a5160;
+    --glass-edge: #4a3642;
     --glass-hairline: transparent;
     --glass-highlight: transparent;
-    --glass-shadow-near: rgb(0 0 0 / 0.3);
+    --glass-shadow-near: transparent;
     --glass-shadow-far: transparent;
   }
 }
@@ -1627,12 +1644,13 @@ body:has([data-phone-overview]) [data-phone-context] {
     /* Header, Home band, box strips and the red number */
     --header: #241820;
     --header-foreground: #f8ecee;
-    --home-band: linear-gradient(100deg, #33231f, #4a2d2b 55%, #432f49);
+    --home-band: linear-gradient(180deg, #33231f, #4a2d2b, #432f49);
     --box-peach: #4a2f28;
     --box-mauve: #3d2c44;
     --box-cream: #40331f;
     --count: #c42b23;
     --count-foreground: #ffffff;
+    --search-hint: #cbb3bf;
     /* Text */
     --foreground: #f8ecee;
     --muted-foreground: #cbb3bf;
@@ -1665,6 +1683,8 @@ body:has([data-phone-overview]) [data-phone-context] {
     --radius-pick: 10px;
     --button-h: 2.75rem;
     --button-h-sm: 2.75rem;
+    --button-text: 1rem;
+    --button-x: 18px;
     --rim-shadow: none;
     --rim-shadow-hover: none;
     --tint-ink: #e6a9ce;
@@ -1710,10 +1730,10 @@ body:has([data-phone-overview]) [data-phone-context] {
     --glass-fill-bottom: #33242e;
     --glass-fill-hover-top: #3d2c38;
     --glass-fill-hover-bottom: #3d2c38;
-    --glass-edge: #6a5160;
+    --glass-edge: #4a3642;
     --glass-hairline: transparent;
     --glass-highlight: transparent;
-    --glass-shadow-near: rgb(0 0 0 / 0.3);
+    --glass-shadow-near: transparent;
     --glass-shadow-far: transparent;
   }
 }
@@ -1812,6 +1832,8 @@ body:has([data-phone-overview]) [data-phone-context] {
   --radius-pick: 999px;
   --button-h: 2.5rem;
   --button-h-sm: 2.25rem;
+  --button-text: 0.875rem;
+  --button-x: 1.25rem;
   --tint-ink: #2c4c7a;
   --rim-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.55),

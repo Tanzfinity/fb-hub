@@ -13,7 +13,7 @@ export async function DemoBanner({ expiresAt }: { expiresAt: string | null }) {
     <section
       data-demo-banner
       aria-labelledby="demo-banner-title"
-      className="bg-accent text-accent-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm sm:px-8"
+      className="bg-box-peach text-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm sm:px-8"
     >
       {expiresAt ? (
         <>

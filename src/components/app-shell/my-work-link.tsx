@@ -29,7 +29,7 @@ export function MyWorkLink({
       {label}
       {count ? (
         <span
-          className="bg-count text-count-foreground min-w-6 rounded-full px-1.5 text-center text-xs leading-6 font-bold tabular-nums"
+          className="bg-count text-count-foreground rounded-full px-2 text-center text-sm leading-[1.45] font-bold tabular-nums"
           aria-hidden
         >
           {countText(count)}

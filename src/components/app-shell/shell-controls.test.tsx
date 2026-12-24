@@ -48,7 +48,7 @@ describe("in the header (plain)", () => {
     expect(markup).not.toContain("<svg");
   });
 
-  it("the picker is a bordered box without the initials, 44 px high", () => {
+  it("the picker is a plain word, 44 px high (the owner's picture)", () => {
     const markup = renderToStaticMarkup(
       <PropertySelect
         orgSlug="x"
@@ -65,7 +65,8 @@ describe("in the header (plain)", () => {
         tone="plain"
       />,
     );
-    expect(markup).toMatch(/<div class="[^"]*h-11[^"]*border-input/);
+    expect(markup).toMatch(/<div class="[^"]*h-11/);
+    expect(markup).not.toMatch(/border-input|<svg/);
     expect(markup).not.toContain("glass-button");
     expect(markup).not.toContain(">A<");
   });

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HEADER_WORD } from "./header-classes";
 import { filterPages, jumpPopup, type JumpItem } from "./jump-filter";
 import { recentHrefs, recentItems } from "./recent-pages";
 
@@ -235,30 +236,26 @@ export function JumpBox({
 }
 
 /**
- * The desktop top bar's search: a round 44px button disclosing the same jump
- * box in a popover. Ctrl K (Cmd K) opens it and focuses the field; Escape or a
+ * The desktop top bar's search: the white box in the header, disclosing the same
+ * jump box in a popover. Ctrl K (Cmd K) opens it and focuses the field; Escape or a
  * click outside closes it and Escape returns focus to the button.
  */
 export function SearchPopover({
   buttonLabel,
   boxText,
   className,
-  buttonClassName,
   ...box
 }: {
   buttonLabel: string;
-  /** The words shown in the closed box ("Search…"), from lg up; below that it is an icon. */
+  /** The words shown in the closed box ("Search…"), from lg up; below that the word "Search". */
   boxText: string;
   className?: string;
-  /** Replaces the clear glass on the button (the header passes its own bordered control). */
-  buttonClassName?: string;
   items: JumpItem[];
   searchAction: string;
   labels: JumpBoxLabels;
   recentKey?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const apple = useSyncExternalStore(noSubscribe, isApple, () => false);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -314,20 +311,13 @@ export function SearchPopover({
         title={buttonLabel}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full lg:w-full lg:justify-start lg:px-4",
-          buttonClassName ?? "glass-button text-foreground",
+          HEADER_WORD,
+          "lg:bg-surface lg:text-search-hint lg:w-full lg:px-[18px] lg:text-left lg:font-normal lg:hover:no-underline",
         )}
+        aria-keyshortcuts="Control+K Meta+K"
       >
-        <Search className="size-4.5 shrink-0" aria-hidden />
-        <span className="text-muted-foreground hidden min-w-0 flex-1 truncate text-left text-sm lg:inline">
-          {boxText}
-        </span>
-        <kbd
-          aria-hidden
-          className="border-border text-muted-foreground hidden rounded-md border px-1.5 font-sans text-xs leading-5 font-bold lg:inline"
-        >
-          {apple ? box.labels.shortcutApple : box.labels.shortcut}
-        </kbd>
+        <span className="lg:hidden">{buttonLabel}</span>
+        <span className="truncate max-lg:hidden">{boxText}</span>
       </button>
       <div
         id={panelId}

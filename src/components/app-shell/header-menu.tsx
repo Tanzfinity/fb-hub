@@ -78,6 +78,8 @@ export function useHeaderMenu(id: string, initialOpen?: boolean) {
   const { state, dispatch } = shared ?? { state: local, dispatch: localDispatch };
   return {
     open: state.open === id,
+    /** Another menu is open, so this word is not underlined. */
+    otherOpen: state.open !== null && state.open !== id,
     toggle: () => dispatch({ type: "toggle", id }),
     close: () => dispatch({ type: "navigated" }),
   };

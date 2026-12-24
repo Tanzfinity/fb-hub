@@ -45,7 +45,7 @@ describe("JumpBox", () => {
 });
 
 describe("SearchPopover", () => {
-  it("is a 44px-tall Search… box with the shortcut that discloses the same jump box", async () => {
+  it("is a 44px-tall Search… box, plain, that discloses the same jump box", async () => {
     const { SearchPopover } = await import("./jump-box");
     const markup = renderToStaticMarkup(
       <SearchPopover
@@ -59,34 +59,18 @@ describe("SearchPopover", () => {
     const button = markup.match(/<button[^>]*>/)?.[0] ?? "";
     expect(button).toContain('aria-expanded="false"');
     expect(button).toContain('aria-label="Search"');
-    expect(button).toContain("glass-button");
+    expect(button).not.toMatch(/glass-button|border-input/);
     expect(button).toContain("h-11");
     const whole = markup.slice(markup.indexOf("<button"), markup.indexOf("</button>"));
     expect(whole).toContain("Search…");
-    expect(whole).toMatch(/<kbd[^>]*>Ctrl K<\/kbd>/);
+    expect(whole).not.toMatch(/<kbd|<svg/);
     const id = button.match(/aria-controls="([^"]+)"/)?.[1] ?? "missing";
     const panel = markup.slice(markup.indexOf(`id="${id}"`) - 60);
     expect(panel).toMatch(/^.*<div[^>]*hidden=""/);
     expect(panel).toContain('role="combobox"');
   });
 
-  it("takes the header's own look (buttonClassName replaces the clear glass)", async () => {
-    const { SearchPopover } = await import("./jump-box");
-    const markup = renderToStaticMarkup(
-      <SearchPopover
-        buttonLabel="Search"
-        boxText="Search…"
-        items={[]}
-        searchAction="/app/x/search"
-        labels={labels}
-        buttonClassName="plain-control"
-      />,
-    );
-    const button = markup.match(/<button[^>]*>/)?.[0] ?? "";
-    expect(button).toContain("plain-control");
-    expect(button).not.toContain("glass-button");
-  });
-  it("is one icon below 1024 px and a box with words and its shortcut above", async () => {
+  it("is the word Search below 1024 px and a white box with words above (the owner's picture)", async () => {
     const { SearchPopover } = await import("./jump-box");
     const markup = renderToStaticMarkup(
       <SearchPopover
@@ -100,8 +84,9 @@ describe("SearchPopover", () => {
     const button = markup.match(/<button[^>]*>/)?.[0] ?? "";
     expect(button).toContain("h-11");
     expect(button).toContain("lg:w-full");
-    expect(markup).toMatch(
-      /class="[^"]*hidden[^"]*lg:inline[^"]*">Search pages, people and records/,
-    );
+    expect(button).toContain("lg:bg-surface");
+    expect(button).toContain('aria-keyshortcuts="Control+K Meta+K"');
+    expect(markup).toMatch(/class="lg:hidden">Search</);
+    expect(markup).toMatch(/class="[^"]*max-lg:hidden">Search pages, people and records/);
   });
 });

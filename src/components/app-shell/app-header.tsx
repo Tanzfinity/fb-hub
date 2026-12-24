@@ -30,13 +30,13 @@ export function AppHeader({
     <HeaderMenuProvider>
       <header
         data-top-header
-        className="bg-header text-header-foreground border-border relative z-30 hidden border-b px-4 sm:px-8 md:block print:hidden"
+        className="bg-header text-header-foreground relative z-30 hidden md:block print:hidden"
       >
-        <div className="flex h-16 items-center gap-3">
+        <div className="flex h-16 items-center gap-3 px-8">
           <div className="shrink-0">{logo}</div>
-          <div className="min-w-0 shrink-0">{property}</div>
+          <div className="min-w-0">{property}</div>
           <div className="flex min-w-0 flex-1 max-lg:justify-end">{search}</div>
-          <div className="flex shrink-0 items-center gap-1 lg:gap-2">
+          <div className="flex shrink-0 items-center gap-3">
             {newMenu}
             {work}
             {assistant ? <div className="max-lg:hidden">{assistant}</div> : null}

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { LogOut, Plus, Scale, ShieldCheck } from "lucide-react";
 import { SignOutForm } from "@/components/push/sign-out-form";
 import { cn } from "@/lib/utils";
+import { HEADER_WORD } from "./header-classes";
 import { TopPanelLink, type NavItem } from "./nav-link";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -130,15 +131,17 @@ export function AccountMenu({
         title={name}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex h-11 min-w-11 items-center justify-center rounded-full text-sm font-extrabold",
-          showName && "max-w-44 px-3",
-          buttonClassName ?? "bg-ink text-ink-foreground glass-rim",
+          showName
+            ? HEADER_WORD
+            : "flex h-11 min-w-11 items-center justify-center rounded-full text-sm font-extrabold",
+          !showName && (buttonClassName ?? "bg-ink text-ink-foreground glass-rim"),
         )}
       >
-        {showName ? <span className="truncate max-xl:hidden">{name}</span> : null}
-        <span aria-hidden className={showName ? "xl:hidden" : undefined}>
-          {initials}
-        </span>
+        {showName ? (
+          <span className="max-w-40 truncate">{name.split(" ")[0]}</span>
+        ) : (
+          <span aria-hidden>{initials}</span>
+        )}
       </button>
       <div
         ref={panel}

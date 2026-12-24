@@ -37,7 +37,7 @@ export function SectionTabList({
   if (tabs.length < 2) return null;
   return (
     <nav aria-label={label} className={cn(className, "overflow-x-auto")}>
-      <ul className="border-border flex w-max min-w-full gap-6 border-b">
+      <ul className="border-border flex w-max min-w-full gap-7 border-b">
         {tabs.map((tab) => {
           const active =
             tab.active ??
@@ -50,7 +50,7 @@ export function SectionTabList({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-11 items-center gap-2 px-1 text-[15px] whitespace-nowrap transition-colors focus-visible:outline-offset-[-3px]",
+                  "relative flex h-[46px] items-center gap-2 text-base whitespace-nowrap transition-colors focus-visible:outline-offset-[-3px]",
                   active
                     ? "text-foreground font-bold shadow-[inset_0_-3px_var(--accent-text)]"
                     : "text-muted-foreground hover:text-foreground font-medium",
