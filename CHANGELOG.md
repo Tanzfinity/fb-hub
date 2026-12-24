@@ -12,6 +12,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Cleaner pages everywhere:** one box for each list, one main button, 25 rows then "Show more". No record, feature or permission was removed.
 - **Agreed tidying:** no "Everything else" list on My details on a computer; no link-only boxes on department pages; timesheet break buttons open from "Correct"; the spa's "Who does what" starts with therapists and has one Save; test-only connections are hidden from customers.
 - **Fixed:** opening a licence no longer crashes.
+- **Help guides** match the new menus, with every picture retaken. "Use the Action Centre" replaces the guide to the old Today page.
 - No database change.
 
 ## Spa online booking (23/12/2026, owner approved; live 23/12/2026)

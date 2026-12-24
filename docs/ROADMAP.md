@@ -1,6 +1,6 @@
 # Taventra Hub roadmap
 
-What is left to do, ticked off as we go. The same list is on the shared checklist page; Claude keeps both in step. Updated 10/12/2026.
+What is left to do, ticked off as we go. The same list is on the shared checklist page; Claude keeps both in step. Updated 24/12/2026.
 
 ## Your decisions
 
@@ -37,6 +37,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Easier to use, Phase A3: "+ New" button and breadcrumbs (Claude) — done 17/12/2026
 - [x] Easier to use, Phase A4: My work, one inbox (Claude) — done 17/12/2026
 - [x] Easier to use, Phase A5: help on every page, setup steps, clearer empty pages, notification settings (Claude) — done 17/12/2026 (migrations applied live 17/12/2026)
+- [ ] Sunrise look and simpler menus (Claude, then you): built 24/12/2026 on `claude/sunrise-simpler-app`, not live. Design `docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md`, plan `docs/superpowers/plans/2026-12-23-sunrise-simpler-app.md`. Left: your approval to publish.
 - [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.
 - [x] Staff phone app: its own layout, different from the manager's (Claude): added 12/12/2026 at your request. Done 18/12/2026: tabs Today, Rota, Checklists, Me; slim header; Who's on today (boards ST1–ST5).
 - [x] Manager phone app, minimal (Claude): added 18/12/2026 at your request; "very important things only". Boards MP1–MP5 approved and built (18/12/2026).

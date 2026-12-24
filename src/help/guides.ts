@@ -159,11 +159,7 @@ export const helpGuides: HelpGuide[] = [
     audience: "managers",
     device: "desktop",
     minutes: 4,
-    steps: [
-      { key: "today", shot: "today-overview" },
-      { key: "actions", shot: "actions-panel" },
-      { key: "deal" },
-    ],
+    steps: [{ key: "actions", shot: "actions-panel" }, { key: "deal" }],
     related: ["find-your-way-around", "tasks-and-handovers"],
   },
   {

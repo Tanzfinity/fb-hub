@@ -29,7 +29,7 @@ describe("PageHelp", () => {
   it("drops screenshot markers and keeps bold text", () => {
     const out = html("/app/oakmere");
     expect(out).not.toContain("<m>");
-    expect(out).toContain('<strong class="font-semibold">Overview</strong>');
+    expect(out).toContain('<strong class="font-semibold">Home</strong>');
   });
 
   it("renders nothing on a page without a guide", () => {

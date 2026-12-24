@@ -938,7 +938,7 @@
       "pins": {
         "open": "Customise pins",
         "title": "Your pinned pages",
-        "hint": "Choose up to {max} pages to pin beside the logo. Only you see your pins.",
+        "hint": "Choose up to {max} pages to pin at the top of All pages. Only you see your pins.",
         "full": "You have {max} pins. Unpin one to add another.",
         "show": "Pin {card}",
         "moveUp": "Move {card} up",
@@ -1192,7 +1192,7 @@
     },
     "dashboard": {
       "title": "Dashboard",
-      "description": "Choose the extra cards shown under the overview. Today's figures, Key Priorities, Today's Plan, the charts, the open items list, the calendar and food safety show automatically when their module is on.",
+      "description": "Choose the extra cards your team can show on Home, such as Getting started, handovers and allergen changes. Each person adds or hides cards with Customise.",
       "recommended": "Recommended",
       "poweredBy": "Uses {module}",
       "core": "Included",
@@ -7489,7 +7489,7 @@
     "titleAt": "Today at {property}",
     "description": "{date}. What needs doing, the day's checks and records, and who is working, at the property chosen at the top of the page.",
     "noProperty": "Choose or add a property to see its day.",
-    "frontline": "Your day is on the Overview page: your shifts, checklists and anything to read.",
+    "frontline": "Your day is on Home: your shifts, checklists and anything to read.",
     "summary": "Today at a glance",
     "openHours": "Open {opens}–{closes}",
     "closedToday": "Closed today",
@@ -7648,21 +7648,21 @@
     "guides": {
       "find-your-way-around": {
         "title": "Find your way around",
-        "summary": "The main screen, the menu, the Action Centre and your account settings.",
+        "summary": "Home, the menu, what needs you and your account settings.",
         "steps": {
           "layout": {
             "title": "Know the main screen",
-            "body": "After you sign in, you land on <b>Overview</b>, or on your own department's dashboard if you run a department. The logo <m>1</m> always brings you back here. The jump box <m>2</m> opens any page you can use: press <b>Ctrl K</b> (<b>⌘ K</b> on a Mac), type a few letters and press Enter. The property switch <m>3</m> chooses which hotel, restaurant or bar you are looking at; with two or more properties, <b>All properties</b> adds them together on the Overview only. The menu <m>4</m> groups the pages into seven areas: Operations, Food & Beverage, Events, Rooms & Spa, People & Pay, Safety & Compliance and Reports & Insights. Select an area to open it; you only see the pages your role allows. Beside the logo, <b>Overview</b> and <b>Today</b> are your home pages, and your pinned pages follow them: select the pin button to choose up to six. The jump box also shows the last pages you opened. The bell <m>5</m> shows your notifications.",
-            "alt": "The Overview screen on a computer, with the logo, the grouped menu on the left, the jump box, the property switch and the notifications bell at the top, and today's figures, Key Priorities and Today's Plan in the middle."
+            "body": "After you sign in, you land on <b>Home</b>, or on your own department's page if you run a department. The logo <m>1</m> always brings you back here. <b>Search</b> <m>2</m> finds pages, people and records: press <b>Ctrl K</b> (<b>⌘ K</b> on a Mac), type a few letters and press Enter. The property name <m>3</m> chooses which hotel, restaurant or bar you are looking at; with two or more properties, <b>All properties</b> adds them together on Home only. The menu <m>4</m> has Operations, Food & Beverage, Events, Rooms, Spa, HR & Payroll, Safety & Compliance and Reports. Select a name to see its pages; you only see what your role allows. <b>All pages</b> lists every page, with the ones you pinned first. <b>My work</b> <m>5</m> shows how many things need you.",
+            "alt": "Home on a computer, with the logo, Search, the property name, the menu and My work highlighted."
           },
           "actionCentre": {
             "title": "Start with what needs you",
-            "body": "<b>Today at a glance</b> gives the day's figures, such as <b>Approvals waiting</b> <m>1</m>. <b>Key Priorities</b> <m>2</m> shows the three items that most need your attention, such as missed checklists, overdue tasks, handovers to acknowledge and open issues; select one to open it and deal with it. The full <b>Open items</b> list further down has Open and Snoozed tabs and area tabs to narrow it.",
-            "alt": "The Overview screen with the Approvals waiting figure and the Key Priorities heading highlighted."
+            "body": "<b>Needs you</b> <m>1</m> shows the most urgent things in three boxes: <b>Checks</b>, <b>To approve</b> and <b>Team</b>. Select one to deal with it, or <b>See all</b> for the full list. <b>Today</b> <m>2</m> shows the plan for the day, who is on shift and how many jobs each area has.",
+            "alt": "Home, with the Needs you and Today headings highlighted."
           },
           "account": {
             "title": "Your account settings",
-            "body": "Select your initials at the top right to open your account menu. There you can choose how the app looks <m>1</m>: Light, Dark or the same as your device. Set up two-step sign-in <m>2</m> to protect your account, switch to another business, and sign out <m>3</m> when you finish on a shared device.",
+            "body": "Select your name at the top right to open your account menu. On a phone it is under <b>Menu</b>. There you can choose how the app looks <m>1</m>: Light, Dark or the same as your device. Set up two-step sign-in <m>2</m> to protect your account, switch to another business, and sign out <m>3</m> when you finish on a shared device.",
             "tip": "Two-step sign-in is needed before anyone can see HR or pay details.",
             "alt": "The open account menu, with the account button, the Light, Dark and System choice, the Two-step sign-in link and the Sign out button highlighted."
           }
@@ -7674,8 +7674,8 @@
         "steps": {
           "open": {
             "title": "Open today's checklists",
-            "body": "Tap <b>Tasks</b> <m>1</m> in the bar at the bottom of the screen, then the <b>Checklists</b> tab. If the bar shows <b>Action Centre</b> instead of Tasks, tap <b>More</b>, then <b>Checklists</b>. Check the property picker <m>2</m> shows where you are working. Each checklist shows when it is due. Tap <b>Start</b>, or <b>Continue</b> <m>3</m> if someone has already begun it.",
-            "alt": "Today's checklists on a phone, with the Tasks button, the property picker and the Continue button highlighted."
+            "body": "Tap <b>Checklists</b> in the bar at the bottom of the screen. Managers tap <b>Menu</b> <m>1</m>, <b>Operations</b>, then <b>Checklists</b>. Check the property at the top <m>2</m> shows where you are working. Each checklist shows when it is due. Tap <b>Start</b>, or <b>Continue</b> <m>3</m> if someone has already begun it.",
+            "alt": "Today's checklists on a phone, with the Menu button, the property and the Continue button highlighted."
           },
           "tick": {
             "title": "Work through the items",
@@ -7701,8 +7701,8 @@
         "steps": {
           "open": {
             "title": "Open the rota for the right week",
-            "body": "Choose <b>People</b>, then <b>Rota</b> <m>1</m> in the menu, and check the property <m>2</m>. Use the arrows <m>3</m> to move between weeks. <b>Week</b> <m>4</m>, <b>Day</b>, <b>2 weeks</b> and <b>Month</b> change the view.",
-            "alt": "The rota on a computer, with Rota in the menu, the property switch, the next week arrow and the Week view highlighted."
+            "body": "Choose <b>HR & Payroll</b> <m>1</m> in the menu, then <b>Rota</b>, and check the property <m>2</m>. Use <b>Previous</b> and <b>Next</b> <m>3</m> to move between weeks. <b>Week</b> <m>4</m>, <b>Day</b> and <b>2 weeks</b> change the view; <b>Month</b> is under <b>More</b>.",
+            "alt": "The rota on a computer, with HR & Payroll in the menu, the property, Next and the Week view highlighted."
           },
           "add": {
             "title": "Add a shift",
@@ -7723,8 +7723,8 @@
           },
           "publish": {
             "title": "Publish the week",
-            "body": "When the week is ready, select <b>Publish</b> <m>1</m>. The button shows how many changes will go out to the team. Once published, everyone gets a reminder before their shift; choose when (or turn reminders off) under <b>Rota</b>, <b>Planning</b>.",
-            "alt": "The rota for a draft week, with the Publish 56 changes button highlighted."
+            "body": "When the week is ready, select <b>Publish rota</b> <m>1</m>. The next window shows how many shifts are new, changed or removed. Once published, everyone gets a reminder before their shift; choose when (or turn reminders off) under <b>Rota</b>, <b>Planning</b>.",
+            "alt": "The rota for a week with changes, with the Publish rota button highlighted."
           },
           "confirm": {
             "title": "Confirm and tell the team",
@@ -7739,7 +7739,7 @@
         "steps": {
           "open": {
             "title": "Open two-step sign-in",
-            "body": "Open your account menu (your initials, top right, on a computer or a phone) and choose <b>Two-step sign-in</b>. Then press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
+            "body": "Open your account menu (your name at the top right on a computer, or <b>Menu</b> on a phone) and choose <b>Two-step sign-in</b>. Then press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
             "alt": "The two-step sign-in page, with the Set up an authenticator app button highlighted."
           },
           "scan": {
@@ -7759,12 +7759,12 @@
         "steps": {
           "property": {
             "title": "Add a property",
-            "body": "Go to <b>Properties & departments</b> in the menu and open <b>Properties</b> <m>1</m>. A property is a hotel, restaurant, bar or other venue. Type its name <m>2</m> and address, then press <b>Add property</b> <m>3</m>.",
+            "body": "Select <b>All pages</b>, then <b>Properties & departments</b> <m>1</m>, and press <b>Add a property</b>. A property is a hotel, restaurant, bar or other venue. Type its name <m>2</m> and address, then press <b>Add property</b> <m>3</m>.",
             "alt": "Settings, Properties, with the Properties tab, the property name field and the Add property button highlighted."
           },
           "departments": {
             "title": "Add departments and outlets",
-            "body": "Under each property, add its <b>Departments</b> <m>1</m>, for example Kitchen, Front of house or Housekeeping, with <b>Add department</b> <m>2</m>. Rotas, checklists and managers can be limited to a department. <b>Outlets</b> <m>3</m> are separate trading points, such as a hotel's restaurant and rooftop bar.",
+            "body": "Open a property, then add its <b>Departments</b> <m>1</m>, for example Kitchen, Front of house or Housekeeping, with <b>Add department</b> <m>2</m>. Rotas, checklists and managers can be limited to a department. <b>Outlets</b> <m>3</m> are separate trading points, such as a hotel's restaurant and rooftop bar.",
             "alt": "A property's departments and outlets, with the Departments heading, the Add department button and the Outlets heading highlighted."
           },
           "modules": {
@@ -7781,7 +7781,7 @@
         "steps": {
           "invite": {
             "title": "Create an invitation link",
-            "body": "Go to <b>Settings & permissions</b>, then <b>People</b>. Type the person's email address <m>1</m>, choose their role <m>2</m> and the property where they work <m>3</m>, then press <b>Create invitation link</b> <m>4</m>.",
+            "body": "Select <b>All pages</b>, <b>Settings & permissions</b>, then <b>People</b>, and press <b>Invite someone</b>. Type the person's email address <m>1</m>, choose their role <m>2</m> and the property where they work <m>3</m>, then press <b>Create invitation link</b> <m>4</m>.",
             "alt": "The Invite someone form, with the email address, role, property and Create invitation link button highlighted."
           },
           "send": {
@@ -7790,25 +7790,20 @@
           },
           "roles": {
             "title": "Choose what each role can do",
-            "body": "Open <b>Roles</b> to see the standard roles, such as Owner, General Manager, Department Manager and Team member, and what each can do <m>3</m>. To make your own, give it a name <m>1</m>, choose a role to start from <m>2</m>, then tick or untick permissions.",
+            "body": "Open <b>Roles</b> to see the standard roles, such as Owner, General Manager, Department Manager and Team member <m>3</m>. Choose one to see what it can do. To make your own, press <b>Create a custom role</b>, give it a name <m>1</m>, choose a role to start from <m>2</m>, then tick or untick permissions.",
             "tip": "You can only give a role permissions you have yourself.",
             "alt": "The Roles page, with the role name field, the Start from list and the list of roles highlighted."
           }
         }
       },
       "use-today-and-the-action-centre": {
-        "title": "Use Today and the Action Centre",
-        "summary": "See what needs doing at your property, then take, give or snooze each item.",
+        "title": "Use the Action Centre",
+        "summary": "Take, give or snooze anything that needs attention at your property.",
         "steps": {
-          "today": {
-            "title": "Check Today at your property",
-            "body": "Open <b>Today</b>. Check the property picker <m>1</m> shows where you are working. The cards <m>2</m> show critical items, checklists, temperatures, cleaning, open issues and who is on the rota. <b>Do now</b> <m>3</m> lists the most urgent items. Choose one to open it.",
-            "alt": "The Today screen, with the property picker, the summary cards and the Do now list highlighted."
-          },
           "actions": {
             "title": "Work through the Action Centre",
-            "body": "The <b>Action Centre</b> lists everything waiting across your modules, most urgent first. Filter by area <m>1</m>, such as Food safety or Rota and time. Open <b>Owner and snooze</b> on an item to press <b>I'll deal with it</b> <m>2</m>, give it to someone else <m>3</m>, or snooze it <m>4</m> with a reason.",
-            "alt": "The Action Centre with an item's Owner and snooze panel open, with the filters, I'll deal with it, Give to and Snooze highlighted."
+            "body": "Open <b>My work</b>, then <b>Open the Action Centre</b> at the bottom. It lists everything waiting across your modules, most urgent first. Choose a type <m>1</m>, such as Food safety or Rota and time. Select <b>More</b> on an item to press <b>I'll deal with it</b> <m>2</m>, give it to someone else <m>3</m>, or snooze it <m>4</m> with a reason.",
+            "alt": "The Action Centre with an item's More panel open, and the type filter, I'll deal with it, Give to and Snooze highlighted."
           },
           "deal": {
             "title": "Clear items by doing the work",
@@ -7843,7 +7838,7 @@
         "steps": {
           "what": {
             "title": "Choose the kind of issue",
-            "body": "Tap <b>More</b> in the bar at the bottom of the screen, then <b>Issues</b> under <b>Operations</b> (on a computer, <b>Operations</b>, <b>Issues</b> in the menu), and choose <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
+            "body": "On a phone, tap <b>Report an issue</b> on Today, or <b>Menu</b>, <b>Operations</b>, <b>Issues</b> if you are a manager. On a computer, choose <b>Operations</b>, <b>Issues</b>, then <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
             "alt": "The Report an issue form on a phone, with the Food safety option highlighted."
           },
           "details": {
@@ -7871,7 +7866,7 @@
           },
           "approve": {
             "title": "Approve or decline requests",
-            "body": "Requests from your team appear in <b>Approvals</b> under <b>Leave requests</b> <m>1</m> and in the Action Centre. Check the week's rota, add a note if you like <m>2</m>, then <b>Approve</b> <m>3</m> or <b>Decline</b> <m>4</m>. The person gets a notification.",
+            "body": "Requests from your team appear in <b>My work</b> under <b>To approve</b>, and in <b>Approvals</b> under <b>Leave requests</b> <m>1</m>. Check the week's rota, open <b>Add a note or ask a question</b> <m>2</m> if you like, then <b>Approve</b> <m>3</m> or <b>Decline</b> <m>4</m>. The person gets a notification.",
             "alt": "Leave requests in Approvals, with the heading, the note field, and the Approve and Decline buttons highlighted."
           }
         }
@@ -7900,13 +7895,13 @@
         "steps": {
           "team": {
             "title": "Find a team member",
-            "body": "Open <b>People</b>, then <b>Team</b>. The tabs <m>1</m> lead to the skills matrix, onboarding steps, pay and payroll, and reports. Choose a person <m>2</m> to open their profile.",
+            "body": "Open <b>HR & Payroll</b>, then <b>Staff</b>. The tabs <m>1</m> lead to the skills matrix, onboarding steps, pay and payroll, and reports. Choose a person <m>2</m> to open their profile.",
             "alt": "The Team page, with the tabs and a team member highlighted."
           },
           "profile": {
             "title": "Keep their record up to date",
-            "body": "On the profile, tick off each onboarding step as it is done <m>1</m>. Under <b>Certificates and qualifications</b> <m>2</m>, choose <b>Add a certificate</b> with its expiry date: you are reminded before it runs out. Personal details and pay are protected and need two-step sign-in.",
-            "alt": "A staff profile, with the Onboarding and Certificates sections highlighted."
+            "body": "On the profile, open <b>Onboarding</b> <m>1</m> and tick off each step as it is done. Under <b>Qualifications and skills</b> <m>2</m>, add a certificate with its expiry date: you are reminded before it runs out. Personal details and pay are protected and need two-step sign-in.",
+            "alt": "A staff profile, with the Onboarding and Qualifications and skills tabs highlighted."
           },
           "steps": {
             "title": "Set your onboarding steps",
@@ -7931,7 +7926,7 @@
           },
           "deliveries": {
             "title": "Check in a delivery",
-            "body": "Under <b>Deliveries</b>, choose the supplier <m>1</m> and record the chilled and frozen temperatures <m>2</m>. Say whether it was accepted, accepted with an issue <m>3</m> or rejected, then press <b>Record delivery</b>.",
+            "body": "Under <b>Deliveries</b>, press <b>Record a delivery</b>. Choose the supplier <m>1</m> and record the chilled and frozen temperatures <m>2</m>. Say whether it was accepted, accepted with an issue <m>3</m> or rejected, then press <b>Record delivery</b>.",
             "tip": "Follow your own food safety procedures for what to accept. Taventra Hub keeps the record; it does not decide what is safe.",
             "alt": "The Record a delivery form, with the supplier, chilled temperature and Accepted with an issue highlighted."
           }
@@ -7990,12 +7985,12 @@
           },
           "performance": {
             "title": "See how the week, month or year went",
-            "body": "<b>Performance summary</b> at the top of Reports shows labour % of takings, labour cost, sick days, sickness cost, waste, complaints and missed checks for the whole business and each site, against the period before and the same period last year. Choose <b>Week</b>, <b>Month</b> or <b>Year</b>, and <b>So far</b> for the period that is still running. Lower is better for every figure. A figure you cannot see elsewhere is left out; pay figures need the two-step sign-in. The <b>Last week</b> card on the Overview shows the same figures for last week."
+            "body": "<b>Performance summary</b> at the top of Reports shows labour % of takings, labour cost, sick days, sickness cost, waste, complaints and missed checks for the whole business and each site, against the period before and the same period last year. Choose <b>Week</b>, <b>Month</b> or <b>Year</b>, and <b>So far</b> for the period that is still running. Lower is better for every figure. A figure you cannot see elsewhere is left out; pay figures need the two-step sign-in. The <b>Last week</b> card, which you can add to Home with <b>Customise</b>, shows the same figures for last week."
           },
           "overview": {
             "title": "Choose the period and properties",
-            "body": "<b>Open</b> the Operations summary. Choose a period <m>1</m>, or your own dates, and one property or all of yours <m>2</m>. <b>Download CSV</b> <m>3</m> gives the same figures as a spreadsheet. The first section compares the period with the one before <m>4</m>.",
-            "alt": "Reports, with the period links, the property choice, Download CSV and the comparison heading highlighted."
+            "body": "<b>Open</b> the Operations summary. Choose a period <m>1</m>, or your own dates, and one property or all of yours <m>2</m>. <b>Download</b> <m>3</m> gives the same figures as Excel, CSV or PDF. <b>Key findings</b> <m>4</m> lists what stands out, with problems in red.",
+            "alt": "The Operations report, with the period links, the property choice, Download and Key findings highlighted."
           },
           "sections": {
             "title": "Read each section",
@@ -8015,7 +8010,7 @@
           },
           "fix": {
             "title": "Assign and close the job",
-            "body": "Managers open the job and use <b>Assign and prioritise</b> <m>1</m> to give it to a person <m>2</m> or a contractor. As work goes on, change the status <m>3</m>, record the cost and what was done, and press <b>Update job</b>. Every change is kept in the job's history.",
+            "body": "Managers open the job, then <b>Assign and prioritise</b> <m>1</m>, to give it to a person <m>2</m> or a contractor. As work goes on, change the status <m>3</m>, record the cost and what was done, and press <b>Update job</b>. Every change is kept in the job's history.",
             "alt": "A repair job, with Assign and prioritise, the person assigned and the status highlighted."
           }
         }
@@ -8026,7 +8021,7 @@
         "steps": {
           "start": {
             "title": "Start an audit",
-            "body": "Open <b>Audits</b>. Under <b>Start an audit</b>, choose the template <m>1</m> and property, then press <b>Start audit</b> <m>2</m>. Audits waiting for a manager's approval are listed separately <m>3</m>.",
+            "body": "Open <b>Audits</b> and press <b>Start an audit</b>. Choose the template <m>1</m> and property, then press <b>Start audit</b> <m>2</m>. Audits waiting for a manager's approval are under <b>Awaiting approval</b> <m>3</m>.",
             "alt": "The Audits page, with the template, the Start audit button and the Awaiting approval list highlighted."
           },
           "answer": {
@@ -8047,12 +8042,12 @@
         "steps": {
           "items": {
             "title": "Keep stock up to date",
-            "body": "Open <b>Stock</b>. Use <b>Count stock</b> <m>1</m>, <b>Record waste</b> <m>2</m> and <b>Book a delivery</b> <m>3</m> to keep what you hold up to date. <b>To reorder</b> <m>4</m> shows items at or below their reorder level.",
-            "alt": "The Stock page, with Count stock, Record waste, Book a delivery and To reorder highlighted."
+            "body": "Open <b>Food & Beverage</b>, then <b>Stock</b>. Use <b>Stocktakes</b> <m>1</m>, <b>Waste</b> <m>2</m> and <b>Stock deliveries</b> <m>3</m> to keep what you hold up to date. <b>To reorder</b> <m>4</m> shows items at or below their reorder level.",
+            "alt": "The Stock page, with Stocktakes, Waste, Stock deliveries and To reorder highlighted."
           },
           "count": {
             "title": "Start a stocktake",
-            "body": "Under <b>Stocktakes</b>, choose what to count <m>1</m>, everything or one category, and press <b>Start counting</b> <m>2</m>. Anyone who counts stock can join in while it is open. Submitting the count updates stock on hand.",
+            "body": "Under <b>Stocktakes</b>, press <b>Start a stocktake</b>. Choose what to count <m>1</m>, everything or one category, and press <b>Start counting</b> <m>2</m>. Anyone who counts stock can join in while it is open. Submitting the count updates stock on hand.",
             "alt": "Start a stocktake, with What to count and Start counting highlighted."
           },
           "signOff": {
@@ -8077,8 +8072,8 @@
           },
           "sheet": {
             "title": "Issue the function sheet",
-            "body": "Edit the working sheet <m>1</m> with the timings, menu and set-up. Press <b>Issue a new version</b> <m>2</m> so the team works from the latest one; earlier versions are kept. Add tasks with a due date and person <m>3</m> for anything to do before the day.",
-            "alt": "The function sheet and tasks, with Edit the working sheet, Issue a new version and the new task field highlighted."
+            "body": "Open <b>Function sheet</b> and edit the working sheet <m>1</m> with the timings, menu and set-up. Press <b>Issue a new version</b> <m>2</m> so the team works from the latest one; earlier versions are kept. Under <b>Tasks</b> <m>3</m>, add tasks with a due date and person for anything to do before the day.",
+            "alt": "The function sheet, with Edit the working sheet, Issue a new version and the Tasks tab highlighted."
           },
           "fields": {
             "title": "Ask for your own booking details",
@@ -8165,17 +8160,17 @@
         "steps": {
           "shifts": {
             "title": "See your shifts",
-            "body": "Open <b>People</b>, then <b>Rota</b>, and <b>My shifts</b>. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. <b>My time</b> <m>2</m> shows the time you clocked for the last two weeks.",
+            "body": "Tap <b>Rota</b> in the bar at the bottom of the screen, or choose <b>My shifts</b> in the menu. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. <b>My time</b> <m>2</m> shows the time you clocked for the last two weeks.",
             "alt": "My shifts on a phone, with Upcoming shifts and My time highlighted."
           },
           "leave": {
             "title": "Ask for leave",
-            "body": "Under <b>Leave</b>, choose the type <m>1</m> and the dates <m>2</m>, add a note if you like, and tap <b>Ask for leave</b> <m>3</m>. You get a notification when your manager decides.",
-            "alt": "The leave request form on a phone, with the type, the from date and Ask for leave highlighted."
+            "body": "Under <b>Holiday and unavailability</b>, tap <b>Request holiday or leave</b>. Choose the type <m>1</m> and the dates <m>2</m>, add a note if you like, and tap <b>Send request</b> <m>3</m>. You get a notification when your manager decides.",
+            "alt": "The leave request form on a phone, with the type, the first day and Send request highlighted."
           },
           "availability": {
             "title": "Say when you can't work",
-            "body": "Under <b>When I can't work</b>, add the days or times you are not available. Your manager sees them while building the rota."
+            "body": "Tap <b>Request unavailability</b> and add the days or times you are not available. Your manager sees them while building the rota."
           },
           "reminders": {
             "title": "Get a reminder before each shift",
@@ -8455,11 +8450,11 @@
         "steps": {
           "pins": {
             "title": "Pin your pages",
-            "body": "Use <b>Customise pins</b> in the top bar to choose the pages pinned beside the logo, and their order. Only you see your pins. <b>Use the default</b> puts the standard pins back."
+            "body": "Select <b>All pages</b>, then <b>Customise pins</b>, to choose the pages pinned at the top of the list, and their order. Only you see your pins. <b>Use the default</b> puts the standard pins back."
           },
           "dashboard": {
             "title": "Arrange your dashboard",
-            "body": "On the Overview, press <b>Customise</b>. Drag widgets or use the arrows to move them, hide the ones you don't need, and make them full or half width. Only you see these changes."
+            "body": "On Home, press <b>Customise</b>. Move or hide the boxes under Today, and add others such as the calendar, food safety or <b>More for today</b>, which has handovers, birthdays and the week's costs. Only you see these changes."
           },
           "notifications": {
             "title": "Choose your phone notifications",
@@ -8533,7 +8528,7 @@
           },
           "limits": {
             "title": "What you see elsewhere",
-            "body": "The menu, search, notifications, reports and downloads follow your department too. Work that belongs to another department is left out. Owners, general managers, duty managers and anyone covering a whole property keep the general Overview."
+            "body": "The menu, search, notifications, reports and downloads follow your department too. Work that belongs to another department is left out. Owners, general managers, duty managers and anyone covering a whole property keep the general Home."
           }
         }
       }

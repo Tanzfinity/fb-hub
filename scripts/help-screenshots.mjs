@@ -5,6 +5,7 @@
 //
 // Usage (the app must be running, for example with `pnpm start`):
 //   HELP_DEMO_PASSWORD=... node scripts/help-screenshots.mjs [shot-id ...]
+// The dish pictures (allergen-dish…) need HELP_DEMO_EMAIL set to a head chef.
 //
 // The demo password is never stored in the repository. Only fictional demo data
 // appears in the images. Nothing is saved to the demo: forms are filled and then
@@ -89,15 +90,18 @@ const SHOTS = [
       await settle(page);
     },
     markers: (page) => [
-      // 1 logo, 2 jump box, 3 property switch, 4 menu, 5 bell
-      page.locator("aside").getByRole("link").first(),
-      page.getByRole("combobox", { name: "Jump to a page or search" }),
-      page.locator("select:visible").first(),
-      page.getByRole("navigation", { name: "Main" }),
+      // 1 logo, 2 search, 3 property, 4 menu, 5 My work
       page
-        .getByRole("link", { name: /Notifications/ })
-        .or(page.getByRole("button", { name: /Notifications/ }))
+        .locator("header")
+        .getByRole("link", { name: /Taventra Hub/ })
         .first(),
+      page
+        .locator("header")
+        .getByRole("button", { name: /^Search/ })
+        .first(),
+      page.locator("header select:visible").first(),
+      page.getByRole("navigation", { name: "Main" }).first(),
+      page.locator("header").getByRole("link", { name: /^My work/ }),
     ],
   },
   {
@@ -108,13 +112,9 @@ const SHOTS = [
       await settle(page);
     },
     markers: (page) => [
-      // 1 the "Approvals waiting" glance item, 2 the "Key Priorities" heading
-      page
-        .getByRole("list", { name: "Today at a glance" })
-        .getByRole("listitem")
-        .filter({ hasText: "Approvals waiting" })
-        .first(),
-      page.getByRole("heading", { name: "Key Priorities" }),
+      // 1 Needs you, 2 Today
+      page.getByRole("heading", { name: "Needs you" }),
+      page.getByRole("heading", { name: "Today", exact: true }),
     ],
   },
   {
@@ -150,7 +150,7 @@ const SHOTS = [
       await page.waitForTimeout(250);
     },
     markers: (page) => [
-      page.getByRole("navigation").last().getByRole("link", { name: /Tasks/ }),
+      page.getByRole("navigation").last().getByRole("link", { name: /^Menu/ }),
       page.locator("select:visible").first(),
       page.getByRole("button", { name: "Continue" }).first(),
     ],
@@ -212,16 +212,10 @@ const SHOTS = [
       await chooseProperty(page, "Oakmere Brasserie");
     },
     markers: (page) => [
-      page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Rota" }),
+      page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "HR & Payroll" }),
       page.locator("select:visible").first(),
-      page
-        .getByRole("link", { name: "Next week" })
-        .or(page.getByRole("button", { name: "Next week" }))
-        .first(),
-      page
-        .getByRole("link", { name: "Week", exact: true })
-        .or(page.getByRole("button", { name: "Week", exact: true }))
-        .first(),
+      page.getByRole("link", { name: "Next week" }).first(),
+      page.getByRole("link", { name: "Week", exact: true }).first(),
     ],
   },
   {
@@ -259,10 +253,7 @@ const SHOTS = [
       await page.waitForTimeout(500);
     },
     markers: (page) => [
-      page
-        .getByText("Unsaved", { exact: true })
-        .first()
-        .locator("xpath=ancestor::*[contains(@class,'rounded')][1]"),
+      page.getByRole("button", { name: /Unsaved/ }).first(),
       page.getByRole("button", { name: "Undo" }),
       page.getByRole("button", { name: "Discard" }),
       page.getByRole("button", { name: "Review and save" }),
@@ -304,29 +295,24 @@ const SHOTS = [
     id: "rota-publish",
     device: "desktop",
     async prepare(page) {
-      // The first week from today that still has draft shifts.
       await go(page, app("/rota"));
       await settle(page);
       await chooseProperty(page, "Oakmere Brasserie");
-      const monday = new Date();
-      monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-      for (let i = 0; i < 5; i++) {
-        const publish = page.getByRole("button", { name: /^Publish \d+/ });
-        if (await publish.isVisible().catch(() => false)) break;
-        monday.setDate(monday.getDate() + 7);
-        const week = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}`;
-        await go(page, app(`/rota?week=${week}`));
+      // The first week from today that still has draft shifts.
+      const publish = page.getByRole("button", { name: "Publish rota" });
+      for (let i = 0; i < 5 && !(await publish.isVisible().catch(() => false)); i++) {
+        await page.getByRole("link", { name: "Next week" }).first().click();
+        await settle(page);
       }
-      await centre(page.getByRole("button", { name: /^Publish \d+/ }));
     },
-    markers: (page) => [page.getByRole("button", { name: /^Publish \d+/ })],
+    markers: (page) => [page.getByRole("button", { name: "Publish rota" })],
   },
   {
     id: "rota-publish-confirm",
     device: "desktop",
     reuse: "rota-publish",
     async prepare(page) {
-      await page.getByRole("button", { name: /^Publish \d+/ }).click();
+      await page.getByRole("button", { name: "Publish rota" }).click();
       await page
         .getByText("Checking the rota…")
         .waitFor({ state: "detached", timeout: 30000 })
@@ -360,6 +346,9 @@ const SHOTS = [
     device: "desktop",
     async prepare(page) {
       await go(page, app("/settings/locations"));
+      await page.getByRole("link", { name: "Add a property" }).click();
+      await page.getByLabel("Property name").first().waitFor();
+      await settle(page);
     },
     markers: (page) => [
       page.locator("main").getByRole("link", { name: "Properties", exact: true }),
@@ -370,9 +359,13 @@ const SHOTS = [
   {
     id: "settings-departments",
     device: "desktop",
-    reuse: "settings-properties",
     async prepare(page) {
-      await centre(page.getByRole("heading", { name: "Departments" }).first());
+      await go(page, app("/settings/locations"));
+      await page
+        .locator("main summary")
+        .filter({ hasText: /^Oakmere Brasserie/ })
+        .click();
+      await settle(page);
     },
     markers: (page) => [
       page.getByRole("heading", { name: "Departments" }).first(),
@@ -397,7 +390,7 @@ const SHOTS = [
     id: "settings-invite",
     device: "desktop",
     async prepare(page) {
-      await go(page, app("/settings/people"));
+      await go(page, app("/settings/people?new=person"));
       await page.getByLabel("Their email address").fill("new.starter@example.com");
     },
     markers: (page) => [
@@ -411,40 +404,27 @@ const SHOTS = [
     id: "settings-roles",
     device: "desktop",
     async prepare(page) {
-      await go(page, app("/settings/roles"));
+      await go(page, app("/settings/roles?new=role"));
     },
     markers: (page) => [
       page.getByLabel("Role name"),
       page.getByLabel("Start from"),
-      page.locator("main").getByRole("heading", { name: "Roles", exact: true }),
+      page.locator("main").getByRole("heading", { name: "Roles", exact: true, level: 2 }),
     ],
   },
 
   // Guide: use Today and the Action Centre
   {
-    id: "today-overview",
-    device: "desktop",
-    async prepare(page) {
-      await go(page, app("/today"));
-      await chooseProperty(page, "Oakmere Brasserie");
-    },
-    markers: (page) => [
-      page.locator("select:visible").first(),
-      page.getByRole("link", { name: /^Critical items/ }).locator(".."),
-      page.getByRole("heading", { name: "Do now" }),
-    ],
-  },
-  {
     id: "actions-panel",
     device: "desktop",
     async prepare(page) {
       await go(page, app("/actions"));
-      await page.locator("summary").filter({ hasText: "Owner and snooze" }).first().click();
+      await page.getByRole("button", { name: /^More/ }).first().click();
       await page.waitForTimeout(300);
     },
     focus: (page) => page.locator("details[open]").first(),
     markers: (page) => [
-      page.getByRole("link", { name: "Everything" }).locator(".."),
+      page.getByRole("combobox", { name: "Type" }),
       page.getByRole("button", { name: "I'll deal with it" }).first(),
       page.getByLabel("Give to").first(),
       page.getByRole("button", { name: "Snooze", exact: true }).first(),
@@ -456,12 +436,8 @@ const SHOTS = [
     id: "tasks-new",
     device: "desktop",
     async prepare(page) {
-      await go(page, app("/tasks"));
-      const field = page.getByLabel("Task", { exact: true });
-      if (!(await field.isVisible().catch(() => false))) {
-        await page.locator("summary").filter({ hasText: "New task" }).click();
-      }
-      await field.fill("Restock the bar fridge before service");
+      await go(page, app("/tasks?new=task"));
+      await page.getByLabel("Task", { exact: true }).fill("Restock the bar fridge before service");
     },
     markers: (page) => [
       page.getByLabel("Task", { exact: true }),
@@ -548,13 +524,18 @@ const SHOTS = [
     device: "desktop",
     async prepare(page) {
       await go(page, app("/approvals"));
-      await centre(page.getByRole("heading", { name: "Leave requests" }));
+      const note = page.locator("summary").filter({ hasText: /^Add a note or ask a question/ });
+      await note.first().click();
+      await centre(note.first());
     },
     markers: (page) => [
       page.getByRole("heading", { name: "Leave requests" }),
-      page.getByLabel("Note for them (optional)").first(),
-      page.getByRole("button", { name: "Approve", exact: true }).first(),
-      page.getByRole("button", { name: "Decline", exact: true }).first(),
+      page
+        .locator("summary")
+        .filter({ hasText: /^Add a note or ask a question/ })
+        .first(),
+      page.getByRole("button", { name: /^Approve ?, / }).first(),
+      page.getByRole("button", { name: /^Decline ?, / }).first(),
     ],
   },
 
@@ -581,10 +562,7 @@ const SHOTS = [
     markers: (page) => [
       page.getByRole("link", { name: "Next week" }),
       page.getByRole("button", { name: /^Approve \d+ entr/ }),
-      page
-        .locator("summary")
-        .filter({ hasText: /^Correct$/ })
-        .first(),
+      page.getByRole("button", { name: /^Correct ?, / }).first(),
       page.getByRole("link", { name: "Download (CSV)" }),
     ],
   },
@@ -612,11 +590,10 @@ const SHOTS = [
         .click();
       await page.waitForURL(/\/staff\/[0-9a-f-]{36}/);
       await settle(page);
-      await centre(page.getByRole("heading", { name: "Onboarding" }));
     },
     markers: (page) => [
-      page.getByRole("heading", { name: "Onboarding" }),
-      page.getByRole("heading", { name: "Certificates and qualifications" }),
+      page.locator("main").getByRole("link", { name: "Onboarding", exact: true }),
+      page.locator("main").getByRole("link", { name: "Qualifications and skills" }),
     ],
   },
   {
@@ -665,7 +642,7 @@ const SHOTS = [
     id: "fs-deliveries",
     device: "desktop",
     async prepare(page) {
-      await go(page, app("/food-safety/deliveries"));
+      await go(page, app("/food-safety/deliveries?new=1"));
       await centre(page.getByLabel(/Chilled food temperature/));
     },
     markers: (page) => [
@@ -711,6 +688,7 @@ const SHOTS = [
         .click();
       await page.waitForURL(/\/allergens\/dishes\/[0-9a-f-]{36}/);
       await settle(page);
+      await centre(page.getByLabel("Ingredient or sub-recipe"));
     },
     markers: (page) => [
       page.getByRole("heading", { name: "Ingredients and sub-recipes" }),
@@ -746,13 +724,15 @@ const SHOTS = [
     id: "reports-overview",
     device: "desktop",
     async prepare(page) {
-      await go(page, app("/reports"));
+      await go(page, app("/reports/operations"));
     },
     markers: (page) => [
-      page.getByRole("link", { name: "Last 30 days" }).locator(".."),
-      page.getByRole("link", { name: "All my properties" }).locator(".."),
-      page.getByText("Download CSV", { exact: true }),
-      page.getByRole("heading", { name: "Compared with the previous period" }),
+      page
+        .getByRole("link", { name: "This week" })
+        .locator("xpath=ancestor::*[self::ul or self::nav or self::div][1]"),
+      page.locator("main").getByRole("combobox", { name: "Property" }),
+      page.locator("main summary").filter({ hasText: "Download" }).first(),
+      page.getByRole("heading", { name: "Key findings" }),
     ],
   },
 
@@ -772,14 +752,14 @@ const SHOTS = [
   {
     id: "my-leave",
     device: "phone",
-    reuse: "my-shifts",
     async prepare(page) {
-      await centre(page.getByLabel("From").first());
+      await go(page, app("/requests?new=leave"));
+      await centre(page.getByLabel("First day"));
     },
     markers: (page) => [
-      page.getByLabel("Type", { exact: true }).first(),
-      page.getByLabel("From").first(),
-      page.getByRole("button", { name: "Ask for leave" }),
+      page.getByLabel("Type of leave"),
+      page.getByLabel("First day"),
+      page.getByRole("button", { name: "Send request" }),
     ],
   },
 
@@ -809,10 +789,12 @@ const SHOTS = [
         .click();
       await page.waitForURL(/\/maintenance\/[0-9a-f-]{36}/);
       await settle(page);
-      await centre(page.getByRole("heading", { name: "Assign and prioritise" }));
+      const assign = page.locator("summary").filter({ hasText: /^Assign and prioritise/ });
+      await assign.click();
+      await centre(assign);
     },
     markers: (page) => [
-      page.getByRole("heading", { name: "Assign and prioritise" }),
+      page.locator("summary").filter({ hasText: /^Assign and prioritise/ }),
       page.getByLabel("Person assigned"),
       page.getByLabel("Status", { exact: true }),
     ],
@@ -823,8 +805,8 @@ const SHOTS = [
     id: "audit-start",
     device: "desktop",
     async prepare(page) {
-      await go(page, app("/audits"));
-      await centre(page.getByRole("heading", { name: "Start an audit" }));
+      await go(page, app("/audits?new=1"));
+      await centre(page.getByRole("heading", { name: "Due soon" }));
     },
     markers: (page) => [
       page.getByLabel("Template"),
@@ -832,7 +814,7 @@ const SHOTS = [
         .getByLabel("Template")
         .locator("xpath=ancestor::form[1]")
         .getByRole("button", { name: "Start audit" }),
-      page.locator("main a").filter({ hasText: /^Awaiting approval/ }),
+      page.getByRole("link", { name: "Awaiting approval" }),
     ],
   },
   {
@@ -860,9 +842,9 @@ const SHOTS = [
       await go(page, app("/stock"));
     },
     markers: (page) => [
-      page.getByRole("link", { name: "Count stock" }),
-      page.getByRole("link", { name: "Record waste" }),
-      page.getByRole("link", { name: "Book a delivery" }),
+      page.locator("main").getByRole("link", { name: "Stocktakes" }),
+      page.locator("main").getByRole("link", { name: "Waste" }),
+      page.locator("main").getByRole("link", { name: "Stock deliveries" }),
       page.getByRole("link", { name: "To reorder" }),
     ],
   },
@@ -870,7 +852,7 @@ const SHOTS = [
     id: "stocktake-start",
     device: "desktop",
     async prepare(page) {
-      await go(page, app("/stock/stocktakes"));
+      await go(page, app("/stock/stocktakes?new=stocktake"));
     },
     markers: (page) => [
       page.getByLabel("What to count"),
@@ -915,12 +897,17 @@ const SHOTS = [
     device: "desktop",
     reuse: "event-detail",
     async prepare(page) {
-      await centre(page.getByRole("button", { name: "Issue a new version" }));
+      await page
+        .locator("main nav")
+        .getByRole("link", { name: "Function sheet", exact: true })
+        .last()
+        .click();
+      await settle(page);
     },
     markers: (page) => [
       page.getByRole("link", { name: "Edit the working sheet" }),
       page.getByRole("button", { name: "Issue a new version" }),
-      page.getByLabel("New task"),
+      page.locator("main nav").getByRole("link", { name: "Tasks" }),
     ],
   },
 
