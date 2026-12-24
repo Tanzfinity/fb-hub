@@ -1857,18 +1857,12 @@
   },
   "inbox": {
     "title": "My work",
-    "description": "What needs you, what you're waiting on, and your latest updates.",
     "tabsLabel": "My work views",
     "tabs": {
-      "needs": "Needs me",
+      "all": "All",
       "waiting": "Waiting on others",
       "updates": "Updates"
     },
-    "approvalsTitle": "Approvals",
-    "approvalsCount": "{count, plural, =0 {Nothing waiting for your approval} one {# waiting for your approval} other {# waiting for your approval}}",
-    "approvalsUnknown": "Approvals could not be counted just now",
-    "approvalsHint": "Leave, swaps, availability, procedures and handovers",
-    "actionsTitle": "Your actions",
     "loadFailed": "This list could not be loaded. Please try again.",
     "waitingEmpty": "Nothing waiting on others",
     "waitingEmptyHint": "Requests you make and issues or faults you report show here until they are dealt with.",
@@ -1902,7 +1896,20 @@
         "assigned": "Assigned",
         "waiting": "Waiting"
       }
-    }
+    },
+    "count": "{count, plural, =0 {Nothing waiting for you} one {# thing<wide> waiting for you</wide>, most urgent first} other {# things<wide> waiting for you</wide>, most urgent first}}",
+    "countFailed": "This list could not be loaded",
+    "checking": "Checking what needs you…",
+    "nothing": "Nothing waiting for you",
+    "seeMore": "See {count} more",
+    "open": "Open",
+    "several": "Select several",
+    "severalDone": "Done",
+    "noteOrQuestion": "Add a note or ask a question",
+    "actionCentre": "Open the Action Centre",
+    "approvals": "Open Approvals",
+    "asked": "asked {when}",
+    "unread": "unread"
   },
   "notifications": {
     "title": "Notifications",
@@ -8450,8 +8457,8 @@
         "summary": "See what needs you, what you are waiting on and what has changed, and find anything you can access.",
         "steps": {
           "needs": {
-            "title": "Needs me",
-            "body": "Open <b>My work</b>. <b>Needs me</b> lists approvals waiting for you (leave, swaps, availability, procedures and handovers) and your own actions."
+            "title": "What needs you",
+            "body": "Open <b>My work</b>. <b>Checks</b>, <b>To approve</b> and <b>Team</b> hold everything that needs you, most urgent first. You can <b>Approve</b> or <b>Decline</b> leave on the row. Open <b>To approve</b> to add a note, ask a question or, on a computer, select several."
           },
           "waiting": {
             "title": "Waiting on others",
@@ -8459,7 +8466,7 @@
           },
           "updates": {
             "title": "Updates",
-            "body": "<b>Updates</b> shows your latest notifications. The number on My work counts approvals waiting for you and notifications you have not read."
+            "body": "<b>Updates</b> shows your latest notifications. The red number on My work counts the things that need you, not the notifications."
           },
           "search": {
             "title": "Search",

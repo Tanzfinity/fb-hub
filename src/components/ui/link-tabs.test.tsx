@@ -20,15 +20,10 @@ describe("LinkTabs", () => {
     expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>This property/);
   });
 
-  it("is a quiet switch with 44px targets", () => {
+  it("is word tabs: 46px to tap, a line under the open one, no filled pill", () => {
     const html = renderToStaticMarkup(<LinkTabs tabs={tabs} label="Show" />);
-    expect(html).toContain("rounded-(--radius-pick)");
-    expect(html).toContain("min-h-11");
-    // The chosen one has the soft tint; the solid colour is kept for the main button.
-    expect(html).toContain("aria-[current=page]:bg-tint");
-    expect(html).toContain("aria-[current=page]:text-tint-foreground");
-    expect(html).not.toContain("aria-[current=page]:bg-primary");
-    expect(html).not.toContain("bg-accent");
-    expect(html).not.toContain("bg-surface-muted inline-flex");
+    expect(html).toContain("min-h-[46px]");
+    expect(html.match(/inset_0_-3px_var\(--accent-text\)/g)).toHaveLength(1);
+    expect(html).not.toContain("bg-");
   });
 });

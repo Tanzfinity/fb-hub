@@ -1,0 +1,110 @@
+import { getTranslations } from "next-intl/server";
+import { CheckCircle2 } from "lucide-react";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { Input, Label } from "@/components/ui/form-controls";
+import Link from "@/components/ui/link";
+import { mondayOf } from "@/modules/rota/week";
+import { decideRequest } from "../actions";
+
+type Request = { id: string; membershipId: string; startsOn: string; note: string | null };
+
+function Fields({ orgSlug, id }: { orgSlug: string; id: string }) {
+  return (
+    <>
+      <input type="hidden" name="orgSlug" value={orgSlug} />
+      <input type="hidden" name="kind" value="leave" />
+      <input type="hidden" name="requestId" value={id} />
+    </>
+  );
+}
+
+/** Decline and Approve on a My work row. The same action and fields as the full form. */
+export async function LeaveQuickDecision({
+  orgSlug,
+  id,
+  name,
+}: {
+  orgSlug: string;
+  id: string;
+  /** Read out after each button, so they are not all just "Approve". */
+  name: string;
+}) {
+  const t = await getTranslations("approvals");
+  return (
+    <ActionForm
+      action={decideRequest}
+      className="flex-row flex-wrap gap-2.5 px-4 pt-1 pb-4 md:max-w-md md:justify-end md:gap-2 md:p-0 *:[[role=alert]]:basis-full"
+    >
+      <Fields orgSlug={orgSlug} id={id} />
+      {(["decline", "approve"] as const).map((decision) => (
+        <SubmitButton
+          key={decision}
+          size="md"
+          variant={decision === "decline" ? "secondary" : "primary"}
+          className="flex-1 md:flex-none"
+          name="decision"
+          value={decision}
+        >
+          <span>
+            {t(decision === "decline" ? "declineLeave" : "approveLeave")}
+            <span className="sr-only">, {name}</span>
+          </span>
+        </SubmitButton>
+      ))}
+    </ActionForm>
+  );
+}
+
+/** The whole decision: the person's note, that week's rota, a note back, or a question. */
+export async function LeaveDecision({ orgSlug, request }: { orgSlug: string; request: Request }) {
+  const t = await getTranslations("approvals");
+  const tr = await getTranslations("requests");
+  const base = `/app/${orgSlug}`;
+  const link =
+    "bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-semibold sm:min-h-9";
+  return (
+    <>
+      <div>
+        {request.note ? <p className="text-muted-foreground text-sm">{request.note}</p> : null}
+        <span className="mt-2 flex flex-wrap gap-2">
+          <Link href={`${base}/rota?week=${mondayOf(request.startsOn)}`} className={link}>
+            {t("openRota")}
+          </Link>
+          <Link href={`${base}/approvals/requests?person=${request.membershipId}`} className={link}>
+            {tr("review.link")}
+          </Link>
+        </span>
+      </div>
+      <ActionForm action={decideRequest} className="flex-row flex-wrap items-end gap-3">
+        <Fields orgSlug={orgSlug} id={request.id} />
+        <div className="flex min-w-56 flex-1 flex-col gap-1">
+          <Label htmlFor={`leave-note-${request.id}`}>{t("decisionNote")}</Label>
+          <Input id={`leave-note-${request.id}`} name="note" maxLength={300} />
+        </div>
+        <SubmitButton size="sm" className="h-11 sm:h-9" name="decision" value="approve">
+          <CheckCircle2 aria-hidden />
+          {t("approveLeave")}
+        </SubmitButton>
+        <SubmitButton
+          size="sm"
+          className="h-11 sm:h-9"
+          variant="secondary"
+          name="decision"
+          value="decline"
+        >
+          {t("declineLeave")}
+        </SubmitButton>
+        <SubmitButton
+          size="sm"
+          className="h-11 sm:h-9"
+          variant="ghost"
+          name="decision"
+          value="clarify"
+        >
+          {tr("review.ask")}
+        </SubmitButton>
+      </ActionForm>
+    </>
+  );
+}

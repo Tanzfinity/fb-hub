@@ -13,13 +13,13 @@ describe("PageHeader", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toMatch(/<h1[^>]*>Good morning, Alex<\/h1>/);
     expect(html.match(/<p/g)).toHaveLength(1);
-    expect(html).toContain("<b>Add</b><span data-page-help-stub");
+    expect(html).toContain("<b>Add</b></div><span data-page-help-stub");
     expect(html).not.toMatch(/hero-wash|gradient|shadow-card|uppercase/);
   });
 
   it("keeps the title readable beside many buttons: they wrap, it does not shrink", () => {
     const html = renderToStaticMarkup(<PageHeader title="Function sheet" actions={<b>x</b>} />);
-    expect(html).toMatch(/class="flex flex-wrap [^"]*lg:max-w-\[60%\][^"]*"><b>x/);
+    expect(html).toMatch(/class="[^"]*flex-wrap [^"]*lg:max-w-\[60%\][^"]*"><b>x/);
     expect(html).not.toContain("nowrap");
   });
 

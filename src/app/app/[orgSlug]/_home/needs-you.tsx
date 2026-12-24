@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { workLine } from "@/components/action-centre/work-line";
+import { getPendingLeave } from "@/components/approvals/approvals";
 import { Skeleton } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { TintBox, type BoxTone } from "@/components/ui/tint-box";
@@ -87,6 +88,10 @@ async function Boxes({ ctx }: { ctx: DashCtx }) {
     );
   const now = nowMs();
   const groups = groupWork(items, now);
+  const waitingLeave = groups.approve.slice(0, SHOWN).some((i) => i.kind === "leave_pending");
+  const types = new Map(
+    (waitingLeave ? await getPendingLeave(ctx.ws) : []).map((l) => [l.id, l.typeName]),
+  );
   const words = { t: tw, ta, tc };
   return (
     <NeedsTabs
@@ -117,7 +122,7 @@ async function Boxes({ ctx }: { ctx: DashCtx }) {
                       <Row
                         key={`${item.kind}-${item.ref_id}-${item.title}`}
                         item={item}
-                        line={workLine(item, now, words)}
+                        line={workLine(item, now, words, types.get(item.ref_id))}
                         base={base}
                       />
                     ))}

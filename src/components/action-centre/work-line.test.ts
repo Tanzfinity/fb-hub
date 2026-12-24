@@ -9,7 +9,7 @@ const say = (namespace: string) =>
   createTranslator({ locale: "en-GB", messages, namespace: namespace as never }) as never;
 const words = { t: say("work"), ta: say("actionCentre"), tc: say("common") };
 const now = Date.parse("2026-12-23T18:00:00Z");
-const line = (over: Partial<ActionItem>) =>
+const line = (over: Partial<ActionItem>, leaveType?: string | null) =>
   workLine(
     {
       kind: "task_overdue",
@@ -27,6 +27,7 @@ const line = (over: Partial<ActionItem>) =>
     } as ActionItem,
     now,
     words,
+    leaveType,
   );
 
 describe("one line of work, as in the owner's picture", () => {
@@ -76,6 +77,14 @@ describe("one line of work, as in the owner's picture", () => {
       alert: true,
     });
     expect(line({ kind: "qualification_expired", severity: 1 })).toMatchObject({ word: "Expired" });
+  });
+
+  it("adds the type of leave to the dates, as it reads in a sentence", () => {
+    const leave = { kind: "leave_pending", detail: "29/12/2026" };
+    const sub = (type: string | null) => line(leave, type).sub;
+    expect(sub("Time off in lieu")).toBe("29/12/2026, time off in lieu");
+    expect(sub("TOIL")).toBe("29/12/2026, TOIL");
+    expect(sub(null)).toBe("29/12/2026");
   });
 
   it("says since when an urgent thing has been open", () => {

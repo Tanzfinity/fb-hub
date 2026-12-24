@@ -83,6 +83,10 @@ const DATED: ReadonlySet<string> = new Set([
   "lost_item_due",
 ]);
 
+/** A type's name inside a sentence; all capitals, such as TOIL, stay as they are. */
+const withType = (dates: string, type: string) =>
+  `${dates}, ${/^.[A-Z]/.test(type) ? type : type[0].toLowerCase() + type.slice(1)}`;
+
 const DAY = 86_400_000;
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / DAY);
@@ -93,12 +97,19 @@ const UK_DATE = /\d{2}\/\d{2}\/\d{4}/g;
  * One piece of work in the words of the owner's picture (design 2026-12-23, sections 5 and 6):
  * a title, a quiet line, and one word on the right. Home and My work both use it.
  */
-export function workLine(item: ActionItem, now: number, { t, ta, tc }: WorkLineWords): WorkLine {
+export function workLine(
+  item: ActionItem,
+  now: number,
+  { t, ta, tc }: WorkLineWords,
+  /** The leave type, for a leave request: "29/12/2026, time off in lieu". */
+  leaveType?: string | null,
+): WorkLine {
   const { kind } = item;
   const title = NAMED.has(kind) ? (t as Say)(`titles.${kind}`, { title: item.title }) : item.title;
-  const sub =
+  const detail =
     (CODED.has(kind) ? null : actionDetail(item, ta)?.replace(" – ", ` ${t("to")} `)) ||
     (ta as Say)(`kinds.${kind}`);
+  const sub = kind === "leave_pending" && leaveType ? withType(detail, leaveType) : detail;
   const line = (word: string, alert = false): WorkLine => ({ title, sub, word, alert });
 
   if (kind === "leave_pending") {

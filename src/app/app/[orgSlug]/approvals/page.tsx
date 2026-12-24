@@ -32,8 +32,8 @@ import { displayName, listPeople, listTeam } from "@/core/people";
 import { getWorkspace } from "@/core/tenancy";
 import { formatDate, formatDateTime, isoToLondonLocal } from "@/core/time";
 import { decideAvailability, decideClaim } from "@/modules/rota/actions";
-import { decideRequest } from "@/modules/rota/requests/actions";
 import { BulkLeaveList } from "@/modules/rota/requests/components/bulk-leave-list";
+import { LeaveDecision } from "@/modules/rota/requests/components/leave-decision";
 import { decideSwap } from "@/modules/rota/planning-actions";
 import { mondayOf } from "@/modules/rota/week";
 import { transitionSop } from "@/modules/sops/actions";
@@ -437,53 +437,8 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
                         to: formatDate(l.endsOn),
                       })}
                     </p>
-                    {l.note ? <p className="text-muted-foreground text-sm">{l.note}</p> : null}
-                    <span className="mt-2 flex flex-wrap gap-2">
-                      <Link
-                        href={`${base}/rota?week=${mondayOf(l.startsOn)}`}
-                        className="bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-semibold sm:min-h-9"
-                      >
-                        {t("openRota")}
-                      </Link>
-                      <Link
-                        href={`${base}/approvals/requests?person=${l.membershipId}`}
-                        className="bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-semibold sm:min-h-9"
-                      >
-                        {trq("review.link")}
-                      </Link>
-                    </span>
                   </div>
-                  <ActionForm action={decideRequest} className="flex-row flex-wrap items-end gap-3">
-                    <input type="hidden" name="orgSlug" value={slug} />
-                    <input type="hidden" name="kind" value="leave" />
-                    <input type="hidden" name="requestId" value={l.id} />
-                    <div className="flex min-w-56 flex-1 flex-col gap-1">
-                      <Label htmlFor={`leave-note-${l.id}`}>{t("decisionNote")}</Label>
-                      <Input id={`leave-note-${l.id}`} name="note" maxLength={300} />
-                    </div>
-                    <SubmitButton size="sm" className="h-11 sm:h-9" name="decision" value="approve">
-                      <CheckCircle2 aria-hidden />
-                      {t("approveLeave")}
-                    </SubmitButton>
-                    <SubmitButton
-                      size="sm"
-                      className="h-11 sm:h-9"
-                      variant="secondary"
-                      name="decision"
-                      value="decline"
-                    >
-                      {t("declineLeave")}
-                    </SubmitButton>
-                    <SubmitButton
-                      size="sm"
-                      className="h-11 sm:h-9"
-                      variant="ghost"
-                      name="decision"
-                      value="clarify"
-                    >
-                      {trq("review.ask")}
-                    </SubmitButton>
-                  </ActionForm>
+                  <LeaveDecision orgSlug={slug} request={l} />
                 </>
               ),
             }))}

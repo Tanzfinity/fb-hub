@@ -130,7 +130,7 @@ export function BulkLeaveList({
           <Button
             type="button"
             size="sm"
-            className="h-11 sm:h-9"
+            className="h-11 sm:h-11"
             disabled={count === 0 || pending}
             aria-expanded={confirming}
             onClick={() => setConfirming(true)}
@@ -144,7 +144,7 @@ export function BulkLeaveList({
           <div
             role="group"
             aria-label={t("approve", { count })}
-            className="bg-surface-muted flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3"
+            className="bg-surface-muted flex flex-wrap items-center gap-3 rounded-(--radius-box) px-4 py-3"
           >
             <p className="min-w-56 flex-1 text-sm font-semibold">
               {t("confirm", { count, name: me })}
@@ -152,7 +152,7 @@ export function BulkLeaveList({
             <Button
               type="button"
               size="sm"
-              className="h-11 sm:h-9"
+              className="h-11 sm:h-11"
               disabled={pending}
               onClick={send}
             >
@@ -162,7 +162,7 @@ export function BulkLeaveList({
               type="button"
               size="sm"
               variant="secondary"
-              className="h-11 sm:h-9"
+              className="h-11 sm:h-11"
               disabled={pending}
               onClick={() => setConfirming(false)}
             >

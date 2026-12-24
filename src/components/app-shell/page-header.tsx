@@ -1,6 +1,7 @@
 import Link from "@/components/ui/link";
 import { ArrowLeft } from "lucide-react";
 import { PageHelp } from "@/components/help/page-help";
+import { cn } from "@/lib/utils";
 
 /**
  * The top of every signed-in page (design 2026-12-23, section 7): one plain title, at most one
@@ -14,13 +15,17 @@ export function PageHeader({
   title,
   description,
   actions,
+  wideActions,
   back,
   visual,
 }: {
   eyebrow?: string;
   title: string;
-  description?: string;
+  /** Words, or a part that is still being read. */
+  description?: React.ReactNode;
   actions?: React.ReactNode;
+  /** The actions are not shown on phones, so they leave no gap there. */
+  wideActions?: boolean;
   back?: { href: string; label: string };
   /** What is next, under the title. Being moved into the pages themselves (plan, Task 10). */
   visual?: React.ReactNode;
@@ -37,8 +42,8 @@ export function PageHeader({
           {back.label}
         </Link>
       ) : null}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 lg:flex lg:items-center lg:gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 lg:mr-4">
           <h1 className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] break-words lg:text-[32px]">
             {title}
           </h1>
@@ -47,12 +52,19 @@ export function PageHeader({
             <p className="text-muted-foreground max-w-3xl text-base">{description}</p>
           ) : null}
         </div>
-        {/* The "?" sits with the actions; it renders nothing on pages without a guide. Never wider
-          than the title's side, so many buttons wrap instead of squeezing the title. */}
-        <div className="flex flex-wrap items-center gap-2 empty:hidden lg:max-w-[60%] lg:justify-end">
-          {actions}
-          <PageHelp />
-        </div>
+        {/* On a phone the "?" stays beside the title and the actions go under both; it renders
+          nothing on pages without a guide. Actions are never wider than the title's side. */}
+        {actions ? (
+          <div
+            className={cn(
+              "order-last col-span-2 flex flex-wrap items-center gap-2 empty:hidden lg:order-none lg:max-w-[60%] lg:justify-end",
+              wideActions && "max-md:hidden",
+            )}
+          >
+            {actions}
+          </div>
+        ) : null}
+        <PageHelp />
       </div>
       {visual ? <div className="empty:hidden">{visual}</div> : null}
     </div>

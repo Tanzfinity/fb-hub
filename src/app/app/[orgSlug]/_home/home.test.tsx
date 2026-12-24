@@ -53,6 +53,9 @@ vi.mock("@/components/action-centre/action-list", async (orig) => ({
     return h.items();
   },
 }));
+vi.mock("@/components/approvals/approvals", () => ({
+  getPendingLeave: async () => [{ id: "l1", typeName: "Time off in lieu" }],
+}));
 const property = { id: "p1", name: "Oakmere House" };
 vi.mock("@/core/tenancy", async (orig) => {
   const { MODULE_KEYS } = await import("@/core/modules");

@@ -5,6 +5,18 @@ import { retryAfterTimeout } from "@/lib/supabase/retry";
 import { can, type Workspace } from "@/core/tenancy";
 import { nowMs } from "@/core/time";
 
+/** A leave request waiting for this person's decision. */
+export type PendingLeave = {
+  id: string;
+  membershipId: string;
+  kind: string;
+  /** The leave type's name, e.g. "Holiday". */
+  typeName: string | null;
+  startsOn: string;
+  endsOn: string;
+  note: string | null;
+};
+
 export type Approvals = {
   sops: {
     versionId: string;
@@ -29,16 +41,7 @@ export type Approvals = {
     locationId: string;
     reportedAt: string;
   }[];
-  leave: {
-    id: string;
-    membershipId: string;
-    kind: string;
-    /** The leave type's name, e.g. "Holiday". */
-    typeName: string | null;
-    startsOn: string;
-    endsOn: string;
-    note: string | null;
-  }[];
+  leave: PendingLeave[];
   claims: {
     id: string;
     membershipId: string;
@@ -81,6 +84,34 @@ export function canApprove(ws: Workspace) {
   );
 }
 
+/** Leave requests this person may decide, soonest first (never their own). */
+export const getPendingLeave = cache(async (ws: Workspace): Promise<PendingLeave[]> => {
+  if (!ws.enabledModules.has("rota") || !can(ws, "rota.manage")) return [];
+  const supabase = await createClient();
+  const org = ws.organisation.id;
+  const [leave, types] = await Promise.all([
+    supabase
+      .from("leave_requests")
+      .select("id, membership_id, kind, leave_type_id, starts_on, ends_on, note")
+      .eq("organisation_id", org)
+      .eq("status", "pending")
+      .neq("membership_id", ws.membershipId)
+      .order("starts_on", { ascending: true })
+      .limit(APPROVAL_LIMITS.each),
+    supabase.from("leave_types").select("id, name").eq("organisation_id", org),
+  ]);
+  const typeName = new Map((types.data ?? []).map((lt) => [lt.id, lt.name]));
+  return (leave.data ?? []).map((l) => ({
+    id: l.id,
+    membershipId: l.membership_id,
+    kind: l.kind,
+    typeName: typeName.get(l.leave_type_id) ?? null,
+    startsOn: l.starts_on,
+    endsOn: l.ends_on,
+    note: l.note,
+  }));
+});
+
 /**
  * Everything waiting on a decision from this person: procedures to approve,
  * handovers to acknowledge and issues nobody owns yet. Every query runs under
@@ -96,85 +127,70 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
   const since = new Date(nowMs() - 48 * 3600 * 1000).toISOString();
 
   const rota = m.has("rota") && can(ws, "rota.manage");
-  const [sops, handovers, issues, leave, claims, swaps, leaveTypes, availability] =
-    await Promise.all([
-      m.has("sop_library") && can(ws, "sops.approve")
-        ? supabase
-            .from("sop_versions")
-            .select("id, document_id, version_no, change_summary, submitted_by, submitted_at")
-            .eq("organisation_id", org)
-            .eq("status", "in_review")
-            .order("submitted_at", { ascending: true })
-            .limit(APPROVAL_LIMITS.each)
-        : Promise.resolve({ data: [] as never[] }),
-      m.has("handovers") && can(ws, "handovers.acknowledge")
-        ? supabase
-            .from("handovers")
-            .select("id, shift_label, location_id, author_id, submitted_at")
-            .eq("organisation_id", org)
-            .is("acknowledged_at", null)
-            .neq("author_id", ws.user.id)
-            .gte("submitted_at", since)
-            .order("submitted_at", { ascending: true })
-            .limit(APPROVAL_LIMITS.each)
-        : Promise.resolve({ data: [] as never[] }),
-      m.has("incidents") && can(ws, "incidents.manage")
-        ? supabase
-            .from("incident_reports")
-            .select("id, title, severity, location_id, reported_at")
-            .eq("organisation_id", org)
-            .is("assigned_to", null)
-            .neq("status", "resolved")
-            .order("reported_at", { ascending: true })
-            .limit(APPROVAL_LIMITS.each)
-        : Promise.resolve({ data: [] as never[] }),
-      rota
-        ? supabase
-            .from("leave_requests")
-            .select("id, membership_id, kind, leave_type_id, starts_on, ends_on, note")
-            .eq("organisation_id", org)
-            .eq("status", "pending")
-            .neq("membership_id", ws.membershipId)
-            .order("starts_on", { ascending: true })
-            .limit(APPROVAL_LIMITS.each)
-        : Promise.resolve({ data: [] as never[] }),
-      rota
-        ? supabase
-            .from("shift_claims")
-            .select("id, membership_id, shift_id")
-            .eq("organisation_id", org)
-            .eq("status", "pending")
-            .neq("membership_id", ws.membershipId)
-            .order("created_at", { ascending: true })
-            .limit(APPROVAL_LIMITS.each)
-        : Promise.resolve({ data: [] as never[] }),
-      rota
-        ? supabase
-            .from("shift_swaps")
-            .select("id, shift_id, return_shift_id, from_membership_id, taker_membership_id")
-            .eq("organisation_id", org)
-            .eq("status", "accepted")
-            .neq("from_membership_id", ws.membershipId)
-            .neq("taker_membership_id", ws.membershipId)
-            .order("created_at", { ascending: true })
-            .limit(APPROVAL_LIMITS.each)
-        : Promise.resolve({ data: [] as never[] }),
-      rota
-        ? supabase.from("leave_types").select("id, name").eq("organisation_id", org)
-        : Promise.resolve({ data: [] as never[] }),
-      rota
-        ? supabase
-            .from("availability")
-            .select("id, membership_id, weekday, start_time, end_time, starts_on, ends_on, note")
-            .eq("organisation_id", org)
-            .eq("status", "pending")
-            .neq("membership_id", ws.membershipId)
-            .order("created_at", { ascending: true })
-            .limit(APPROVAL_LIMITS.availability)
-        : Promise.resolve({ data: [] as never[] }),
-    ]);
-  const leaveTypeName = new Map((leaveTypes.data ?? []).map((lt) => [lt.id, lt.name]));
-
+  const [sops, handovers, issues, leave, claims, swaps, availability] = await Promise.all([
+    m.has("sop_library") && can(ws, "sops.approve")
+      ? supabase
+          .from("sop_versions")
+          .select("id, document_id, version_no, change_summary, submitted_by, submitted_at")
+          .eq("organisation_id", org)
+          .eq("status", "in_review")
+          .order("submitted_at", { ascending: true })
+          .limit(APPROVAL_LIMITS.each)
+      : Promise.resolve({ data: [] as never[] }),
+    m.has("handovers") && can(ws, "handovers.acknowledge")
+      ? supabase
+          .from("handovers")
+          .select("id, shift_label, location_id, author_id, submitted_at")
+          .eq("organisation_id", org)
+          .is("acknowledged_at", null)
+          .neq("author_id", ws.user.id)
+          .gte("submitted_at", since)
+          .order("submitted_at", { ascending: true })
+          .limit(APPROVAL_LIMITS.each)
+      : Promise.resolve({ data: [] as never[] }),
+    m.has("incidents") && can(ws, "incidents.manage")
+      ? supabase
+          .from("incident_reports")
+          .select("id, title, severity, location_id, reported_at")
+          .eq("organisation_id", org)
+          .is("assigned_to", null)
+          .neq("status", "resolved")
+          .order("reported_at", { ascending: true })
+          .limit(APPROVAL_LIMITS.each)
+      : Promise.resolve({ data: [] as never[] }),
+    getPendingLeave(ws),
+    rota
+      ? supabase
+          .from("shift_claims")
+          .select("id, membership_id, shift_id")
+          .eq("organisation_id", org)
+          .eq("status", "pending")
+          .neq("membership_id", ws.membershipId)
+          .order("created_at", { ascending: true })
+          .limit(APPROVAL_LIMITS.each)
+      : Promise.resolve({ data: [] as never[] }),
+    rota
+      ? supabase
+          .from("shift_swaps")
+          .select("id, shift_id, return_shift_id, from_membership_id, taker_membership_id")
+          .eq("organisation_id", org)
+          .eq("status", "accepted")
+          .neq("from_membership_id", ws.membershipId)
+          .neq("taker_membership_id", ws.membershipId)
+          .order("created_at", { ascending: true })
+          .limit(APPROVAL_LIMITS.each)
+      : Promise.resolve({ data: [] as never[] }),
+    rota
+      ? supabase
+          .from("availability")
+          .select("id, membership_id, weekday, start_time, end_time, starts_on, ends_on, note")
+          .eq("organisation_id", org)
+          .eq("status", "pending")
+          .neq("membership_id", ws.membershipId)
+          .order("created_at", { ascending: true })
+          .limit(APPROVAL_LIMITS.availability)
+      : Promise.resolve({ data: [] as never[] }),
+  ]);
   const docIds = [...new Set((sops.data ?? []).map((v) => v.document_id))];
   const { data: docs } = docIds.length
     ? await supabase.from("sop_documents").select("id, title").in("id", docIds)
@@ -215,15 +231,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
       locationId: i.location_id,
       reportedAt: i.reported_at,
     })),
-    leave: (leave.data ?? []).map((l) => ({
-      id: l.id,
-      membershipId: l.membership_id,
-      kind: l.kind,
-      typeName: leaveTypeName.get(l.leave_type_id) ?? null,
-      startsOn: l.starts_on,
-      endsOn: l.ends_on,
-      note: l.note,
-    })),
+    leave,
     availability: (availability.data ?? []).map((a) => ({
       id: a.id,
       membershipId: a.membership_id,
