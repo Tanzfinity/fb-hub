@@ -5,7 +5,6 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { TabCountsFromPage } from "@/components/app-shell/tab-counts-from-page";
 import { buildNav } from "@/components/app-shell/nav-items";
-import { NavIcon } from "@/components/app-shell/nav-link";
 import { areaBySlug, areaLink } from "@/components/app-shell/nav-model";
 import { Skeleton } from "@/components/ui/feedback";
 import { CustomiseBoard } from "@/components/workspace/customise-board";
@@ -13,7 +12,7 @@ import { cardNames, customiseLabels } from "@/components/workspace/customise-lab
 import { loadMenuScope } from "@/core/home";
 import { getPropertyScope } from "@/core/properties";
 import { getWorkspace } from "@/core/tenancy";
-import { formatLongDate, londonToday } from "@/core/time";
+import { londonToday } from "@/core/time";
 import { editableLayout } from "@/core/workspace-customise";
 import { getPreference, getTemplate, layoutFor } from "@/core/workspace-prefs";
 import { cn } from "@/lib/utils";
@@ -118,10 +117,8 @@ export default async function AreaPage({
       </Suspense>
       <PageHeader
         title={title}
-        icon={<NavIcon name={link.icon} />}
-        kicker={[formatLongDate(new Date()), scope.current?.name].filter(Boolean).join(" · ")}
         visual={
-          <Suspense fallback={<Skeleton className="h-56 w-full rounded-[26px]" />}>
+          <Suspense fallback={<Skeleton className="h-56 w-full rounded-(--radius-panel)" />}>
             <NeedsYouPanel ws={ws} area={entry.key} locationId={scope.current?.id} />
           </Suspense>
         }

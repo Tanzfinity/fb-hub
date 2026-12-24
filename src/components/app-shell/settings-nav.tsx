@@ -6,12 +6,12 @@ import { cn } from "@/lib/utils";
 
 export type SettingsNavItem = { href: string; label: string; exact?: boolean };
 
-/** Horizontal, scrollable pill navigation for the settings section, in the section-tab style (navy boards). */
+/** Horizontal, scrollable word tabs for the settings section, in the section-tab style. */
 export function SettingsNav({ items, label }: { items: SettingsNavItem[]; label: string }) {
   const pathname = usePathname();
   return (
     <nav aria-label={label} className="-mx-4 overflow-x-auto px-4 sm:-mx-1.5 sm:px-1.5">
-      <ul className="flex w-max gap-2 py-1.5">
+      <ul className="border-border flex w-max min-w-full gap-6 border-b">
         {items.map((item) => {
           const active = item.exact
             ? pathname === item.href
@@ -22,10 +22,10 @@ export function SettingsNav({ items, label }: { items: SettingsNavItem[]; label:
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-11 items-center rounded-full px-4 text-sm whitespace-nowrap transition-colors sm:h-10",
+                  "relative flex h-11 items-center gap-2 px-1 text-[15px] whitespace-nowrap transition-colors focus-visible:outline-offset-[-3px]",
                   active
-                    ? "bg-ink text-ink-foreground focus-visible:outline-foreground font-bold"
-                    : "text-foreground hover:bg-surface-muted font-medium",
+                    ? "text-foreground font-bold shadow-[inset_0_-3px_var(--accent-text)]"
+                    : "text-muted-foreground hover:text-foreground font-medium",
                 )}
               >
                 {item.label}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/app-shell/page-header";
+import { AdminPageHeader } from "@/app/admin/admin-page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/core/time";
 import { requireAdmin } from "./guard";
@@ -41,7 +41,7 @@ export default async function AdminOverviewPage() {
   ];
   return (
     <>
-      <PageHeader title={t("overview.title")} description={t("overview.description")} />
+      <AdminPageHeader title={t("overview.title")} description={t("overview.description")} />
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map(([key, href]) => {
           const body = (
@@ -56,14 +56,14 @@ export default async function AdminOverviewPage() {
             <Link
               key={key}
               href={href}
-              className="bg-surface shadow-card hover:bg-surface-muted rounded-[20px] border border-(--card-edge) p-4"
+              className="bg-surface shadow-card hover:bg-surface-muted rounded-(--radius-box) border border-(--card-edge) p-4"
             >
               {body}
             </Link>
           ) : (
             <div
               key={key}
-              className="bg-surface shadow-card rounded-[20px] border border-(--card-edge) p-4"
+              className="bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) p-4"
             >
               {body}
             </div>

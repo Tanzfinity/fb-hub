@@ -15,7 +15,7 @@ import { cappedTotal, queueFigures } from "@/core/hero-figures";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime, formatLongDate } from "@/core/time";
+import { formatDateTime } from "@/core/time";
 import { newestOpen } from "@/core/next-up";
 import { getCurrentProperty } from "@/core/properties";
 import { issueRowView } from "@/modules/incidents/row-view";
@@ -91,7 +91,6 @@ export default async function IssuesPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("title")}
         description={manager ? t("descriptionManager") : t("descriptionStaff")}
         actions={

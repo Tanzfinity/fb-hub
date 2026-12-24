@@ -8,7 +8,6 @@ import { ForbiddenError, type PermissionKey } from "@/core/permissions";
 import { getCurrentProperty } from "@/core/properties";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatLongDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { LostItemForm } from "@/modules/housekeeping/components/lost-forms";
 import { loadRoomChoices } from "@/modules/housekeeping/data";
@@ -39,7 +38,7 @@ export default async function NewLostItemPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={formatLongDate(new Date())} title={t("lost.logItem")} />
+        <PageHeader title={t("lost.logItem")} />
         <EmptyState icon={Luggage} title={t("noProperty")} />
       </div>
     );
@@ -54,7 +53,6 @@ export default async function NewLostItemPage({
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         back={{ href: base, label: t("lost.back") }}
         title={t("lost.logItem")}
         description={t("lost.logBody")}

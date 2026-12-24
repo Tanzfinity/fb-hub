@@ -29,7 +29,6 @@ import {
   addDays,
   formatDate,
   formatDateTime,
-  formatLongDate,
   isoToLondonLocal,
   londonLocalToIso,
   londonToday,
@@ -147,7 +146,6 @@ export default async function ShiftNoticePage({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("title")}
         description={t("description")}
         back={{ href: base, label: tr("backToRota") }}

@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
-import { formatDate, formatLongDate, londonToday } from "@/core/time";
+import { formatDate, londonToday } from "@/core/time";
 import { PrintButton } from "@/modules/stock/components/print-button";
 import {
   LEVEL_TONE,
@@ -64,7 +64,6 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("order.title")}
         description={t("order.description")}
         actions={groups.length ? <PrintButton label={t("order.print")} /> : null}

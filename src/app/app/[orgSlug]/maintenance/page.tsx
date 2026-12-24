@@ -19,7 +19,7 @@ import { LinkTabs } from "@/components/ui/link-tabs";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatDateTime, formatLongDate, londonToday } from "@/core/time";
+import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
 import {
   OPEN_STATUSES,
@@ -99,7 +99,6 @@ export default async function MaintenancePage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("title")}
         description={manager ? t("descriptionManager") : t("descriptionStaff")}
         actions={

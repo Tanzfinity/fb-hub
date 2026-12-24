@@ -31,7 +31,7 @@ export function AddShiftPanel({
   return (
     <details
       id={id}
-      className="bg-surface shadow-card rounded-[20px] border border-(--card-edge)"
+      className="bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge)"
       open={open}
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >

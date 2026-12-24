@@ -4,7 +4,6 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { SettingsNav, type SettingsNavItem } from "@/components/app-shell/settings-nav";
 import { canSeeSettings, getWorkspace } from "@/core/tenancy";
 import { settingsPages } from "@/core/settings-pages";
-import { formatLongDate } from "@/core/time";
 
 export default async function SettingsLayout({
   children,
@@ -26,7 +25,7 @@ export default async function SettingsLayout({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+      <PageHeader title={t("title")} />
       <SettingsNav items={items} label={t("title")} />
       {children}
     </div>

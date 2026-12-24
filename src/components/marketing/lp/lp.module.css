@@ -38,6 +38,9 @@
   --danger-foreground: #ffffff; /* = light --danger-foreground */
   --info: #2b6399; /* = light --info */
   --leave: #6b3fa8; /* = light --leave */
+  --logo-word: currentColor;
+  --logo-hub: var(--accent-text);
+  --logo-hub-bright: var(--accent);
   --logo-plate: #ffffff; /* = light --logo-plate */
   --ring: #1c9b91; /* = light --ring */
   --dept-teal: #1c9b91; /* = light --dept-teal */

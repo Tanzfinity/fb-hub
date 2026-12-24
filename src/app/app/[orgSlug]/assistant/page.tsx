@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { formatLongDate } from "@/core/time";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -36,7 +35,7 @@ export default async function AssistantSopPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader kicker={formatLongDate(new Date())} title={t("title")} description={t("hint")} />
+      <PageHeader title={t("title")} description={t("hint")} />
       <AssistantTabs ws={ws} />
       {can(ws, "assistant.ask") ? (
         <AskPanel

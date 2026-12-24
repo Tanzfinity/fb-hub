@@ -9,7 +9,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
-import { formatLongDate, londonToday } from "@/core/time";
+import { londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { PackageForm } from "@/modules/spa/components/booking-setup-forms";
 import { loadBookingSetup, loadSetupLists } from "@/modules/spa/data";
@@ -34,7 +34,7 @@ export default async function SpaPackagesPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+        <PageHeader title={t("title")} />
         <EmptyState icon={Sparkles} title={ts("noProperty")} />
       </div>
     );
@@ -49,11 +49,7 @@ export default async function SpaPackagesPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <SpaTabs ws={ws} />
       {setup.failed || booking.failed ? <Alert tone="danger">{ts("loadFailed")}</Alert> : null}
 

@@ -11,7 +11,7 @@ import Link from "@/components/ui/link";
 import { getCurrentProperty } from "@/core/properties";
 import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatDateTime, formatLongDate, londonToday } from "@/core/time";
+import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { housekeepingAccess } from "@/modules/housekeeping/access";
 import { loadLostItems, loadRoomChoices } from "@/modules/housekeeping/data";
@@ -47,7 +47,7 @@ export default async function LostPropertyPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={formatLongDate(new Date())} title={t("lost.title")} />
+        <PageHeader title={t("lost.title")} />
         <EmptyState icon={Luggage} title={t("noProperty")} />
       </div>
     );
@@ -76,7 +76,6 @@ export default async function LostPropertyPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("lost.title")}
         description={t("lost.intro")}
         actions={

@@ -7,7 +7,7 @@ describe("Button", () => {
     const html = renderToStaticMarkup(<Button>Go</Button>);
     expect(html).toContain("rounded-(--radius-button)");
     expect(html).toContain("h-11");
-    expect(html).toContain("sm:h-10");
+    expect(html).toContain("sm:h-(--button-h)");
   });
 
   it("has a solid deep-teal main action with the glass rim and shadow (landing style)", () => {
@@ -74,15 +74,15 @@ describe("Button", () => {
   });
 
   it("keeps every size", () => {
-    expect(renderToStaticMarkup(<Button size="sm">a</Button>)).toContain("h-9");
+    expect(renderToStaticMarkup(<Button size="sm">a</Button>)).toContain("sm:h-(--button-h-sm)");
   });
 
   it("gives a small button a 44px tap target on phones and 36px from 640px (L9 phone pass)", () => {
     const html = renderToStaticMarkup(<Button size="sm">a</Button>);
     expect(html).toMatch(/(^|[\s"])h-11(\s|")/);
-    expect(html).toContain("sm:h-9");
+    expect(html).toContain("sm:h-(--button-h-sm)");
     expect(renderToStaticMarkup(<Button size="lg">a</Button>)).toContain("h-12");
-    expect(renderToStaticMarkup(<Button size="icon">a</Button>)).toContain("sm:size-10");
+    expect(renderToStaticMarkup(<Button size="icon">a</Button>)).toContain("sm:size-(--button-h)");
   });
 
   it("holds an overridden height at every width when the caller repeats it at sm", () => {
@@ -90,14 +90,14 @@ describe("Button", () => {
     expect(html).toContain("h-16");
     expect(html).toContain("sm:h-16");
     expect(html).not.toContain("h-11");
-    expect(html).not.toContain("sm:h-10");
+    expect(html).not.toContain("sm:h-(--button-h)");
   });
 
   it("documents the trap: a plain height override leaves the sm:h-10 of the default size", () => {
     // tailwind-merge replaces h-11 with h-16 but keeps sm:h-10, so from 640px the button shrinks.
     // Callers that set a height on a default-size Button must also set it at sm.
     const html = renderToStaticMarkup(<Button className="h-16">Go</Button>);
-    expect(html).toContain("sm:h-10");
+    expect(html).toContain("sm:h-(--button-h)");
   });
 
   it("assistant variant is not the primary style", () => {

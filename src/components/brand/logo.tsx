@@ -29,7 +29,8 @@ export function LogoMark({ className }: { className?: string }) {
  * Wordmark: bold "Taventra" with "Hub" in turquoise. On the navy sidebar and the phone header
  * ("sidebar") "Taventra" is white and "Hub" the bright turquoise, as on the owner's logo; on
  * light pages "Taventra" takes the text colour and "Hub" the readable teal. "onDark" is the
- * sidebar colouring at the standard size, for navy panels outside the app (the landing header,
+ * sidebar colouring at the standard size (the words have their own colour tokens, so no look
+ * recolours the logo), for navy panels outside the app (the landing header,
  * the sign-in panel).
  */
 export function Logo({
@@ -48,11 +49,12 @@ export function Logo({
       <span
         className={cn(
           "font-display font-bold tracking-tight",
+          tone === "default" && "text-logo-word",
           compact ? "text-lg" : tone === "sidebar" ? "text-2xl" : "text-xl",
         )}
       >
         Taventra{" "}
-        <span className={tone === "default" ? "text-accent-text" : "text-accent"}>Hub</span>
+        <span className={tone === "default" ? "text-logo-hub" : "text-logo-hub-bright"}>Hub</span>
       </span>
     </span>
   );

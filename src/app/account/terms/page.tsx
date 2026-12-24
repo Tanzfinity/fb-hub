@@ -41,7 +41,10 @@ export default async function AcceptTermsPage({ searchParams }: PageProps<"/acco
   };
 
   return (
-    <div className="flex min-h-full flex-1 flex-col items-center px-4 py-10 sm:py-16">
+    <div
+      data-look="sunrise"
+      className="flex min-h-full flex-1 flex-col items-center px-4 py-10 sm:py-16"
+    >
       <Link href="/" className="mb-8" aria-label="Taventra Hub home">
         <Logo />
       </Link>

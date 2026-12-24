@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { departmentCover } from "@/core/department-kind";
-import { formatLongDate } from "@/core/time";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { BedDouble } from "lucide-react";
@@ -71,11 +70,7 @@ export default async function AssignRoomsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
-        title={t("assign.title")}
-        description={t("assign.description")}
-      />
+      <PageHeader title={t("assign.title")} description={t("assign.description")} />
       <HousekeepingTabs ws={ws} />
       {failed ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
       <LinkTabs

@@ -68,7 +68,7 @@ export default async function ModulesPage({
       {canManage ? (
         <Card>
           <CardHeader className="flex-row items-start gap-4">
-            <span className="bg-muted flex size-11 shrink-0 items-center justify-center rounded-full">
+            <span className="bg-surface-muted flex size-11 shrink-0 items-center justify-center rounded-full">
               <FileSignature className="size-5" aria-hidden />
             </span>
             <div>

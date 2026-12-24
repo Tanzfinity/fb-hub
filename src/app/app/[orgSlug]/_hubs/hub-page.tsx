@@ -28,7 +28,7 @@ import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace } from "@/core/tenancy";
 import { coversWholeProperty } from "@/modules/rota/scope";
-import { formatClock, formatDate, formatLongDate, londonToday } from "@/core/time";
+import { formatClock, formatDate, londonToday } from "@/core/time";
 import type { CountSummary } from "@/core/today";
 import { loadHub, type HubData } from "./load";
 import type { HubAction, HubCard, HubKind, HubKpi } from "./plan";
@@ -75,7 +75,6 @@ export async function HubPage({ orgSlug, kind }: { orgSlug: string; kind: HubKin
     <div className="flex flex-col gap-6">
       <PageHeader
         title={title}
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         description={t(`${kind}.description`)}
         actions={
           plan.actions.length ? (

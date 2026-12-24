@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { formatLongDate } from "@/core/time";
 import { getTranslations } from "next-intl/server";
 import {
   BedDouble,
@@ -145,7 +144,7 @@ export default async function SearchPage({
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+      <PageHeader title={t("title")} />
       <form role="search">
         <SearchField
           id="search-page-input"

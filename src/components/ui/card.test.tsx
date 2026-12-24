@@ -6,7 +6,7 @@ describe("Card", () => {
   it("has the new shape and depth", () => {
     const html = renderToStaticMarkup(<Card>x</Card>);
     // 20px at every width (navy boards); the public site (.brand-navy) keeps its 16px cards.
-    expect(html).toContain("rounded-[20px]");
+    expect(html).toContain("rounded-(--radius-box)");
     expect(html).not.toContain("sm:rounded-lg");
     expect(html).toContain("[.brand-navy_&amp;]:rounded-lg");
     // Borderless in light (soft shadow only); a faint edge token keeps cards visible in dark.

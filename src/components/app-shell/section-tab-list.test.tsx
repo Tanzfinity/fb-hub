@@ -13,28 +13,26 @@ const html = renderToStaticMarkup(<SectionTabList tabs={tabs} label="Stock pages
 const link = (label: string) => html.match(new RegExp(`<a[^>]*>${label}</a>`))?.[0] ?? "";
 
 describe("SectionTabList", () => {
-  it("shows the current section as a navy pill with white text, named as the page (Option A)", () => {
+  it("shows the current section as a bold word with a line under it, named as the page", () => {
     const current = link("Waste");
     expect(current).toContain('aria-current="page"');
-    expect(current).toContain("bg-ink");
-    expect(current).toContain("text-ink-foreground");
-    expect(current).not.toContain("bg-hero");
-    expect(current).toContain("rounded-full");
+    expect(current).toContain("font-bold");
+    expect(current).toContain("shadow-[inset_0_-3px_var(--accent-text)]");
+    expect(current).not.toMatch(/bg-|<svg/);
   });
 
-  it("shows the other sections as plain pills in page order", () => {
+  it("shows the other sections as plain words in page order", () => {
     for (const label of ["Items", "Order"]) {
       const other = link(label);
-      expect(other).toContain("rounded-full");
-      expect(other).not.toContain("bg-ink");
+      expect(other).not.toContain("shadow-");
       expect(other).not.toContain("aria-current");
     }
     expect(html.indexOf(">Items<")).toBeLessThan(html.indexOf(">Waste<"));
     expect(html.indexOf(">Waste<")).toBeLessThan(html.indexOf(">Order<"));
   });
 
-  it("leaves room above and below the pills for the whole focus ring (3px outline, 2px offset)", () => {
-    expect(html).toMatch(/<ul class="[^"]*py-1\.5/);
+  it("keeps the focus ring inside the row, which clips what sticks out", () => {
+    expect(link("Order")).toContain("focus-visible:outline-offset-[-3px]");
   });
 
   it("keeps a 44px target on phones", () => {

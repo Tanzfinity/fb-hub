@@ -14,7 +14,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { allLoaded, firstToRead, unreadBriefings } from "@/core/hero-figures";
-import { addDays, formatDate, londonToday, formatLongDate } from "@/core/time";
+import { addDays, formatDate, londonToday } from "@/core/time";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("briefings");
@@ -108,7 +108,6 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={formatLongDate(new Date())}
         visual={panel}
         title={t("title")}
         description={publisher ? t("descriptionManager") : t("descriptionStaff")}

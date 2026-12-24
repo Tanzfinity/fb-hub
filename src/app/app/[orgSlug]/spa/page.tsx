@@ -22,7 +22,7 @@ import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatLongDate, londonToday } from "@/core/time";
+import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import type { SpaSummary } from "@/modules/reporting/reports/spa-rows";
 import { MarkPostedButton } from "@/modules/spa/components/booking-forms";
@@ -46,7 +46,7 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+        <PageHeader title={t("title")} />
         <EmptyState icon={Sparkles} title={ts("noProperty")} />
       </div>
     );
@@ -103,11 +103,7 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <SpaTabs ws={ws} />
       {appts.error ||
       setup.failed ||

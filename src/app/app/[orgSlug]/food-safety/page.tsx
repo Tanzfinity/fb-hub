@@ -17,7 +17,6 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import {
   formatDateTime,
-  formatLongDate,
   isoDateDaysAgo,
   isoToLondonLocal,
   londonLocalToIso,
@@ -64,7 +63,6 @@ export default async function TemperaturesPage({
   const header = (visual?: React.ReactNode) => (
     <>
       <PageHeader
-        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         eyebrow={t("title")}
         title={t("temperatures.title")}
         description={t("temperatures.description")}

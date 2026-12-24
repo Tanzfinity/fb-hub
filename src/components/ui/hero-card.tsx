@@ -46,7 +46,7 @@ export function HeroCard({
     <div className={cn("@container min-w-0", className)}>
       <div
         data-hero-card
-        className="bg-surface text-foreground shadow-card flex h-full flex-col gap-4 rounded-[20px] border border-(--card-edge) p-5 sm:px-6 @3xl:flex-row @3xl:items-center @3xl:gap-6 @3xl:py-4"
+        className="bg-surface text-foreground shadow-card flex h-full flex-col gap-4 rounded-(--radius-box) border border-(--card-edge) p-5 sm:px-6 @3xl:flex-row @3xl:items-center @3xl:gap-6 @3xl:py-4"
       >
         <div className="flex min-w-0 items-center gap-4">
           <p className="flex shrink-0 items-baseline gap-1.5 leading-none">

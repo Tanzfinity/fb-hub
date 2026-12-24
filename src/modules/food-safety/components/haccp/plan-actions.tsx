@@ -56,7 +56,7 @@ export function RecordChangeDialog({
       <dialog
         ref={ref}
         aria-labelledby="haccp-change-title"
-        className="bg-card text-foreground m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl p-0 backdrop:bg-black/50"
+        className="bg-surface text-foreground m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl p-0 backdrop:bg-black/50"
       >
         <div className="flex flex-col gap-4 p-5">
           <h2 id="haccp-change-title" className="text-lg font-bold">

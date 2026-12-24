@@ -12,14 +12,7 @@ import { formatPence } from "@/core/money";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import {
-  addDays,
-  formatDate,
-  formatDateTime,
-  formatLongDate,
-  isoDateDaysAgo,
-  londonToday,
-} from "@/core/time";
+import { addDays, formatDate, formatDateTime, isoDateDaysAgo, londonToday } from "@/core/time";
 import { QuickWaste } from "@/modules/stock/components/quick-waste";
 import { formatQuantity } from "@/modules/stock/constants";
 import { loadStock, stockAccess } from "@/modules/stock/data";
@@ -100,11 +93,7 @@ export default async function StockWastePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
-        title={t("waste.title")}
-        description={t("waste.description")}
-      />
+      <PageHeader title={t("waste.title")} description={t("waste.description")} />
       <StockTabs ws={here} />
       {failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 

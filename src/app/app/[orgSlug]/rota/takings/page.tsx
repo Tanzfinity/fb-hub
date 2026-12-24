@@ -25,7 +25,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatDate, formatLongDate, londonToday } from "@/core/time";
+import { addDays, formatDate, londonToday } from "@/core/time";
 import { formatPence } from "@/core/money";
 import { parseWeek } from "@/modules/rota/week";
 import { saveTakings } from "@/modules/rota/takings-actions";
@@ -118,7 +118,6 @@ export default async function TakingsPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("title")}
         description={t("description")}
         back={{ href: `${base}?week=${monday}`, label: tr("backToRota") }}

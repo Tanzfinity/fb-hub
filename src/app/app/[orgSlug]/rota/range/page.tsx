@@ -13,14 +13,7 @@ import { listTeam } from "@/core/people";
 import { deptClass } from "@/core/department-colours";
 import { canOpenDepartment } from "@/core/department-access";
 import { matchesDept, parseDeptFilter } from "@/modules/rota/dept-filter";
-import {
-  addDays,
-  formatDate,
-  formatLongDate,
-  isoToLondonLocal,
-  londonLocalToIso,
-  londonToday,
-} from "@/core/time";
+import { addDays, formatDate, isoToLondonLocal, londonLocalToIso, londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { mondayOf, rangeDays } from "@/modules/rota/week";
 import { ViewPicker } from "@/modules/rota/components/view-picker";
@@ -74,7 +67,7 @@ export default async function RotaRangePage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+        <PageHeader title={t("title")} />
         <Alert tone="info">{t("noProperty")}</Alert>
       </div>
     );
@@ -149,7 +142,6 @@ export default async function RotaRangePage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t(
           span === "month" ? "monthTitle" : span === "custom" ? "customTitle" : "fortnightTitle",
           {
@@ -213,7 +205,7 @@ export default async function RotaRangePage({
       {can(ws, "rota.manage") ? null : (
         <p className="text-muted-foreground text-sm">{t("publishedOnly")}</p>
       )}
-      <Card>
+      <Card className="rota-classic">
         <CardContent className="p-0">
           <TableScroll>
             <Table className="text-xs" style={{ minWidth: `${160 + days.length * 52}px` }}>

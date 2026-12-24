@@ -12,7 +12,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatDate, formatLongDate, londonToday } from "@/core/time";
+import { addDays, formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { BOOKING_WORDS, bookingWord, WORD_TONE } from "@/modules/spa/booking";
 import { BookingStatusButtons } from "@/modules/spa/components/booking-forms";
@@ -59,7 +59,7 @@ export default async function SpaBookingsPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+        <PageHeader title={t("title")} />
         <EmptyState icon={Sparkles} title={ts("noProperty")} />
       </div>
     );
@@ -76,11 +76,7 @@ export default async function SpaBookingsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={`${formatLongDate(new Date(`${date}T12:00:00Z`))} · ${current.name}`}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <SpaTabs ws={ws} />
 
       {requests.failed ? (

@@ -21,7 +21,7 @@ export async function StaffingChart({ rows }: { rows: HourStaffing[] }) {
   const pct = (n: number) => `${(n / max) * 100}%`;
 
   return (
-    <Card>
+    <Card className="rota-classic">
       <CardHeader className="pb-2">
         <CardTitle className="text-base">{t("title")}</CardTitle>
         <CardDescription>{short ? t("short", { count: short }) : t("covered")}</CardDescription>

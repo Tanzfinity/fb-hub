@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ClipboardList } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { formatLongDate } from "@/core/time";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -71,7 +70,6 @@ export default async function PrepLibraryPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("prep.libraryTitle")}
         description={t("prep.libraryDescription")}
         back={back}

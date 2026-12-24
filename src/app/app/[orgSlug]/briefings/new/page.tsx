@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { addDays, londonToday, formatLongDate } from "@/core/time";
+import { addDays, londonToday } from "@/core/time";
 import { coversWholeProperty } from "@/modules/rota/scope";
 import { BriefingForm } from "@/modules/briefings/components/briefing-form";
 
@@ -43,7 +43,6 @@ export default async function NewBriefingPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        kicker={formatLongDate(new Date())}
         back={{ href: `/app/${ws.organisation.slug}/briefings`, label: t("title") }}
         title={t("publish")}
         description={t("publishDescription")}

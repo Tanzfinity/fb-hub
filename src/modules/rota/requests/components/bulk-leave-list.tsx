@@ -87,7 +87,7 @@ export function BulkLeaveList({
         </Alert>
       ) : null}
 
-      <div className="border-border bg-surface overflow-hidden rounded-[20px] border">
+      <div className="border-border bg-surface overflow-hidden rounded-(--radius-box) border">
         <label className="border-border flex min-h-11 cursor-pointer items-center gap-3 border-b px-4 py-2 text-sm font-semibold">
           <input
             type="checkbox"

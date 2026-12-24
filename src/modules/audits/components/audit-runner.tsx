@@ -246,7 +246,7 @@ export function AuditRunner({
       ) : null}
 
       <div
-        className="bg-surface shadow-card sticky top-(--app-header-h) z-10 rounded-[20px] border border-(--card-edge) px-4 py-3"
+        className="bg-surface shadow-card sticky top-(--app-header-h) z-10 rounded-(--radius-box) border border-(--card-edge) px-4 py-3"
         aria-live="polite"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
@@ -282,7 +282,7 @@ export function AuditRunner({
                 <li
                   key={q.id}
                   className={cn(
-                    "bg-surface shadow-card rounded-[20px] border border-(--card-edge) p-4 sm:p-5",
+                    "bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) p-4 sm:p-5",
                     fail && "border-danger",
                   )}
                 >
@@ -441,7 +441,7 @@ export function AuditRunner({
         </section>
       ))}
 
-      <section className="bg-surface shadow-card flex flex-col gap-3 rounded-[20px] border border-(--card-edge) p-4 sm:p-5">
+      <section className="bg-surface shadow-card flex flex-col gap-3 rounded-(--radius-box) border border-(--card-edge) p-4 sm:p-5">
         <h2 className="text-lg font-semibold">{t("finishTitle")}</h2>
         <p className="text-muted-foreground text-sm">
           {failures > 0 ? t("finishActions", { count: failures }) : t("finishNoActions")}

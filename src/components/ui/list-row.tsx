@@ -127,7 +127,7 @@ export function ListRows({
     <ul
       aria-label={label}
       className={cn(
-        "border-border bg-surface divide-border divide-y overflow-hidden rounded-[20px] border",
+        "border-border bg-surface divide-border divide-y overflow-hidden rounded-(--radius-box) border",
         className,
       )}
     >

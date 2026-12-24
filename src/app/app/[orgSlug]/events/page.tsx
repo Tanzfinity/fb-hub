@@ -17,7 +17,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getCurrentProperty } from "@/core/properties";
 import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatClock, formatDate, formatLongDate, nowMs } from "@/core/time";
+import { formatClock, formatDate, nowMs } from "@/core/time";
 import { eventsWorkspace } from "@/modules/events/access";
 import { EventsLimit } from "@/modules/events/components/events-limit";
 import { eventHref, isReader, listAccess, type EventListView } from "@/modules/events/reader-view";
@@ -135,7 +135,6 @@ export default async function EventsPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         visual={panel}
         title={reader ? t("sharedWithYou.title") : t("title")}
         description={

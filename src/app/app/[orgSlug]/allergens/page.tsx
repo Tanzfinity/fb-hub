@@ -11,7 +11,7 @@ import { Input, Label } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatLongDate } from "@/core/time";
+import { formatDate } from "@/core/time";
 import { matchesSearch, parseApprovedAllergens } from "@/modules/allergens/format";
 import { ApprovedSummary } from "@/modules/allergens/components/approved-summary";
 
@@ -86,11 +86,7 @@ export default async function AllergenLookupPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={formatLongDate(new Date())}
-        title={t("title")}
-        description={t("lookup.description")}
-      />
+      <PageHeader title={t("title")} description={t("lookup.description")} />
       <AllergenTabs ws={ws} />
 
       <Alert tone="warning" title={t("checkTitle")}>

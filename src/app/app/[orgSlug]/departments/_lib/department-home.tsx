@@ -114,7 +114,7 @@ export async function DepartmentHome({
       </header>
 
       <div data-first-panel className="min-w-0 empty:hidden">
-        <Suspense fallback={<Skeleton className="h-96 w-full rounded-[20px]" />}>
+        <Suspense fallback={<Skeleton className="h-96 w-full rounded-(--radius-box)" />}>
           <FirstPanel ws={ws} dept={row} />
         </Suspense>
       </div>
@@ -298,7 +298,7 @@ async function DepartmentBoard({ ws, dept }: Props) {
                 data-card={key}
                 className={cn("empty:hidden", WIDE_DEPARTMENT_CARDS.has(key) && "sm:col-span-2")}
               >
-                <Suspense fallback={<Skeleton className="h-44 w-full rounded-[20px]" />}>
+                <Suspense fallback={<Skeleton className="h-44 w-full rounded-(--radius-box)" />}>
                   <DepartmentCard
                     card={key}
                     ws={ws}
@@ -337,7 +337,7 @@ function BoardSkeleton() {
   return (
     <div aria-hidden className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} className="h-44 w-full rounded-[20px]" />
+        <Skeleton key={i} className="h-44 w-full rounded-(--radius-box)" />
       ))}
     </div>
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/app-shell/page-header";
+import { AdminPageHeader } from "@/app/admin/admin-page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -88,7 +88,7 @@ export default async function AdminRegulatoryVersionPage({
 
   return (
     <>
-      <PageHeader
+      <AdminPageHeader
         title={it.title}
         description={t("meta", {
           authority: it.authority ?? "",

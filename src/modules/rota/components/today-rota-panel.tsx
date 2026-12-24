@@ -63,7 +63,7 @@ export async function TodayRotaPanel({ ws, dept }: { ws: Workspace; dept: Dept }
   );
   if (!loaded.data) {
     return (
-      <Card role="region" aria-labelledby="dept-rota-today">
+      <Card className="rota-classic" role="region" aria-labelledby="dept-rota-today">
         <CardHeader action={full}>{title}</CardHeader>
         <CardContent className="flex flex-col items-start gap-3">
           <Alert tone="danger" className="w-full">
@@ -104,7 +104,7 @@ export async function TodayRotaPanel({ ws, dept }: { ws: Workspace; dept: Dept }
   ].sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
 
   return (
-    <Card role="region" aria-labelledby="dept-rota-today">
+    <Card className="rota-classic" role="region" aria-labelledby="dept-rota-today">
       <CardHeader action={full} className="pb-2">
         {title}
         <CardDescription>

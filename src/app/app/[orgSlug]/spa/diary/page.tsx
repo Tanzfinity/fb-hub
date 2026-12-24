@@ -82,7 +82,7 @@ export default async function SpaDiaryPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+        <PageHeader title={t("title")} />
         <EmptyState icon={Sparkles} title={ts("noProperty")} />
       </div>
     );
@@ -172,11 +172,7 @@ export default async function SpaDiaryPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={`${formatLongDate(new Date(`${date}T12:00:00Z`))} · ${current.name}`}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <SpaTabs ws={ws} />
       {setup.failed || staff.failed ? <Alert tone="danger">{ts("loadFailed")}</Alert> : null}
       {appts.error ? <Alert tone="danger">{tb("bookingsFailed")}</Alert> : null}

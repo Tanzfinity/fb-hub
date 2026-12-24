@@ -202,7 +202,7 @@ export async function DayView({
   };
 
   return (
-    <Card>
+    <Card className="rota-classic">
       <CardHeader className="pb-2">
         <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-base">
           <span className="flex flex-wrap items-center gap-2">

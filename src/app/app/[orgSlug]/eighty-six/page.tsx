@@ -13,7 +13,7 @@ import { DepartmentLimit } from "@/components/department-limit";
 import { kitchenBoards } from "@/core/kitchen-boards";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatClock, formatLongDate, nowMs } from "@/core/time";
+import { formatClock, nowMs } from "@/core/time";
 import { backEightySix, markEightySix } from "@/modules/fnb/actions";
 import { loadEightySix } from "@/modules/fnb/data";
 import { AREAS_86, REASONS_86, activeEightySix } from "@/modules/fnb/rules";
@@ -56,11 +56,7 @@ export default async function EightySixPage({ params }: PageProps<"/app/[orgSlug
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
-        title={t("eightySix.title")}
-        description={t("eightySix.description")}
-      />
+      <PageHeader title={t("eightySix.title")} description={t("eightySix.description")} />
       {board.failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
       {!mayEdit ? <Alert tone="info">{t("eightySix.readOnly")}</Alert> : null}
       {mayEdit && !canEdit ? <DepartmentLimit area="eightySix" failed={boards.failed} /> : null}

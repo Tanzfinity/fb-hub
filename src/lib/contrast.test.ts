@@ -20,9 +20,14 @@ function tokens(selectorPattern: string): Map<string, string> {
 }
 
 const lightTokens = tokens("(?:^|\\n):root");
+const darkTokens = new Map([...lightTokens, ...tokens(':root\\[data-theme="dark"\\]')]);
+const LOOK = ':has\\(\\[data-look="sunrise"\\]\\)';
 const themes = {
   light: lightTokens,
-  dark: new Map([...lightTokens, ...tokens(':root\\[data-theme="dark"\\]')]),
+  dark: darkTokens,
+  // The signed-in app (owner, 24/12/2026). Tokens Sunrise leaves alone keep today's values.
+  "sunrise light": new Map([...lightTokens, ...tokens(`:root${LOOK}`)]),
+  "sunrise dark": new Map([...darkTokens, ...tokens(`:root\\[data-theme="dark"\\]${LOOK}`)]),
 };
 
 function colour(theme: keyof typeof themes, name: string): string {
@@ -51,7 +56,9 @@ describe("mixOver", () => {
   });
 });
 
-describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
+const ALL = ["light", "dark", "sunrise light", "sunrise dark"] as const;
+
+describe.each(ALL)("%s theme contrast", (theme) => {
   it.each(["success", "warning", "danger", "info", "leave"])(
     "%s tone is readable on its 8% tint",
     (tone) => {
@@ -188,7 +195,7 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
   });
 
   it("the assistant button edge is visible against the card (3:1 in dark)", () => {
-    if (theme === "dark")
+    if (theme.endsWith("dark"))
       expect(
         contrastRatio(colour(theme, "ai-edge"), colour(theme, "surface")),
       ).toBeGreaterThanOrEqual(3);
@@ -287,10 +294,11 @@ describe("landing style tokens", () => {
     expect(themes.dark.get(`--${name}`)).toBeTruthy();
   });
 
-  it.each(["light", "dark"] as const)("%s --cta-foreground is readable on --cta", (theme) => {
-    expect(
-      contrastRatio(colour(theme, "cta-foreground"), colour(theme, "cta")),
-    ).toBeGreaterThanOrEqual(4.5);
+  it.each(ALL)("%s --cta-foreground is readable on --cta, also when pointed at", (theme) => {
+    for (const bg of ["cta", "cta-hover"])
+      expect(
+        contrastRatio(colour(theme, "cta-foreground"), colour(theme, bg)),
+      ).toBeGreaterThanOrEqual(4.5);
   });
 
   it("no coloured glow behind the glass panel (radial gradients) in either theme", () => {
@@ -310,7 +318,7 @@ describe("gradient title word", () => {
 
 describe("header band", () => {
   // White labels sit on the band itself and on the band controls' darker see-through fill.
-  it.each(["light", "dark"] as const)("white text meets 4.5:1 on every %s band stop", (theme) => {
+  it.each(ALL)("white text meets 4.5:1 on every %s band stop", (theme) => {
     const stops = themes[theme].get("--band")!.match(/#[0-9a-f]{6}/gi)!;
     expect(stops.length).toBeGreaterThanOrEqual(2);
     for (const stop of stops) {
@@ -366,5 +374,45 @@ describe("liquid glass area cards (18/12/2026)", () => {
         const bottom = mixOver(area, mixOver(t.surface, t.page, 0.84), 0.1);
         expect(contrastRatio(t.muted, bottom), `${area} ${t.surface}`).toBeGreaterThanOrEqual(4.5);
       }
+  });
+});
+
+describe.each(["sunrise light", "sunrise dark"] as const)("%s", (theme) => {
+  it.each([
+    "background",
+    "surface",
+    "surface-muted",
+    "box-peach",
+    "box-mauve",
+    "box-cream",
+    "header",
+  ])("text is readable on --%s", (bg) => {
+    for (const fg of ["foreground", "muted-foreground", "accent-text", "danger-text"])
+      expect(contrastRatio(colour(theme, fg), colour(theme, bg)), fg).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("the main text is readable on every stop of --home-band", () => {
+    const stops = themes[theme].get("--home-band")!.match(/#[0-9a-f]{6}/gi)!;
+    expect(stops).toHaveLength(3);
+    for (const stop of stops)
+      expect(contrastRatio(colour(theme, "foreground"), stop), stop).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("field borders are 3:1 on every ground a field sits on", () => {
+    for (const bg of ["surface", "surface-muted", "background"])
+      expect(contrastRatio(colour(theme, "input"), colour(theme, bg)), bg).toBeGreaterThanOrEqual(
+        3,
+      );
+  });
+
+  it.each([
+    ["primary-foreground", "primary"],
+    ["primary-foreground", "primary-hover"],
+    ["count-foreground", "count"],
+    ["header-foreground", "header"],
+    ["logo-word", "header"],
+    ["logo-hub", "header"],
+  ])("--%s is readable on --%s", (fg, bg) => {
+    expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(4.5);
   });
 });

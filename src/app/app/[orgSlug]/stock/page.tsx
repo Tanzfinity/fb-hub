@@ -12,7 +12,6 @@ import {
   Truck,
 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { formatLongDate } from "@/core/time";
 import { HeroCard } from "@/components/ui/hero-card";
 import { stockHeroShown } from "@/core/hero-figures";
 import { StockTabs } from "@/components/app-shell/section-tabs";
@@ -93,7 +92,6 @@ export default async function StockPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("title")}
         description={manager ? t("descriptionManager") : t("descriptionStaff")}
         actions={
@@ -266,7 +264,7 @@ function QuickLink({
   return (
     <Link
       href={href}
-      className="bg-surface shadow-card hover:bg-surface-muted flex min-h-12 items-center gap-2 rounded-[20px] border border-(--card-edge) px-4 py-3 text-sm font-semibold"
+      className="bg-surface shadow-card hover:bg-surface-muted flex min-h-12 items-center gap-2 rounded-(--radius-box) border border-(--card-edge) px-4 py-3 text-sm font-semibold"
     >
       <Icon className="text-primary size-5 shrink-0" aria-hidden />
       {label}
@@ -286,7 +284,7 @@ function Stat({
   tone?: "warning";
 }) {
   return (
-    <div className="bg-surface shadow-card rounded-[20px] border border-(--card-edge) p-4">
+    <div className="bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) p-4">
       <dt className="text-muted-foreground text-xs">{label}</dt>
       <dd
         className={cn("text-2xl font-semibold tabular-nums", tone === "warning" && "text-warning")}

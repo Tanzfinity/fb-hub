@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/app-shell/page-header";
+import { AdminPageHeader } from "@/app/admin/admin-page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
@@ -48,7 +48,7 @@ export default async function AdminBusinessesPage({
 
   return (
     <>
-      <PageHeader title={t("businesses.title")} description={t("businesses.description")} />
+      <AdminPageHeader title={t("businesses.title")} description={t("businesses.description")} />
       <form method="get" className="flex flex-wrap items-end gap-3">
         <div className="flex min-w-56 flex-1 flex-col gap-1">
           <Label htmlFor="biz-q">{t("businesses.search")}</Label>

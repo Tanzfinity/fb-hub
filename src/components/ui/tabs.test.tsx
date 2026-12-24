@@ -54,7 +54,7 @@ describe("Tabs", () => {
 
   it("styles the variants", () => {
     expect(render("underline")).toContain("border-b");
-    expect(listOf("segmented")).toContain("rounded-full");
+    expect(listOf("segmented")).toContain("rounded-(--radius-pick)");
     // Option A (owner, 12/12/2026): the selected pill is navy (3:1+ against the track by itself,
     // so no ring); blue is kept for the main button, never turquoise.
     expect(render("segmented")).toContain("data-[state=active]:bg-ink");

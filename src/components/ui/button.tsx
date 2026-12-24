@@ -9,9 +9,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         /**
-         * The page's main action: solid deep teal (`--cta`, as the landing page) with white text
-         * and the iPhone-style rim and shadow (`glass-rim`); every other button is clear glass
-         * (`glass-button`). On the public site `.brand-navy` points `--cta` at its navy primary,
+         * The page's main action: solid `--cta` (deep teal; plum in the signed-in app) with
+         * the rim and shadow of `glass-rim`; every other button is `glass-button`. Heights and
+         * corners come from tokens, so the signed-in app has 44 px, 10 px buttons. On the public site `.brand-navy` points `--cta` at its navy primary,
          * and `.brand-navy .glass-rim` drops the shadow there.
          */
         primary: "glass-rim bg-cta text-cta-foreground hover:bg-cta-hover",
@@ -31,10 +31,10 @@ const buttonVariants = cva(
         link: "text-accent-text underline-offset-4 hover:underline",
       },
       size: {
-        sm: "h-11 px-4 sm:h-9",
-        md: "h-11 px-5 sm:h-10",
+        sm: "h-11 px-4 sm:h-(--button-h-sm)",
+        md: "h-11 px-5 sm:h-(--button-h)",
         lg: "h-12 px-7 text-base",
-        icon: "size-11 sm:size-10",
+        icon: "size-11 sm:size-(--button-h)",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },

@@ -65,7 +65,7 @@ export function ModePill({ label }: { label: string }) {
 
 /** The assistant surface: the only gradient border in the app (see DESIGN_SYSTEM). */
 export const AI_SURFACE =
-  "rounded-[20px] border-[1.5px] border-transparent [background:linear-gradient(var(--ai-surface),var(--ai-surface))_padding-box,var(--ai-border)_border-box]";
+  "rounded-(--radius-box) border-[1.5px] border-transparent [background:linear-gradient(var(--ai-surface),var(--ai-surface))_padding-box,var(--ai-border)_border-box]";
 
 /**
  * Manager Assistant panel: the only surface with a gradient border and the spark mark. Shows

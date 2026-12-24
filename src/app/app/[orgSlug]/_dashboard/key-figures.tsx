@@ -79,7 +79,7 @@ export async function KeyFiguresCard({ ctx }: { ctx: DashCtx }) {
                 <Link
                   href={f.href!}
                   data-tile={f.key}
-                  className="hover:bg-surface-muted/60 focus-visible:outline-ring block h-full min-w-0 rounded-[20px] outline-offset-[-3px] focus-visible:outline-2"
+                  className="hover:bg-surface-muted/60 focus-visible:outline-ring block h-full min-w-0 rounded-(--radius-box) outline-offset-[-3px] focus-visible:outline-2"
                 >
                   {tile}
                 </Link>

@@ -6,96 +6,33 @@ import { PageHeader } from "./page-header";
 vi.mock("@/components/help/page-help", () => ({ PageHelp: () => <span data-page-help-stub /> }));
 
 describe("PageHeader", () => {
-  it("renders one h1 without the old size", () => {
-    const html = renderToStaticMarkup(<PageHeader title="Today" />);
+  it("shows one title, one line and its actions, with no hero panel", () => {
+    const html = renderToStaticMarkup(
+      <PageHeader title="Good morning, Alex" description="Jobs due today" actions={<b>Add</b>} />,
+    );
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).not.toContain("text-4xl");
-    expect(html).toMatch(/<h1[^>]*font-extrabold/);
-    expect(html).toContain("text-[30px]");
-    expect(html).toContain("lg:text-[46px]");
+    expect(html).toMatch(/<h1[^>]*>Good morning, Alex<\/h1>/);
+    expect(html.match(/<p/g)).toHaveLength(1);
+    expect(html).toContain("<b>Add</b><span data-page-help-stub");
+    expect(html).not.toMatch(/hero-wash|gradient|shadow-card|uppercase/);
   });
 
-  it("sits in the landing hero panel: white-to-sky wash, light-blue edge, soft shadow", () => {
-    const html = renderToStaticMarkup(<PageHeader title="Today" />);
-    expect(html).toMatch(/data-page-header-card[^>]*class="[^"]*bg-\(image:--hero-wash\)/);
-    expect(html).toMatch(/data-page-header-card[^>]*class="[^"]*shadow-card/);
-    expect(html).toMatch(/data-page-header-card[^>]*class="[^"]*rounded-\[24px\]/);
-    expect(html).not.toContain("before:");
-    expect(html).not.toContain("page-accent");
+  it("keeps the title readable beside many buttons: they wrap, it does not shrink", () => {
+    const html = renderToStaticMarkup(<PageHeader title="Function sheet" actions={<b>x</b>} />);
+    expect(html).toMatch(/class="flex flex-wrap [^"]*lg:max-w-\[60%\][^"]*"><b>x/);
+    expect(html).not.toContain("nowrap");
   });
 
-  it("shows an optional grey icon square (area dashboards, Option A)", () => {
-    const html = renderToStaticMarkup(<PageHeader title="Safety" icon={<svg data-x />} />);
-    expect(html).toMatch(
-      /data-page-header-icon[^>]*class="[^"]*bg-neutral-tint[^"]*text-foreground/,
-    );
-    expect(renderToStaticMarkup(<PageHeader title="Tasks" />)).not.toContain(
-      "data-page-header-icon",
-    );
-  });
-
-  it("keeps the back link outside the card", () => {
+  it("puts the way back above the title, 44 px tall", () => {
     const html = renderToStaticMarkup(
-      <PageHeader title="Today" back={{ href: "/a", label: "Back" }} />,
+      <PageHeader title="Run" eyebrow="Bar, 07/12/2026" back={{ href: "/a", label: "Back" }} />,
     );
-    expect(html.indexOf("<a ")).toBeLessThan(html.indexOf("data-page-header-card"));
+    expect(html).toMatch(/<a [^>]*min-h-11/);
+    expect(html.indexOf("<a ")).toBeLessThan(html.indexOf("<h1"));
+    expect(html.indexOf("Bar, 07/12/2026")).toBeGreaterThan(html.indexOf("<h1"));
   });
 
-  it("lays out in one row from lg with wrapping actions", () => {
-    const html = renderToStaticMarkup(<PageHeader title="Today" actions={<button>Add</button>} />);
-    expect(html).toContain("lg:flex-row");
-    expect(html).toMatch(/class="[^"]*flex-wrap[^"]*"[^>]*><button>Add/);
-  });
-
-  it("shows the eyebrow as a quiet line after the title, not a capital label above it", () => {
-    const html = renderToStaticMarkup(<PageHeader title="Run" eyebrow="Bar · 07/12/2026" />);
-    expect(html.indexOf("Bar · 07/12/2026")).toBeGreaterThan(html.indexOf("<h1"));
-    expect(html).not.toContain('class="eyebrow"');
-    expect(html).toContain("text-muted-foreground");
-  });
-
-  it("styles the back link", () => {
-    const html = renderToStaticMarkup(
-      <PageHeader title="Today" back={{ href: "/a", label: "Back" }} />,
-    );
-    expect(html).toMatch(/<a [^>]*class="[^"]*text-accent-text/);
-  });
-
-  it("shows the kicker above the title in small blue capitals", () => {
-    const html = renderToStaticMarkup(<PageHeader title="Rota" kicker="Sat 13 Dec · Oakmere" />);
-    expect(html.indexOf("Sat 13 Dec · Oakmere")).toBeLessThan(html.indexOf("<h1"));
-    expect(html).toMatch(/data-page-header-kicker[^>]*class="[^"]*text-accent-text[^"]*uppercase/);
-    expect(renderToStaticMarkup(<PageHeader title="Rota" />)).not.toContain(
-      "data-page-header-kicker",
-    );
-  });
-
-  it("puts the last word of the title in the gradient without changing the text", () => {
-    const html = renderToStaticMarkup(<PageHeader title="Good morning, Alex" />);
-    expect(html).toMatch(
-      /<h1[^>]*>Good morning, <span data-gradient-word="true"[^>]*>Alex<\/span><\/h1>/,
-    );
-    const one = renderToStaticMarkup(<PageHeader title="Approvals" />);
-    expect(one).toMatch(/<h1[^>]*><span data-gradient-word="true"[^>]*>Approvals<\/span><\/h1>/);
-  });
-
-  it("renders the visual on the right and moves the actions under the description", () => {
-    const html = renderToStaticMarkup(
-      <PageHeader
-        title="Overview"
-        description="Today at a glance"
-        actions={<button>Open Briefing</button>}
-        visual={<section data-visual />}
-      />,
-    );
-    expect(html).toContain("data-page-header-visual");
-    expect(html.indexOf("Today at a glance")).toBeLessThan(html.indexOf("Open Briefing"));
-    expect(html.indexOf("Open Briefing")).toBeLessThan(html.indexOf("data-visual"));
-  });
-
-  it("puts the help button with the actions, and keeps it when there are no actions", () => {
-    const html = renderToStaticMarkup(<PageHeader title="Tasks" actions={<a href="/x">New</a>} />);
-    expect(html).toMatch(/<a href="\/x">New<\/a><span data-page-help-stub/);
+  it("keeps the help button when there are no actions", () => {
     expect(renderToStaticMarkup(<PageHeader title="Tasks" />)).toContain("data-page-help-stub");
   });
 });

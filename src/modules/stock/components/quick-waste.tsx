@@ -16,7 +16,7 @@ type Item = { id: string; name: string; unit: StockUnit; on_hand: number };
 
 const SHOWN = 24;
 const chip =
-  "border-border bg-card hover:bg-muted focus-visible:ring-ring min-h-11 rounded-full border px-4 py-2 text-left text-sm font-medium focus-visible:ring-2 focus-visible:outline-none";
+  "border-border bg-surface hover:bg-surface-muted focus-visible:ring-ring min-h-11 rounded-full border px-4 py-2 text-left text-sm font-medium focus-visible:ring-2 focus-visible:outline-none";
 
 /**
  * Quick waste entry for the kitchen phone: tap an item (often-wasted ones first, or search),
@@ -62,7 +62,7 @@ export function QuickWaste({
       <ClientIdField />
 
       {chosen ? (
-        <div className="bg-muted flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3">
+        <div className="bg-surface-muted flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3">
           <div className="flex flex-col">
             <span className="text-muted-foreground text-xs">{t("waste.item")}</span>
             <span className="font-semibold">{chosen.name}</span>

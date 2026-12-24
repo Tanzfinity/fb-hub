@@ -10,7 +10,7 @@ import Link from "@/components/ui/link";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatLongDate, formatTime, londonToday } from "@/core/time";
+import { formatDate, formatTime, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { WaitlistForm, WaitlistStatusButtons } from "@/modules/spa/components/booking-forms";
 import { loadPackages, loadSetupLists, loadWaitlist } from "@/modules/spa/data";
@@ -42,7 +42,7 @@ export default async function SpaWaitlistPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+        <PageHeader title={t("title")} />
         <EmptyState icon={Sparkles} title={ts("noProperty")} />
       </div>
     );
@@ -68,11 +68,7 @@ export default async function SpaWaitlistPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <SpaTabs ws={ws} />
 
       <section aria-labelledby="spa-waitlist" className="flex flex-col gap-3">
@@ -92,7 +88,7 @@ export default async function SpaWaitlistPage({
         ) : list.entries.length ? (
           <ul
             aria-label={t("listOpen")}
-            className="border-border bg-surface divide-border divide-y overflow-hidden rounded-[20px] border"
+            className="border-border bg-surface divide-border divide-y overflow-hidden rounded-(--radius-box) border"
           >
             {list.entries.map((e) => (
               <li key={e.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/app-shell/page-header";
+import { AdminPageHeader } from "@/app/admin/admin-page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -63,7 +63,7 @@ export default async function AdminRegulatoryPage() {
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
+      <AdminPageHeader title={t("title")} description={t("description")} />
       {failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
       <Alert tone={queueRows.length || failing ? "warning" : "info"}>
         {t("banner", { queue: queueRows.length, failing })}

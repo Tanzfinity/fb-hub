@@ -48,7 +48,7 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
                 data-card={key}
                 className={cn("empty:hidden", WIDE_STAFF_CARDS.has(key) && "sm:col-span-2")}
               >
-                <Suspense fallback={<Skeleton className="h-28 w-full rounded-[20px]" />}>
+                <Suspense fallback={<Skeleton className="h-28 w-full rounded-(--radius-box)" />}>
                   <CardBody ws={ws} />
                 </Suspense>
               </div>

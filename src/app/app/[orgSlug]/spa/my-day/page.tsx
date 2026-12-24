@@ -10,7 +10,7 @@ import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatLongDate, londonToday } from "@/core/time";
+import { londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { loadAppointments, loadSetupLists, londonWindow } from "@/modules/spa/data";
 import { londonTime } from "@/modules/spa/diary";
@@ -32,7 +32,7 @@ export default async function SpaMyDayPage({ params }: PageProps<"/app/[orgSlug]
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+        <PageHeader title={t("title")} />
         <EmptyState icon={Sparkles} title={ts("noProperty")} />
       </div>
     );
@@ -55,11 +55,7 @@ export default async function SpaMyDayPage({ params }: PageProps<"/app/[orgSlug]
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <SpaTabs ws={ws} />
       {appts.error ? <Alert tone="danger">{ts("loadFailed")}</Alert> : null}
       {next ? (

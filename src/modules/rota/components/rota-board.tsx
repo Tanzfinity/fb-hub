@@ -1142,7 +1142,7 @@ export function RotaBoard(props: RotaBoardProps) {
       tb("statsView.warnings"),
     ];
     return (
-      <div className="bg-surface shadow-card relative min-w-0 flex-1 overflow-x-auto rounded-[20px] border border-(--card-edge)">
+      <div className="rota-classic bg-surface shadow-card relative min-w-0 flex-1 overflow-x-auto rounded-(--radius-box) border border-(--card-edge)">
         <table className="w-full min-w-[760px] text-sm">
           <caption className="sr-only">{tb("statsView.caption")}</caption>
           <thead>
@@ -1454,7 +1454,7 @@ export function RotaBoard(props: RotaBoardProps) {
         {/* Desktop and tablet: the grid */}
         <div
           className={cn(
-            "bg-surface shadow-card isolate hidden min-w-0 flex-1 rounded-[20px] border border-(--card-edge)",
+            "bg-surface shadow-card isolate hidden min-w-0 flex-1 rounded-(--radius-box) border border-(--card-edge)",
             mode === "grid" && "md:block",
           )}
         >
@@ -1462,7 +1462,7 @@ export function RotaBoard(props: RotaBoardProps) {
             className={cn(
               // relative: hidden screen-reader text inside the grid is placed against this box,
               // not the page, so it cannot make the page taller than its content.
-              "relative overflow-auto",
+              "rota-classic bg-surface relative overflow-auto",
               full
                 ? "max-h-[calc(100dvh-4.5rem)]"
                 : // The grid shows from 768 px, where there is no phone bar: the 80 px top bar
@@ -1768,7 +1768,7 @@ export function RotaBoard(props: RotaBoardProps) {
               return (
                 <section
                   key={d.date}
-                  className="bg-surface shadow-card rounded-[20px] border border-(--card-edge) p-3"
+                  className="rota-classic bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) p-3"
                 >
                   <h2
                     className={cn(
@@ -1826,7 +1826,7 @@ export function RotaBoard(props: RotaBoardProps) {
       {/* The tools bar under the table (FINAL-rota board): nothing from before is lost. */}
       <section
         aria-label={tb("toolsBar")}
-        className="bg-surface shadow-card flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[20px] border border-(--card-edge) px-3 py-2 text-sm print:hidden"
+        className="bg-surface shadow-card flex flex-wrap items-center gap-x-5 gap-y-2 rounded-(--radius-box) border border-(--card-edge) px-3 py-2 text-sm print:hidden"
       >
         {manager ? (
           <div
@@ -1967,7 +1967,7 @@ export function RotaBoard(props: RotaBoardProps) {
       {/* Totals and filters, opened from the tools bar. */}
       {manager && statsOpen ? (
         <aside
-          className="bg-surface shadow-card flex flex-wrap items-start gap-6 rounded-[20px] border border-(--card-edge) p-4 text-sm print:hidden [&>*]:min-w-56 [&>*]:flex-1"
+          className="bg-surface shadow-card flex flex-wrap items-start gap-6 rounded-(--radius-box) border border-(--card-edge) p-4 text-sm print:hidden [&>*]:min-w-56 [&>*]:flex-1"
           aria-label={tb("stats.title")}
         >
           <dl className="grid grid-cols-2 gap-2">

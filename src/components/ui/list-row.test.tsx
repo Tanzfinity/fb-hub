@@ -70,7 +70,7 @@ describe("ListRow", () => {
         <li>a</li>
       </ListRows>,
     );
-    expect(html).toContain("rounded-[20px]");
+    expect(html).toContain("rounded-(--radius-box)");
   });
 
   it("shows a status word as a visible pill, so tone is not the only signal", () => {

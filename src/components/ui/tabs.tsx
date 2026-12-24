@@ -12,13 +12,13 @@ const VariantContext = React.createContext<Variant>("segmented");
 
 const listStyles: Record<Variant, string> = {
   segmented:
-    "border-border bg-surface-muted relative inline-flex max-w-full gap-1 overflow-x-auto rounded-full border p-1",
+    "border-border bg-surface-muted relative inline-flex max-w-full gap-1 overflow-x-auto rounded-(--radius-pick) border p-1",
   underline: "border-border relative flex max-w-full gap-6 overflow-x-auto border-b",
 };
 
 const triggerStyles: Record<Variant, string> = {
   segmented:
-    "text-muted-foreground hover:text-foreground data-[state=active]:bg-ink data-[state=active]:text-ink-foreground data-[state=active]:shadow-sm min-h-11 rounded-full sm:min-h-9 px-4 py-1.5 text-[13px] font-bold",
+    "text-muted-foreground hover:text-foreground data-[state=active]:bg-ink data-[state=active]:text-ink-foreground data-[state=active]:shadow-sm min-h-11 rounded-(--radius-pick) sm:min-h-9 px-4 py-1.5 text-[13px] font-bold",
   underline:
     "text-muted-foreground hover:text-foreground data-[state=active]:text-foreground focus-visible:outline-offset-[-3px] min-h-11 sm:min-h-0 px-0.5 pb-2.5 text-sm font-semibold data-[state=active]:font-extrabold data-[state=active]:shadow-[inset_0_-3px_var(--primary)]",
 };

@@ -27,7 +27,7 @@ export function GlassPanel({
     <section
       aria-labelledby={id}
       className={cn(
-        "relative isolate overflow-hidden rounded-[26px] border border-(--panel-glass-edge) bg-(image:--panel-glass-fill) shadow-(--panel-glass-shadow) backdrop-blur-[16px] backdrop-saturate-150",
+        "relative isolate overflow-hidden rounded-(--radius-panel) border border-(--panel-glass-edge) bg-(image:--panel-glass-fill) shadow-(--panel-glass-shadow) backdrop-blur-[16px] backdrop-saturate-150",
         dense ? "p-4" : "p-5 sm:p-6",
       )}
     >

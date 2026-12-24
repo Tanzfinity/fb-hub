@@ -33,15 +33,18 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
   }
 
   return (
-    <AppShell
-      workspace={workspace}
-      organisations={workspace.organisations}
-      property={current}
-      properties={properties}
-      scopeAll={mode === "all"}
-      unreadCount={workspace.unreadCount}
-    >
-      <NoticeProvider>{children}</NoticeProvider>
-    </AppShell>
+    // The marker switches the signed-in app to the Sunrise look (globals.css, end).
+    <div data-look="sunrise" className="flex min-h-full flex-1 flex-col">
+      <AppShell
+        workspace={workspace}
+        organisations={workspace.organisations}
+        property={current}
+        properties={properties}
+        scopeAll={mode === "all"}
+        unreadCount={workspace.unreadCount}
+      >
+        <NoticeProvider>{children}</NoticeProvider>
+      </AppShell>
+    </div>
   );
 }

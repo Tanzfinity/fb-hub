@@ -19,7 +19,7 @@ import {
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatLongDate, londonToday } from "@/core/time";
+import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import {
   defaultSicknessPeriod,
@@ -64,7 +64,6 @@ export default async function SicknessCostPage({
 
   const header = (
     <PageHeader
-      kicker={formatLongDate(new Date())}
       eyebrow={tp("eyebrow")}
       title={t("title")}
       description={t("description")}

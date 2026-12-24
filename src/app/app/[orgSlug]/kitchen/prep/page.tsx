@@ -18,7 +18,7 @@ import { DepartmentLimit } from "@/components/department-limit";
 import { kitchenBoards } from "@/core/kitchen-boards";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime, formatLongDate, londonToday } from "@/core/time";
+import { formatDateTime, londonToday } from "@/core/time";
 import {
   buildPrepList,
   closePrepList,
@@ -106,7 +106,6 @@ export default async function PrepPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("prep.title")}
         description={t("prep.description")}
         actions={

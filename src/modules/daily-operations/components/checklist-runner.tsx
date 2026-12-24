@@ -245,7 +245,7 @@ export function ChecklistRunner({
       {syncMessage ? <Alert tone="success">{syncMessage}</Alert> : null}
 
       <div
-        className="bg-surface shadow-card sticky top-(--app-header-h) z-10 rounded-[20px] border border-(--card-edge) px-4 py-3"
+        className="bg-surface shadow-card sticky top-(--app-header-h) z-10 rounded-(--radius-box) border border-(--card-edge) px-4 py-3"
         aria-live="polite"
       >
         <div className="flex items-center justify-between text-sm font-semibold">
@@ -269,7 +269,7 @@ export function ChecklistRunner({
             <li
               key={item.id}
               className={cn(
-                "bg-surface shadow-card rounded-[20px] border border-(--card-edge) p-4 sm:p-5",
+                "bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) p-4 sm:p-5",
                 a.outOfRange && "border-danger",
               )}
             >

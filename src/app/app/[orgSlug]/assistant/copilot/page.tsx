@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { formatLongDate } from "@/core/time";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AssistantTabs } from "@/components/app-shell/section-tabs";
@@ -36,7 +35,6 @@ export default async function CopilotPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={formatLongDate(new Date())}
         title={t("title")}
         description={current ? t("hintProperty", { property: current.name }) : t("hint")}
       />

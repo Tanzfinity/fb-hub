@@ -23,7 +23,7 @@ export async function TemplatesPanel({
   return (
     <details
       id="templates"
-      className="bg-surface shadow-card scroll-mt-24 rounded-[20px] border border-(--card-edge)"
+      className="bg-surface shadow-card scroll-mt-24 rounded-(--radius-box) border border-(--card-edge)"
     >
       <summary className="flex cursor-pointer items-center gap-2 p-4 font-semibold">
         <LayoutTemplate className="size-4" aria-hidden />

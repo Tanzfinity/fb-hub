@@ -3,7 +3,6 @@ import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { Grid3x3 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { formatLongDate } from "@/core/time";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
@@ -76,11 +75,7 @@ export default async function SkillsMatrixPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={formatLongDate(new Date())}
-        title={t("skills.matrixTitle")}
-        description={t("skills.matrixDescription")}
-      />
+      <PageHeader title={t("skills.matrixTitle")} description={t("skills.matrixDescription")} />
       <WorkforceTabs ws={ws} />
       <Card>
         <CardContent className="pt-6">

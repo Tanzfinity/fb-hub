@@ -20,7 +20,7 @@ export function TileLink({
   return (
     <Link
       href={href}
-      className="border-border bg-surface hover:bg-surface-muted flex h-full min-h-11 items-center gap-4 rounded-[20px] border p-5"
+      className="border-border bg-surface hover:bg-surface-muted flex h-full min-h-11 items-center gap-4 rounded-(--radius-box) border p-5"
     >
       <span
         className={cn(

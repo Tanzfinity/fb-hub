@@ -132,7 +132,7 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
           {task.description}
         </p>
       ) : null}
-      <dl className="bg-surface-muted grid gap-x-6 gap-y-3 rounded-[20px] p-5 text-sm sm:grid-cols-[auto_1fr]">
+      <dl className="bg-surface-muted grid gap-x-6 gap-y-3 rounded-(--radius-box) p-5 text-sm sm:grid-cols-[auto_1fr]">
         {details.map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-muted-foreground">{k}</dt>

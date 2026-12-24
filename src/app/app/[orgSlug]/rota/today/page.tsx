@@ -9,7 +9,6 @@ import { Skeleton } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatLongDate } from "@/core/time";
 import { WorkingToday } from "@/modules/rota/components/working-today";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,7 +34,7 @@ export default async function RotaTodayPage({ params }: PageProps<"/app/[orgSlug
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-      <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+      <PageHeader title={t("title")} />
       <Suspense fallback={<Skeleton className="h-72 w-full rounded-lg" />}>
         <WorkingToday ws={ws} />
       </Suspense>

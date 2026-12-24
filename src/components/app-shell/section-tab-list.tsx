@@ -20,8 +20,8 @@ export type SectionTab = {
 };
 
 /**
- * Pill tabs linking the pages that share one navigation entry. The current one is navy with
- * white text, and counts are grey unless something is late (Option A, owner 12/12/2026).
+ * Word tabs linking the pages that share one menu entry (design 2026-12-23): the open one is
+ * bold with a 3 px line under it. Counts are grey unless something is late.
  */
 export function SectionTabList({
   tabs,
@@ -37,7 +37,7 @@ export function SectionTabList({
   if (tabs.length < 2) return null;
   return (
     <nav aria-label={label} className={cn(className, "overflow-x-auto")}>
-      <ul className="flex gap-1.5 py-1.5">
+      <ul className="border-border flex w-max min-w-full gap-6 border-b">
         {tabs.map((tab) => {
           const active =
             tab.active ??
@@ -50,10 +50,10 @@ export function SectionTabList({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-11 items-center gap-2 rounded-full px-4 text-sm whitespace-nowrap transition-colors sm:h-10",
+                  "relative flex h-11 items-center gap-2 px-1 text-[15px] whitespace-nowrap transition-colors focus-visible:outline-offset-[-3px]",
                   active
-                    ? "bg-ink text-ink-foreground font-bold"
-                    : "text-foreground hover:bg-surface-muted font-medium",
+                    ? "text-foreground font-bold shadow-[inset_0_-3px_var(--accent-text)]"
+                    : "text-muted-foreground hover:text-foreground font-medium",
                 )}
               >
                 {tab.label}

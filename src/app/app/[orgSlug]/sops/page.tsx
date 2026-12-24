@@ -12,7 +12,7 @@ import { FeatureCard } from "@/components/ui/feature-card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatLongDate } from "@/core/time";
+import { formatDate } from "@/core/time";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("sops");
@@ -81,7 +81,6 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
         <TabCountsFromPage ws={ws} />
       </Suspense>
       <PageHeader
-        kicker={formatLongDate(new Date())}
         title={t("title")}
         description={t("description")}
         actions={

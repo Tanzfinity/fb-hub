@@ -92,7 +92,7 @@ export default async function SpaAppointmentPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={`${formatDate(day)} · ${londonTime(a.starts_at)}–${londonTime(a.ends_at)}`}
+        eyebrow={`${formatDate(day)} · ${londonTime(a.starts_at)}–${londonTime(a.ends_at)}`}
         title={a.guest_name ?? t("importedGuest")}
         description={
           item.treatmentFailed

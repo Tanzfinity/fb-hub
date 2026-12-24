@@ -10,7 +10,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatLongDate, londonToday } from "@/core/time";
+import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { IssueVoucherForm, VoidVoucherForm } from "@/modules/spa/components/booking-forms";
@@ -39,7 +39,7 @@ export default async function SpaVouchersPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+        <PageHeader title={t("title")} />
         <EmptyState icon={Sparkles} title={ts("noProperty")} />
       </div>
     );
@@ -47,7 +47,7 @@ export default async function SpaVouchersPage({
   if (!canSee) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={current.name} title={t("title")} />
+        <PageHeader eyebrow={current.name} title={t("title")} />
         <SpaTabs ws={ws} />
         <EmptyState icon={Gift} title={t("noAccess")} />
       </div>
@@ -71,11 +71,7 @@ export default async function SpaVouchersPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <SpaTabs ws={ws} />
 
       <Card>
@@ -103,7 +99,7 @@ export default async function SpaVouchersPage({
         ) : list.vouchers.length ? (
           <ul
             aria-label={t("listTitle")}
-            className="border-border bg-surface divide-border divide-y overflow-hidden rounded-[20px] border"
+            className="border-border bg-surface divide-border divide-y overflow-hidden rounded-(--radius-box) border"
           >
             {list.vouchers.map((v) => (
               <li key={v.id} className="flex flex-col gap-3 px-4 py-3">

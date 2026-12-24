@@ -118,7 +118,7 @@ export function TemplateEditor({
         save();
       }}
     >
-      <section className="bg-surface shadow-card flex flex-col gap-4 rounded-[20px] border border-(--card-edge) p-4 sm:p-6">
+      <section className="bg-surface shadow-card flex flex-col gap-4 rounded-(--radius-box) border border-(--card-edge) p-4 sm:p-6">
         <h2 className="text-lg font-semibold">{t("detailsTitle")}</h2>
         <div className="flex flex-col gap-2">
           <Label htmlFor="tpl-name">{t("name")}</Label>
@@ -233,7 +233,7 @@ export function TemplateEditor({
           {rows.map((row, i) => (
             <li
               key={row.key}
-              className="bg-surface shadow-card flex flex-col gap-3 rounded-[20px] border border-(--card-edge) p-4 sm:p-5"
+              className="bg-surface shadow-card flex flex-col gap-3 rounded-(--radius-box) border border-(--card-edge) p-4 sm:p-5"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground text-sm font-semibold">

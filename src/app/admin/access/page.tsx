@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/app-shell/page-header";
+import { AdminPageHeader } from "@/app/admin/admin-page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
@@ -33,7 +33,7 @@ export default async function AdminAccessPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <AdminPageHeader title={t("title")} description={t("description")} />
 
       <Card>
         <CardHeader>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/app-shell/page-header";
+import { AdminPageHeader } from "@/app/admin/admin-page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
@@ -30,7 +30,7 @@ export default async function AdminPlansPage() {
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
+      <AdminPageHeader title={t("title")} description={t("description")} />
       <Alert tone="warning">{t("warning")}</Alert>
 
       {(plans ?? []).map((plan) => (

@@ -88,7 +88,7 @@ export default async function SpaBookingPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={[day ? formatDate(day) : null, b.ref].filter(Boolean).join(" · ")}
+        eyebrow={[day ? formatDate(day) : null, b.ref].filter(Boolean).join(" · ")}
         title={erased ? t("erasedGuest") : (b.guest_name ?? t("erasedGuest"))}
         description={t("summary", {
           lines: item.lines.length,

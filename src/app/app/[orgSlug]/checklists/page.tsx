@@ -14,7 +14,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatLongDate, formatTime } from "@/core/time";
+import { formatTime } from "@/core/time";
 import { dueNext, todayOrder } from "@/core/next-up";
 import { ProgressTrack } from "@/components/ui/progress-track";
 import { startRun } from "@/modules/daily-operations/actions";
@@ -81,7 +81,6 @@ export default async function ChecklistsTodayPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("todayTitle")}
         description={
           today?.length ? t("todaySummary", { done, total: today.length }) : t("todayDescription")

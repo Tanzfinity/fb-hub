@@ -72,8 +72,6 @@ export function AreaTabs({
       stop();
     };
   }, [key, countsUrl, shared, readsItself]);
-  // 12b (17/12/2026): the tabs sit in a white rounded bar under the area cards.
-  const TAB_BAR = "bg-surface shadow-card mb-4 rounded-2xl border border-(--card-edge) px-1.5";
   const leadBox = lead ? <div className="hidden shrink-0 md:block print:hidden">{lead}</div> : null;
   if (!area) {
     // No tab row on the home and Today pages: the header and hero already open both (owner,
@@ -99,7 +97,7 @@ export function AreaTabs({
     <SectionTabList
       tabs={tabs}
       label={labels.sections.replace("{area}", area.label)}
-      className={leadBox ? "min-w-0 flex-1" : TAB_BAR}
+      className={leadBox ? "min-w-0 flex-1" : "mb-4"}
     />
   );
   return leadBox ? (

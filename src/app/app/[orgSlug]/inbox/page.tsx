@@ -22,7 +22,7 @@ import { ActionList } from "@/components/action-centre/action-list";
 import { canApprove, countApprovals } from "@/components/approvals/approvals";
 import { getWorkspace } from "@/core/tenancy";
 import type { WaitingKind, WaitingRow } from "@/core/inbox";
-import { formatDate, formatDateTime, formatLongDate } from "@/core/time";
+import { formatDate, formatDateTime } from "@/core/time";
 import { loadUpdates, loadWaiting } from "./_lib/load";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -59,11 +59,7 @@ export default async function InboxPage({
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <PageHeader
-        kicker={formatLongDate(new Date())}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <LinkTabs
         label={t("tabsLabel")}
         tabs={TABS.map((id) => ({ href: href(id), label: t(`tabs.${id}`), active: id === tab }))}

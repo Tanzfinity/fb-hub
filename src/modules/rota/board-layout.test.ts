@@ -139,7 +139,7 @@ describe("Met Office weather in the day headers (FINAL-rota board)", () => {
     expect(day).not.toMatch(/\{picture \? \(\s*<span/);
   });
   it("anchors hidden labels to the grid's scroll box, so the page cannot grow below its content", () => {
-    expect(board).toContain('"relative overflow-auto",');
+    expect(board).toContain('"rota-classic bg-surface relative overflow-auto",');
   });
   it("credits the Met Office whenever weather is shown, else No data or the position hint", () => {
     expect(page).toMatch(/twx\("credit"\)[\s\S]*twx\("setPosition"\)[\s\S]*twx\("noData"\)/);

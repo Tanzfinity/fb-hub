@@ -255,7 +255,7 @@ export default async function PrintRotaPage({
         <h1 className="text-[26px] font-semibold tracking-tight sm:text-[30px]">{t("title")}</h1>
         <form
           method="get"
-          className="bg-surface shadow-card grid gap-4 rounded-[20px] border border-(--card-edge) p-4 sm:grid-cols-2 lg:grid-cols-4"
+          className="bg-surface shadow-card grid gap-4 rounded-(--radius-box) border border-(--card-edge) p-4 sm:grid-cols-2 lg:grid-cols-4"
         >
           <input type="hidden" name="week" value={monday} />
           <div className="flex flex-col gap-1">

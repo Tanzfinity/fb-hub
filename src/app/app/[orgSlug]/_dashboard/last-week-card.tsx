@@ -66,7 +66,7 @@ export async function LastWeekCard({ ctx }: { ctx: DashCtx }) {
                       ? t("notes.noTakings")
                       : null;
               return (
-                <li key={m.key} className="bg-muted/40 flex flex-col gap-1 rounded-lg p-3">
+                <li key={m.key} className="bg-surface-muted/40 flex flex-col gap-1 rounded-lg p-3">
                   <span className="text-muted-foreground text-xs font-medium">
                     {t(`fig.${m.key}`)}
                   </span>

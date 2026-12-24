@@ -87,12 +87,7 @@ export default async function SpaOnlinePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={current.name}
-        title={t("title")}
-        description={t("description")}
-        back={back}
-      />
+      <PageHeader title={t("title")} description={t("description")} back={back} />
       <SpaTabs ws={ws} />
       {failed ? (
         <Alert tone="danger">{ts("loadFailed")}</Alert>

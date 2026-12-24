@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { departmentCover } from "@/core/department-kind";
-import { formatLongDate } from "@/core/time";
 import { getTranslations } from "next-intl/server";
 import { BedDouble, LayoutList } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -55,7 +54,7 @@ export default async function HousekeepingSetupPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+        <PageHeader title={t("title")} />
         <EmptyState icon={BedDouble} title={th("noProperty")} />
       </div>
     );
@@ -88,11 +87,7 @@ export default async function HousekeepingSetupPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <HousekeepingTabs ws={ws} />
       {rooms.error ? <Alert tone="danger">{th("loadFailed")}</Alert> : null}
 

@@ -23,7 +23,6 @@ import {
   isoToLondonLocal,
   londonLocalToIso,
   londonToday,
-  formatLongDate,
 } from "@/core/time";
 import { leaveYear } from "@/modules/rota/planning";
 import { loadHolidayBalances } from "@/modules/rota/entitlement-data";
@@ -246,17 +245,12 @@ export default async function WorkforceReportsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={formatLongDate(new Date())}
-        eyebrow={t("eyebrow")}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
       <WorkforceTabs ws={ws} />
 
       <form
         method="get"
-        className="bg-surface shadow-card flex flex-wrap items-end gap-3 rounded-[20px] border border-(--card-edge) p-3"
+        className="bg-surface shadow-card flex flex-wrap items-end gap-3 rounded-(--radius-box) border border-(--card-edge) p-3"
       >
         <div className="flex flex-col gap-1">
           <Label htmlFor="wr-from">{t("from")}</Label>

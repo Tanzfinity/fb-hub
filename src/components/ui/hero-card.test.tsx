@@ -53,7 +53,7 @@ describe("HeroCard", () => {
   });
 
   it("has the 20px card radius of the navy boards", () => {
-    expect(html()).toContain("rounded-[20px]");
+    expect(html()).toContain("rounded-(--radius-box)");
     expect(html()).not.toContain("rounded-[22px]");
   });
 

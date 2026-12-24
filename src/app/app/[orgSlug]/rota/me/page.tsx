@@ -14,7 +14,6 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import {
   addDays,
   formatDate,
-  formatLongDate,
   isoToLondonLocal,
   londonLocalToIso,
   londonToday,
@@ -199,7 +198,6 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        kicker={formatLongDate(new Date())}
         title={t("myShifts")}
         back={{ href: `/app/${slug}/rota`, label: t("backToRota") }}
       />

@@ -14,7 +14,7 @@ import { listTeam } from "@/core/people";
 import { ForbiddenError } from "@/core/permissions";
 import { listMyProperties } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatLongDate, londonToday } from "@/core/time";
+import { formatDate, londonToday } from "@/core/time";
 import { LicenceForm } from "@/modules/regulatory/components/licence-form";
 import { loadLicences } from "@/modules/regulatory/licence-data";
 import { licenceDue, type LicenceDue } from "@/modules/regulatory/licences";
@@ -113,7 +113,6 @@ export default async function LicencesPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={formatLongDate(new Date())}
         title={t("licences.title")}
         description={t("licences.description")}
         back={{ href: root, label: t("workspace.back") }}

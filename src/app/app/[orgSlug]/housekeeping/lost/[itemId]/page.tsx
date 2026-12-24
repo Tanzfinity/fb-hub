@@ -8,7 +8,7 @@ import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatDateTime, formatLongDate, londonToday } from "@/core/time";
+import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { housekeepingAccess } from "@/modules/housekeeping/access";
 import { HousekeepingLimit } from "@/modules/housekeeping/components/housekeeping-limit";
@@ -57,11 +57,10 @@ export default async function LostItemPage({
   const { ws, limited, ownerDetails } = housekeepingAccess(signedIn, cover, item.location_id);
   const manager = can(ws, "housekeeping.manage");
   const canDispose = can(ws, "housekeeping.lost_dispose");
-  const [{ data: room }, { data: location }, owner] = await Promise.all([
+  const [{ data: room }, owner] = await Promise.all([
     item.room_id
       ? supabase.from("hk_rooms").select("number").eq("id", item.room_id).maybeSingle()
       : Promise.resolve({ data: null }),
-    supabase.from("locations").select("name").eq("id", item.location_id).maybeSingle(),
     // Owner details are private: housekeeping and whole-property managers only (the function
     // checks again).
     ownerDetails
@@ -82,7 +81,6 @@ export default async function LostItemPage({
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <PageHeader
-        kicker={[formatLongDate(new Date()), location?.name].filter(Boolean).join(" · ")}
         back={{ href: base, label: t("lost.back") }}
         eyebrow={t(`lost.categories.${item.category}` as "lost.categories.other")}
         title={item.description}

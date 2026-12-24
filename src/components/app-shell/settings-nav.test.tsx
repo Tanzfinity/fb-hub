@@ -17,32 +17,22 @@ const html = renderToStaticMarkup(
 const link = (label: string) => html.match(new RegExp(`<a[^>]*>${label}</a>`))?.[0] ?? "";
 
 describe("SettingsNav", () => {
-  it("marks the current section as a navy pill with white text (the section-tab style, Option A)", () => {
+  it("marks the current section as a bold word with a line under it (the section-tab style)", () => {
     const current = link("People");
     expect(current).toContain('aria-current="page"');
-    expect(current).toContain("bg-ink");
-    expect(current).toContain("text-ink-foreground");
-    expect(current).toContain("rounded-full");
-    expect(html).not.toContain("bg-hero");
+    expect(current).toContain("shadow-[inset_0_-3px_var(--accent-text)]");
+    expect(html).not.toContain("bg-ink");
   });
 
-  it("other sections are plain pills, 44px tall on phones", () => {
+  it("other sections are plain words, 44px tall on phones", () => {
     for (const label of ["Business", "Roles"]) {
       const other = link(label);
       expect(other).not.toContain("aria-current");
-      expect(other).toContain("rounded-full");
       expect(other).toContain("h-11");
     }
   });
 
-  it("leaves room for the 3px focus outline inside the scrolling strip", () => {
-    // The nav scrolls sideways, which also clips vertically: 1.5 (6px) covers the 3px outline
-    // plus its 2px offset (globals.css :focus-visible).
-    expect(html).toMatch(/<ul class="[^"]*\bpy-1\.5\b/);
-    expect(html).toMatch(/<nav[^>]*class="[^"]*\bsm:px-1\.5\b/);
-  });
-
-  it("the current pill's focus outline uses the text colour, not the colour of its fill", () => {
-    expect(link("People")).toContain("focus-visible:outline-foreground");
+  it("keeps the focus ring inside the scrolling strip, which clips what sticks out", () => {
+    expect(link("People")).toContain("focus-visible:outline-offset-[-3px]");
   });
 });

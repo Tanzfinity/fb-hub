@@ -16,7 +16,7 @@ import { listTeam } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime, formatLongDate } from "@/core/time";
+import { formatDateTime } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import {
   ChecklistRunner,
@@ -154,7 +154,6 @@ export default async function RoomPage({
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <PageHeader
-        kicker={formatLongDate(new Date())}
         back={{ href: base, label: t("room.back") }}
         eyebrow={[
           type?.name,

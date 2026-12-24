@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime, formatLongDate, nowMs } from "@/core/time";
+import { formatDateTime, nowMs } from "@/core/time";
 import { createTask } from "@/modules/tasks/actions";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -108,11 +108,7 @@ export default async function TasksPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       {tasksError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
       {view === "mine" && !tasksError ? (
         <HeroCard
@@ -133,9 +129,9 @@ export default async function TasksPage({
       <details
         id="new-task"
         open={newParam === "task"}
-        className="group bg-surface shadow-card scroll-mt-24 rounded-[20px] border border-(--card-edge)"
+        className="group bg-surface shadow-card scroll-mt-24 rounded-(--radius-box) border border-(--card-edge)"
       >
-        <summary className="text-primary flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-[20px] px-5 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+        <summary className="text-primary flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-(--radius-box) px-5 py-3 font-semibold [&::-webkit-details-marker]:hidden">
           <Plus className="size-5" aria-hidden />
           {t("newTask")}
         </summary>

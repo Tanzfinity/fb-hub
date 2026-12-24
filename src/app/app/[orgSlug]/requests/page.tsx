@@ -17,7 +17,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { ListRows } from "@/components/ui/list-row";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatLongDate } from "@/core/time";
+import { formatDate } from "@/core/time";
 import { loadMyRequests } from "@/modules/rota/requests/data";
 import { STATUS_TONE, groupMyRequests, oldestOpen } from "@/modules/rota/requests/logic";
 import { LeaveRequestForm } from "@/modules/rota/requests/components/leave-request-form";
@@ -99,7 +99,6 @@ export default async function MyRequestsPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        kicker={formatLongDate(new Date())}
         title={t("title")}
         description={t("description")}
         back={{ href: `/app/${slug}/rota/me`, label: t("backToMyShifts") }}

@@ -119,7 +119,7 @@ export function YourAreasList({
                 href={a.href}
                 data-area-card={a.key}
                 data-strip={strip}
-                className={`bg-surface shadow-card hover:bg-mist relative flex h-full flex-col gap-3 overflow-hidden rounded-[20px] border border-(--card-edge) px-5 pt-6 pb-4 transition-colors before:absolute before:inset-x-0 before:top-0 before:h-[5px] before:content-[''] ${STRIPS[strip]}`}
+                className={`bg-surface shadow-card hover:bg-mist relative flex h-full flex-col gap-3 overflow-hidden rounded-(--radius-box) border border-(--card-edge) px-5 pt-6 pb-4 transition-colors before:absolute before:inset-x-0 before:top-0 before:h-[5px] before:content-[''] ${STRIPS[strip]}`}
               >
                 <span className="flex items-center gap-3">
                   <span className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-(image:--icon-disc) text-white">

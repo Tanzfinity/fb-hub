@@ -147,11 +147,11 @@ export default async function IssuePage({
             <img
               src={photoUrl}
               alt={t("photoAlt", { title: issue.title })}
-              className="border-border max-h-80 rounded-[20px] border object-contain"
+              className="border-border max-h-80 rounded-(--radius-box) border object-contain"
             />
           </a>
         ) : null}
-        <dl className="bg-surface-muted grid gap-3 rounded-[20px] p-5 text-sm sm:grid-cols-2">
+        <dl className="bg-surface-muted grid gap-3 rounded-(--radius-box) p-5 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-muted-foreground">{t("owner")}</dt>
             <dd className="font-semibold">

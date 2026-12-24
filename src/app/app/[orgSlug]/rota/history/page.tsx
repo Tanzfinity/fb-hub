@@ -11,14 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import {
-  addDays,
-  formatDate,
-  formatDateTime,
-  formatLongDate,
-  isoToLondonLocal,
-  londonToday,
-} from "@/core/time";
+import { addDays, formatDate, formatDateTime, isoToLondonLocal, londonToday } from "@/core/time";
 import { coversWholeProperty } from "@/modules/rota/scope";
 import { parseWeek, weekBounds } from "@/modules/rota/week";
 import { TableScroll } from "@/components/ui/table-scroll";
@@ -111,11 +104,7 @@ export default async function RotaHistoryPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="secondary" size="sm">
           <Link href={link(addDays(monday, -7))} aria-label={tr("previousWeek")}>

@@ -8,7 +8,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
-import { formatLongDate, londonToday } from "@/core/time";
+import { londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { TreatmentExtrasForm } from "@/modules/spa/components/booking-setup-forms";
 import { TherapistLinksForm, TreatmentForm } from "@/modules/spa/components/forms";
@@ -34,7 +34,7 @@ export default async function SpaTreatmentsPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
+        <PageHeader title={t("title")} />
         <EmptyState icon={Sparkles} title={ts("noProperty")} />
       </div>
     );
@@ -52,11 +52,7 @@ export default async function SpaTreatmentsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${current.name}`}
-        title={t("title")}
-        description={t("description")}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <SpaTabs ws={ws} />
       {setup.failed || booking.failed || staff.failed ? (
         <Alert tone="danger">{ts("loadFailed")}</Alert>

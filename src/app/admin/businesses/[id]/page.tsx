@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/app-shell/page-header";
+import { AdminPageHeader } from "@/app/admin/admin-page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
@@ -84,7 +84,7 @@ export default async function AdminBusinessPage({ params }: PageProps<"/admin/bu
 
   return (
     <>
-      <PageHeader
+      <AdminPageHeader
         title={b.name}
         description={t("business.description")}
         back={{ href: "/admin/businesses", label: t("business.back") }}

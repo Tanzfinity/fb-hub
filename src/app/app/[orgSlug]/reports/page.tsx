@@ -7,7 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { getMfaLevel } from "@/core/mfa";
 import { getWorkspace } from "@/core/tenancy";
-import { formatDate, isoToLondonLocal, londonToday, formatLongDate } from "@/core/time";
+import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { HubCard } from "@/modules/reporting/components/hub-card";
 import Link from "@/components/ui/link";
 import { TrendingDown } from "lucide-react";
@@ -83,7 +83,6 @@ export default async function ReportsHubPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        kicker={`${formatLongDate(new Date())} · ${scope.propertyLabel}`}
         eyebrow={t("range", { from: formatDate(scope.from), to: formatDate(scope.to) })}
         title={t("title")}
         description={t("description")}
