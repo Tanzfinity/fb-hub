@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, Globe, Sparkles } from "lucide-react";
+import { CalendarDays, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
@@ -98,7 +98,6 @@ export default async function SpaBookingsPage({
                   <div className="min-w-0 flex-1">
                     <ListRow
                       href={`${base}/bookings/${b.ref}`}
-                      icon={Globe}
                       tone="warning"
                       title={[
                         first
@@ -208,7 +207,6 @@ export default async function SpaBookingsPage({
                   <div className="min-w-0 flex-1">
                     <ListRow
                       href={`${base}/bookings/${b.ref}`}
-                      icon={CalendarDays}
                       tone={
                         b.status === "cancelled" || b.status === "no_show" ? "neutral" : "accent"
                       }

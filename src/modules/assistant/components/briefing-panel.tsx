@@ -30,11 +30,7 @@ export function BriefingPanel({
     <div className="flex flex-col gap-4">
       <Card>
         <CardContent className="flex flex-col gap-4 pt-6">
-          <SectionHeading
-            title={t("briefingHeading")}
-            description={t("briefingHint")}
-            icon={ClipboardList}
-          />
+          <SectionHeading title={t("briefingHeading")} description={t("briefingHint")} />
           <form action={action}>
             <input type="hidden" name="orgSlug" value={orgSlug} />
             <BriefingButton label={t("briefingButton")} />

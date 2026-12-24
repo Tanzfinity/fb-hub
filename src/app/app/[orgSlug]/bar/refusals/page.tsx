@@ -3,7 +3,7 @@ import { workspaceAt } from "@/core/department-limits";
 import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Download, ShieldCheck, ShieldX } from "lucide-react";
+import { Download, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -171,7 +171,6 @@ export default async function RefusalsPage({
         <section aria-labelledby="ref-list" className="flex flex-col gap-3">
           <SectionHeading
             id="ref-list"
-            icon={ShieldX}
             title={view ? t("refusals.list") : t("refusals.listOwn")}
             description={t("refusals.retention")}
           />

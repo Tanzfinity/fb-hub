@@ -1,32 +1,25 @@
-import { Wrench } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ClipboardCheck } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { ListRow, ListRows, RowChevron } from "./list-row";
 
 describe("ListRow", () => {
   it("shows the whole title, wrapped, when it must be read in full", () => {
     const long = "Why is the walk-in fridge reading 9°C after the delivery this morning?";
-    const html = renderToStaticMarkup(<ListRow icon={ClipboardCheck} title={long} fullTitle />);
+    const html = renderToStaticMarkup(<ListRow title={long} fullTitle />);
     expect(html).toMatch(new RegExp(`class="[^"]*break-words[^"]*"[^>]*>${long}`));
     expect(html).not.toMatch(/class="[^"]*truncate[^"]*"[^>]*>Why is/);
   });
 
   it("wraps the meta line too when the title is shown in full", () => {
     const html = renderToStaticMarkup(
-      <ListRow
-        icon={ClipboardCheck}
-        title="T"
-        meta="06/12/2026 · Alex Taylor · Copilot"
-        fullTitle
-      />,
+      <ListRow title="T" meta="06/12/2026 · Alex Taylor · Copilot" fullTitle />,
     );
     expect(html).not.toMatch(/class="[^"]*truncate[^"]*"[^>]*>06\/12/);
   });
 
   it("makes the whole row one link with title and meta", () => {
     const html = renderToStaticMarkup(
-      <ListRow href="/a" icon={ClipboardCheck} title="Opening checks" meta="Done 07/12 08:40" />,
+      <ListRow href="/a" title="Opening checks" meta="Done 07/12 08:40" />,
     );
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(html).toMatch(/<a [^>]*href="\/a"[^>]*>[\s\S]*Opening checks[\s\S]*Done 07\/12 08:40/);
@@ -34,34 +27,35 @@ describe("ListRow", () => {
 
   it("passes extra link settings to the row's link", () => {
     const html = renderToStaticMarkup(
-      <ListRow href="/a" icon={ClipboardCheck} title="T" linkProps={{ target: "_blank" }} />,
+      <ListRow href="/a" title="T" linkProps={{ target: "_blank" }} />,
     );
     expect(html).toMatch(/<a [^>]*target="_blank"[^>]*href="\/a"/);
   });
 
   it("is a plain row without a link or chevron when there is no href", () => {
-    const html = renderToStaticMarkup(<ListRow icon={ClipboardCheck} title="T" />);
+    const html = renderToStaticMarkup(<ListRow title="T" />);
     expect(html).not.toContain("<a ");
     expect(html).not.toContain("m9 18 6-6-6-6");
   });
 
-  it("colours the icon and meta for danger", () => {
-    const html = renderToStaticMarkup(
-      <ListRow href="/a" icon={ClipboardCheck} tone="danger" title="T" meta="Overdue" />,
-    );
-    expect(html).toContain("bg-danger-tint");
+  it("colours the quiet line for danger and has no symbols (owner, 24/12/2026)", () => {
+    const html = renderToStaticMarkup(<ListRow href="/a" tone="danger" title="T" meta="Overdue" />);
     expect(html).toMatch(/class="[^"]*text-danger[^"]*"[^>]*>Overdue/);
+    expect(html).toMatch(/class="[^"]*font-semibold[^"]*"[^>]*>T</);
+    expect(html).not.toContain("<svg");
   });
 
-  it("uses the board tint pairs for the icon and a semibold title", () => {
-    const warn = renderToStaticMarkup(<ListRow icon={ClipboardCheck} tone="warning" title="T" />);
-    expect(warn).toContain("bg-warning-tint");
-    const neutral = renderToStaticMarkup(
-      <ListRow icon={ClipboardCheck} tone="neutral" title="T" />,
+  it("a list with a title is the picture's box: tinted strip, h2 and count", () => {
+    const html = renderToStaticMarkup(
+      <ListRows title="Prep list" count="2 of 5" tone="mauve" id="prep">
+        <ListRow title="Chicken stock" />
+      </ListRows>,
     );
-    expect(neutral).toContain("bg-neutral-tint");
-    expect(neutral).toContain("text-neutral-foreground");
-    expect(neutral).toMatch(/class="[^"]*font-semibold[^"]*"[^>]*>T</);
+    expect(html).toMatch(/<section[^>]*id="prep"/);
+    expect(html).toContain("bg-box-mauve");
+    expect(html).toMatch(/<h2[^>]*>Prep list<\/h2>/);
+    expect(html).toContain("2 of 5");
+    expect(html).toMatch(/<ul[^>]*aria-label="Prep list"/);
   });
 
   it("frames a list like a card: 20px corners", () => {
@@ -77,7 +71,6 @@ describe("ListRow", () => {
     const html = renderToStaticMarkup(
       <ListRow
         href="/a"
-        icon={ClipboardCheck}
         tone="danger"
         title="Close the walk-in fridge door"
         meta="Overdue · 3 h late · Alex Taylor"
@@ -93,20 +86,11 @@ describe("ListRow", () => {
     // The meta line keeps its danger colour. Putting "Overdue" first is up to the page
     // (overdueLabel in src/core/late-by.ts); ListRow shows the meta as given.
     expect(html).toMatch(/class="[^"]*text-danger[^"]*"[^>]*>Overdue · 3 h late/);
-    // The pill sits before the chevron.
-    expect(html.indexOf("Critical")).toBeLessThan(html.lastIndexOf("<svg"));
   });
 
   it("shows no status pill without a status", () => {
-    const html = renderToStaticMarkup(<ListRow icon={ClipboardCheck} tone="danger" title="T" />);
+    const html = renderToStaticMarkup(<ListRow tone="danger" title="T" />);
     expect(html).not.toContain('data-slot="row-status"');
-  });
-
-  it("renders trailing content before the chevron", () => {
-    const html = renderToStaticMarkup(
-      <ListRow href="/a" icon={ClipboardCheck} title="T" trailing={<span>Badge</span>} />,
-    );
-    expect(html.indexOf("Badge")).toBeLessThan(html.lastIndexOf("<svg"));
   });
 });
 
@@ -130,18 +114,10 @@ describe("ListRows", () => {
   it("wraps each row in a list item", () => {
     const html = renderToStaticMarkup(
       <ListRows>
-        <ListRow icon={Wrench} title="One" />
-        <ListRow icon={Wrench} title="Two" />
+        <ListRow title="One" />
+        <ListRow title="Two" />
       </ListRows>,
     );
     expect(html.match(/<li/g)).toHaveLength(2);
-  });
-});
-
-describe("ListRow icon shape (FINAL boards)", () => {
-  it("puts the icon in a rounded square, not a circle", () => {
-    const html = renderToStaticMarkup(<ListRow icon={Wrench} title="T" />);
-    expect(html).toMatch(/<span class="[^"]*size-9[^"]*rounded-\[10px\]/);
-    expect(html).not.toMatch(/size-9[^"]*rounded-full/);
   });
 });

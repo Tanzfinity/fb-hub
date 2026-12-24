@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { CircleAlert, MessagesSquare, PenLine } from "lucide-react";
+import { MessagesSquare, PenLine } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
 import { HeroCard } from "@/components/ui/hero-card";
@@ -102,7 +102,6 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
       >
         <SectionHeading
           id="open-issues-title"
-          icon={CircleAlert}
           title={t("openIssues")}
           description={t("openIssuesDescription")}
         />
@@ -119,7 +118,6 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
                 <ListRow
                   key={item.id}
                   href={`${base}/${item.handover_id}`}
-                  icon={CircleAlert}
                   tone={SEVERITY_TONE[severity]}
                   title={item.body}
                   meta={[
@@ -138,7 +136,7 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
       </section>
 
       <section aria-labelledby="recent-title" className="flex flex-col gap-3">
-        <SectionHeading id="recent-title" icon={MessagesSquare} title={t("recent")} />
+        <SectionHeading id="recent-title" title={t("recent")} />
         {handoversError ? (
           <Alert tone="danger">{t("recentError")}</Alert>
         ) : !handovers?.length ? (
@@ -163,7 +161,6 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
               <ListRow
                 key={h.id}
                 href={`${base}/${h.id}`}
-                icon={MessagesSquare}
                 tone={h.acknowledged_at ? "accent" : "warning"}
                 title={`${h.shift_label} · ${site.get(h.location_id) ?? ""}`}
                 meta={`${displayName(people, h.author_id)} · ${formatDateTime(h.submitted_at)}${

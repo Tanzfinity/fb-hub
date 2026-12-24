@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import {
-  BedDouble,
   CalendarCheck2,
   CalendarDays,
   CircleAlert,
@@ -181,7 +180,6 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
               {posting.map((p) => (
                 <ListRow
                   key={p.booking_id}
-                  icon={BedDouble}
                   tone="warning"
                   title={t("toPostRow", {
                     ref: p.ref,
@@ -224,7 +222,6 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
               {staff.therapists.map((p) => (
                 <ListRow
                   key={p.id}
-                  icon={UserRound}
                   tone="accent"
                   title={p.name}
                   meta={hours(byTherapist.get(p.id) ?? 0)}
@@ -244,7 +241,6 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
                 .map((r) => (
                   <ListRow
                     key={r.id}
-                    icon={DoorOpen}
                     tone="accent"
                     title={r.name}
                     meta={hours(byRoom.get(r.id) ?? 0)}
@@ -257,14 +253,9 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
         </section>
       </div>
       <ListRows label={t("links")}>
-        <ListRow href={`${base}/diary`} icon={CalendarDays} tone="accent" title={t("openDiary")} />
-        <ListRow href={`${base}/my-day`} icon={UserRound} tone="accent" title={t("openMyDay")} />
-        <ListRow
-          href={`${base}/bookings`}
-          icon={CalendarCheck2}
-          tone="accent"
-          title={t("openBookings")}
-        />
+        <ListRow href={`${base}/diary`} tone="accent" title={t("openDiary")} />
+        <ListRow href={`${base}/my-day`} tone="accent" title={t("openMyDay")} />
+        <ListRow href={`${base}/bookings`} tone="accent" title={t("openBookings")} />
       </ListRows>
     </div>
   );

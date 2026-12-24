@@ -60,7 +60,6 @@ export default async function DepartmentsPage({ params }: PageProps<"/app/[orgSl
               <ListRow
                 key={d.id}
                 href={`${base}/departments/${d.id}`}
-                icon={Network}
                 title={d.name}
                 meta={[
                   tk.has(d.kind as never) ? tk(d.kind as never) : tk("other"),

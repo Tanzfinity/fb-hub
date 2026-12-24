@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CalendarX, DoorOpen, ScrollText, Sparkles, Wrench } from "lucide-react";
+import { Sparkles, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { MfaRequired } from "@/components/mfa/mfa-required";
@@ -187,7 +187,6 @@ export default async function SpaSetupPage({ params }: PageProps<"/app/[orgSlug]
             {setup.rooms.map((r) => (
               <ListRow
                 key={r.id}
-                icon={DoorOpen}
                 tone={r.archived_at ? "neutral" : "accent"}
                 title={r.name}
                 meta={[t(`kinds.${r.kind}`), r.archived_at ? t("archived") : null]
@@ -245,7 +244,6 @@ export default async function SpaSetupPage({ params }: PageProps<"/app/[orgSlug]
             {booking.closures.map((c) => (
               <ListRow
                 key={c.id}
-                icon={CalendarX}
                 tone="neutral"
                 title={formatDate(c.on_date)}
                 meta={c.reason ?? undefined}
@@ -381,7 +379,6 @@ export default async function SpaSetupPage({ params }: PageProps<"/app/[orgSlug]
                 <ListRow
                   key={`${row.at}-${i}`}
                   href={`/app/${slug}/spa/appointments/${row.appointment_id}`}
-                  icon={ScrollText}
                   tone="neutral"
                   title={t(`logActions.${row.action}` as never)}
                   meta={[formatDateTime(row.at), row.actor_name ?? "—"].join(" · ")}

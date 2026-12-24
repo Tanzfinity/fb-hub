@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { departmentCover } from "@/core/department-kind";
 import { getTranslations } from "next-intl/server";
-import { BedDouble, LayoutList } from "lucide-react";
+import { BedDouble } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { HousekeepingTabs } from "@/components/app-shell/section-tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -118,7 +118,6 @@ export default async function HousekeepingSetupPage({
               <ListRow
                 key={ty.id}
                 href={`${base}/setup/types/${ty.id}`}
-                icon={LayoutList}
                 tone={ty.archived_at ? "neutral" : "accent"}
                 title={ty.name}
                 meta={[
@@ -181,7 +180,6 @@ export default async function HousekeepingSetupPage({
               <ListRow
                 key={r.id}
                 href={`${base}/setup/rooms/${r.id}`}
-                icon={BedDouble}
                 title={th("roomTitle", { number: r.number })}
                 meta={[
                   typeName.get(r.room_type_id),
@@ -203,7 +201,6 @@ export default async function HousekeepingSetupPage({
                 <ListRow
                   key={r.id}
                   href={`${base}/setup/rooms/${r.id}`}
-                  icon={BedDouble}
                   tone="neutral"
                   title={th("roomTitle", { number: r.number })}
                   meta={t("archived")}

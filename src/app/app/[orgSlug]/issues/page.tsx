@@ -181,7 +181,6 @@ export default async function IssuesPage({
                 <ListRow
                   key={issue.id}
                   href={`${base}/${issue.id}`}
-                  icon={TriangleAlert}
                   tone={row.tone}
                   fullTitle
                   title={issue.title}

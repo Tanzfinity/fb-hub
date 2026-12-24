@@ -190,7 +190,7 @@ export default async function PrepPage({
           </Card>
 
           <section aria-labelledby="prep-tasks" className="flex flex-col gap-3">
-            <SectionHeading id="prep-tasks" icon={ListChecks} title={t("prep.tasks")} />
+            <SectionHeading id="prep-tasks" title={t("prep.tasks")} />
             {tasks.length === 0 ? (
               <p className="text-muted-foreground text-sm">{t("prep.noTasks")}</p>
             ) : (

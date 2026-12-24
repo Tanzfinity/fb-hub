@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Ban, History } from "lucide-react";
+import { Ban } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -107,7 +107,7 @@ export default async function EightySixPage({ params }: PageProps<"/app/[orgSlug
 
         <div className="flex flex-col gap-6">
           <section aria-labelledby="e86-active" className="flex flex-col gap-3">
-            <SectionHeading id="e86-active" icon={Ban} title={t("eightySix.active")} />
+            <SectionHeading id="e86-active" title={t("eightySix.active")} />
             {AREAS_86.map((area) => {
               const rows = active.filter((r) => r.area === area);
               return (
@@ -153,7 +153,7 @@ export default async function EightySixPage({ params }: PageProps<"/app/[orgSlug
           </section>
 
           <section aria-labelledby="e86-history" className="flex flex-col gap-3">
-            <SectionHeading id="e86-history" icon={History} title={t("eightySix.history")} />
+            <SectionHeading id="e86-history" title={t("eightySix.history")} />
             {earlier.length === 0 ? (
               <p className="text-muted-foreground text-sm">{t("eightySix.noHistory")}</p>
             ) : (

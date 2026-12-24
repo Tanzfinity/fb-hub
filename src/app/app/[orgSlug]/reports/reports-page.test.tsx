@@ -188,11 +188,11 @@ describe("Reports", () => {
 
   it("leaves the figures out when there are none, or for someone limited to departments", async () => {
     h.ownOnly = true;
-    expect(await page()).not.toContain("Figures by area");
+    expect(await page()).not.toContain("data-figures=");
     h.ownOnly = false;
     h.perms = [];
     h.modules = [];
-    expect(await page()).not.toContain("Figures by area");
+    expect(await page()).not.toContain("data-figures=");
   });
 
   it("every report finds its words, also with nothing recorded (Spa: therapist use)", async () => {

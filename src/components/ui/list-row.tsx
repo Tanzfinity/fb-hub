@@ -1,8 +1,10 @@
 import * as React from "react";
 import Link from "@/components/ui/link";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/feedback";
+import { ShowMoreRows } from "@/components/ui/show-more";
+import { TintBox, type BoxTone } from "@/components/ui/tint-box";
 
 /** A row's status word as a pill (the board's priority rows): Critical, Overdue, High… */
 export type RowStatus = {
@@ -31,13 +33,12 @@ export function RowChevron({ className }: { className?: string }) {
 }
 
 /**
- * The one list row used on the dashboard, the Action Centre and module lists: a status-tinted
- * icon, a bold title, a meta line and (when linked) a chevron. With `href` the whole row is the
- * link. Use one icon per list; the tone carries the status, the meta text says it in words.
+ * The one list row of the signed-in app, as in the approved Kitchen picture: a bold title, a quiet
+ * line under it and one word on the right (red when it is late, urgent or wrong). No symbols. With
+ * `href` the whole row is the link.
  */
 export function ListRow({
   href,
-  icon: Icon,
   tone = "accent",
   title,
   meta,
@@ -52,41 +53,28 @@ export function ListRow({
   linkProps?: Omit<React.ComponentProps<typeof Link>, "href" | "className" | "children">;
   /** Wrap the title instead of cutting it to one line, for text that must be read in full. */
   fullTitle?: boolean;
-  icon: LucideIcon;
-  tone?: keyof typeof LIST_ICON_TONE;
+  /** Colours the quiet line; the words say what is wrong. */
+  tone?: keyof typeof metaTone;
   title: React.ReactNode;
   meta?: React.ReactNode;
   trailing?: React.ReactNode;
-  /**
-   * The status in words, as a pill before the chevron. Use it on urgent rows so the tone is
-   * never the only signal (a red icon alone does not say "Critical").
-   */
+  /** The status in words, on the right. */
   status?: RowStatus;
   className?: string;
 }) {
   const body = (
     <>
-      <span
-        className={cn(
-          "inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] [&_svg]:size-4",
-          LIST_ICON_TONE[tone],
-        )}
-      >
-        <Icon aria-hidden />
-      </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span
           className={cn(
-            "text-foreground text-sm font-semibold sm:text-[15px]",
+            "text-foreground leading-[1.45] font-semibold",
             fullTitle ? "break-words" : "truncate",
           )}
         >
           {title}
         </span>
         {meta ? (
-          <span
-            className={cn(fullTitle ? "break-words" : "truncate", "text-[13px]", metaTone[tone])}
-          >
+          <span className={cn(fullTitle ? "break-words" : "truncate", "text-sm", metaTone[tone])}>
             {meta}
           </span>
         ) : null}
@@ -97,10 +85,9 @@ export function ListRow({
           {status.label}
         </Badge>
       ) : null}
-      {href ? <RowChevron /> : null}
     </>
   );
-  const rowClass = cn("flex min-h-14 items-center gap-3 px-4 py-3", className);
+  const rowClass = cn("flex min-h-14 items-center gap-3 px-5 py-2", className);
   if (!href) return <div className={rowClass}>{body}</div>;
   return (
     <Link
@@ -113,27 +100,65 @@ export function ListRow({
   );
 }
 
-/** Frame for a list of `ListRow`s: 20px corners like a card, a line border and dividers. Each child is put in its own `<li>`. */
+/**
+ * The box for a list of `ListRow`s. With a `title` it has the tinted strip and the count on the
+ * right, so the page needs no heading above it. Each child is put in its own `<li>`; a list over
+ * 25 rows shows 25 and "Show more".
+ */
 export function ListRows({
   label,
+  title,
+  id,
+  count,
+  tone = "peach",
+  description,
+  action,
   className,
   children,
 }: {
   label?: string;
+  title?: string;
+  /** On the box, for links to this list. */
+  id?: string;
+  count?: React.ReactNode;
+  tone?: BoxTone;
+  description?: React.ReactNode;
+  action?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
 }) {
-  return (
-    <ul
-      aria-label={label}
-      className={cn(
-        "border-border bg-surface divide-border divide-y overflow-hidden rounded-(--radius-box) border",
-        className,
-      )}
+  const rows = (
+    <ShowMoreRows
+      as="ul"
+      aria-label={label ?? title}
+      id={title ? undefined : id}
+      className={
+        title
+          ? "divide-border border-border divide-y overflow-hidden rounded-b-[13px] border-t"
+          : cn(
+              "border-border bg-surface divide-border divide-y overflow-hidden rounded-(--radius-box) border",
+              className,
+            )
+      }
     >
       {React.Children.map(children, (child) =>
         React.isValidElement(child) && child.type === "li" ? child : <li>{child}</li>,
       )}
-    </ul>
+    </ShowMoreRows>
+  );
+  if (!title) return rows;
+  return (
+    <TintBox
+      heading="h2"
+      id={id}
+      title={title}
+      count={count}
+      tone={tone}
+      description={description}
+      action={action}
+      className={className}
+    >
+      {rows}
+    </TintBox>
   );
 }

@@ -137,7 +137,7 @@ export default async function HandoverPage({
       ) : null}
 
       <section aria-labelledby="items-title" className="flex flex-col gap-3">
-        <SectionHeading id="items-title" icon={CircleAlert} title={t("form.itemsTitle")} />
+        <SectionHeading id="items-title" title={t("form.itemsTitle")} />
         {/* A failed read never says "No issues". */}
         {itemsError ? (
           <Alert tone="danger">{t("itemsError")}</Alert>

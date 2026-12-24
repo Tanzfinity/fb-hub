@@ -60,7 +60,6 @@ export default async function NotificationsPage({
               href={`/app/${ws.organisation.slug}/notifications/${n.id}`}
               // Opening a notification marks it as read, so it is never prefetched.
               linkProps={{ prefetch: false }}
-              icon={Bell}
               tone={n.read_at ? "neutral" : "accent"}
               title={
                 <span className={n.read_at ? "text-muted-foreground font-medium" : "font-bold"}>

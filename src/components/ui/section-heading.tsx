@@ -1,21 +1,15 @@
 import * as React from "react";
-import type { LucideIcon } from "lucide-react";
-import { Badge } from "@/components/ui/feedback";
-import { LIST_ICON_TONE } from "@/components/ui/list-row";
 import { cn } from "@/lib/utils";
 
 /**
- * The heading of a section on a page (navy boards): an `h2` at the card-title size (18px
- * bold), with an optional tinted icon, a neutral count pill, a muted description and an
- * action on the right that wraps below on phones. Pass `id` so the section can use
- * `aria-labelledby`.
+ * The heading of a section that is not itself a box (design 2026-12-23): plain bold words, a quiet
+ * count after them, at most one line under it and an action on the right. Pass `id` so the section
+ * can use `aria-labelledby`. A list gets its heading from `ListRows title`, not from this.
  */
 export function SectionHeading({
   id,
   title,
   description,
-  icon: Icon,
-  iconTone = "accent",
   count,
   action,
   className,
@@ -23,9 +17,7 @@ export function SectionHeading({
   id?: string;
   title: React.ReactNode;
   description?: React.ReactNode;
-  icon?: LucideIcon;
-  iconTone?: keyof typeof LIST_ICON_TONE;
-  /** A count shown as a neutral pill after the title (0 is shown; null or undefined is not). */
+  /** A quiet count after the title (0 is shown; null or undefined is not). */
   count?: number | string | null;
   action?: React.ReactNode;
   className?: string;
@@ -35,20 +27,12 @@ export function SectionHeading({
       <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
         <h2
           id={id}
-          className="text-foreground flex min-w-0 items-center gap-2 text-lg leading-6 font-bold tracking-tight"
+          className="text-foreground flex min-w-0 items-center gap-2 text-[17px] leading-[1.45] font-bold"
         >
-          {Icon ? (
-            <span
-              className={cn(
-                "inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] [&_svg]:size-4",
-                LIST_ICON_TONE[iconTone],
-              )}
-            >
-              <Icon aria-hidden />
-            </span>
-          ) : null}
           <span className="min-w-0 break-words">{title}</span>
-          {count !== undefined && count !== null ? <Badge tone="neutral">{count}</Badge> : null}
+          {count !== undefined && count !== null ? (
+            <span className="text-muted-foreground font-semibold tabular-nums">{count}</span>
+          ) : null}
         </h2>
         {description ? <p className="text-muted-foreground text-sm">{description}</p> : null}
       </div>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, Gift } from "lucide-react";
+import { Gift } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
@@ -121,7 +121,6 @@ export default async function SpaBookingPage({
             <ListRow
               key={l.id}
               href={`${base}/appointments/${l.id}`}
-              icon={CalendarDays}
               tone={l.status === "cancelled" || l.status === "no_show" ? "neutral" : "accent"}
               title={`${londonTime(l.starts_at)}–${londonTime(l.ends_at)} · ${
                 treatmentName.get(l.treatment_id ?? "") ?? t("unknownTreatment")

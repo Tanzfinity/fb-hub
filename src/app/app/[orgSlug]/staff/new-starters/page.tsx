@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { UserPlus } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -81,7 +80,6 @@ export default async function NewStartersPage({
                   <ListRow
                     key={p.membership_id}
                     href={`${base}/staff/${p.membership_id}`}
-                    icon={UserPlus}
                     tone={overdue ? "danger" : mine.length ? "warning" : "accent"}
                     title={nameOf.get(p.membership_id) ?? "—"}
                     meta={meta}

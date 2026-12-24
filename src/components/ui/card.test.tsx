@@ -63,7 +63,7 @@ describe("Card", () => {
     expect(title).toContain("font-semibold");
     expect(title).not.toContain("font-extrabold");
     expect(renderToStaticMarkup(<CardContent>T</CardContent>)).toContain(
-      "px-(--card-pad) pb-(--card-pad)",
+      "px-(--card-pad) pt-(--card-body-pt,0px) pb-(--card-pad)",
     );
     expect(renderToStaticMarkup(<Card>T</Card>)).toContain("sm:[--card-pad:1.5rem]");
   });

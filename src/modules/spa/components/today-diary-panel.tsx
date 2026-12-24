@@ -268,7 +268,6 @@ async function Bookings({
         <ListRow
           key={a.id}
           href={`${base}/appointments/${a.id}`}
-          icon={CalendarDays}
           tone={a.clash ? "danger" : "accent"}
           fullTitle
           title={`${formatClock(a.starts_at)}–${formatClock(a.ends_at)} · ${a.guest_name ?? td("importedGuest")}`}

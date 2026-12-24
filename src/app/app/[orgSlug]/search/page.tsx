@@ -1,22 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import {
-  BedDouble,
-  BookOpen,
-  CalendarDays,
-  ClipboardCheck,
-  ClipboardList,
-  Flower2,
-  Package,
-  ScrollText,
-  Search,
-  SquareCheckBig,
-  TriangleAlert,
-  Truck,
-  UserRound,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
+import { Search } from "lucide-react";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { SearchField } from "@/components/ui/search-field";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -35,23 +19,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 type Hit = { href: string; title: string; detail?: string };
 type GroupKey = SearchKind | "people";
-
-/** One icon per kind of result, as in the menu. */
-const GROUP_ICONS: Record<GroupKey, LucideIcon> = {
-  tasks: SquareCheckBig,
-  procedures: BookOpen,
-  checklists: ClipboardCheck,
-  events: CalendarDays,
-  maintenance: Wrench,
-  issues: TriangleAlert,
-  stock_items: Package,
-  suppliers: Truck,
-  audits: ClipboardList,
-  treatments: Flower2,
-  rooms: BedDouble,
-  licences: ScrollText,
-  people: UserRound,
-};
 
 /**
  * Searches what the user can already see: one database call for records (Phase A2) plus the
@@ -173,13 +140,7 @@ export default async function SearchPage({
             </h2>
             <ListRows>
               {g.hits.map((h) => (
-                <ListRow
-                  key={h.href + h.title}
-                  href={h.href}
-                  icon={GROUP_ICONS[g.key]}
-                  title={h.title}
-                  meta={h.detail}
-                />
+                <ListRow key={h.href + h.title} href={h.href} title={h.title} meta={h.detail} />
               ))}
             </ListRows>
           </section>

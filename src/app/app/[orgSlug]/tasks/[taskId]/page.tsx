@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2, MessageSquare, RotateCcw, XCircle } from "lucide-react";
+import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ListRows } from "@/components/ui/list-row";
@@ -142,7 +142,7 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
       </dl>
 
       <section aria-labelledby="comments-title" className="flex flex-col gap-3">
-        <SectionHeading id="comments-title" icon={MessageSquare} title={t("comments")} />
+        <SectionHeading id="comments-title" title={t("comments")} />
         {comments?.length ? (
           <ListRows>
             {comments.map((c) => (

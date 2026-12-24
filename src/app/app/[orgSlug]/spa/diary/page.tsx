@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, CircleAlert, Clock, Sparkles } from "lucide-react";
+import { CalendarDays, Clock, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
@@ -271,7 +271,6 @@ export default async function SpaDiaryPage({
                       <ListRow
                         key={a.id}
                         href={`${base}/appointments/${a.id}`}
-                        icon={clash ? CircleAlert : CalendarDays}
                         tone={clash ? "danger" : "accent"}
                         title={`${londonTime(a.starts_at)} · ${guests > 1 ? tb("guests", { name: a.guest_name ?? t("importedGuest"), n: guests }) : (a.guest_name ?? t("importedGuest"))}`}
                         meta={[
@@ -337,7 +336,6 @@ export default async function SpaDiaryPage({
                 <ListRow
                   key={a.id}
                   href={`${base}/appointments/${a.id}`}
-                  icon={CircleAlert}
                   tone={a.clash ? "danger" : "warning"}
                   title={`${formatDate(londonToday(new Date(a.starts_at)))} ${londonTime(a.starts_at)} · ${a.guest_name ?? t("importedGuest")}`}
                   meta={[

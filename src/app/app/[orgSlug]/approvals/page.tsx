@@ -230,8 +230,6 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
         >
           <SectionHeading
             id="sops-title"
-            icon={BookOpenCheck}
-            iconTone="accent"
             title={t("sops")}
             count={counts.sops}
             description={t("sopsHint")}
@@ -306,8 +304,6 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
         >
           <SectionHeading
             id="handovers-title"
-            icon={MessagesSquare}
-            iconTone="accent"
             title={t("handovers")}
             count={counts.handovers}
             description={t("handoversHint")}
@@ -368,8 +364,6 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
         >
           <SectionHeading
             id="issues-title"
-            icon={TriangleAlert}
-            iconTone="accent"
             title={t("issues")}
             count={counts.issues}
             description={t("issuesHint")}
@@ -413,8 +407,6 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
         >
           <SectionHeading
             id="leave-title"
-            icon={CalendarDays}
-            iconTone="accent"
             title={t("leave")}
             count={counts.leave}
             description={t("leaveHint")}
@@ -454,8 +446,6 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
         >
           <SectionHeading
             id="claims-title"
-            icon={CalendarPlus}
-            iconTone="accent"
             title={t("claims")}
             count={counts.claims}
             description={t("claimsHint")}
@@ -511,8 +501,6 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
         >
           <SectionHeading
             id="swaps-title"
-            icon={Repeat}
-            iconTone="accent"
             title={t("swaps")}
             count={counts.swaps}
             description={t("swapsHint")}
@@ -573,8 +561,6 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
         >
           <SectionHeading
             id="availability-title"
-            icon={CalendarClock}
-            iconTone="accent"
             title={t("availability")}
             count={counts.availability}
             description={t("availabilityHint")}

@@ -96,7 +96,6 @@ export default async function SpaMyDayPage({ params }: PageProps<"/app/[orgSlug]
             <ListRow
               key={a.id}
               href={`${base}/appointments/${a.id}`}
-              icon={CalendarDays}
               tone={a.clash ? "danger" : "accent"}
               title={`${londonTime(a.starts_at)}–${londonTime(a.ends_at)} · ${a.guest_name ?? t("importedGuest")}`}
               meta={[

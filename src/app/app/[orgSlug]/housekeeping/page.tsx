@@ -175,7 +175,6 @@ export default async function HousekeepingBoardPage({
                         <ListRow
                           key={r.room_id}
                           href={`${base}/rooms/${r.room_id}`}
-                          icon={BedDouble}
                           tone={ROW_TONE[state]}
                           title={t("roomTitle", { number: r.number })}
                           meta={meta}

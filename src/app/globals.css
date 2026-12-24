@@ -1739,6 +1739,68 @@ body:has([data-phone-overview]) [data-phone-context] {
 }
 
 /*
+ * Sunrise: the shape of the shared parts, from the owner's pictures (Kitchen, My work). Cards with
+ * a heading get its tinted strip, status pills become plain bold words, buttons with words have no
+ * symbol, and an empty list is one quiet line. The rota keeps its own look (.rota-classic).
+ */
+@media screen {
+  body:has([data-look="sunrise"]) {
+    [data-slot="card"]:not(.rota-classic, .rota-classic *) {
+      --card-pad: 1.25rem;
+
+      &:has([data-slot="card-header"]) {
+        --card-body-pt: 1rem;
+      }
+    }
+
+    [data-slot="card-header"]:not(.rota-classic *) {
+      background: var(--box-peach);
+      border-bottom: 1px solid var(--border);
+      border-radius: 13px 13px 0 0;
+      padding: 0.875rem 1.25rem;
+    }
+    [data-slot="card"]:nth-child(3n + 2) > [data-slot="card-header"]:not(.rota-classic *) {
+      background: var(--box-mauve);
+    }
+    [data-slot="card"]:nth-child(3n + 3) > [data-slot="card-header"]:not(.rota-classic *) {
+      background: var(--box-cream);
+    }
+    [data-slot="card-title"]:not(.rota-classic *) {
+      font-size: 1.0625rem;
+      font-weight: 700;
+      line-height: 1.45;
+      letter-spacing: 0;
+    }
+
+    [data-badge]:not(.rota-classic *) {
+      background: transparent;
+      border-color: transparent;
+      border-width: 0;
+      font-size: 0.9375rem;
+      padding: 0;
+    }
+
+    .ui-button:not(.ui-button-icon, [aria-label], .rota-classic *, :has(.sr-only))
+      > svg[aria-hidden="true"]:not(.animate-spin, .lucide-chevron-down) {
+      display: none;
+    }
+
+    [data-slot="empty"]:not(.rota-classic *) {
+      align-items: flex-start;
+      gap: 0.25rem;
+      padding: 1rem 1.25rem;
+      text-align: left;
+    }
+    [data-slot="empty"] > p {
+      max-width: 48rem;
+    }
+    [data-slot="empty-icon"] {
+      display: none;
+    }
+  }
+}
+
+/*
  * The rota's own colours inside Sunrise (owner: "the rota design is perfect"): each token Sunrise
  * changes goes back to its value above. On the grid, day, phone, chart and range views only.
  */

@@ -665,7 +665,7 @@ describe("NeedsYouNowList rows", () => {
   });
 
   it("shows Critical as a soft red pill (Option A)", () => {
-    expect(html).toMatch(/<span class="[^"]*bg-danger-tint text-danger[^"]*">Critical<\/span>/);
+    expect(html).toMatch(/<span[^>]*class="[^"]*bg-danger-tint text-danger[^"]*">Critical<\/span>/);
   });
 });
 

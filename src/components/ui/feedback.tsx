@@ -42,7 +42,7 @@ export function Badge({
   tone,
   ...props
 }: React.HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants>) {
-  return <span className={cn(badgeVariants({ tone }), className)} {...props} />;
+  return <span data-badge="" className={cn(badgeVariants({ tone }), className)} {...props} />;
 }
 
 const statusTone = {
@@ -70,7 +70,10 @@ export function StatusBadge({
   className?: string;
 }) {
   return (
-    <span className={cn(badgeVariants({ tone: statusTone[status] }), "py-1", className)}>
+    <span
+      data-badge=""
+      className={cn(badgeVariants({ tone: statusTone[status] }), "py-1", className)}
+    >
       <span aria-hidden className="size-1.5 rounded-full bg-current" />
       {label}
     </span>
@@ -153,8 +156,12 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-      {Icon ? <IconCircle icon={Icon} size="lg" tone="accent" /> : null}
+    <div data-slot="empty" className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+      {Icon ? (
+        <span data-slot="empty-icon">
+          <IconCircle icon={Icon} size="lg" tone="accent" />
+        </span>
+      ) : null}
       <p className="text-[15px] font-bold">{title}</p>
       {body ? <p className="text-muted-foreground max-w-[36ch] text-sm">{body}</p> : null}
       {action}

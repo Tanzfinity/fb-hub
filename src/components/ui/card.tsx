@@ -32,6 +32,7 @@ export function CardHeader({
   if (action) {
     return (
       <div
+        data-slot="card-header"
         className={cn("flex flex-row flex-wrap items-start gap-3 p-(--card-pad)", className)}
         {...props}
       >
@@ -41,7 +42,11 @@ export function CardHeader({
     );
   }
   return (
-    <div className={cn("flex flex-col gap-1 p-(--card-pad)", className)} {...props}>
+    <div
+      data-slot="card-header"
+      className={cn("flex flex-col gap-1 p-(--card-pad)", className)}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -49,7 +54,11 @@ export function CardHeader({
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h2 className={cn("text-lg leading-6 font-semibold tracking-tight", className)} {...props} />
+    <h2
+      data-slot="card-title"
+      className={cn("text-lg leading-6 font-semibold tracking-tight", className)}
+      {...props}
+    />
   );
 }
 
@@ -61,5 +70,10 @@ export function CardDescription({
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-(--card-pad) pb-(--card-pad)", className)} {...props} />;
+  return (
+    <div
+      className={cn("px-(--card-pad) pt-(--card-body-pt,0px) pb-(--card-pad)", className)}
+      {...props}
+    />
+  );
 }

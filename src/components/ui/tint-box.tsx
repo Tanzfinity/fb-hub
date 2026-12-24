@@ -16,6 +16,9 @@ export function TintBox({
   title,
   count,
   tone,
+  heading: Heading = "h3",
+  description,
+  action,
   headClassName,
   className,
   children,
@@ -25,6 +28,12 @@ export function TintBox({
   /** Beside the name, quiet: "5", "3 of 7". */
   count?: React.ReactNode;
   tone: BoxTone;
+  /** `h2` when the box is a section of the page itself. */
+  heading?: "h2" | "h3";
+  /** One quiet line under the strip. */
+  description?: React.ReactNode;
+  /** One link or button on the right of the strip. */
+  action?: React.ReactNode;
   headClassName?: string;
 } & Omit<React.ComponentProps<"section">, "title">) {
   return (
@@ -35,18 +44,25 @@ export function TintBox({
         className,
       )}
     >
-      <h3
+      <div
         className={cn(
-          "flex justify-between gap-3 rounded-t-[13px] px-5 py-3.5 text-[17px] leading-[1.45] font-bold",
+          "flex items-center justify-between gap-3 rounded-t-[13px] px-5 py-3.5 text-[17px] leading-[1.45] font-bold",
           TONE[tone],
+          action && "py-2",
           headClassName,
         )}
       >
-        {title}
+        <Heading className="min-w-0 break-words">{title}</Heading>
         {count !== undefined ? (
-          <span className="text-muted-foreground font-semibold tabular-nums">{count}</span>
+          <span className="text-muted-foreground shrink-0 font-semibold tabular-nums">{count}</span>
         ) : null}
-      </h3>
+        {action ? <div className="ml-auto shrink-0 text-base">{action}</div> : null}
+      </div>
+      {description ? (
+        <p className="text-muted-foreground border-border border-t px-5 py-3 text-[15px]">
+          {description}
+        </p>
+      ) : null}
       {children}
     </section>
   );

@@ -34,7 +34,8 @@
       "overdue": "Overdue · {late}"
     },
     "seeMore": "See more",
-    "seeMoreCount": "See more ({count})"
+    "seeMoreCount": "See more ({count})",
+    "showMoreCount": "Show more ({count})"
   },
   "auth": {
     "email": "Email address",

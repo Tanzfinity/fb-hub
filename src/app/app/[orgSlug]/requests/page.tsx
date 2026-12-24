@@ -1,13 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import {
-  CalendarClock,
-  CalendarDays,
-  CalendarX2,
-  Clock,
-  History,
-  MessageCircleQuestion,
-} from "lucide-react";
+import { CalendarClock, CalendarDays, History } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { GlassPanel } from "@/components/ui/glass-panel";
@@ -31,13 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-const SECTIONS = [
-  ["answer", MessageCircleQuestion],
-  ["waiting", Clock],
-  ["approved", CalendarDays],
-  ["declined", CalendarX2],
-  ["withdrawn", History],
-] as const;
+const SECTIONS = ["answer", "waiting", "approved", "declined", "withdrawn"] as const;
 
 /** The person's holiday, leave and unavailability requests: ask, answer, withdraw, history. */
 export default async function MyRequestsPage({
@@ -181,7 +168,7 @@ export default async function MyRequestsPage({
         <EmptyState icon={CalendarDays} title={t("empty")} body={t("emptyBody")} />
       ) : null}
 
-      {SECTIONS.map(([key, icon]) =>
+      {SECTIONS.map((key) =>
         groups[key].length ? (
           <section
             key={key}
@@ -190,7 +177,6 @@ export default async function MyRequestsPage({
           >
             <SectionHeading
               id={`${key}-title`}
-              icon={icon}
               title={t(`sections.${key}`)}
               count={groups[key].length}
               description={t(`sections.${key}Hint`)}

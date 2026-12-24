@@ -6,7 +6,6 @@ import { Alert } from "@/components/ui/feedback";
 import { ListRow } from "@/components/ui/list-row";
 import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { actionDetail } from "@/components/action-centre/action-list";
-import { actionIcon } from "@/components/action-centre/action-icons";
 import type { ActionItem } from "@/core/action-centre";
 import { nowMs } from "@/core/time";
 import type { DashCtx } from "./registry";
@@ -121,7 +120,6 @@ async function Priorities(part: Part) {
             >
               <ListRow
                 href={`${base}${i.link}`}
-                icon={actionIcon(i.kind)}
                 tone={TONE[severity]}
                 status={{ label: ta(`severity.${severity}`), tone: PILL[severity] }}
                 title={i.title}

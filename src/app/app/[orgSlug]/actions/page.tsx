@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { NeedsFromPage } from "@/components/app-shell/needs-from-page";
@@ -381,7 +381,6 @@ export default async function ActionCentrePage({
             {resolved.map((ca) => (
               <ListRow
                 key={ca.id}
-                icon={CheckCircle2}
                 fullTitle
                 title={ca.title}
                 meta={[ca.resolution, formatDateTime(ca.resolved_at)].filter(Boolean).join(" · ")}

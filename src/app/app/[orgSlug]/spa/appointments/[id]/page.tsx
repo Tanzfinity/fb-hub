@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { History, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -333,7 +333,6 @@ export default async function SpaAppointmentPage({
             {item.events.map((e) => (
               <ListRow
                 key={e.id}
-                icon={History}
                 tone="neutral"
                 title={
                   e.kind === "consent"

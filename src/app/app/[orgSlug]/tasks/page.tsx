@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2, Plus, SquareCheckBig } from "lucide-react";
+import { Plus, SquareCheckBig } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { HeroCard } from "@/components/ui/hero-card";
 import { ListRow, ListRows } from "@/components/ui/list-row";
@@ -257,7 +257,6 @@ export default async function TasksPage({
                 <ListRow
                   key={task.id}
                   href={`${base}/${task.id}`}
-                  icon={row.done ? CheckCircle2 : SquareCheckBig}
                   tone={row.tone}
                   fullTitle
                   title={task.title}

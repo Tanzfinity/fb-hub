@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { BookOpen, History, Sparkles } from "lucide-react";
+import { History } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AssistantTabs } from "@/components/app-shell/section-tabs";
 import { ListRow, ListRows } from "@/components/ui/list-row";
@@ -61,7 +61,6 @@ export default async function AssistantLogPage({
           {rows.map((r) => (
             <ListRow
               key={r.id}
-              icon={r.kind === "sop" ? BookOpen : Sparkles}
               tone={logRowTone(r.outcome)}
               title={r.question}
               fullTitle

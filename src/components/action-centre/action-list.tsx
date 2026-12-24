@@ -71,7 +71,6 @@ function ItemLink({ item, base, t, tc }: { item: ActionItem; base: string; t: T;
   return (
     <ListRow
       href={`${base}${item.link}`}
-      icon={actionIcon(item.kind)}
       tone={view.tone}
       fullTitle
       className="max-sm:flex-wrap"

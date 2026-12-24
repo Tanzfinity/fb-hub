@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Archive, CheckCircle2, Sparkles } from "lucide-react";
+import { Archive, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AiLabel } from "@/components/assistant/ai-label";
 import { Button } from "@/components/ui/button";
@@ -132,7 +132,6 @@ export default async function BriefingPage({
           {/* A failed read never says "Read by 0 people". */}
           <SectionHeading
             id="read-by"
-            icon={CheckCircle2}
             title={acksError ? t("readByTitle") : t("readBy", { count: (acks ?? []).length })}
           />
           {acksError ? (
@@ -142,7 +141,6 @@ export default async function BriefingPage({
               {acks.map((a) => (
                 <ListRow
                   key={a.user_id}
-                  icon={CheckCircle2}
                   title={displayName(people, a.user_id)}
                   meta={formatDateTime(a.acknowledged_at)}
                 />

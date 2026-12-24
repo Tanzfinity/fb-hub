@@ -5,10 +5,8 @@ import {
   CalendarClock,
   CalendarDays,
   CircleHelp,
-  IdCard,
   LayoutGrid,
   Megaphone,
-  ShieldCheck,
   SquareCheckBig,
   TriangleAlert,
 } from "lucide-react";
@@ -89,7 +87,6 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       <ListRow
         key="record"
         href={`/app/${ws.organisation.slug}/staff/${ws.membershipId}`}
-        icon={IdCard}
         title={t("record")}
         meta={t("recordHint")}
         fullTitle
@@ -99,7 +96,6 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       <ListRow
         key="security"
         href={`/account/security?next=${encodeURIComponent(`/app/${ws.organisation.slug}/me`)}`}
-        icon={ShieldCheck}
         title={t("security")}
         meta={t("securityHint")}
         fullTitle
@@ -179,7 +175,7 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
           </h2>
           <ListRows>
             {shortcuts.map((x) => (
-              <ListRow key={x.href} href={x.href} icon={x.icon} title={x.title} />
+              <ListRow key={x.href} href={x.href} title={x.title} />
             ))}
           </ListRows>
         </nav>

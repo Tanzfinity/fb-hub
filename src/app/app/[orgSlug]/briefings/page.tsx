@@ -150,7 +150,6 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
                     <ListRow
                       key={b.id}
                       href={`${base}/${b.id}`}
-                      icon={Megaphone}
                       tone={unread ? "warning" : "accent"}
                       title={b.title}
                       meta={[

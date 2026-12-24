@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ListChecks } from "lucide-react";
-import { actionIcon } from "@/components/action-centre/action-icons";
 import { useSharedNeeds } from "@/components/app-shell/needs-provider";
 import { needsStore, type NeedsState } from "@/components/app-shell/needs-store";
 import { Button } from "@/components/ui/button";
@@ -166,7 +165,6 @@ export function NeedsView({
                 <ListRow
                   key={`${i.kind}:${i.ref_id}`}
                   href={i.link}
-                  icon={actionIcon(i.kind)}
                   tone={view.tone}
                   fullTitle
                   title={
