@@ -61,6 +61,18 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await page.waitForURL(`**/app/${slug}`);
   });
 
+  await test.step("a session that ran out leaves no number behind on the sign-in page", async () => {
+    const kept = () => page.evaluate(() => sessionStorage.getItem("taventra-work"));
+    await expect.poll(kept).not.toBeNull();
+    const cookies = await page.context().cookies();
+    await page.context().clearCookies();
+    await page.goto(`/app/${slug}/tasks`);
+    await page.waitForURL(/\/sign-in/);
+    await expect.poll(kept).toBeNull();
+    await page.context().addCookies(cookies);
+    await page.goto(`/app/${slug}`);
+  });
+
   await test.step("owner adds a department, an outlet and a second location", async () => {
     await page.goto(`/app/${slug}/settings/locations`);
     await page.getByLabel("Department name").fill("Kitchen");

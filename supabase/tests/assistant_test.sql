@@ -247,6 +247,18 @@ begin
   if not ok then raise exception 'ASSISTANT TEST FAILED: A12 changed another organisation''s settings'; end if;
   npass := npass + 1;
 
-  raise exception 'ASSISTANT TESTS PASSED (%/12)', npass;
+  -- A13 The settings pages read these descriptions: they use the name people see in the menus
+  select count(*) into n from (
+    select name || description as words from public.modules
+    union all
+    select description from public.permissions
+  ) d where d.words ilike '%copilot%';
+  if n <> 0 then raise exception 'ASSISTANT TEST FAILED: A13 % description(s) still say Copilot', n; end if;
+  select count(*) into n from public.modules
+    where key = 'assistant' and description like '%Manager Assistant for today''s work%';
+  if n <> 1 then raise exception 'ASSISTANT TEST FAILED: A13 module description'; end if;
+  npass := npass + 1;
+
+  raise exception 'ASSISTANT TESTS PASSED (%/13)', npass;
 end;
 $t$;

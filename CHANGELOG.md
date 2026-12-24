@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Three small fixes (25/12/2026, not live yet)
+
+- **Landing page:** the Events phone picture shows today's Events list, with all five bookings in view.
+- **Sign-in page:** when a session runs out, the number of waiting items kept in that browser tab is now cleared. Signing out already cleared it. It was a number for that person only, and the app never showed it to anyone else.
+- **Settings:** Modules and Roles say "Manager Assistant" instead of the old name (migration `20261228100000_manager_assistant_wording`, wording only).
+
 ## "Page not found" keeps the menus (24/12/2026, live 24/12/2026)
 
 - **A mistyped address inside a workspace now shows "Page not found" with the menus**, so people can carry on; before, it was a bare page. Signed-out visitors are asked to sign in, as on any workspace page. A business you do not belong to still shows the plain page.

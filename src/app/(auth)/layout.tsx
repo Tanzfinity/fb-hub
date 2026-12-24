@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { ForgetNeeds } from "@/components/app-shell/forget-needs";
 import { PublicFooter } from "@/components/legal/public-footer";
 import { BrandPanel } from "./brand-panel";
 
@@ -11,6 +12,7 @@ import { BrandPanel } from "./brand-panel";
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div data-look="sunrise-colours" className="bg-surface flex min-h-full flex-1">
+      <ForgetNeeds />
       <div className="flex min-w-0 flex-1 flex-col px-4 py-8 sm:px-10 lg:max-w-[640px] lg:flex-none lg:basis-[46%] lg:px-16 xl:px-20">
         <Link href="/" aria-label="Taventra Hub home" className="self-start">
           <Logo />
