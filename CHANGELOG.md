@@ -2,9 +2,9 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Rota weather no longer cut off (24/12/2026, not live yet)
+## Rota weather no longer cut off (24/12/2026, live 24/12/2026)
 
-- **The weather picture in each day's heading always fits.** On laptops and tablets it slid under the next day, worst with two-digit or minus temperatures. The lower temperature now sits under the higher one, and in narrow columns the weather goes under the day. Wide screens look as before.
+- **The weather picture in each day's heading always fits.** On laptops and tablets it slid under the next day, worst with two-digit or minus temperatures. The lower temperature now sits under the higher one, and in narrow columns the weather goes under the day. Very wide screens look as before.
 
 ## Sunrise on the rota grid and the spa diary (24/12/2026, live 24/12/2026)
 
