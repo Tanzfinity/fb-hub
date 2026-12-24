@@ -420,6 +420,14 @@ describe("Timesheets", () => {
     ]);
   });
 
+  it("shows every entry beside Approve all, so nobody approves times they have not seen", async () => {
+    const at = (i: number) => ({ ...entry, id: `n${i}`, shift_id: null });
+    h.db = { time_entries: { data: Array.from({ length: 40 }, (_, i) => at(i)) } };
+    const html = await sheets();
+    for (let i = 0; i < 40; i++) expect(html).toContain(`data-entry="n${i}"`);
+    expect(words(html)).not.toContain("Show more");
+  });
+
   it("a missing break on a long shift is still said in the row, sooner for an under-18", async () => {
     h.db = week({ break_minutes_override: 0 });
     expect(words(row(await sheets()).seen)).toContain("No break on a shift over 6 hours");

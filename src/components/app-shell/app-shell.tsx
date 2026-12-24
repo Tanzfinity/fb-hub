@@ -303,6 +303,7 @@ export async function AppShell({
                   href={`${base}/inbox`}
                   label={t("nav.myWork")}
                   countLabels={{ one: t("myWorkOne"), many: t.raw("myWorkMany") as string }}
+                  notChecked={t("myWorkNotChecked")}
                 />
               }
               assistant={

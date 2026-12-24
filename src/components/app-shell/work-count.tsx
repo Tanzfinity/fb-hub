@@ -16,6 +16,9 @@ export function useWorkCount(): number | undefined {
   return workCountOf(useNeedsState());
 }
 
+/** The list could not be read: said as such, so it never looks like nothing to do. */
+export const useWorkFailed = () => useNeedsState().status === "failed";
+
 /** The red number beside "My work": nothing at 0, "99+" above 99. The link says it in words. */
 export function WorkCount({ count }: { count: number | undefined }) {
   return count ? (

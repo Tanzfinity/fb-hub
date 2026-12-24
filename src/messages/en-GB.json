@@ -612,6 +612,7 @@
     "notificationsLabel": "Notifications ({count} unread)",
     "myWorkOne": "My work, 1 thing needs you",
     "myWorkMany": "My work, {count} things need you",
+    "myWorkNotChecked": "My work, could not check what needs you",
     "propertySelect": "Current property",
     "noProperties": "No properties yet",
     "sectionTabs": {

@@ -21,6 +21,22 @@ export type ActionItem = {
   snooze_note: string | null;
 };
 
+/** Where a job is done on a page split into tabs; the database gives only the page's address. */
+const TAB_OF: Record<string, string> = {
+  certificate_expiring: "qualifications",
+  qualification_missing: "qualifications",
+  qualification_expired: "qualifications",
+  new_starter_checkin: "onboarding",
+  event_task_mine: "tasks",
+  supplier_document_expiring: "documents",
+};
+
+/** An item's address, opening the tab that holds the job (kept if it already names one). */
+export function itemLink({ kind, link }: Pick<ActionItem, "kind" | "link">): string {
+  const tab = TAB_OF[kind];
+  return tab && !/[?#]/.test(link) ? `${link}?tab=${tab}` : link;
+}
+
 export const ACTION_AREAS = ["food_safety", "rota", "work", "people"] as const;
 export type ActionArea = (typeof ACTION_AREAS)[number];
 

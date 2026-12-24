@@ -39,6 +39,26 @@ beforeEach(() => {
 });
 
 describe("getActionItems", () => {
+  it("opens the tab that holds the job, on pages split into tabs", async () => {
+    const at = [
+      ["certificate_expiring", "/staff/m1", "/staff/m1?tab=qualifications"],
+      ["qualification_missing", "/staff/m1", "/staff/m1?tab=qualifications"],
+      ["qualification_expired", "/staff/m1", "/staff/m1?tab=qualifications"],
+      ["new_starter_checkin", "/staff/m1", "/staff/m1?tab=onboarding"],
+      ["event_task_mine", "/events/e1", "/events/e1?tab=tasks"],
+      [
+        "supplier_document_expiring",
+        "/food-safety/suppliers/s1",
+        "/food-safety/suppliers/s1?tab=documents",
+      ],
+      ["supplier_review_due", "/food-safety/suppliers/s1", "/food-safety/suppliers/s1"],
+      ["event_task_mine", "/events/e1?tab=sheet", "/events/e1?tab=sheet"],
+    ];
+    const rows = at.map(([kind, link], i) => ({ kind, link, ref_id: String(i) }));
+    db.rpc.mockImplementation(() => builder({ data: rows, error: null }));
+    expect((await getActionItems(ws()))?.map((r) => r.link)).toEqual(at.map(([, , to]) => to));
+  });
+
   it("after a statement timeout, tries once more after a pause and shows the rows", async () => {
     vi.useFakeTimers();
     const rows = [{ kind: "task_overdue", ref_id: "a" }];

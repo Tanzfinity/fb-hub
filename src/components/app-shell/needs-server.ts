@@ -8,7 +8,7 @@ import {
 } from "@/components/action-centre/action-list";
 import { getWorkspace, type Workspace } from "@/core/tenancy";
 import { nowMs } from "@/core/time";
-import { createClient } from "@/lib/supabase/server";
+import { afterOtherCalls, createClient } from "@/lib/supabase/server";
 import { OPEN_STATUSES } from "@/modules/rota/requests/logic";
 import { buildNavItems } from "./nav-items";
 import type { NeedsResult } from "./needs-store";
@@ -23,9 +23,15 @@ export async function loadNeeds(orgSlug: string): Promise<NeedsResult & { readAt
   return needsFrom(await getWorkspace(orgSlug), getActionItemsOnce);
 }
 
-/** The same, from the list the page itself has read (request-cached: no second read of it). */
+/**
+ * The same, from the list the page itself has read (request-cached: no second read of it). It is
+ * the heaviest read on the small database, so the page's light ones go first.
+ */
 export function needsOfPage(ws: Workspace): Promise<NeedsResult & { readAt: number }> {
-  return needsFrom(ws, getActionItems);
+  return needsFrom(ws, async (w) => {
+    await afterOtherCalls();
+    return getActionItems(w);
+  });
 }
 
 async function needsFrom(

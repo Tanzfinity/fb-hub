@@ -1,3 +1,4 @@
+import { itemLink } from "@/core/action-centre";
 import { formatDateTime } from "@/core/time";
 import { unwrap, type ToolContext, type ToolOutput } from "./registry";
 
@@ -82,7 +83,7 @@ export async function readActionItems(
           detail: masked ? null : i.detail,
           masked,
           due: i.due_at ? formatDateTime(i.due_at) : null,
-          link: i.link,
+          link: itemLink(i),
         };
       }),
     },

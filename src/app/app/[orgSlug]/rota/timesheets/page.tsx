@@ -6,7 +6,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
 import { LinkTabs } from "@/components/ui/link-tabs";
-import { ShowMoreRows } from "@/components/ui/show-more";
 import { TintBox } from "@/components/ui/tint-box";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
@@ -401,7 +400,8 @@ export default async function TimesheetsPage({
         )
       ) : (
         <TintBox heading="h2" title={t("clockedTime")} count={entries} tone="peach">
-          <ShowMoreRows as="ul" className="border-border divide-border divide-y border-t">
+          {/* Never "Show more" here: "Approve all" is above, so every entry must be on screen. */}
+          <ul className="border-border divide-border divide-y border-t">
             {data.people.flatMap((p) => [
               <li
                 key={p.membershipId}
@@ -581,7 +581,7 @@ export default async function TimesheetsPage({
                 );
               }),
             ])}
-          </ShowMoreRows>
+          </ul>
         </TintBox>
       )}
 

@@ -10,7 +10,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { retryAfterTimeout } from "@/lib/supabase/retry";
 import { formatDateTime, nowMs } from "@/core/time";
 import type { Workspace } from "@/core/tenancy";
-import { actionRowView, hoursOpen, type ActionItem } from "@/core/action-centre";
+import { actionRowView, hoursOpen, itemLink, type ActionItem } from "@/core/action-centre";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { overdueLabel } from "@/core/late-by";
 
@@ -37,7 +37,7 @@ async function readActionItems(ws: Workspace, retry: boolean): Promise<ActionIte
     console.error("action_centre failed", error.code, error.message);
     return null;
   }
-  return data ?? [];
+  return (data ?? []).map((i) => ({ ...i, link: itemLink(i) }));
 }
 
 /**

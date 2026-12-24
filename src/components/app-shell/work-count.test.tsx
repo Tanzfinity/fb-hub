@@ -38,21 +38,25 @@ const link = (s: NeedsState) => {
       href="/app/x/inbox"
       label="My work"
       countLabels={{ one: "My work, 1 thing needs you", many: "My work, {count} things need you" }}
+      notChecked="My work, could not check what needs you"
     />,
   );
 };
 
 describe("the red number", () => {
-  it("shows nothing while loading or after a failure, never 0", () => {
-    for (const s of [
-      { status: "idle" },
-      { status: "pending" },
-      { status: "failed", at: NOW },
-    ] as NeedsState[]) {
+  it("shows nothing while loading", () => {
+    for (const s of [{ status: "idle" }, { status: "pending" }] as NeedsState[]) {
       expect(workCountOf(s)).toBeUndefined();
       expect(link(s)).not.toMatch(/aria-label|<span/);
     }
     expect(link(ready([]))).not.toMatch(/aria-label|<span/);
+  });
+
+  it("after a failure it says it could not check, so it never looks like nothing to do", () => {
+    const html = link({ status: "failed", at: NOW });
+    expect(workCountOf({ status: "failed", at: NOW })).toBeUndefined();
+    expect(html).toContain('aria-label="My work, could not check what needs you"');
+    expect(html).toMatch(/<span[^>]*>\?<\/span>/);
   });
 
   it("says it in words to a screen reader, and shows 99+ above 99", () => {
