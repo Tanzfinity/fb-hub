@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { AlertTriangle, ChevronRight, History } from "lucide-react";
+import { ListRow, ListRows } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspace, requireModule } from "@/core/tenancy";
@@ -87,47 +85,41 @@ export default async function HistoryPage({
         title={t("history")}
         description={t("historyDescription")}
       />
-      <Card>
-        <CardContent className="pt-5 sm:pt-6">
-          {!runs?.length ? (
-            <EmptyState icon={History} title={t("noHistory")} />
-          ) : (
-            <ul className="divide-border flex flex-col divide-y">
-              {runs.map((r) => (
-                <li key={r.id}>
-                  <Link
-                    href={`${base}/runs/${r.id}`}
-                    className="hover:bg-surface-muted -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="font-semibold">{name.get(r.template_id) ?? "—"}</span>
-                      <span className="text-muted-foreground text-sm">
-                        {formatDate(r.run_date)} · {site.get(r.location_id)}
-                        {r.completed_at
-                          ? ` · ${t("completedAtBy", { time: formatDateTime(r.completed_at), name: person.get(r.completed_by ?? "") ?? "" })}`
-                          : ""}
-                      </span>
-                    </span>
-                    {flags.get(r.id) ? (
-                      <Badge tone="danger">
-                        <AlertTriangle aria-hidden />
-                        {t("flagged", { count: flags.get(r.id)! })}
-                      </Badge>
-                    ) : null}
-                    {countersigned.has(r.id) ? (
-                      <Badge tone="info">{t("countersign.badge")}</Badge>
-                    ) : null}
-                    <Badge tone={r.status === "completed" ? "success" : "info"}>
-                      {r.status === "completed" ? t("status.completed") : t("status.inProgress")}
-                    </Badge>
-                    <ChevronRight className="text-muted-foreground size-4" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      {!runs?.length ? (
+        <EmptyState title={t("noHistory")} />
+      ) : (
+        <ListRows title={t("historyLast30")} count={runs.length}>
+          {runs.map((r) => (
+            <ListRow
+              key={r.id}
+              href={`${base}/runs/${r.id}`}
+              title={name.get(r.template_id) ?? "—"}
+              fullTitle
+              meta={
+                <>
+                  {formatDate(r.run_date)} · {site.get(r.location_id)}
+                  {r.completed_at
+                    ? ` · ${t("completedAtBy", { time: formatDateTime(r.completed_at), name: person.get(r.completed_by ?? "") ?? "" })}`
+                    : ""}
+                </>
+              }
+              trailing={
+                <>
+                  {flags.get(r.id) ? (
+                    <Badge tone="danger">{t("flagged", { count: flags.get(r.id)! })}</Badge>
+                  ) : null}
+                  {countersigned.has(r.id) ? <Badge>{t("countersign.badge")}</Badge> : null}
+                </>
+              }
+              status={
+                r.status === "completed"
+                  ? { label: t("status.completed"), tone: "success" }
+                  : { label: t("status.inProgress"), tone: "info" }
+              }
+            />
+          ))}
+        </ListRows>
+      )}
     </div>
   );
 }

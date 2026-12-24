@@ -14,6 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("indexTitle") };
 }
 
+const TONES = ["peach", "mauve", "cream"] as const;
+
 /** The departments this person can open, by property; the ones they run are marked. */
 export default async function DepartmentsPage({ params }: PageProps<"/app/[orgSlug]/departments">) {
   const { orgSlug } = await params;
@@ -44,34 +46,29 @@ export default async function DepartmentsPage({ params }: PageProps<"/app/[orgSl
   ].filter((g) => g.items.length > 0);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader title={t("indexTitle")} description={t("indexIntro")} />
       {error ? <Alert tone="warning">{t("cardFailed")}</Alert> : null}
       {!error && groups.length === 0 ? (
         <EmptyState icon={Network} title={t("noneTitle")} body={t("noneBody")} />
       ) : null}
-      {groups.map((g) => (
-        <section key={g.key} aria-labelledby={`dept-${g.key}`} className="flex flex-col gap-2">
-          <h2 id={`dept-${g.key}`} className="eyebrow px-1">
-            {g.name}
-          </h2>
-          <ListRows>
-            {g.items.map((d) => (
-              <ListRow
-                key={d.id}
-                href={`${base}/departments/${d.id}`}
-                title={d.name}
-                meta={[
-                  tk.has(d.kind as never) ? tk(d.kind as never) : tk("other"),
-                  canManageDepartmentPage(ws, d.id) ? t("youRunThis") : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-                fullTitle
-              />
-            ))}
-          </ListRows>
-        </section>
+      {groups.map((g, i) => (
+        <ListRows key={g.key} title={g.name} count={g.items.length} tone={TONES[i % TONES.length]}>
+          {g.items.map((d) => (
+            <ListRow
+              key={d.id}
+              href={`${base}/departments/${d.id}`}
+              title={d.name}
+              meta={tk.has(d.kind as never) ? tk(d.kind as never) : tk("other")}
+              status={
+                canManageDepartmentPage(ws, d.id)
+                  ? { label: t("youRunThis"), tone: "neutral" }
+                  : undefined
+              }
+              fullTitle
+            />
+          ))}
+        </ListRows>
       ))}
     </div>
   );

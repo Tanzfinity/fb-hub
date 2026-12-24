@@ -2103,7 +2103,8 @@
     "progressLine": "{done} of {total} done today",
     "progressLabel": "Today's checklists done",
     "startNext": "Start {name}",
-    "continueNext": "Continue {name}"
+    "continueNext": "Continue {name}",
+    "historyLast30": "Last 30 days"
   },
   "tasks": {
     "title": "Tasks",
@@ -2354,7 +2355,8 @@
     "errors": {
       "title": "Give the procedure a title (2–160 characters).",
       "notDraft": "This version has already been submitted, so it can no longer be edited. Reload the page."
-    }
+    },
+    "libraryTitle": "Published procedures"
   },
   "staff": {
     "title": "Team",
@@ -8703,7 +8705,8 @@
         "notes": "Notes",
         "location": "Property"
       },
-      "loadFailed": "Some of the equipment list could not be loaded, so it may be incomplete. Refresh the page to try again."
+      "loadFailed": "Some of the equipment list could not be loaded, so it may be incomplete. Refresh the page to try again.",
+      "listTitle": "Equipment in use"
     },
     "disclaimer": "A record-keeping aid. It does not replace statutory inspections and certificates (for example gas, electrical and fire safety), which must be done by qualified people.",
     "noLocations": "You don't have access to any properties yet.",

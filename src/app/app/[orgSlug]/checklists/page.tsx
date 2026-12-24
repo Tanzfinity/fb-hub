@@ -1,22 +1,18 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ClipboardCheck, History, ListPlus, MapPin, Zap } from "lucide-react";
+import { ClipboardCheck, History, ListPlus } from "lucide-react";
+import { TintBox } from "@/components/ui/tint-box";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { FeatureCard } from "@/components/ui/feature-card";
-import { GlassPanel } from "@/components/ui/glass-panel";
-import { GlassRow, GlassRows } from "@/components/ui/glass-row";
-import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatTime } from "@/core/time";
-import { dueNext, todayOrder } from "@/core/next-up";
-import { ProgressTrack } from "@/components/ui/progress-track";
+import { todayOrder } from "@/core/next-up";
 import { startRun } from "@/modules/daily-operations/actions";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -72,9 +68,6 @@ export default async function ChecklistsTodayPage({
     byLocation.set(row.location_name, [...(byLocation.get(row.location_name) ?? []), row]);
   }
   const done = (today ?? []).filter((r) => r.run_status === "completed").length;
-  // The header's clear-glass panel: the next three still to finish (plan 2026-12-13, L5).
-  const next = dueNext(today);
-  const nextShown = next.slice(0, 3);
   const rowId = (r: { template_id: string; location_id: string }) =>
     `checklist-${r.template_id}-${r.location_id}`;
 
@@ -94,7 +87,7 @@ export default async function ChecklistsTodayPage({
               </Link>
             </Button>
             {can(ws, "checklists.manage") ? (
-              <Button asChild size="md">
+              <Button asChild variant="secondary" size="md">
                 <Link href={`${base}/templates`}>
                   <ListPlus aria-hidden />
                   {t("manageTemplates")}
@@ -103,77 +96,8 @@ export default async function ChecklistsTodayPage({
             ) : null}
           </>
         }
-        visual={
-          todayError ? undefined : (
-            <GlassPanel
-              kicker={t("dueNextKicker")}
-              title={t("dueNextTitle")}
-              count={next.length}
-              footer={
-                <SeeMoreLink href="#today-list" total={next.length} shown={nextShown.length} />
-              }
-            >
-              {nextShown.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("dueNextNone")}</p>
-              ) : (
-                <GlassRows>
-                  {nextShown.map((row) => (
-                    <GlassRow
-                      key={rowId(row)}
-                      href={row.run_id ? `${base}/runs/${row.run_id}` : `#${rowId(row)}`}
-                      icon={ClipboardCheck}
-                      title={row.template_name}
-                      meta={[
-                        row.location_name,
-                        row.due_time ? t("dueBy", { time: formatTime(row.due_time) }) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                      status={
-                        row.is_overdue
-                          ? { label: t("status.overdue"), tone: "danger" }
-                          : row.run_id
-                            ? { label: t("status.inProgress"), tone: "info" }
-                            : { label: t("status.due") }
-                      }
-                    />
-                  ))}
-                </GlassRows>
-              )}
-            </GlassPanel>
-          )
-        }
       />
       {todayError || onDemandError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
-
-      {today?.length ? (
-        <Card className="flex flex-col gap-3 p-(--card-pad) sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <p className="text-sm font-semibold tabular-nums">
-              {t("progressLine", { done, total: today.length })}
-            </p>
-            <ProgressTrack value={done} max={today.length} label={t("progressLabel")} />
-          </div>
-          {next[0] && canRun ? (
-            next[0].run_id ? (
-              <Button asChild size="lg" className="w-full sm:w-auto">
-                <Link href={`${base}/runs/${next[0].run_id}`}>
-                  {t("continueNext", { name: next[0].template_name })}
-                </Link>
-              </Button>
-            ) : (
-              <ActionForm action={startRun} hideSuccess>
-                <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                <input type="hidden" name="templateId" value={next[0].template_id} />
-                <input type="hidden" name="locationId" value={next[0].location_id} />
-                <SubmitButton size="lg" className="w-full sm:w-auto">
-                  {t("startNext", { name: next[0].template_name })}
-                </SubmitButton>
-              </ActionForm>
-            )
-          ) : null}
-        </Card>
-      ) : null}
 
       {!today?.length ? (
         <Card>
@@ -193,23 +117,32 @@ export default async function ChecklistsTodayPage({
       ) : (
         <div id="today-list" className="flex scroll-mt-24 flex-col gap-6">
           {[...byLocation.entries()].map(([locationName, rows]) => (
-            <FeatureCard key={locationName} strip={1} icon={<MapPin />} title={locationName}>
-              <ul className="divide-border flex flex-col divide-y">
+            <TintBox
+              heading="h2"
+              key={locationName}
+              title={locationName}
+              count={t("progressLine", {
+                done: rows.filter((r) => r.run_status === "completed").length,
+                total: rows.length,
+              })}
+              tone="mauve"
+            >
+              <ul className="divide-border border-border flex flex-col divide-y border-t">
                 {rows.map((row) => (
                   <li
                     key={`${row.template_id}-${row.location_id}`}
                     id={rowId(row)}
-                    className="flex scroll-mt-24 flex-col gap-3 py-3 sm:flex-row sm:items-center"
+                    className="flex scroll-mt-24 flex-col gap-3 px-5 py-2.5 sm:flex-row sm:items-center"
                   >
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="flex min-w-0 flex-1 flex-col">
                       <span className="font-semibold">{row.template_name}</span>
-                      <span className="flex flex-wrap items-center gap-2 text-sm">
-                        <Badge>{t(`categories.${row.category}`)}</Badge>
-                        {row.due_time ? (
-                          <span className="text-muted-foreground">
-                            {t("dueBy", { time: formatTime(row.due_time) })}
-                          </span>
-                        ) : null}
+                      <span className="text-muted-foreground text-sm">
+                        {[
+                          t(`categories.${row.category}`),
+                          row.due_time ? t("dueBy", { time: formatTime(row.due_time) }) : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     </div>
                     <StatusBadge row={row} t={t} />
@@ -230,20 +163,23 @@ export default async function ChecklistsTodayPage({
                   </li>
                 ))}
               </ul>
-            </FeatureCard>
+            </TintBox>
           ))}
         </div>
       )}
 
       {onDemand?.length && canRun ? (
-        <FeatureCard strip={2} icon={<Zap />} title={t("onDemandTitle")}>
-          <ul className="divide-border flex flex-col divide-y">
+        <TintBox heading="h2" title={t("onDemandTitle")} count={onDemand.length} tone="cream">
+          <ul className="divide-border border-border flex flex-col divide-y border-t">
             {onDemand.map((tpl) => {
               const sites = (locations ?? []).filter(
                 (l) => !tpl.location_id || l.id === tpl.location_id,
               );
               return (
-                <li key={tpl.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
+                <li
+                  key={tpl.id}
+                  className="flex flex-col gap-3 px-5 py-2.5 sm:flex-row sm:items-center"
+                >
                   <span className="flex-1 font-semibold">{tpl.name}</span>
                   <div className="flex flex-wrap gap-2">
                     {sites.map((site) => (
@@ -262,7 +198,7 @@ export default async function ChecklistsTodayPage({
               );
             })}
           </ul>
-        </FeatureCard>
+        </TintBox>
       ) : null}
     </div>
   );

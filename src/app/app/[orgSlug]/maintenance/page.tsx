@@ -4,18 +4,12 @@ import { workspaceAt } from "@/core/department-limits";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { CalendarCog, ChevronRight, Wrench } from "lucide-react";
+import { CalendarCog, Wrench } from "lucide-react";
+import { ListRow, ListRows } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { HeroCard } from "@/components/ui/hero-card";
-import { GlassPanel } from "@/components/ui/glass-panel";
-import { GlassRow, GlassRows } from "@/components/ui/glass-row";
-import { SeeMoreLink } from "@/components/ui/see-more-link";
-import { overdue } from "@/core/hero-figures";
 import { MaintenanceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
-import { LinkTabs } from "@/components/ui/link-tabs";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -25,7 +19,6 @@ import {
   OPEN_STATUSES,
   PRIORITY_RANK,
   PRIORITY_TONE,
-  STATUS_TONE,
   isOpen,
 } from "@/modules/maintenance/constants";
 
@@ -94,7 +87,6 @@ export default async function MaintenancePage({
             b.reported_at.localeCompare(a.reported_at),
         )
       : (jobs ?? []);
-  const late = overdue(sorted, today, (j) => ({ due: j.due_on, active: isOpen(j.status) }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -121,82 +113,14 @@ export default async function MaintenancePage({
             ) : null}
           </>
         }
-        visual={
-          view === "open" && !jobsError ? (
-            // The header's clear-glass panel: the three most urgent open jobs (plan 2026-12-13, L5).
-            <GlassPanel
-              kicker={t("openJobsKicker")}
-              title={t("openJobsTitle")}
-              count={sorted.length}
-              footer={
-                <SeeMoreLink
-                  href="#jobs"
-                  total={sorted.length}
-                  shown={Math.min(3, sorted.length)}
-                />
-              }
-            >
-              {sorted.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("openJobsNone")}</p>
-              ) : (
-                <GlassRows>
-                  {sorted.slice(0, 3).map((job) => (
-                    <GlassRow
-                      key={job.id}
-                      href={`${base}/${job.id}`}
-                      icon={Wrench}
-                      title={job.title}
-                      meta={[
-                        site.get(job.location_id),
-                        job.due_on ? t("dueOn", { date: formatDate(job.due_on) }) : null,
-                        job.due_on !== null && job.due_on < today ? t("overdue") : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                      status={{
-                        label: t(`priorities.${job.priority}`),
-                        tone: PRIORITY_TONE[job.priority],
-                      }}
-                    />
-                  ))}
-                </GlassRows>
-              )}
-            </GlassPanel>
-          ) : undefined
-        }
       />
-      <MaintenanceTabs ws={ws} />
+      <MaintenanceTabs ws={ws} view={view} />
       {limited("maintenance") ? (
         <DepartmentLimit area="maintenance" failed={limits.failed} />
       ) : null}
 
       {jobsError ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
 
-      <LinkTabs
-        label={t("viewsLabel")}
-        tabs={VIEWS.map((v) => ({
-          href: v === "open" ? base : `${base}?view=${v}`,
-          label: t(`views.${v}`),
-          active: v === view,
-        }))}
-      />
-
-      {view === "open" && !jobsError ? (
-        <HeroCard
-          title={t("hero.title")}
-          value={sorted.length}
-          pill={
-            late.length
-              ? { label: t("hero.overdue", { count: late.length }), tone: "danger" }
-              : undefined
-          }
-          zeroNote={t("hero.none")}
-          href={late[0] ? `${base}/${late[0].id}` : "#jobs"}
-          linkLabel={late[0] ? t("hero.linkFirst") : t("hero.linkList")}
-        />
-      ) : null}
-
-      {/* The hero's arrow goes to #jobs, so the anchor wraps the list and its empty state alike. */}
       <div id="jobs" className="scroll-mt-24">
         {jobsError ? null : sorted.length === 0 ? (
           <EmptyState
@@ -205,71 +129,45 @@ export default async function MaintenancePage({
               view === "mine" ? t("noneMine") : view === "closed" ? t("noneClosed") : t("none")
             }
             body={t("noneBody")}
-            action={
-              view !== "closed" && can(ws, "maintenance.report") ? (
-                <Button asChild variant="accent">
-                  <Link href={`${base}/new`}>
-                    <Wrench aria-hidden />
-                    {t("report")}
-                  </Link>
-                </Button>
-              ) : null
-            }
           />
         ) : (
-          <Card>
-            <CardContent className="p-0">
-              <ul className="divide-border divide-y">
-                {sorted.map((job) => {
-                  const overdue = isOpen(job.status) && job.due_on !== null && job.due_on < today;
-                  return (
-                    <li key={job.id}>
-                      <Link
-                        href={`${base}/${job.id}`}
-                        className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                      >
-                        <div className="flex min-w-0 flex-1 flex-col gap-1">
-                          <span className="truncate font-semibold">{job.title}</span>
-                          <span className="flex flex-wrap items-center gap-1.5">
-                            <Badge tone={PRIORITY_TONE[job.priority]}>
-                              {t(`priorities.${job.priority}`)}
-                            </Badge>
-                            <Badge tone={STATUS_TONE[job.status]}>
-                              {t(`statuses.${job.status}`)}
-                            </Badge>
-                            <Badge>{t(`kinds.${job.kind}`)}</Badge>
-                            {overdue ? <Badge tone="danger">{t("overdue")}</Badge> : null}
-                          </span>
-                          <span className="text-muted-foreground text-xs">
-                            {[
-                              site.get(job.location_id),
-                              job.asset_id ? assetName.get(job.asset_id) : null,
-                              job.due_on
-                                ? t("dueOn", { date: formatDate(job.due_on) })
-                                : formatDateTime(job.reported_at),
-                              job.assigned_to
-                                ? t("withPerson", { name: displayName(people, job.assigned_to) })
-                                : job.contractor
-                                  ? t("withContractor", { name: job.contractor })
-                                  : isOpen(job.status)
-                                    ? t("unassigned")
-                                    : null,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                        </div>
-                        <ChevronRight
-                          className="text-muted-foreground size-4 shrink-0"
-                          aria-hidden
-                        />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </CardContent>
-          </Card>
+          <ListRows title={t(`views.${view}`)} count={sorted.length}>
+            {sorted.map((job) => {
+              const late = isOpen(job.status) && job.due_on !== null && job.due_on < today;
+              return (
+                <ListRow
+                  key={job.id}
+                  href={`${base}/${job.id}`}
+                  title={job.title}
+                  tone={late ? "danger" : "accent"}
+                  fullTitle
+                  meta={[
+                    late ? t("overdue") : null,
+                    t(`statuses.${job.status}`),
+                    t(`kinds.${job.kind}`),
+                    site.get(job.location_id),
+                    job.asset_id ? assetName.get(job.asset_id) : null,
+                    job.due_on
+                      ? t("dueOn", { date: formatDate(job.due_on) })
+                      : formatDateTime(job.reported_at),
+                    job.assigned_to
+                      ? t("withPerson", { name: displayName(people, job.assigned_to) })
+                      : job.contractor
+                        ? t("withContractor", { name: job.contractor })
+                        : isOpen(job.status)
+                          ? t("unassigned")
+                          : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  status={{
+                    label: t(`priorities.${job.priority}`),
+                    tone: PRIORITY_TONE[job.priority],
+                  }}
+                />
+              );
+            })}
+          </ListRows>
         )}
       </div>
       <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>

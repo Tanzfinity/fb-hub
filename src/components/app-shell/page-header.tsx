@@ -35,6 +35,7 @@ export function PageHeader({
       {back ? (
         <Link
           href={back.href}
+          data-back
           // 44px tall to tap; the negative margin keeps the title close.
           className="text-accent-text -my-3 inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold hover:underline"
         >
@@ -49,7 +50,7 @@ export function PageHeader({
           </h1>
           {eyebrow ? <p className="text-muted-foreground text-base">{eyebrow}</p> : null}
           {description ? (
-            <p className="text-muted-foreground max-w-3xl text-base">{description}</p>
+            <p className="text-muted-foreground max-w-5xl text-base">{description}</p>
           ) : null}
         </div>
         {/* On a phone the "?" stays beside the title and the actions go under both; it renders

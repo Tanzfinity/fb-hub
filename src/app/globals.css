@@ -1785,6 +1785,13 @@ body:has([data-phone-overview]) [data-phone-context] {
       display: none;
     }
 
+    /* One way back: the path on a computer, the back link on a phone or where there is no path. */
+    @media (min-width: 48rem) {
+      &:has([data-trail]) [data-back] {
+        display: none;
+      }
+    }
+
     [data-slot="empty"]:not(.rota-classic *) {
       align-items: flex-start;
       gap: 0.25rem;

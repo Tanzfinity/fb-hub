@@ -4,14 +4,12 @@ import { getTranslations } from "next-intl/server";
 import { MessagesSquare, PenLine } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
-import { HeroCard } from "@/components/ui/hero-card";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { allLoaded, cappedTotal, urgentFigure } from "@/core/hero-figures";
+import { cappedTotal } from "@/core/hero-figures";
 import { formatDateTime } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -63,9 +61,6 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
     ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
   const open = openRes.data ?? [];
-  // A failed read must not show "0 open issues".
-  const heroShown = allLoaded([openRes]);
-  const urgent = urgentFigure(open, OPEN_LIMIT);
 
   return (
     <div className="flex flex-col gap-6">
@@ -84,98 +79,69 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
         }
       />
 
-      {heroShown ? (
-        <HeroCard
-          title={t("hero.title")}
-          value={cappedTotal({ open: open.length }, { open: OPEN_LIMIT })}
-          pill={urgent ? { label: t("hero.urgent", { count: urgent }), tone: "danger" } : undefined}
-          zeroNote={t("noOpenIssues")}
-          href="#open-issues"
-          linkLabel={t("hero.link")}
-        />
-      ) : null}
-
-      <section
+      <ListRows
         id="open-issues"
-        aria-labelledby="open-issues-title"
-        className="flex scroll-mt-24 flex-col gap-3"
+        title={t("openIssues")}
+        // The query stops at a limit: "50+", and no number when the read failed.
+        count={openRes.error ? undefined : cappedTotal({ open: open.length }, { open: OPEN_LIMIT })}
+        className="scroll-mt-24"
       >
-        <SectionHeading
-          id="open-issues-title"
-          title={t("openIssues")}
-          description={t("openIssuesDescription")}
-        />
         {/* A failed read never says "No open issues". */}
         {openRes.error ? (
-          <Alert tone="danger">{t("openIssuesError")}</Alert>
+          <Alert tone="danger" className="m-4">
+            {t("openIssuesError")}
+          </Alert>
         ) : !open.length ? (
-          <p className="text-muted-foreground text-sm">{t("noOpenIssues")}</p>
+          <EmptyState title={t("noOpenIssues")} body={t("openIssuesDescription")} />
         ) : (
-          <ListRows>
-            {open.map((item) => {
-              const severity = item.severity as keyof typeof SEVERITY_TONE;
-              return (
-                <ListRow
-                  key={item.id}
-                  href={`${base}/${item.handover_id}`}
-                  tone={SEVERITY_TONE[severity]}
-                  title={item.body}
-                  meta={[
-                    t(`severities.${severity}`),
-                    t(`kinds.${item.kind}`),
-                    formatDateTime(item.created_at),
-                  ].join(" · ")}
-                  trailing={
-                    item.converted_task_id ? <Badge tone="info">{t("taskCreated")}</Badge> : null
-                  }
-                />
-              );
-            })}
-          </ListRows>
-        )}
-      </section>
-
-      <section aria-labelledby="recent-title" className="flex flex-col gap-3">
-        <SectionHeading id="recent-title" title={t("recent")} />
-        {handoversError ? (
-          <Alert tone="danger">{t("recentError")}</Alert>
-        ) : !handovers?.length ? (
-          <EmptyState
-            icon={MessagesSquare}
-            title={t("none")}
-            body={t("noneBody")}
-            action={
-              can(ws, "handovers.write") ? (
-                <Button asChild>
-                  <Link href={`${base}/new`}>
-                    <PenLine aria-hidden />
-                    {t("write")}
-                  </Link>
-                </Button>
-              ) : null
-            }
-          />
-        ) : (
-          <ListRows>
-            {handovers.map((h) => (
+          open.map((item) => {
+            const severity = item.severity as keyof typeof SEVERITY_TONE;
+            return (
               <ListRow
-                key={h.id}
-                href={`${base}/${h.id}`}
-                tone={h.acknowledged_at ? "accent" : "warning"}
-                title={`${h.shift_label} · ${site.get(h.location_id) ?? ""}`}
-                meta={`${displayName(people, h.author_id)} · ${formatDateTime(h.submitted_at)}${
-                  h.notes ? ` · ${h.notes}` : ""
-                }`}
+                key={item.id}
+                href={`${base}/${item.handover_id}`}
+                tone={SEVERITY_TONE[severity]}
+                title={item.body}
+                meta={[
+                  t(`severities.${severity}`),
+                  t(`kinds.${item.kind}`),
+                  formatDateTime(item.created_at),
+                ].join(" · ")}
                 trailing={
-                  <Badge tone={h.acknowledged_at ? "success" : "warning"}>
-                    {h.acknowledged_at ? t("acknowledgedBadge") : t("awaiting")}
-                  </Badge>
+                  item.converted_task_id ? <Badge tone="info">{t("taskCreated")}</Badge> : null
                 }
               />
-            ))}
-          </ListRows>
+            );
+          })
         )}
-      </section>
+      </ListRows>
+
+      <ListRows title={t("recent")} count={handovers?.length} tone="mauve">
+        {handoversError ? (
+          <Alert tone="danger" className="m-4">
+            {t("recentError")}
+          </Alert>
+        ) : !handovers?.length ? (
+          <EmptyState icon={MessagesSquare} title={t("none")} body={t("noneBody")} />
+        ) : (
+          handovers.map((h) => (
+            <ListRow
+              key={h.id}
+              href={`${base}/${h.id}`}
+              tone={h.acknowledged_at ? "accent" : "warning"}
+              title={`${h.shift_label} · ${site.get(h.location_id) ?? ""}`}
+              meta={`${displayName(people, h.author_id)} · ${formatDateTime(h.submitted_at)}${
+                h.notes ? ` · ${h.notes}` : ""
+              }`}
+              trailing={
+                <Badge tone={h.acknowledged_at ? "success" : "warning"}>
+                  {h.acknowledged_at ? t("acknowledgedBadge") : t("awaiting")}
+                </Badge>
+              }
+            />
+          ))
+        )}
+      </ListRows>
     </div>
   );
 }

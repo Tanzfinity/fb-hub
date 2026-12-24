@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { can, type Workspace } from "@/core/tenancy";
 import { workforceReportAccess } from "@/core/workforce-reports";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { SectionTabList, type SectionTab } from "./section-tab-list";
 
 /** Tabs for "Workforce": people, skills, onboarding steps, pay and the HR access log. */
@@ -65,15 +66,28 @@ export async function FoodSafetyTabs({ ws }: { ws: Workspace }) {
   return <SectionTabList tabs={tabs} label={t("foodSafetyLabel")} />;
 }
 
-/** Tabs for "Maintenance": repair jobs and the equipment register. */
-export async function MaintenanceTabs({ ws }: { ws: Workspace }) {
+/** Tabs for "Maintenance": open jobs, mine, closed, and the equipment register, in one row. */
+export async function MaintenanceTabs({
+  ws,
+  view,
+}: {
+  ws: Workspace;
+  view: "open" | "mine" | "closed" | "equipment";
+}) {
   const t = await getTranslations("app.sectionTabs");
+  const tm = await getTranslations("maintenance");
   const base = `/app/${ws.organisation.slug}/maintenance`;
-  const tabs: SectionTab[] = [
-    { href: base, label: t("mtJobs"), exact: true },
-    { href: `${base}/equipment`, label: t("mtEquipment") },
-  ];
-  return <SectionTabList tabs={tabs} label={t("maintenanceLabel")} />;
+  return (
+    <LinkTabs
+      label={t("maintenanceLabel")}
+      tabs={[
+        { href: base, label: tm("views.open"), active: view === "open" },
+        { href: `${base}?view=mine`, label: tm("views.mine"), active: view === "mine" },
+        { href: `${base}?view=closed`, label: tm("views.closed"), active: view === "closed" },
+        { href: `${base}/equipment`, label: t("mtEquipment"), active: view === "equipment" },
+      ]}
+    />
+  );
 }
 
 /** Tabs for "Housekeeping": the room board, then assignment (inspectors) and set-up (managers). */

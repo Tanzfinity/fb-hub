@@ -37,6 +37,7 @@ if (o.compare) {
     const all = { controls: new Set(), fields: new Set(), text: new Set() };
     for (const r of Object.values(b[user]))
       for (const k of Object.keys(all)) for (const x of r[k] ?? []) all[k].add(x);
+    const reached = new Set([...all.controls].map((x) => x.split(" → ")[1]).filter(Boolean));
     for (const [route, was] of Object.entries(a[user] ?? {})) {
       const now = b[user][route];
       if (!wanted(route) || !now) continue;
@@ -47,12 +48,16 @@ if (o.compare) {
         const gone = was[k].filter((x) => !now[k].includes(x));
         for (const x of gone) {
           if (all[k].has(x)) continue;
+          // A link is lost when nothing leads to its address any more; words in a row may change,
+          // and "go to the list below" links go with the list itself.
+          const to = x.split(" → ")[1];
+          if (k === "controls" && to && (to.startsWith("#") || reached.has(to))) continue;
           lost++;
           lines.push(`LOST EVERYWHERE ${k}: ${x}`);
         }
         if (k === "text") continue;
-        const moved = gone.filter((x) => all[k].has(x));
-        const added = now[k].filter((x) => !was[k].includes(x));
+        const moved = gone.filter((x) => all[k].has(x) && !x.includes("$ACTION"));
+        const added = now[k].filter((x) => !was[k].includes(x) && !x.includes(":id"));
         if (moved.length) lines.push(`not here, still elsewhere (${k}): ${moved.join(" | ")}`);
         if (added.length) lines.push(`new here (${k}): ${added.join(" | ")}`);
       }

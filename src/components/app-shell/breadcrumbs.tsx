@@ -10,7 +10,7 @@ import type { Menu } from "./menu-map";
 /**
  * Menu › Section › this page, above pages that are not in the menus themselves (Phase A3). The trail
  * comes from the menu; the last step is the page's own heading, read once the page shows, so
- * the detail pages need no edits. Existing "back" links stay.
+ * the detail pages need no edits. On a phone the page's own "back" link takes its place (globals.css).
  */
 export function Breadcrumbs({ menus, label }: { menus: Menu[]; label: string }) {
   const pathname = usePathname();
@@ -38,7 +38,7 @@ export function Breadcrumbs({ menus, label }: { menus: Menu[]; label: string }) 
   if (!trail.length) return null;
   const current = here?.path === pathname ? here.title : null;
   return (
-    <nav aria-label={label} className="mb-3 print:hidden">
+    <nav aria-label={label} data-trail className="mb-3 max-md:hidden print:hidden">
       <ol className="text-muted-foreground flex flex-wrap items-center gap-1 text-sm">
         {trail.map((c, i) => (
           <li key={c.label + i} className="flex min-w-0 items-center gap-1">

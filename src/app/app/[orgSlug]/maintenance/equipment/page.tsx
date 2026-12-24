@@ -4,13 +4,13 @@ import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, Plus, Wrench } from "lucide-react";
+import { Plus, Wrench } from "lucide-react";
+import { ListRow, ListRows } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { MaintenanceTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -82,7 +82,7 @@ export default async function EquipmentPage({
           ) : undefined
         }
       />
-      <MaintenanceTabs ws={ws} />
+      <MaintenanceTabs ws={ws} view="equipment" />
       {limited("maintenance") ? (
         <DepartmentLimit area="maintenance" failed={limits.failed} />
       ) : null}
@@ -100,70 +100,48 @@ export default async function EquipmentPage({
       ) : null}
 
       {assetsError ? null : !assets?.length ? (
-        <EmptyState
-          icon={Wrench}
-          title={t("register.none")}
-          body={t("register.noneBody")}
-          action={
-            manager ? (
-              <Button asChild variant="accent">
-                <Link href={`${base}/equipment/new`}>
-                  <Plus aria-hidden />
-                  {t("register.add")}
-                </Link>
-              </Button>
-            ) : null
-          }
-        />
+        <EmptyState icon={Wrench} title={t("register.none")} body={t("register.noneBody")} />
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <ul className="divide-border divide-y">
-              {assets.map((a) => {
-                const jobs = openCount.get(a.id) ?? 0;
-                const serviceOverdue = a.next_service_on !== null && a.next_service_on < today;
-                return (
-                  <li key={a.id}>
-                    <Link
-                      href={`${base}/equipment/${a.id}`}
-                      className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                    >
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="truncate font-semibold">{a.name}</span>
-                        <span className="flex flex-wrap items-center gap-1.5">
-                          <Badge>{t(`categories.${a.category}`)}</Badge>
-                          {jobs ? (
-                            <Badge tone="warning">{t("register.openJobs", { count: jobs })}</Badge>
-                          ) : null}
-                          {serviceOverdue ? (
-                            <Badge tone="danger">{t("register.serviceOverdue")}</Badge>
-                          ) : null}
-                          {a.archived_at ? <Badge>{t("register.archived")}</Badge> : null}
-                        </span>
-                        <span className="text-muted-foreground text-xs">
-                          {[
-                            a.location_detail,
-                            a.next_service_on && !serviceOverdue
-                              ? t("register.nextService", { date: formatDate(a.next_service_on) })
-                              : null,
-                            a.warranty_until && a.warranty_until >= today
-                              ? t("register.warrantyUntil", {
-                                  date: formatDate(a.warranty_until),
-                                })
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      </div>
-                      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
+        <ListRows
+          title={showArchived ? t("register.archived") : t("register.listTitle")}
+          count={assets.length}
+        >
+          {assets.map((a) => {
+            const jobs = openCount.get(a.id) ?? 0;
+            const serviceOverdue = a.next_service_on !== null && a.next_service_on < today;
+            return (
+              <ListRow
+                key={a.id}
+                href={`${base}/equipment/${a.id}`}
+                title={a.name}
+                fullTitle
+                meta={[
+                  t(`categories.${a.category}`),
+                  a.location_detail,
+                  a.next_service_on && !serviceOverdue
+                    ? t("register.nextService", { date: formatDate(a.next_service_on) })
+                    : null,
+                  a.warranty_until && a.warranty_until >= today
+                    ? t("register.warrantyUntil", { date: formatDate(a.warranty_until) })
+                    : null,
+                  a.archived_at ? t("register.archived") : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                trailing={
+                  jobs ? (
+                    <Badge tone="warning">{t("register.openJobs", { count: jobs })}</Badge>
+                  ) : null
+                }
+                status={
+                  serviceOverdue
+                    ? { label: t("register.serviceOverdue"), tone: "danger" }
+                    : undefined
+                }
+              />
+            );
+          })}
+        </ListRows>
       )}
       {manager ? (
         <Link
