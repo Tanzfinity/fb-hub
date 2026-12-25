@@ -6,6 +6,7 @@ import { reportCatalogue } from "@/core/report-catalogue";
 import { showsRegulatory } from "@/core/regulatory-badge";
 import { canApprove } from "@/components/approvals/approvals";
 import { menuPagesFor } from "@/core/department-menu";
+import { menuModules } from "@/core/spa-access";
 import { homeDepartmentIds, loadMenuScope } from "@/core/home";
 import type { NavItem } from "./nav-link";
 import {
@@ -24,16 +25,17 @@ import {
  * applies to them. Someone limited to their departments gets only the pages that fit them. (A convenience — the server and RLS enforce access.)
  */
 export async function buildNav(ws: Workspace): Promise<NavModel> {
-  const [t, td, scope] = await Promise.all([
+  const [t, td, scope, modules] = await Promise.all([
     getTranslations("app.nav"),
     getTranslations("departmentNav"),
     loadMenuScope(ws),
+    menuModules(ws),
   ]);
   const base = `/app/${ws.organisation.slug}`;
   const approver = canApprove(ws);
   const items = navItemsFor({
     base,
-    modules: ws.enabledModules,
+    modules,
     can: (p) => can(ws, p),
     frontline: isFrontline(ws),
     approver,
@@ -55,7 +57,13 @@ export async function buildNav(ws: Workspace): Promise<NavModel> {
     return shapeNav(narrowed, await navGroupLabels());
   }
   // Domains with no module yet are listed as "Soon" only for people who manage the business.
-  return shapeNav(items, await navGroupLabels(), { soon: canSeeSettings(ws) });
+  const model = shapeNav(items, await navGroupLabels(), { soon: canSeeSettings(ws) });
+  // A spa that is there but closed to them is not "Soon".
+  if (modules === ws.enabledModules) return model;
+  return {
+    ...model,
+    entries: model.entries.filter((e) => !(e.kind === "soon" && e.key === "spa")),
+  };
 }
 
 /** The menu groups' names (Briefing, Operations, …), as headings for the More page. */

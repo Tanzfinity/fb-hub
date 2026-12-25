@@ -4,8 +4,15 @@ import { describe, expect, it } from "vitest";
 import { menuPagesFor } from "@/core/department-menu";
 import type { PermissionKey } from "@/core/permissions";
 import messages from "@/messages/en-GB.json";
-import { buildMenus, menuFor, MENU_ADDRESSES, settingsLinks, type MenuGate } from "./menu-map";
-import { flattenNav, narrowNav, navItemsFor, shapeNav } from "./nav-model";
+import {
+  buildMenus,
+  menuFor,
+  MENU_ADDRESSES,
+  openMenuKey,
+  settingsLinks,
+  type MenuGate,
+} from "./menu-map";
+import { AREA_SLUGS, flattenNav, narrowNav, navItemsFor, shapeNav } from "./nav-model";
 import { GROUP_LABELS } from "./test-nav-model";
 
 const base = "/app/x";
@@ -259,6 +266,20 @@ describe("the menus", () => {
     expect(at("")).toBeNull();
     expect(at("/settings")).toBeNull();
     expect(menuFor(menus, `${base}/stock/waste/new`)?.page.href).toBe(`${base}/stock/waste`);
+  });
+
+  it("an area page underlines the menu it belongs to", () => {
+    const { menus } = build();
+    const at = (p: string) => openMenuKey(menus, base + p);
+    for (const slug of Object.values(AREA_SLUGS))
+      expect(
+        menus.map((m) => m.key),
+        slug,
+      ).toContain(at(`/areas/${slug}`));
+    expect(at("/areas/food-beverage")).toBe("fnb");
+    expect(at("/areas/intelligence")).toBe("reports");
+    expect(at("/areas/unknown")).toBeNull();
+    expect(at("/stock/waste/new")).toBe("fnb");
   });
 
   it("every address in the map has a page file", () => {

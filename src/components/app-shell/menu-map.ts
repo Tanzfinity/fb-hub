@@ -1,7 +1,7 @@
 import type { PermissionKey } from "@/core/permissions";
 import type { JumpItem } from "./jump-filter";
 import type { NavItem } from "./nav-link";
-import { flattenNav, isNavItemActive, type NavModel } from "./nav-model";
+import { AREA_SLUGS, flattenNav, isNavItemActive, type NavModel } from "./nav-model";
 
 /**
  * The eight word menus of the header, All pages and the phone's Menu (design 2026-12-23, section
@@ -427,6 +427,29 @@ export function menuFor(menus: Menu[], pathname: string): { menu: Menu; page: Na
         best = { menu, page };
     }
   return best;
+}
+
+/** The menu each area page (`/areas/<slug>`) belongs to, by the slug's area. */
+const MENU_OF_AREA: Partial<Record<keyof typeof AREA_SLUGS, MenuKey>> = {
+  briefing: "operations",
+  operations: "operations",
+  fnb: "fnb",
+  rooms: "rooms",
+  people: "people",
+  finance: "people",
+  safety: "safety",
+  maintenance: "operations",
+  intelligence: "reports",
+};
+
+/** The menu to underline for an address: an area page is in no menu, but it belongs to one. */
+export function openMenuKey(menus: Menu[], pathname: string): MenuKey | null {
+  const slug = /^\/app\/[^/]+\/areas\/([^/]+)\/?$/.exec(pathname)?.[1];
+  if (!slug) return menuFor(menus, pathname)?.menu.key ?? null;
+  const area = (Object.keys(AREA_SLUGS) as (keyof typeof AREA_SLUGS)[]).find(
+    (k) => AREA_SLUGS[k] === slug,
+  );
+  return (area && MENU_OF_AREA[area]) ?? null;
 }
 
 /** Properties, Settings, Integrations and Help: the foot of All pages and of the phone's Menu. */

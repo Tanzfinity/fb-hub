@@ -5,7 +5,9 @@ const rpc = vi.fn();
 const modules = new Set(["spa"]);
 vi.mock("server-only", () => ({}));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
+vi.mock("@/lib/log", () => ({ getLogger: () => ({ error: () => {} }) }));
 vi.mock("@/core/tenancy", () => ({
+  can: () => false,
   getWorkspace: async () => ({ organisation: { id: "org" }, enabledModules: modules }),
 }));
 vi.mock("@/core/properties", () => ({

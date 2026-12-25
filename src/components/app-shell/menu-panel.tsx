@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { CountPill } from "./count-pill";
 import { menuButtonProps, panelId, useHeaderMenu } from "./header-menu";
 import { ItemCount } from "./live-badge";
-import { menuFor, type Menu } from "./menu-map";
+import { menuFor, openMenuKey, type Menu } from "./menu-map";
 import { ExternalNote, externalProps, type NavItem } from "./nav-link";
 import { isNavItemActive } from "./nav-model";
 
@@ -59,6 +59,7 @@ export function MenuBar({
 }) {
   const pathname = usePathname();
   const current = menuFor(menus, pathname);
+  const openMenu = openMenuKey(menus, pathname);
   const atHome = isNavItemActive(home, pathname);
   const { otherOpen } = useHeaderMenu("home");
   const everything = (close: () => void) => (
@@ -85,7 +86,7 @@ export function MenuBar({
             key={menu.key}
             id={menu.key}
             label={menu.label}
-            current={current?.menu.key === menu.key}
+            current={openMenu === menu.key}
             initialOpen={initialOpen === menu.key}
           >
             {(close) => (
