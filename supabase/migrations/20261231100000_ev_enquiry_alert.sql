@@ -127,12 +127,14 @@ begin
   -- Tell the people who may answer it: what is asked for and where, never who asked. The enquiry matters more than the
   -- alert, so a failure here is only noted, without its message, which could repeat what was sent.
   begin
-    perform private.notify(s.organisation_id, p.user_id, 'events.enquiry', 'New event enquiry',
-      case v_type
+    perform private.notify(s.organisation_id, p.user_id, 'events.enquiry',
+      -- the type and the date are in the title, so that several alerts can be told apart in a list
+      'New event enquiry: ' || case v_type
         when 'wedding' then 'Wedding' when 'private_dining' then 'Private dining' when 'party' then 'Party'
         when 'conference' then 'Conference' when 'meeting' then 'Meeting' when 'funeral' then 'Funeral or wake'
         when 'christmas' then 'Christmas party' else 'Other event'
-      end || ' on ' || to_char(v_on, 'DD/MM/YYYY') || ', ' || v_guests || case v_guests when 1 then ' guest' else ' guests' end
+      end || ', ' || to_char(v_on, 'DD/MM/YYYY'),
+      v_guests || case v_guests when 1 then ' guest' else ' guests' end
         || ', ' || l.name,
       '/events/enquiries?at=' || s.location_id,
       true)  -- also the manager who tries the form while signed in

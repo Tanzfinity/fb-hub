@@ -420,8 +420,8 @@ begin
   -- Q16 The alert says what is asked for and where, and opens the enquiries there; nothing about the person. It may show on
   -- a locked phone, and it outlives the enquiry
   if exists (select 1 from public.notifications t where t.kind = 'events.enquiry' and (
-       t.organisation_id <> org_a or t.title <> 'New event enquiry'
-       or t.body <> 'Wedding on ' || to_char(today + 90, 'DD/MM/YYYY') || ', 95 guests, Site A'
+       t.organisation_id <> org_a or t.title <> 'New event enquiry: Wedding, ' || to_char(today + 90, 'DD/MM/YYYY')
+       or t.body <> '95 guests, Site A'
        or t.link <> '/app/ev-a-' || sfx || '/events/enquiries?at=' || loc
        or t::text ilike '%zzyzx%' or t::text ilike '%q15@%' or t::text ilike '%garden%' or t.title || t.body like '%7946%'
        or strpos(t::text, r ->> 'ref') > 0)) then
