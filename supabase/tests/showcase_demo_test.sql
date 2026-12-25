@@ -77,6 +77,15 @@ begin
     then npass := npass + 1;
   else fails := fails || format('S5 spa online: %s days with times', n); end if;
 
-  if cardinality(fails) > 0 then raise exception E'SHOWCASE DEMO TESTS FAILED (%/5):\n  %', npass, array_to_string(fails, E'\n  '); end if;
-  raise exception 'SHOWCASE DEMO TESTS PASSED (%/5)', npass;
+  -- S6 Events invoices: a paid deposit and one still to pay, all marked as a demonstration, with a bank account of zeros
+  if (select array_agg(i.kind || ' ' || i.number || ' ' || i.total_pence order by i.seq) from public.ev_invoices i where i.organisation_id = v_org)
+      = array['deposit OAK-0001 50000', 'interim OAK-0002 150000']
+    and not exists (select 1 from public.ev_invoices i where i.organisation_id = v_org
+      and (i.content ->> 'demo' is distinct from 'true' or i.content -> 'payment' -> 'bank' ->> 'account_number' <> '00000000'))
+    and (select sum(p.amount_pence) from public.ev_invoice_payments p where p.organisation_id = v_org) = 50000
+    then npass := npass + 1;
+  else fails := fails || 'S6 events invoices'::text; end if;
+
+  if cardinality(fails) > 0 then raise exception E'SHOWCASE DEMO TESTS FAILED (%/6):\n  %', npass, array_to_string(fails, E'\n  '); end if;
+  raise exception 'SHOWCASE DEMO TESTS PASSED (%/6)', npass;
 end $t$;
