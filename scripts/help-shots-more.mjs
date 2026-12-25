@@ -1,0 +1,1257 @@
+// More help screenshots, for scripts/help-screenshots.mjs, in a shorter form:
+//   shot(id, path, [controls to mark], options)
+// Options: `as` (a person in users.json, else the owner), `property` (else Oakmere House),
+// `device` (else "desktop"), `run(page)` to get the screen ready, `view(page)` for the part
+// to bring to the middle ("first" for the first marked control; else the page scrolls only
+// when a marked control would be off the screen), and `focus`, `wide`, `localOnly`,
+// `signedOut` and `twoStep` as in the main script.
+
+export function moreShots({ go, app, base, settle, centre, label, cover }) {
+  const main = (page) => page.locator("main");
+  // Controls, as functions of the page. `n` picks one of several, counted from 0.
+  const button =
+    (name, n = 0) =>
+    (page) =>
+      main(page).getByRole("button", { name }).nth(n);
+  const link =
+    (name, n = 0) =>
+    (page) =>
+      main(page).getByRole("link", { name }).nth(n);
+  const field =
+    (name, n = 0) =>
+    (page) =>
+      main(page).getByLabel(name).nth(n);
+  const heading = (name) => (page) => main(page).getByRole("heading", { name }).first();
+  const text = (words) => (page) => main(page).getByText(words).first();
+  const card = (words) => (page) => label(page, words);
+  const row = (words) => (page) => main(page).locator("summary").filter({ hasText: words }).first();
+  const css = (selector) => (page) => main(page).locator(selector).first();
+
+  /** When a control to mark is off the screen, scrolls until all of them are on it. */
+  const showAll = async (controls) => {
+    const page = controls[0].page();
+    const boxes = [];
+    for (const control of controls)
+      boxes.push(await control.boundingBox({ timeout: 5000 }).catch(() => null));
+    if (boxes.includes(null)) return;
+    const { height } = page.viewportSize();
+    const phone = height < 880;
+    const [top, bottom] = phone ? [120, height - 90] : [120, height - 20];
+    const first = Math.min(...boxes.map((b) => b.y));
+    const last = Math.max(...boxes.map((b) => b.y + b.height));
+    if (first >= 0 && last <= bottom) return;
+    await page.evaluate(
+      (by) => window.scrollBy({ top: by, behavior: "instant" }),
+      (first + last) / 2 - (top + bottom) / 2,
+    );
+    await page.waitForTimeout(250);
+  };
+
+  /** The round question mark beside a page's title. */
+  const helpButton = (page) =>
+    page.locator("main [data-page-help] button, main button[data-page-help]").first();
+
+  /** A field in the window that is open over the page. */
+  const inWindow = (name) => (page) =>
+    page.locator("dialog[open], [role=dialog]").getByLabel(name).first();
+
+  const press = async (page, control) => {
+    await control(page).click();
+    await page.waitForTimeout(400);
+    await settle(page);
+  };
+
+  const shot = (id, path, marks, { run, view, ...rest } = {}) => {
+    const options = {
+      device: "desktop",
+      property: rest.signedOut ? undefined : "Oakmere House",
+      ...rest,
+    };
+    const { device, as, property, signedOut, twoStep } = options;
+    return {
+      id,
+      ...options,
+      session: JSON.stringify([device, as, property, signedOut, twoStep]),
+      async prepare(page) {
+        if (path !== null) await go(page, path.startsWith("http") ? path : app(path));
+        if (run) await run(page);
+        if (view) await centre((view === "first" ? marks[0] : view)(page));
+        else await showAll(marks.map((mark) => mark(page)));
+      },
+      markers: (page) => marks.map((mark) => mark(page)),
+    };
+  };
+
+  const phone = { device: "phone" };
+  const staff = { ...phone, as: "staff", property: undefined };
+  const brasserie = { property: "Oakmere Brasserie" };
+
+  // Visitors to a real business do not see the note on the demo's public forms.
+  const hideDemoNote = (page) =>
+    page.evaluate(() => {
+      const words = (element) => element?.textContent.trim() ?? "";
+      let note = [...document.querySelectorAll("*")].findLast((element) =>
+        words(element).startsWith("Demonstration:"),
+      );
+      while (note && words(note.parentElement) === words(note)) note = note.parentElement;
+      note?.remove();
+    });
+
+  /** Opens an item in the list on the page by its words. */
+  const openItem = (words) => async (page) => {
+    const item = main(page).locator("a").filter({ hasText: words }).first();
+    const more = button(/^Show more/)(page);
+    while (!(await item.isVisible()) && (await more.isVisible())) await more.click();
+    await item.click();
+    await page.waitForTimeout(1200);
+    await settle(page);
+  };
+  const steps =
+    (...list) =>
+    async (page) => {
+      for (const step of list) await step(page);
+    };
+  const tab = (name) => (page) => press(page, (p) => main(p).getByRole("link", { name }).last());
+
+  return [
+    // Guides: sign in, set up your business from the start
+    shot(
+      "signin",
+      `${base}/sign-in`,
+      [
+        field("Email address"),
+        field("Password"),
+        button(/^Sign in/),
+        link("Forgotten your password?"),
+      ],
+      { ...phone, signedOut: true },
+    ),
+    shot(
+      "signin-forgotten",
+      `${base}/forgot-password`,
+      [field("Email address"), css("button[type=submit]")],
+      { ...phone, signedOut: true },
+    ),
+    shot(
+      "request-access",
+      `${base}/request-access`,
+      [field("Business name"), field("Work email"), button("Send request")],
+      { ...phone, signedOut: true },
+    ),
+    // The person needs a grant from Taventra Hub to make a workspace (public.access_grants).
+    shot(
+      "start-workspace",
+      `${base}/onboarding`,
+      [
+        field("Business or group name"),
+        field("Workspace web address"),
+        text("What kind of business is it?"),
+      ],
+      { localOnly: true },
+    ),
+    shot("home-setup", `${base}/app/harbour-inn`, [heading("Getting started")], {
+      as: "other-business-owner",
+      property: undefined,
+      wide: true,
+    }),
+    shot(
+      "settings-organisation",
+      "/settings",
+      [field("Business or group name"), text("Business types"), button("Save changes")],
+      {},
+    ),
+
+    // Guide: your first shift
+    shot(
+      "staff-home",
+      "",
+      [
+        link("See my shifts"),
+        text("My tasks"),
+        (page) =>
+          page
+            .getByRole("navigation")
+            .last()
+            .getByRole("link", { name: /^Checklists/ }),
+        (page) => page.getByRole("navigation").last().getByRole("link", { name: /^Me/ }),
+      ],
+      staff,
+    ),
+    shot("staff-sop-list", "/sops", [link(/^Handwashing/)], staff),
+    shot("staff-sop-read", "/sops", [button("I have read and understood this")], {
+      ...staff,
+      run: openItem(/^Handwashing/),
+      view: "first",
+    }),
+    shot("staff-briefing", "/briefings", [button("I've read this")], {
+      ...staff,
+      run: openItem(/wedding|tonight|today/i),
+      view: "first",
+    }),
+
+    // Guide: clock in and out
+    shot("clock-page", "/clock", [button("Show"), link("See my time")], staff),
+    shot(
+      "kiosk-pin",
+      "/rota/clocking",
+      [(page) => page.getByRole("button", { name: "1", exact: true }).locator("..")],
+      {
+        localOnly: true,
+        run: async (page) => {
+          await press(page, button(/tablet link/));
+          const url = await page.evaluate(() => {
+            const found = document.body.innerHTML.match(/https?:\/\/[^"<\s]+\/kiosk[^"<\s]*/);
+            return found?.[0];
+          });
+          await go(page, url);
+        },
+      },
+    ),
+    // HELP_KIOSK_PIN: the clock-in PIN of someone at Oakmere House. Nothing is clocked.
+    shot("kiosk-clock", null, [(page) => page.getByRole("button", { name: /^Clock (in|out)/ })], {
+      localOnly: true,
+      wide: true,
+      reuse: "kiosk-pin",
+      run: async (page) => {
+        for (const digit of process.env.HELP_KIOSK_PIN ?? "")
+          await page.getByRole("button", { name: digit, exact: true }).click();
+        await page.waitForTimeout(2500);
+      },
+    }),
+    shot("clocking-tablet", "/rota/clocking", [button(/^Save/), button(/tablet link/)], brasserie),
+
+    // Guide: add and manage your team
+    shot("people-import", "/settings/people/import", [
+      text("Download the template (.csv)"),
+      field("Spreadsheet"),
+      button("Check the list"),
+    ]),
+    ...[
+      ["people-access", "access", [field("Role"), button("Save role"), button("Suspend access")]],
+      ["people-departments", "departments", [css("input[type=checkbox]"), button("Save")]],
+      [
+        "people-leaving",
+        "leaving",
+        [field("End date"), button("Save dates"), button("Delete person")],
+      ],
+    ].map(([id, name, marks]) =>
+      shot(id, "/settings/people", marks, {
+        run: async (page) => {
+          await openItem(/^Alice Collins/)(page);
+          const url = new URL(page.url());
+          url.searchParams.set("tab", name);
+          await go(page, url.href);
+        },
+      }),
+    ),
+
+    // Guide: roles and job positions
+    shot(
+      "role-permissions",
+      "/settings/roles",
+      [field("Role name"), row(/^Daily briefings/), css("details[open] input[type=checkbox]")],
+      {
+        run: steps(openItem(/^Supervisor/), (page) => press(page, row(/^Daily briefings/))),
+        view: row(/^Daily briefings/),
+      },
+    ),
+    shot(
+      "job-positions",
+      "/settings/roles/positions",
+      [link("Add a job position"), row(/^Bar Manager/)],
+      {},
+    ),
+    shot("module-departments", "/settings/modules/departments", [css("select, summary")]),
+
+    // Guide: connect RezLynx
+    shot(
+      "rezlynx-start",
+      "/settings/integrations",
+      [button("Use practice figures"), button("Set up RezLynx")],
+      brasserie,
+    ),
+    shot(
+      "rezlynx-details",
+      "/settings/integrations",
+      [
+        field("Site ID"),
+        field("Interface ID"),
+        field("Operator code"),
+        text("Set up two-step sign-in"),
+      ],
+      {
+        ...brasserie,
+        run: (page) => press(page, button("Set up RezLynx")),
+        view: field("Interface ID"),
+      },
+    ),
+    shot(
+      "rezlynx-sync",
+      "/settings/integrations",
+      [button("Sync now"), field("Rooms to sell"), button("Save rooms"), button("Disconnect")],
+      { view: "first" },
+    ),
+
+    // Guide: write and approve procedures
+    shot(
+      "sop-write",
+      "/sops/new",
+      [field("Title"), field(/^Procedure/), field("Summary of changes")],
+      {
+        run: async (page) => {
+          await field("Title")(page).fill("Closing the bar");
+          await main(page)
+            .locator("textarea")
+            .first()
+            .fill("## At the end of service\n1. Clear and wash the bar top\n2. Lock the cellar");
+        },
+      },
+    ),
+    shot("sop-audience", "/sops/new", [
+      field("Ask people to read and acknowledge it"),
+      text(/^Roles$/),
+      text(/^Properties$/),
+      button("Save draft"),
+    ]),
+    shot(
+      "sop-approve",
+      "/sops",
+      [button("Approve and publish"), css("textarea"), button("Request changes")],
+      { run: openItem(/^Accepting deliveries/), view: button("Request changes") },
+    ),
+    shot("sop-records", "/sops", [row(/^Acknowledged/)], {
+      run: openItem(/^Handwashing/),
+      view: "first",
+    }),
+
+    // Guide: publish a daily briefing
+    shot(
+      "briefing-new",
+      "/briefings/new",
+      [field("Department"), field("Headline"), field(/^Briefing/), button("Publish briefing")],
+      {
+        run: async (page) => {
+          await field("Headline")(page).fill("Friday: 90 covers and a birthday party");
+          await main(page)
+            .locator("textarea")
+            .first()
+            .fill("- Party of 14 at 19:00 in the Private Dining Room\n- Special: pan-fried hake");
+        },
+      },
+    ),
+    shot("briefing-read-by", "/briefings", [heading("Read by"), button("Archive briefing")], {
+      run: openItem(/^Today: wedding/),
+      view: "first",
+    }),
+
+    // Guide: create and review checklists
+    shot(
+      "checklist-templates",
+      "/checklists/templates",
+      [link("New checklist"), link(/^Kitchen opening/)],
+      {},
+    ),
+    shot(
+      "checklist-new",
+      "/checklists/templates/new",
+      [field("Name"), field("When"), field("Due by")],
+      { run: (page) => field("Name")(page).fill("Terrace opening checks") },
+    ),
+    shot(
+      "checklist-items",
+      "/checklists/templates/new",
+      [field("What to check"), button("Temperature"), button("Save and publish")],
+      {
+        run: (page) => field("What to check")(page).fill("Tables and chairs wiped down"),
+        view: button("Temperature"),
+      },
+    ),
+    shot("checklist-countersign", "/checklists/history", [field("Note"), button("Countersign")], {
+      run: openItem(/^Kitchen closing/),
+      view: button("Countersign"),
+    }),
+
+    // Guide: deal with issues
+    shot(
+      "issue-manage",
+      "/issues",
+      [field("Status"), field("Owner"), field("What was done?"), button("Save changes")],
+      { run: openItem(/^Walk-in fridge/), view: field("Owner") },
+    ),
+
+    // Guide: HR details, pay and payroll
+    shot(
+      "hr-personal",
+      "/staff",
+      [link("Pay and personal"), field("Legal name"), field("National Insurance number")],
+      { twoStep: true, run: steps(openItem(/^Arjun Ahmed/), tab("Pay and personal")) },
+    ),
+    shot(
+      "hr-pay-rate",
+      "/staff",
+      [field("Pay type"), field("Amount"), field("From"), button("Add pay rate")],
+      {
+        reuse: "hr-personal",
+        run: async (page) => {
+          await openItem(/^Arjun Ahmed/)(page);
+          await tab("Pay and personal")(page);
+          await field("Amount")(page).fill("13.20");
+        },
+        view: field("Amount"),
+      },
+    ),
+    shot(
+      "payroll-export",
+      "/staff/pay",
+      [link("Payroll export"), field("From"), field("To"), link("Sickness cost")],
+      { reuse: "hr-personal", run: tab("Payroll export") },
+    ),
+    shot("hr-log", "/staff/hr-log", [link("HR access log"), css("table")], {
+      reuse: "hr-personal",
+    }),
+
+    // Guide: certificates, skills and new starters
+    shot(
+      "certificate-add",
+      "/staff",
+      [
+        (page) => main(page).getByRole("textbox", { name: "Certificate", exact: true }),
+        field("Counts as", 1),
+        field("Expires on"),
+        button("Save certificate"),
+      ],
+      {
+        run: async (page) => {
+          await openItem(/^Arjun Ahmed/)(page);
+          await tab("Qualifications and skills")(page);
+          if (!(await button("Save certificate")(page).isVisible()))
+            await press(page, row(/^Add a certificate/));
+        },
+      },
+    ),
+    shot(
+      "compliance",
+      "/staff/competency",
+      [
+        field("Expiring within"),
+        field("Only people with gaps"),
+        button("Show"),
+        link("Set up requirements"),
+      ],
+      { wide: true },
+    ),
+    shot("skills", "/staff/skills", [link("Add skill"), text("Learning")], { wide: true }),
+    shot("new-starters", "/staff/new-starters", [link(/^Owen Brennan/)]),
+    shot(
+      "new-starter-checkin",
+      "/staff/new-starters",
+      [field("Buddy"), button("Save buddy"), row("Record check-in")],
+      { run: openItem(/^Owen Brennan/) },
+    ),
+
+    // Guide: attendance, absence and shift notice
+    shot(
+      "workforce-reports",
+      "/staff/reports",
+      [field("Report"), field("From"), button("Show")],
+      brasserie,
+    ),
+    shot("shift-notice", "/rota/notice", [link("Short notice only"), link("Everything")], {
+      ...brasserie,
+      wide: true,
+    }),
+    shot("absence-report", "/rota/absence", [field("From"), field("To"), button("Show")]),
+
+    // Guide: plan staffing, budgets and takings
+    shot(
+      "staffing-levels",
+      "/rota/planning",
+      [link("Add staffing level"), field("Covers per staff hour"), link("Opening hours")],
+      brasserie,
+    ),
+    shot("rota-settings", "/rota/planning?tab=settings", [link("Rota settings")], brasserie),
+    shot("rota-opening", "/rota/planning?tab=opening", [link("Opening hours")], brasserie),
+    shot(
+      "week-plan",
+      "/rota/week-plan",
+      [
+        field("Hours budget"),
+        field("Labour cost budget"),
+        css("table input[type=number]"),
+        button("Save week plan"),
+      ],
+      { ...brasserie, view: css("table") },
+    ),
+    shot(
+      "takings",
+      "/rota/takings",
+      [css("table input"), css("table input[type=number]"), button("Save takings")],
+      { ...brasserie, view: css("table") },
+    ),
+    shot("working-time", "/rota/people", [link(/^Edit/)], { ...brasserie, wide: true }),
+    shot(
+      "rota-build",
+      "/rota",
+      [
+        (page) => page.getByRole("dialog").getByText("Copy last week", { exact: true }),
+        (page) => page.getByRole("dialog").getByText("Regular schedules", { exact: true }),
+        (page) => page.getByRole("dialog").getByRole("button", { name: "Preview" }),
+      ],
+      {
+        ...brasserie,
+        run: (page) => press(page, button("Build week")),
+        focus: (page) => page.getByRole("dialog"),
+      },
+    ),
+
+    // Guide: leave requests, with cover
+    shot(
+      "leave-requests",
+      "/approvals/requests",
+      [link("To decide"), link("Open the rota"), row(/^Add a note/)],
+      {},
+    ),
+
+    // Guide: order and receive stock
+    shot(
+      "stock-item-new",
+      "/stock/items/new",
+      [field("Name"), field("Reorder"), field("Par")],
+      brasserie,
+    ),
+    shot(
+      "stock-waste",
+      "/stock/waste",
+      [button(/^Burger patties/), field("Find an item")],
+      brasserie,
+    ),
+    shot(
+      "stock-delivery",
+      "/stock/deliveries",
+      [field("Supplier"), field("Item 1"), field("Quantity"), button("Book delivery in")],
+      {
+        ...brasserie,
+        run: (page) => press(page, link("Book a delivery")),
+        view: field("Item 1"),
+      },
+    ),
+    shot(
+      "stock-order",
+      "/stock/order",
+      [css("table tbody tr:nth-child(2)"), button("Print")],
+      brasserie,
+    ),
+    shot("stock-supplier", "/stock/suppliers", [link("New supplier")], {
+      ...brasserie,
+      wide: true,
+    }),
+
+    // Guide: check allergens for a guest
+    shot("allergens-lookup", "/allergens", [field("Search dishes"), button("Search")], staff),
+    shot("allergens-check", "/allergens/check", [card(/^milk/), button("Check dishes")], {
+      ...staff,
+      run: async (page) => {
+        await card(/^milk/)(page).click();
+      },
+      view: button("Check dishes"),
+    }),
+    shot("allergens-result", null, [heading(/Contain|Do not|Not suitable|Dishes/i)], {
+      ...staff,
+      reuse: "allergens-check",
+      run: (page) => press(page, button("Check dishes")),
+      view: "first",
+    }),
+    shot("allergen-menus", "/allergens/menus", [link("Menus"), link("Add a menu")], {
+      as: "head-chef",
+      property: undefined,
+    }),
+
+    // Guide: take event enquiries on your website
+    shot("enquiry-settings", "/events/settings", [link("Settings"), link("Open")], { wide: true }),
+    shot(
+      "enquiry-form",
+      "/events/settings/online",
+      [
+        field("Take enquiries online"),
+        field("Page name"),
+        field("Phone for visitors"),
+        field("Privacy notice link"),
+      ],
+      {},
+    ),
+    shot(
+      "enquiry-look",
+      "/events/settings/online",
+      [field("Words above the form"), field("Look"), button("Save the form")],
+      { view: field("Look") },
+    ),
+    shot(
+      "enquiry-websites",
+      "/events/settings/online",
+      [
+        field("Website addresses"),
+        field("Add each address with and without www"),
+        button("Save websites"),
+      ],
+      { view: field("Website addresses") },
+    ),
+    shot("enquiry-link", "/events/settings/online", [
+      link(/^Open the form/),
+      (page) => main(page).getByLabel("Link", { exact: true }),
+      button("Copy"),
+      (page) => main(page).getByLabel("Button", { exact: true }),
+    ]),
+    shot("enquiry-embed", "/events/settings/online", [
+      field("Form in the page"),
+      field("Form in a fixed box"),
+    ]),
+    shot(
+      "enquiry-visitor",
+      `${base}/enquire/oakmere-events`,
+      [field("Type of event"), field("Date you would like")],
+      { ...phone, signedOut: true, run: hideDemoNote },
+    ),
+    shot("enquiry-list", "/events/enquiries", [
+      link(/^Enquiries/),
+      text("Rooms free that day"),
+      link("Start a booking"),
+      row(/^Contact and message/),
+    ]),
+    shot(
+      "enquiry-answer",
+      "/events/enquiries",
+      [css("a[href^='tel:']"), button("Decline"), button("Mark as spam")],
+      { run: (page) => press(page, row(/^Contact and message/)), view: button("Decline") },
+    ),
+    shot(
+      "enquiry-report",
+      "/reports/summary?tab=costs",
+      [css("section:has(h2:text-is('Event enquiries')) table, h2:text-is('Event enquiries')")],
+      { view: "first" },
+    ),
+
+    // Guide: plan an event
+    shot(
+      "event-new",
+      "/events/new",
+      [field("Event name"), field("Start from a template"), field("Room"), field("Starts")],
+      { run: (page) => field("Event name")(page).fill("Marlow birthday lunch") },
+    ),
+    shot(
+      "event-calendar",
+      "/events/calendar",
+      [link("Week by room"), link("Next"), link(/New booking on 28/)],
+      {},
+    ),
+    shot("event-rooms", "/events/rooms", [link("Add a room"), row(/^Terrace Room/)]),
+    shot(
+      "event-sheet-edit",
+      "/events",
+      [
+        (page) => main(page).locator("select").first(),
+        button("Apply template"),
+        field("Section"),
+        field("Description"),
+      ],
+      {
+        run: steps(openItem(/^.*Harper and Singh/), tab(/^Function sheet$/), (page) =>
+          press(page, link("Edit the working sheet")),
+        ),
+      },
+    ),
+    shot(
+      "event-menu-readers",
+      "/events",
+      [
+        link("Menu and readers"),
+        text(/^Upload menu/),
+        text(/^Departments$/),
+        field("Find a person"),
+      ],
+      {
+        run: steps(openItem(/^.*Harper and Singh/), tab("Menu and readers")),
+      },
+    ),
+    shot(
+      "event-tasks",
+      "/events",
+      [button("Mark done"), field("New task"), field("Due on"), field("Who does it")],
+      {
+        run: steps(openItem(/^.*Harper and Singh/), tab(/^Tasks$/)),
+        view: field("New task"),
+      },
+    ),
+    shot("event-issued", "/events", [link("Email sheet"), button("Print or save as PDF")], {
+      wide: true,
+      run: async (page) => {
+        await openItem(/Harper and Singh/)(page);
+        await go(page, `${page.url().split("?")[0]}/sheet`);
+      },
+    }),
+    shot("event-settings", "/events/settings", [
+      field("New field name"),
+      button("Add field"),
+      heading("Function sheet templates"),
+    ]),
+
+    // Guide: take spa bookings on your website
+    shot(
+      "spa-online",
+      "/spa/setup/online",
+      [
+        field("Take bookings online"),
+        field("Page name"),
+        field("Phone for guests"),
+        field("Privacy notice link"),
+      ],
+      {},
+    ),
+    shot(
+      "spa-online-websites",
+      "/spa/setup/online",
+      [
+        field("Website addresses"),
+        field("Add each address with and without www"),
+        button("Save websites"),
+      ],
+      { view: field("Website addresses") },
+    ),
+    shot(
+      "spa-online-codes",
+      "/spa/setup/online",
+      [
+        field(/^Button$/),
+        field("Booking screen in the page"),
+        field("Booking screen in a fixed box"),
+      ],
+      { view: field("Booking screen in the page") },
+    ),
+    shot("spa-online-guest", `${base}/book/oakmere-spa`, [button("Choose")], {
+      ...phone,
+      signedOut: true,
+      run: hideDemoNote,
+    }),
+    shot("spa-requests", "/spa/bookings", [button(/^Accept/), button(/^Decline/)], { wide: true }),
+
+    // Guide: spa treatments and bookings
+    shot(
+      "spa-setup",
+      "/spa/setup?tab=rooms",
+      [link("Rooms and equipment"), row(/^Rose Suite/), field("Rose Suite: guests at once")],
+      { run: (page) => press(page, row(/^Rose Suite/)) },
+    ),
+    shot("spa-hours", "/spa/setup?tab=hours", [
+      link("Opening hours"),
+      field("Opens"),
+      field("Opens again"),
+    ]),
+    shot("spa-treatments", "/spa/treatments", [
+      link("Add a treatment"),
+      link("Who does what"),
+      row(/^Hot stone/),
+    ]),
+    shot(
+      "spa-treatment-price",
+      "/spa/treatments",
+      [
+        field("Price (£)", 1),
+        field("VAT rate (%)", 1),
+        field("Guests can book this online", 1),
+        button("Save price and details"),
+      ],
+      {
+        run: (page) => press(page, row(/^Hot stone/)),
+        view: field("Category", 1),
+      },
+    ),
+    shot("spa-who", "/spa/treatments?tab=who", [
+      link("Who does what"),
+      text("Noah Whitfield"),
+      button("Save who does what"),
+    ]),
+    shot(
+      "spa-new-booking",
+      "/spa/diary",
+      [
+        button("Show free times"),
+        field("Lead guest's name"),
+        (page) => main(page).getByLabel("Treatment", { exact: true }),
+      ],
+      {
+        run: (page) => press(page, link("New booking")),
+        view: field("Phone"),
+      },
+    ),
+    shot(
+      "spa-new-booking-end",
+      "/spa/diary",
+      [field("Therapist"), field("Room", 1), field("How the guest will pay"), button("Book")],
+      {
+        run: (page) => press(page, link("New booking")),
+        view: field("How the guest will pay"),
+      },
+    ),
+    shot("spa-diary", "/spa/diary", [link("New booking"), link("Next day"), link("By room")]),
+    shot(
+      "spa-booking",
+      "/spa/bookings",
+      [button("Check in"), row(/^Cancel, or/), row(/^Guest's data/)],
+      { run: openItem(/Priya Nair/) },
+    ),
+    shot(
+      "spa-voucher",
+      "/spa/vouchers?new=1",
+      [field("Expires on"), field("VAT"), button("Issue voucher")],
+      {
+        view: field("VAT"),
+        run: (page) => cover(page, /\b[A-Z0-9]{8}\b/, "(code)"),
+      },
+    ),
+    shot(
+      "spa-waitlist",
+      "/spa/waitlist",
+      [link("Add a guest"), button("Offered"), button("Booked")],
+      { wide: true },
+    ),
+    shot("spa-my-day", "/spa/my-day", [link("Open booking")], {
+      ...phone,
+      as: "spa-therapist",
+      property: undefined,
+    }),
+    shot(
+      "spa-consultations",
+      "/spa/setup?tab=consultations",
+      [
+        field("Keep consultation answers for"),
+        css("input[type=checkbox]"),
+        button("Switch consultations on"),
+      ],
+      { twoStep: true },
+    ),
+
+    // Guide: housekeeping and lost property
+    shot("hk-rooms", "/housekeeping/setup?tab=rooms&new=1", [
+      link(/^Room types/),
+      field("Room numbers or names"),
+      field("Room type"),
+      button("Add rooms"),
+    ]),
+    shot("hk-settings", "/housekeeping/setup", [
+      field("Inspection"),
+      field("Keep lost property for"),
+      button("Save settings"),
+    ]),
+    shot("hk-assign", "/housekeeping/assign", [css("input[type=checkbox]")], { wide: true }),
+    shot(
+      "hk-assign-to",
+      "/housekeeping/assign",
+      [field("Assign to"), field("Priority"), button("Update rooms")],
+      {
+        run: (page) => css("input[type=checkbox]")(page).check(),
+      },
+    ),
+    shot("hk-clean", "/housekeeping", [button("Start cleaning")], {
+      ...phone,
+      run: openItem(/^Room 109/),
+    }),
+    shot(
+      "hk-inspect",
+      "/housekeeping",
+      [button("Pass inspection"), field("What needs doing again"), button("Send back")],
+      { run: openItem(/^Room 104/), view: button("Send back") },
+    ),
+    shot("hk-lost", "/housekeeping/lost/new", [
+      field("What was found?"),
+      field("Where it was found"),
+      field("Kept in"),
+      button(/^Log item/),
+    ]),
+
+    // Guide: HACCP plans and approved suppliers
+    shot("haccp-start", "/food-safety/haccp", [field("Nation"), button("Start a plan")], {
+      run: async (page) => {
+        if (!(await field("Nation")(page).isVisible())) await press(page, row(/^Oakmere House/));
+      },
+    }),
+    shot(
+      "haccp-plan",
+      "/food-safety/haccp",
+      [link("Continue draft"), button("Something changed"), link("Download report")],
+      { ...brasserie, run: openItem(/^Open plan/) },
+    ),
+    shot("suppliers", "/food-safety/suppliers", [link("Add a supplier"), link(/^Harbour Ice/)]),
+    shot(
+      "supplier-approve",
+      "/food-safety/suppliers",
+      [
+        card(/^Approved/),
+        (page) => main(page).locator("textarea").first(),
+        field("Review by"),
+        button("Record decision"),
+      ],
+      {
+        run: steps(openItem(/^Meadow Dairy Co/), async (page) => {
+          if (!(await button("Record decision")(page).isVisible()))
+            await press(page, row(/^Approval checks/));
+        }),
+        view: field("Review by"),
+      },
+    ),
+    shot(
+      "fs-equipment",
+      "/food-safety/equipment",
+      [
+        link("Add equipment"),
+        field("Department", 2),
+        field("Lowest °C", 2),
+        field("Highest °C", 2),
+      ],
+      {
+        ...brasserie,
+        wide: true,
+        run: async (page) => {
+          await press(page, row(/^Prep fridge/));
+          await page.waitForTimeout(800);
+        },
+      },
+    ),
+    shot(
+      "fs-cleaning-schedule",
+      "/food-safety/cleaning?tab=schedule",
+      [link("Schedule"), link("Add a cleaning task")],
+      {},
+    ),
+
+    // Guides: restaurant, kitchen and bar; prep, 86 board and refusals
+    shot(
+      "restaurant-page",
+      "/restaurant",
+      [heading("Needs you here"), heading("Checklists today")],
+      { ...brasserie, wide: true },
+    ),
+    shot(
+      "kitchen-page",
+      "/kitchen",
+      [link("Record temperature"), link("Record a delivery"), link("Add to prep list")],
+      { ...brasserie, wide: true },
+    ),
+    shot("bar-page", "/bar", [link(/set-up/i), link("Record a refusal"), link("Record waste")], {
+      ...brasserie,
+      wide: true,
+    }),
+    shot("prep-list", "/kitchen/prep", [css("li button"), button("Doing"), button("Not needed")], {
+      ...phone,
+      ...brasserie,
+    }),
+    shot("prep-manage", "/kitchen/prep", [link("Prep items"), link("Add a task")], {
+      ...brasserie,
+      wide: true,
+    }),
+    shot("eighty-six", "/eighty-six", [link("86 an item"), button("Back on")], {
+      ...phone,
+      ...brasserie,
+    }),
+    shot(
+      "eighty-six-new",
+      "/eighty-six?new=item",
+      [field("Item"), field("Reason"), button("Mark as 86")],
+      { ...phone, ...brasserie },
+    ),
+    shot("refusal-new", "/bar", [field("Reason"), field("ID shown"), button("Save refusal")], {
+      ...brasserie,
+      run: (page) => press(page, link("Record a refusal")),
+    }),
+    shot("refusals", "/bar/refusals", [row(/^No ID/), link("Download CSV")], brasserie),
+
+    // Guides: Regulatory Intelligence, Martyn's Law
+    shot(
+      "regulatory-feed",
+      "/regulatory",
+      [link("Feed"), link("Library"), link("Your licences"), link("Your preferences")],
+      {},
+    ),
+    shot("licences", "/regulatory/licences", [link("Add a licence"), link(/^Premises licence/)]),
+    shot("licence-new", "/regulatory/licences?new=1", [
+      field("Type"),
+      field("Licence number"),
+      field("Next fee or renewal date"),
+      button("Add licence"),
+    ]),
+    shot(
+      "martyns-capacity",
+      "/regulatory/martyns-law",
+      [field("Expected capacity"), field("Practise each procedure every"), button("Save")],
+      brasserie,
+    ),
+    shot(
+      "martyns-procedures",
+      "/regulatory/martyns-law",
+      [
+        button("Create the procedures and drills"),
+        field("Date you told the SIA"),
+        button("Add to the log"),
+      ],
+      { ...brasserie, view: field("Date you told the SIA") },
+    ),
+
+    // Guide: cost a dish
+    shot(
+      "dish-costing",
+      "/allergens/dishes",
+      [field("Stock item"), field("Amount"), field("Target GP %"), button("Save costing")],
+      {
+        as: "head-chef",
+        property: undefined,
+        run: steps(openItem(/^Fish and chips/), tab("Costing")),
+      },
+    ),
+    shot("costing-list", "/stock/costing", [heading("Recipe costing")]),
+
+    // Guide: report and fix a fault
+    shot(
+      "maint-service",
+      "/maintenance/new?kind=service",
+      [field("What is the service?"), field("Equipment"), field("Due by"), button("Plan service")],
+      { run: (page) => field("What is the service?")(page).fill("Annual boiler service") },
+    ),
+    shot(
+      "maint-equipment",
+      "/maintenance/equipment",
+      [link("Add equipment"), button("Copy from food safety")],
+      brasserie,
+    ),
+
+    // Guide: run an audit
+    shot("audit-answer", "/audits", [button(/^Pass/), button(/^Fail/), button(/^N\/A/)], {
+      ...phone,
+      ...brasserie,
+      localOnly: true,
+      run: async (page) => {
+        await press(page, link("Start an audit"));
+        await main(page).locator("select").first().selectOption({ index: 1 });
+        await press(page, button("Start audit"));
+        await page.waitForTimeout(2500);
+      },
+      view: "first",
+    }),
+    shot(
+      "audit-templates",
+      "/audits/templates",
+      [link("New template"), heading("Start from an example")],
+      { view: heading("Start from an example") },
+    ),
+    shot("audit-actions", "/audits/actions", [link("Actions"), heading("Open")], brasserie),
+
+    // Guide: ask the assistant
+    shot("assistant-answer", "/assistant", [link("Handwashing")], {
+      localOnly: true,
+      run: async (page) => {
+        await press(page, button(/wash my hands/));
+        await press(page, button("Send"));
+        await page.waitForTimeout(2500);
+      },
+      view: "first",
+    }),
+    shot("assistant-manager", "/assistant/copilot", [
+      field("Your question"),
+      button("What needs my attention today?"),
+      button("Prepare today's briefing"),
+    ]),
+    shot(
+      "assistant-settings",
+      "/assistant/settings",
+      [card(/^Practice mode/), field("AI answers a month"), button("Save settings")],
+      { view: field("AI answers a month") },
+    ),
+
+    // Guide: read your reports
+    shot(
+      "reports-hub",
+      "/reports",
+      [link("Last week"), css("select"), link(/^Open/), row(/^Download/)],
+      { ...brasserie, wide: true },
+    ),
+    shot(
+      "reports-performance",
+      "/reports/performance",
+      [link("Month"), link("So far"), css("table")],
+      {},
+    ),
+
+    // Guide: your department's dashboard
+    shot("department-spa", "", [heading("Today's diary"), link("New booking")], {
+      as: "spa-manager",
+      property: undefined,
+      wide: true,
+    }),
+    shot("department-rota", "", [heading("Today's rota"), link("Edit rota")], {
+      as: "restaurant-manager",
+      property: undefined,
+      wide: true,
+    }),
+    shot("department-cards", "", [button("Customise")], {
+      as: "restaurant-manager",
+      property: undefined,
+      wide: true,
+      view: "first",
+    }),
+    shot("department-switch", "", [link("Restaurant"), link("Bar")], {
+      as: "two-departments",
+      property: undefined,
+      wide: true,
+    }),
+
+    // Guide: make the workspace your own
+    shot(
+      "all-pages",
+      "/tasks",
+      [
+        (page) => page.getByRole("button", { name: "All pages" }),
+        (page) => page.getByText("Customise pins").first(),
+      ],
+      {
+        run: async (page) => {
+          await page.getByRole("button", { name: "All pages" }).click();
+          await page.waitForTimeout(500);
+        },
+      },
+    ),
+    shot(
+      "home-customise",
+      "",
+      [button(/Move .*down/i), button("Calendar"), button("Save layout")],
+      { run: (page) => press(page, button("Customise")) },
+    ),
+    shot("me-notifications", "/me", [heading("Notifications")], { ...phone, view: "first" }),
+
+    // Guide: my work and search
+    shot("my-work", "/inbox", [
+      link(/^Checks/),
+      link(/^To approve/),
+      link(/^Team/),
+      button(/^Approve/),
+    ]),
+    shot("my-work-updates", "/inbox", [link(/^Waiting on others/), link(/^Updates/)], {
+      wide: true,
+    }),
+    shot("search", "/search?q=wedding", [
+      css("input[type=search], input"),
+      link(/Harper and Singh/),
+    ]),
+
+    // Guide: your shifts and leave
+    shot("my-requests", "/requests", [button(/I'm off sick today/)], { ...staff, view: "first" }),
+    shot("my-unavailability", "/requests", [css("form button[type=submit]")], {
+      ...staff,
+      run: (page) => press(page, link("Request unavailability")),
+      view: "first",
+    }),
+    shot("my-shift-offer", "/rota/me", [field("Offer to"), button("Offer shift")], {
+      ...staff,
+      run: (page) => press(page, row(/Offer this shift/)),
+    }),
+
+    // Lists, windows and other places the guides send people to
+    shot("issue-list", "/issues", [link(/^Open/), link("Mine"), link(/^Room 207/)]),
+    shot("approvals", "/approvals", [link(/^All/), link("Select several")], { wide: true }),
+    shot(
+      "dish-price",
+      "/allergens/dishes",
+      [field("Price incl. VAT"), field("VAT", 1), button("Save price")],
+      {
+        as: "head-chef",
+        property: undefined,
+        run: steps(openItem(/^Fish and chips/), tab("Costing")),
+      },
+    ),
+    shot(
+      "enquiry-booking",
+      "/events/enquiries",
+      [field("Event name"), field("Room"), field("Starts")],
+      {
+        run: async (page) => {
+          await press(page, link("Start a booking"));
+          await page.waitForTimeout(1200);
+        },
+      },
+    ),
+    shot("enquiry-limits", "/events/settings/online", [
+      field("Most enquiries a day"),
+      field("Keep enquiries for"),
+    ]),
+    shot("spa-block", "/spa/diary", [button("Block this time")], {
+      run: (page) => press(page, button("More for Noah Whitfield")),
+    }),
+    shot(
+      "spa-move",
+      "/spa/diary",
+      [
+        inWindow("New time"),
+        inWindow("Therapist"),
+        (page) => page.getByRole("button", { name: "Move booking" }),
+      ],
+      {
+        run: (page) => press(page, button(/^Move Ellie/)),
+        focus: (page) => page.locator("dialog[open], [role=dialog]").first(),
+      },
+    ),
+    shot("page-help", "/tasks", [helpButton], { wide: true }),
+    shot(
+      "page-help-panel",
+      "/tasks",
+      [(page) => page.locator("dialog[open]").getByRole("link", { name: "Open the full guide" })],
+      {
+        run: (page) => press(page, helpButton),
+        focus: (page) => page.locator("dialog[open]"),
+      },
+    ),
+    shot("requirements", "/staff/competency/setup", [
+      link("Who needs what"),
+      link("Qualification types"),
+    ]),
+    shot("area-operations", "/areas/operations", [
+      heading("Needs attention"),
+      heading("Key figures"),
+    ]),
+    shot(
+      "rota-tools",
+      "/rota",
+      [
+        text("Planning tools"),
+        link("Takings"),
+        link("Edit history and publications"),
+        link("Open Working Time settings"),
+      ],
+      {
+        ...brasserie,
+        run: (page) => press(page, text("Planning tools")),
+      },
+    ),
+    shot("me-reminders", "/me", [button("Turn off")], { ...staff, view: "first" }),
+    // Makes an invitation, then opens it signed out: the only picture that uses this person
+    // on a phone, so no other picture loses its session.
+    shot(
+      "invite-open",
+      `${base}/app/harbour-inn/settings/people?new=person`,
+      [link("Create an account"), link("I already have an account")],
+      {
+        ...phone,
+        as: "other-business-owner",
+        property: undefined,
+        localOnly: true,
+        run: async (page) => {
+          await field("Their email address")(page).fill("new.starter@example.com");
+          await field("Role")(page).selectOption({ label: "Team member" });
+          await press(page, button("Create invitation link"));
+          await page.waitForTimeout(2000);
+          const url = await page
+            .locator("input")
+            .evaluateAll((all) => all.map((el) => el.value).find((v) => v.includes("/invite/")));
+          if (!url) throw new Error("no invitation link was made");
+          await page.context().clearCookies();
+          await go(page, url);
+        },
+      },
+    ),
+  ];
+}

@@ -89,6 +89,7 @@ export default async function HelpGuidePage({ params }: PageProps<"/help/[slug]"
           <ol className="flex flex-col gap-14">
             {guide.steps.map((step, i) => {
               const tip = t.has(g(`steps.${step.key}.tip`)) ? t(g(`steps.${step.key}.tip`)) : null;
+              const detail = step.guide ? getGuide(step.guide) : undefined;
               return (
                 <li key={step.key} id={step.key} className="scroll-mt-6">
                   <div
@@ -114,6 +115,16 @@ export default async function HelpGuidePage({ params }: PageProps<"/help/[slug]"
                           <span>
                             <strong className="font-semibold">{t("guide.tip")}:</strong> {tip}
                           </span>
+                        </p>
+                      ) : null}
+                      {detail ? (
+                        <p className="mt-3 max-w-2xl">
+                          <Link
+                            href={`/help/${detail.slug}`}
+                            className="text-accent-text font-semibold underline underline-offset-2"
+                          >
+                            {t("guide.detail", { title: t(`guides.${detail.slug}.title`) })}
+                          </Link>
                         </p>
                       ) : null}
                     </div>

@@ -5,31 +5,48 @@
 //
 // Usage (the app must be running, for example with `pnpm start`):
 //   HELP_DEMO_PASSWORD=... node scripts/help-screenshots.mjs [shot-id ...]
-// The dish pictures (allergen-dish…) need HELP_DEMO_EMAIL set to a head chef.
+// With the local app (scripts/local-app) every shot can be taken in one go, each as the
+// person it names in `as`:
+//   HELP_BASE_URL=http://localhost:<port> HELP_USERS_FILE=<run dir>/users.json \
+//     node scripts/help-screenshots.mjs [shot-id ...]
+// Without HELP_USERS_FILE, a shot with `as` needs HELP_DEMO_EMAIL set to such a person
+// (the dish pictures need a head chef). Shots marked `localOnly` save something, so they
+// refuse to run anywhere but on this machine.
 //
-// The demo password is never stored in the repository. Only fictional demo data
-// appears in the images. Nothing is saved to the demo: forms are filled and then
-// closed or discarded.
+// HELP_OUT_DIR=<folder> writes the pictures and shots.json there instead, for a trial run.
+//
+// Passwords are never stored in the repository or printed. Only fictional demo data
+// appears in the images. Apart from `localOnly` shots nothing is saved to the demo: forms
+// are filled and then closed or discarded.
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import { moreShots } from "./help-shots-more.mjs";
+import { totp } from "./local-app/auth.mjs";
 
 const require = createRequire(import.meta.url);
 const sharp = require(require.resolve("sharp", { paths: [require.resolve("next")] }));
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = path.join(root, "public", "help");
-const manifestPath = path.join(root, "src", "help", "shots.json");
+const trial = process.env.HELP_OUT_DIR;
+const outDir = trial ?? path.join(root, "public", "help");
+const manifestPath = path.join(trial ?? path.join(root, "src", "help"), "shots.json");
 
 const base = process.env.HELP_BASE_URL ?? "http://localhost:3000";
 const email = process.env.HELP_DEMO_EMAIL ?? "demo@fbhub.test";
 const password = process.env.HELP_DEMO_PASSWORD;
 const org = process.env.HELP_ORG ?? "oakmere-demo";
-if (!password) {
-  console.error("Set HELP_DEMO_PASSWORD to the demo account's password.");
+const users = process.env.HELP_USERS_FILE
+  ? JSON.parse(await readFile(process.env.HELP_USERS_FILE, "utf8"))
+  : null;
+const local = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(base);
+/** The address shown in the pictures instead of this machine's own. */
+const SHOWN_ADDRESS = "https://fb-hub-eight.vercel.app";
+if (!password && !users) {
+  console.error("Set HELP_USERS_FILE, or HELP_DEMO_PASSWORD to the demo account's password.");
   process.exit(1);
 }
 
@@ -59,6 +76,39 @@ async function settle(page) {
 async function centre(locator) {
   await locator.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest" }));
   await locator.page().waitForTimeout(250);
+}
+
+/** Shows the public address wherever the page's text or boxes name this machine. */
+async function hideLocalAddress(page) {
+  if (!local) return;
+  await page.evaluate(
+    ([from, to]) => {
+      const host = from.replace(/^https?:\/\//, "");
+      const swap = (text) =>
+        text.replaceAll(from, to).replaceAll(host, to.replace(/^https?:\/\//, ""));
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode())
+        if (walker.currentNode.data.includes(host))
+          walker.currentNode.data = swap(walker.currentNode.data);
+      for (const box of document.querySelectorAll("input, textarea"))
+        if (box.value.includes(host)) box.value = swap(box.value);
+    },
+    [new URL(base).origin, SHOWN_ADDRESS],
+  );
+}
+
+/** Covers something private (a PIN, a code) with other words, in the picture only. */
+async function cover(page, pattern, words) {
+  await page.evaluate(
+    ([source, to]) => {
+      const re = new RegExp(source, "g");
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode())
+        if (walker.currentNode.data.search(re) >= 0)
+          walker.currentNode.data = walker.currentNode.data.replace(re, to);
+    },
+    [pattern.source, words],
+  );
 }
 
 async function chooseProperty(page, name) {
@@ -225,7 +275,7 @@ const SHOTS = [
       await go(page, app("/rota"));
       await settle(page);
       await chooseProperty(page, "Oakmere Brasserie");
-      const cell = page.getByRole("button", { name: /^Add a shift for Alice Collins on Fri/ });
+      const cell = page.getByRole("button", { name: /^Add a shift for Alice Collins on Sat/ });
       await centre(cell);
       await cell.click();
       const dialog = page.getByRole("dialog");
@@ -472,6 +522,7 @@ const SHOTS = [
   {
     id: "issue-type",
     device: "phone",
+    as: "staff",
     async prepare(page) {
       await go(page, app("/issues/new"));
       await label(page, /^Food safety$/).click();
@@ -483,6 +534,7 @@ const SHOTS = [
   {
     id: "issue-details",
     device: "phone",
+    as: "staff",
     reuse: "issue-type",
     async prepare(page) {
       await page.getByLabel("What's wrong?").fill("Fridge door seal is split");
@@ -494,6 +546,7 @@ const SHOTS = [
   {
     id: "issue-send",
     device: "phone",
+    as: "staff",
     reuse: "issue-details",
     async prepare(page) {
       await centre(label(page, /Take or add a photo/));
@@ -519,26 +572,6 @@ const SHOTS = [
       page.getByRole("button", { name: "Record", exact: true }),
     ],
   },
-  {
-    id: "leave-approvals",
-    device: "desktop",
-    async prepare(page) {
-      await go(page, app("/approvals"));
-      const note = page.locator("summary").filter({ hasText: /^Add a note or ask a question/ });
-      await note.first().click();
-      await centre(note.first());
-    },
-    markers: (page) => [
-      page.getByRole("heading", { name: "Leave requests" }),
-      page
-        .locator("summary")
-        .filter({ hasText: /^Add a note or ask a question/ })
-        .first(),
-      page.getByRole("button", { name: /^Approve ?, / }).first(),
-      page.getByRole("button", { name: /^Decline ?, / }).first(),
-    ],
-  },
-
   // Guide: set up clocking and approve timesheets
   {
     id: "clocking-setup",
@@ -669,6 +702,7 @@ const SHOTS = [
   {
     id: "allergen-dishes",
     device: "desktop",
+    as: "head-chef",
     async prepare(page) {
       await go(page, app("/allergens/dishes"));
     },
@@ -740,21 +774,23 @@ const SHOTS = [
   {
     id: "my-shifts",
     device: "phone",
+    as: "staff",
     async prepare(page) {
       await go(page, app("/rota/me"));
-      await centre(page.getByRole("heading", { name: "Upcoming shifts" }));
+      await page
+        .getByRole("heading", { name: "Upcoming shifts" })
+        .evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 120));
+      await page.waitForTimeout(250);
     },
-    markers: (page) => [
-      page.getByRole("heading", { name: "Upcoming shifts" }),
-      page.getByRole("heading", { name: "My time" }),
-    ],
+    markers: (page) => [page.getByRole("heading", { name: "Upcoming shifts" })],
   },
   {
     id: "my-leave",
     device: "phone",
+    as: "staff",
     async prepare(page) {
       await go(page, app("/requests?new=leave"));
-      await centre(page.getByLabel("First day"));
+      await centre(page.getByLabel("Last day"));
     },
     markers: (page) => [
       page.getByLabel("Type of leave"),
@@ -927,23 +963,64 @@ const SHOTS = [
   },
 ];
 
-async function signIn(browser, device) {
+async function signIn(browser, { device, as, signedOut, twoStep, property }) {
   const context = await browser.newContext({
     ...DEVICES[device],
     locale: "en-GB",
     timezoneId: "Europe/London",
     colorScheme: "light",
   });
+  // The guides show the product as a customer sees it, without the demo banner, and without
+  // the company details under the sign-in pages, which change.
+  await context.addInitScript(() => {
+    addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent =
+        "[data-demo-banner]{display:none!important} footer.text-xs{visibility:hidden}";
+      document.head.append(style);
+    });
+  });
   const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  if (signedOut) return page;
+  const user = users?.find((u) => u.key === (as ?? "owner"));
+  if (users && !user) throw new Error(`no person "${as}" in HELP_USERS_FILE`);
   await page.goto(`${base}/sign-in`);
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Email address").fill(user?.email ?? email);
+  await page.getByLabel("Password").fill(user?.password ?? password);
   await page.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL(/\/app\//);
+  if (twoStep) await turnOnTwoStep(page);
+  if (property) {
+    await go(page, app("/tasks"));
+    await chooseProperty(page, property);
+  }
   return page;
 }
 
+/** Signs in with an authenticator app made up for this run; `turnOffTwoStep` removes it. */
+async function turnOnTwoStep(page) {
+  if (!local) throw new Error("two-step shots only run on the local app");
+  await go(page, `${base}/account/security`);
+  await page.getByRole("button", { name: "Set up an authenticator app" }).click();
+  await page.getByRole("button", { name: "Turn on" }).waitFor();
+  const text = (await page.locator("main").innerText()).replaceAll(" ", "");
+  const key = /\b[A-Z2-7]{16,}\b/.exec(text)[0];
+  await page.getByLabel("6-digit code").fill(totp(key));
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await page.getByRole("button", { name: "Remove" }).waitFor();
+}
+
+async function turnOffTwoStep(page) {
+  await go(page, `${base}/account/security`);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("button", { name: "Set up an authenticator app" }).waitFor();
+}
+
 const round = (n) => Math.round(n * 100) / 100;
+
+SHOTS.push(...moreShots({ go, app, base, settle, centre, label, cover }));
 
 async function main() {
   const only = new Set(process.argv.slice(2));
@@ -961,6 +1038,13 @@ async function main() {
     env: { ...process.env, LANG: "en_GB.UTF-8", LC_ALL: "en_GB.UTF-8" },
   });
   const pages = {};
+  const close = async (device) => {
+    const page = pages[device];
+    if (!page) return;
+    delete pages[device];
+    if (page.twoStep) await turnOffTwoStep(page);
+    await page.context().close();
+  };
   try {
     const failed = new Set();
     for (const shot of SHOTS) {
@@ -975,10 +1059,14 @@ async function main() {
           SHOTS.some((s) => s.reuse === id && (only.size === 0 || only.has(s.id) || feeds(s.id)));
         const feedsWanted = feeds(shot.id);
         if (!wanted && !feedsWanted) continue;
-        if (!shot.reuse) {
-          if (pages[shot.device]) await pages[shot.device].context().close();
-          const browserPage = await signIn(browser, shot.device);
-          pages[shot.device] = browserPage;
+        if (shot.localOnly && !local) throw new Error("saves something: local app only");
+        // Neighbouring shots by the same person at the same property share a sign-in.
+        const signedInAlready = shot.session && pages[shot.device]?.session === shot.session;
+        if (!shot.reuse && !signedInAlready) {
+          await close(shot.device);
+          pages[shot.device] = await signIn(browser, shot);
+          pages[shot.device].session = shot.session;
+          pages[shot.device].twoStep = shot.twoStep;
         }
         const page = pages[shot.device];
         await shot.prepare(page);
@@ -987,6 +1075,7 @@ async function main() {
         // The guide shows the product as a customer sees it, without the demo banner.
         await page.addStyleTag({ content: "[data-demo-banner]{display:none!important}" });
         await page.waitForTimeout(150);
+        await hideLocalAddress(page);
         const { width, height } = DEVICES[shot.device].viewport;
         const boxes = [];
         for (const [i, locator] of shot.markers(page).entries()) {
@@ -1040,6 +1129,8 @@ async function main() {
             y0 = c - minH / 2;
             y1 = c + minH / 2;
           }
+          // `wide` keeps the whole width, for controls whose page title is far away.
+          if (shot.wide) [x0, x1] = [0, width];
           // Shift back inside the screen, then clamp.
           if (x0 < 0) [x0, x1] = [0, x1 - x0];
           if (y0 < 0) [y0, y1] = [0, y1 - y0];
@@ -1095,10 +1186,15 @@ async function main() {
         // HELP_KEEP_GOING=1 reports every failing shot in one run instead of stopping.
         if (!process.env.HELP_KEEP_GOING) throw error;
         failed.add(shot.id);
+        if (process.env.HELP_DEBUG)
+          await pages[shot.device]
+            ?.screenshot({ path: path.join(outDir, `failed-${shot.id}.png`) })
+            .catch(() => {});
         console.error(`FAILED ${shot.id}: ${error.message.split("\n")[0]}`);
       }
     }
   } finally {
+    for (const device of Object.keys(pages)) await close(device).catch(console.error);
     await browser.close();
   }
   const sorted = Object.fromEntries(

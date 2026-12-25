@@ -325,7 +325,7 @@ These are not built, or are switched off, so there are no tests for them. Please
 - Probe and sensor integrations, a HACCP plan builder, supplier approval.
 - Customer allergen requirements, menus and PPDS labels, free-from claims.
 - Automatic deletion of records (the Owner deletes older food safety records by hand).
-- Screen reader testing (planned separately) and the full Help Centre (only three sample guides exist).
+- Screen reader testing (planned separately).
 - The Taventra Hub team's admin pages.
 
 ## 8. Sign-off

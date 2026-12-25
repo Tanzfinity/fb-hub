@@ -11,6 +11,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - The spa form's general parts moved to `src/core/visitor`, shared by both forms. The spa form is unchanged.
 - Five database changes, not live yet: `20261230100000` to `20261230100040`.
 
+## Help Centre completed (25/12/2026, not live yet)
+
+- **Every page now has a guide.** 16 new guides (52 in all), including **Start from nothing: set up your business**, **Take event enquiries on your website** and **Your first shift**. The website guides say who pastes the code and where it goes in WordPress, Squarespace and Wix.
+- **A picture for every step where something must be found on a screen**, taken from the local demo business with fictional people. Steps that are only advice have none.
+- Older guides corrected where a menu, tab or button had a different name, and steps can now link to the guide with the detail.
+- Tests: every page of the app must have a guide, bold words in a guide must exist in the app, and every picture must be used.
+- Help content, its picture script and its tests only: no screen, permission or database change.
+
 ## Events calendar and holds (25/12/2026, live 25/12/2026)
 
 - **Events has a Calendar tab:** the whole month for every room, or a week with one row per room so free rooms are easy to see. On phones it is a list by day. Managers choose a free day or room to start a booking there, with the date and room filled in.

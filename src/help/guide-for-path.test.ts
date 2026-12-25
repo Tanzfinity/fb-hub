@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { guideForPath, helpGuides } from "./guides";
 
@@ -41,7 +43,62 @@ describe("guideForPath (Phase A5: help on every page)", () => {
 
   it("gives nothing outside a workspace or for a page with no guide", () => {
     expect(guideForPath("/help")).toBeUndefined();
-    expect(at("/settings/roles/abc")).toBeUndefined();
+    expect(at("/nowhere")).toBeUndefined();
+  });
+
+  it("has a guide for every workspace page, so a new page cannot be forgotten", () => {
+    const root = path.join(process.cwd(), "src/app/app/[orgSlug]");
+    const pages = readdirSync(root, { recursive: true, encoding: "utf8" })
+      .filter((file) => path.basename(file) === "page.tsx")
+      .map((file) => path.dirname(file))
+      .filter((dir) => dir !== "[...unknown]")
+      .map((dir) => (dir === "." ? "" : `/${dir.replace(/\[\w+\]/g, "abc")}`));
+    expect(pages.length).toBeGreaterThan(100);
+    expect(pages.filter((page) => !at(page))).toEqual([]);
+  });
+
+  it("only names pages that exist", () => {
+    const root = path.join(process.cwd(), "src/app/app/[orgSlug]");
+    const folders = new Set(
+      readdirSync(root, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name))),
+    );
+    const routes = helpGuides.flatMap((g) => g.routes ?? []).filter((route) => route !== "");
+    expect(routes.filter((route) => !folders.has(route))).toEqual([]);
+  });
+
+  it("opens the guide for the job on the page, not a neighbour's", () => {
+    const expected: Record<string, string> = {
+      "/allergens": "check-allergens-for-a-guest",
+      "/allergens/check": "check-allergens-for-a-guest",
+      "/allergens/dishes/abc": "approve-allergen-information",
+      "/approvals": "my-work-and-search",
+      "/approvals/requests": "record-and-approve-leave",
+      "/bar/refusals": "prep-86-and-refusals",
+      "/briefings/new": "daily-briefings",
+      "/checklists/runs/abc": "complete-a-checklist",
+      "/checklists/templates/new": "create-checklists",
+      "/clock": "clock-in-and-out",
+      "/events/enquiries": "take-event-enquiries-on-your-website",
+      "/events/settings": "plan-an-event",
+      "/events/settings/online": "take-event-enquiries-on-your-website",
+      "/issues/abc": "deal-with-issues",
+      "/issues/new": "report-an-issue",
+      "/kitchen/prep": "prep-86-and-refusals",
+      "/requests": "your-shifts-and-leave",
+      "/rota/notice": "attendance-absence-and-shift-notice",
+      "/rota/week-plan": "set-staffing-levels-and-budgets",
+      "/settings": "set-up-properties-and-modules",
+      "/settings/people/import": "invite-your-team",
+      "/settings/roles/abc": "roles-and-job-positions",
+      "/sops/abc": "procedures-your-team-must-read",
+      "/spa/setup/online": "take-spa-bookings-on-your-website",
+      "/staff/pay/sickness": "pay-and-personal-details",
+      "/staff/skills": "certificates-and-skills",
+      "/stock/waste": "order-receive-and-waste-stock",
+    };
+    for (const [page, slug] of Object.entries(expected)) expect(at(page), page).toBe(slug);
   });
 
   it("never gives two guides the same route", () => {

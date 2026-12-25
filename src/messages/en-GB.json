@@ -7603,7 +7603,7 @@
     "sections": {
       "gettingStarted": {
         "title": "Getting started",
-        "description": "Sign in, find your way around and keep your account safe."
+        "description": "Start from nothing, sign in, find your way around and keep your account safe."
       },
       "setup": {
         "title": "Setting up your business",
@@ -7611,15 +7611,15 @@
       },
       "everyday": {
         "title": "Every day",
-        "description": "Today, the Action Centre, checklists, tasks, handovers, briefings and issues."
+        "description": "The Action Centre, checklists, tasks, handovers, briefings, procedures and issues."
       },
       "rotaTime": {
         "title": "Rota and time",
-        "description": "Build and publish the rota, leave, clocking in and timesheets."
+        "description": "Build and publish the rota, staffing levels, leave, clocking in and timesheets."
       },
       "people": {
         "title": "People",
-        "description": "Staff profiles, onboarding, skills, and HR and pay details."
+        "description": "Staff profiles, certificates, skills, and personal details and pay."
       },
       "foodSafety": {
         "title": "Food safety and allergens",
@@ -7631,7 +7631,7 @@
       },
       "modules": {
         "title": "More modules",
-        "description": "Maintenance, audits, stock, events and the assistant."
+        "description": "Events, website enquiries, the spa, housekeeping, stock, maintenance, audits, licences and the assistant."
       },
       "staff": {
         "title": "For team members",
@@ -7661,7 +7661,8 @@
       "markersNote": "The numbers on each screenshot match the numbers in the steps.",
       "enlarge": "Open the full-size screenshot",
       "tip": "Tip",
-      "marker": "Marker {n}"
+      "marker": "Marker {n}",
+      "detail": "Open the guide: {title}"
     },
     "disclaimer": "Taventra Hub helps your team keep records. It does not guarantee food safety, allergen accuracy or legal compliance, and its checks are not legal advice.",
     "appLink": "Help",
@@ -7672,6 +7673,95 @@
       "fullGuide": "Open the full guide"
     },
     "guides": {
+      "start-from-nothing": {
+        "title": "Start from nothing: set up your business",
+        "summary": "The whole job in order, from your first sign-in to your team using Taventra Hub every day. Each step links to a guide with the detail.",
+        "steps": {
+          "access": {
+            "title": "Get access",
+            "body": "A new business is approved by Taventra first. On the sign-in page, select <b>Request access</b>, fill in the short form and select <b>Send request</b>. Taventra contacts you. Once you are approved, create your account with the same email address."
+          },
+          "workspace": {
+            "title": "Create your workspace",
+            "body": "The first time you sign in, <b>Set up your organisation</b> opens. Type the name of your business <m>1</m>. The web address <m>2</m> is filled in from the name; you can change it. Tick what kind of business it is <m>3</m>. Further down, type your first property if you like, accept the terms, then select <b>Create workspace</b>.",
+            "alt": "The Set up your organisation page, with the business name, the workspace web address and the kinds of business highlighted.",
+            "tip": "Choose the web address with care. Everyone in your team sees it in their browser."
+          },
+          "protect": {
+            "title": "Protect your account",
+            "body": "Turn on two-step sign-in before you add people. You need it later to see pay and personal details."
+          },
+          "places": {
+            "title": "Add your properties and departments",
+            "body": "Add each hotel, restaurant or bar. Then open it and add its departments, such as Kitchen or Reception. Do this before you invite anyone, because each person is given a property and departments."
+          },
+          "modules": {
+            "title": "Switch on the modules you need",
+            "body": "Modules are the parts of Taventra Hub you use, such as Rota or Food Safety. Start with two or three, for example Rota and Food Safety. You can switch on more later."
+          },
+          "roles": {
+            "title": "Check the roles",
+            "body": "A role decides what a person can see and do. The standard roles suit most businesses, so only change them if you need to."
+          },
+          "team": {
+            "title": "Invite your managers, then your team",
+            "body": "Invite one or two managers first and let them look round. Then invite everyone else, one at a time or from a spreadsheet."
+          },
+          "paper": {
+            "title": "Put in your procedures and checklists",
+            "body": "Write the procedures your team must read. Then make the checklists they complete each day, such as opening and closing checks."
+          },
+          "food": {
+            "title": "Set up food safety",
+            "body": "Add your fridges, freezers and hot-holding units with their limits, then your cleaning tasks and suppliers. Enter your dishes and have the Head Chef approve the allergen information."
+          },
+          "rota": {
+            "title": "Choose how staff clock in and build the first rota",
+            "body": "Set up clocking at each property. Then add shifts to the rota and publish the week, so everyone can see when they work."
+          },
+          "daily": {
+            "title": "Follow the Getting started card",
+            "body": "<b>Getting started</b> <m>1</m> on Home lists what is done and what is left, and opens the right page for you. If you do not see it, select <b>Customise</b> on Home, add <b>Getting started</b> under <b>Add widgets</b>, then select <b>Save layout</b>.",
+            "alt": "Home with the Getting started card highlighted."
+          },
+          "everyDay": {
+            "title": "Use it every day",
+            "body": "From now on, managers open <b>My work</b> each morning and clear what is waiting. Staff open <b>Today</b> on their phone to see their shifts and tasks. At the end of a shift, managers write a handover."
+          }
+        }
+      },
+      "sign-in-and-reset-your-password": {
+        "title": "Sign in, accept an invitation or reset your password",
+        "summary": "Open your invitation, sign in on any phone or computer, and get back in when you forget your password.",
+        "steps": {
+          "invited": {
+            "title": "Open your invitation",
+            "body": "Your manager sends you a link. Open it. The page says which business has invited you and which email address the invitation is for. Tap <b>Create an account</b> <m>1</m> if you are new, or <b>I already have an account</b> <m>2</m>. Use that same email address. New accounts also get a confirmation email: open the link in it.",
+            "alt": "An invitation on a phone, with Create an account and I already have an account highlighted.",
+            "tip": "The link works for 7 days and only once. If it no longer works, ask your manager for a new one."
+          },
+          "accept": {
+            "title": "Accept it",
+            "body": "After you sign in, the invitation opens again. Tap <b>Accept invitation</b>. You now belong to the business and the app opens."
+          },
+          "signIn": {
+            "title": "Sign in",
+            "body": "Type your email address <m>1</m> and your password <m>2</m>, then tap <b>Sign in</b> <m>3</m>. On your own phone you can tick <b>Keep me signed in</b>. Leave it empty on a phone or computer that other people use. If you do not remember your password, tap <b>Forgotten your password?</b> <m>4</m>.",
+            "alt": "The sign-in page on a phone, with the email address, password, Sign in button and Forgotten your password link highlighted."
+          },
+          "reset": {
+            "title": "Reset your password",
+            "body": "Type your email address <m>1</m> and tap <b>Send reset link</b> <m>2</m>. Open the email and choose a new password. If no email comes, look in your junk folder and check you used the address your business invited.",
+            "alt": "The Reset your password page on a phone, with the email address and the Send reset link button highlighted."
+          },
+          "request": {
+            "title": "New business: ask for access",
+            "body": "If nobody has invited you and you run a business, tap <b>Request access</b> on the sign-in page. Type your business name <m>1</m> and work email <m>2</m>, add your name, then tap <b>Send request</b> <m>3</m>. Taventra replies to that email address.",
+            "alt": "The Request access page on a phone, with the business name, work email and Send request button highlighted.",
+            "tip": "Staff do not need this page. They need an invitation link from their manager."
+          }
+        }
+      },
       "find-your-way-around": {
         "title": "Find your way around",
         "summary": "Home, the menu, what needs you and your account settings.",
@@ -7685,6 +7775,21 @@
             "title": "Start with what needs you",
             "body": "<b>Needs you</b> <m>1</m> shows the most urgent things in three boxes: <b>Checks</b>, <b>To approve</b> and <b>Team</b>. Select one to deal with it, or <b>See all</b> for the full list. <b>Today</b> <m>2</m> shows the plan for the day, who is on shift and how many jobs each area has.",
             "alt": "Home, with the Needs you and Today headings highlighted."
+          },
+          "allPages": {
+            "title": "Find any page",
+            "body": "Select <b>All pages</b> <m>1</m> at the right end of the menu to see every page you can open. Pages you pinned come first. Select <b>Customise pins</b> <m>2</m> to change them. On a phone, tap <b>Menu</b>.",
+            "alt": "The All pages list open on a computer, with the All pages button and the Customise pins link highlighted."
+          },
+          "help": {
+            "title": "Get help on any page",
+            "body": "Select the round question mark button <m>1</m> beside a page's title. A panel opens at the side with the short steps for that page.",
+            "alt": "The Tasks page, with the round question mark button beside the title highlighted."
+          },
+          "helpPanel": {
+            "title": "Read the steps, or open the guide",
+            "body": "Read the steps in the panel, then close it and go on with your work. Select <b>Open the full guide</b> <m>1</m> to see the pictures.",
+            "alt": "The help panel open beside a page, with Open the full guide highlighted."
           },
           "account": {
             "title": "Your account settings",
@@ -7721,6 +7826,91 @@
           }
         }
       },
+      "create-checklists": {
+        "title": "Create checklists and check they were done",
+        "summary": "Write the checks your team completes, choose when they are due, and look back at who did what.",
+        "steps": {
+          "templates": {
+            "title": "Open your checklists",
+            "body": "Open <b>Operations</b>, <b>Checklists</b>, then select <b>Manage checklists</b>. Select <b>New checklist</b> <m>1</m> to start one, or open one from the list <m>2</m> to change it.",
+            "alt": "Checklist templates, with New checklist and the Kitchen opening checks highlighted."
+          },
+          "when": {
+            "title": "Say what it is and when it is due",
+            "body": "Type a name <m>1</m>. Choose the property and the department that does it. Under <b>When</b> <m>2</m>, choose the days or how often, then the time it is due by <m>3</m>.",
+            "alt": "The New checklist form, with the name, When and Due by highlighted."
+          },
+          "items": {
+            "title": "Add the checks",
+            "body": "Type what to check <m>1</m>. Add more with the buttons underneath: <b>Tick box</b>, <b>Note</b>, <b>Number</b>, <b>Temperature</b> <m>2</m> or <b>Photo</b>. For a temperature you can set the lowest and highest reading. Tick <b>Required</b> if it cannot be skipped. Then select <b>Save and publish</b> <m>3</m>. It appears on the team's phones when it is next due.",
+            "alt": "The checks on a new checklist, with What to check, the Temperature button and Save and publish highlighted.",
+            "tip": "Changing a checklist later publishes a new version. Answers already given keep the version they used."
+          },
+          "history": {
+            "title": "Look back and countersign",
+            "body": "On <b>Checklists</b>, select <b>History</b> to see the last 30 days. Open one to see each answer, who gave it and when. Add a note <m>1</m> if you need to, then select <b>Countersign</b> <m>2</m> to show that a manager has looked at it.",
+            "alt": "A completed checklist, with the note and the Countersign button highlighted."
+          }
+        }
+      },
+      "procedures-your-team-must-read": {
+        "title": "Procedures (SOPs): write, approve and read",
+        "summary": "Write how a job is done, have it approved, ask your team to read it and see who has.",
+        "steps": {
+          "write": {
+            "title": "Write a procedure",
+            "body": "Open <b>Operations</b>, <b>SOPs</b>, then select <b>New procedure</b>. Type a title <m>1</m> and choose a category. Write the steps <m>2</m>: one short step on each line. When you change a procedure later, say what is different in <b>Summary of changes</b> <m>3</m>.",
+            "alt": "The New procedure form, with the title, the procedure text and the summary of changes highlighted."
+          },
+          "audience": {
+            "title": "Choose who must read it",
+            "body": "Tick <b>Ask people to read and acknowledge it</b> <m>1</m>. Choose roles <m>2</m> and properties <m>3</m>, or leave both empty for everyone. Select <b>Save draft</b> <m>4</m>. Read it once more, then submit it for approval. Staff cannot see it yet.",
+            "alt": "Who a procedure applies to, with the acknowledge box, roles, properties and Save draft highlighted."
+          },
+          "approve": {
+            "title": "Approve it (managers)",
+            "body": "A procedure waiting for you is in <b>My work</b>. Open it and read it. Select <b>Approve and publish</b> <m>1</m>. If something is wrong, write what must change <m>2</m> and select <b>Request changes</b> <m>3</m>.",
+            "alt": "A procedure waiting for approval, with Approve and publish, the changes box and Request changes highlighted."
+          },
+          "find": {
+            "title": "Read a procedure (staff)",
+            "body": "On your phone, tap <b>Me</b>, then <b>Procedures</b>. The ones you still have to read say <b>To read</b>. Tap one to open it <m>1</m>.",
+            "alt": "The list of procedures on a phone, with Handwashing highlighted."
+          },
+          "confirm": {
+            "title": "Confirm you have read it (staff)",
+            "body": "Read to the end, then tap <b>I have read and understood this</b> <m>1</m>. Ask your manager first if anything is not clear. When a new version is published you are asked again.",
+            "alt": "The end of a procedure on a phone, with I have read and understood this highlighted."
+          },
+          "records": {
+            "title": "See who has read it (managers)",
+            "body": "Open the procedure. Under <b>Records</b>, select <b>Acknowledged</b> <m>1</m> to see who has read it and who has not. <b>Version history</b> keeps every version. To change the text, select <b>Start a new version</b> at the top.",
+            "alt": "The Records part of a procedure, with the Acknowledged row highlighted."
+          }
+        }
+      },
+      "daily-briefings": {
+        "title": "Daily briefings",
+        "summary": "Tell your team what matters today and see who has read it.",
+        "steps": {
+          "write": {
+            "title": "Publish a briefing (managers)",
+            "body": "Open <b>Operations</b>, <b>Briefings</b>, then select <b>Publish a briefing</b>. Choose the day and the property. Choose a department <m>1</m>, or leave it as <b>Everyone</b>. Type a headline <m>2</m> and the briefing <m>3</m>, then select <b>Publish briefing</b> <m>4</m>.",
+            "alt": "The Publish a briefing form, with the department, headline, briefing and Publish briefing highlighted.",
+            "tip": "You cannot change a briefing after you publish it. If something changes, publish a new one."
+          },
+          "read": {
+            "title": "Read it (staff)",
+            "body": "Today's briefing is on your home screen. Read it and tap <b>I've read this</b> <m>1</m>.",
+            "alt": "A briefing on a phone, with the I've read this button highlighted."
+          },
+          "who": {
+            "title": "See who has read it (managers)",
+            "body": "Open the briefing. <b>Read by</b> <m>1</m> lists who has confirmed. Select <b>Archive briefing</b> <m>2</m> to take it off the list when it is no longer needed.",
+            "alt": "A briefing, with the Read by list and Archive briefing highlighted."
+          }
+        }
+      },
       "build-and-publish-the-rota": {
         "title": "Build and publish the rota",
         "summary": "Add shifts, check and save your changes, then publish the week to your team.",
@@ -7733,8 +7923,12 @@
           "add": {
             "title": "Add a shift",
             "body": "Select <b>+ Add shift</b> in a person's row on the day you want. Enter the start and end times <m>1</m>, the break, a role if you want one and the department <m>2</m>, then select <b>Add shift</b> <m>3</m>.",
-            "tip": "To fill a whole week at once, use Build week to copy your shift templates or regular schedules.",
             "alt": "The Add shift window on the rota, with the start time, the department and the Add shift button highlighted."
+          },
+          "build": {
+            "title": "Fill a whole week at once",
+            "body": "Select <b>Build week</b>. Choose where the shifts come from: <b>Copy last week</b> <m>1</m>, <b>Regular schedules</b> <m>2</m>, a saved template, or a spreadsheet. Select <b>Preview</b> <m>3</m> to check them, then <b>Add to the board</b>. They are unsaved changes until you save them.",
+            "alt": "The Build this week window, with Copy last week, Regular schedules and Preview highlighted."
           },
           "unsaved": {
             "title": "Check your changes",
@@ -7756,6 +7950,48 @@
             "title": "Confirm and tell the team",
             "body": "Read any warnings, for example someone who said they are not available. Tick the box to confirm <m>1</m>, then select <b>Publish</b> <m>2</m>. Everyone with a new, changed or removed shift is notified.",
             "alt": "The Publish this week window with two availability warnings, and the confirmation box and Publish button highlighted."
+          },
+          "history": {
+            "title": "Print it, or see what changed",
+            "body": "Select <b>Print</b> above the board to print the week. The other rota pages are under <b>Planning tools</b> <m>1</m>, below the board. <b>Edit history and publications</b> <m>3</m> lists every change, each time the rota was published, and who did it. <b>Takings</b> <m>2</m> and <b>Open Working Time settings</b> <m>4</m> are here too. To download the week as a spreadsheet, open <b>More</b>.",
+            "alt": "Planning tools open below the rota, with Takings, Edit history and publications, and Open Working Time settings highlighted."
+          }
+        }
+      },
+      "set-staffing-levels-and-budgets": {
+        "title": "Staffing levels, week plan and takings",
+        "summary": "Say how many people you need, set the week's budget and forecast, and type in what you took.",
+        "steps": {
+          "levels": {
+            "title": "Say how many people you need",
+            "body": "Open <b>HR & Payroll</b>, then <b>Labour & budgets</b>. On <b>Staffing levels</b>, select <b>Add staffing level</b> <m>1</m> and say how many people a department needs and when. The rota then shows gaps. Under <b>Forecast guide</b>, set the covers one hour of staff time serves <m>2</m>. Opening hours have their own tab <m>3</m>.",
+            "alt": "Staffing levels, with Add staffing level, Covers per staff hour and the Opening hours tab highlighted."
+          },
+          "settings": {
+            "title": "Choose how the rota works",
+            "body": "On <b>Rota settings</b> <m>1</m>, choose when the leave year starts, when staff are reminded of a shift and whether a manager must approve shift swaps. The settings are for the whole business. Then select <b>Save settings</b>.",
+            "alt": "The Rota settings tab highlighted."
+          },
+          "opening": {
+            "title": "Set opening hours",
+            "body": "On <b>Opening hours</b> <m>1</m>, enter when each day opens and closes. The rota uses this to show the hours you need to cover.",
+            "alt": "The Opening hours tab highlighted."
+          },
+          "plan": {
+            "title": "Plan the budget for a week",
+            "body": "Open <b>HR & Payroll</b>, then <b>Week plan</b>. Type the hours <m>1</m> and labour cost <m>2</m> you want to stay within, and the covers you expect each day <m>3</m>. Select <b>Save week plan</b> <m>4</m>. Suggested hours are only a guide; the rota is never changed for you.",
+            "alt": "The week plan, with the hours budget, labour cost budget, a day's covers and Save week plan highlighted."
+          },
+          "takings": {
+            "title": "Enter your takings",
+            "body": "On the rota, open <b>Planning tools</b> below the board, then <b>Takings</b>. Type each day's net sales, without VAT <m>1</m>, and the covers <m>2</m>, then select <b>Save takings</b> <m>3</m>. Reports use this to show labour as a share of takings. If a till is connected, the figures fill in by themselves.",
+            "alt": "The takings page, with net sales, covers and Save takings highlighted."
+          },
+          "people": {
+            "title": "Set each person's working time details",
+            "body": "On the rota, open <b>Planning tools</b>, then <b>Open Working Time settings</b>. Select <b>Edit</b> <m>1</m> beside a person to set their contracted hours and regular shifts. Only tick the 48-hour opt-out if they have signed one.",
+            "alt": "Working Time settings, with the Edit button beside a person highlighted.",
+            "tip": "The checks help you plan. They are not legal advice."
           }
         }
       },
@@ -7783,10 +8019,15 @@
         "title": "Set up your properties, departments and modules",
         "summary": "Add each venue, the departments that work there, and switch on the parts of Taventra Hub you need.",
         "steps": {
+          "organisation": {
+            "title": "Check your business details",
+            "body": "Select <b>All pages</b>, then <b>Settings & permissions</b>. On <b>Organisation</b>, check the name of your business <m>1</m> and what kind of business it is <m>2</m>, then select <b>Save changes</b> <m>3</m>.",
+            "alt": "Settings, Organisation, with the business name, business types and Save changes highlighted."
+          },
           "property": {
             "title": "Add a property",
-            "body": "Select <b>All pages</b>, then <b>Properties & departments</b> <m>1</m>, and press <b>Add a property</b>. A property is a hotel, restaurant, bar or other venue. Type its name <m>2</m> and address, then press <b>Add property</b> <m>3</m>.",
-            "alt": "Settings, Properties, with the Properties tab, the property name field and the Add property button highlighted."
+            "body": "Select the <b>Properties</b> tab <m>1</m> and then <b>Add a property</b>. A property is a hotel, restaurant, bar or other venue. Type its name <m>2</m> and address, then select <b>Add property</b> <m>3</m>.",
+            "alt": "Settings, Properties, with the Properties tab, the property name and Add property highlighted."
           },
           "departments": {
             "title": "Add departments and outlets",
@@ -7795,15 +8036,20 @@
           },
           "modules": {
             "title": "Switch on the modules you need",
-            "body": "Open <b>Modules</b>. The modules in your plan, agreed in your contract with Taventra Hub, can be switched on <m>1</m>; others show <b>Not in your plan</b>. The core of Taventra Hub works on its own, and each module adds an area such as Rota, Food Safety or Stock. A module can be switched off again at any time <m>2</m>; its records are kept. Under <b>Modules</b>, <b>Departments</b> lets you choose which modules each department uses.",
-            "tip": "Some modules need another one first. The card says which. Staff Management, Rota, Time & Attendance and HR & Pay are always available to every department.",
-            "alt": "The Modules page, with its heading and a Switch off button highlighted."
+            "body": "Open <b>Modules</b> <m>1</m>. Each card says what a module does. Select <b>Switch on</b> for the ones you want. If a card says <b>Not in your plan</b>, ask Taventra. To stop using a module, select <b>Switch off</b> <m>2</m>; its records are kept.",
+            "alt": "The Modules page, with its heading and a Switch off button highlighted.",
+            "tip": "Some modules need another one first. The card says which."
+          },
+          "moduleDepartments": {
+            "title": "Choose which departments use a module",
+            "body": "Under <b>Modules</b>, open <b>Departments</b>. Each module has a row <m>1</m>. Choose whether every department uses it or only the ones you pick. Staff Management, Rota, Time & Attendance and HR & Pay are always for everyone.",
+            "alt": "The Departments page under Modules, with the choice for the first module highlighted."
           }
         }
       },
       "invite-your-team": {
-        "title": "Invite your team",
-        "summary": "Create an invitation link for each person, send it however suits you, and choose what their role can do.",
+        "title": "Add and manage your team",
+        "summary": "Invite people one at a time or from a spreadsheet, change what they can do and where they work, and end access when someone leaves.",
         "steps": {
           "invite": {
             "title": "Create an invitation link",
@@ -7812,13 +8058,50 @@
           },
           "send": {
             "title": "Send the link",
-            "body": "Copy the link and send it by WhatsApp, text or email. It only works for the email address you entered and expires after 7 days. When they open it, they sign up with that email address and join your business. If it expires, create a new one."
+            "body": "Copy the link and send it by WhatsApp, text or email. Taventra Hub does not send it for you. It only works for the email address you entered and expires after 7 days. When they open it, they sign up with that email address and join your business. If it expires, create a new one."
           },
+          "import": {
+            "title": "Invite many people from a spreadsheet",
+            "body": "On <b>People</b>, select <b>Import from a spreadsheet</b>. Select <b>Download the template (.csv)</b> <m>1</m> and fill in one row for each person. Choose your file <m>2</m>, then select <b>Check the list</b> <m>3</m>. You see each row and any mistakes first. Nothing is sent until you confirm.",
+            "alt": "Import staff from a spreadsheet, with the template link, the file field and Check the list highlighted."
+          },
+          "role": {
+            "title": "Change what someone can do",
+            "body": "On <b>People</b>, open the person and select <b>Access</b>. Choose the new role <m>1</m> and select <b>Save role</b> <m>2</m>. To stop someone signing in for now, select <b>Suspend access</b> <m>3</m>. Their records stay, and you can restore access at any time.",
+            "alt": "The Access tab for a person, with the role, Save role and Suspend access highlighted."
+          },
+          "departments": {
+            "title": "Change where someone works",
+            "body": "Select <b>Departments</b>. For each property, tick <b>Whole property</b> <m>1</m> or tick only the departments they work in. Select <b>Save</b> <m>2</m>. Department managers then see only their own departments.",
+            "alt": "The Departments tab for a person, with the Whole property box and Save highlighted."
+          },
+          "leaving": {
+            "title": "When someone leaves",
+            "body": "Select <b>Leaving</b>. Set their last day <m>1</m> and select <b>Save dates</b> <m>2</m>. They keep access until the end of that day. To end access straight away and take them off the staff lists, tick the box at the bottom and select <b>Delete person</b> <m>3</m>.",
+            "alt": "The Leaving tab for a person, with the end date, Save dates and Delete person highlighted.",
+            "tip": "Their rota, time, pay, leave and food safety records stay. Deleted people are listed under Deleted people for 10 years."
+          }
+        }
+      },
+      "roles-and-job-positions": {
+        "title": "Roles, permissions and job positions",
+        "summary": "Choose what each role can see and do, make your own roles, and keep the list of jobs in your business.",
+        "steps": {
           "roles": {
-            "title": "Choose what each role can do",
-            "body": "Open <b>Roles</b> to see the standard roles, such as Owner, General Manager, Department Manager and Team member <m>3</m>. Choose one to see what it can do. To make your own, press <b>Create a custom role</b>, give it a name <m>1</m>, choose a role to start from <m>2</m>, then tick or untick permissions.",
-            "tip": "You can only give a role permissions you have yourself.",
-            "alt": "The Roles page, with the role name field, the Start from list and the list of roles highlighted."
+            "title": "See the roles and make your own",
+            "body": "Open <b>Settings & permissions</b>, then <b>Roles</b>. The list has the standard roles, such as Owner, General Manager and Team member <m>3</m>. To make your own, select <b>Create a custom role</b>, give it a name <m>1</m> and choose a role to start from <m>2</m>.",
+            "alt": "The Roles page, with the role name field, the Start from list and the Team member role highlighted."
+          },
+          "permissions": {
+            "title": "Tick what the role can do",
+            "body": "Open the role. Its name <m>1</m> is at the top. Permissions are in groups; open a group such as <b>Daily briefings</b> <m>2</m>, then tick what the role may do <m>3</m>. Save when you finish. Everyone with the role gets the change.",
+            "alt": "A role's page, with the role name, an open group of permissions and a tick box highlighted.",
+            "tip": "You can only give a role permissions you have yourself."
+          },
+          "positions": {
+            "title": "Keep your list of job positions",
+            "body": "A job position is the title people see, such as Bar Manager. It does not change what someone can do. Under <b>Roles</b>, open <b>Job positions</b>. Select <b>Add a job position</b> <m>1</m>, or open one <m>2</m> to change it.",
+            "alt": "The Job positions page, with Add a job position and Bar Manager highlighted."
           }
         }
       },
@@ -7834,6 +8117,11 @@
           "deal": {
             "title": "Clear items by doing the work",
             "body": "Items leave the list when the work is done, for example when the checklist is completed, the leave is decided or the repair is closed. Items that stay open too long become more urgent and are shown to more senior managers."
+          },
+          "areas": {
+            "title": "See one part of the business",
+            "body": "On <b>All pages</b>, select the name of an area, such as <b>Operations</b> or <b>Food & Beverage</b>. Its dashboard shows what needs attention there <m>1</m>, today's key figures <m>2</m> and every page in that area.",
+            "alt": "The Operations dashboard, with Needs attention and Key figures highlighted."
           }
         }
       },
@@ -7853,7 +8141,7 @@
           },
           "submit": {
             "title": "Submit it",
-            "body": "Press <b>Submit handover</b> <m>1</m>. The next manager on duty sees it in <b>Approvals</b> and acknowledges it, so you know it was read.",
+            "body": "Select <b>Submit handover</b> <m>1</m>. The next manager on duty sees it in <b>My work</b> and in <b>Approvals</b>, and selects <b>Acknowledge</b>, so you know it was read.",
             "alt": "The bottom of the handover form, with the Submit handover button highlighted."
           }
         }
@@ -7880,6 +8168,26 @@
           }
         }
       },
+      "deal-with-issues": {
+        "title": "Deal with a reported issue",
+        "summary": "Take an issue, give it to someone, and close it with a note of what was done.",
+        "steps": {
+          "find": {
+            "title": "Find it",
+            "body": "Open <b>Operations</b>, then <b>Issues</b>. <b>Open</b> <m>1</m> lists what still needs work, <b>Mine</b> <m>2</m> lists the ones you own or reported and <b>Resolved</b> lists the closed ones. Select an issue <m>3</m> to open it.",
+            "alt": "The Issues page, with the Open and Mine tabs and an issue highlighted."
+          },
+          "manage": {
+            "title": "Give it an owner and close it",
+            "body": "Choose the owner <m>2</m> so everyone knows who is dealing with it. Change the status <m>1</m> as the work goes on. When it is finished, choose <b>Resolved</b>, write what was done <m>3</m> and select <b>Save changes</b> <m>4</m>. The person who reported it is told.",
+            "alt": "An issue, with the status, owner, What was done and Save changes highlighted."
+          },
+          "repair": {
+            "title": "Broken equipment",
+            "body": "If you use the Maintenance module, select <b>Create a repair job</b> on the issue to pass it to maintenance. Afterwards the button says <b>View repair job</b>."
+          }
+        }
+      },
       "record-and-approve-leave": {
         "title": "Record and approve leave",
         "summary": "Add holiday, sickness or other absence for someone, and decide on requests from your team.",
@@ -7892,8 +8200,30 @@
           },
           "approve": {
             "title": "Approve or decline requests",
-            "body": "Requests from your team appear in <b>My work</b> under <b>To approve</b>, and in <b>Approvals</b> under <b>Leave requests</b> <m>1</m>. Check the week's rota, open <b>Add a note or ask a question</b> <m>2</m> if you like, then <b>Approve</b> <m>3</m> or <b>Decline</b> <m>4</m>. The person gets a notification.",
-            "alt": "Leave requests in Approvals, with the heading, the note field, and the Approve and Decline buttons highlighted."
+            "body": "Requests from your team are in <b>My work</b>, under <b>To approve</b>. For the full page, open <b>Approvals</b>, then <b>Leave requests</b>. <b>To decide</b> <m>1</m> lists what is waiting. Select <b>Open the rota</b> <m>2</m> to check the week first. Open <b>Add a note or ask a question</b> <m>3</m> if you like, then select <b>Approve</b> or <b>Decline</b>. The person gets a notification.",
+            "alt": "Leave requests, with the To decide tab, Open the rota and Add a note or ask a question highlighted."
+          }
+        }
+      },
+      "attendance-absence-and-shift-notice": {
+        "title": "Attendance, absence and shift notice",
+        "summary": "See lateness, sickness and how much notice people had of their shifts, over any dates.",
+        "steps": {
+          "absence": {
+            "title": "Read the absence report",
+            "body": "Open <b>HR & Payroll</b>, then <b>Absence report</b>. Choose the dates <m>1</m> <m>2</m> and select <b>Show</b> <m>3</m>. You see how many times and how many days each person was off. Only approved records are counted.",
+            "alt": "The Absence report, with the From and To dates and Show highlighted."
+          },
+          "workforce": {
+            "title": "Look at attendance and hours",
+            "body": "Open <b>HR & Payroll</b>, <b>Staff</b>, then <b>Reports</b>. Choose a report <m>1</m>, such as Attendance, and the dates <m>2</m>, then select <b>Show</b> <m>3</m>.",
+            "alt": "Workforce reports, with the report, From date and Show highlighted.",
+            "tip": "The figures show patterns, not reasons. Talk to the person and check the facts before you decide anything."
+          },
+          "notice": {
+            "title": "Check how much notice people had",
+            "body": "On the rota, open <b>Planning tools</b> below the board, then <b>Shift notice</b>. <b>Short notice only</b> <m>1</m> lists changes made with less notice than your own window. <b>Everything</b> <m>2</m> lists them all. You set the window lower on the same page. It is your own planning setting, not the legal notice period.",
+            "alt": "Shift notice, with Short notice only and Everything highlighted."
           }
         }
       },
@@ -7933,6 +8263,75 @@
             "title": "Set your onboarding steps",
             "body": "Under <b>Onboarding steps</b>, add the steps every new starter goes through <m>1</m> and press <b>Add step</b> <m>2</m>, or start from a suggested list <m>3</m>, such as contract signed, right to work checked and fire safety briefing.",
             "alt": "The Onboarding steps page, with the new step field, Add step and Add suggested steps highlighted."
+          },
+          "newStarters": {
+            "title": "See your new starters",
+            "body": "Open <b>HR & Payroll</b>, then <b>New starters</b>. It lists the people you manage who are in their first 90 days, with their next check-in. Select a person <m>1</m> to open them.",
+            "alt": "The New starters page, with a new team member highlighted."
+          },
+          "checkIn": {
+            "title": "Give them a buddy and check in",
+            "body": "Choose a buddy <m>1</m> and select <b>Save buddy</b> <m>2</m>. On day 7, 30, 60 and 90, have a short talk, then open <b>Record check-in</b> <m>3</m>, say how it is going and add a note if you need to. The person sees their buddy and the dates, never your notes.",
+            "alt": "A new starter's first 90 days, with the buddy, Save buddy and Record check-in highlighted.",
+            "tip": "Keep notes about work. Do not write health or other personal details."
+          }
+        }
+      },
+      "certificates-and-skills": {
+        "title": "Certificates, qualifications and skills",
+        "summary": "Say which certificates each job needs, record them, see who has a gap and keep a list of who can do what.",
+        "steps": {
+          "needs": {
+            "title": "Say who needs what",
+            "body": "Open <b>HR & Payroll</b>, <b>Qualifications</b>, then <b>Set up requirements</b>. Under <b>Qualification types</b> <m>2</m>, add the certificates your business uses. Under <b>Who needs what</b> <m>1</m>, choose a role, a department or everyone.",
+            "alt": "Qualification requirements, with the Who needs what and Qualification types tabs highlighted."
+          },
+          "add": {
+            "title": "Record a person's certificate",
+            "body": "Open the person from <b>Staff</b> and select <b>Qualifications and skills</b>. Open <b>Add a certificate</b>. Type its name <m>1</m>, choose the type it counts as <m>2</m> and the date it expires <m>3</m>, then select <b>Save certificate</b> <m>4</m>. You are reminded 30 days before it expires.",
+            "alt": "The Add a certificate form, with the certificate name, Counts as, the expiry date and Save certificate highlighted."
+          },
+          "gaps": {
+            "title": "See who has a gap",
+            "body": "Open <b>Qualifications</b>. Choose how far ahead to look <m>1</m>, tick <b>Only people with gaps</b> <m>2</m> and select <b>Show</b> <m>3</m>. Each person shows what is valid, expiring, expired or missing. To change what is needed, select <b>Set up requirements</b> <m>4</m>.",
+            "alt": "Qualification compliance, with Expiring within, Only people with gaps, Show and Set up requirements highlighted.",
+            "tip": "This shows what you have recorded. It does not show that your business meets its legal duties."
+          },
+          "skills": {
+            "title": "Keep a list of skills",
+            "body": "Open <b>Skills matrix</b>. Select <b>Add skill</b> <m>1</m> to add one, such as Barista. Each person has a level for each skill <m>2</m>: <b>Not yet</b>, <b>Learning</b>, <b>Competent</b> or <b>Can train others</b>. Change a level on the person's profile, under <b>Qualifications and skills</b>.",
+            "alt": "The Skills matrix, with Add skill and one person's level highlighted."
+          }
+        }
+      },
+      "pay-and-personal-details": {
+        "title": "Personal details, pay and payroll",
+        "summary": "Keep pay and personal details protected, download the hours for payroll and see who has looked.",
+        "steps": {
+          "before": {
+            "title": "Before you start",
+            "body": "Only people with the HR or pay permission can open these pages, and only after two-step sign-in. If a page asks for a code, type the one your authenticator app shows."
+          },
+          "personal": {
+            "title": "Add personal details",
+            "body": "Open the person from <b>Staff</b> and select <b>Pay and personal</b> <m>1</m>. Fill in what you need, such as their legal name <m>2</m> and National Insurance number <m>3</m>, then select <b>Save personal details</b>. The person can see their own details.",
+            "alt": "The Pay and personal tab, with the legal name and National Insurance number fields highlighted and empty of real details."
+          },
+          "rate": {
+            "title": "Set a pay rate",
+            "body": "On the same tab, choose the pay type <m>1</m>, type the amount <m>2</m> and the date it starts <m>3</m>, then select <b>Add pay rate</b> <m>4</m>. Old rates are kept, so past weeks do not change. You can add contracts and other documents lower down.",
+            "alt": "The pay rate form, with pay type, amount, start date and Add pay rate highlighted."
+          },
+          "payroll": {
+            "title": "Download the hours for payroll",
+            "body": "Approve the timesheets first. Then open <b>HR & Payroll</b>, <b>Pay & payroll</b>, and select <b>Payroll export</b> <m>1</m>. Choose the first day <m>2</m> and the last day <m>3</m>, select <b>Show</b> and check the figures. Then download the file and send it to whoever runs your payroll. <b>Sickness cost</b> <m>4</m> shows what sick days cost.",
+            "alt": "The Payroll export, with its tab, the From and To dates and the Sickness cost link highlighted.",
+            "tip": "Taventra Hub does not pay anyone and does not work out tax. Your payroll software does that."
+          },
+          "log": {
+            "title": "See who has looked",
+            "body": "Every time someone opens or changes these details, it is recorded. Open <b>HR access log</b> <m>1</m> to see who, when and what kind of record <m>2</m>. It never shows the details themselves.",
+            "alt": "The HR access log, with its tab and the list highlighted."
           }
         }
       },
@@ -7940,10 +8339,20 @@
         "title": "Record temperatures, cleaning and deliveries",
         "summary": "Log fridge and freezer readings, sign off cleaning and check in deliveries.",
         "steps": {
+          "equipment": {
+            "title": "Add your equipment first (managers)",
+            "body": "Open <b>Safety & Compliance</b>, <b>Food safety</b>, then <b>Equipment</b>. Select <b>Add equipment</b> <m>1</m> for each fridge, freezer and hot-holding unit. Open one to choose its department <m>2</m> and set the lowest <m>3</m> and highest <m>4</m> temperature from your own food safety plan. Then select <b>Save</b>.",
+            "alt": "Food safety equipment, with Add equipment and the department, lowest and highest temperature of a fridge highlighted."
+          },
           "temperatures": {
             "title": "Log a temperature",
-            "body": "Open <b>Food safety</b>. The tabs <m>1</m> lead to temperatures, cleaning, deliveries and equipment. Type the reading for each fridge, freezer or hot-holding unit <m>2</m> and press <b>Log</b> <m>3</m>. A reading outside the set range raises a corrective action for a manager. On <b>Equipment</b> a manager can give each unit a department, so only that department and the people who run the whole property are told.",
+            "body": "Open <b>Food safety</b>. The tabs <m>1</m> lead to temperatures, cleaning, deliveries and equipment. Type the reading for each fridge, freezer or hot-holding unit <m>2</m> and select <b>Log</b> <m>3</m>. A reading outside the set range raises a corrective action for a manager.",
             "alt": "Food safety temperatures, with the tabs, a reading field and the Log button highlighted."
+          },
+          "schedule": {
+            "title": "Set the cleaning tasks (managers)",
+            "body": "Under <b>Cleaning</b>, select <b>Schedule</b> <m>1</m>, then <b>Add a cleaning task</b> <m>2</m>. Say what to clean, how, and how often.",
+            "alt": "The cleaning schedule, with the Schedule tab and Add a cleaning task highlighted."
           },
           "cleaning": {
             "title": "Sign off cleaning",
@@ -7980,7 +8389,7 @@
         "steps": {
           "dishes": {
             "title": "Find dishes that need you",
-            "body": "Open <b>Allergens</b>, <b>Dishes</b>. Each dish shows whether it is approved, not approved <m>1</m> or needs review <m>2</m>. A dish needs review when one of its ingredients changes.",
+            "body": "Open <b>Food & Beverage</b>, <b>Recipes & allergens</b>, then <b>Dishes</b>. Each dish shows whether it is approved, not approved <m>1</m> or needs review <m>2</m>. A dish needs review when one of its ingredients changes.",
             "alt": "The Dishes list, with a dish not yet approved and a dish that needs review highlighted."
           },
           "recipe": {
@@ -7998,6 +8407,36 @@
             "title": "Print or download the chart",
             "body": "The <b>Chart</b> shows approved dishes and their allergens. Print it <m>1</m> or download it as a spreadsheet <m>2</m>.",
             "alt": "The allergen chart, with the Print and Download CSV buttons highlighted."
+          },
+          "menus": {
+            "title": "Group dishes into menus",
+            "body": "Open <b>Menus</b> <m>1</m> and select <b>Add a menu</b> <m>2</m>, for example Lunch or Room service. Staff can then check one menu at a time. Menus are for staff only.",
+            "alt": "Staff menus, with the Menus tab and Add a menu highlighted."
+          }
+        }
+      },
+      "check-allergens-for-a-guest": {
+        "title": "Check allergens for a guest",
+        "summary": "Look up a dish, or see which dishes contain what the guest must avoid. Always check with the kitchen too.",
+        "steps": {
+          "lookup": {
+            "title": "Look up one dish",
+            "body": "Tap <b>Me</b>, <b>All pages</b>, then <b>Recipes & allergens</b>. Type the name of the dish <m>1</m> and tap <b>Search</b> <m>2</m>. You see what the approved record says it contains. If a dish is not there, it has not been approved: ask the kitchen.",
+            "alt": "The allergen look-up on a phone, with the search box and Search highlighted."
+          },
+          "check": {
+            "title": "Check the whole menu",
+            "body": "Tap <b>Allergy check</b>. Tick everything the guest must avoid, for example <b>Milk</b> <m>1</m>, then tap <b>Check dishes</b> <m>2</m>.",
+            "alt": "The Allergy check on a phone, with Milk ticked and Check dishes highlighted."
+          },
+          "result": {
+            "title": "Read the result",
+            "body": "Dishes that contain it are listed first <m>1</m>, with the ingredient it comes from. Scroll down for dishes that may contain it and dishes where it is not recorded. Not recorded does not mean the dish is suitable.",
+            "alt": "The result of an Allergy check on a phone, with the list of dishes that contain milk highlighted."
+          },
+          "ask": {
+            "title": "Always ask the kitchen",
+            "body": "Tell the kitchen or a manager what the guest must avoid before you take the order, every time. Kitchens change and mistakes happen. Taventra Hub never confirms that a dish is suitable for someone with an allergy. Do not guess."
           }
         }
       },
@@ -8007,11 +8446,13 @@
         "steps": {
           "hub": {
             "title": "Find the report you need",
-            "body": "Open <b>Reports</b> in the menu. You see only the reports you can use, in groups: Operations, Food safety, People, Rota & time and Pay. Choose a period and a property once at the top; reports marked “As it stands today” do not use the period. Problems are in red. <b>Open</b> shows the report; <b>Download</b> gives it as Excel, CSV or PDF. Pay reports need the two-step sign-in: until it is on, they show a <b>Turn it on</b> link instead of the downloads. <b>Figures by area</b> shows today’s numbers for each part of the business."
+            "body": "Open <b>Reports</b> in the menu. Choose a period <m>1</m> and a property <m>2</m> once at the top; reports marked “As it stands today” do not use the period. <b>Open</b> <m>3</m> shows the report. <b>Download</b> <m>4</m> gives it as Excel, CSV or PDF. Problems are in red. You see only the reports you can use. Pay reports need two-step sign-in.",
+            "alt": "The Reports page, with the period, property, Open and Download highlighted."
           },
           "performance": {
             "title": "See how the week, month or year went",
-            "body": "<b>Performance summary</b> at the top of Reports shows labour % of takings, labour cost, sick days, sickness cost, waste, complaints and missed checks for the whole business and each site, against the period before and the same period last year. Choose <b>Week</b>, <b>Month</b> or <b>Year</b>, and <b>So far</b> for the period that is still running. Lower is better for every figure. A figure you cannot see elsewhere is left out; pay figures need the two-step sign-in. The <b>Last week</b> card, which you can add to Home with <b>Customise</b>, shows the same figures for last week."
+            "body": "Open <b>Performance summary</b>. Choose <b>Week</b>, <b>Month</b> <m>1</m> or <b>Year</b>, and <b>So far</b> <m>2</m> for the period that is still running. The table <m>3</m> shows labour, sickness, waste, complaints and missed checks for each site, against the period before and the same time last year. Lower is better for every figure.",
+            "alt": "The Performance summary, with Month, So far and the table of figures highlighted."
           },
           "overview": {
             "title": "Choose the period and properties",
@@ -8020,7 +8461,7 @@
           },
           "sections": {
             "title": "Read each section",
-            "body": "Below the comparison are labour, food safety, audits, stock, events, checklists, tasks and issues, for the modules you use. Each chart can also be shown as a table, which is easier to read with a screen reader."
+            "body": "The tabs under the period split the report into <b>Operations</b>, <b>Food safety and audits</b>, <b>Team</b> and <b>Costs</b>. Each chart can also be shown as a table, which is easier to read with a screen reader."
           }
         }
       },
@@ -8038,6 +8479,16 @@
             "title": "Assign and close the job",
             "body": "Managers open the job, then <b>Assign and prioritise</b> <m>1</m>, to give it to a person <m>2</m> or a contractor. As work goes on, change the status <m>3</m>, record the cost and what was done, and press <b>Update job</b>. Every change is kept in the job's history.",
             "alt": "A repair job, with Assign and prioritise, the person assigned and the status highlighted."
+          },
+          "equipment": {
+            "title": "Keep a list of your equipment (managers)",
+            "body": "Open <b>Operations</b>, <b>Equipment</b>. Select <b>Add equipment</b> <m>1</m> for each item you look after. If you already added fridges in Food safety, select <b>Copy from food safety</b> <m>2</m>.",
+            "alt": "Maintenance equipment, with Add equipment and Copy from food safety highlighted."
+          },
+          "service": {
+            "title": "Plan a service (managers)",
+            "body": "On <b>Maintenance</b>, select <b>Plan a service</b>. Say what the service is <m>1</m>, choose the equipment <m>2</m> and the date it is due by <m>3</m>, then select <b>Plan service</b> <m>4</m>. It shows in the Action Centre when it is due.",
+            "alt": "The Plan a service form, with the service, equipment, due date and Plan service highlighted."
           }
         }
       },
@@ -8045,6 +8496,11 @@
         "title": "Run an audit",
         "summary": "Score a walk-round or practice inspection, and turn every failed point into an action.",
         "steps": {
+          "templates": {
+            "title": "Choose or make a template",
+            "body": "Open <b>Safety & Compliance</b>, <b>Audits</b>, then <b>Templates</b>. Select <b>New template</b> <m>1</m> to write your own questions, or choose one under <b>Start from an example</b> <m>2</m> and change it.",
+            "alt": "Audit templates, with New template and Start from an example highlighted."
+          },
           "start": {
             "title": "Start an audit",
             "body": "Open <b>Audits</b> and press <b>Start an audit</b>. Choose the template <m>1</m> and property, then press <b>Start audit</b> <m>2</m>. Audits waiting for a manager's approval are under <b>Awaiting approval</b> <m>3</m>.",
@@ -8052,13 +8508,19 @@
           },
           "answer": {
             "title": "Answer every point",
-            "body": "Go round with your phone or tablet and mark each point pass, fail or not applicable, with a note or photo. A failed critical point fails the whole audit. Submit it when every point is answered."
+            "body": "Go round with your phone or tablet. For each point, tap <b>Pass</b> <m>1</m>, <b>Fail</b> <m>2</m> or <b>N/A</b> <m>3</m>, and add a note or photo. A failed critical point fails the whole audit. Submit it when every point is answered.",
+            "alt": "An audit on a phone, with Pass, Fail and N/A highlighted."
           },
           "result": {
             "title": "Read the result and follow up",
             "body": "The result shows the score against the pass mark <m>1</m>. Every failed point becomes an action with an owner and a due date, shown under <b>Actions</b> and in the Action Centre until it is closed.",
             "tip": "A practice score is not a food hygiene rating and does not show that the business is safe or compliant.",
             "alt": "A completed audit, with the score and pass mark highlighted."
+          },
+          "actions": {
+            "title": "Close the actions",
+            "body": "Open <b>Actions</b> <m>1</m>. The <b>Open</b> list <m>2</m> shows what still has to be put right, by whom and by when. Open one, write what was done, add a photo if you like, and select <b>Mark as done</b>.",
+            "alt": "Audit actions, with the Actions tab and the Open list highlighted."
           }
         }
       },
@@ -8066,9 +8528,14 @@
         "title": "Count your stock",
         "summary": "Record waste and deliveries, see what to reorder and do a stocktake.",
         "steps": {
+          "add": {
+            "title": "Add your stock items",
+            "body": "Open <b>Food & Beverage</b>, <b>Stock & ordering</b>, then select <b>New item</b>. Type its name <m>1</m>, how you count it, the cost and the supplier. The reorder level <m>2</m> is when to buy more; the par level <m>3</m> is how much you like to hold.",
+            "alt": "The New item form, with the name, reorder level and par level highlighted."
+          },
           "items": {
-            "title": "Keep stock up to date",
-            "body": "Open <b>Food & Beverage</b>, then <b>Stock</b>. Use <b>Stocktakes</b> <m>1</m>, <b>Waste</b> <m>2</m> and <b>Stock deliveries</b> <m>3</m> to keep what you hold up to date. <b>To reorder</b> <m>4</m> shows items at or below their reorder level.",
+            "title": "See what you hold",
+            "body": "Open <b>Stock & ordering</b>. Use <b>Stocktakes</b> <m>1</m>, <b>Waste</b> <m>2</m> and <b>Stock deliveries</b> <m>3</m> to keep what you hold up to date. <b>To reorder</b> <m>4</m> shows items at or below their reorder level.",
             "alt": "The Stock page, with Stocktakes, Waste, Stock deliveries and To reorder highlighted."
           },
           "count": {
@@ -8082,22 +8549,59 @@
           }
         }
       },
+      "order-receive-and-waste-stock": {
+        "title": "Order stock, book deliveries in and record waste",
+        "summary": "See what to buy, add deliveries to your stock and record what was thrown away.",
+        "steps": {
+          "suppliers": {
+            "title": "Add your suppliers",
+            "body": "Open <b>Stock & ordering</b>, then <b>Stock suppliers</b>. Select <b>New supplier</b> <m>1</m> and add who to contact and when to order.",
+            "alt": "Stock suppliers, with New supplier highlighted."
+          },
+          "order": {
+            "title": "See what to order",
+            "body": "Open <b>Order list</b>. It shows each item to buy and how many <m>1</m>, grouped by supplier. Select <b>Print</b> <m>2</m> for a copy. Taventra Hub does not send orders: call, email or order online as you do now.",
+            "alt": "The Order list, with an item to order and Print highlighted."
+          },
+          "delivery": {
+            "title": "Book a delivery in",
+            "body": "Open <b>Stock deliveries</b>, then <b>Book a delivery</b>. Choose the supplier <m>1</m>, the item <m>2</m> and how many came <m>3</m>, then select <b>Book delivery in</b> <m>4</m>. Your stock goes up. Food temperature checks are separate, in Food safety.",
+            "alt": "Booking a stock delivery, with the supplier, item, quantity and Book delivery in highlighted."
+          },
+          "waste": {
+            "title": "Record waste",
+            "body": "Open <b>Waste</b>. Select the item <m>1</m>, or find it by name <m>2</m>. Say how much and why, then save. Reports show what waste costs you.",
+            "alt": "The Waste page, with an item and the search box highlighted."
+          }
+        }
+      },
       "plan-an-event": {
         "title": "Plan an event",
         "summary": "Take a booking, confirm final numbers and issue the function sheet to the team.",
         "steps": {
+          "rooms": {
+            "title": "Add your event rooms first",
+            "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Rooms</b>. Select <b>Add a room</b> <m>1</m> and type its name and how many people it holds for each layout. Select a room <m>2</m> to change it.",
+            "alt": "Event rooms, with Add a room and the Terrace Room highlighted."
+          },
           "list": {
-            "title": "Add the booking",
-            "body": "Open <b>Events</b> and press <b>New booking</b> <m>1</m>. The lists <m>2</m> split events into upcoming, enquiries, past and cancelled. Choose an event <m>3</m> to open it.",
+            "title": "Find an event",
+            "body": "On <b>Events</b>, the lists <m>2</m> split events into upcoming, enquiries, past and cancelled. Select an event <m>3</m> to open it, or <b>New booking</b> <m>1</m> to add one.",
             "alt": "The Events page, with New booking, the list tabs and an event highlighted."
+          },
+          "book": {
+            "title": "Add the booking",
+            "body": "Type the name of the event <m>1</m>. Choose a template <m>2</m> if you have one, the room <m>3</m> and when it starts <m>4</m> and finishes. Add how many guests are expected and who is organising it. Then select <b>Add booking</b>. If the room is already taken, you are told.",
+            "alt": "The New booking form, with the event name, template, room and start highlighted."
           },
           "calendar": {
             "title": "Find a free room or date",
-            "body": "Open <b>Calendar</b>. Look at the whole month, or choose <b>Week by room</b> to see which rooms are free. Choose a free day or room to start a booking there. On a provisional booking, set <b>Hold until</b> and you are reminded on that day to confirm or release it. The room stays held until you do."
+            "body": "Open <b>Calendar</b>. Look at the whole month, or select <b>Week by room</b> <m>1</m> to see which rooms are free. Move with <b>Next</b> <m>2</m>. Select a free day <m>3</m> to start a booking on it. On a provisional booking, set <b>Hold until</b>: you are reminded on that day to confirm or release it.",
+            "alt": "The events calendar, with Week by room, Next and a free day highlighted."
           },
           "enquiries": {
             "title": "Take enquiries from your website",
-            "body": "In <b>Settings</b>, open <b>Website form</b> to switch the form on and get the code for your website. New enquiries appear under <b>Enquiries</b> with the rooms that are free on that date. Choose <b>Start a booking</b> to copy one into a new booking, or open <b>Contact and message</b> to decline it or mark it as spam. An enquiry never holds a room, and Taventra Hub does not write to the visitor: call or email them yourself."
+            "body": "A form on your website can send enquiries straight to <b>Enquiries</b>. The separate guide shows how to add it and how to answer."
           },
           "numbers": {
             "title": "Confirm status and numbers",
@@ -8106,48 +8610,153 @@
           },
           "sheet": {
             "title": "Issue the function sheet",
-            "body": "Open <b>Function sheet</b> and edit the working sheet <m>1</m> with the timings, menu and set-up. Press <b>Issue a new version</b> <m>2</m> so the team works from the latest one; earlier versions are kept. Under <b>Tasks</b> <m>3</m>, add tasks with a due date and person for anything to do before the day.",
+            "body": "The function sheet tells the team what happens and when. Open <b>Function sheet</b> and select <b>Edit the working sheet</b> <m>1</m>. When it is ready, select <b>Issue a new version</b> <m>2</m> so the team works from the latest one; earlier versions are kept. Jobs to do before the day are under <b>Tasks</b> <m>3</m>.",
             "alt": "The function sheet, with Edit the working sheet, Issue a new version and the Tasks tab highlighted."
           },
-          "fields": {
-            "title": "Ask for your own booking details",
-            "body": "In <b>Event settings</b>, add the extra details you want on every booking, such as a cake order or a band contact. They appear on the booking form and, once the sheet is issued, under <b>Extra details</b> on the function sheet. Answers are plain text, so keep personal details and guests' health information out of them."
+          "write": {
+            "title": "Write the working sheet",
+            "body": "To start from a template, choose it <m>1</m> and select <b>Apply template</b> <m>2</m>. It adds its lines after yours and never overwrites what you wrote. For each line, choose the section <m>3</m>, such as Timings, then the time and what happens <m>4</m>. Save the sheet at the bottom.",
+            "alt": "The working sheet, with the template, Apply template, a line's section and its description highlighted."
           },
-          "templates": {
-            "title": "Start from a template",
-            "body": "A template is a ready-made function sheet with lines, prices and starting answers, for the sheets you write again and again, such as a standard wedding breakfast. Choose one when you add a booking, or apply one from the sheet editor: it adds its lines after yours and fills only the details that are still empty. The template itself never changes."
+          "tasks": {
+            "title": "Give out the jobs",
+            "body": "Under <b>Tasks</b>, type the job <m>2</m>, when it is due <m>3</m> and who does it <m>4</m>, then select <b>Add task</b>. Select <b>Mark done</b> <m>1</m> when it is finished. Each person sees their jobs under <b>My tasks</b>.",
+            "alt": "An event's tasks, with Mark done, New task, Due on and Who does it highlighted."
           },
-          "writers": {
-            "title": "Let team leads write the sheet",
-            "body": "In <b>Settings & permissions</b>, <b>Roles</b>, tick <b>Write function sheets</b> for a role to let its holders edit the working sheet and apply templates without being events managers. They never see prices, and a line with a price is locked for them: they cannot remove it or change its quantity. Only an events manager issues the sheet to the team."
-          },
-          "readers": {
-            "title": "Choose who can read the sheet",
-            "body": "On the event page, pick the departments (up to 20) and named people (up to 50) who may read the sheet. Readers see only the issued version of a confirmed or completed event: no prices, no organiser details and no working sheet. Someone added as a reader while the event is back at enquiry or provisional is told when the sheet is next issued."
+          "menu": {
+            "title": "Attach the menu and choose who can read the sheet",
+            "body": "Open <b>Menu and readers</b> <m>1</m>. Select <b>Upload menu</b> <m>2</m> to add a PDF or a picture of up to 10 MB. Tick the departments <m>3</m> that may read the sheet, or find a person <m>4</m>. Readers see only the issued sheet of a confirmed or completed event: no prices and no organiser details.",
+            "alt": "Menu and readers, with the tab, Upload menu, the departments and Find a person highlighted.",
+            "tip": "The menu is for information. Check allergens against your allergen records and with the guest."
           },
           "share": {
             "title": "Email or print the sheet",
-            "body": "<b>Email sheet</b> opens your own email app with a short note and a link. The note has no dietary details, and the sheet stays behind the sign-in, so the person you send it to needs access. <b>Print or save as PDF</b> opens the print window: choose Save as PDF as the printer. Each press is recorded. A printed or saved copy is outside Taventra Hub, so keep it only as long as you need it."
+            "body": "Open the issued sheet. <b>Email sheet</b> <m>1</m> opens your own email app with a short note and a link. The person needs to sign in to open it. <b>Print or save as PDF</b> <m>2</m> opens the print window: choose Save as PDF as the printer. Keep a printed or saved copy only as long as you need it.",
+            "alt": "An issued function sheet, with Email sheet and Print or save as PDF highlighted."
           },
-          "menu": {
-            "title": "Attach the menu",
-            "body": "Someone with <b>Attach event menus</b> (the Owner and Head Chef roles have it) or an events manager can upload the menu on the event page as a PDF, JPEG, PNG or WebP of up to 10 MB. With that permission they can open the events at their properties, enquiries and provisional bookings included, without <b>View events</b>. Each upload is a new version (up to 20, withdrawn versions included). The issued sheet links the version that was current when it was issued. A withdrawn version shows as Menu withdrawn. The menu is for information: check allergens against your allergen records and with the guest."
+          "fields": {
+            "title": "Set your own booking details and templates",
+            "body": "Open <b>Settings</b>. Type a detail you want on every booking <m>1</m>, such as a cake order, and select <b>Add field</b> <m>2</m>. Under <b>Function sheet templates</b> <m>3</m>, keep ready-made sheets for the events you do often. Do not use these for personal details or guests' health information.",
+            "alt": "Event settings, with New field name, Add field and Function sheet templates highlighted."
+          },
+          "writers": {
+            "title": "Let team leads write the sheet",
+            "body": "In <b>Settings & permissions</b>, <b>Roles</b>, tick <b>Write function sheets</b> for a role. Its holders can edit the working sheet and apply templates. They never see prices, and a line with a price is locked for them. Only an events manager issues the sheet."
+          }
+        }
+      },
+      "take-event-enquiries-on-your-website": {
+        "title": "Take event enquiries on your website",
+        "summary": "Switch on the enquiry form, put it on your website, answer what comes in and see how you are doing.",
+        "steps": {
+          "open": {
+            "title": "Open the website form",
+            "body": "Choose the property at the top of the screen. Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Settings</b> <m>1</m>. Under <b>Online enquiries</b>, beside <b>Website form</b>, select <b>Open</b> <m>2</m>. Each property has its own form.",
+            "alt": "Event settings, with the Settings tab and the Open button beside Website form highlighted.",
+            "tip": "Add your event rooms first, so you can see which are free when an enquiry comes in."
+          },
+          "details": {
+            "title": "Fill in the details",
+            "body": "Tick <b>Take enquiries online</b> <m>1</m>. Check the page name <m>2</m>: it is the end of the form's web address. Type the phone number visitors can call <m>3</m>. Paste the link to the privacy notice on your own website <m>4</m>; it must say how you use enquiries.",
+            "alt": "The Online enquiries form, with Take enquiries online, Page name, Phone for visitors and Privacy notice link highlighted.",
+            "tip": "Do not change the page name once the form is on your website. The old codes would stop working."
+          },
+          "limits": {
+            "title": "Set the limits",
+            "body": "<b>Most enquiries a day</b> <m>1</m> stops the form being flooded. It starts at 30. <b>Keep enquiries for (months)</b> <m>2</m> says when old enquiries are deleted. It starts at 12. Spam is deleted after 30 days.",
+            "alt": "The Online enquiries form, with Most enquiries a day and Keep enquiries for highlighted."
+          },
+          "look": {
+            "title": "Choose the words and colours, then save",
+            "body": "Type a short welcome in <b>Words above the form</b> <m>1</m>. Choose a light or dark look <m>2</m>. If you like, choose a button colour that matches your website. Select <b>Save the form</b> <m>3</m>. The form now works at its own web address.",
+            "alt": "The bottom of the form's settings, with Words above the form, Look and Save the form highlighted."
+          },
+          "websites": {
+            "title": "List your website addresses",
+            "body": "Do this if you want the form to show inside a page of your website. Type each address on its own line <m>1</m>, for example https://www.example.com. You can list up to 10. Leave <b>Add each address with and without www</b> ticked <m>2</m>. Select <b>Save websites</b> <m>3</m>. A change can take a minute to work.",
+            "alt": "Your website, with the addresses, the www box and Save websites highlighted.",
+            "tip": "The link and the button work without this step."
+          },
+          "test": {
+            "title": "Try the form, then choose a link or a button",
+            "body": "Select <b>Open the form</b> <m>1</m> to see it as a visitor does. Then choose how to add it. <b>Link</b> <m>2</m> is the form's web address. Select <b>Copy</b> <m>3</m> and use it in your website menu, in an email or on social media. <b>Button</b> <m>4</m> is a small piece of code that opens the form in a new tab. Both work on every website, so start here if you are not sure.",
+            "alt": "Add it to the website, with Open the form, the link, its Copy button and the button code highlighted."
+          },
+          "embed": {
+            "title": "Or show the form inside a page",
+            "body": "<b>Form in the page</b> <m>1</m> puts the form in your page and makes room for it as it grows. Your website must allow scripts. <b>Form in a fixed box</b> <m>2</m> is for websites that do not allow scripts but do allow an iframe, which is a window onto another page. Select <b>Copy</b> under the one you want.",
+            "alt": "The codes for Form in the page and Form in a fixed box highlighted."
+          },
+          "who": {
+            "title": "Who adds it to the website",
+            "body": "The person who can edit your website does this: you, your web designer or your marketing agency. They do not need to sign in to Taventra Hub. Send them the code you copied and say which page it goes on, for example Weddings or Private hire. They paste it once. Later changes to the words or colours appear by themselves."
+          },
+          "builders": {
+            "title": "Where to paste the code",
+            "body": "<b>WordPress:</b> edit the page, add a block called Custom HTML and paste the code in it. <b>Squarespace:</b> edit the page, add a Code or Embed block and paste the code. <b>Wix:</b> use the link: add a normal Wix button and paste the link as its web address. Wix also has an Embed HTML box, but the form may stay empty in it. <b>Another website:</b> the code goes in the page's HTML, where the form should appear. Then publish the page and look at it on a phone.",
+            "tip": "Names can change and some website plans block code. If you see nothing, or only the code itself, use the link instead. It works everywhere."
+          },
+          "visitor": {
+            "title": "What the visitor sees",
+            "body": "The visitor chooses the type of event <m>1</m>, how many guests and the date they would like <m>2</m>. They add their name, email and phone number, and a message, then select <b>Send enquiry</b>. They see <b>Enquiry sent</b> and a reference. No email is sent, so they should note the reference. Send one test enquiry yourself and check it arrives.",
+            "alt": "The enquiry form on a phone, with the type of event and the date highlighted.",
+            "tip": "The form says it is an enquiry, not a booking. It never holds a room."
+          },
+          "list": {
+            "title": "Read a new enquiry",
+            "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Enquiries</b> <m>1</m>. The number beside it shows how many are waiting. Taventra Hub does not send you an email or a phone alert for a new enquiry, so look every day. You see the date they want and which rooms are free that day <m>2</m>. Open <b>Contact and message</b> <m>4</m> for their name, phone, email and message. To take it further, select <b>Start a booking</b> <m>3</m>.",
+            "alt": "Event enquiries, with the Enquiries tab, the rooms free that day, Start a booking and Contact and message highlighted."
+          },
+          "answer": {
+            "title": "Call or email the visitor",
+            "body": "Taventra Hub does not write to the visitor, so call <m>1</m> or email them yourself. If you cannot take the event, tell them and select <b>Decline</b> <m>2</m>. If it is not a real enquiry, select <b>Mark as spam</b> <m>3</m>. Pressed the wrong one? Choose <b>Answered</b> or <b>Spam</b> beside <b>Show</b>, open the enquiry and select <b>Move back to new</b>.",
+            "alt": "An open enquiry, with the visitor's phone number, Decline and Mark as spam highlighted."
+          },
+          "booking": {
+            "title": "Turn it into a booking",
+            "body": "<b>Start a booking</b> opens a new booking with the visitor's details filled in. Give the event a clear name <m>1</m>, choose the room <m>2</m>, check the times <m>3</m> and select <b>Add booking</b>. The enquiry moves to <b>Answered</b>, with a link to the booking. The booking starts as an enquiry, which does not hold the room. Change its status to <b>Provisional</b> or <b>Confirmed</b> to hold it.",
+            "alt": "A new booking started from an enquiry, with the event name, room and start time highlighted."
+          },
+          "reminder": {
+            "title": "The 24-hour reminder",
+            "body": "An enquiry nobody has answered after 24 hours appears in <b>My work</b> and the Action Centre as <b>Event enquiry waiting for an answer</b>. It goes away when you start a booking, decline it or mark it as spam."
+          },
+          "report": {
+            "title": "See how you are doing",
+            "body": "Open <b>Reports</b>, <b>Operations summary</b>, then <b>Costs</b>. <b>Event enquiries</b> <m>1</m> shows how many came in each month, how many you answered, how long it took and how many became confirmed bookings.",
+            "alt": "The Event enquiries part of the report highlighted."
+          },
+          "off": {
+            "title": "Switch it off",
+            "body": "Untick <b>Take enquiries online</b> and select <b>Save the form</b>. The form then says <b>Online enquiries are not open</b>. Enquiries you already have stay in the list."
           }
         }
       },
       "ask-the-assistant": {
-        "title": "Ask the assistant about your procedures",
-        "summary": "Ask a question in your own words and get an answer from your business's published procedures.",
+        "title": "Use the Manager Assistant",
+        "summary": "Ask about your procedures or your day in your own words, and see where each answer comes from.",
         "steps": {
           "ask": {
-            "title": "Ask a question",
-            "body": "Open <b>Manager Assistant</b>. A banner shows which mode it is in <m>1</m>. Type your question <m>2</m> and press <b>Send</b> <m>3</m>, or choose a suggested question <m>4</m>.",
+            "title": "Ask about a procedure",
+            "body": "Open <b>Manager Assistant</b>. <b>Ask about SOPs</b> answers from your business's own published procedures. A banner shows which mode it is in <m>1</m>. Type your question <m>2</m> and select <b>Send</b> <m>3</m>, or choose a suggested question <m>4</m> and then <b>Send</b>.",
             "alt": "The assistant, with the mode banner, the question box, the Send button and a suggested question highlighted."
           },
           "answer": {
             "title": "Read the answer and its source",
-            "body": "The answer shows which procedure it was taken from, so you can open it and check. In practice mode, answers are put together from your own records without any AI service, and nothing you ask leaves Taventra Hub.",
+            "body": "The answer shows which procedure it was taken from <m>1</m>. Open it and check. In practice mode, answers are put together from your own records without any AI service, and nothing you ask leaves Taventra Hub.",
+            "alt": "An answer from the assistant, with the procedure it was taken from highlighted.",
             "tip": "If the answer does not cover your situation, or something is unsafe, ask your manager."
+          },
+          "manager": {
+            "title": "Ask about your day (managers)",
+            "body": "Select the <b>Manager Assistant</b> tab. Type a question <m>1</m> or choose one, such as <b>What needs my attention today?</b> <m>2</m>. Select <b>Prepare today's briefing</b> <m>3</m> for a summary of the day. It only uses records you can already see.",
+            "alt": "The Manager Assistant tab, with the question box, a suggested question and Prepare today's briefing highlighted.",
+            "tip": "It gives information. People make every decision about staff, money, legal matters and safety."
+          },
+          "settings": {
+            "title": "Choose how it works (owners)",
+            "body": "Select <b>Settings</b>. <b>Practice mode</b> <m>1</m> uses no AI service. If you use AI answers, set the most it may give in a month <m>2</m>. Select <b>Save settings</b> <m>3</m>. <b>Log</b> shows what was asked.",
+            "alt": "Assistant settings, with Practice mode, AI answers a month and Save settings highlighted."
           }
         }
       },
@@ -8157,25 +8766,24 @@
         "steps": {
           "open": {
             "title": "Open Integrations",
-            "body": "Go to <b>Settings & permissions</b> and choose <b>Integrations</b>. You see it when the Hotel PMS module is on and you can manage the hotel system connection (owners, admins and general managers). Each property has its own card under <b>Hotel PMS</b>."
+            "body": "Go to <b>Settings & permissions</b> and choose <b>Integrations</b>. You see it when the Hotel PMS module is on and you can manage the hotel system connection. Each property has its own card. Select <b>Use practice figures</b> <m>1</m> to try it, or <b>Set up RezLynx</b> <m>2</m> to connect it.",
+            "alt": "The hotel system card for a property, with Use practice figures and Set up RezLynx highlighted."
           },
           "practice": {
             "title": "Try it with practice figures",
-            "body": "Press <b>Use practice figures</b>, then <b>Sync now</b>. Made-up figures fill today and the next 13 days, so you can see how everything works before Guestline issues your details. They are labelled <b>Practice figures</b> everywhere they appear.",
+            "body": "Select <b>Use practice figures</b>, then <b>Sync now</b>. Made-up figures fill today and the next 13 days, so you can see how everything works before Guestline issues your details. They are labelled <b>Practice figures</b> everywhere they appear.",
             "tip": "Practice figures are not real bookings. Do not plan staffing from them."
           },
           "details": {
             "title": "Enter your RezLynx details",
-            "body": "Press <b>Set up RezLynx</b> and enter the Site ID, Interface ID, operator code, password and endpoint. Your Guestline representative supplies these details. Saving a password needs two-step sign-in, and nobody can read it back afterwards: to change it, press <b>Replace password</b>. The live connection is unproven until Guestline issues your details.",
+            "body": "Select <b>Set up RezLynx</b>. Type the Site ID <m>1</m>, Interface ID <m>2</m> and operator code <m>3</m>. Your Guestline representative supplies these, with a password. To save the password you must have two-step sign-in <m>4</m>. Nobody can read it back afterwards; to change it, select <b>Replace password</b>. The live connection is unproven until Guestline issues your details.",
+            "alt": "The RezLynx details form, with the Site ID, Interface ID, operator code and Set up two-step sign-in highlighted.",
             "tip": "Asking Guestline for an interface is the hotel's own arrangement with Guestline, and may involve a fee or approval from them."
           },
-          "rooms": {
-            "title": "Add the rooms you sell",
-            "body": "Enter <b>Rooms to sell</b>, the number of bedrooms you sell, and press <b>Save rooms</b>. RezLynx does not send this number, and occupancy is shown only once it is set."
-          },
           "sync": {
-            "title": "Keep the figures up to date",
-            "body": "Figures refresh by themselves every hour. Press <b>Sync now</b> for an update straight away; you can do this once a minute. The card shows the status and when the property last synced."
+            "title": "Add your rooms and keep the figures up to date",
+            "body": "Type the number of bedrooms you sell in <b>Rooms to sell</b> <m>2</m> and select <b>Save rooms</b> <m>3</m>; occupancy needs it. Figures refresh by themselves every hour. Select <b>Sync now</b> <m>1</m> for an update straight away. <b>Disconnect</b> <m>4</m> removes the connection details, the saved password and the figures from today on.",
+            "alt": "A connected property, with Sync now, Rooms to sell, Save rooms and Disconnect highlighted."
           },
           "where": {
             "title": "Where the figures appear",
@@ -8183,7 +8791,7 @@
           },
           "problems": {
             "title": "If a sync fails",
-            "body": "The card shows what went wrong, such as <b>RezLynx refused the sign-in details</b> or <b>RezLynx did not reply in time</b>. The figures from the last good sync stay visible with their time. After 3 hours without a good sync, the people who manage the connection get a notification. <b>Disconnect</b> removes the connection details, the saved password and the figures from today on.",
+            "body": "The card shows what went wrong, such as <b>RezLynx refused the sign-in details</b> or <b>RezLynx did not reply in time</b>. The figures from the last good sync stay visible with their time. After 3 hours without a good sync, the people who manage the connection get a notification.",
             "tip": "Only daily counts are kept. Guest names, contact details and booking references are never stored in Taventra Hub."
           }
         }
@@ -8194,21 +8802,34 @@
         "steps": {
           "shifts": {
             "title": "See your shifts",
-            "body": "Tap <b>Rota</b> in the bar at the bottom of the screen, or <b>See my shifts</b> on Home. On a computer, managers choose <b>HR & Payroll</b>, <b>Clock in and out</b>, then <b>See my time</b>. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. <b>My time</b> <m>2</m> shows the time you clocked for the last two weeks.",
-            "alt": "My shifts on a phone, with Upcoming shifts and My time highlighted."
+            "body": "Tap <b>Rota</b> in the bar at the bottom of the screen, or <b>See my shifts</b> on your home screen. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. Further down, <b>My time</b> shows the time you clocked for the last two weeks.",
+            "alt": "My shifts on a phone, with Upcoming shifts highlighted.",
+            "tip": "Managers on a computer: open HR & Payroll, Clock in and out, then See my time."
+          },
+          "offer": {
+            "title": "Offer a shift to someone else",
+            "body": "Under the shift, tap <b>Can't make it? Offer this shift</b>. Choose a person, or leave it as anyone at your property <m>1</m>, then tap <b>Offer shift</b> <m>2</m>. It is still your shift until someone takes it and, if your business asks for it, a manager approves it.",
+            "alt": "An upcoming shift on a phone, with Offer to and Offer shift highlighted."
+          },
+          "sick": {
+            "title": "Say you are off sick",
+            "body": "Tap <b>Me</b>, then <b>My requests and time off</b>. Tap <b>I'm off sick today</b> <m>1</m>. Your manager is told straight away. You do not need to give a reason, and do not write health details. Follow your own workplace rule about calling in as well.",
+            "alt": "My requests on a phone, with I'm off sick today highlighted."
           },
           "leave": {
             "title": "Ask for leave",
-            "body": "Under <b>Holiday and unavailability</b>, tap <b>Request holiday or leave</b>. Choose the type <m>1</m> and the dates <m>2</m>, add a note if you like, and tap <b>Send request</b> <m>3</m>. You get a notification when your manager decides.",
+            "body": "On the same page, tap <b>Request holiday or leave</b>. Choose the type <m>1</m> and the dates <m>2</m>, add a note if you like, and tap <b>Send request</b> <m>3</m>. You get a notification when your manager decides.",
             "alt": "The leave request form on a phone, with the type, the first day and Send request highlighted."
           },
           "availability": {
             "title": "Say when you can't work",
-            "body": "Tap <b>Request unavailability</b> and add the days or times you are not available. Your manager sees them while building the rota."
+            "body": "Tap <b>Request unavailability</b> and choose the days or times you cannot work. Then send it <m>1</m>. Your manager sees it while building the rota.",
+            "alt": "The unavailability form on a phone, with the send button highlighted."
           },
           "reminders": {
             "title": "Get a reminder before each shift",
-            "body": "You get a notification before each of your published shifts, and one if you haven't clocked in. To stop them, open <b>Me</b> and select <b>Turn off</b> under <b>Shift reminders</b>."
+            "body": "You get a notification before each of your published shifts, and one if you haven't clocked in. To stop them, open <b>Me</b> and tap <b>Turn off</b> <m>1</m> under <b>Shift reminders</b>.",
+            "alt": "Shift reminders on the Me page on a phone, with Turn off highlighted."
           }
         }
       },
@@ -8218,23 +8839,33 @@
         "steps": {
           "prep": {
             "title": "Work through today's prep list",
-            "body": "Open Kitchen, then Prep list. You see your section's tasks and any that are not assigned. Tap a status to mark a task Doing, Done or Not needed; tap it again to set it back to To do."
+            "body": "Open <b>Food & Beverage</b>, <b>Prep list</b>. You see your section's tasks and any that are not given to anyone. Tap the box <m>1</m> when a task is done, <b>Doing</b> <m>2</m> while you work on it, or <b>Not needed</b> <m>3</m>. Tap it again to undo it.",
+            "alt": "The prep list on a phone, with a tick box, Doing and Not needed highlighted."
           },
           "manage": {
             "title": "Build and close the list (managers)",
-            "body": "If there is no list yet, Build today's list copies every prep item at its par level. Add one-off tasks, change quantities or assign a person, then Close list at the end of service. Keep your regular items in Prep items. A list left open after its day shows in the Action Centre."
+            "body": "Keep the things you always prepare, with how much you need, in <b>Prep items</b> <m>1</m>. If there is no list today, select <b>Build prep list</b> to copy them. Select <b>Add a task</b> <m>2</m> for anything extra. At the end of service, select <b>Close list</b> at the bottom. A list left open after its day shows in the Action Centre.",
+            "alt": "The prep list on a computer, with Prep items and Add a task highlighted."
           },
           "eightySix": {
+            "title": "See what is off (the 86 board)",
+            "body": "86 means an item has run out or cannot be served. Open <b>Food & Beverage</b>, <b>86 board</b>. Tap <b>86 an item</b> <m>1</m> to add one. Tap <b>Back on</b> <m>2</m> when it is available again. The board clears itself at 04:00.",
+            "alt": "The 86 board on a phone, with 86 an item and Back on highlighted."
+          },
+          "addItem": {
             "title": "Mark something as 86",
-            "body": "Open the 86 board from the Kitchen, Restaurant or Bar & drinks page. Enter the dish or drink, choose kitchen or bar and a reason. Everyone at the property sees it straight away. Press Back on when it is available again; the board clears itself at 04:00."
+            "body": "Type the dish or drink <m>1</m>, choose kitchen or bar and a reason <m>2</m>, then tap <b>Mark as 86</b> <m>3</m>. Everyone at the property sees it straight away.",
+            "alt": "The 86 an item form on a phone, with the item, reason and Mark as 86 highlighted."
           },
           "refusal": {
             "title": "Record a refused sale",
-            "body": "On Bar & drinks, press Record a refusal. Choose the reason, the ID shown and, if you like, a short description and a witness. Do not write names, ID numbers or anything that identifies the customer. You cannot change a refusal afterwards, but you can add a note."
+            "body": "On <b>Bar & drinks</b>, select <b>Record a refusal</b>. Choose the reason <m>1</m> and the ID shown <m>2</m>. Add a short description and a witness if you like. Do not write names, ID numbers or anything that identifies the customer. Select <b>Save refusal</b> <m>3</m>. You cannot change it afterwards, but you can add a note.",
+            "alt": "The refusal form, with the reason, ID shown and Save refusal highlighted."
           },
           "review": {
             "title": "Review refusals (managers)",
-            "body": "New refusals appear in the Action Centre. Open the refusals log, mark each one as reviewed and add a note if needed. Download CSV gives the whole log for a licensing visit; each download is recorded. Refusals are deleted after 12 months."
+            "body": "New refusals appear in the Action Centre. On <b>Bar & drinks</b>, under <b>Today's figures</b>, open <b>Refusals log</b>. Select a refusal <m>1</m> to mark it as reviewed or add a note. <b>Download CSV</b> <m>2</m> gives the whole log for a licensing visit; each download is recorded. Refusals are deleted after 12 months.",
+            "alt": "The refusals log, with a refusal and Download CSV highlighted."
           }
         }
       },
@@ -8243,28 +8874,35 @@
         "summary": "Read the official regulations that apply to your business, decide what they mean for you, and keep your licences and their dates in one place.",
         "steps": {
           "open": {
-            "title": "Open Regulatory Intelligence",
-            "body": "Press the scales button at the top of any page. The number on it is how many items wait for you. The Feed shows what is new or changed, the Library holds the documents in force, and Licences holds your own licences. Set each property's nation in Settings, Properties so you see the right rules."
+            "title": "Open it",
+            "body": "Open <b>Safety & Compliance</b>, then <b>Regulatory</b>. The <b>Feed</b> <m>1</m> shows what is new or changed. The <b>Library</b> <m>2</m> holds the documents in force. <b>Your licences</b> <m>3</m> holds your own licences. In <b>Your preferences</b> <m>4</m>, choose the areas you want to hear about. Set each property's nation under <b>Properties</b> in Settings, so you see the right rules. If the page says <b>Monitoring has not started yet.</b>, Taventra is still checking the official sources, and the lists fill in later.",
+            "alt": "Regulatory Intelligence, with the Feed, Library and Your licences tabs and Your preferences highlighted."
           },
           "library": {
             "title": "Read an item",
-            "body": "Choose an area such as Food safety, then an item. You see the official text as it was retrieved, what changed in this version, and a link to the official page. Only items marked Verified have been checked by Taventra against the official source. This is information, not legal advice."
+            "body": "Choose an area such as Food Safety & Hygiene, then an item. You see the official text as it was retrieved, what changed in this version, and a link to the official page. Only items marked <b>Verified</b> have been checked by Taventra against the official source. This is information, not legal advice."
           },
           "updates": {
             "title": "How the Library stays up to date",
-            "body": "Taventra checks official sources such as the Food Standards Agency, the Health and Safety Executive and legislation.gov.uk several times a day, and re-reads every Library document weekly. New or changed documents appear first as Not yet verified; a Taventra reviewer checks the facts against the official text before they count. A change to a document you have assessed shows in the Feed, and Changed in this version shows exactly which sections moved."
+            "body": "Taventra checks official sources, such as the Food Standards Agency, the Health and Safety Executive and legislation.gov.uk, for changes. New or changed documents say <b>Not yet verified by Taventra</b> at first. A Taventra reviewer checks the facts against the official text before they count. Until a source has been set up, its area says <b>Not monitored yet</b>."
           },
           "assess": {
             "title": "Decide what it means for you",
-            "body": "On a verified item, choose Does not apply, Action required or Already in place, and add a note. Add obligations for anything you need to do, with a review date, and link them to your own checklists, SOPs, HACCP plans or qualifications so you can show how you meet them."
+            "body": "On a verified item, choose <b>Not applicable</b>, <b>Action required</b> or <b>Implemented</b>, and add a note. Select <b>Add an obligation</b> for anything you need to do, with a review date. You can link it to your own checklists, procedures, HACCP plans or qualifications, so you can show how you meet it."
           },
           "licences": {
-            "title": "Keep your licences",
-            "body": "Open Licences and add each premises, personal or other licence with its reference, holder and dates. Type in the conditions exactly as they appear on your licence, and link each one to the check that shows you meet it. Upload a copy (PDF, JPEG or PNG up to 10 MB); it stays private to your business."
+            "title": "See your licences",
+            "body": "Open <b>Your licences</b>. Dates that are close are in red. Select <b>Add a licence</b> <m>1</m> to add one, or open one <m>2</m> to see it.",
+            "alt": "Your licences, with Add a licence and a premises licence highlighted."
+          },
+          "addLicence": {
+            "title": "Add a licence",
+            "body": "Choose the type <m>1</m>, type the number <m>2</m> and the next fee or renewal date <m>3</m>, then select <b>Add licence</b> <m>4</m>. Open it again to type in its conditions exactly as they are written, and to upload a copy (PDF, JPEG or PNG up to 10 MB). The copy stays private to your business.",
+            "alt": "The Add a licence form, with the type, licence number, next date and Add licence highlighted."
           },
           "reminders": {
             "title": "Get reminded in time",
-            "body": "When a licence expires, or a fee or renewal is due, within 60 days it shows in the Action Centre, and the people who manage licences get a notification 60 days and 14 days before. Items waiting for your decision also show in the Action Centre."
+            "body": "When a licence expires, or a fee or renewal is due, within 60 days it shows in the Action Centre. The people who manage licences get a notification 60 days and 14 days before."
           }
         }
       },
@@ -8274,19 +8912,42 @@
         "steps": {
           "capacity": {
             "title": "Record the expected capacity",
-            "body": "Open Regulatory Intelligence, Your licences, then Martyn's Law readiness. Enter the most people you reasonably expect at the site at the same time, staff included, and how you worked it out. The page shows which duty is likely to apply. It covers the standard duty only."
+            "body": "Open <b>Safety & Compliance</b>, then <b>Martyn's Law</b>. Type the most people you reasonably expect at the site at the same time, staff included <m>1</m>. Choose how often to practise <m>2</m> and select <b>Save</b> <m>3</m>. The page shows which duty is likely to apply. It covers the standard duty only.",
+            "alt": "Martyn's Law readiness, with the expected capacity, how often to practise and Save highlighted."
           },
           "procedures": {
-            "title": "Adapt and publish the procedures",
-            "body": "Press Create the procedures and drills. You get four draft SOPs: evacuation, invacuation, lockdown and communication. Change each one to fit your venue, then publish it. Staff confirm they have read it, and the page counts how many have."
+            "title": "Create the procedures",
+            "body": "Select <b>Create the procedures and drills</b> <m>1</m>. You get four draft procedures: evacuation, invacuation (bringing people inside), lockdown and communication. Change each one to fit your venue, then publish it. When the law starts and you have told the Security Industry Authority about the site, add the date <m>2</m> and select <b>Add to the log</b> <m>3</m>. Nothing is sent to the SIA from Taventra Hub.",
+            "alt": "The procedures and the SIA log, with Create the procedures and drills, the date and Add to the log highlighted."
           },
           "drills": {
             "title": "Practise with drills",
-            "body": "Each procedure has a drill checklist. Choose how often to practise (every 3, 6 or 12 months). When a drill is due it appears in the Action Centre; run it from Checklists and write down what went well and what you will change."
+            "body": "Each procedure has a drill checklist. When a drill is due it appears in the Action Centre. Run it from <b>Checklists</b> and write down what went well and what you will change."
+          }
+        }
+      },
+      "cost-a-dish": {
+        "title": "Cost a dish and check its gross profit",
+        "summary": "Work out what a dish costs from your current stock prices, set its selling price at each site and see its expected gross profit against your target.",
+        "steps": {
+          "lines": {
+            "title": "Add what goes into the dish",
+            "body": "Open <b>Food & Beverage</b>, <b>Recipes & allergens</b>, <b>Dishes</b>, then the dish and <b>Costing</b>. Choose each stock item <m>1</m> and type how much one portion uses <m>2</m>. Set the target gross profit <m>3</m> and select <b>Save costing</b> <m>4</m>. Grams and kilograms convert, as do millilitres and litres. Costing does not change the allergen record.",
+            "alt": "The Costing tab of a dish, with a stock item, its amount, the target GP and Save costing highlighted."
           },
-          "sia": {
-            "title": "Keep a note of SIA notifications",
-            "body": "When the law starts, you will need to tell the Security Industry Authority about the site. Add the date and reason to the log on this page. Nothing is sent to the SIA from Taventra Hub."
+          "price": {
+            "title": "Set the selling price",
+            "body": "Lower on the same page, under <b>By site</b>, type the price customers pay, including VAT <m>1</m>, and choose the VAT rate <m>2</m>. Select <b>Save price</b> <m>3</m>. The gross profit (GP) is what is left of the price, without VAT, after the cost of the ingredients.",
+            "alt": "A dish's price at one site, with the price, VAT rate and Save price highlighted."
+          },
+          "sites": {
+            "title": "Check each site",
+            "body": "Each site uses its own stock prices. A line uses the stock item with the same name at that site. If there is none, add the item there first; until then the dish has no GP at that site."
+          },
+          "review": {
+            "title": "Review the whole menu",
+            "body": "Open <b>Food & Beverage</b>, then <b>Recipe costing</b> <m>1</m>. It lists every costed dish with its cost, price and GP. Dishes below target also appear in the Action Centre. These are expected figures from current stock prices, not from sales.",
+            "alt": "Recipe costing, with the page title highlighted and a dish with its cost, price and GP."
           }
         }
       },
@@ -8296,31 +8957,42 @@
         "steps": {
           "ready": {
             "title": "Get the spa ready",
-            "body": "Guests are offered a time only when a therapist who gives the treatment is on a <b>published</b> shift, a room is free and the spa is open. Add opening hours and rooms in <b>Spa set-up</b>, give each treatment a price, and tick <b>Guests can book this online</b> on the ones you want to offer. The online booking page lists anything still missing."
+            "body": "Guests are offered a time only when a therapist who gives the treatment is on a <b>published</b> shift, a room is free and the spa is open. Add opening hours and rooms in <b>Set-up</b>, give each treatment a price, and tick <b>Guests can book this online</b> on the ones you want to offer. The online booking page lists anything still missing."
           },
           "switchOn": {
             "title": "Switch it on",
-            "body": "Open <b>Spa set-up</b>, then <b>Online booking</b>. Give a page name, a phone number for guests and the link to your own privacy notice, which must cover spa bookings. Choose how much notice you need, tick <b>Take bookings online</b> and press <b>Save booking rules</b>."
+            "body": "Open <b>Spa</b>, <b>Spa settings</b>, then <b>Online booking</b>. Tick <b>Take bookings online</b> <m>1</m>. Give a page name <m>2</m>, a phone number for guests <m>3</m> and the link to your own privacy notice <m>4</m>, which must cover spa bookings. Choose how much notice you need and select <b>Save booking rules</b>.",
+            "alt": "Online booking for the spa, with Take bookings online, Page name, Phone for guests and Privacy notice link highlighted.",
+            "tip": "Do not change the page name once the booking screen is on your website. The old codes would stop working."
           },
           "website": {
             "title": "List your website",
-            "body": "Under <b>Your website</b>, type the address and press <b>Save websites</b>. Only listed websites can show the booking screen inside a page. Leave <b>Add each address with and without www</b> ticked: visitors can arrive at either. A change can take a minute to work."
+            "body": "Under <b>Your website</b>, type each address on its own line <m>1</m>. Only listed websites can show the booking screen inside a page. Leave <b>Add each address with and without www</b> ticked <m>2</m>: visitors can arrive at either. Select <b>Save websites</b> <m>3</m>. A change can take a minute to work.",
+            "alt": "Your website, with the addresses, the www box and Save websites highlighted."
           },
           "add": {
-            "title": "Add it to a page",
-            "body": "Copy one of the codes and paste it into your website, or send it to whoever looks after the site. <b>Button</b> opens the booking page in a new tab and works on every website. <b>Booking screen in the page</b> puts the screen in your page and grows with it; the website must allow scripts. <b>Booking screen in a fixed box</b> is for websites that allow an iframe but no scripts."
+            "title": "Copy one of the codes",
+            "body": "<b>Link</b> is the web address of the booking page. <b>Button</b> <m>1</m> opens it in a new tab. Both work on every website. <b>Booking screen in the page</b> <m>2</m> puts the screen in your page and grows with it; the website must allow scripts. <b>Booking screen in a fixed box</b> <m>3</m> is for websites that allow an iframe, which is a window onto another page, but no scripts. Select <b>Copy</b> under the one you want.",
+            "alt": "The codes for a button, a booking screen in the page and a booking screen in a fixed box highlighted."
+          },
+          "who": {
+            "title": "Who adds it to the website",
+            "body": "The person who can edit your website does this: you, your web designer or your marketing agency. They do not need to sign in to Taventra Hub. Send them the code and say which page it goes on. They paste it once. Later changes to treatments and prices appear by themselves."
           },
           "builders": {
-            "title": "Website builders",
-            "body": "We tried all three codes on plain test web pages, not in the website builders below; what follows comes from their own help pages in December 2026. <b>Squarespace:</b> scripts and iframes need the Core plan or higher; use the button on Basic. <b>WordPress.com:</b> scripts and iframes need a paid plan with hosting features; use the button on Free. <b>Wix:</b> pasted code runs in Wix's own closed box, where our test of a similar box showed nothing, so use the button. <b>Your own site or WordPress.org:</b> use the booking screen in the page. If it stays empty, use the button."
-          },
-          "requests": {
-            "title": "Answer requests",
-            "body": "A request holds the time in the diary straight away. It waits at the top of <b>Bookings</b> until someone presses <b>Accept</b> or <b>Decline</b>. The Action Centre and the spa dashboard also show what is waiting. No email is sent: the guest sees your answer on their private link, so call them if it is urgent. To skip this step, tick <b>Accept bookings without checking them</b>."
+            "title": "Where to paste the code",
+            "body": "<b>WordPress:</b> edit the page, add a block called Custom HTML and paste the code in it. On WordPress.com, scripts and iframes need a paid plan with hosting features. <b>Squarespace:</b> add a Code or Embed block; scripts and iframes need the Core plan or higher. <b>Wix:</b> use the link: add a normal Wix button and paste the link as its web address. Code pasted into Wix runs in a closed box, where the screen may stay empty. <b>Another website:</b> the code goes in the page's HTML, where the screen should appear.",
+            "tip": "The plan names come from those companies' help pages in December 2026 and can change. We tried the codes on plain web pages, not in each website builder. If you see nothing, use the link or the button."
           },
           "guest": {
             "title": "What the guest sees",
-            "body": "Guests choose a treatment, a day and a time, and give their name, email and phone number. They never see staff names, rooms or other bookings, and they are not asked about their health: that stays in person. They pay at the spa. At the end they get a private link that shows the booking and lets them cancel until your notice ends."
+            "body": "Guests choose a treatment <m>1</m>, a day and a time, and give their name, email and phone number. They never see staff names, rooms or other bookings, and they are not asked about their health: that stays in person. They pay at the spa. At the end they get a private link that shows the booking and lets them cancel until your notice ends.",
+            "alt": "The booking page on a phone, with the Choose button for a treatment highlighted."
+          },
+          "requests": {
+            "title": "Answer requests",
+            "body": "A request holds the time in the diary straight away. It waits at the top of <b>Bookings</b> until someone selects <b>Accept booking</b> <m>1</m> or <b>Decline</b> <m>2</m>. No email is sent: the guest sees your answer on their private link, so call them if it is urgent. To skip this step, tick <b>Accept bookings without checking them</b> in the settings.",
+            "alt": "Spa bookings, with Accept booking and Decline highlighted on an online request."
           },
           "off": {
             "title": "Switch it off",
@@ -8333,60 +9005,93 @@
         "summary": "Set up rooms and treatments, book guests into the diary, see your own day and record health consultations safely.",
         "steps": {
           "setup": {
-            "title": "Set up the spa (managers)",
-            "body": "Open Spa, then <b>Spa set-up</b> to add rooms and choose the spa department. Under <b>Treatments</b>, add what you offer with its length and, if you use one, the booking-system code, then tick who can do each treatment."
+            "title": "Add rooms and equipment (managers)",
+            "body": "Open <b>Spa</b>, <b>Spa settings</b>, then <b>Rooms and equipment</b> <m>1</m>. Select <b>Add a room</b> for each one. Open a room <m>2</m> to set how many guests it holds <m>3</m>: 2 for a couples room, more for a thermal suite. Lower down, add shared equipment and how many you have.",
+            "alt": "Spa set-up, with Rooms and equipment, the Rose Suite and its number of guests highlighted."
+          },
+          "hours": {
+            "title": "Set opening hours (managers)",
+            "body": "Open <b>Opening hours</b> <m>1</m>. Type when each day opens <m>2</m> and closes. If you close for a break, use <b>Opens again</b> <m>3</m> for the second part of the day. Leave a day blank if the spa is closed. Add closed dates lower down.",
+            "alt": "Spa opening hours, with the tab, Opens and Opens again highlighted."
+          },
+          "treatments": {
+            "title": "Add your treatments (managers)",
+            "body": "Open <b>Treatments</b>. Select <b>Add a treatment</b> <m>1</m> and type its name and how long it takes. Then select <b>Who does what</b> <m>2</m> to say who gives it. Select a treatment <m>3</m> to change it.",
+            "alt": "Spa treatments, with Add a treatment, Who does what and a treatment highlighted."
+          },
+          "prices": {
+            "title": "Set the price and details (managers)",
+            "body": "Open a treatment. Type the price including VAT <m>1</m> and the VAT rate <m>2</m>. Tick the kinds of room it can use. Tick <b>Guests can book this online</b> <m>3</m> if you offer it on your website. Select <b>Save price and details</b> <m>4</m>. A booking keeps the price it was made at. Under <b>Packages</b>, you can sell treatments together at one price.",
+            "alt": "A treatment's price and booking details, with the price, VAT rate, Guests can book this online and Save price and details highlighted."
+          },
+          "who": {
+            "title": "Say who gives each treatment (managers)",
+            "body": "Select <b>Who does what</b> <m>1</m>. Open a person <m>2</m>, tick the treatments they give and select <b>Save who does what</b> <m>3</m>. They now appear in the diary. Give them shifts on the rota too: guests can only be booked when a therapist is working.",
+            "alt": "Who does what, with the tab, a therapist and Save who does what highlighted."
+          },
+          "diary": {
+            "title": "Read the diary",
+            "body": "Open <b>Diary</b>. Move between days <m>2</m> and choose whether the columns are therapists or rooms <m>3</m>. Gold means booked. Mauve means the guest has confirmed. Green means checked in. Cancelled bookings and no-shows are crossed out, and a red edge means a clash. Each booking also says its status in words. Select <b>New booking</b> <m>1</m> to add one.",
+            "alt": "The spa diary, with New booking, Next day and By room highlighted."
           },
           "book": {
-            "title": "Book a treatment",
-            "body": "Open the <b>Diary</b> and choose a treatment, therapist, room, date and start time, then press <b>Book</b>. Clash, shift and leave checks run when you book. Bookings from your booking system show as read-only; change those in that system."
+            "title": "Book a guest",
+            "body": "Select <b>New booking</b>. If you do not know a free time, choose a treatment and select <b>Show free times</b> <m>1</m>. Type the lead guest's name <m>2</m> and how to reach them. Choose the treatment <m>3</m> and the time.",
+            "alt": "The New booking form, with Show free times, Lead guest's name and Treatment highlighted."
           },
-          "colours": {
-            "title": "Read the diary colours",
-            "body": "Gold means booked. Mauve means the guest has confirmed. Green means checked in. Completed bookings are plain with a green edge, cancelled ones and no-shows are crossed out, and a red edge means a clash. Each booking also says its status in words. Open a booking and press <b>Mark as confirmed</b> once the guest has confirmed."
+          "finishBooking": {
+            "title": "Finish the booking",
+            "body": "Choose the therapist <m>1</m> and the room <m>2</m>. Select <b>Add a treatment</b> for a second treatment or guest. Choose how the guest will pay <m>3</m>; this is only a record, Taventra Hub does not take payments. Select <b>Book</b> <m>4</m>. If something clashes, you are told why and nothing you typed is lost.",
+            "alt": "The end of the New booking form, with Therapist, Room, How the guest will pay and Book highlighted."
+          },
+          "arrive": {
+            "title": "When the guest arrives",
+            "body": "Open the booking and select <b>Check in</b> <m>1</m>. Afterwards, open the treatment and select <b>Complete</b>. If they do not come or change their mind, open <b>Cancel, or mark as a no-show</b> <m>2</m>. If a guest asks for a copy of their details, or asks you to erase them, a manager uses <b>Guest's data</b> <m>3</m>.",
+            "alt": "A spa booking, with Check in, Cancel or mark as a no-show, and Guest's data highlighted."
           },
           "move": {
             "title": "Move a booking",
-            "body": "Drag a booking to a new time, therapist or room. On a phone or tablet, press and hold it first. You can also use its <b>Move</b> button. If the new place is not free, the booking goes back and the diary says why. Press <b>Undo</b> to reverse a move. Guests booked together move together. Bookings from your booking system cannot be moved here."
+            "body": "Drag a booking to a new time, therapist or room. On a phone or tablet, press and hold it first. Or select <b>Move</b> on the booking: choose the new time <m>1</m> and therapist <m>2</m>, then select <b>Move booking</b> <m>3</m>. If the new place is not free, the booking goes back and the diary says why. Select <b>Undo</b> to reverse a move. Guests booked together move together. Bookings from your booking system cannot be moved here.",
+            "alt": "The Move window for a booking, with the new time, the therapist and Move booking highlighted."
           },
           "block": {
             "title": "Block time (managers)",
-            "body": "Select an empty time, or the three dots beside a therapist or room, and choose <b>Block this time</b>. You can block several rooms or therapists at once, up to 24 hours. For a block that runs past midnight, tick <b>Ends the next day</b>: it shows on both days. To change or remove a block, select it in the diary. If bookings are in the way, the diary says how many and asks before it blocks; those bookings are then marked as clashes. Do not put health or personal details in the reason."
+            "body": "Select the three dots beside a therapist or room, or an empty time, and choose <b>Block this time</b> <m>1</m>. You can block several rooms or therapists at once, up to 24 hours. For a block that runs past midnight, tick <b>Ends the next day</b>. To change or remove a block, select it in the diary. If bookings are in the way, the diary says how many and asks before it blocks. Do not put health or personal details in the reason.",
+            "alt": "The menu beside a therapist in the diary, with Block this time highlighted."
           },
           "several": {
             "title": "Add several thermal bookings at once",
             "body": "In the thermal suite, select a time and choose <b>Add several bookings</b>. Give each its own name, number of guests and way to pay. All of them are saved, or none: if one does not fit, it is marked and nothing you typed is lost. The number beside the suite shows how many places are used."
           },
+          "vouchers": {
+            "title": "Issue a gift voucher (managers)",
+            "body": "Open <b>Vouchers</b> and select <b>Issue a voucher</b>. Type its value and when it expires <m>1</m>, choose how VAT works <m>2</m> and select <b>Issue voucher</b> <m>3</m>. Give the guest the code. Type the code when they book. Cancelling a booking gives the value back.",
+            "alt": "The Issue a voucher form, with the expiry date, VAT and Issue voucher highlighted.",
+            "tip": "Whether a voucher is single- or multi-purpose for VAT is your decision. Check HMRC guidance."
+          },
+          "waitlist": {
+            "title": "Use the waitlist",
+            "body": "If a day is full, open <b>Waitlist</b> and select <b>Add a guest</b> <m>1</m>. When a time comes free, the Action Centre shows a match. Call the guest, then select <b>Offered</b> <m>2</m>. When they take it, select <b>Booked</b> <m>3</m>. Nothing is sent to the guest from here.",
+            "alt": "The spa waitlist, with Add a guest, Offered and Booked highlighted."
+          },
           "myDay": {
-            "title": "See your own day",
-            "body": "Therapists open <b>My spa day</b> to see their bookings today, the next start time, and a link to each booking and consultation."
+            "title": "See your own day (therapists)",
+            "body": "On your phone, open <b>My spa day</b>. Your next guest is at the top. Tap <b>Open booking</b> <m>1</m> to see the details and the consultation.",
+            "alt": "My spa day on a phone, with Open booking highlighted."
+          },
+          "consultSetup": {
+            "title": "Switch on health consultations (managers)",
+            "body": "Health answers need extra care, so consultations are off at first. Your business must complete a data protection impact assessment. Then, with two-step sign-in, open <b>Spa settings</b>, <b>Consultations</b>. Choose how long to keep answers <m>1</m>, tick the box <m>2</m> and select <b>Switch consultations on</b> <m>3</m>.",
+            "alt": "Consultation settings, with how long to keep answers, the assessment box and Switch consultations on highlighted.",
+            "tip": "The box records your own decision. Taventra does not certify it."
           },
           "consult": {
             "title": "Health consultations",
             "body": "When a treatment needs one, open the consultation from the booking. Only people with the consultation permission can open the answers, after two-step sign-in, and the panel closes itself when left idle. Taventra keeps the answers; the therapist decides whether to go ahead. Taventra never says a treatment is safe."
           },
-          "hours": {
-            "title": "Set opening hours, rooms and equipment",
-            "body": "In <b>Spa set-up</b>, add opening hours for each day (use the second session for a break in the day) and any closed dates. Give each room how many guests it holds: 2 for a couples room, more for a thermal suite. Add shared equipment with how many you have, and choose what each treatment uses."
-          },
-          "prices": {
-            "title": "Prices, VAT and packages",
-            "body": "Enter each treatment's price including VAT and choose the VAT rate. A booking keeps the price it was made at. Under <b>Packages</b>, group treatments at one price and list what else is included, such as lunch."
-          },
-          "booking": {
-            "title": "Book one or more guests",
-            "body": "Press <b>Book</b> in the diary to add guests and treatments to one booking. A couples treatment needs two therapists and a room for two, priced per person. Thermal sessions need no therapist and use a place in the room. Record how the guest will pay; Taventra does not take payments."
-          },
-          "vouchers": {
-            "title": "Gift vouchers",
-            "body": "Managers issue vouchers under <b>Vouchers</b> with an expiry date. Enter the code when booking. An expired voucher needs a manager to accept it, and this is logged. Cancelling gives the value back. Whether a voucher is single- or multi-purpose for VAT is your decision; check HMRC guidance."
-          },
-          "waitlist": {
-            "title": "Waitlist and room charges",
-            "body": "Add guests who want a day that is full to the <b>Waitlist</b>. When a slot that day is cancelled, the Action Centre shows a match; contact the guest yourself. Completed room charges stay on <b>To post to rooms</b> until you mark them posted in your property system."
-          },
           "guestData": {
-            "title": "Guest details",
-            "body": "Notes are not for health details. Guest contact details are cleared after the period set in Spa set-up (24 months unless you change it). A manager can export or erase one booking's details when a guest asks."
+            "title": "Keep guest details private",
+            "body": "Do not write health details in notes. Guest contact details are cleared after the period set in the spa settings (24 months unless you change it). Room charges for completed treatments stay on <b>To post to rooms</b> until you mark them posted in your hotel system."
           }
         }
       },
@@ -8394,25 +9099,40 @@
         "title": "Housekeeping and lost property",
         "summary": "Set up rooms, assign them, clean and inspect them from the room board, and log what guests leave behind.",
         "steps": {
+          "settings": {
+            "title": "Choose how your property works (managers)",
+            "body": "Open <b>Rooms</b>, <b>Housekeeping</b>, then <b>Set-up</b>. Choose whether a clean room must be inspected before it is ready <m>1</m> and how long you keep lost property <m>2</m>, then select <b>Save settings</b> <m>3</m>.",
+            "alt": "Housekeeping settings, with inspection, how long to keep lost property and Save settings highlighted."
+          },
           "setup": {
-            "title": "Set up rooms (managers)",
-            "body": "Open Housekeeping, then <b>Rooms set-up</b>. Add room types such as Double or Suite, then add rooms by number (101-112 adds a range). Choose whether a clean room must be inspected before it is ready."
+            "title": "Add your rooms (managers)",
+            "body": "In <b>Set-up</b>, open <b>Room types</b> <m>1</m> and add types such as Double or Suite. Then open <b>Rooms</b> and select <b>Add rooms</b>. Type the room numbers <m>2</m>; 101-112 adds them all at once. Choose the room type <m>3</m> and select <b>Add rooms</b> <m>4</m>.",
+            "alt": "Adding rooms, with Room types, the room numbers, the room type and Add rooms highlighted."
+          },
+          "choose": {
+            "title": "Choose the rooms to clean today",
+            "body": "Open <b>Assign</b>. It lists the rooms that need cleaning. Tick the rooms you want to give to one person <m>1</m>.",
+            "alt": "The Assign page, with the tick box beside a room highlighted."
           },
           "assign": {
-            "title": "Assign rooms",
-            "body": "On the room board, use <b>Assign rooms</b>: tick rooms, choose who cleans them and how urgent they are. Each room shows its state: Dirty, Cleaning, To inspect, Ready or Out of order."
+            "title": "Give them to someone",
+            "body": "At the bottom of the page, choose the person <m>1</m> and how urgent the rooms are <m>2</m>, then select <b>Update rooms</b> <m>3</m>. The person sees the rooms on their phone.",
+            "alt": "The bottom of the Assign page, with Assign to, Priority and Update rooms highlighted."
           },
           "clean": {
             "title": "Clean a room",
-            "body": "Open your room and press <b>Start cleaning</b>. If the room has a cleaning checklist, tick each check as you go; completing it marks the room clean. Otherwise press <b>Finish cleaning</b>. Use <b>Report a fault</b> for anything broken."
+            "body": "On your phone, open your room and tap <b>Start cleaning</b> <m>1</m>. If the room has a cleaning checklist, tick each check as you go; completing it marks the room clean. Otherwise tap <b>Finish cleaning</b>. Lower down, use <b>Report a fault</b> for anything broken.",
+            "alt": "A room on a phone, with Start cleaning highlighted."
           },
           "inspect": {
             "title": "Inspect a room (supervisors)",
-            "body": "Open a room marked To inspect. Pass it when it is ready for a guest, or send it back with what needs doing."
+            "body": "Open a room marked <b>To inspect</b>. If it is ready for a guest, select <b>Pass inspection</b> <m>1</m>. If not, write what needs doing <m>2</m> and select <b>Send back</b> <m>3</m>.",
+            "alt": "A room waiting for inspection, with Pass inspection, What needs doing again and Send back highlighted."
           },
           "lost": {
             "title": "Log lost property",
-            "body": "Open <b>Lost property</b> and press <b>Log an item</b>. Record what was found, where, and where it is kept now. Owner details are seen by managers only. Items not claimed by the keeping date show in the Action Centre."
+            "body": "Open <b>Lost property</b> and select <b>Log an item</b>. Say what was found <m>1</m>, where <m>2</m> and where it is kept now <m>3</m>, then select <b>Log item</b> <m>4</m>. Only managers see the owner's details. Items nobody has claimed by the date show in the Action Centre.",
+            "alt": "The lost property form, with what was found, where, where it is kept and Log item highlighted."
           }
         }
       },
@@ -8422,19 +9142,23 @@
         "steps": {
           "plan": {
             "title": "Start a HACCP plan",
-            "body": "Open Food safety, then <b>HACCP plans</b>, and press <b>Start a plan</b> for a property. Choose its nation: the plan starts from that nation's guidance. It is only a starting point; adapt every step, hazard and limit to your own kitchen."
+            "body": "A HACCP plan says what could go wrong with food and how you control it. Open <b>Food safety</b>, then <b>HACCP</b>. Choose the nation the property is in <m>1</m> and select <b>Start a plan</b> <m>2</m>. The plan starts from that nation's guidance. It is only a starting point: change every step, hazard and limit to fit your own kitchen.",
+            "alt": "Starting a HACCP plan, with the nation and Start a plan highlighted."
           },
           "review": {
             "title": "Publish and review it",
-            "body": "Edit the draft, then publish it. Published versions are kept as a record; to change the plan, start a new draft. Each plan has a review date and shows when a review is overdue. The plan helps you record your procedures; it does not make your business compliant on its own."
+            "body": "Open the plan and select <b>Continue draft</b> <m>1</m> to finish it, then publish it. If your menu, equipment or suppliers change, select <b>Something changed</b> <m>2</m>. <b>Download report</b> <m>3</m> gives you a copy. Published versions are kept. The plan helps you record your procedures; it does not make your business compliant on its own.",
+            "alt": "A HACCP plan, with Continue draft, Something changed and Download report highlighted."
           },
           "suppliers": {
             "title": "Add your suppliers",
-            "body": "Open <b>Suppliers</b> and press <b>Add supplier</b>. New suppliers start as Not assessed. The list is shared with Stock, and each supplier shows its documents and how its deliveries have gone."
+            "body": "Open <b>Approved suppliers</b> and select <b>Add a supplier</b> <m>1</m>. New suppliers start as <b>Not assessed</b>. The list is shared with Stock. Select a supplier <m>2</m> to see its documents and how its deliveries have gone.",
+            "alt": "Approved suppliers, with Add a supplier and a suspended supplier highlighted."
           },
           "approve": {
-            "title": "Record approval checks",
-            "body": "Open a supplier to record the checks behind your decision: Approved, Conditional or Suspended, with a review date. Deliveries from a supplier that is not approved, or whose document has expired, can still be recorded, but staff are asked for a reason."
+            "title": "Record your decision",
+            "body": "Open the supplier, then <b>Approval checks</b>. Choose <b>Approved</b> <m>1</m>, <b>Conditional</b> or <b>Suspended</b>. Write the condition if there is one <m>2</m>, set the review date <m>3</m> and select <b>Record decision</b> <m>4</m>. Deliveries from a supplier that is not approved can still be recorded, but staff are asked for a reason.",
+            "alt": "Approval checks for a supplier, with Approved, the condition, the review date and Record decision highlighted."
           }
         }
       },
@@ -8444,19 +9168,28 @@
         "steps": {
           "method": {
             "title": "Choose how staff clock in",
-            "body": "Open Rota, then <b>Clocking set-up</b>. Each property chooses one way: <b>QR code on their phone</b> or <b>Tablet at the property</b>. Stand at the property and use this device's location, set the allowed distance, then save."
+            "body": "Open <b>HR & Payroll</b>, <b>Timesheets</b>, then <b>Clocking set-up</b>. Each property chooses one way: <b>QR code on their phone</b> <m>1</m> or <b>Tablet at the property</b> <m>2</m>. For the QR code, set how far away someone may be <m>3</m>. You can also have time that matches the rota approved for you <m>4</m>.",
+            "alt": "Clocking set-up, with the QR code and tablet choices, the allowed distance and automatic approval highlighted."
           },
           "link": {
             "title": "Set up the tablet",
-            "body": "Press <b>Make tablet link</b>, open the link on the tablet and add it to the home screen. The link is shown once; making a new one stops the old link working. For QR, print the poster and put it where staff arrive."
+            "body": "Select <b>Save</b> <m>1</m>. Then select <b>Make tablet link</b> <m>2</m>; after the first time it says <b>Make a new tablet link</b>. Open the link in the tablet's browser and add it to the home screen. The link is shown once. Making a new one stops the old link working.",
+            "alt": "The bottom of Clocking set-up, with Save and the tablet link button highlighted.",
+            "tip": "Using the QR code instead? Select <b>Open the poster to print</b>, print it and put it where staff arrive."
           },
           "pins": {
             "title": "Give out PINs",
-            "body": "Each person has a 4-digit clock-in PIN on their profile. Showing a PIN is recorded in the audit log. Issue a new PIN if someone else may know it; the old one stops working at once."
+            "body": "Each person has a 4-digit clock-in PIN. They can see it on their own phone: on Home they open <b>Clock</b>, then tap <b>Show</b>. You can also show it on their staff profile; this is recorded in the audit log. Give a new PIN if someone else may know it. The old one stops working at once."
           },
           "clockIn": {
-            "title": "Clocking in on the tablet",
-            "body": "Staff enter their PIN, then press Clock in, Start break, End break or Clock out. The tablet takes a photo at each clock event; photos are kept for 60 days. If the camera is not available, the time is still recorded and the manager sees No photo."
+            "title": "Staff type their PIN",
+            "body": "The tablet always shows this screen. The person types their 4-digit PIN <m>1</m>.",
+            "alt": "The clock-in tablet asking for a PIN, with the number pad highlighted."
+          },
+          "press": {
+            "title": "Then they press Clock in",
+            "body": "The tablet says hello by name. The person presses <b>Clock in</b> <m>1</m>. When they come back to the tablet, it offers <b>Start break</b>, <b>End break</b> or <b>Clock out</b>. A photo is taken each time and kept for 60 days. If there is no camera, the time is still recorded and you see <b>No photo</b>.",
+            "alt": "The clock-in tablet greeting a member of staff, with the Clock in button highlighted."
           }
         }
       },
@@ -8465,78 +9198,19 @@
         "summary": "One page per part of the business, showing today's checks, records and team in one place.",
         "steps": {
           "pages": {
-            "title": "What each page shows",
-            "body": "<b>Restaurant</b> shows today's service at a glance: checks, team, issues, allergens and events. Each page only shows the modules your business has switched on and what you have access to."
+            "title": "Restaurant",
+            "body": "Open <b>Food & Beverage</b>, then <b>Restaurant</b>. <b>Needs you here</b> <m>1</m> shows what to deal with first and <b>Checklists today</b> <m>2</m> shows what is still to do. Each page only shows the modules your business has switched on and what you have access to.",
+            "alt": "The Restaurant page, with Needs you here and Checklists today highlighted."
           },
           "kitchen": {
             "title": "Kitchen",
-            "body": "<b>Kitchen</b> brings together temperatures, deliveries, cleaning, recipes, stock and HACCP records for today, with links to the prep list and the 86 board."
+            "body": "<b>Kitchen</b> brings together temperatures, deliveries, cleaning, recipes and stock for today. The buttons at the top let you <b>Record temperature</b> <m>1</m>, <b>Record a delivery</b> <m>2</m> or <b>Add to prep list</b> <m>3</m>.",
+            "alt": "The Kitchen page, with Record temperature, Record a delivery and Add to prep list highlighted."
           },
           "bar": {
             "title": "Bar & drinks",
-            "body": "<b>Bar & drinks</b> shows bar stock, deliveries, set-up checks, drinks allergens and tonight's events. Record a refused sale of alcohol from here."
-          }
-        }
-      },
-      "personalise-your-workspace": {
-        "title": "Make the workspace your own",
-        "summary": "Pin the pages you use most, arrange your dashboard, and choose which phone notifications you get.",
-        "steps": {
-          "pins": {
-            "title": "Pin your pages",
-            "body": "Select <b>All pages</b>, then <b>Customise pins</b>, to choose the pages pinned at the top of the list, and their order. Only you see your pins. <b>Use the default</b> puts the standard pins back."
-          },
-          "dashboard": {
-            "title": "Arrange your dashboard",
-            "body": "On Home, press <b>Customise</b>. Move or hide the boxes under Today, and add others such as the calendar, food safety or <b>More for today</b>, which has handovers, birthdays and the week's costs. Only you see these changes."
-          },
-          "notifications": {
-            "title": "Choose your phone notifications",
-            "body": "Open <b>Me</b>, then <b>Notifications</b>. Turn phone notifications on or off for each area, and set quiet hours. Everything still appears in the app, and urgent safety alerts always reach your phone."
-          }
-        }
-      },
-      "my-work-and-search": {
-        "title": "My work, notifications and search",
-        "summary": "See what needs you, what you are waiting on and what has changed, and find anything you can access.",
-        "steps": {
-          "needs": {
-            "title": "What needs you",
-            "body": "Open <b>My work</b>. <b>Checks</b>, <b>To approve</b> and <b>Team</b> hold everything that needs you, most urgent first. You can <b>Approve</b> or <b>Decline</b> leave on the row. Open <b>To approve</b> to add a note, ask a question or, on a computer, select several."
-          },
-          "waiting": {
-            "title": "Waiting on others",
-            "body": "<b>Waiting on others</b> shows requests you made and issues or faults you reported until they are dealt with."
-          },
-          "updates": {
-            "title": "Updates",
-            "body": "<b>Updates</b> shows your latest notifications. The red number on My work counts the things that need you, not the notifications."
-          },
-          "search": {
-            "title": "Search",
-            "body": "Use <b>Search</b> to find tasks, events, stock, people and more. Type at least 2 characters. Results only include what you have access to."
-          }
-        }
-      },
-      "cost-a-dish": {
-        "title": "Cost a dish and check its gross profit",
-        "summary": "Work out what a dish costs from your current stock prices, set its selling price at each site and see its expected gross profit against your target.",
-        "steps": {
-          "lines": {
-            "title": "Add what goes into the dish",
-            "body": "Open the dish in Allergens. In Costing, add each stock item with its amount, and any sub-recipes in portions. Grams and kilograms convert, as do millilitres and litres; other units must match the stock item. Set the target GP, then save. Costing does not change the allergen record."
-          },
-          "price": {
-            "title": "Set the selling price",
-            "body": "Under By site, enter the price customers pay, including VAT, and choose the VAT rate (20%, 5% or 0%). The GP is worked out on the price without VAT: price less VAT, less the cost, as a share of the price less VAT."
-          },
-          "sites": {
-            "title": "Check each site",
-            "body": "Each site uses its own stock prices. A line uses the stock item with the same name at that site; if there is none, the dish shows No price at this site and no GP until you add the item there."
-          },
-          "review": {
-            "title": "Review the whole menu",
-            "body": "Stock, then Recipe costing, lists every costed dish at a site with its cost, price and GP. Dishes below target also appear in the Action Centre. When stock prices move by 5% or more since the price was set, the page says so. These are expected figures from current stock prices, not from sales."
+            "body": "<b>Bar & drinks</b> shows bar stock, deliveries, set-up checks and tonight's events. Select <b>Start bar set-up</b> <m>1</m> for the opening checks, <b>Record a refusal</b> <m>2</m> when you refuse to sell alcohol, or <b>Record waste</b> <m>3</m>.",
+            "alt": "The Bar and drinks page, with Start bar set-up, Record a refusal and Record waste highlighted."
           }
         }
       },
@@ -8546,11 +9220,18 @@
         "steps": {
           "home": {
             "title": "Your home page",
-            "body": "If you run a department, the app opens on your department's dashboard, and <b>Home</b> brings you back to it. The spa opens on today's diary. Every other department opens on today's rota. Links to a page still open that page."
+            "body": "If you run a department, the app opens on your department's dashboard, and <b>Home</b> brings you back to it. Most departments start with <b>Today's rota</b> <m>1</m>. Select <b>Edit rota</b> <m>2</m> to change it. Links to a page still open that page.",
+            "alt": "The Restaurant dashboard, with Today's rota and the Edit rota button highlighted."
+          },
+          "spa": {
+            "title": "The spa starts with the diary",
+            "body": "Spa managers see <b>Today's diary</b> <m>1</m> first. Select <b>New booking</b> <m>2</m> to book a guest.",
+            "alt": "The Spa dashboard, with Today's diary and the New booking button highlighted."
           },
           "cards": {
             "title": "Your cards",
-            "body": "Below the diary or rota are the cards for your kind of department, such as the 86 list, rooms, repairs or events. You see only the cards your permissions allow. A card that could not load says so; it never shows zero instead. Press <b>Customise</b> to move or hide cards."
+            "body": "Below the diary or rota are the cards for your kind of department, such as the 86 list, rooms, repairs or events. You see only the cards your permissions allow. A card that could not load says so; it never shows zero instead. Select <b>Customise</b> <m>1</m>, at the bottom of the page, to move or hide cards.",
+            "alt": "The bottom of a department dashboard, with the Customise button highlighted."
           },
           "needs": {
             "title": "Needs attention",
@@ -8558,11 +9239,119 @@
           },
           "switch": {
             "title": "If you run more than one department",
-            "body": "You start on your main department. Choose another from the switch at the top. You only see departments you run. An owner or general manager sets your main department on your staff page."
+            "body": "You start on your main department, here Restaurant <m>1</m>. Choose another <m>2</m> from the tabs under the title. You only see departments you run. An owner or general manager sets your main department on your staff page.",
+            "alt": "A dashboard for someone who runs two departments, with the Restaurant and Bar tabs highlighted."
           },
           "limits": {
             "title": "What you see elsewhere",
             "body": "The menu, search, notifications, reports and downloads follow your department too. Work that belongs to another department is left out. Owners, general managers, duty managers and anyone covering a whole property keep the general Home."
+          }
+        }
+      },
+      "personalise-your-workspace": {
+        "title": "Make the workspace your own",
+        "summary": "Pin the pages you use most, arrange your dashboard, and choose which phone notifications you get.",
+        "steps": {
+          "pins": {
+            "title": "Pin your pages",
+            "body": "Select <b>All pages</b> <m>1</m>, then <b>Customise pins</b> <m>2</m>, to choose the pages pinned at the top of the list, and their order. Only you see your pins. <b>Use the default</b> puts the standard pins back.",
+            "alt": "The All pages list, with the All pages button and the Customise pins link highlighted."
+          },
+          "dashboard": {
+            "title": "Arrange your dashboard",
+            "body": "On Home, select <b>Customise</b>. Use the arrows <m>1</m> to move a box up or down, and the crossed-out eye beside them to hide it. Under <b>Add widgets</b>, select a box such as <b>Calendar</b> <m>2</m> to add it. Then select <b>Save layout</b> <m>3</m>. Only you see these changes. <b>Use the default layout</b> puts everything back.",
+            "alt": "The Customise panel on Home, with a move down arrow, the Calendar widget and the Save layout button highlighted."
+          },
+          "notifications": {
+            "title": "Choose your phone notifications",
+            "body": "Open <b>Me</b> and scroll to <b>Notifications</b> <m>1</m>. Turn notifications on for this phone, choose the areas you want and set quiet hours. Everything still appears in the app, and urgent safety alerts always reach your phone.",
+            "alt": "The Notifications part of the Me page on a phone."
+          }
+        }
+      },
+      "your-first-shift": {
+        "title": "Your first shift",
+        "summary": "What to do on your phone before, during and after your first day.",
+        "steps": {
+          "signIn": {
+            "title": "Sign in",
+            "body": "Open the invitation link from your manager and make your account. Then add Taventra Hub to your phone's home screen from your browser's menu, so you can find it again."
+          },
+          "home": {
+            "title": "Know your home screen",
+            "body": "<b>Today</b> shows your next shifts <m>1</m>, your tasks <m>2</m> and today's briefing. The bar at the bottom has <b>Rota</b>, <b>Checklists</b> <m>3</m> and <b>Me</b> <m>4</m>. The bell at the top shows what is new. Everything else is under <b>Me</b>, then <b>All pages</b>.",
+            "alt": "The home screen of a team member on a phone, with See my shifts, My tasks, Checklists and Me highlighted."
+          },
+          "clock": {
+            "title": "Clock in",
+            "body": "Clock in when you arrive. At some places you scan a code with your phone. At others you type a PIN on a tablet."
+          },
+          "briefing": {
+            "title": "Read today's briefing",
+            "body": "Read what is happening today, then tap <b>I've read this</b> <m>1</m>.",
+            "alt": "A briefing on a phone, with the I've read this button highlighted."
+          },
+          "procedures": {
+            "title": "Read the procedures",
+            "body": "Tap <b>Me</b>, then <b>Procedures</b>. Open each one that says <b>To read</b>. When you have read it, tap <b>I have read and understood this</b> <m>1</m>. Ask if anything is not clear.",
+            "alt": "The end of a procedure on a phone, with I have read and understood this highlighted."
+          },
+          "work": {
+            "title": "Do your checks",
+            "body": "Tap <b>Checklists</b> and open the one for your shift. If something is broken or wrong, tell your manager and report it."
+          },
+          "end": {
+            "title": "At the end",
+            "body": "Clock out before you leave. Tap <b>Rota</b> to check when you work next."
+          }
+        }
+      },
+      "clock-in-and-out": {
+        "title": "Clock in and out",
+        "summary": "Use the tablet or the QR code at work, find your PIN and check your hours.",
+        "steps": {
+          "pin": {
+            "title": "Find your PIN",
+            "body": "On your phone, open <b>Clock</b> on your home screen. The page says how your workplace does it. If you use the tablet, tap <b>Show</b> <m>1</m> to see your 4-digit PIN. Do not share it. Tap <b>See my time</b> <m>2</m> to check your hours.",
+            "alt": "Clock in and out on a phone, with the Show button for the PIN and See my time highlighted."
+          },
+          "tablet": {
+            "title": "Clock in on the tablet",
+            "body": "Type your PIN on the tablet at work. Check it shows your name, then press <b>Clock in</b>. The tablet takes a photo. Do the same for <b>Start break</b>, <b>End break</b> and <b>Clock out</b>. If it shows somebody else's name, press <b>Not you? Cancel</b>."
+          },
+          "qr": {
+            "title": "Clock in with the QR code",
+            "body": "If your workplace has a poster with a square code, open your phone's camera and point it at the poster. Tap the link, sign in if you are asked, then clock in. Your phone may ask to share its location. It is only recorded when you clock in or out."
+          },
+          "forgot": {
+            "title": "If you forgot, or the time is wrong",
+            "body": "Tell your manager. They can correct your time and add a note. You cannot change it yourself."
+          }
+        }
+      },
+      "my-work-and-search": {
+        "title": "My work, notifications and search",
+        "summary": "See what needs you, what you are waiting on and what has changed, and find anything you can access.",
+        "steps": {
+          "needs": {
+            "title": "What needs you",
+            "body": "Open <b>My work</b>. <b>Checks</b> <m>1</m>, <b>To approve</b> <m>2</m> and <b>Team</b> <m>3</m> hold everything that needs you, most urgent first. You can <b>Approve</b> <m>4</m> or <b>Decline</b> leave on the row. For anything else, select <b>Open</b>.",
+            "alt": "My work on a computer, with the Checks, To approve and Team tabs and an Approve button highlighted."
+          },
+          "approvals": {
+            "title": "See everything to approve",
+            "body": "At the bottom of My work, select <b>Open Approvals</b>. It holds procedures to approve, handovers to acknowledge, issues without an owner and leave requests <m>1</m>. For leave, the button at the top right <m>2</m> lets you tick the requests you want and approve them together.",
+            "alt": "The Approvals page, with the list of everything waiting and the button for choosing several requests highlighted."
+          },
+          "waiting": {
+            "title": "Waiting on others, and updates",
+            "body": "<b>Waiting on others</b> <m>1</m> shows requests you made and issues or faults you reported until they are dealt with. <b>Updates</b> <m>2</m> shows your latest notifications. The red number on My work counts the things that need you, not the notifications.",
+            "alt": "My work, with the Waiting on others and Updates tabs highlighted."
+          },
+          "search": {
+            "title": "Search",
+            "body": "Type at least 2 characters in <b>Search</b> <m>1</m> to find tasks, events, stock, people and more. Select a result <m>2</m> to open it. Results only include what you have access to.",
+            "alt": "The Search page with the word wedding, and an event in the results highlighted."
           }
         }
       }

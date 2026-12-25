@@ -33,7 +33,7 @@ describe("PageHelp", () => {
   });
 
   it("renders nothing on a page without a guide", () => {
-    expect(html("/app/oakmere/settings/roles/1")).toBe("");
+    expect(html("/app/oakmere/nowhere")).toBe("");
     expect(html("/admin")).toBe("");
   });
 

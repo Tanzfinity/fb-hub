@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import messages from "@/messages/en-GB.json";
 import { getShot, helpGuides, helpSections } from "./guides";
@@ -20,6 +22,93 @@ describe("Help Centre guides", () => {
     const slugs = new Set(helpGuides.map((g) => g.slug));
     for (const g of helpGuides)
       for (const r of g.related) expect(slugs, `${g.slug} → ${r}`).toContain(r);
+  });
+
+  it("only send a step to another guide that exists", () => {
+    const slugs = new Set(helpGuides.map((g) => g.slug));
+    for (const g of helpGuides)
+      for (const s of g.steps)
+        if (s.guide) {
+          expect(slugs, `${g.slug}.${s.key}`).toContain(s.guide);
+          expect(s.guide, `${g.slug}.${s.key}`).not.toBe(g.slug);
+        }
+  });
+
+  it("have no wording left over for a step or guide that is gone", () => {
+    expect(Object.keys(text).sort()).toEqual(helpGuides.map((g) => g.slug).sort());
+    for (const g of helpGuides)
+      expect(Object.keys(text[g.slug]?.steps ?? {}).sort(), g.slug).toEqual(
+        g.steps.map((s) => s.key).sort(),
+      );
+  });
+
+  it("have every picture on disk, and no picture that nothing shows", () => {
+    const used = new Set(helpGuides.flatMap((g) => g.steps.map((s) => s.shot)));
+    expect(Object.keys(shots).filter((id) => !used.has(id as keyof typeof shots))).toEqual([]);
+    const files = readdirSync(path.join(process.cwd(), "public/help"));
+    expect(files.sort()).toEqual(
+      Object.values(shots)
+        .map((shot) => path.basename(shot.src))
+        .sort(),
+    );
+  });
+
+  it("have a picture in every guide", () => {
+    for (const g of helpGuides)
+      expect(
+        g.steps.some((s) => s.shot),
+        g.slug,
+      ).toBe(true);
+  });
+
+  // Bold words are what a person must find on the screen, so they must be on it: this fails
+  // when a menu, tab or button is renamed and its guide is not.
+  it("put only the app's own wording in bold", () => {
+    const { help, ...product } = messages;
+    const plain = (s: string) => s.replace(/’/g, "'").replace(/<[^>]+>/g, "");
+    const words: string[] = [];
+    const collect = (value: unknown) => {
+      if (typeof value === "string") words.push(plain(value));
+      else if (value && typeof value === "object") Object.values(value).forEach(collect);
+    };
+    collect(product);
+    collect([help.panel, help.guide]);
+    const seen = words.join("\n");
+    // Not in the messages file: names of other companies' products and of permissions
+    // (kept in the database), and the plus sign in front of Add shift.
+    const known = new Set([
+      "WordPress:",
+      "Squarespace:",
+      "Wix:",
+      "Another website:",
+      "Write function sheets",
+      "+ Add shift",
+    ]);
+    const missing: string[] = [];
+    for (const g of helpGuides)
+      for (const s of g.steps)
+        for (const [, bold] of (text[g.slug]?.steps?.[s.key]?.body ?? "").matchAll(
+          /<b>(.*?)<\/b>/g,
+        ))
+          if (!known.has(bold!) && !seen.includes(plain(bold!)))
+            missing.push(`${g.slug}.${s.key}: ${bold}`);
+    expect(missing).toEqual([]);
+  });
+
+  it("keep to the wording rules", () => {
+    const all = JSON.stringify(text);
+    for (const banned of [
+      /localhost/i,
+      // Only as the warning that it never says so.
+      /(?<!never confirms that a dish is )safe for/i,
+      /free from/i,
+      /records are stored in London/i,
+      /No card details needed/i,
+      /carry across/i,
+      /Plan the week/i,
+      /\bLMS\b/,
+    ])
+      expect(all).not.toMatch(banned);
   });
 
   it("have wording for every step", () => {
