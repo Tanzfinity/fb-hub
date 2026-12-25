@@ -3,6 +3,7 @@ import {
   canManageDepartmentPage,
   canOpenDepartment,
   hasDepartmentPages,
+  invitablePlaces,
   reachesPerson,
   type DepartmentAccessSubject,
 } from "./department-access";
@@ -78,6 +79,48 @@ describe("hasDepartmentPages", () => {
     expect(hasDepartmentPages(who({ permissions: new Set(["departments.access_all"]) }))).toBe(
       true,
     );
+  });
+});
+
+describe("invitablePlaces (mirrors the invitation policies)", () => {
+  const sites = [{ id: "l1" }, { id: "l2" }];
+  const depts = [
+    { id: "d-bar", location_id: "l1" },
+    { id: "d-kitchen", location_id: "l1" },
+    { id: "d-other", location_id: "l2" },
+    { id: "d-group", location_id: null },
+  ];
+  const ids = (p: ReturnType<typeof invitablePlaces>) => [
+    p.anywhere,
+    p.locations.map((l) => l.id),
+    p.departments.map((d) => d.id),
+  ];
+
+  it("everywhere, or no property at all, with access to all properties", () => {
+    const owner = who({ permissions: new Set(["locations.access_all"]) });
+    expect(ids(invitablePlaces(owner, [], sites, depts))).toEqual([
+      true,
+      ["l1", "l2"],
+      ["d-bar", "d-kitchen", "d-other", "d-group"],
+    ]);
+  });
+
+  it("their own property for a manager with all departments, also when placed in one of them", () => {
+    const gm = who({
+      permissions: new Set(["departments.access_all"]),
+      departmentIds: new Set(["d-bar"]),
+    });
+    expect(ids(invitablePlaces(gm, ["l1"], sites, depts))).toEqual([
+      false,
+      ["l1"],
+      ["d-bar", "d-kitchen"],
+    ]);
+  });
+
+  it("only their own department for a department lead, and nothing without a place of work", () => {
+    const lead = who({ departmentIds: new Set(["d-bar"]) });
+    expect(ids(invitablePlaces(lead, ["l1"], sites, depts))).toEqual([false, ["l1"], ["d-bar"]]);
+    expect(ids(invitablePlaces(who(), [], sites, depts))).toEqual([false, [], []]);
   });
 });
 

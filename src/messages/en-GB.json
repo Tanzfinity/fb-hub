@@ -1298,6 +1298,7 @@
           "roleNotAllowed": "you cannot give this role",
           "property": "the property is not one of your properties",
           "propertyNeeded": "add a property to give a department or job position",
+          "propertyMissing": "add one of the properties you manage",
           "department": "the department is not at that property",
           "position": "the job position is not one of your job positions",
           "date": "the start date is not a DD/MM/YYYY date"
@@ -1327,6 +1328,9 @@
       "copy": "Copy link",
       "copied": "Copied",
       "alreadyMember": "That person is already a member of this organisation.",
+      "inviteOutside": "You can only invite people to the properties and departments you manage, with a role you are allowed to give. Check your choices and try again.",
+      "inviteElsewhere": "There is already an open invitation for one of these email addresses at a property or department you don't manage. Ask someone who manages the whole business to withdraw it first.",
+      "revokeNothing": "That invitation has already been used or withdrawn. Refresh the page to see the current list.",
       "membersTitle": "Members",
       "membersCount": "{count, plural, one {# person} other {# people}}",
       "empty": "No members yet",

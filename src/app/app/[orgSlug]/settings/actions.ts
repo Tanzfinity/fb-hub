@@ -26,6 +26,7 @@ import {
   parsePeopleRows,
   type PeopleImportContext,
 } from "@/core/people-import";
+import { invitablePlaces } from "@/core/department-access";
 import { readSpreadsheet, SpreadsheetError } from "@/lib/spreadsheet";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { removeHeaderPhotos } from "@/core/header-photos";
@@ -101,6 +102,13 @@ function dbError(t: Translate, error: PostgrestError): never {
   if (error.code === "23514") throw new ActionError(t("errors.invalid"));
   console.error("[settings] database error", { code: error.code });
   throw new ActionError(t("errors.generic"));
+}
+
+/** Invitations have their own limits: the person's properties and departments, and one open link per email. */
+function inviteError(t: Translate, error: PostgrestError): never {
+  if (error.code === "42501") throw new ActionError(t("people.inviteOutside"));
+  if (error.code === "23505") throw new ActionError(t("people.inviteElsewhere"));
+  dbError(t, error);
 }
 
 function invalid(t: Translate, issueKey?: string): never {
@@ -327,7 +335,7 @@ export async function inviteMember(_: ActionResult, fd: FormData) {
       p_token_hash: tokenHash,
       p_departments: departments.data.length > 0 ? departments.data : null,
     });
-    if (error) dbError(t, error);
+    if (error) inviteError(t, error);
 
     return {
       message: t("people.invited", { email }),
@@ -340,12 +348,14 @@ export async function revokeInvitation(_: ActionResult, fd: FormData) {
   return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
     const id = uuidSchema.safeParse(fd.get("invitationId"));
     if (!id.success) invalid(t);
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("invitations")
       .update({ revoked_at: new Date().toISOString() })
       .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id);
+      .eq("organisation_id", ws.organisation.id)
+      .select("id");
     if (error) dbError(t, error);
+    if (!data || data.length === 0) throw new ActionError(t("people.revokeNothing"));
     return { message: t("people.revoked") };
   });
 }
@@ -963,13 +973,21 @@ async function readPeopleImport(fd: FormData, { ws, supabase, t }: Ctx) {
   for (const r of [locations, departments, positions, invitations]) {
     if (r.error) dbError(t, r.error);
   }
+  // Only the places this person may invite into (the database holds the same rule).
+  const places = invitablePlaces(
+    ws,
+    ws.assignedLocationIds,
+    locations.data ?? [],
+    departments.data ?? [],
+  );
   const context: PeopleImportContext = {
+    propertyRequired: !places.anywhere,
     roles: roles
       .filter((r) => !r.archived_at)
       .map((r) => ({ id: r.id, key: r.key, name: r.name, assignable: r.assignable })),
-    locations: locations.data ?? [],
+    locations: places.locations,
     // A department belongs to one property; ones without a property cannot be matched.
-    departments: (departments.data ?? []).flatMap((d) =>
+    departments: places.departments.flatMap((d) =>
       d.location_id ? [{ id: d.id, name: d.name, locationId: d.location_id }] : [],
     ),
     positions: positions.data ?? [],
@@ -1028,7 +1046,7 @@ export async function confirmPeopleImport(_: ActionResult, fd: FormData) {
       p_org: ws.organisation.id,
       p_rows: rows,
     });
-    if (error) dbError(t, error);
+    if (error) inviteError(t, error);
     return {
       message: t("people.import.sent", { count: links.length }),
       data: { links },

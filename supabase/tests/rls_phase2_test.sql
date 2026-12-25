@@ -98,8 +98,8 @@ begin
   -- P4 Manager cannot invite into a more powerful role or to a site they cannot access
   ok := false;
   begin
-    insert into public.invitations (organisation_id, email, role_id, token_hash)
-    values (org_a, 'boss-' || sfx || '@example.test', r_admin, encode(sha256(convert_to(tok2, 'UTF8')), 'hex'));
+    insert into public.invitations (organisation_id, email, role_id, location_id, token_hash)
+    values (org_a, 'boss-' || sfx || '@example.test', r_admin, loc_a1, encode(sha256(convert_to(tok2, 'UTF8')), 'hex'));
   exception when insufficient_privilege then ok := true; end;
   if not ok then raise exception 'PHASE 2 TEST FAILED: P4 manager invited an admin'; end if;
   ok := false;
@@ -116,8 +116,8 @@ begin
   if not ok then raise exception 'PHASE 2 TEST FAILED: P5 token_hash readable'; end if;
   ok := false;
   begin
-    insert into public.invitations (organisation_id, email, role_id, token_hash)
-    values (org_a, 'p2-i-' || sfx || '@example.test', r_team, encode(sha256(convert_to(tok2, 'UTF8')), 'hex'));
+    insert into public.invitations (organisation_id, email, role_id, location_id, token_hash)
+    values (org_a, 'p2-i-' || sfx || '@example.test', r_team, loc_a1, encode(sha256(convert_to(tok2, 'UTF8')), 'hex'));
   exception when unique_violation then ok := true; end;
   if not ok then raise exception 'PHASE 2 TEST FAILED: P5 duplicate open invitation accepted'; end if;
   passed := passed + 1;
@@ -211,8 +211,8 @@ begin
   update public.invitations set revoked_at = now() where token_hash = encode(sha256(convert_to(tok3, 'UTF8')), 'hex');
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
-  insert into public.invitations (organisation_id, email, role_id, token_hash)
-  values (org_a, 'p2-x-' || sfx || '@example.test', r_team, encode(sha256(convert_to(tok4, 'UTF8')), 'hex'))
+  insert into public.invitations (organisation_id, email, role_id, location_id, token_hash)
+  values (org_a, 'p2-x-' || sfx || '@example.test', r_team, loc_a1, encode(sha256(convert_to(tok4, 'UTF8')), 'hex'))
   returning id into inv2;
   update public.invitations set revoked_at = now() where id = inv2;
   get diagnostics n = row_count;

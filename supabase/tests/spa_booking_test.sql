@@ -9,6 +9,7 @@
 -- Self-rolling-back. success → "SPA BOOKING TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
+  v_guess text;
   -- uo: owner; um: manager (spa.book, not spa.manage); ut: therapist in Spa; uk: Kitchen member; ub: other business
   uo uuid := gen_random_uuid(); um uuid := gen_random_uuid(); ut uuid := gen_random_uuid();
   uk uuid := gen_random_uuid(); ub uuid := gen_random_uuid(); ut2 uuid := gen_random_uuid();
@@ -593,6 +594,20 @@ begin
   if (j ->> 'balance_pence')::int <> 5000 or j ->> 'status' <> 'active' or n <> 3 then
     raise exception 'SPA BOOKING TEST FAILED: V1 lookup % sees %', j, n;
   end if;
+  -- Codes are worth money, so they come from the secure generator: fixing the seed of the ordinary
+  -- one must not make the next code known in advance (security check 25/12/2026).
+  perform setseed(0.42);
+  select string_agg(substr('23456789ABCDEFGHJKMNPQRSTUVWXYZ', 1 + floor(random() * 31)::int, 1), '' order by g) into v_guess
+  from generate_series(1, 8) g;
+  perform setseed(0.42);
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 100, 'expires_on', '2027-12-31'));
+  reset role;
+  if j ->> 'code' = v_guess or j ->> 'code' !~ '^[2-9A-HJKMNP-Z]{8}$' then
+    raise exception 'SPA BOOKING TEST FAILED: V1 the next code could be worked out (%)', j ->> 'code';
+  end if;
+  delete from public.spa_vouchers where id = (j ->> 'id')::uuid;
   perform set_config('request.jwt.claims', c_b, true);
   set local role authenticated;
   if not pg_temp.fails(format('select public.spa_voucher_lookup(%L, %L)', org_a, code1), '42501') then

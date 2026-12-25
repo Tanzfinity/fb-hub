@@ -259,6 +259,43 @@ begin
   if n <> 1 then raise exception 'ASSISTANT TEST FAILED: A13 module description'; end if;
   npass := npass + 1;
 
-  raise exception 'ASSISTANT TESTS PASSED (%/13)', npass;
+  -- A14 A demo never reaches the live service (security check 25/12/2026): not chosen, not started,
+  -- and not reported as live even when the setting was saved before.
+  insert into private.ai_server_secret (secret_hash)
+  values (pg_catalog.sha256(convert_to(repeat('d', 40), 'UTF8'))) on conflict do nothing;
+  update private.ai_server_secret set secret_hash = pg_catalog.sha256(convert_to(repeat('d', 40), 'UTF8'));
+  update public.ai_settings set mode = 'live', monthly_limit = 100, core_paused = false where organisation_id = org_a;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  if not (select live_mode from public.ai_core_status(org_a)) or not public.ai_live_proof_ok(org_a, repeat('d', 40)) then
+    reset role; raise exception 'ASSISTANT TEST FAILED: A14 live is off for an ordinary business'; end if;
+  reset role;
+  update public.organisations set is_demo = true, demo_expires_at = now() + interval '1 day' where id = org_a;
+  set local role authenticated;
+  ok := false;
+  begin perform public.ai_save_settings(org_a, 'live', 'suggest', 100);
+  exception when raise_exception then ok := true; end;
+  if not ok then reset role; raise exception 'ASSISTANT TEST FAILED: A14 a demo chose live answers'; end if;
+  perform public.ai_save_settings(org_a, 'practice', 'suggest', 100);
+  reset role;
+  update public.ai_settings set mode = 'live' where organisation_id = org_a;
+  set local role authenticated;
+  if (select live_mode from public.ai_core_status(org_a)) then
+    reset role; raise exception 'ASSISTANT TEST FAILED: A14 a demo is reported as live'; end if;
+  if public.ai_live_proof_ok(org_a, repeat('d', 40)) then
+    reset role; raise exception 'ASSISTANT TEST FAILED: A14 a demo may give live SOP answers'; end if;
+  ok := false;
+  begin perform public.ai_begin_request(org_a, 'sop', loc, 'How do I wash my hands?', 'live');
+  exception when raise_exception then ok := true; end;
+  if not ok then reset role; raise exception 'ASSISTANT TEST FAILED: A14 a demo started a live request'; end if;
+  ok := false;
+  begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, repeat('d', 40));
+  exception when sqlstate 'AIP01' then ok := true; end;
+  if not ok then reset role; raise exception 'ASSISTANT TEST FAILED: A14 a demo started a live run'; end if;
+  perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'practice', 1, null, null);
+  reset role;
+  npass := npass + 1;
+
+  raise exception 'ASSISTANT TESTS PASSED (%/14)', npass;
 end;
 $t$;

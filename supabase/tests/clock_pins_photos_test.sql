@@ -275,5 +275,43 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'CLOCK PIN TESTS PASSED (% of 10 checks; all changes rolled back)', passed;
+  -- T11 A correct PIN does not hide wrong ones (security check 25/12/2026): somebody who knows one
+  -- PIN cannot try others without end by entering their own in between. Ten wrong in 15 minutes pause.
+  update public.clock_settings set kiosk_failed = 0, kiosk_locked_until = null where location_id = loc;
+  update public.clock_settings set kiosk_recent_failed = 0, kiosk_recent_since = null, kiosk_pauses = 0 where location_id = loc;
+  n := 0;
+  set local role anon;
+  for i in 1..40 loop
+    if i % 4 = 0 then r := public.kiosk_identify(kiosk, pin_s); else r := public.kiosk_identify(kiosk, '9999'); n := n + 1; end if;
+    exit when r ->> 'error' = 'locked';
+  end loop;
+  reset role;
+  if r ->> 'error' <> 'locked' or n <> 10 or (r ->> 'retry_in')::int <> 120 then
+    raise exception 'CLOCK PIN TEST FAILED: T11 % wrong PINs tried between correct ones, last reply %', n, r - 'membership_id'; end if;
+  -- Pauses soon after one another last longer, up to 15 minutes and never more.
+  for i in 1..3 loop
+    update public.clock_settings set kiosk_locked_until = now() - interval '1 second' where location_id = loc;
+    set local role anon;
+    if public.kiosk_identify(kiosk, pin_s) ? 'error' then raise exception 'CLOCK PIN TEST FAILED: T11 a pause outlasted its time'; end if;
+    for n in 1..5 loop r := public.kiosk_identify(kiosk, '9999'); end loop;
+    reset role;
+    if r ->> 'error' <> 'locked' or (r ->> 'retry_in')::int <> (array[300, 900, 900])[i] then
+      raise exception 'CLOCK PIN TEST FAILED: T11 pause % should be % seconds: %', i + 1, (array[300, 900, 900])[i], r; end if;
+  end loop;
+  -- An hour without a pause, and the next one is short again.
+  update public.clock_settings set kiosk_locked_until = now() - interval '61 minutes' where location_id = loc;
+  set local role anon;
+  for n in 1..5 loop r := public.kiosk_identify(kiosk, '9999'); end loop;
+  reset role;
+  if (r ->> 'retry_in')::int <> 120 then raise exception 'CLOCK PIN TEST FAILED: T11 long pause an hour later %', r; end if;
+  -- Nine slips in 15 minutes at a busy shift change do not pause, and old ones are forgotten.
+  update public.clock_settings set kiosk_locked_until = null, kiosk_failed = 0, kiosk_recent_failed = 9,
+    kiosk_recent_since = now() - interval '15 minutes' where location_id = loc;
+  set local role anon;
+  r := public.kiosk_identify(kiosk, '9999');
+  reset role;
+  if r ->> 'error' <> 'wrong_pin' then raise exception 'CLOCK PIN TEST FAILED: T11 old slips were counted %', r; end if;
+  passed := passed + 1;
+
+  raise exception 'CLOCK PIN TESTS PASSED (% of 11 checks; all changes rolled back)', passed;
 end $t$;

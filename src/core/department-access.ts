@@ -53,6 +53,34 @@ export function reachesPerson(
   );
 }
 
+/**
+ * Where the person may invite somebody (the invitation policies hold the same rule): anywhere with
+ * access to all properties, otherwise their whole properties and their own departments.
+ */
+export function invitablePlaces<
+  L extends { id: string },
+  D extends { id: string; location_id: string | null },
+>(
+  who: DepartmentAccessSubject,
+  myLocationIds: Iterable<string>,
+  locations: readonly L[],
+  departments: readonly D[],
+): { anywhere: boolean; locations: L[]; departments: D[] } {
+  if (who.permissions.has("locations.access_all"))
+    return { anywhere: true, locations: [...locations], departments: [...departments] };
+  const whole = new Set(who.wholePropertyLocationIds);
+  if (who.permissions.has("departments.access_all")) for (const id of myLocationIds) whole.add(id);
+  const mine = departments.filter(
+    (d) => d.location_id !== null && (whole.has(d.location_id) || who.departmentIds.has(d.id)),
+  );
+  const reach = new Set([...whole, ...mine.map((d) => d.location_id)]);
+  return {
+    anywhere: false,
+    locations: locations.filter((l) => reach.has(l.id)),
+    departments: mine,
+  };
+}
+
 /** Manage controls show only for departments the person runs (managed_department_ids). */
 export function canManageDepartmentPage(who: DepartmentAccessSubject, deptId: string): boolean {
   return who.managedDepartmentIds.has(deptId);

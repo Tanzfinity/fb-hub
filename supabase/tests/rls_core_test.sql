@@ -145,8 +145,11 @@ begin
   if n <> 1 then raise exception 'RLS TEST FAILED: T9 C cannot see assigned location'; end if;
   passed := passed + 1;
 
-  -- T10 Manager C may change D to supervisor, but not to admin, and not touch the owner
+  -- T10 Manager C may change D, who works at the same property, to supervisor, but not to admin, and
+  -- not touch the owner. While D works nowhere C manages, C changes nothing (audit_fixes_test AF1).
   reset role;
+  insert into public.employee_assignments (organisation_id, membership_id, location_id)
+  select org_a, m.id, loc_a from public.memberships m where m.organisation_id = org_a and m.user_id = ud;
   update public.memberships set role_id = (select id from public.roles where organisation_id = org_a and key = 'manager')
   where organisation_id = org_a and user_id = uc;
   perform set_config('request.jwt.claims', claims_c, true);
