@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## An alert when an event enquiry arrives (25/12/2026, not yet applied to live)
+
+- **Managers are told straight away** when somebody sends an event enquiry from the website: a notification under the bell, and on the phone for those who turned phone notifications on. It goes to exactly the people who can answer enquiries at that property. The 24-hour reminder in My work stays.
+- It gives the type of event, date, number of guests and property, never the visitor's name, contact details or message.
+- The help guide **Take event enquiries on your website** says so.
+- One database change, `20261231100000_ev_enquiry_alert`, **not yet applied to the live database**. Apply it before or with this release, because the help guide already describes it.
+
 ## Events online enquiries (25/12/2026)
 
 - **People can ask about an event from the business's own website.** One form, used as a link, a button, or inside a page. It asks for the event type, date, guests and contact details. Visitors never see prices, rooms or other bookings, and get a reference and the venue's phone number. Off until a manager switches it on for a property (Events, Settings, Website form).

@@ -8704,7 +8704,7 @@
           },
           "list": {
             "title": "Read a new enquiry",
-            "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Enquiries</b> <m>1</m>. The number beside it shows how many are waiting. Taventra Hub does not send you an email or a phone alert for a new enquiry, so look every day. You see the date they want and which rooms are free that day <m>2</m>. Open <b>Contact and message</b> <m>4</m> for their name, phone, email and message. To take it further, select <b>Start a booking</b> <m>3</m>.",
+            "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Enquiries</b> <m>1</m>. The number beside it shows how many are waiting. You get a notification under the bell when a new enquiry arrives, but no email. To get it on your phone too, open <b>Me</b> and select <b>Turn on notifications</b>. You see the date they want and which rooms are free that day <m>2</m>. Open <b>Contact and message</b> <m>4</m> for their name, phone, email and message. To take it further, select <b>Start a booking</b> <m>3</m>.",
             "alt": "Event enquiries, with the Enquiries tab, the rooms free that day, Start a booking and Contact and message highlighted."
           },
           "answer": {
@@ -8719,7 +8719,7 @@
           },
           "reminder": {
             "title": "The 24-hour reminder",
-            "body": "An enquiry nobody has answered after 24 hours appears in <b>My work</b> and the Action Centre as <b>Event enquiry waiting for an answer</b>. It goes away when you start a booking, decline it or mark it as spam."
+            "body": "The notification comes once, when the enquiry arrives. If nobody has answered after 24 hours, the enquiry appears in <b>My work</b> and the Action Centre as <b>Event enquiry waiting for an answer</b>. It goes away when you start a booking, decline it or mark it as spam."
           },
           "report": {
             "title": "See how you are doing",

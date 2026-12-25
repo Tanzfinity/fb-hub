@@ -1,12 +1,16 @@
 -- Taventra Hub · Events online enquiries tests: the form a business switches on, what a visitor may send and
--- learn, who reads and answers enquiries, the reminder, retention and the report.
--- Self-rolling-back. success → "EVENTS ENQUIRIES TESTS PASSED (14/14)". Development database only.
+-- learn, who reads and answers enquiries, the alert to managers, the reminder, retention and the report.
+-- Self-rolling-back. success → "EVENTS ENQUIRIES TESTS PASSED (20/20)". Development database only.
 do $t$
 declare
   -- uo: owner; um: manager in the events team at site 1; uk: department manager in the kitchen at site 1, with events.manage;
   -- us: team member in the events team; um2: manager at site 2 only; ub: owner of another business
+  -- for the alert (Q15 on), all with events.manage: uw: assigned to the whole of site 1; ua: kitchen at site 1, with every
+  -- department; ud: events team, whose department does not use Events; ul: events team, but has left
   uo uuid := gen_random_uuid(); um uuid := gen_random_uuid(); uk uuid := gen_random_uuid();
   us uuid := gen_random_uuid(); um2 uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
+  uw uuid := gen_random_uuid(); ua uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ul uuid := gen_random_uuid();
+  dep_ev2 uuid; dep_all uuid; ra uuid; told uuid[]; want uuid[]; u uuid; pl uuid; step text; t0 int;
   sfx text := substr(md5(random()::text), 1, 8);
   slug text; org_a uuid; org_b uuid; loc uuid; loc2 uuid; mm uuid; mk uuid; ms uuid; mm2 uuid;
   dep_ev uuid; dep_k uuid; q1 uuid; q2 uuid; q3 uuid; ev uuid; hall2 uuid;
@@ -370,6 +374,168 @@ begin
     raise exception 'EVENTS ENQUIRIES TEST FAILED: Q14'; end if;
   npass := npass + 1;
 
-  raise exception 'EVENTS ENQUIRIES TESTS PASSED (%/14)', npass;
+  -- The alert to managers. Everyone below is judged twice: by the list the alert uses, and by ev_can asked as that person.
+  create function pg_temp.may_answer(p_org uuid, p_loc uuid, people uuid[]) returns uuid[] language plpgsql as $f$
+  declare
+    u uuid;
+    r uuid[] := '{}';
+    before text := current_setting('request.jwt.claims', true);
+  begin
+    foreach u in array people loop
+      perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+      if private.ev_can(p_org, p_loc, 'events.manage') then r := r || u; end if;
+    end loop;
+    perform set_config('request.jwt.claims', coalesce(before, ''), true);
+    return array(select x from unnest(r) x order by x);
+  end $f$;
+
+  perform set_config('request.jwt.claims', c_o, true);
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+  select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+         'ev-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
+  from unnest(array[uw, ua, ud, ul]) as x;
+  insert into public.roles (organisation_id, key, name) values (org_a, 'every_department', 'Every department') returning id into ra;
+  insert into public.role_permissions (organisation_id, role_id, permission_key)
+  values (org_a, ra, 'events.manage'), (org_a, ra, 'departments.access_all');
+  insert into public.memberships (organisation_id, user_id, role_id)
+  select org_a, x, case when x = ua then ra else (select id from public.roles where organisation_id = org_a and key = 'department_manager') end
+  from unnest(array[uw, ua, ud, ul]) x;
+  insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc, 'Second function team', 'events') returning id into dep_ev2;
+  insert into public.department_modules (organisation_id, department_id, module_key) values (org_a, dep_ev2, 'tasks');
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
+  select org_a, m.id, loc, case m.user_id when ua then dep_k when ud then dep_ev2 when ul then dep_ev end
+  from public.memberships m where m.organisation_id = org_a and m.user_id in (uw, ua, ud, ul);
+  update public.memberships set status = 'suspended' where organisation_id = org_a and user_id = ul;
+  delete from public.notifications where kind = 'events.enquiry';
+
+  -- Q15 An enquiry tells, once each, exactly the people who may answer it there; not the kitchen's manager, a team member, a
+  -- manager of another property, someone whose department does not use Events, someone who has left, or another business
+  r := pg_temp.ask(slug, good || '{"email":"q15@example.test"}', 15);
+  told := array(select recipient_id from public.notifications where kind = 'events.enquiry' order by recipient_id);
+  want := array(select x from unnest(array[uo, um, uw, ua]) x order by x);
+  if r ->> 'ref' is null or told is distinct from want then
+    raise exception 'EVENTS ENQUIRIES TEST FAILED: Q15 % told %, not %', r, told, want; end if;
+  npass := npass + 1;
+
+  -- Q16 The alert says what is asked for and where, and opens the enquiries there; nothing about the person. It may show on
+  -- a locked phone, and it outlives the enquiry
+  if exists (select 1 from public.notifications t where t.kind = 'events.enquiry' and (
+       t.organisation_id <> org_a or t.title <> 'New event enquiry'
+       or t.body <> 'Wedding on ' || to_char(today + 90, 'DD/MM/YYYY') || ', 95 guests, Site A'
+       or t.link <> '/app/ev-a-' || sfx || '/events/enquiries?at=' || loc
+       or t::text ilike '%zzyzx%' or t::text ilike '%q15@%' or t::text ilike '%garden%' or t.title || t.body like '%7946%'
+       or strpos(t::text, r ->> 'ref') > 0)) then
+    raise exception 'EVENTS ENQUIRIES TEST FAILED: Q16 %', (select array_agg(t::text) from public.notifications t where t.kind = 'events.enquiry'); end if;
+  perform pg_temp.ask(slug, good || '{"email":"q16@example.test","event_type":"other","guests":1}', 16);
+  if (select count(*) from public.notifications where kind = 'events.enquiry'
+      and body = 'Other event on ' || to_char(today + 90, 'DD/MM/YYYY') || ', 1 guest, Site A') <> 4 then
+    raise exception 'EVENTS ENQUIRIES TEST FAILED: Q16 other'; end if;
+  npass := npass + 1;
+
+  -- Q17 A refused enquiry tells nobody: too many from one address, the day's limit, a bad form, an unknown page
+  perform pg_temp.ask(slug, good || '{"email":"q17@example.test"}', 171);
+  perform pg_temp.ask(slug, good || '{"email":"q17@example.test"}', 172);
+  perform pg_temp.ask(slug, good || '{"email":"q17@example.test"}', 173);
+  select count(*) into t0 from public.notifications where kind = 'events.enquiry';
+  ok := pg_temp.ask(slug, good || '{"email":"q17@example.test"}', 174) ->> 'error' = 'EV429';
+  update public.ev_online_settings set daily_limit = 1 where location_id = loc;
+  ok := ok and pg_temp.ask(slug, good || '{"email":"q17b@example.test"}', 175) ->> 'error' = 'EV429';
+  update public.ev_online_settings set daily_limit = 30 where location_id = loc;
+  ok := ok and pg_temp.fails(format('select pg_temp.ask(%L, %L, 176)', slug, good || '{"guests":0}'), '22023')
+    and pg_temp.fails(format('select pg_temp.ask(%L, %L, 177)', 'nobody-here', good), 'EV404');
+  select count(*) into n from public.notifications where kind = 'events.enquiry';
+  if not ok or t0 <> 20 or n <> t0 then raise exception 'EVENTS ENQUIRIES TEST FAILED: Q17 % % %', ok, t0, n; end if;
+  npass := npass + 1;
+
+  -- Q18 The list is ev_can's answer for each person, however the teams are set up; with no events team at a property,
+  -- anyone assigned there with events.manage; with the module off, nobody
+  foreach step in array array['two teams', 'back at work', 'no team', 'business-wide team', 'its member', 'module off', 'suspended'] loop
+    if step = 'back at work' then
+      update public.memberships set status = 'active' where organisation_id = org_a and user_id = ul;
+    elsif step = 'no team' then
+      update public.memberships set status = 'suspended' where organisation_id = org_a and user_id = ul;
+      update public.departments set archived_at = now() where id in (dep_ev, dep_ev2);
+    elsif step = 'business-wide team' then
+      insert into public.departments (organisation_id, location_id, name, kind) values (org_a, null, 'Group events', 'events') returning id into dep_all;
+    elsif step = 'its member' then
+      insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id) values (org_a, mk, loc2, dep_all);
+    elsif step = 'module off' then
+      update public.organisation_modules set disabled_at = now() where organisation_id = org_a and module_key = 'events';
+    elsif step = 'suspended' then
+      update public.organisation_modules set disabled_at = null where organisation_id = org_a and module_key = 'events';
+      update public.organisations set suspended_at = now() where id = org_a;
+    end if;
+    foreach pl in array array[loc, loc2, (select id from public.locations where organisation_id = org_b)] loop
+      told := array(select x from private.ev_enquiry_recipients(org_a, pl) x order by x);
+      want := pg_temp.may_answer(org_a, pl, array[uo, um, uk, us, um2, ub, uw, ua, ud, ul]);
+      if told is distinct from want then
+        raise exception 'EVENTS ENQUIRIES TEST FAILED: Q18 % at %: list %, ev_can %', step, pl, told, want; end if;
+      -- and the answers themselves, so that the two cannot be wrong together
+      want := array(select x from unnest(case
+        when step in ('module off', 'suspended') or pl not in (loc, loc2) then '{}'::uuid[]
+        when step = 'two teams' and pl = loc then array[uo, um, uw, ua]
+        -- a department manager in the events team
+        when step = 'back at work' and pl = loc then array[uo, um, uw, ua, ul]
+        -- ud too: with that team archived, nothing keeps Events from them
+        when step = 'no team' and pl = loc then array[uo, um, uk, uw, ua, ud]
+        when step in ('business-wide team', 'its member') and pl = loc then array[uo, um, uw, ua]
+        when step = 'its member' then array[uo, um2, uk]
+        else array[uo, um2] end) x order by x);
+      if told is distinct from want then
+        raise exception 'EVENTS ENQUIRIES TEST FAILED: Q18 % at %: %, not %', step, pl, told, want; end if;
+    end loop;
+    if step = 'no team' then
+      delete from public.notifications where kind = 'events.enquiry';
+      perform pg_temp.ask(slug, good || '{"email":"q18@example.test"}', 18);
+      if (select count(*) from public.notifications where kind = 'events.enquiry' and recipient_id in (uo, um, uk, uw, ua, ud)) <> 6
+         or (select count(*) from public.notifications where kind = 'events.enquiry') <> 6 then
+        raise exception 'EVENTS ENQUIRIES TEST FAILED: Q18 no events team'; end if;
+    elsif step = 'module off' then
+      if not pg_temp.fails(format('select pg_temp.ask(%L, %L, 181)', slug, good || '{"email":"q18b@example.test"}'), 'EV404')
+         or (select count(*) from public.notifications where kind = 'events.enquiry') <> 6 then
+        raise exception 'EVENTS ENQUIRIES TEST FAILED: Q18 module off'; end if;
+    end if;
+  end loop;
+  update public.organisations set suspended_at = null where id = org_a;
+  npass := npass + 1;
+
+  -- Q19 A manager who tries the form while signed in is told too; an enquiry put straight into the table (the demo) tells
+  -- nobody; and nobody can call the list
+  delete from public.notifications where kind = 'events.enquiry';
+  s := 'v1.' || (floor(extract(epoch from now()))::bigint - 60) || '.' || md5('q19' || sfx);
+  sig := private.access_challenge_sign(s); k := 0;
+  while not private.access_challenge_solved(s, k::text, 6) loop k := k + 1; end loop;
+  perform set_config('request.jwt.claims', json_build_object('sub', uw, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  set local role authenticated;
+  perform public.ev_public_enquire(slug, good || '{"email":"q19@example.test"}', s, sig, k::text);
+  reset role;
+  ok := (select count(*) from public.notifications where kind = 'events.enquiry' and recipient_id = uw) = 1;
+  select count(*) into t0 from public.notifications;
+  insert into public.ev_enquiries (organisation_id, location_id, ref, event_type, wanted_on, guests, name, email, phone)
+  values (org_a, loc, 'EV-DEMO1', 'party', today + 30, 20, 'Made Up', 'made.up@example.test', '020 7946 0112');
+  if not ok or (select count(*) from public.notifications) <> t0
+     or has_function_privilege('anon', 'private.ev_enquiry_recipients(uuid, uuid)', 'execute')
+     or has_function_privilege('authenticated', 'private.ev_enquiry_recipients(uuid, uuid)', 'execute')
+     or not has_function_privilege('anon', 'public.ev_public_enquire(text, jsonb, text, text, text)', 'execute')
+     or not has_function_privilege('authenticated', 'public.ev_public_enquire(text, jsonb, text, text, text)', 'execute') then
+    raise exception 'EVENTS ENQUIRIES TEST FAILED: Q19'; end if;
+  npass := npass + 1;
+
+  -- Q20 A failing alert never loses the enquiry
+  delete from public.notifications where kind = 'events.enquiry';
+  create function pg_temp.no_alert() returns trigger language plpgsql as $f$
+  begin
+    raise exception 'alerts are broken';
+  end $f$;
+  create trigger ev_test_no_alert before insert on public.notifications for each row execute function pg_temp.no_alert();
+  r := pg_temp.ask(slug, good || '{"email":"q20@example.test"}', 20);
+  drop trigger ev_test_no_alert on public.notifications;
+  if not exists (select 1 from public.ev_enquiries where organisation_id = org_a and ref = r ->> 'ref'
+                 and email = 'q20@example.test' and status = 'new')
+     or exists (select 1 from public.notifications where kind = 'events.enquiry') then
+    raise exception 'EVENTS ENQUIRIES TEST FAILED: Q20 %', r; end if;
+  npass := npass + 1;
+
+  raise exception 'EVENTS ENQUIRIES TESTS PASSED (%/20)', npass;
 end;
 $t$;
