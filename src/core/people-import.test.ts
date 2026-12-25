@@ -179,4 +179,12 @@ describe("parsePeopleRows", () => {
     expect(out.problems).toEqual(["tooMany"]);
     expect(out.rows).toEqual([]);
   });
+
+  it("needs a property on every row for someone who manages only their own", () => {
+    const out = parsePeopleRows(
+      [HEADER, ["A", "", "a@example.com", "Team member", "", "", "", ""]],
+      { ...ctx, propertyRequired: true },
+    );
+    expect(out.rows[0]).toMatchObject({ status: "problem", issues: ["propertyMissing"] });
+  });
 });

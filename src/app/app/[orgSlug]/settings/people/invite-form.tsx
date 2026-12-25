@@ -18,6 +18,7 @@ export function InviteForm({
   orgSlug,
   roles,
   locations,
+  anywhere,
   departments,
   defaultRoleId,
   cancel,
@@ -25,6 +26,8 @@ export function InviteForm({
   orgSlug: string;
   roles: Option[];
   locations: Option[];
+  /** Whether the person may invite into any property, or none. Otherwise one of `locations`. */
+  anywhere: boolean;
   departments: DepartmentOption[];
   defaultRoleId?: string;
   /** Closes the form: an ordinary link, so Back works too. */
@@ -33,7 +36,7 @@ export function InviteForm({
   const t = useTranslations("settings.people");
   const [state, action] = useActionState<ActionResult, FormData>(inviteMember, {});
   const [copied, setCopied] = useState(false);
-  const [locationId, setLocationId] = useState("");
+  const [locationId, setLocationId] = useState(anywhere ? "" : (locations[0]?.id ?? ""));
   const here = departments.filter((d) => locationId !== "" && d.locationId === locationId);
 
   return (
@@ -98,7 +101,7 @@ export function InviteForm({
             value={locationId}
             onChange={(e) => setLocationId(e.currentTarget.value)}
           >
-            <option value="">{t("noLocation")}</option>
+            {anywhere ? <option value="">{t("noLocation")}</option> : null}
             {locations.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.name}

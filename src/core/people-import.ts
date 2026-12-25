@@ -11,6 +11,8 @@ import { parseDate } from "@/lib/spreadsheet-parse";
 export const PEOPLE_IMPORT_MAX_ROWS = 500;
 
 export type PeopleImportContext = {
+  /** The person may invite only into their own properties, so every row needs one. */
+  propertyRequired?: boolean;
   roles: { id: string; key: string; name: string; assignable: boolean }[];
   locations: { id: string; name: string }[];
   /** Live departments only. */
@@ -31,6 +33,7 @@ export type PeopleImportIssue =
   | "roleNotAllowed"
   | "property"
   | "propertyNeeded"
+  | "propertyMissing"
   | "department"
   | "position"
   | "date";
@@ -154,6 +157,7 @@ export function parsePeopleRows(
     const departmentText = get(cells, "department");
     const positionText = get(cells, "position");
     if (!propertyText && (departmentText || positionText)) issues.push("propertyNeeded");
+    else if (!propertyText && ctx.propertyRequired) issues.push("propertyMissing");
 
     const department =
       departmentText && location

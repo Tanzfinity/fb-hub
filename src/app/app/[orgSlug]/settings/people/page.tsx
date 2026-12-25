@@ -11,7 +11,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
-import { reachesPerson } from "@/core/department-access";
+import { invitablePlaces, reachesPerson } from "@/core/department-access";
 import { staffEmails } from "@/core/staff-emails";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
@@ -125,6 +125,12 @@ export default async function PeoplePage({
   const assignable = roles.filter((r) => r.assignable);
   const defaultRole = assignable.find((r) => r.key === "team_member") ?? assignable[0];
   const invitations = invitationsRes.data ?? [];
+  const places = invitablePlaces(
+    workspace,
+    workspace.assignedLocationIds,
+    locations ?? [],
+    (departments ?? []).filter((d) => !d.archived_at),
+  );
 
   // Each person as one row: who they are, what they do, where they work and whether they have left.
   const rows = people.map((m) => {
@@ -204,10 +210,13 @@ export default async function PeoplePage({
             <InviteForm
               orgSlug={workspace.organisation.slug}
               roles={assignable.map((r) => ({ id: r.id, name: r.name }))}
-              locations={(locations ?? []).map((l) => ({ id: l.id, name: l.name }))}
-              departments={(departments ?? [])
-                .filter((d) => !d.archived_at)
-                .map((d) => ({ id: d.id, name: d.name, locationId: d.location_id }))}
+              locations={places.locations.map((l) => ({ id: l.id, name: l.name }))}
+              anywhere={places.anywhere}
+              departments={places.departments.map((d) => ({
+                id: d.id,
+                name: d.name,
+                locationId: d.location_id,
+              }))}
               defaultRoleId={defaultRole?.id}
               cancel={{ href: base, label: tc("closeRow") }}
             />

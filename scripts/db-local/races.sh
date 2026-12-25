@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Two people pressing at the same moment: checks that need two database sessions, so a SQL suite
+# cannot hold them. LOCAL TEST ONLY; run after up.sh --migrate:
+#
+#   scripts/db-local/races.sh
+#
+# Each check opens session 1, makes its change and holds it uncommitted; session 2 makes the
+# clashing change; then session 1 commits. Exactly one of the two may win.
+#   R1 two bookings confirmed in one room          R2 a booking moved into a room as another takes it
+#   R3 two owners suspend each other               R4 two owners set each other's last day
+#   R5 one owner is deleted while the other is suspended
+# Everything is made in a throwaway business that is deleted at the end.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+db_is_running || { echo "db-local: run scripts/db-local/up.sh --migrate first" >&2; exit 1; }
+
+q() { db_psql -qAt -v ON_ERROR_STOP=1 -c "$1"; }
+sfx="$(q "select substr(md5(random()::text), 1, 8)")"
+o1="$(q 'select gen_random_uuid()')"
+o2="$(q 'select gen_random_uuid()')"
+org=""
+cleanup() {
+  [[ -n "$org" ]] && q "delete from public.organisations where id = '$org'" >/dev/null || true
+  q "delete from public.access_grants where email like 'race-%-$sfx@example.test';
+     delete from auth.users where id in ('$o1', '$o2')" >/dev/null || true
+}
+trap cleanup EXIT
+
+as() { echo "select set_config('request.jwt.claims', '{\"sub\":\"$1\",\"role\":\"authenticated\",\"aal\":\"aal2\"}', false); set role authenticated;"; }
+q "insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'race-' || substr(x::text, 1, 8) || '-$sfx@example.test', now(), now(), now()
+   from unnest(array['$o1', '$o2']::uuid[]) x;
+   insert into public.access_grants (email) select email from auth.users where id in ('$o1', '$o2')" >/dev/null
+org="$(q "$(as "$o1") select id from public.create_organisation('Race test', 'race-$sfx', '{restaurant}', 'Site')" | tail -1)"
+loc="$(q "select id from public.locations where organisation_id = '$org'")"
+q "insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+     select '$org', 'module', key, 'manual' from public.modules where status = 'available';
+   insert into public.organisation_modules (organisation_id, module_key) values ('$org', 'staff'), ('$org', 'events') on conflict do nothing;
+   insert into public.memberships (organisation_id, user_id, role_id)
+     select '$org', '$o2', id from public.roles where organisation_id = '$org' and key = 'owner'" >/dev/null
+m1="$(q "select id from public.memberships where organisation_id = '$org' and user_id = '$o1'")"
+m2="$(q "select id from public.memberships where organisation_id = '$org' and user_id = '$o2'")"
+
+fails=0
+# race <label> <user 1> <sql 1> <user 2> <sql 2> <query that must give the expected value> <expected>
+race() {
+  local label="$1" got log
+  log="$(mktemp -d)"
+  db_psql -qAt -v ON_ERROR_STOP=1 -c "$(as "$2")" -c "begin" -c "$3" -c "select pg_sleep(1.5)" -c "commit" >"$log/1" 2>&1 &
+  local p1=$!
+  sleep 0.6
+  db_psql -qAt -v ON_ERROR_STOP=1 -c "$(as "$4")" -c "$5" >"$log/2" 2>&1 || true
+  wait "$p1" || true
+  got="$(q "$6")"
+  if [[ "$got" == "$7" ]] && ! grep -qi 'deadlock' "$log/1" "$log/2"; then
+    echo "PASS $label"
+  else
+    echo "FAIL $label (got $got, expected $7)"
+    grep -h ERROR "$log/1" "$log/2" || true
+    fails=$((fails + 1))
+  fi
+  rm -rf "$log"
+}
+
+room="$(q "$(as "$o1") select public.ev_save_space('$org', null, '$loc', 'Hall', 100, 100, null)" | tail -1)"
+room2="$(q "$(as "$o1") select public.ev_save_space('$org', null, '$loc', 'Annexe', 100, 100, null)" | tail -1)"
+event() { q "$(as "$o1") select public.ev_save_event('$org', null, '$loc', '$1', '$2', 'party', $3, $3 + interval '5 hours', 40, null, null, null, null, '{}')" | tail -1; }
+day="date_trunc('day', now()) + interval '40 days'"
+a="$(event "$room" 'Party A' "$day")"
+b="$(event "$room" 'Party B' "$day")"
+held="select count(*) from public.ev_events where space_id = '$room' and status in ('provisional', 'confirmed')"
+race "R1 two bookings confirmed in one room" \
+  "$o1" "select public.ev_set_status('$org', '$a', 'confirmed', null)" \
+  "$o2" "select public.ev_set_status('$org', '$b', 'provisional', null)" "$held" 1
+
+q "update public.ev_events set status = 'enquiry', confirmed_at = null where organisation_id = '$org'" >/dev/null
+c="$(event "$room2" 'Party C' "$day")"
+q "$(as "$o1") select public.ev_set_status('$org', '$c', 'confirmed', null)" >/dev/null
+race "R2 a booking moved into a room as another takes it" \
+  "$o1" "select public.ev_set_status('$org', '$a', 'confirmed', null)" \
+  "$o2" "select public.ev_save_event('$org', '$c', '$loc', '$room', 'Party C', 'party', $day, $day + interval '5 hours', 40, null, null, null, null, '{}')" "$held" 1
+
+owners="select count(*) from public.memberships m join public.roles r on r.id = m.role_id
+        where m.organisation_id = '$org' and r.key = 'owner' and m.status = 'active' and m.ends_on is null and m.deleted_at is null"
+both="alter table public.memberships disable trigger user;
+      update public.memberships set status = 'active', ends_on = null, deleted_at = null where organisation_id = '$org';
+      alter table public.memberships enable trigger user"
+race "R3 two owners suspend each other" \
+  "$o1" "update public.memberships set status = 'suspended' where id = '$m2'" \
+  "$o2" "update public.memberships set status = 'suspended' where id = '$m1'" "$owners" 1
+q "$both" >/dev/null
+race "R4 two owners set each other's last day" \
+  "$o1" "select public.set_member_dates('$m2', null, current_date + 30)" \
+  "$o2" "select public.set_member_dates('$m1', null, current_date + 30)" "$owners" 1
+q "$both" >/dev/null
+race "R5 one owner is deleted while the other is suspended" \
+  "$o1" "select public.delete_member('$m2')" \
+  "$o2" "update public.memberships set status = 'suspended' where id = '$m1'" "$owners" 1
+
+if ((fails > 0)); then
+  echo "$fails of 5 checks failed" >&2
+  exit 1
+fi
+echo "RACE CHECKS PASSED (5/5)"

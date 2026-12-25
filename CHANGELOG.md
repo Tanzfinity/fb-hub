@@ -14,6 +14,18 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Also: sign-in cookies are sent over https only, pages whose address ends like a picture keep their security headers, notifications are sent only to browsers' own services, and an invited person's email is no longer in the sign-up address.
 - Four database changes, not live yet: `20270105100000` to `20270105100030`. The app works with and without them.
 
+## Security and reliability fixes from the full check (not live yet)
+
+- **Managers change only the people they can reach.** Somebody who manages one property can no longer suspend, bring back or change the role of a person who works only at another one, or who has no place of work yet. People with access to all properties still manage everybody. Moving a whole role is refused when some of its people are outside the caller's reach.
+- **Invitations follow the same rule.** A property manager invites into their own properties and departments, and sees and withdraws only those invitations. An invitation without a property needs access to all properties. The form and the import offer only the places the person may use. Withdrawing an invitation that has already gone now says so instead of reporting success.
+- **Clock-in tablet: a right PIN no longer hides wrong ones.** Five wrong PINs in a row still pause the tablet for 2 minutes. Ten wrong ones in 15 minutes now pause it too, whatever is entered in between. Pauses that follow one another within an hour last 5, then 15 minutes.
+- **One room, one event**, also when two people confirm at the same moment.
+- **A business always keeps an active owner**, also when two owners act on each other at the same moment.
+- **Spa voucher codes come from the secure generator.** They look the same, and existing vouchers keep working.
+- **A demo never uses the live AI service**, even once live answers are switched on. It keeps its practice answers.
+- **Two links are checked when they are saved:** a checklist's current version and an SOP draft's category must belong to the same business.
+- Ten database changes, not live yet: `20270104100000` to `20270104100090`.
+
 ## Events invoices and payment records (25/12/2026)
 
 - **Deposit, part payment and final invoices from a booking.** The new tab **Invoices** starts from the accepted contract or proposal. The final invoice charges the final number of guests, never fewer than the agreed minimum, and takes off the deposits and part payments already invoiced, with their VAT.

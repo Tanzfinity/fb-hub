@@ -331,7 +331,7 @@ This Annex describes the measures in place on 05/12/2026. Items marked **Planned
 
 - Security headers: a Content Security Policy with a fresh script nonce on every request (no inline scripts allowed); frame embedding denied; MIME-type sniffing blocked; a strict referrer policy; a permissions policy that allows camera and location for this site only; cross-origin opener isolation.
 - Secrets are kept out of the code repository: a scan of the full history found none. There is no all-powerful database key in the application. The push signing key and the database's own function key are held as provider secrets.
-- Public forms have abuse limits: the request-access form needs a browser proof-of-work check and is limited to 3 requests per email per day and 100 per day in total. The clock-in tablet locks a person for 15 minutes after 5 wrong PINs.
+- Public forms have abuse limits: the request-access form needs a browser proof-of-work check and is limited to 3 requests per email per day and 100 per day in total. The clock-in tablet pauses after 5 wrong PINs in a row, or 10 within 15 minutes, for between 2 and 15 minutes.
 - Dependencies are locked and audited. Known advisories are recorded and assessed.
 - An internal security review of the whole product was completed on 05/12/2026. **Planned:** an independent penetration test before wider launch.
 

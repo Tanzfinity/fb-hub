@@ -978,6 +978,7 @@ export type Database = {
         longitude: number | null; radius_m: number; qr_token: string; kiosk_created_at: string | null; updated_at: string;
         auto_approve: boolean; auto_approve_minutes: number;
         kiosk_failed: number; kiosk_locked_until: string | null;
+        kiosk_recent_failed: number; kiosk_recent_since: string | null; kiosk_pauses: number;
       }>;
       clock_photos: Tbl<{
         id: string; organisation_id: string; location_id: string; membership_id: string;

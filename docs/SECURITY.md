@@ -137,7 +137,7 @@ _Last updated: 01/12/2026_
 - **Deliberately public:** `kiosk_info` and `kiosk_clock` are executable by `anon`, because nobody is signed in on the tablet.
   - Both need the secret tablet link.
   - `kiosk_info` shows only first names with an initial, and who is in.
-  - `kiosk_clock` also needs the person's PIN; five wrong PINs in a row pause that tablet for two minutes, and failed attempts are kept because the function returns instead of raising. Attempts lock the tablet's row and are checked one at a time, so a burst cannot get past the pause.
+  - `kiosk_clock` also needs the person's PIN; five wrong PINs in a row, or ten in 15 minutes whatever is entered in between, pause that tablet, and failed attempts are kept because the function returns instead of raising. Pauses last 2 minutes, then 5, then 15 when they follow one another within an hour (§1au). Attempts lock the tablet's row and are checked one at a time, so a burst cannot get past the pause.
 - Staff see only their own time; time managers see their team at properties they can access. Staff cannot insert or change entries. Managers correct with column grants; originals are kept by trigger. Approved entries are immutable, and approving your own entry is refused.
 - **Location data (UK GDPR):** recorded only at clock events, never in the background. The person is told on screen each time, on the tablet and on the poster. It is visible only to the person and their time managers; external map services are not used. Customers should cover this in their staff privacy notice, and a DPIA is recommended before a pilot (see §3).
 - `Permissions-Policy` changed from `geolocation=()` to `geolocation=(self)` so Taventra Hub's own pages can ask for location (third-party frames still cannot).
@@ -427,6 +427,17 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Invitation:** the invited email is no longer in the sign-up address; the form looks it up. The invitation path stays in `next`, because the person must come back to it after confirming their email. The link works once, for 7 days, and only for that email.
 - **CSV:** a plain negative number stays a number; anything else starting with `=`, `+`, `-` or `@` is still disarmed.
 
+## 1au. Fixes from the full check (25/12/2026; not live yet)
+
+Each point was first shown to fail in a test, then fixed.
+
+- **People and invitations follow the place of work.** The policies on `memberships` (UPDATE) and `invitations` (INSERT, SELECT, UPDATE) checked the permission and the strength of the role, but not where the person works. Changing people now also needs `private.rls_manageable_members('people.manage')`; invitations use the assignment rule. `locations.access_all` reaches everybody, including people without a place of work. `role_reassign_members` is refused when it would move somebody out of reach. For seeing and withdrawing an invitation, its main department decides.
+- **Tablet PINs.** A right PIN used to set the count to zero, so somebody who knew one PIN could try others without end. It now ends only the row of five; ten wrong ones in 15 minutes pause the tablet anyway. The longest pause is 15 minutes, so that staff are not locked out for long. What is left: a patient person at the tablet can still try about 40 PINs an hour of the 10,000, so the photo stays the main deterrent.
+- **Two people at the same moment.** Event rooms take a lock for each room before the diary is read. Changes that take an owner away wait for one another on the organisation's row. `scripts/db-local/races.sh` proves both with two sessions.
+- **Voucher codes** come from `gen_random_bytes`; bytes that would favour some characters are thrown away.
+- **Demos and live AI.** A demo cannot reach live answers today because they are off for everybody. The database now refuses them for a demo when the setting is saved and again when an answer is started.
+- **Links inside a business.** Triggers check `checklist_templates.current_version_id` and `sop_versions.draft_category_id` on new writes. They are not constraints, because an older row could already be wrong and stop the migration. `checklist_verifications.run_id` was already checked on insert and cannot be updated.
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 
@@ -446,7 +457,7 @@ An internal review, not a penetration test: it checks the rules in §2 across th
 - Fixed: 172 foreign keys had no index. This slowed deletes, cascades and joins, and the advisor flagged them. Migration `p8b_foreign_key_indexes` adds them.
 - Public functions:
   - `request_access` checks lengths and allows 3 requests a day per email and 100 a day in total.
-  - `kiosk_identify` and `kiosk_clock` pause a tablet for two minutes after 5 wrong PINs in a row.
+  - `kiosk_identify` and `kiosk_clock` pause a tablet after 5 wrong PINs in a row, or 10 in 15 minutes: 2 minutes first, up to 15 when repeated (§1au).
   - `get_invitation` looks up a hashed token only.
 - Storage: all 6 buckets are private, with size and file-type limits. Paths start with the business and the person's folder. Reading a file is tied to being able to see its record, and files are served by short signed URLs.
 
