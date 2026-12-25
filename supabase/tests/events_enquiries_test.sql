@@ -428,7 +428,7 @@ begin
     raise exception 'EVENTS ENQUIRIES TEST FAILED: Q16 %', (select array_agg(t::text) from public.notifications t where t.kind = 'events.enquiry'); end if;
   perform pg_temp.ask(slug, good || '{"email":"q16@example.test","event_type":"other","guests":1}', 16);
   if (select count(*) from public.notifications where kind = 'events.enquiry'
-      and body = 'Other event on ' || to_char(today + 90, 'DD/MM/YYYY') || ', 1 guest, Site A') <> 4 then
+      and title = 'New event enquiry: Other event, ' || to_char(today + 90, 'DD/MM/YYYY') and body = '1 guest, Site A') <> 4 then
     raise exception 'EVENTS ENQUIRIES TEST FAILED: Q16 other'; end if;
   npass := npass + 1;
 
