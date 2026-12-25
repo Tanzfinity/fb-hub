@@ -85,7 +85,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] AI readiness sweep (Claude): done 10/12/2026: ten more read-only AI tools, sixteen more business events, DPIA draft; nothing switched on (built and tested; live database updated 10/12/2026).
 - [ ] Food safety: probe and sensor integrations (Both): Paid hardware.
 - [ ] Stock: till link and purchase orders (Claude)
-- [ ] Events: online enquiries, contracts, invoices, calendar view (Claude): design approved 25/12/2026, `docs/superpowers/specs/2026-12-25-events-sales-design.md`; four releases. Release 1 (calendar and holds) is built on a side branch, waiting for the owner.
+- [ ] Events: online enquiries, contracts, invoices, calendar view (Claude): design approved 25/12/2026, `docs/superpowers/specs/2026-12-25-events-sales-design.md`; four releases. Release 1 (calendar and holds) is live 25/12/2026; next is online enquiries.
 - [ ] Photo retention periods for maintenance and audits (Claude)
 - [ ] Paging for businesses with over 1,000 people (Claude)
 
