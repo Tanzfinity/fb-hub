@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Three small fixes (25/12/2026, not live yet)
+## Three small fixes (25/12/2026, live 25/12/2026)
 
 - **Landing page:** the Events phone picture shows today's Events list, with all five bookings in view.
 - **Sign-in page:** when a session runs out, the number of waiting items kept in that browser tab is now cleared. Signing out already cleared it. It was a number for that person only, and the app never showed it to anyone else.
