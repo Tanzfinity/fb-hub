@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
@@ -69,7 +70,11 @@ export function TemplateBuilder({
 }) {
   const t = useTranslations("checklists.builder");
   const tc = useTranslations("checklists");
-  const [state, action] = useActionState<ActionResult, FormData>(saveChecklistTemplate, {});
+  const {
+    state,
+    formAction: action,
+    formRef,
+  } = useKeptForm<ActionResult>(saveChecklistTemplate, {});
   const [name, setName] = useState(initial.name);
   const [description, setDescription] = useState(initial.description);
   const [category, setCategory] = useState(initial.category);
@@ -155,6 +160,7 @@ export function TemplateBuilder({
 
   return (
     <form
+      ref={formRef}
       action={action}
       className="flex flex-col gap-6"
       // A required box inside a closed row would stop the save without a word, so open its row.
@@ -351,6 +357,7 @@ export function TemplateBuilder({
                   </Field>
                   <Label className="flex h-12 items-center gap-2">
                     <input
+                      data-controlled={item.required}
                       type="checkbox"
                       checked={item.required}
                       onChange={(e) => update(item.key, { required: e.target.checked })}

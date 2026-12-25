@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/feedback";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
 import { useNotice } from "./notices";
-import { makeResetGuard } from "./keep-values";
+import { useKeptForm } from "./use-kept-form";
 
 /**
  * A form bound to a server action that returns an ActionResult.
@@ -27,21 +27,10 @@ export function ActionForm({
   onSuccess?: () => void;
 }) {
   const notice = useNotice();
-  const formRef = useRef<HTMLFormElement>(null);
-  const [guard] = useState(makeResetGuard);
-  useEffect(() => {
-    const form = formRef.current;
-    if (!form) return;
-    form.addEventListener("reset", guard.onReset, { capture: true });
-    return () => form.removeEventListener("reset", guard.onReset, { capture: true });
-  }, [guard]);
-  const [state, formAction] = useActionState(async (prev: ActionResult, fd: FormData) => {
-    guard.clear();
+  const { state, formAction, formRef } = useKeptForm<ActionResult>(async (prev, fd) => {
     const result = await action(prev, fd);
-    // A refused submit keeps what was typed (React would otherwise clear the fields).
-    if (result.status === "error") guard.keepNext();
     if (notice && !hideSuccess && result.status === "success" && result.message) {
-      notice(result.message);
+      notice(result.message, result.next);
     }
     if (result.status === "success") onSuccess?.();
     return result;
@@ -56,6 +45,19 @@ export function ActionForm({
       {state.status === "success" && state.message && !hideSuccess && !notice ? (
         <Alert tone="success" key={state.at}>
           {state.message}
+          {state.next ? (
+            <>
+              {" "}
+              <Link href={state.next.href} className="font-semibold underline underline-offset-4">
+                {state.next.label}
+              </Link>
+            </>
+          ) : null}
+        </Alert>
+      ) : null}
+      {state.status === "success" && state.warning ? (
+        <Alert tone="warning" key={`w${state.at}`} className="basis-full sm:col-span-full">
+          {state.warning}
         </Alert>
       ) : null}
       {children}

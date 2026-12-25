@@ -44,7 +44,7 @@ begin
   insert into public.departments (organisation_id, location_id, name, kind) values (org, loc, 'Kitchen', 'kitchen') returning id into d_k;
   insert into public.departments (organisation_id, location_id, name, kind) values (org, loc, 'Spa', 'other') returning id into d_s;
   insert into public.departments (organisation_id, location_id, name, kind) values (org, loc, 'Bar', 'bar') returning id into d_b;
-  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc2, 'Kitchen', 'kitchen') returning id into d_k2;
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc2, 'Second kitchen', 'kitchen') returning id into d_k2;
   insert into public.departments (organisation_id, location_id, name, kind) values (org, null, 'Pools', 'other') returning id into d_all;
   insert into public.departments (organisation_id, location_id, name, kind, archived_at) values (org, loc, 'Old', 'other', now()) returning id into d_old;
   insert into public.departments (organisation_id, location_id, name, kind) values (org_x, null, 'Other', 'other') returning id into d_x;

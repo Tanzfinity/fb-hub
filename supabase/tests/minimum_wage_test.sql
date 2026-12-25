@@ -4,7 +4,7 @@
 -- leave) is below the National Minimum Wage / National Living Wage for the person's age that
 -- day, and warns when the date of birth or the apprenticeship year is unknown.
 -- Fixed dates in March and April 2026 (rates from 01/04/2025 and 01/04/2026).
--- Self-rolling-back. success → "MINIMUM WAGE TESTS PASSED (12/12)". Development database only.
+-- Self-rolling-back. success → "MINIMUM WAGE TESTS PASSED (13/13)". Development database only.
 do $t$
 declare
   ua uuid := gen_random_uuid(); ub uuid := gen_random_uuid(); ust uuid := gen_random_uuid();
@@ -215,6 +215,30 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'MINIMUM WAGE TESTS PASSED (%/12)', passed;
+  -- M13 The warning when a rate is saved: the same rules on the day it starts (or today, if that is later), nothing at
+  --     or above the minimum, and only for people who may set pay after two-step sign-in
+  perform set_config('request.jwt.claims', c_a2, true);
+  set local role authenticated;
+  if public.pay_rate_minimum((who ->> 'a22ok')::uuid, 100, f) ->> 'check' is distinct from 'below_minimum'
+     or public.pay_rate_minimum((who ->> 'nodob')::uuid, 100, f) ->> 'check' is distinct from 'min_wage_no_dob'
+     or public.pay_rate_minimum((who ->> 'a22ok')::uuid, 100000, f) is not null
+     or public.pay_rate_minimum((who ->> 'a22ok')::uuid,
+          (public.pay_rate_minimum((who ->> 'a22ok')::uuid, 100, f) ->> 'minimum_pence')::int, f) is not null then
+    raise exception 'MINIMUM WAGE TEST FAILED: M13 warnings'; end if;
+  reset role;
+  foreach pn in array array[c_b2, c_st, json_build_object('sub', ua, 'role', 'authenticated', 'aal', 'aal1')::text] loop
+    perform set_config('request.jwt.claims', pn, true);
+    set local role authenticated;
+    ok := false;
+    begin perform public.pay_rate_minimum((who ->> 'a22ok')::uuid, 100, f);
+    exception when insufficient_privilege then ok := true; end;
+    reset role;
+    if not ok then raise exception 'MINIMUM WAGE TEST FAILED: M13 answered %', pn; end if;
+  end loop;
+  if has_function_privilege('anon', 'public.pay_rate_minimum(uuid, integer, date)', 'execute') then
+    raise exception 'MINIMUM WAGE TEST FAILED: M13 anon can ask'; end if;
+  passed := passed + 1;
+
+  raise exception 'MINIMUM WAGE TESTS PASSED (%/13)', passed;
 end
 $t$;

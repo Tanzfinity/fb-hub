@@ -4,6 +4,7 @@ import {
   checkLicenceFile,
   conditionSchema,
   licenceCopyPath,
+  licenceProblem,
   licenceSchema,
 } from "./licence-schemas";
 
@@ -26,6 +27,22 @@ describe("licenceSchema", () => {
       licenceSchema.safeParse({ type: "premises", nextDateOn: "2027-03-01", nextDateKind: "fee" })
         .success,
     ).toBe(true);
+  });
+});
+
+describe("what is wrong with a licence, in words", () => {
+  const why = (extra: Record<string, string>) => {
+    const r = licenceSchema.safeParse({ type: "premises", ...extra });
+    return r.success ? null : licenceProblem(r.error);
+  };
+  it("names the dates and the notes instead of saying something is not valid", () => {
+    expect(why({ grantedOn: "20266-01-01" })).toBe("dates");
+    expect(why({ expiresOn: "31/02/2027" })).toBe("dates");
+    expect(why({ grantedOn: "2027-02-01", expiresOn: "2027-01-01" })).toBe("order");
+    expect(why({ nextDateOn: "2027-03-01" })).toBe("nextDateKind");
+    expect(why({ notes: "x".repeat(2001) })).toBe("notes");
+    expect(why({ status: "gone" })).toBeNull();
+    expect(why({ grantedOn: "2027-01-01", expiresOn: "2027-01-01" })).toBeNull();
   });
 });
 

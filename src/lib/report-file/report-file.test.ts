@@ -189,6 +189,24 @@ describe("toPdfBytes layout", () => {
     expect(layout.headerLines.flat().some((l) => l.includes("…"))).toBe(false);
   });
 
+  it("makes room for the total, which is longer than any figure above it", async () => {
+    const { pdfColumnLayout } = await import("./pdf");
+    const { PDFDocument: Doc, StandardFonts } = await import("pdf-lib");
+    const doc = await Doc.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const columns = [{ label: "Name" }, { label: "Pay", kind: "pence" as const }];
+    const layout = pdfColumnLayout(
+      { columns, rows: [["Ana", 900]], total: ["Total", 1234567890] },
+      font,
+      bold,
+      523.28,
+    );
+    expect(bold.widthOfTextAtSize("£12,345,678.90", layout.size) + 6).toBeLessThanOrEqual(
+      layout.widths[1] + 0.01,
+    );
+  });
+
   it("never cuts a heading in a very wide table", async () => {
     const { pdfColumnLayout } = await import("./pdf");
     const { PDFDocument: Doc, StandardFonts } = await import("pdf-lib");

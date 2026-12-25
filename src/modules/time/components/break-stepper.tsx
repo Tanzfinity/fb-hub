@@ -85,6 +85,7 @@ export function BreakStepper({
         </div>
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
           <input
+            data-controlled={edit.next === 0}
             type="checkbox"
             className="size-5"
             checked={edit.next === 0}

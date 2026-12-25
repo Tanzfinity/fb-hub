@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Copy, ExternalLink, Tablet } from "lucide-react";
 import { Alert } from "@/components/ui/feedback";
@@ -21,7 +22,7 @@ export function KioskLinkForm({
   hasLink: boolean;
 }) {
   const t = useTranslations("time.setup");
-  const [state, action] = useActionState<ActionResult, FormData>(createKioskLink, {});
+  const { state, formAction: action, formRef } = useKeptForm<ActionResult>(createKioskLink, {});
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex flex-col gap-4">
@@ -67,7 +68,7 @@ export function KioskLinkForm({
           <p className="text-muted-foreground text-xs">{t("linkOnce")}</p>
         </div>
       ) : null}
-      <form action={action}>
+      <form ref={formRef} action={action}>
         <input type="hidden" name="orgSlug" value={orgSlug} />
         <input type="hidden" name="locationId" value={locationId} />
         <SubmitButton size="md" variant={hasLink ? "secondary" : "primary"}>

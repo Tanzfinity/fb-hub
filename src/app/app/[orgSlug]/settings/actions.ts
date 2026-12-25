@@ -628,7 +628,7 @@ export async function createRole(_: ActionResult, fd: FormData) {
         if (copyError) dbError(t, copyError);
       }
     }
-    redirectTo = `${base}/settings/roles/${role.id}`;
+    redirectTo = `${base}/settings/roles/${role.id}?created=1`;
   });
   if (redirectTo && result.status === "success") redirect(redirectTo);
   return result;

@@ -121,7 +121,7 @@ export async function GET(
     ...r.checklists.daily.map((d) => [formatDate(d.date), d.due, d.completed]),
   ];
   const detail = { from, to, locationId };
-  const stem = `fb-hub-report-${from}-to-${to}`;
+  const stem = `taventra-hub-report-${from}-to-${to}`;
 
   if (format !== "csv") {
     const tf = await getTranslations("reportFile");

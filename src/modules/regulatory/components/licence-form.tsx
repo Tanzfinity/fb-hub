@@ -116,7 +116,7 @@ export async function LicenceForm({
         </Field>
       </div>
       <Field id={`${p}-notes`} label={t("licences.fields.notes")} optionalLabel={t("optional")}>
-        <Textarea name="notes" maxLength={4000} rows={3} defaultValue={licence?.notes ?? ""} />
+        <Textarea name="notes" maxLength={2000} rows={3} defaultValue={licence?.notes ?? ""} />
       </Field>
       <SubmitButton className="self-start">
         {licence ? t("licences.save") : t("licences.add")}

@@ -12,7 +12,7 @@ declare
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; mm uuid; mv uuid; ms uuid; ms2 uuid;
   sup uuid; milk uuid; beans uuid; gin uuid; far uuid; st uuid; st2 uuid; w1 uuid; cid uuid;
-  n int; ok boolean; npass int := 0; q numeric; v bigint; rep jsonb;
+  n int; ok boolean; npass int := 0; q numeric; v bigint; rep jsonb; s13 text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_v text := json_build_object('sub', uv, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -241,7 +241,7 @@ begin
   st2 := public.st_start_stocktake(org_a, loc, 'food', gen_random_uuid());
   if st2 <> st then reset role; raise exception 'STOCK TEST FAILED: S7 second stocktake started'; end if;
   perform public.st_record_count(org_a, st, milk, 11, gen_random_uuid(), now() - interval '2 minutes');
-  perform public.st_record_count(org_a, st, milk, 12, gen_random_uuid(), now() - interval '1 minute');
+  perform public.st_record_count(org_a, st, milk, 12, gen_random_uuid(), now());
   perform public.st_record_count(org_a, st, beans, 7, gen_random_uuid(), null);
   ok := false;
   begin perform public.st_record_count(org_a, st, far, 3, gen_random_uuid(), null);
@@ -360,6 +360,51 @@ begin
   if not ok then raise exception 'STOCK TEST FAILED: S12 cross-organisation item accepted'; end if;
   npass := npass + 1;
 
-  raise exception 'STOCK TESTS PASSED (%/12)', npass;
+  -- S13 Stock that moves while people are counting is kept: the result is the count plus what moved after that line was
+  --     counted, and the difference is against what was expected at that moment. A delivery dated before the count was
+  --     already on the shelf; a "Correction" puts the record right and moves nothing; a count from a phone whose clock
+  --     runs fast is never later than when it arrived.
+  select on_hand into q from public.st_items where id = milk;
+  -- (everything above happened in this same moment; put it before today's counts)
+  update public.st_movements set occurred_at = now() - interval '1 day' where organisation_id = org_a;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  st2 := public.st_start_stocktake(org_a, loc, null, gen_random_uuid());
+  perform public.st_record_count(org_a, st2, milk, 9, gen_random_uuid(), now() - interval '2 hours');
+  perform public.st_record_count(org_a, st2, beans, 6, gen_random_uuid(), now() - interval '2 hours');
+  perform public.st_record_count(org_a, st2, gin, 4, gen_random_uuid(), now() + interval '4 minutes');
+  -- milk: 6 delivered 3 hours ago (before the count) and booked now, 10 delivered and 1 wasted after the count
+  perform public.st_book_delivery(org_a, loc, null, null, jsonb_build_array(jsonb_build_object('item_id', milk, 'quantity', 6)),
+                                  gen_random_uuid(), now() - interval '3 hours');
+  perform public.st_book_delivery(org_a, loc, null, null, jsonb_build_array(jsonb_build_object('item_id', milk, 'quantity', 10)),
+                                  gen_random_uuid(), now() - interval '1 hour');
+  perform public.st_record_waste(org_a, milk, 1, 'spoiled', null, gen_random_uuid(), now() - interval '30 minutes');
+  -- beans: corrected by hand to the count
+  perform public.st_adjust(org_a, beans, -1, 'correction', 'Counted 6', gen_random_uuid());
+  reset role;
+  -- gin: a delivery a minute after the count arrived, while the phone's clock says it was before
+  update public.st_stocktake_counts set received_at = now() - interval '2 minutes' where stocktake_id = st2 and item_id = gin;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.st_book_delivery(org_a, loc, null, null, jsonb_build_array(jsonb_build_object('item_id', gin, 'quantity', 2)),
+                                  gen_random_uuid(), now() - interval '1 minute');
+  perform public.st_submit_stocktake(org_a, st2, null);
+  select string_agg(concat_ws('/', i.name, trim_scale(i.on_hand), trim_scale(l.expected), trim_scale(l.counted),
+                              trim_scale(l.difference), trim_scale(l.moved)), ', ' order by i.name) into s13
+  from public.st_stocktake_lines(org_a, st2) l join public.st_items i on i.id = l.item_id;
+  select value_pence into v from public.st_stocktake_lines(org_a, st2) where item_id = milk;
+  reset role;
+  if (select count(*) from public.st_items i where (i.id = milk and i.on_hand = 18) or (i.id = beans and i.on_hand = 6)
+                                                 or (i.id = gin and i.on_hand = 6)) <> 3 then
+    raise exception 'STOCK TEST FAILED: S13 stock on hand (item/on hand/expected/counted/difference/moved): %', s13;
+  end if;
+  if not exists (select 1 from public.st_movements m where m.stocktake_id = st2 and m.item_id = milk
+                 and m.quantity_change = 9 - (q + 6)) or s13 not like '%/18/' || trim_scale(q + 6) || '/9/%/9%'
+     or v <> round((9 - (q + 6)) * (select unit_cost_pence from public.st_items where id = milk)) then
+    raise exception 'STOCK TEST FAILED: S13 difference (item/on hand/expected/counted/difference/moved): %, value %', s13, v;
+  end if;
+  npass := npass + 1;
+
+  raise exception 'STOCK TESTS PASSED (%/13)', npass;
 end;
 $t$;

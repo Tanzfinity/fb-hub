@@ -6,6 +6,8 @@ import messages from "@/messages/en-GB.json";
 const state = vi.hoisted(() => ({
   permissions: new Set<string>(["staff.manage"]),
   rows: [{ id: "s1" }] as { id: string }[],
+  names: [] as { id: string; name: string }[],
+  insert: vi.fn(),
   update: vi.fn(),
   eq: vi.fn(),
 }));
@@ -42,7 +44,12 @@ vi.mock("@/core/tenancy", async () => {
 });
 
 function query(table: string) {
+  let reading = false;
   const q: Record<string, unknown> = {
+    insert: (values: unknown) => {
+      state.insert(table, values);
+      return q;
+    },
     update: (values: unknown) => {
       state.update(table, values);
       return q;
@@ -52,8 +59,12 @@ function query(table: string) {
       return q;
     },
     is: () => q,
-    select: () => q,
-    then: (resolve: (v: unknown) => unknown) => resolve({ data: state.rows, error: null }),
+    select: (columns: string) => {
+      reading = columns.includes("name");
+      return q;
+    },
+    then: (resolve: (v: unknown) => unknown) =>
+      resolve({ data: reading ? state.names : state.rows, error: null }),
   };
   return q;
 }
@@ -61,7 +72,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ from: (table: string) => query(table) }),
 }));
 
-const { renameSkill, removeSkill } = await import("./actions");
+const { addSkill, renameSkill, removeSkill } = await import("./actions");
 const SKILL = "11111111-1111-4111-8111-111111111111";
 
 function form(values: Record<string, string>) {
@@ -74,8 +85,28 @@ function form(values: Record<string, string>) {
 beforeEach(() => {
   state.permissions = new Set(["staff.manage"]);
   state.rows = [{ id: SKILL }];
+  state.names = [{ id: SKILL, name: "Barista" }];
+  state.insert.mockReset();
   state.update.mockReset();
   state.eq.mockReset();
+});
+
+describe("one skill, one name", () => {
+  const refusal = { status: "error", message: "There is already a skill called Barista." };
+  const OTHER = "22222222-2222-4222-8222-222222222222";
+
+  it("does not add a skill that is already in the matrix, whatever the capitals", async () => {
+    expect(await addSkill({}, form({ name: " barista " }))).toMatchObject(refusal);
+    expect(state.insert).not.toHaveBeenCalled();
+    expect(await addSkill({}, form({ name: "Mixology" }))).toMatchObject({ status: "success" });
+  });
+
+  it("does not rename a skill to another one's name, but lets its own capitals change", async () => {
+    expect(await renameSkill({}, form({ skillId: OTHER, name: "BARISTA" }))).toMatchObject(refusal);
+    expect(await renameSkill({}, form({ skillId: SKILL, name: "BARISTA" }))).toMatchObject({
+      status: "success",
+    });
+  });
 });
 
 describe("renameSkill", () => {

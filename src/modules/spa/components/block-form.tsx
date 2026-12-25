@@ -140,6 +140,7 @@ export function BlockForm({
     return (
       <label key={value} className="flex min-h-11 items-center gap-2 text-sm">
         <input
+          data-controlled={target === value}
           type="radio"
           name="target"
           value={value}
@@ -159,6 +160,7 @@ export function BlockForm({
   ) => (
     <label key={item.id} className="flex min-h-11 items-center gap-2 text-sm">
       <input
+        data-controlled={chosen.includes(item.id)}
         type="checkbox"
         name={name}
         value={item.id}
@@ -259,6 +261,7 @@ export function BlockForm({
       <div className="flex flex-col gap-1">
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
           <input
+            data-controlled={when.nextDay}
             type="checkbox"
             name="nextDay"
             value="1"

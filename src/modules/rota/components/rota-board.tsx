@@ -1873,6 +1873,7 @@ export function RotaBoard(props: RotaBoardProps) {
               {tb("spotlight.label")}
             </label>
             <select
+              data-controlled={spotlight}
               id="rota-spotlight"
               value={spotlight}
               onChange={(e) => setSpotlight(e.target.value)}
@@ -2025,6 +2026,7 @@ export function RotaBoard(props: RotaBoardProps) {
               {employmentTypes.map((x) => (
                 <label key={x} className="flex items-center gap-2 text-xs">
                   <input
+                    data-controlled={types.has(x)}
                     type="checkbox"
                     className="accent-primary size-4"
                     checked={types.has(x)}
@@ -2057,6 +2059,7 @@ export function RotaBoard(props: RotaBoardProps) {
               {props.tags.map((x) => (
                 <label key={x.id} className="flex items-center gap-2 text-xs">
                   <input
+                    data-controlled={tagFilter.has(x.id)}
                     type="checkbox"
                     className="accent-primary size-4"
                     checked={tagFilter.has(x.id)}

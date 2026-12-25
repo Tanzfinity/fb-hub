@@ -5,6 +5,8 @@ import { Input, Label } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { mondayOf } from "@/modules/rota/week";
 import { decideRequest } from "../actions";
+import type { LeaveCheck } from "../leave-check";
+import { LeaveCheckLines } from "./leave-check-lines";
 
 type Request = { id: string; membershipId: string; startsOn: string; note: string | null };
 
@@ -23,9 +25,12 @@ export async function LeaveQuickDecision({
   orgSlug,
   id,
   name,
+  check,
 }: {
   orgSlug: string;
   id: string;
+  /** Clashing shifts and the holiday left, shown before Approve (loadLeaveChecks). */
+  check?: LeaveCheck;
   /** Read out after each button, so they are not all just "Approve". */
   name: string;
 }) {
@@ -33,9 +38,10 @@ export async function LeaveQuickDecision({
   return (
     <ActionForm
       action={decideRequest}
-      className="flex-row flex-wrap gap-2.5 px-4 pt-1 pb-4 md:max-w-md md:justify-end md:gap-2 md:p-0 *:[[role=alert]]:basis-full"
+      className="flex-row flex-wrap gap-2.5 px-4 pt-1 pb-4 md:max-w-md md:justify-end md:gap-2 md:p-0 md:text-right *:[[role=alert]]:basis-full"
     >
       <Fields orgSlug={orgSlug} id={id} />
+      <LeaveCheckLines id={`q-${id}`} check={check} />
       {(["decline", "approve"] as const).map((decision) => (
         <SubmitButton
           key={decision}
@@ -56,7 +62,15 @@ export async function LeaveQuickDecision({
 }
 
 /** The whole decision: the person's note, that week's rota, a note back, or a question. */
-export async function LeaveDecision({ orgSlug, request }: { orgSlug: string; request: Request }) {
+export async function LeaveDecision({
+  orgSlug,
+  request,
+  check,
+}: {
+  orgSlug: string;
+  request: Request;
+  check?: LeaveCheck;
+}) {
   const t = await getTranslations("approvals");
   const tr = await getTranslations("requests");
   const base = `/app/${orgSlug}`;
@@ -77,6 +91,7 @@ export async function LeaveDecision({ orgSlug, request }: { orgSlug: string; req
       </div>
       <ActionForm action={decideRequest} className="flex-row flex-wrap items-end gap-3">
         <Fields orgSlug={orgSlug} id={request.id} />
+        <LeaveCheckLines id={request.id} check={check} />
         <div className="flex min-w-56 flex-1 flex-col gap-1">
           <Label htmlFor={`leave-note-${request.id}`}>{t("decisionNote")}</Label>
           <Input id={`leave-note-${request.id}`} name="note" maxLength={300} />

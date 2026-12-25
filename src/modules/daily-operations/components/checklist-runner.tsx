@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Alert, Badge } from "@/components/ui/feedback";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/form-controls";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/client";
+import { parseReading } from "@/modules/daily-operations/reading";
 import type { ActionResult } from "@/core/action-result";
 import { completeRun, recordResponse } from "../actions";
 import { addToOutbox, flushOutbox, readOutbox, type OutboxEntry } from "../outbox";
@@ -95,7 +97,11 @@ export function ChecklistRunner({
   const [online, setOnline] = useState(true);
   const [queued, setQueued] = useState(0);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
-  const [completeState, completeAction] = useActionState<ActionResult, FormData>(completeRun, {});
+  const {
+    state: completeState,
+    formAction: completeAction,
+    formRef: completeRef,
+  } = useKeptForm<ActionResult>(completeRun, {});
 
   const patch = (itemId: string, value: Partial<ItemState>) =>
     setAnswers((a) => ({ ...a, [itemId]: { ...a[itemId], ...value } }));
@@ -296,9 +302,9 @@ export function ChecklistRunner({
                       className="flex gap-2"
                       onSubmit={(e) => {
                         e.preventDefault();
-                        const n = Number(drafts[item.id]?.replace(",", "."));
-                        if (drafts[item.id]?.trim() && Number.isFinite(n))
-                          void save(item, { valueNumber: n });
+                        const n = parseReading(drafts[item.id] ?? "");
+                        if (n === null) patch(item.id, { status: "error", error: t("notANumber") });
+                        else void save(item, { valueNumber: n });
                       }}
                     >
                       <div className="flex-1">
@@ -375,7 +381,7 @@ export function ChecklistRunner({
         </ol>
       </section>
 
-      <form action={completeAction} className="flex flex-col gap-3">
+      <form ref={completeRef} action={completeAction} className="flex flex-col gap-3">
         <input type="hidden" name="orgSlug" value={orgSlug} />
         <input type="hidden" name="runId" value={runId} />
         {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}

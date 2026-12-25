@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
 import { useTranslations } from "next-intl";
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
@@ -24,7 +24,7 @@ export function BriefingPanel({
   brief: (state: ActionResult, fd: FormData) => Promise<ActionResult>;
 }) {
   const t = useTranslations("aiCore");
-  const [state, action] = useActionState(brief, {} as ActionResult);
+  const { state, formAction: action, formRef } = useKeptForm(brief, {} as ActionResult);
   const answer = state.status === "success" ? (state.data as Answer | undefined) : undefined;
   return (
     <div className="flex flex-col gap-4">
@@ -35,7 +35,7 @@ export function BriefingPanel({
         description={t("briefingHint")}
       >
         <BoxBody>
-          <form action={action}>
+          <form ref={formRef} action={action}>
             <input type="hidden" name="orgSlug" value={orgSlug} />
             <BriefingButton label={t("briefingButton")} />
           </form>

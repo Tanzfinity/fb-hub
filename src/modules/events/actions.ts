@@ -4,9 +4,15 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
-import { poundsToPence } from "@/core/money";
+import { formatPence, poundsToPence } from "@/core/money";
 import { ForbiddenError } from "@/core/permissions";
-import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import {
+  ActionError,
+  invalidInput,
+  runAction,
+  throwDbError,
+  type Translate,
+} from "@/core/server-action";
 import { can, type Workspace } from "@/core/tenancy";
 import { londonLocalToIso } from "@/core/time";
 import {
@@ -49,12 +55,17 @@ function fields(fd: FormData, names: string[]) {
   return Object.fromEntries(names.map((n) => [n, fd.get(n)]));
 }
 
+/** The most an event's total or deposit can be: the database's own limit (ev_event_details). */
+const MAX_EVENT_PENCE = 100_000_000;
+
 /** "", null → null; "0" → 0; otherwise pounds → pence (or an error). */
-function moneyToPence(value: string | null, message: string): number | null {
+function moneyToPence(value: string | null, t: Translate): number | null {
   if (value === null) return null;
   if (/^[£\s]*0+(\.0{1,2})?$/.test(value)) return 0;
   const pence = poundsToPence(value);
-  if (pence === null) throw new ActionError(message);
+  if (pence === null) throw new ActionError(t("errors.money"));
+  if (pence > MAX_EVENT_PENCE)
+    throw new ActionError(t("errors.moneyMax", { max: formatPence(MAX_EVENT_PENCE) }));
   return pence;
 }
 
@@ -235,8 +246,8 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
           company: d.company,
           phone: d.phone,
           email: d.email,
-          quoted_total_pence: moneyToPence(d.quoted, t("errors.money")),
-          deposit_pence: moneyToPence(d.deposit, t("errors.money")),
+          quoted_total_pence: moneyToPence(d.quoted, t),
+          deposit_pence: moneyToPence(d.deposit, t),
           deposit_due_on: d.depositDueOn,
           deposit_paid_on: d.depositPaidOn,
           sales_notes: d.salesNotes,

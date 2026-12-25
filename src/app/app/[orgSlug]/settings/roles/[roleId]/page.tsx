@@ -24,8 +24,10 @@ const GROUP_ORDER = ["org", "billing", "locations", "people", "roles", "modules"
 
 export default async function RolePage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/settings/roles/[roleId]">) {
   const { orgSlug, roleId } = await params;
+  const { created } = await searchParams;
   const workspace = await getWorkspace(orgSlug);
   if (!can(workspace, "roles.manage") && !can(workspace, "people.view")) notFound();
   if (!uuidSchema.safeParse(roleId).success) notFound();
@@ -81,6 +83,7 @@ export default async function RolePage({
           .join(" · ")}
       />
 
+      {created ? <Alert tone="success">{t("created")}</Alert> : null}
       {isOwnerRole ? (
         <Alert tone="info" title={t("ownerTitle")}>
           {t("ownerBody")}

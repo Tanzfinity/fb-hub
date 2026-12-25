@@ -44,10 +44,21 @@ export const licenceSchema = z
       .optional()
       .transform((v) => (v ? v : null)),
     status: z.enum(LICENCE_STATUSES).default("active"),
-    itemIds: z.array(uuid).max(50).default([]),
-    notes: optionalText(4000),
+    itemIds: z.array(uuid).max(20).default([]),
+    notes: optionalText(2000),
   })
-  .refine((l) => !l.nextDateOn || l.nextDateKind !== null, { path: ["nextDateKind"] });
+  .refine((l) => !l.nextDateOn || l.nextDateKind !== null, { path: ["nextDateKind"] })
+  .refine((l) => !l.grantedOn || !l.expiresOn || l.expiresOn >= l.grantedOn, { path: ["order"] });
+
+/** The message for what is wrong (licences.errors), or null when only "not valid" can be said. */
+export function licenceProblem(
+  error: z.ZodError,
+): "dates" | "order" | "nextDateKind" | "notes" | null {
+  const wrong = new Set(error.issues.map((i) => i.path[0]));
+  if (["grantedOn", "expiresOn", "nextDateOn"].some((f) => wrong.has(f))) return "dates";
+  for (const f of ["order", "nextDateKind", "notes"] as const) if (wrong.has(f)) return f;
+  return null;
+}
 
 export const conditionSchema = z.object({
   id: optionalUuid,

@@ -1,7 +1,8 @@
 "use client";
 
+import { useKeptForm } from "@/components/forms/use-kept-form";
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ export function RequestAccessForm({
   idPrefix?: string;
 }) {
   const t = useTranslations("access.request");
-  const [state, action] = useActionState<RequestAccessState, FormData>(requestAccess, {});
+  const { state, formAction: action, formRef } = useKeptForm<RequestAccessState>(requestAccess, {});
   // The server sends a new challenge when the last one expired or was refused.
   const challenge = state.challenge ?? first;
   const [solved, setSolved] = useState<{ challenge: string; solution: string } | null>(null);
@@ -68,7 +69,7 @@ export function RequestAccessForm({
         <CardDescription>{t("subtitle")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={action} className="flex flex-col gap-5">
+        <form ref={formRef} action={action} className="flex flex-col gap-5">
           {state.error ? <Alert tone="danger">{t(`errors.${state.error}`)}</Alert> : null}
           <Field id={`${idPrefix}-business`} label={t("businessName")}>
             <Input

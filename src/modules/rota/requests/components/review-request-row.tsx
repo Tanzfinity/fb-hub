@@ -8,6 +8,8 @@ import { mondayOf } from "@/modules/rota/week";
 import { OPEN_STATUSES, STATUS_TONE } from "../logic";
 import type { ReviewItem } from "../data";
 import { decideRequest } from "../actions";
+import type { LeaveCheck } from "../leave-check";
+import { LeaveCheckLines } from "./leave-check-lines";
 import { kindText, RequestHistory, RequestStatus, whenText } from "./request-parts";
 
 const span = (from: string, to: string) =>
@@ -43,6 +45,7 @@ export async function ReviewRequestRow({
   names,
   departmentNames,
   me,
+  check,
 }: {
   r: ReviewItem;
   /** Cover reads that failed: said so, never shown as none. */
@@ -52,6 +55,7 @@ export async function ReviewRequestRow({
   names: ReadonlyMap<string, string>;
   departmentNames: ReadonlyMap<string, string>;
   me: string;
+  check?: LeaveCheck;
 }) {
   const t = await getTranslations("requests");
   const tw = await getTranslations("rota.weekdays");
@@ -186,6 +190,7 @@ export async function ReviewRequestRow({
               ) : null}
             </div>
           </details>
+          <LeaveCheckLines id={r.id} check={check} />
           <div className="flex flex-wrap gap-2">
             {(["decline", "approve"] as const).map((decision) => (
               <SubmitButton

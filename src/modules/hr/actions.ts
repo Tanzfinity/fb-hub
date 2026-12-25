@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
-import { poundsToPence } from "@/core/money";
+import { formatPence, poundsToPence } from "@/core/money";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 
 /**
@@ -69,6 +69,9 @@ export async function revealNi(_: ActionResult, fd: FormData) {
   });
 }
 
+/** The checks of public.pay_rate_minimum, named as in payroll_checks. */
+type PayWarning = "below_minimum" | "min_wage_no_dob" | "apprentice_year";
+
 export async function setPayRate(_: ActionResult, fd: FormData) {
   return runAction(fd, PAY, async ({ supabase, t }) => {
     const parsed = z
@@ -97,6 +100,22 @@ export async function setPayRate(_: ActionResult, fd: FormData) {
       p_note: parsed.data.note || null,
     });
     if (error) await throwDbError(error);
+    // Saved whatever the answer: a rate below the minimum wage is a warning, not a block.
+    if (parsed.data.payType === "hourly") {
+      const { data: low } = await supabase.rpc("pay_rate_minimum", {
+        p_membership: parsed.data.membershipId,
+        p_amount_pence: pence,
+        p_effective_from: parsed.data.effectiveFrom,
+      });
+      const warning = low as { check: PayWarning; minimum_pence: number } | null;
+      if (warning)
+        return {
+          message: t("paySaved"),
+          warning: t(`payWarnings.${warning.check}`, {
+            minimum: formatPence(warning.minimum_pence),
+          }),
+        };
+    }
     return { message: t("paySaved") };
   });
 }

@@ -2896,6 +2896,7 @@ export type Database = {
         Args: { p_organisation_id: string; p_stocktake_id: string };
         Returns: {
           item_id: string; expected: number; counted: number; difference: number; value_pence: number | null;
+          moved: number;
         }[];
       };
       ev_save_space: {
@@ -3390,6 +3391,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      decide_leave_with_shifts: {
+        Args: { p_id: string; p_note: string | null; p_internal_note: string | null; p_overlap: "keep" | "vacate" };
+        Returns: Json;
+      };
       request_clarification: {
         Args: {
           p_kind: "leave" | "unavailability";
@@ -3491,6 +3496,10 @@ export type Database = {
       pay_current: {
         Args: { p_org: string };
         Returns: { membership_id: string; pay_type: string; amount_pence: number; effective_from: string }[];
+      };
+      pay_rate_minimum: {
+        Args: { p_membership: string; p_amount_pence: number; p_effective_from: string };
+        Returns: Json;
       };
       pay_set_rate: {
         Args: {

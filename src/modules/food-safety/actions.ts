@@ -18,6 +18,7 @@ import {
   DELIVERY_OUTCOMES,
   EQUIPMENT_KINDS,
   RETENTION_CHOICES,
+  deliveryTooWarm,
 } from "./constants";
 import { parseTemperature } from "./format";
 import type { CleaningEntry, TemperatureEntry } from "./outbox";
@@ -228,6 +229,7 @@ export async function recordDelivery(_: ActionResult, fd: FormData) {
     }
     return {
       message: d.outcome === "accepted" ? t("deliveries.recorded") : t("deliveries.recordedIssue"),
+      ...(deliveryTooWarm(d.outcome, chilled.value) ? { warning: t("deliveries.tooWarm") } : {}),
     };
   });
 }

@@ -494,7 +494,7 @@ begin
   set local role authenticated;
   select title || severity || link into s from public.action_centre(org_a) where kind = 'spa_online_request' and ref_id = bk;
   reset role;
-  if s is distinct from 'Swedish massage · ' || to_char(d, 'DD/MM') || ' 16:002/spa/bookings/' || bk then
+  if s is distinct from 'Swedish massage · ' || to_char(d, 'DD/MM') || ' 16:002/spa/bookings/' || (j ->> 'ref') then
     raise exception 'SPA ONLINE TEST FAILED: O17 item %', s; end if;
   foreach t in array array[c_k, c_b] loop
     perform set_config('request.jwt.claims', t, true);

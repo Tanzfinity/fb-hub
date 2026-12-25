@@ -56,3 +56,14 @@ export function sortAssignedQualifications<T extends AssignedLike>(items: T[], t
     return a.due_on < b.due_on ? -1 : 1;
   });
 }
+
+/** A certificate that has not been issued yet, or that ends before it starts ("" = no date). */
+export function certificateDatesProblem(
+  issuedOn: string,
+  expiresOn: string,
+  today: string,
+): "certificateFuture" | "certificateDates" | null {
+  if (issuedOn && issuedOn > today) return "certificateFuture";
+  if (issuedOn && expiresOn && expiresOn < issuedOn) return "certificateDates";
+  return null;
+}

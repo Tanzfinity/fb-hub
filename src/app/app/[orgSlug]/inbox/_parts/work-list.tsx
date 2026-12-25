@@ -14,6 +14,7 @@ import {
   LeaveDecision,
   LeaveQuickDecision,
 } from "@/modules/rota/requests/components/leave-decision";
+import { loadLeaveChecks } from "@/modules/rota/requests/load-leave-checks";
 import { workRows, type WorkRow as Row } from "../_lib/rows";
 import { BoxRow } from "@/components/ui/box-row";
 
@@ -96,6 +97,10 @@ async function Group({
   ]);
   const slug = ws.organisation.slug;
   const now = nowMs();
+  const checks = await loadLeaveChecks(
+    ws,
+    rows.flatMap((r) => (r.leave ? [r.leave.id] : [])),
+  );
   const phone = whole ? rows.length : SHOWN_PHONE[group];
   const wide = whole ? rows.length : SHOWN;
   const more = (n: number) => t("seeMore", { count: rows.length - n });
@@ -119,7 +124,12 @@ async function Group({
                 className={i >= phone ? "max-md:hidden" : undefined}
                 buttons={
                   leave ? (
-                    <LeaveQuickDecision orgSlug={slug} id={leave.id} name={line.title} />
+                    <LeaveQuickDecision
+                      orgSlug={slug}
+                      id={leave.id}
+                      name={line.title}
+                      check={checks.get(leave.id)}
+                    />
                   ) : undefined
                 }
                 more={
@@ -130,7 +140,11 @@ async function Group({
                         <span className="sr-only">, {line.title}</span>
                       </summary>
                       <div className="flex flex-col gap-3 pt-1 pb-2">
-                        <LeaveDecision orgSlug={slug} request={leave} />
+                        <LeaveDecision
+                          orgSlug={slug}
+                          request={leave}
+                          check={checks.get(leave.id)}
+                        />
                       </div>
                     </details>
                   ) : undefined
@@ -163,6 +177,10 @@ async function Several({ ws, rows }: { ws: Workspace; rows: Row<ActionItem>[] })
   ]);
   const slug = ws.organisation.slug;
   const now = nowMs();
+  const checks = await loadLeaveChecks(
+    ws,
+    rows.flatMap((r) => (r.leave ? [r.leave.id] : [])),
+  );
   return (
     <BulkLeaveList
       orgSlug={slug}
@@ -180,7 +198,7 @@ async function Several({ ws, rows }: { ws: Workspace; rows: Row<ActionItem>[] })
                   <p className="font-bold">{line.title}</p>
                   <p className="text-muted-foreground text-[15px]">{line.sub}</p>
                 </div>
-                <LeaveDecision orgSlug={slug} request={leave} />
+                <LeaveDecision orgSlug={slug} request={leave} check={checks.get(leave.id)} />
               </>
             ),
           },

@@ -99,13 +99,13 @@ export function cellLines(text: string, font: PDFFont, size: number, width: numb
 }
 
 /**
- * Column widths sized from the content (first 300 rows) and the longest word of each
+ * Column widths sized from the content (first 300 rows and the total) and the longest word of each
  * header, stepping the font down from 8 pt to 6 pt for wide tables so figures are not cut.
  * Spare width goes to text columns by their relative width; text that still does not fit
  * wraps onto more lines (cellLines), so no value or heading is ever cut.
  */
 export function pdfColumnLayout(
-  s: Pick<Section, "columns" | "rows">,
+  s: Pick<Section, "columns" | "rows" | "total">,
   font: PDFFont,
   bold: PDFFont,
   usable: number,
@@ -134,6 +134,10 @@ export function pdfColumnLayout(
           ...sample.map((row) =>
             font.widthOfTextAtSize(pdfSafe(displayCell(row[j] ?? null, c.kind)), size),
           ),
+          // The total is in bold, and usually the longest figure in its column.
+          s.total
+            ? bold.widthOfTextAtSize(pdfSafe(displayCell(s.total[j] ?? null, c.kind)), size)
+            : 0,
         ) + PAD;
       return Math.max(isText[j] ? Math.min(content, TEXT_CAP) : content, headMin[j]);
     });

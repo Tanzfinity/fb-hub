@@ -97,6 +97,7 @@ export function ReadersPicker({
                 <li key={d.id}>
                   <label className="has-focus-visible:outline-ring flex min-h-11 items-start gap-3 py-2 has-focus-visible:outline-2 has-disabled:opacity-60">
                     <input
+                      data-controlled={checked}
                       type="checkbox"
                       className="accent-primary mt-0.5 size-5 shrink-0"
                       checked={checked}
@@ -163,6 +164,7 @@ export function ReadersPicker({
                 <li key={p.id}>
                   <label className="has-focus-visible:outline-ring flex min-h-11 items-start gap-3 py-2 has-focus-visible:outline-2 has-disabled:opacity-60">
                     <input
+                      data-controlled={checked}
                       type="checkbox"
                       className="accent-primary mt-0.5 size-5 shrink-0"
                       checked={checked}

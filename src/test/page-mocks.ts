@@ -16,6 +16,8 @@ export const page: {
   perms: string[] | null;
   modules: string[] | null;
   aal: "aal1" | "aal2";
+  /** True for someone placed at no property. */
+  nowhere?: boolean;
 } = { tables: {}, perms: null, modules: null, aal: "aal1" };
 
 function translator(n?: string) {
@@ -35,6 +37,9 @@ vi.mock("next/navigation", async (orig) => ({
   useSearchParams: () => new URLSearchParams(),
   notFound: () => {
     throw new Error("NOT_FOUND");
+  },
+  redirect: (to: string) => {
+    throw new Error(`REDIRECT ${to}`);
   },
 }));
 // Asks the auth server which factors the person has: a page test only needs to see that it is there.
@@ -77,7 +82,8 @@ vi.mock("@/core/properties", async (orig) => {
   const current = { id: ID(1), name: "Oakmere House" };
   return {
     ...(await orig<object>()),
-    getCurrentProperty: async () => ({ current, properties: [current] }),
+    getCurrentProperty: async () =>
+      page.nowhere ? { current: null, properties: [] } : { current, properties: [current] },
     getPropertyScope: async () => ({
       mode: "one",
       current,

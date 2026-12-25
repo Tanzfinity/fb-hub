@@ -1,6 +1,7 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
+import { startTransition, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Field, Input } from "@/components/ui/form-controls";
@@ -53,11 +54,16 @@ function saveCsv(name: string, rows: string[][]) {
 
 export function ImportForm({ orgSlug }: { orgSlug: string }) {
   const t = useTranslations("settings.people.import");
-  const [preview, previewAction] = useActionState<ActionResult, FormData>(previewPeopleImport, {});
-  const [sent, sendAction, sending] = useActionState<ActionResult, FormData>(
-    confirmPeopleImport,
-    {},
-  );
+  const {
+    state: preview,
+    formAction: previewAction,
+    formRef: previewRef,
+  } = useKeptForm<ActionResult>(previewPeopleImport, {});
+  const {
+    state: sent,
+    formAction: sendAction,
+    pending: sending,
+  } = useKeptForm<ActionResult>(confirmPeopleImport, {});
   // React clears the file box after a form action, so the checked file is kept here and
   // sent again on confirm (the server reads and checks it again).
   const [checkedFile, setCheckedFile] = useState<File | null>(null);
@@ -120,6 +126,7 @@ export function ImportForm({ orgSlug }: { orgSlug: string }) {
 
   return (
     <form
+      ref={previewRef}
       action={previewAction}
       onSubmit={(e) => {
         const f = new FormData(e.currentTarget).get("file");

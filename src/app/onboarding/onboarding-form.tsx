@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +19,11 @@ export function OnboardingForm() {
   const tv = useTranslations("validation");
   const tb = useTranslations("businessTypes");
   const tc = useTranslations("common");
-  const [state, action] = useActionState<OnboardingState, FormData>(createOrganisation, {});
+  const {
+    state,
+    formAction: action,
+    formRef,
+  } = useKeptForm<OnboardingState>(createOrganisation, {});
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
@@ -38,7 +43,7 @@ export function OnboardingForm() {
         <CardDescription>{t("subtitle")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={action} className="flex flex-col gap-6" noValidate>
+        <form ref={formRef} action={action} className="flex flex-col gap-6" noValidate>
           {state.error ? <Alert tone="danger">{t(`errors.${state.error}`)}</Alert> : null}
 
           <Field

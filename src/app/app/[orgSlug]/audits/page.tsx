@@ -85,16 +85,20 @@ export default async function AuditsPage({
   const late = overdue(due, today, (s) => ({ due: s.next_due_on, active: !s.in_progress_run }));
   const templateName = new Map((templates ?? []).map((tpl) => [tpl.id, tpl.name]));
   const site = new Map(properties.map((p) => [p.id, p.name]));
-  const adding = sp.new === "1";
+  // The same rule as startAudit and au_start_run.
+  const mayStart = manager || can(ws, "audits.conduct");
+  const adding = mayStart && sp.new === "1";
   const startable = (templates ?? []).filter((tpl) => !tpl.archived_at && tpl.current_version_id);
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("title")}
-        description={manager ? t("descriptionManager") : t("descriptionStaff")}
+        description={t(
+          manager ? "descriptionManager" : mayStart ? "descriptionStaff" : "descriptionReader",
+        )}
         actions={
-          adding ? undefined : (
+          adding || !mayStart ? undefined : (
             <Button asChild>
               <Link href={`${base}?new=1`}>{t("startTitle")}</Link>
             </Button>
@@ -208,7 +212,7 @@ export default async function AuditsPage({
                 <Button asChild variant="secondary" className="self-start md:self-auto">
                   <Link href={`${base}/runs/${s.in_progress_run}`}>{t("open")}</Link>
                 </Button>
-              ) : (
+              ) : mayStart ? (
                 <ActionForm action={startAudit}>
                   <input type="hidden" name="orgSlug" value={slug} />
                   <input type="hidden" name="templateId" value={s.template_id} />
@@ -218,7 +222,7 @@ export default async function AuditsPage({
                     {t("start")}
                   </SubmitButton>
                 </ActionForm>
-              )}
+              ) : null}
             </ActionRow>
           ))}
         </ListRows>

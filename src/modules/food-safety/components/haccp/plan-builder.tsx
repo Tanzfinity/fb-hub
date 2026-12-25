@@ -236,6 +236,7 @@ export function PlanBuilder({
             {(["cleaning", "training", "equipment"] as const).map((k) => (
               <label key={k} className="flex min-h-11 items-center gap-3 text-sm">
                 <input
+                  data-controlled={draft.prerequisites[k]}
                   type="checkbox"
                   className="accent-primary size-5"
                   checked={draft.prerequisites[k]}
@@ -390,6 +391,7 @@ export function PlanBuilder({
 
                   <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
                     <input
+                      data-controlled={step.ccp !== null}
                       type="checkbox"
                       role="switch"
                       className="accent-primary size-5"
@@ -512,6 +514,7 @@ export function PlanBuilder({
                               className="flex min-h-11 items-center gap-3 text-sm"
                             >
                               <input
+                                data-controlled={checked}
                                 type="checkbox"
                                 className="accent-primary size-5"
                                 checked={checked}

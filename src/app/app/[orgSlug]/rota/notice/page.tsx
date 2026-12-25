@@ -83,7 +83,13 @@ export default async function ShiftNoticePage({
   const t = await getTranslations("shiftNotice");
   const tr = await getTranslations("rota");
   const { current } = await getCurrentProperty(ws);
-  if (!current) return <Alert tone="info">{tr("noProperty")}</Alert>;
+  if (!current)
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={t("title")} />
+        <Alert tone="info">{tr("noProperty")}</Alert>
+      </div>
+    );
   const today = londonToday();
   const from = parseWeek(sp.from, addDays(today, -(PERIOD_DAYS - 7)));
   const to = addDays(from, PERIOD_DAYS);

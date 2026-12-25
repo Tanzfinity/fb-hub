@@ -77,3 +77,14 @@ export const priceSchema = z
 
 export type CostingInput = z.output<typeof costingSchema>;
 export type PriceInput = z.output<typeof priceSchema>;
+
+/** Which box to correct (stock.costing.errors). */
+export function costingProblem(
+  error: z.ZodError,
+): "quantity" | "yield" | "target" | "price" | "invalid" {
+  const wrong = new Set(error.issues.map((i) => i.path[0]));
+  if (wrong.has("price")) return "price";
+  if (wrong.has("yieldPortions")) return "yield";
+  if (wrong.has("targetGp")) return "target";
+  return wrong.has("lines") ? "quantity" : "invalid";
+}

@@ -28,6 +28,10 @@ export type CleaningFrequency = (typeof CLEANING_FREQUENCIES)[number];
 export const DELIVERY_OUTCOMES = ["accepted", "accepted_with_issue", "rejected"] as const;
 export type DeliveryOutcome = (typeof DELIVERY_OUTCOMES)[number];
 
+/** Accepted without an issue although the chilled food was above 8°C (source above). */
+export const deliveryTooWarm = (outcome: DeliveryOutcome, chilled: number | null) =>
+  outcome === "accepted" && chilled !== null && chilled > SUGGESTED_LIMITS.display.max!;
+
 export const CLEANING_STATUS_TONE = {
   done: "success",
   late: "warning",

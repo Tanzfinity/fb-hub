@@ -4,6 +4,10 @@ export type ActionResult = {
   message?: string;
   /** One-time invitation link (only returned when an invitation is created). */
   link?: string;
+  /** Saved, but something needs a look: stays in the form until the next submit. */
+  warning?: string;
+  /** Where to go next, shown as a link in the confirmation message. */
+  next?: { href: string; label: string };
   /** A value shown once in the form (e.g. a revealed National Insurance number). */
   value?: string;
   /** Structured result for client components (e.g. the rota board's review). */

@@ -292,3 +292,14 @@ describe("lists with their add form behind a button", () => {
     expect(forms(await show(import("./waitlist/page"), { new: "1" }))).toEqual([]);
   });
 });
+
+describe("a booking's address", () => {
+  it("by its id, as older notifications have it, goes to its reference", async () => {
+    page.tables = { spa_bookings: [{ ref: "SPA-NH9RM" }] };
+    const open = view((await import("./bookings/[ref]/page")).default as never, { ref: ID(7) });
+    await expect(open).rejects.toThrow("REDIRECT /app/x/spa/bookings/SPA-NH9RM");
+    page.tables = { spa_bookings: [] };
+    const none = view((await import("./bookings/[ref]/page")).default as never, { ref: ID(7) });
+    await expect(none).rejects.toThrow("NOT_FOUND");
+  });
+});

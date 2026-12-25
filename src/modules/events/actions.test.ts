@@ -103,6 +103,21 @@ describe("saveEvent", () => {
     guests: "80",
   };
 
+  it("refuses a price above the database's limit in words, before saving anything", async () => {
+    state.permissions = new Set(["events.manage"]);
+    for (const over of [
+      ["quoted", "1000000.01"],
+      ["deposit", "99999999"],
+    ] as const) {
+      const result = await saveEvent({}, form({ ...booking, [over[0]]: over[1] }));
+      expect(result).toMatchObject({
+        status: "error",
+        message: "The highest amount you can enter is £1,000,000.00.",
+      });
+    }
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+
   it("refuses unreadable answers with their own message, before saving anything", async () => {
     state.permissions = new Set(["events.manage"]);
     const result = await saveEvent({}, form({ ...booking, answers: "{not json" }));

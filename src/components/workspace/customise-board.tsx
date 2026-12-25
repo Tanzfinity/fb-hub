@@ -215,6 +215,7 @@ export function CustomiseBoard({
               {choice.options.map((o) => (
                 <label key={o.value} className="flex min-h-11 items-center gap-2.5">
                   <input
+                    data-controlled={chosen === o.value}
                     type="radio"
                     name={`${headingId}-${choice.name}`}
                     value={o.value}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
 import { useTranslations } from "next-intl";
 import { Alert } from "@/components/ui/feedback";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -10,10 +10,14 @@ import { acceptAcceptableUse, type AcceptTermsState } from "./actions";
 
 export function AcceptForm({ next }: { next: string }) {
   const t = useTranslations("auth.acceptTerms");
-  const [state, action] = useActionState<AcceptTermsState, FormData>(acceptAcceptableUse, {});
+  const {
+    state,
+    formAction: action,
+    formRef,
+  } = useKeptForm<AcceptTermsState>(acceptAcceptableUse, {});
   const invalid = state.error === "termsRequired";
   return (
-    <form action={action} className="flex flex-col gap-5" noValidate>
+    <form ref={formRef} action={action} className="flex flex-col gap-5" noValidate>
       <input type="hidden" name="next" value={next} />
       {state.error === "generic" ? <Alert tone="danger">{t("errors.generic")}</Alert> : null}
       <div className="flex flex-col gap-1.5">

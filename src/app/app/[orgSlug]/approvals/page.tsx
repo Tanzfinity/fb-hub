@@ -17,6 +17,7 @@ import { displayName, listPeople, listTeam } from "@/core/people";
 import { getWorkspace } from "@/core/tenancy";
 import { formatDate, formatDateTime, isoToLondonLocal } from "@/core/time";
 import { decideAvailability, decideClaim } from "@/modules/rota/actions";
+import { loadLeaveChecks } from "@/modules/rota/requests/load-leave-checks";
 import { BulkLeaveList } from "@/modules/rota/requests/components/bulk-leave-list";
 import {
   LeaveDecision,
@@ -77,6 +78,10 @@ export default async function ApprovalsPage({
     listTeam(ws),
     supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
   ]);
+  const checks = await loadLeaveChecks(
+    ws,
+    a.leave.map((l) => l.id),
+  );
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
   const total = KINDS.reduce((n, k) => n + a[k].length, 0);
   const kinds = KINDS.filter((k) => a[k].length > 0);
@@ -236,12 +241,14 @@ export default async function ApprovalsPage({
             })}
             word={null}
             open={tin("open")}
-            buttons={<LeaveQuickDecision orgSlug={slug} id={l.id} name={name} />}
+            buttons={
+              <LeaveQuickDecision orgSlug={slug} id={l.id} name={name} check={checks.get(l.id)} />
+            }
             more={
               <details className="px-5 pb-3">
                 <summary className={SUMMARY}>{named(tin("noteOrQuestion"), name)}</summary>
                 <div className="flex flex-col gap-3 pt-1 pb-2">
-                  <LeaveDecision orgSlug={slug} request={l} />
+                  <LeaveDecision orgSlug={slug} request={l} check={checks.get(l.id)} />
                 </div>
               </details>
             }
@@ -442,7 +449,7 @@ export default async function ApprovalsPage({
                       })}
                     </p>
                   </div>
-                  <LeaveDecision orgSlug={slug} request={l} />
+                  <LeaveDecision orgSlug={slug} request={l} check={checks.get(l.id)} />
                 </>
               ),
             }))}

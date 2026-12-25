@@ -214,6 +214,7 @@ function AcceptForm({
       <div className="flex flex-col gap-1">
         <label className="flex min-h-11 items-center gap-2 font-semibold">
           <input
+            data-controlled={ticked}
             type="checkbox"
             name="agree"
             required

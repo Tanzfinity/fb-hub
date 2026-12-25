@@ -77,6 +77,7 @@ export function IssueForm({
             return (
               <label key={k} className="flex min-h-11 cursor-pointer items-center gap-2">
                 <input
+                  data-controlled={kind === k}
                   type="radio"
                   name="kind"
                   value={k}

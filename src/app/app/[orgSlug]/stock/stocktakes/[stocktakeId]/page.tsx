@@ -74,6 +74,7 @@ export default async function StocktakePage({
           counted: number;
           difference: number;
           value_pence: number | null;
+          moved: number;
         }>((from, to) =>
           supabase
             .rpc("st_stocktake_lines", {
@@ -98,11 +99,13 @@ export default async function StocktakePage({
       expected: Number(l.expected),
       counted: Number(l.counted),
       difference: Number(l.difference),
+      moved: Number(l.moved),
       item: itemById.get(l.item_id),
     }))
     .sort(
       (a, b) => Math.abs(b.value_pence ?? b.difference) - Math.abs(a.value_pence ?? a.difference),
     );
+  const anyMoved = results.some((r) => r.moved !== 0);
   const varianceTotal = manager ? results.reduce((sum, r) => sum + (r.value_pence ?? 0), 0) : null;
   const canCancel = inProgress && (manager || take.started_by === ws.user.id);
 
@@ -142,7 +145,11 @@ export default async function StocktakePage({
             : t("stocktakes.titleAll")
         }
       />
-      {submitted ? <Alert tone="success">{t("stocktakes.submittedNotice")}</Alert> : null}
+      {submitted ? (
+        <Alert tone="success">
+          {t(anyMoved ? "stocktakes.submittedMovedNotice" : "stocktakes.submittedNotice")}
+        </Alert>
+      ) : null}
       <p>
         <span className="font-bold">{t(`stocktakes.statuses.${take.status}`)}</span>
         <span className="text-muted-foreground"> · {timeline.join(" · ")}</span>
@@ -197,6 +204,7 @@ export default async function StocktakePage({
           }
         >
           <BoxBody className="pt-1">
+            {anyMoved ? <Alert live={false}>{t("results.movedNote")}</Alert> : null}
             <TableScroll label={t("results.title")}>
               <table className="w-full">
                 <caption className="sr-only">{t("results.title")}</caption>
@@ -214,6 +222,11 @@ export default async function StocktakePage({
                     <th scope="col" className="py-2 pr-3 text-right font-medium">
                       {t("results.difference")}
                     </th>
+                    {anyMoved ? (
+                      <th scope="col" className="py-2 pr-3 text-right font-medium">
+                        {t("results.moved")}
+                      </th>
+                    ) : null}
                     {manager ? (
                       <th scope="col" className="py-2 text-right font-medium">
                         {t("results.value")}
@@ -245,6 +258,12 @@ export default async function StocktakePage({
                         {r.difference > 0 ? "+" : ""}
                         {formatQuantity(r.difference)}
                       </td>
+                      {anyMoved ? (
+                        <td className="py-2 pr-3 text-right tabular-nums">
+                          {r.moved > 0 ? "+" : ""}
+                          {formatQuantity(r.moved)}
+                        </td>
+                      ) : null}
                       {manager ? (
                         <td className="py-2 text-right tabular-nums">
                           {r.value_pence !== null ? formatPence(r.value_pence) : "—"}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "@/core/time";
-import { rejectionRate, supplierAttention } from "./rules";
+import { rejectionRate, supplierAttention, supplierDatesProblem } from "./rules";
 
 const TODAY = "2026-12-10";
 const due = (days: number) => addDays(TODAY, days);
@@ -71,5 +71,21 @@ describe("rejectionRate", () => {
     expect(rejectionRate(10, 1)).toEqual({ percent: 10, red: false });
     expect(rejectionRate(5, 1)).toEqual({ percent: 20, red: true });
     expect(rejectionRate(3, 1)).toEqual({ percent: 33, red: true });
+  });
+});
+
+describe("supplierDatesProblem", () => {
+  const today = "2026-12-10";
+  it("refuses a rating check in the future and a review that is already past", () => {
+    expect(supplierDatesProblem({ ratingCheckedOn: "2026-12-11", reviewDueOn: null }, today)).toBe(
+      "ratingFuture",
+    );
+    expect(supplierDatesProblem({ ratingCheckedOn: null, reviewDueOn: "2026-12-09" }, today)).toBe(
+      "reviewPast",
+    );
+  });
+  it("accepts today and empty dates", () => {
+    expect(supplierDatesProblem({ ratingCheckedOn: today, reviewDueOn: today }, today)).toBeNull();
+    expect(supplierDatesProblem({ ratingCheckedOn: null, reviewDueOn: null }, today)).toBeNull();
   });
 });

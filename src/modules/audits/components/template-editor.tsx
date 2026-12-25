@@ -388,6 +388,7 @@ function Toggle({
   return (
     <label className="group border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border-[1.5px] px-3 py-2 has-focus-visible:outline-2">
       <input
+        data-controlled={checked}
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}

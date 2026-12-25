@@ -1474,6 +1474,7 @@
       "startEmpty": "No permissions",
       "descriptionLabel": "Description",
       "create": "Create role",
+      "created": "Role created. Check what it can do below, then give it to people on the People page.",
       "listTitle": "Roles",
       "listDescription": "Every role is yours to change: rename it, change what it can do, archive it or delete it. Standard roles are the ones Taventra Hub set up for you; new modules add their permissions to them.",
       "system": "Standard",
@@ -2081,6 +2082,7 @@
       "notSaved": "Not saved",
       "outOfRange": "Out of range",
       "outOfRangeTitle": "Outside the safe range",
+      "notANumber": "Enter the reading as a number, for example 3.5 or -18.",
       "outOfRangeBody": "A corrective action has been raised for your manager. Follow your procedure (for example, move stock and re-check).",
       "offlineTitle": "You're offline",
       "offlineBody": "Keep going — your answers are saved on this device and will be sent automatically when you're back online.",
@@ -2141,7 +2143,7 @@
     },
     "people": "People",
     "roles": "Roles",
-    "anyone": "Anyone who is a {role}",
+    "anyone": "Anyone with the role {role}",
     "unassigned": "Unassigned",
     "anyLocation": "Any property",
     "create": "Create task",
@@ -2520,8 +2522,10 @@
     "errors": {
       "stepTitle": "Give the step a name (2–120 characters).",
       "certificate": "Give the certificate a name (2–120 characters) and use valid dates.",
+      "certificateFuture": "The issue date can't be a day that has not come yet.",
       "certificateDates": "The expiry date can't be before the issue date.",
       "skillName": "Give the skill a name (2–80 characters).",
+      "skillExists": "There is already a skill called {name}.",
       "assignedQualification": "Give the course or qualification a name (2–120 characters), or choose a qualification type, and use a valid date."
     },
     "newStarters": {
@@ -3571,11 +3575,27 @@
     "answered": "Answer sent.",
     "asked": "Question sent.",
     "approved": "Approved. They have been told.",
+    "check": {
+      "days": "{n, plural, one {# day} other {# days}}",
+      "hours": "{n, plural, one {# hour} other {# hours}}",
+      "left": "{amount} of holiday left after this leave.",
+      "below": "This leave goes over their holiday allowance by {amount}.",
+      "nextYear": "This leave is in the next leave year, so it does not use this year's allowance.",
+      "allowanceFailed": "Their holiday allowance could not be checked. Open the page again.",
+      "shiftsFailed": "Their shifts could not be checked. Look at the rota before you approve.",
+      "shifts": "{n, plural, one {On the rota for # shift then} other {On the rota for # shifts then}}",
+      "more": "and {n} more",
+      "keep": "Keep them on the rota",
+      "vacate": "Make them open shifts",
+      "opened": "{n, plural, one {# shift is now an open shift.} other {# shifts are now open shifts.}}",
+      "kept": "{n, plural, one {They are still on the rota for # shift.} other {They are still on the rota for # shifts.}}"
+    },
     "bulk": {
       "choose": "Tick at least one request (up to 100 at a time).",
       "unknown": "Something went wrong with this one.",
       "approved": "{done, plural, one {# request approved. They have been told.} other {# requests approved. Each person has been told.}}",
       "partly": "{done} approved. {failed} could not be approved: see below.",
+      "withShifts": "{n, plural, one {# person is still on the rota during their leave.} other {# people are still on the rota during their leave.}}",
       "noneApproved": "None could be approved. {reasons}",
       "selectAll": "Select all",
       "selectOne": "Select {name}'s request",
@@ -4059,6 +4079,7 @@
       "note": "Note (optional)",
       "send": "Offer shift",
       "forYou": "Shifts you could pick up",
+      "clash": "You already work at that time: {shift}. If you take this shift you will have both, unless you give that one back below.",
       "forYouHint": "Colleagues are looking for cover. Take one, and you can give one of yours back as a swap.",
       "giveBack": "Give one of yours back (optional)",
       "giveNothing": "No, just take it",
@@ -5335,7 +5356,7 @@
       "copy": "Copy",
       "copied": "Copied",
       "openHere": "Open on this device",
-      "linkOnce": "This link is shown once. Anyone with it can see staff first names and clock-in status, and clock in with a PIN.",
+      "linkOnce": "This link is shown once. Keep it private: with the link and a PIN, that person can be clocked in or out, and their first name and clock-in status are shown. Nobody is listed without a PIN.",
       "qrLink": "The code opens:",
       "autoApprove": "Approve matching timesheets automatically",
       "autoApproveHint": "When someone clocks out and their time matches their published shift (both ends and paid time within the tolerance below, a break of at least 20 minutes after 6 hours, and clocked at the property), it is approved without a manager. Everything else still needs approval.",
@@ -5891,6 +5912,11 @@
   "hr": {
     "detailsSaved": "Personal details saved.",
     "paySaved": "Pay rate saved.",
+    "payWarnings": {
+      "below_minimum": "This rate is saved, but it is below the minimum wage for this person's age ({minimum} an hour). Add a correct rate before you pay them.",
+      "min_wage_no_dob": "This rate is saved, but it is below the minimum wage for people aged 21 and over ({minimum} an hour). Add their date of birth to check the rate for their age.",
+      "apprentice_year": "This rate is saved, but it is below the minimum wage for their age ({minimum} an hour). It is only allowed in the first year of an apprenticeship: add the start date to their profile."
+    },
     "niNone": "No number stored",
     "errors": {
       "details": "Please check the details and try again.",
@@ -5941,7 +5967,7 @@
       "amountHint": "An hourly rate, or the yearly salary",
       "salaryHourly": "About {amount} an hour for budgets, from {hours} contracted hours a week. The agreed salary is what they are paid.",
       "salaryNoHours": "Add contracted hours to include this person in budgets and labour cost.",
-      "minimumWage": "Check rates against the National Minimum Wage and National Living Wage for the person's age. Taventra Hub does not check this for you.",
+      "minimumWage": "Check rates against the National Minimum Wage and National Living Wage for the person's age. You are warned when an hourly rate is below the minimum for a known age. Salaries are not checked.",
       "save": "Add pay rate"
     },
     "sickness": {
@@ -6809,6 +6835,7 @@
       "add": "Record delivery",
       "recorded": "Delivery recorded.",
       "recordedIssue": "Delivery recorded and a corrective action opened.",
+      "tooWarm": "You accepted chilled food recorded above 8°C, and no issue was noted. Ask your manager before it is used, and report an issue so that the decision is on record.",
       "recentTitle": "Recent deliveries",
       "none": "No deliveries recorded at this property yet.",
       "suppliersLoadFailed": "The supplier list or its document dates could not be loaded, so a warning about a supplier may be missing. You can still record the delivery. If you know the supplier is not approved, or a document has expired, say why you are taking it.",
@@ -7319,7 +7346,10 @@
         "outOfRange": "{count, plural, one {# out of range} other {# out of range}}",
         "missedCleaning": "{count, plural, one {# cleaning missed} other {# cleaning missed}}",
         "rejected": "{count, plural, one {# delivery rejected} other {# deliveries rejected}}",
-        "noProblems": "No problems"
+        "noProblems": "No problems",
+        "unlinked": "No records linked",
+        "nothing_due": "No checks due yet",
+        "deliveries": "No deliveries rejected"
       },
       "columns": {
         "step": "Step",
@@ -7528,6 +7558,8 @@
       "errors": {
         "condition": "Describe the condition (at least 3 characters) for a conditional approval.",
         "reason": "Give a reason (at least 3 characters) to suspend this supplier.",
+        "ratingFuture": "The rating cannot have been checked on a day that has not come yet.",
+        "reviewPast": "Choose a review date that is today or later.",
         "invalid": "Check the details and try again.",
         "name": "Give the supplier a name (2 to 120 characters).",
         "document": "Give the document a title (2 to 120 characters) and check the expiry date.",
@@ -8230,7 +8262,7 @@
           },
           "approve": {
             "title": "Approve or decline requests",
-            "body": "Requests from your team are in <b>My work</b>, under <b>To approve</b>. For the full page, open <b>Approvals</b>, then <b>Leave requests</b>. <b>To decide</b> <m>1</m> lists what is waiting. Select <b>Open the rota</b> <m>2</m> to check the week first. Open <b>Add a note or ask a question</b> <m>3</m> if you like, then select <b>Approve</b> or <b>Decline</b>. The person gets a notification.",
+            "body": "Requests from your team are in <b>My work</b>, under <b>To approve</b>. For the full page, open <b>Approvals</b>, then <b>Leave requests</b>. <b>To decide</b> <m>1</m> lists what is waiting. Select <b>Open the rota</b> <m>2</m> to check the week first. Open <b>Add a note or ask a question</b> <m>3</m> if you like, then select <b>Approve</b> or <b>Decline</b>. The person gets a notification. Before you approve, the request says how much holiday is left afterwards. If the person is on the rota, choose to keep those shifts or make them open shifts.",
             "alt": "Leave requests, with the To decide tab, Open the rota and Add a note or ask a question highlighted."
           }
         }
@@ -8570,7 +8602,7 @@
           },
           "count": {
             "title": "Start a stocktake",
-            "body": "Under <b>Stocktakes</b>, press <b>Start a stocktake</b>. Choose what to count <m>1</m>, everything or one category, and press <b>Start counting</b> <m>2</m>. Anyone who counts stock can join in while it is open. Submitting the count updates stock on hand.",
+            "body": "Under <b>Stocktakes</b>, press <b>Start a stocktake</b>. Choose what to count <m>1</m>, everything or one category, and press <b>Start counting</b> <m>2</m>. Anyone who counts stock can join in while it is open. Submitting the count updates stock on hand. Deliveries and waste entered after an item was counted are kept and added to your count.",
             "alt": "Start a stocktake, with What to count and Start counting highlighted."
           },
           "signOff": {
@@ -9019,7 +9051,7 @@
           },
           "offer": {
             "title": "Offer a shift to someone else",
-            "body": "Under the shift, tap <b>Can't make it? Offer this shift</b>. Choose a person, or leave it as anyone at your property <m>1</m>, then tap <b>Offer shift</b> <m>2</m>. It is still your shift until someone takes it and, if your business asks for it, a manager approves it.",
+            "body": "Under the shift, tap <b>Can't make it? Offer this shift</b>. Choose a person, or leave it as anyone at your property <m>1</m>, then tap <b>Offer shift</b> <m>2</m>. It is still your shift until someone takes it and, if your business asks for it, a manager approves it. When a colleague offers you a shift at a time you already work, you are told before you take it.",
             "alt": "An upcoming shift on a phone, with Offer to and Offer shift highlighted."
           },
           "sick": {
@@ -9761,6 +9793,7 @@
     "title": "Audits",
     "descriptionManager": "Scored walk-rounds and practice inspections. Every failed point becomes an action with an owner and a due date.",
     "descriptionStaff": "Carry out the audits you have been asked to do, and close the actions you own.",
+    "descriptionReader": "See what is due, and close the audit actions you own. Your manager carries out the audits.",
     "dueTitle": "Due soon",
     "dueHint": "Audits that repeat, due in the next 7 days or overdue.",
     "noneDue": "Nothing due in the next 7 days.",
@@ -10235,6 +10268,7 @@
       "titleAll": "Stocktake: everything",
       "titleCategory": "Stocktake: {category}",
       "submittedNotice": "Stocktake submitted. Stock on hand now matches your counts.",
+      "submittedMovedNotice": "Stocktake submitted. Stock on hand is your counts plus the stock that moved after each item was counted.",
       "approveTitle": "Sign off",
       "approveHint": "Check the differences. Signing off records that a manager has reviewed them; it does not change stock again.",
       "approvalNote": "Manager's note",
@@ -10270,7 +10304,9 @@
       "counted": "Counted",
       "difference": "Difference",
       "value": "Value",
-      "variance": "Net difference {value}"
+      "variance": "Net difference {value}",
+      "moved": "Moved since",
+      "movedNote": "Some stock moved after it was counted, such as a delivery or waste. It is kept: stock on hand is the count plus what moved since. Expected and Difference are for the moment each item was counted."
     },
     "order": {
       "title": "Order list",
@@ -10403,7 +10439,11 @@
       "priceRemoved": "Price removed",
       "errors": {
         "modules": "Recipe costing needs both the Stock and Allergens modules.",
-        "invalid": "Something in the costing is not valid. Check the stock items, units and site."
+        "invalid": "Something in the costing is not valid. Check the stock items, units and site.",
+        "quantity": "Every line needs a stock item and a quantity as a number, for example 180 or 0.25.",
+        "yield": "Enter how many portions it makes as a whole number from 1 to 1,000.",
+        "target": "Enter the target GP as a number from 1 to 95, for example 70.",
+        "price": "Enter the price in pounds, for example 14.50."
       }
     },
     "showItems": "Show",
@@ -10604,6 +10644,7 @@
       "times": "Check the start and finish: the event must finish after it starts.",
       "guests": "Enter the number of guests as a whole number.",
       "money": "Enter amounts in pounds, for example 1250 or 1250.00.",
+      "moneyMax": "The highest amount you can enter is {max}.",
       "capacity": "Enter capacity as a whole number.",
       "sheet": "Some lines on the function sheet are not valid. Check them and try again.",
       "template": "The template is not valid or could not be found. Check it and try again.",
@@ -11484,6 +11525,7 @@
         "refundSaved": "Refund recorded.",
         "reversed": "Entry reversed.",
         "badAmount": "Enter the amount in pounds, for example 500 or 500.00.",
+        "tooMuch": "The highest amount you can enter is £1,000,000.00.",
         "row": "{amount}, {method}",
         "refundRow": "Refund of {amount}, {method}",
         "by": "Recorded by {name}",
@@ -15261,7 +15303,10 @@
         "fileType": "Upload a PDF, JPEG or PNG file.",
         "fileSize": "The file must be under 10 MB and not empty.",
         "upload": "The file could not be uploaded. Try again in a moment.",
-        "nextDateKind": "Say whether the next date is a fee or a renewal."
+        "nextDateKind": "Say whether the next date is a fee or a renewal.",
+        "dates": "Check the dates: enter each one in full, for example 05/03/2027.",
+        "order": "The expiry date must be on or after the date it was granted.",
+        "notes": "Notes can be up to 2,000 characters."
       },
       "licence": "Licence",
       "renewal": "Renewal or expiry",

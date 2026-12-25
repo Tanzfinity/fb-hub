@@ -58,7 +58,13 @@ export default async function TakingsPage({
   const tw = await getTranslations("rota.weekdays");
   const tp = await getTranslations("integrationSettings.providers");
   const { current } = await getCurrentProperty(ws);
-  if (!current) return <Alert tone="info">{tr("noProperty")}</Alert>;
+  if (!current)
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={t("title")} />
+        <Alert tone="info">{tr("noProperty")}</Alert>
+      </div>
+    );
   const limits = await propertyLimits(ws);
   if (!limits.covers("whole_property", current.id))
     return (

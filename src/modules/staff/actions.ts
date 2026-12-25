@@ -4,6 +4,8 @@ import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { uuidSchema } from "@/core/schemas";
+import { londonToday } from "@/core/time";
+import { certificateDatesProblem } from "./certificates";
 import type { createClient } from "@/lib/supabase/server";
 import { EMPLOYMENT_TYPES, SKILL_LEVELS, SUGGESTED_ONBOARDING_STEPS } from "./constants";
 
@@ -162,8 +164,8 @@ export async function addCertificate(_: ActionResult, fd: FormData) {
     const parsed = certificateSchema.safeParse(Object.fromEntries(fd));
     if (!parsed.success) throw new ActionError(t("errors.certificate"));
     const d = parsed.data;
-    if (d.issuedOn && d.expiresOn && d.expiresOn < d.issuedOn)
-      throw new ActionError(t("errors.certificateDates"));
+    const dates = certificateDatesProblem(d.issuedOn, d.expiresOn, londonToday());
+    if (dates) throw new ActionError(t(`errors.${dates}`));
     const { error } = await supabase.from("certificates").insert({
       organisation_id: ws.organisation.id,
       membership_id: d.membershipId,
@@ -256,8 +258,8 @@ export async function completeAssignedQualification(_: ActionResult, fd: FormDat
     if (!parsed.success) throw new ActionError(t("errors.certificate"));
     const d = parsed.data;
     if (d.name && d.name.length < 2) throw new ActionError(t("errors.certificate"));
-    if (d.issuedOn && d.expiresOn && d.expiresOn < d.issuedOn)
-      throw new ActionError(t("errors.certificateDates"));
+    const dates = certificateDatesProblem(d.issuedOn, d.expiresOn, londonToday());
+    if (dates) throw new ActionError(t(`errors.${dates}`));
     const { error } = await supabase.rpc("complete_assigned_qualification", {
       p_id: d.assignmentId,
       p_name: d.name || null,
@@ -288,10 +290,29 @@ export async function deleteAssignedQualification(_: ActionResult, fd: FormData)
   });
 }
 
+/** Refuses a name another skill in the matrix already has, whatever the capitals. */
+async function skillNameFree(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  organisationId: string,
+  name: string,
+  t: (key: string, values: { name: string }) => string,
+  ownId?: string,
+) {
+  const { data, error } = await supabase
+    .from("skills")
+    .select("id, name")
+    .eq("organisation_id", organisationId)
+    .is("archived_at", null);
+  if (error) await throwDbError(error);
+  const same = data?.find((s) => s.id !== ownId && s.name.toLowerCase() === name.toLowerCase());
+  if (same) throw new ActionError(t("errors.skillExists", { name: same.name }));
+}
+
 export async function addSkill(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const name = String(fd.get("name") ?? "").trim();
     if (name.length < 2 || name.length > 80) throw new ActionError(t("errors.skillName"));
+    await skillNameFree(supabase, ws.organisation.id, name, t);
     const { error } = await supabase
       .from("skills")
       .insert({ organisation_id: ws.organisation.id, name });
@@ -308,6 +329,7 @@ export async function renameSkill(_: ActionResult, fd: FormData) {
     if (!parsed.success) return invalidInput();
     const name = String(fd.get("name") ?? "").trim();
     if (name.length < 2 || name.length > 80) throw new ActionError(t("errors.skillName"));
+    await skillNameFree(supabase, ws.organisation.id, name, t, parsed.data.skillId);
     const { data, error } = await supabase
       .from("skills")
       .update({ name })

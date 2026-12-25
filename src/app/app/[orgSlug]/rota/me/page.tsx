@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
+import { Alert, Badge } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { buttonVariants } from "@/components/ui/button";
 import Link from "@/components/ui/link";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { clashingShift } from "@/modules/rota/swap-clash";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import {
@@ -480,6 +481,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
               <ul className="divide-border flex flex-col divide-y">
                 {forMe.map((w) => {
                   const sh = shiftById.get(w.shift_id)!;
+                  const clash = clashingShift(sh, upcoming);
                   return (
                     <li key={w.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
                       <div>
@@ -494,6 +496,11 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
                             .join(" · ")}
                         </p>
                       </div>
+                      {clash ? (
+                        <Alert tone="warning" live={false}>
+                          {t("swap.clash", { shift: when(clash) })}
+                        </Alert>
+                      ) : null}
                       <ActionForm action={takeShift} className="flex-row flex-wrap items-end gap-3">
                         <input type="hidden" name="orgSlug" value={slug} />
                         <input type="hidden" name="swapId" value={w.id} />

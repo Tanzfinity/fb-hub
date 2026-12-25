@@ -261,6 +261,7 @@ export function SheetEditor({
                           {allergenKeys.map((a) => (
                             <label key={a} className="flex min-h-11 items-center gap-2">
                               <input
+                                data-controlled={d.allergens.includes(a)}
                                 type="checkbox"
                                 className="accent-primary size-5"
                                 checked={d.allergens.includes(a)}
