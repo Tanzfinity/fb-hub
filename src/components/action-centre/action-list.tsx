@@ -2,6 +2,7 @@ import { cache } from "react";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { actionDetail } from "./action-detail";
+import { ActionMeta } from "./action-meta";
 import { actionIcon } from "./action-icons";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { AssigneesProvider, ManagePanel } from "./manage-panel";
@@ -12,7 +13,6 @@ import { formatDateTime, nowMs } from "@/core/time";
 import type { Workspace } from "@/core/tenancy";
 import { actionRowView, hoursOpen, itemLink, type ActionItem } from "@/core/action-centre";
 import { ListRow, ListRows } from "@/components/ui/list-row";
-import { overdueLabel } from "@/core/late-by";
 
 export { actionDetail, actionIcon };
 
@@ -61,8 +61,8 @@ type T = Awaited<ReturnType<typeof getTranslations<"actionCentre">>>;
 type TC = Awaited<ReturnType<typeof getTranslations<"common">>>;
 
 /**
- * One item as a list row, with the Overview's urgent treatment: critical or overdue rows are
- * red, important amber. Status is always in words: the priority pill, "Escalated" and how late.
+ * One item as a list row. The quiet line says what each number and date is, and only the word
+ * that says something is wrong (Overdue, Critical) is red.
  */
 function ItemLink({ item, base, t, tc }: { item: ActionItem; base: string; t: T; tc: TC }) {
   const view = actionRowView(item, nowMs());
@@ -70,24 +70,18 @@ function ItemLink({ item, base, t, tc }: { item: ActionItem; base: string; t: T;
   return (
     <ListRow
       href={`${base}${item.link}`}
-      tone={view.tone}
       fullTitle
       className="max-sm:flex-wrap"
       title={`${t(`kinds.${item.kind}`)}: ${item.title}`}
-      meta={[
-        view.late ? overdueLabel(view.late, tc) : null,
-        actionDetail(item, t),
-        item.due_at ? formatDateTime(item.due_at) : null,
-        item.owner_name ? t("ownedBy", { name: item.owner_name }) : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")}
+      meta={<ActionMeta item={item} late={view.late} t={t} tc={tc} />}
       trailing={
         // On phones the badges go on their own line under the text (owner's narrow screens):
         // beside it they never shrink and left the title one letter wide.
         <span className="flex shrink-0 flex-wrap justify-end gap-1.5 max-sm:order-last max-sm:basis-full max-sm:justify-start">
-          {item.escalated ? <Badge tone="danger">{t("escalated", { hours })}</Badge> : null}
-          <Badge tone={view.pill}>{t(`severity.${item.severity}`)}</Badge>
+          {item.escalated ? <Badge>{t("escalated", { hours })}</Badge> : null}
+          <Badge tone={view.pill === "critical" ? "critical" : "neutral"}>
+            {t(`severity.${item.severity}`)}
+          </Badge>
         </span>
       }
     />

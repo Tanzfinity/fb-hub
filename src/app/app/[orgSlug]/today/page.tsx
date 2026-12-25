@@ -313,7 +313,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
         <TintBox heading="h2" title={t("doNow")} tone="peach" className="lg:col-span-2">
           <div className="border-border border-t px-5 py-3">
-            <p className="text-muted-foreground -mt-1 text-sm">{t("doNowHint")}</p>
+            <p className="text-muted-foreground mb-3 text-sm">{t("doNowHint")}</p>
             <Suspense fallback={<ListSkeleton />}>
               <ActionList ws={ws} limit={8} locationId={loc} />
             </Suspense>

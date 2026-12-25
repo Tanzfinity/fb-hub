@@ -612,7 +612,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       { ...phone, signedOut: true, run: hideDemoNote },
     ),
     shot("enquiry-list", "/events/enquiries", [
-      link(/^Enquiries/),
+      link(/^Website enquiries/),
       text("Rooms free that day"),
       link("Start a booking"),
       row(/^Contact and message/),

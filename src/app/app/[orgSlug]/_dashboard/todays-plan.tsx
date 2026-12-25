@@ -1,9 +1,8 @@
 import { getTranslations } from "next-intl/server";
-import { ArrowRight, Check, ClipboardCheck, UsersRound, UtensilsCrossed } from "lucide-react";
 import Link from "@/components/ui/link";
-import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { SeeMoreLink } from "@/components/ui/see-more-link";
+import { TintBox } from "@/components/ui/tint-box";
 import { cn } from "@/lib/utils";
 import type { DashCtx } from "./registry";
 import { loadChecksToday, loadEventsToday, loadShiftsToday } from "./data";
@@ -16,12 +15,10 @@ const MAX_ROWS = 3;
 /** Rows on phones (board APP5). */
 const PHONE_ROWS = 2;
 
-const ICON = { check: ClipboardCheck, event: UtensilsCrossed, shifts: UsersRound } as const;
-
 /**
  * Today's Plan (approved boards, 08/12/2026): today's timed items that the Overview already
  * loads (checks due, events with their covers, shift starts), in time order. "View calendar"
- * goes to the Overview's own calendar card, shown only when that card is on the page.
+ * goes to the calendar on Home, shown only to people who have that calendar.
  * Briefings are not loaded on the Overview, so they are not listed (recorded deviation).
  */
 export async function TodaysPlanCard({ ctx }: { ctx: DashCtx }) {
@@ -49,97 +46,76 @@ export async function TodaysPlanCard({ ctx }: { ctx: DashCtx }) {
     if (i.kind === "event")
       return (
         <>
-          {i.title} <span className="font-normal">{t("eventGuests", { count: i.guests })}</span>
+          {i.title}{" "}
+          <span className="text-muted-foreground">{t("eventGuests", { count: i.guests })}</span>
         </>
       );
     return (
       <>
         {i.title}
-        {i.where ? <span className="text-muted-foreground font-normal"> ({i.where})</span> : null}
+        {i.where ? <span className="text-muted-foreground"> ({i.where})</span> : null}
       </>
     );
   };
 
   return (
-    <Card className="flex h-full min-w-0 flex-col px-5 pt-5 pb-3 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h2 className="text-lg leading-6 font-semibold tracking-tight sm:text-xl">{t("title")}</h2>
-        {calendar ? (
-          <a
-            href={`#${CALENDAR_ANCHOR}`}
+    <TintBox
+      heading="h2"
+      title={t("title")}
+      tone="cream"
+      action={
+        calendar ? (
+          <Link
+            href={`${base}#${CALENDAR_ANCHOR}`}
             data-calendar-link
-            // Hidden on phones when the person left the calendar card off their phone list.
-            className="text-accent-text inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline max-md:[body:has([data-phone-off]_#overview-calendar)_&]:hidden"
+            className="text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline"
           >
             {t("viewCalendar")}
-            <ArrowRight aria-hidden className="size-4" />
-          </a>
-        ) : null}
-      </div>
+          </Link>
+        ) : undefined
+      }
+    >
       {failed ? (
-        <Alert tone="warning" className="my-2">
-          {t("loadFailed")}
-        </Alert>
+        <div className="border-border border-t px-5 py-3">
+          <Alert tone="warning">{t("loadFailed")}</Alert>
+        </div>
       ) : null}
       {shown.length === 0 && !failed ? (
-        <p className="text-muted-foreground py-6 text-sm">{t("empty")}</p>
+        <p className="border-border text-muted-foreground border-t px-5 py-2.5">{t("empty")}</p>
       ) : (
-        <ul aria-label={t("label")} className="mt-1 flex flex-col">
-          {shown.map((i, n) => {
-            const Icon = ICON[i.kind];
-            return (
-              <li
-                key={i.key}
-                data-plan={i.kind}
-                className={cn("min-w-0", n >= PHONE_ROWS && "max-md:hidden")}
+        <ul aria-label={t("label")} className="divide-border border-border divide-y border-t">
+          {shown.map((i, n) => (
+            <li
+              key={i.key}
+              data-plan={i.kind}
+              className={cn("min-w-0", n >= PHONE_ROWS && "max-md:hidden")}
+            >
+              <Link
+                href={i.href}
+                className="hover:bg-surface-muted flex min-h-11 items-center gap-3 px-5 py-2.5 focus-visible:outline-offset-[-3px]"
               >
-                <Link
-                  href={i.href}
-                  className={cn(
-                    "-mx-3 flex min-h-12 items-center gap-3 rounded-xl px-3 py-2.5 sm:gap-4",
-                    i.kind === "event" ? "bg-warning-tint" : "hover:bg-surface-muted",
-                  )}
-                >
-                  <span className="w-12 shrink-0 text-base font-semibold tabular-nums">
-                    {i.time}
-                  </span>
-                  <Icon
-                    aria-hidden
-                    className={cn(
-                      "size-5 shrink-0",
-                      i.kind === "event" ? "text-warning" : "text-foreground",
-                    )}
-                  />
-                  <span className="min-w-0 flex-1 text-[15px] font-semibold break-words">
-                    {title(i)}
-                  </span>
-                  {i.kind === "check" && i.done ? (
-                    <span
-                      role="img"
-                      aria-label={t("done")}
-                      className="bg-success-tint text-success inline-flex size-7 shrink-0 items-center justify-center rounded-full"
-                    >
-                      <Check aria-hidden className="size-4" strokeWidth={3} />
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            );
-          })}
+                <span className="w-12 shrink-0 font-bold tabular-nums">{i.time}</span>
+                <span className="min-w-0 flex-1 break-words">{title(i)}</span>
+                {i.kind === "check" && i.done ? (
+                  <span className="text-muted-foreground shrink-0">{t("done")}</span>
+                ) : null}
+              </Link>
+            </li>
+          ))}
         </ul>
       )}
-      <SeeMoreLink
-        href={`${base}/today`}
-        total={items.length}
-        shown={Math.min(shown.length, PHONE_ROWS)}
-        className="md:hidden"
-      />
-      <SeeMoreLink
-        href={`${base}/today`}
-        total={items.length}
-        shown={shown.length}
-        className="max-md:hidden"
-      />
-    </Card>
+      {[
+        { at: Math.min(shown.length, PHONE_ROWS), className: "md:hidden" },
+        { at: shown.length, className: "max-md:hidden" },
+      ].map((m) => (
+        <SeeMoreLink
+          key={m.className}
+          href={`${base}/today`}
+          total={items.length}
+          shown={m.at}
+          className={cn("border-border self-stretch border-t px-5", m.className)}
+        />
+      ))}
+    </TintBox>
   );
 }

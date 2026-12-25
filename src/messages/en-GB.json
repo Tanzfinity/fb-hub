@@ -185,7 +185,7 @@
       "handovers": "Handovers",
       "issues": "Issues",
       "sops": "SOPs",
-      "procedures": "Procedures",
+      "procedures": "SOPs",
       "notifications": "Notifications",
       "staff": "Staff",
       "overview": "Overview",
@@ -659,7 +659,7 @@
       "eventsLabel": "Events sections",
       "evEvents": "Events",
       "evCalendar": "Calendar",
-      "evEnquiries": "Enquiries",
+      "evEnquiries": "Website enquiries",
       "evEnquiriesNew": "{count} new",
       "evInvoices": "Invoices",
       "evTasks": "My tasks",
@@ -699,7 +699,7 @@
       "noneHint": "Try a shorter word, or check the spelling.",
       "groups": {
         "tasks": "Tasks",
-        "procedures": "Procedures",
+        "procedures": "SOPs",
         "checklists": "Checklists",
         "events": "Events",
         "maintenance": "Maintenance jobs",
@@ -1338,7 +1338,7 @@
       "inviteOutside": "You can only invite people to the properties and departments you manage, with a role you are allowed to give. Check your choices and try again.",
       "inviteElsewhere": "There is already an open invitation for one of these email addresses at a property or department you don't manage. Ask someone who manages the whole business to withdraw it first.",
       "revokeNothing": "That invitation has already been used or withdrawn. Refresh the page to see the current list.",
-      "membersTitle": "Members",
+      "membersTitle": "People",
       "membersCount": "{count, plural, one {# person} other {# people}}",
       "empty": "No members yet",
       "you": "You",
@@ -1460,7 +1460,8 @@
         "access": "Access",
         "departments": "Departments",
         "leaving": "Leaving"
-      }
+      },
+      "staffLink": "Training, documents and pay details are in <staff>Staff</staff>."
     },
     "roles": {
       "createTitle": "Create a custom role",
@@ -1658,7 +1659,7 @@
     "actions": "Action Centre and corrective actions",
     "tasks": "Tasks",
     "takings": "Takings",
-    "sops": "Procedures",
+    "sops": "SOPs",
     "handovers": "Handovers",
     "staff": "Team",
     "incidents": "Issues and incidents",
@@ -1692,8 +1693,44 @@
     "moduleOff": "This module is switched off for your organisation."
   },
   "actionCentre": {
+    "when": {
+      "due": "Due {when}",
+      "expires": "Expires {when}",
+      "ends": "Ends {when}",
+      "keepUntil": "Keep until {when}",
+      "holdEnds": "Hold ends {when}",
+      "checkIn": "Check-in from {when}",
+      "shiftStarted": "Shift started {when}",
+      "starts": "Starts {when}",
+      "eventStarts": "Event starts {when}",
+      "appointment": "Appointment {when}",
+      "requested": "Requested {when}",
+      "sent": "Sent {when}",
+      "completed": "Completed {when}",
+      "published": "Published {when}",
+      "approved": "Approved {when}",
+      "reported": "Reported {when}",
+      "recorded": "Recorded {when}",
+      "refused": "Refused {when}",
+      "added": "Added {when}",
+      "changed": "Last change {when}",
+      "since": "Since {when}",
+      "started": "Started {when}",
+      "oldest": "Oldest from {when}"
+    },
+    "prepCount": "{count, plural, one {# item} other {# items}} still open",
+    "leaveFor": "Leave on {dates}",
+    "refusals": {
+      "no_id": "No ID",
+      "id_not_accepted": "ID not accepted",
+      "appeared_underage": "Appeared under 18",
+      "intoxicated": "Appeared drunk",
+      "proxy_purchase": "Suspected proxy sale",
+      "behaviour": "Behaviour",
+      "other": "Other"
+    },
     "title": "Action Centre",
-    "description": "Everything that needs attention across your properties, most urgent first. Each item links straight to where it's fixed.",
+    "description": "What needs attention, most urgent first. Each item opens the page where it's fixed.",
     "needsAttention": "Needs attention",
     "empty": "Nothing needs your attention right now.",
     "emptyHint": "Overdue checks, out-of-range readings, issues, briefings to read, procedures, overdue tasks and handovers waiting for you will appear here.",
@@ -2287,7 +2324,7 @@
     "ackBox": "Acknowledgement"
   },
   "sops": {
-    "title": "Procedures",
+    "title": "SOPs",
     "description": "Your standard operating procedures. When one changes, the right people are asked to read and acknowledge it.",
     "new": "New procedure",
     "newDescription": "Write the procedure, then submit it for approval. Staff only see approved versions.",
@@ -2370,7 +2407,7 @@
     "records": "Records"
   },
   "staff": {
-    "title": "Team",
+    "title": "Staff",
     "description": "Profiles, onboarding, certificates and skills for the people at your properties.",
     "profileTitle": "Team member",
     "emptyTeam": "Nobody to show yet.",
@@ -2578,7 +2615,9 @@
       "onboarding": "Onboarding",
       "qualifications": "Qualifications and skills",
       "pay": "Pay and personal"
-    }
+    },
+    "peopleLink": "Roles and sign-in are in <people>People</people>.",
+    "invite": "Invite someone"
   },
   "access": {
     "request": {
@@ -2917,7 +2956,7 @@
     "quickTitle": "Quick actions",
     "askTimeOff": "Ask for time off",
     "allergyCheck": "Allergy check",
-    "proceduresButton": "Procedures"
+    "proceduresButton": "SOPs"
   },
   "me": {
     "title": "Me",
@@ -3004,7 +3043,7 @@
       "tasks": "My tasks",
       "briefings": "Briefings",
       "issues": "Issues I reported",
-      "procedures": "Procedures",
+      "procedures": "SOPs",
       "help": "Help",
       "allPages": "All pages"
     },
@@ -7881,7 +7920,7 @@
         }
       },
       "procedures-your-team-must-read": {
-        "title": "Procedures (SOPs): write, approve and read",
+        "title": "SOPs (procedures): write, approve and read",
         "summary": "Write how a job is done, have it approved, ask your team to read it and see who has.",
         "steps": {
           "write": {
@@ -7901,7 +7940,7 @@
           },
           "find": {
             "title": "Read a procedure (staff)",
-            "body": "On your phone, tap <b>Me</b>, then <b>Procedures</b>. The ones you still have to read say <b>To read</b>. Tap one to open it <m>1</m>.",
+            "body": "On your phone, tap <b>Me</b>, then <b>SOPs</b>. The ones you still have to read say <b>To read</b>. Tap one to open it <m>1</m>.",
             "alt": "The list of procedures on a phone, with Handwashing highlighted."
           },
           "confirm": {
@@ -8279,7 +8318,7 @@
           "team": {
             "title": "Find a team member",
             "body": "Open <b>HR & Payroll</b>, then <b>Staff</b>. The tabs <m>1</m> lead to the skills matrix, onboarding steps, pay and payroll, and reports. Choose a person <m>2</m> to open their profile.",
-            "alt": "The Team page, with the tabs and a team member highlighted."
+            "alt": "The Staff page, with the tabs and a team member highlighted."
           },
           "profile": {
             "title": "Keep their record up to date",
@@ -8628,7 +8667,7 @@
           },
           "enquiries": {
             "title": "Take enquiries from your website",
-            "body": "A form on your website can send enquiries straight to <b>Enquiries</b>. The separate guide shows how to add it and how to answer."
+            "body": "A form on your website can send enquiries straight to <b>Website enquiries</b>. The separate guide shows how to add it and how to answer."
           },
           "numbers": {
             "title": "Confirm status and numbers",
@@ -8739,8 +8778,8 @@
           },
           "list": {
             "title": "Read a new enquiry",
-            "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Enquiries</b> <m>1</m>. The number beside it shows how many are waiting. When a new enquiry arrives you get a notification under <b>My work</b>, <b>Updates</b>, but no email. To get it on your phone too, open Taventra Hub on the phone, tap <b>Menu</b>, then <b>My details</b>, and select <b>Turn on notifications</b>. You see the date they want and which rooms are free that day <m>2</m>. Open <b>Contact and message</b> <m>4</m> for their name, phone, email and message. To take it further, select <b>Start a booking</b> <m>3</m>.",
-            "alt": "Event enquiries, with the Enquiries tab, the rooms free that day, Start a booking and Contact and message highlighted."
+            "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Website enquiries</b> <m>1</m>. The number beside it shows how many are waiting. When a new enquiry arrives you get a notification under <b>My work</b>, <b>Updates</b>, but no email. To get it on your phone too, open Taventra Hub on the phone, tap <b>Menu</b>, then <b>My details</b>, and select <b>Turn on notifications</b>. You see the date they want and which rooms are free that day <m>2</m>. Open <b>Contact and message</b> <m>4</m> for their name, phone, email and message. To take it further, select <b>Start a booking</b> <m>3</m>.",
+            "alt": "Event enquiries, with the Website enquiries tab, the rooms free that day, Start a booking and Contact and message highlighted."
           },
           "answer": {
             "title": "Call or email the visitor",
@@ -9501,7 +9540,7 @@
           },
           "procedures": {
             "title": "Read the procedures",
-            "body": "Tap <b>Me</b>, then <b>Procedures</b>. Open each one that says <b>To read</b>. When you have read it, tap <b>I have read and understood this</b> <m>1</m>. Ask if anything is not clear.",
+            "body": "Tap <b>Me</b>, then <b>SOPs</b>. Open each one that says <b>To read</b>. When you have read it, tap <b>I have read and understood this</b> <m>1</m>. Ask if anything is not clear.",
             "alt": "The end of a procedure on a phone, with I have read and understood this highlighted."
           },
           "work": {
@@ -13004,7 +13043,7 @@
       "allergens": "Allergens",
       "stock": "Stock",
       "events": "Events",
-      "procedures": "Procedures",
+      "procedures": "SOPs",
       "tasksOwn": "Your tasks",
       "issuesOwn": "Your issues"
     },
@@ -16409,7 +16448,7 @@
       "idleHint": "An open consultation closes after this many minutes without typing or clicking.",
       "retention": "Keep consultation answers for (months)",
       "retentionHint": "After this, the answers and the decision note are deleted automatically.",
-      "dpiaConfirm": "We have completed a data protection impact assessment (DPIA) for spa consultations, and our business has signed it off. This records our own decision; Taventra does not certify it.",
+      "dpiaConfirm": "We have done a data protection impact assessment (DPIA) for spa consultations: a written check of the health details we ask for, why we need them, the risks to guests and how we protect them. Our business has signed it off. This records our own decision; Taventra does not certify it.",
       "switchOff": "Switch consultations off",
       "switchOn": "Switch consultations on",
       "consentTitle": "Title",
@@ -16422,8 +16461,8 @@
       "settingsBody": "Save these first: bookings and consultations need them.",
       "consultTitle": "Consultations",
       "consultBody": "Health answers are kept in a protected store, opened only by people with the consultation permission after two-step sign-in.",
-      "consultOn": "Consultations are on. Answers are kept for {months} months. DPIA signed off on {when}.",
-      "dpiaNotice": "Consultations are switched off until the business signs off its DPIA.",
+      "consultOn": "Consultations are on. Answers are kept for {months} months. Your data protection impact assessment (DPIA) was signed off on {when}.",
+      "dpiaNotice": "Consultations are switched off. They stay off until your business has done and signed off its data protection impact assessment (DPIA).",
       "settingsFirst": "Save the spa settings on the General tab first.",
       "mfaTitle": "Two-step sign-in needed",
       "roomsTitle": "Rooms",
@@ -16640,7 +16679,7 @@
       "consultTitle": "Health consultation",
       "consultBody": "Taventra keeps the answers; the therapist decides.",
       "othersSee": "What others see:",
-      "dpiaNotice": "Consultations are switched off until the business signs off its DPIA.",
+      "dpiaNotice": "Consultations are switched off. They stay off until your business has done and signed off its data protection impact assessment (DPIA).",
       "mfaTitle": "Two-step sign-in needed",
       "mfaVerify": "Confirm it's you with your authenticator app to open health answers.",
       "mfaSetup": "Set up two-step sign-in to open health answers.",
@@ -17629,5 +17668,11 @@
       "signLine": "Signature and full name",
       "signDate": "Date"
     }
+  },
+  "peopleSearch": {
+    "label": "Find a person",
+    "search": "Search",
+    "showAll": "Show everyone",
+    "none": "No one matches “{q}”."
   }
 }

@@ -1,8 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
-import { Gauge } from "@/components/charts/gauge";
+import { TintBox } from "@/components/ui/tint-box";
 import type { DashCtx } from "./registry";
 import { loadApprovals, loadChecksToday, loadLabour, loadRepairsOpen } from "./data";
 import { checksPercent } from "./shape";
@@ -15,14 +14,11 @@ const pounds = (pence: number) =>
     maximumFractionDigits: 0,
   }).format(pence / 100);
 
-const disc =
-  "bg-primary text-primary-foreground ring-surface-muted flex size-12 items-center justify-center rounded-full text-base font-bold tabular-nums ring-[5px]";
-
 /** Four small figures for today: checks done, approvals, repairs and labour against budget. */
 export async function TodayGlanceCard({ ctx }: { ctx: DashCtx }) {
   const { ws, scope, today } = ctx;
   const t = await getTranslations("app.dashboard.glance");
-  const tc = await getTranslations("app.dashboard.charts");
+  const tc = await getTranslations("common");
   const base = `/app/${ws.organisation.slug}`;
   const [checks, approvals, repairs, labour] = await Promise.all([
     loadChecksToday(ws, scope),
@@ -38,7 +34,7 @@ export async function TodayGlanceCard({ ctx }: { ctx: DashCtx }) {
     items.push({
       key: "checks",
       href: `${base}/checklists`,
-      figure: <Gauge value={pct} label={t("checksDone")} noDataLabel={tc("noData")} size={56} />,
+      figure: pct === null ? tc("noData") : `${pct}%`,
       label: checks.data && checks.data.length === 0 ? t("noChecks") : t("checksDone"),
     });
   }
@@ -46,14 +42,14 @@ export async function TodayGlanceCard({ ctx }: { ctx: DashCtx }) {
     items.push({
       key: "approvals",
       href: `${base}/approvals`,
-      figure: <span className={disc}>{approvals.data ?? "—"}</span>,
+      figure: approvals.data ?? "—",
       label: t("approvals"),
     });
   if (repairs.error !== "hidden")
     items.push({
       key: "repairs",
       href: `${base}/maintenance`,
-      figure: <span className={disc}>{repairs.data ?? "—"}</span>,
+      figure: repairs.data ?? "—",
       label: t("repairs"),
     });
   if (labour.error !== "hidden") {
@@ -61,11 +57,7 @@ export async function TodayGlanceCard({ ctx }: { ctx: DashCtx }) {
     items.push({
       key: "labour",
       href: `${base}/rota`,
-      figure: (
-        <span className="flex h-14 items-center text-lg font-bold tabular-nums">
-          {l?.kind === "shown" ? pounds(l.pence) : "—"}
-        </span>
-      ),
+      figure: l?.kind === "shown" ? pounds(l.pence) : "—",
       label:
         l?.kind === "chooseProperty"
           ? t("chooseProperty")
@@ -79,31 +71,25 @@ export async function TodayGlanceCard({ ctx }: { ctx: DashCtx }) {
   if (items.length === 0) return null;
 
   return (
-    <Card className="h-full">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm">{t("title")}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <ul
-          aria-label={t("title")}
-          className="grid grid-cols-2 gap-x-1.5 gap-y-4 min-[420px]:grid-cols-4"
-        >
-          {items.map((i) => (
-            <li key={i.key} className="min-w-0">
-              <Link
-                href={i.href}
-                className="hover:bg-surface-muted/60 flex h-full flex-col items-center gap-2 rounded-md px-1 py-1 text-center"
-              >
-                <span className="flex h-14 items-center">{i.figure}</span>
-                <span className="text-muted-foreground text-xs leading-snug text-balance">
-                  {i.label}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {failed ? <Alert tone="warning">{t("someFailed")}</Alert> : null}
-      </CardContent>
-    </Card>
+    <TintBox heading="h2" title={t("title")} tone="mauve">
+      <ul aria-label={t("title")} className="divide-border border-border divide-y border-t">
+        {items.map((i) => (
+          <li key={i.key}>
+            <Link
+              href={i.href}
+              className="hover:bg-surface-muted flex min-h-11 items-center justify-between gap-3 px-5 py-2.5 focus-visible:outline-offset-[-3px]"
+            >
+              <span>{i.label}</span>
+              <span className="shrink-0 font-bold tabular-nums">{i.figure}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {failed ? (
+        <div className="border-border border-t px-5 py-3">
+          <Alert tone="warning">{t("someFailed")}</Alert>
+        </div>
+      ) : null}
+    </TintBox>
   );
 }
