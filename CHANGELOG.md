@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Events online enquiries (25/12/2026, not live yet)
+
+- **People can ask about an event from the business's own website.** One form, used as a link, a button, or inside a page. It asks for the event type, date, guests and contact details. Visitors never see prices, rooms or other bookings, and get a reference and the venue's phone number. Off until a manager switches it on for a property (Events, Settings, Website form).
+- **Events has an Enquiries tab:** new enquiries with the rooms that are free that day and big enough. **Start a booking** opens the booking form filled in; **Decline** and **Mark as spam** can be undone. An enquiry never holds a room. Taventra sends no email to the visitor.
+- **My work** reminds events managers about an enquiry with no answer after 24 hours. **Reports, Summary, Costs** shows enquiries, time to answer and share won, by month and event type.
+- Enquiries are deleted after the months the business chooses (12 to start, 3 to 36); spam after 30 days. A booking keeps its own details.
+- The spa form's general parts moved to `src/core/visitor`, shared by both forms. The spa form is unchanged.
+- Five database changes, not live yet: `20261230100000` to `20261230100040`.
+
 ## Events calendar and holds (25/12/2026, live 25/12/2026)
 
 - **Events has a Calendar tab:** the whole month for every room, or a week with one row per room so free rooms are easy to see. On phones it is a list by day. Managers choose a free day or room to start a booking there, with the date and room filled in.

@@ -47,26 +47,26 @@
 
 **Produces:** `ev_save_online(p_org, p_location, p_payload)`, `ev_save_online_sites(p_org, p_location, p_origins)`, `ev_public_form(p_slug)`, `ev_public_frame(p_slug)`, `ev_public_challenge()`, `ev_public_enquire(p_slug, p_payload, p_challenge, p_signature, p_solution)` → `{ref}` or `{error}`, `ev_answer_enquiry(p_org, p_enquiry, p_status)`, `ev_book_enquiry(p_enquiry_id, …the arguments of ev_save_event)`, `report_event_enquiries(p_org, p_from, p_to, p_location)`; kind `event_enquiry_waiting`.
 
-- [ ] Suite first (Q1–Q14): settings and who may save them; closed looks the same as unknown; valid enquiry stored with a reference; bad input refused; check used once, also after a refusal; daily and per-email limits; who can read; no direct writes and nothing for visitors; answers; booking once and only at its own property; reminder after 24 hours, managers only, without a name; nothing personal in the audit log; retention; report figures
-- [ ] Run it: fails because the tables are missing
-- [ ] Migrations; suite passes; `catalogue`, `table_grants`, `cron_spread`, `action_centre`, `events`, `spa_online` pass
+- [x] Suite first (Q1–Q14): settings and who may save them; closed looks the same as unknown; valid enquiry stored with a reference; bad input refused; check used once, also after a refusal; daily and per-email limits; who can read; no direct writes and nothing for visitors; answers; booking once and only at its own property; reminder after 24 hours, managers only, without a name; nothing personal in the audit log; retention; report figures
+- [x] Run it: fails because the tables are missing
+- [x] Migrations; suite passes; `catalogue`, `table_grants`, `cron_spread`, `action_centre`, `events`, `spa_online` pass
 
 ### Task 2: Shared visitor parts
 
-- [ ] Move to `src/core/visitor`; spa imports change; no spa behaviour changes (its tests stay as they are, apart from import paths)
-- [ ] `frameSites(kind, slug)` and the proxy take `spa` or `events`; proxy tests first
+- [x] Move to `src/core/visitor`; spa imports change; no spa behaviour changes (its tests stay as they are, apart from import paths)
+- [x] `frameSites(kind, slug)` and the proxy take `spa` or `events`; proxy tests first
 
 ### Task 3: The form
 
-- [ ] `src/modules/events/online/{schemas,types,data,actions}.ts` with tests first; `enquiry-form.tsx`; the two pages; `public/embed/events.js` with its test
+- [x] `src/modules/events/online/{schemas,types,data,actions}.ts` with tests first; `enquiry-form.tsx`; the two pages; `public/embed/events.js` with its test
 
 ### Task 4: Enquiries and settings screens
 
-- [ ] `enquiries.ts` (`roomsForDay`, `waiting`) with tests first; `/events/enquiries` laid out as in the approved drawing; tab with the number of new ones; `/events/new?enquiry=`; `/events/settings/online`; menu, department pages, Action Centre maps, report card
+- [x] `enquiries.ts` (`roomsForDay`, `waiting`) with tests first; `/events/enquiries` laid out as in the approved drawing; tab with the number of new ones; `/events/new?enquiry=`; `/events/settings/online`; menu, department pages, Action Centre maps, report card
 
 ### Task 5: Checks and documents
 
-- [ ] Every SQL suite on a fresh database, Vitest, format, lint, types, clean build
-- [ ] Browser: send from the page and from another website, answer, start a booking; owner, team member and another property; 1440 and 360, light and dark, axe
+- [x] Every SQL suite on a fresh database, Vitest, format, lint, types, clean build
+- [x] Browser: send from the page and from another website, answer, start a booking; owner, team member and another property; 1440 and 360, light and dark, axe
 - [ ] Independent review; fix what it finds
-- [ ] Help guide, CHANGELOG, DATABASE_SCHEMA, SECURITY, COMPLIANCE_CHECKLIST, ARCHITECTURE, ROADMAP, CLAUDE.md suite list
+- [x] Help guide, CHANGELOG, DATABASE_SCHEMA, SECURITY, COMPLIANCE_CHECKLIST, ARCHITECTURE, ROADMAP, CLAUDE.md suite list

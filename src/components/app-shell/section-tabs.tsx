@@ -1,7 +1,9 @@
 import { getTranslations } from "next-intl/server";
+import { getCurrentProperty } from "@/core/properties";
 import { can, type Workspace } from "@/core/tenancy";
 import { workforceReportAccess } from "@/core/workforce-reports";
 import { LinkTabs } from "@/components/ui/link-tabs";
+import { createClient } from "@/lib/supabase/server";
 import { EVENTS_CALENDAR } from "./menu-map";
 import { SectionTabList, type SectionTab } from "./section-tab-list";
 
@@ -157,7 +159,20 @@ export async function StockTabs({ ws }: { ws: Workspace }) {
   return <SectionTabList tabs={tabs} label={t("stockLabel")} />;
 }
 
-/** Tabs for "Events": bookings, my event tasks and (managers) rooms. */
+/** New website enquiries at the current property; 0 when they cannot be counted. */
+async function newEnquiries(ws: Workspace): Promise<number> {
+  const [{ current }, supabase] = await Promise.all([getCurrentProperty(ws), createClient()]);
+  if (!current) return 0;
+  const { count } = await supabase
+    .from("ev_enquiries")
+    .select("id", { count: "exact", head: true })
+    .eq("organisation_id", ws.organisation.id)
+    .eq("location_id", current.id)
+    .eq("status", "new");
+  return count ?? 0;
+}
+
+/** Tabs for "Events": bookings, the calendar, my event tasks and (managers) enquiries and rooms. */
 export async function EventsTabs({ ws }: { ws: Workspace }) {
   const t = await getTranslations("app.sectionTabs");
   const base = `/app/${ws.organisation.slug}/events`;
@@ -165,6 +180,15 @@ export async function EventsTabs({ ws }: { ws: Workspace }) {
   // People who only read shared sheets have no calendar (the page sends them to their list).
   if (EVENTS_CALENDAR.some((p) => can(ws, p)))
     tabs.push({ href: `${base}/calendar`, label: t("evCalendar") });
+  if (can(ws, "events.manage")) {
+    const count = await newEnquiries(ws);
+    tabs.push({
+      href: `${base}/enquiries`,
+      label: t("evEnquiries"),
+      count,
+      countLabel: t("evEnquiriesNew", { count }),
+    });
+  }
   tabs.push({ href: `${base}/tasks`, label: t("evTasks") });
   if (can(ws, "events.manage")) {
     tabs.push({ href: `${base}/rooms`, label: t("evRooms") });

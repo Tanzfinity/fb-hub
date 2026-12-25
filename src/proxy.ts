@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 import { buildCsp, newNonce } from "@/lib/csp";
-import { frameSites } from "@/lib/frame-sites";
+import { frameSites, type FramedForm } from "@/lib/frame-sites";
 
-/** The spa booking screen shown inside a business's own website: the only page that may be framed. */
-const FRAMED = /^\/embed\/spa\/([a-z0-9][a-z0-9-]{1,46}[a-z0-9])$/;
+/** The spa booking and events enquiry forms shown inside a business's own website: the only pages that may be framed. */
+const FRAMED = /^\/embed\/(spa|events)\/([a-z0-9][a-z0-9-]{1,46}[a-z0-9])$/;
 
 export async function proxy(request: NextRequest) {
   // A fresh nonce for every page: Next.js reads it from the request's CSP header and
@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
   const framed = FRAMED.exec(request.nextUrl.pathname);
   if (framed) {
     // A visitor's page: no session to refresh, so no cookie is read or set on someone else's site.
-    const sites = await frameSites(framed[1]);
+    const sites = await frameSites(framed[1] as FramedForm, framed[2]);
     const framedCsp = buildCsp(nonce, isDev, request.nextUrl.origin, sites);
     const headers = new Headers(request.headers);
     headers.set("x-nonce", nonce);
@@ -34,8 +34,9 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Everything except static assets and image optimisation. Under /embed/spa/ nothing is skipped:
+    // Everything except static assets and image optimisation. Under /embed/spa/ and /embed/events/ nothing is
+    // skipped:
     // the header set here decides which websites may show that page.
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon.svg|embed/spa\\.js$|(?!embed/spa/).*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon.svg|embed/(?:spa|events)\\.js$|(?!embed/(?:spa|events)/).*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

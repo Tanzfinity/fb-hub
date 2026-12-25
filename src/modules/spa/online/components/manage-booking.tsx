@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { formatPence } from "@/core/money";
-import { accentStyle } from "../accent";
+import { accentStyle } from "@/core/visitor/accent";
 import { cancelAction, viewAction } from "../actions";
 import { dateText, timeText } from "../flow";
 import type { GuestBooking, OnlineError } from "../types";

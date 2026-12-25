@@ -101,6 +101,7 @@ const ICONS: Record<string, LucideIcon> = {
   stocktake_open: ClipboardList,
   event_numbers_due: PartyPopper,
   event_hold_due: PartyPopper,
+  event_enquiry_waiting: PartyPopper,
   event_sheet_unissued: PartyPopper,
   event_task_mine: PartyPopper,
 };

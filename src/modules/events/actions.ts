@@ -155,6 +155,7 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
       const parsed = z
         .object({
           eventId: optionalUuid,
+          enquiryId: optionalUuid,
           locationId: optionalUuid,
           spaceId: optionalUuid,
           title: z.string().trim().min(2).max(120),
@@ -180,6 +181,7 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
         .safeParse({
           ...fields(fd, [
             "eventId",
+            "enquiryId",
             "locationId",
             "spaceId",
             "title",
@@ -213,10 +215,8 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
       if (!startsAt || !endsAt || endsAt <= startsAt) throw new ActionError(t("errors.times"));
       const guests = wholeOrNull(d.guests, t("errors.guests"), 1, 10000);
       if (guests === null) throw new ActionError(t("errors.guests"));
-      const { data, error } = await supabase.rpc("ev_save_event", {
+      const booking = {
         p_organisation_id: ws.organisation.id,
-        p_event_id: d.eventId,
-        p_location_id: d.locationId,
         p_space_id: d.spaceId,
         p_title: d.title,
         p_event_type: d.eventType,
@@ -238,7 +238,16 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
           deposit_paid_on: d.depositPaidOn,
           sales_notes: d.salesNotes,
         },
-      });
+      };
+      // From an enquiry: the booking and the answer are saved together, once, at its own property.
+      const { data, error } =
+        d.enquiryId && !d.eventId
+          ? await supabase.rpc("ev_book_enquiry", { ...booking, p_enquiry_id: d.enquiryId })
+          : await supabase.rpc("ev_save_event", {
+              ...booking,
+              p_event_id: d.eventId,
+              p_location_id: d.locationId,
+            });
       if (error) await throwRefused(error);
       const eventId = String(data);
       const answerChanges = changedAnswers(d.answersInitial, d.answers);
@@ -278,6 +287,27 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
   );
   if (destination && result.status === "success") redirect(destination);
   return result;
+}
+
+/** Declined, spam, or back to new. Nobody outside is told: the page says so. */
+export async function answerEnquiry(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: "events.enquiries", module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase, t }) => {
+      const parsed = z
+        .object({ enquiryId: z.uuid(), status: z.enum(["new", "declined", "spam"]) })
+        .safeParse(fields(fd, ["enquiryId", "status"]));
+      if (!parsed.success) return invalidInput();
+      const { error } = await supabase.rpc("ev_answer_enquiry", {
+        p_org: ws.organisation.id,
+        p_enquiry: parsed.data.enquiryId,
+        p_status: parsed.data.status,
+      });
+      if (error) await throwRefused(error);
+      return { message: t(`answered.${parsed.data.status}`) };
+    },
+  );
 }
 
 export async function setEventStatus(_: ActionResult, fd: FormData) {

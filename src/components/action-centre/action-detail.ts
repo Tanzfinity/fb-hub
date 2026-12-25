@@ -21,6 +21,9 @@ export function actionDetail(item: ActionItem, t: T) {
   if (item.kind === "event_numbers_due") {
     return t("eventNumbersWhere", { property: item.detail ?? "" });
   }
+  if (item.kind === "event_enquiry_waiting") {
+    return t("eventEnquiryWhere", { property: item.detail ?? "" });
+  }
   if (item.kind === "event_hold_due") {
     return t("eventHoldWhere", { property: item.detail ?? "" });
   }

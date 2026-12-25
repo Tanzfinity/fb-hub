@@ -2,8 +2,8 @@
 
 // Called by website visitors: no sign-in and no session. Every rule and limit is in the database
 // functions, because anyone can call those directly.
+import { visitorClient } from "@/core/visitor/client";
 import type { AccessChallenge } from "@/lib/proof-of-work";
-import { visitorClient } from "./data";
 import { errorFrom, requestSchema, timesSchema, tokenSchema } from "./schemas";
 import type { Booked, GuestBooking, Outcome } from "./types";
 

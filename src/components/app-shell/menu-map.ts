@@ -149,6 +149,11 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             path: "/events/calendar",
             show: (g) => g.modules.has("events") && EVENTS_CALENDAR.some((p) => g.can(p)),
           },
+          {
+            key: "eventEnquiries",
+            path: "/events/enquiries",
+            show: (g) => g.modules.has("events") && g.can("events.manage"),
+          },
           { key: "eventTasks", path: "/events/tasks", show: (g) => g.modules.has("events") },
           {
             key: "eventRooms",

@@ -18,7 +18,7 @@ export function CopyText({
   hint: string;
   value: string;
 }) {
-  const t = useTranslations("spa.online");
+  const t = useTranslations("copyText");
   const box = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   return (

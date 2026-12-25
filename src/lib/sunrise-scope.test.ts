@@ -151,8 +151,9 @@ describe("the Sunrise colours on public pages", () => {
     "src/app/error.tsx",
     "src/app/kiosk/[token]/page.tsx",
     "src/modules/time/components/kiosk.tsx",
-    "src/modules/spa/online/components/guest-shell.tsx",
+    "src/core/visitor/guest-shell.tsx",
     "src/app/embed/spa/[slug]/page.tsx",
+    "src/app/embed/events/[slug]/page.tsx",
   ];
 
   it("are switched on by exactly these files", () => {

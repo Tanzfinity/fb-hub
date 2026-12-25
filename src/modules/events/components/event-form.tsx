@@ -50,6 +50,7 @@ export async function EventForm({
   fields = [],
   answers = {},
   templates = null,
+  enquiryId = null,
 }: {
   orgSlug: string;
   values: EventFormValues;
@@ -59,6 +60,8 @@ export async function EventForm({
   answers?: Record<string, string>;
   /** Templates to choose from on a new booking; null on an existing booking. */
   templates?: TemplateChoice[] | null;
+  /** The website enquiry this new booking answers. */
+  enquiryId?: string | null;
 }) {
   const t = await getTranslations("events.form");
   const te = await getTranslations("events");
@@ -75,6 +78,7 @@ export async function EventForm({
       ) : (
         <input type="hidden" name="locationId" value={values.location_id} />
       )}
+      {enquiryId ? <input type="hidden" name="enquiryId" value={enquiryId} /> : null}
 
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-3 text-[17px] font-bold">{t("booking")}</legend>

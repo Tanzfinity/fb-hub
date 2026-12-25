@@ -70,6 +70,14 @@ export default async function EventsSettingsPage({
       <EventsTabs ws={ws} />
       {fieldsFailed || templatesFailed ? <Alert tone="danger">{te("loadError")}</Alert> : null}
 
+      <ListRows tone="cream" title={t("online.title")} description={t("online.description")}>
+        <ActionRow title={t("online.row")} meta={t("online.meta")}>
+          <Button asChild size="sm" variant="secondary">
+            <Link href={`${base}/online`}>{t("online.open")}</Link>
+          </Button>
+        </ActionRow>
+      </ListRows>
+
       {fieldsFailed ? null : (
         <TintBox
           heading="h2"

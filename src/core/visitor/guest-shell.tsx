@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
-import { accentStyle } from "../accent";
+import { accentStyle } from "./accent";
 
-/** The frame around the guest screens: the spa's name, theme and one colour. No Taventra sign-in or menu. */
+/** The frame around the guest screens: the place's name, theme and one colour. No Taventra sign-in or menu. */
 export async function GuestShell({
   title,
   theme,
@@ -30,7 +30,7 @@ export async function GuestShell({
   );
 }
 
-/** The spa picks light or dark; a member of staff's own saved choice must not show here. */
+/** The business picks light or dark; a member of staff's own saved choice must not show here. */
 export function ThemeScript({ theme, nonce }: { theme: "light" | "dark"; nonce?: string }) {
   const html = `document.documentElement.dataset.theme=${JSON.stringify(theme === "dark" ? "dark" : "light")}`;
   return (

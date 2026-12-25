@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { formatPence } from "@/core/money";
-import { solveChallenge } from "@/lib/proof-of-work";
+import { newProof, type Proof } from "@/core/visitor/proof";
 import { cn } from "@/lib/utils";
 import { challengeAction, requestAction, timesAction } from "../actions";
 import {
@@ -28,21 +28,6 @@ import {
 } from "../flow";
 import { guestErrors, type GuestField } from "../schemas";
 import type { OnlineItem, PublicMenu } from "../types";
-
-type Proof = { challenge: string; signature: string; solution: string };
-
-/** A new challenge from the database and its answer, worked out in this browser. */
-async function newProof(signal: AbortSignal): Promise<Proof | null> {
-  const result = await challengeAction();
-  if (!result.ok) return null;
-  // The database refuses a check under 3 seconds old. A browser that fills the form in by itself can
-  // be quicker than that, so the wait happens here and not as an error.
-  const oldEnough = new Promise((done) => setTimeout(done, 3500));
-  const { challenge, signature } = result.challenge;
-  const solution = await solveChallenge(result.challenge, signal);
-  await oldEnough;
-  return solution ? { challenge, signature, solution } : null;
-}
 
 /** The whole booking, on the spa's own page or inside the business's website. */
 export function BookingFlow({
@@ -96,7 +81,7 @@ export function BookingFlow({
   useEffect(() => {
     if (s.step !== "details" || proof.current) return;
     const ctrl = new AbortController();
-    proof.current = newProof(ctrl.signal).catch(() => null);
+    proof.current = newProof(challengeAction, ctrl.signal).catch(() => null);
     return () => {
       ctrl.abort();
       proof.current = null;
@@ -107,9 +92,10 @@ export function BookingFlow({
     if (s.sending || !s.item || !s.startsAt) return;
     send({ type: "guest", guest });
     send({ type: "send" });
-    const answer = await (proof.current ??= newProof(new AbortController().signal).catch(
-      () => null,
-    ));
+    const answer = await (proof.current ??= newProof(
+      challengeAction,
+      new AbortController().signal,
+    ).catch(() => null));
     const result = answer
       ? await requestAction({
           slug,

@@ -4,8 +4,8 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
-import { accentIsReadable } from "./accent";
-import { sitesFromText } from "./embed";
+import { accentIsReadable } from "@/core/visitor/accent";
+import { sitesFromText } from "@/core/visitor/sites";
 import { ONLINE_FIELDS, onlineSettingsSchema } from "./settings";
 
 const manage = { namespace: "spa.online", module: "spa", permissions: ["spa.manage"] } as const;

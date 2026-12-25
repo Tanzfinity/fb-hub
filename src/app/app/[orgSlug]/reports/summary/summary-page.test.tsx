@@ -145,6 +145,7 @@ const DATA = {
   report_audits: { data: { properties: [], trend: [] } },
   report_stock: { data: { properties: [], reasons: [], top_waste: [] } },
   report_events: { data: { properties: [], types: [] } },
+  report_event_enquiries: { data: { months: [], types: [] } },
 };
 
 const page = async (search: Record<string, string> = {}) => {

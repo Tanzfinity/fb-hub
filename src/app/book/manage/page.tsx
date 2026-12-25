@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { GuestShell } from "@/modules/spa/online/components/guest-shell";
+import { GuestShell } from "@/core/visitor/guest-shell";
 import { ManageBooking } from "@/modules/spa/online/components/manage-booking";
 
 export async function generateMetadata(): Promise<Metadata> {

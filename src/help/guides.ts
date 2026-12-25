@@ -340,6 +340,7 @@ export const helpGuides: HelpGuide[] = [
     steps: [
       { key: "list", shot: "events-list" },
       { key: "calendar" },
+      { key: "enquiries" },
       { key: "numbers", shot: "event-detail" },
       { key: "sheet", shot: "event-sheet" },
       { key: "fields" },

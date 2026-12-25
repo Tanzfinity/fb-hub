@@ -52,6 +52,8 @@ describe("who may frame a page", () => {
       "/app/oak",
       "/book/oak-spa",
       "/embed/spa/a/b",
+      "/embed/other/oak-spa",
+      "/enquire/oak-events",
       "/embed/spa/Not%20ok",
     ]) {
       expect(await ask(path), path).toBe("frame-ancestors 'none'");
@@ -59,30 +61,47 @@ describe("who may frame a page", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("keeps each form's websites apart, even when two forms share a page name", async () => {
+    const fetch = vi.fn(
+      async (url: string) =>
+        new Response(
+          JSON.stringify([
+            url.endsWith("/ev_public_frame") ? "https://events.co.uk" : "https://spa.co.uk",
+          ]),
+        ),
+    );
+    vi.stubGlobal("fetch", fetch);
+    expect(await ask("/embed/events/oak")).toBe("frame-ancestors https://events.co.uk");
+    expect(await ask("/embed/spa/oak")).toBe("frame-ancestors https://spa.co.uk");
+    expect(await ask("/embed/events/oak")).toBe("frame-ancestors https://events.co.uk");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
   it("asks once a minute for each spa, and asks again after a failure", async () => {
     const good = answers(["https://hotel.co.uk"]);
     vi.stubGlobal("fetch", good);
-    await frameSites("oak-spa", 0);
-    await frameSites("oak-spa", 59_000);
+    await frameSites("spa", "oak-spa", 0);
+    await frameSites("spa", "oak-spa", 59_000);
     expect(good).toHaveBeenCalledTimes(1);
-    await frameSites("oak-spa", 61_000);
+    await frameSites("spa", "oak-spa", 61_000);
     expect(good).toHaveBeenCalledTimes(2);
     const bad = answers({}, false);
     vi.stubGlobal("fetch", bad);
-    await frameSites("ash-spa", 0);
-    await frameSites("ash-spa", 1000);
+    await frameSites("spa", "ash-spa", 0);
+    await frameSites("spa", "ash-spa", 1000);
     expect(bad).toHaveBeenCalledTimes(1);
-    await frameSites("ash-spa", 6000);
+    await frameSites("spa", "ash-spa", 6000);
     expect(bad).toHaveBeenCalledTimes(2);
   });
 
   it("uses the last good list for ten minutes when the database does not answer", async () => {
     vi.stubGlobal("fetch", answers(["https://hotel.co.uk"]));
-    await frameSites("oak-spa", 0);
+    await frameSites("spa", "oak-spa", 0);
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("timeout")));
-    expect(await frameSites("oak-spa", 70_000)).toEqual(["https://hotel.co.uk"]);
-    expect(await frameSites("oak-spa", 590_000)).toEqual(["https://hotel.co.uk"]);
-    expect(await frameSites("oak-spa", 700_000)).toEqual([]);
+    expect(await frameSites("spa", "oak-spa", 70_000)).toEqual(["https://hotel.co.uk"]);
+    expect(await frameSites("spa", "oak-spa", 590_000)).toEqual(["https://hotel.co.uk"]);
+    expect(await frameSites("spa", "oak-spa", 700_000)).toEqual([]);
   });
 
   it("runs on every page under /embed/spa/, whatever its name, and skips only real files", () => {
@@ -91,12 +110,19 @@ describe("who may frame a page", () => {
       "/embed/spa/js-spa",
       "/embed/spa/jsmith-spa",
       "/embed/spa/x.png",
+      "/embed/events/x.png",
       "/book/oak",
       "/",
     ]) {
       expect(runs(url), url).toBe(true);
     }
-    for (const url of ["/embed/spa.js", "/icon-192.png", "/_next/static/a.js", "/favicon.ico"]) {
+    for (const url of [
+      "/embed/spa.js",
+      "/embed/events.js",
+      "/icon-192.png",
+      "/_next/static/a.js",
+      "/favicon.ico",
+    ]) {
       expect(runs(url), url).toBe(false);
     }
   });

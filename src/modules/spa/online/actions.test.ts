@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rpc = vi.hoisted(() => vi.fn());
-vi.mock("./data", () => ({ visitorClient: () => ({ rpc }) }));
+vi.mock("@/core/visitor/client", () => ({ visitorClient: () => ({ rpc }) }));
 
 const { requestAction } = await import("./actions");
 

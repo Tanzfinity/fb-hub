@@ -654,6 +654,8 @@
       "eventsLabel": "Events sections",
       "evEvents": "Events",
       "evCalendar": "Calendar",
+      "evEnquiries": "Enquiries",
+      "evEnquiriesNew": "{count} new",
       "evTasks": "My tasks",
       "evRooms": "Rooms",
       "aiSops": "Ask about SOPs",
@@ -1019,6 +1021,7 @@
         "suppliers": "Suppliers",
         "events": "Events and function sheets",
         "eventCalendar": "Events calendar",
+        "eventEnquiries": "Event enquiries",
         "eventTasks": "My event tasks",
         "eventRooms": "Event rooms",
         "housekeeping": "Housekeeping",
@@ -1725,6 +1728,7 @@
       "stocktake_open": "Stocktake still open",
       "event_numbers_due": "Final numbers due",
       "event_hold_due": "Hold ending: confirm or release",
+      "event_enquiry_waiting": "Event enquiry waiting for an answer",
       "event_sheet_unissued": "Function sheet to issue",
       "event_task_mine": "Event task for you",
       "haccp_no_plan": "No HACCP plan yet",
@@ -1831,6 +1835,7 @@
     "eventSheetWhat": "{state, select, changed {Changed since it was issued} other {Not issued yet}}",
     "eventNumbersWhere": "{property}: final guest numbers not recorded",
     "eventHoldWhere": "{property}: confirm or release this provisional booking",
+    "eventEnquiryWhere": "{property}: no answer for more than 24 hours",
     "eventTaskFor": "For {event}",
     "haccpChangesCount": "{count, plural, one {# change since this plan was published} other {# changes since this plan was published}}",
     "haccpNoPlanWhat": "Start from the catering template",
@@ -3385,7 +3390,24 @@
       "team": "Team",
       "costs": "Costs"
     },
-    "figuresTitle": "Figures"
+    "figuresTitle": "Figures",
+    "enquiries": {
+      "title": "Event enquiries",
+      "hint": "Website enquiries received in this period. Spam is left out.",
+      "byMonth": "Enquiries by month",
+      "month": "Month",
+      "enquiries": "Enquiries",
+      "answered": "Answered",
+      "time": "Time to answer",
+      "won": "Won",
+      "hours": "{hours, number} h",
+      "noTime": "None yet",
+      "wonOf": "{won} ({share}%)",
+      "byType": "By event type",
+      "typeLine": "{enquiries} asked, {won} won",
+      "none": "No website enquiries in this period.",
+      "note": "Time to answer is the middle value: half were answered faster. Won means that the booking is confirmed or completed. Enquiries already deleted under your retention period are not counted."
+    }
   },
   "requests": {
     "title": "My requests",
@@ -8073,6 +8095,10 @@
             "title": "Find a free room or date",
             "body": "Open <b>Calendar</b>. Look at the whole month, or choose <b>Week by room</b> to see which rooms are free. Choose a free day or room to start a booking there. On a provisional booking, set <b>Hold until</b> and you are reminded on that day to confirm or release it. The room stays held until you do."
           },
+          "enquiries": {
+            "title": "Take enquiries from your website",
+            "body": "In <b>Settings</b>, open <b>Website form</b> to switch the form on and get the code for your website. New enquiries appear under <b>Enquiries</b> with the rooms that are free on that date. Choose <b>Start a booking</b> to copy one into a new booking, or open <b>Contact and message</b> to decline it or mark it as spam. An enquiry never holds a room, and Taventra Hub does not write to the visitor: call or email them yourself."
+          },
           "numbers": {
             "title": "Confirm status and numbers",
             "body": "Change the booking status <m>1</m> as it moves from enquiry to confirmed. When the organiser confirms, enter the final numbers <m>2</m> and press <b>Save final numbers</b> <m>3</m>.",
@@ -9836,6 +9862,13 @@
         "linesHint": "Lines without a description are not saved. Prices are per item.",
         "save": "Save template",
         "loading": "Getting the template ready. You can change the answers and lines in a moment."
+      },
+      "online": {
+        "title": "Online enquiries",
+        "description": "For the property you have open.",
+        "row": "Website form",
+        "meta": "Switch it on, choose the words and get the code for your website",
+        "open": "Open"
       }
     },
     "departmentLimits": {
@@ -9849,7 +9882,152 @@
     },
     "bookingDetails": "Booking details",
     "up": "Up",
-    "down": "Down"
+    "down": "Down",
+    "enquiries": {
+      "title": "Event enquiries",
+      "description": "What people asked for on {property}'s website form. An enquiry does not hold a room.",
+      "off": "The website form is off, so no new enquiries can come in.",
+      "setUp": "Set up the form",
+      "views": {
+        "label": "Show",
+        "new": "New",
+        "answered": "Answered",
+        "spam": "Spam"
+      },
+      "columns": {
+        "enquiry": "Enquiry",
+        "date": "Date wanted",
+        "rooms": "Rooms free that day",
+        "answer": "Answer",
+        "received": "Received"
+      },
+      "line": "{type}, {guests, plural, one {# guest} other {# guests}}",
+      "canMove": "{who}, the date can move",
+      "fixed": "date is fixed",
+      "from": "from {time}",
+      "rooms": {
+        "all": "{count, plural, =2 {Both rooms} =3 {All three rooms} =4 {All four rooms} other {All # rooms}}",
+        "sized": "{name} ({holds})",
+        "tooSmall": "None big enough",
+        "taken": "No room is free",
+        "held": "{name} is on hold",
+        "heldUntil": "{name} is on hold until {date}",
+        "noneSetUp": "No rooms added yet",
+        "past": "This date has passed",
+        "unknown": "Could not be checked"
+      },
+      "ago": {
+        "now": "Less than an hour ago",
+        "hours": "{n, plural, one {# hour ago} other {# hours ago}}",
+        "days": "{n, plural, one {# day ago} other {# days ago}}"
+      },
+      "waiting": {
+        "hours": "Waiting {n} hours",
+        "days": "Waiting {n} days"
+      },
+      "statuses": {
+        "new": "New",
+        "booked": "Booking started",
+        "declined": "Declined",
+        "spam": "Spam"
+      },
+      "start": "Start a booking",
+      "openBooking": "Open booking",
+      "details": "Contact and message",
+      "contact": {
+        "name": "Name",
+        "phone": "Phone",
+        "email": "Email",
+        "reference": "Reference",
+        "subject": "Your enquiry {ref}"
+      },
+      "noMessage": "No message.",
+      "answers": {
+        "declined": "Decline",
+        "spam": "Mark as spam",
+        "new": "Move back to new"
+      },
+      "answered": {
+        "declined": "Enquiry declined.",
+        "spam": "Marked as spam.",
+        "new": "Moved back to new."
+      },
+      "tellThem": "Taventra Hub does not write to the visitor. Call or email them with your answer.",
+      "latest": "The latest {count} are shown.",
+      "empty": {
+        "new": "No new enquiries",
+        "newBody": "Enquiries from your website form appear here.",
+        "answered": "Nothing answered yet",
+        "answeredBody": "Enquiries you book or decline are kept here.",
+        "spam": "No spam",
+        "spamBody": "Enquiries marked as spam are deleted after 30 days."
+      },
+      "bookingHint": "From website enquiry {ref}. Check the times and choose a room. It starts as an enquiry until you change its status."
+    },
+    "online": {
+      "title": "Online enquiries",
+      "description": "Let people ask about an event from the business's own website.",
+      "isOn": "The form is on for {property}.",
+      "isOff": "The form is off for {property}. Nobody can see it or send anything.",
+      "formTitle": "The form",
+      "formBody": "It asks for the event type, date, guests and contact details. Visitors never see prices, rooms or other bookings.",
+      "enabled": "Take enquiries online",
+      "slug": "Page name",
+      "slugHint": "The end of the web address, for example oak-events. Small letters, numbers and hyphens. Changing it later breaks codes already on a website.",
+      "phone": "Phone for visitors",
+      "phoneHint": "Shown after sending, and when the form cannot help.",
+      "privacyUrl": "Privacy notice link",
+      "privacyUrlHint": "Your business's own privacy notice. It must cover event enquiries.",
+      "dailyLimit": "Most enquiries a day",
+      "dailyLimitHint": "Protects you from floods of false enquiries, 1 to 200.",
+      "retentionMonths": "Keep enquiries for (months)",
+      "retentionMonthsHint": "3 to 36. Then they are deleted. A booking keeps its own details. Spam is deleted after 30 days.",
+      "intro": "Words above the form",
+      "introHint": "Optional. Up to 1,000 characters.",
+      "theme": "Look",
+      "themes": {
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "accent": "Button colour",
+      "useAccent": "Use this button colour",
+      "save": "Save the form",
+      "savedOn": "Saved. The form is on.",
+      "savedOff": "Saved. The form is off.",
+      "sitesTitle": "Your website",
+      "sitesBody": "Only the websites listed here can show the form inside a page. The link and the button work without this.",
+      "sites": "Website addresses",
+      "sitesHint": "One on each line, up to 10. It can take a minute for a change to work.",
+      "pairs": "Add each address with and without www",
+      "saveSites": "Save websites",
+      "sitesSaved": "Websites saved.",
+      "codesTitle": "Add it to the website",
+      "codesBody": "Choose one way. Whoever looks after the website pastes it in.",
+      "codes": {
+        "link": "Link",
+        "linkHint": "For a menu, an email or a social media page.",
+        "button": "Button",
+        "buttonHint": "Opens the form in a new tab. Works on every website.",
+        "buttonWords": "Ask about an event",
+        "script": "Form in the page",
+        "scriptHint": "The form grows with its content. The website must allow scripts.",
+        "frame": "Form in a fixed box",
+        "frameHint": "For websites that allow an iframe but no scripts."
+      },
+      "slugFirst": "Save a page name first.",
+      "preview": "Open the form",
+      "newTab": "opens in a new tab",
+      "frameTitle": "Events at {property}",
+      "errors": {
+        "slug": "The page name needs 3 to 48 small letters, numbers or hyphens.",
+        "phone": "The phone number does not look right.",
+        "privacyUrl": "The privacy notice link must start with https://",
+        "accent": "Text on this colour is hard to read. Choose a darker or lighter colour.",
+        "taken": "This page name is already used. Choose another.",
+        "site": "This is not a website address: {site}. Use, for example, https://www.example.co.uk",
+        "tooManySites": "List up to 10 website addresses."
+      }
+    }
   },
   "assistant": {
     "aiLabel": "AI",
@@ -15338,9 +15516,6 @@
       "preview": "Open the booking page",
       "newTab": "opens in a new tab",
       "frameTitle": "Spa booking at {spa}",
-      "copy": "Copy",
-      "copyNamed": "Copy: {name}",
-      "copied": "Copied",
       "errors": {
         "slug": "The page name needs 3 to 48 small letters, numbers or hyphens. It cannot be \"manage\".",
         "phone": "The phone number does not look right.",
@@ -15437,6 +15612,11 @@
     "costFailed": "The cost could not be loaded. Please try again.",
     "takingsFailed": "Takings could not be loaded.",
     "noTakings": "No takings entered for this week."
+  },
+  "copyText": {
+    "copy": "Copy",
+    "copyNamed": "Copy: {name}",
+    "copied": "Copied"
   },
   "spaOnline": {
     "title": "Book at {spa}",
@@ -15541,6 +15721,56 @@
       "call": "Call {phone}"
     }
   },
+  "eventEnquiry": {
+    "title": "Events at {venue}",
+    "demo": "Demonstration: nobody will answer this enquiry.",
+    "notABooking": "This is an enquiry, not a booking. No date is held until the venue confirms it with you.",
+    "eventTitle": "Your event",
+    "youTitle": "About you",
+    "chooseType": "Choose one",
+    "eventType": "Type of event",
+    "guests": "Number of guests",
+    "wantedOn": "Date you would like",
+    "flexible": "The date can move",
+    "startTime": "Start time (optional)",
+    "name": "Name",
+    "company": "Company (optional)",
+    "email": "Email",
+    "phone": "Phone",
+    "message": "Message (optional)",
+    "messageHint": "Please do not include health, dietary or allergy details here. The venue will ask you about them separately.",
+    "privacy": "How {business} uses your details",
+    "newTab": "opens in a new tab",
+    "send": "Send enquiry",
+    "sending": "Sending",
+    "fields": {
+      "eventType": "Choose the type of event.",
+      "wantedOn": "Choose a date in the next three years.",
+      "startTime": "Give a time such as 19:00.",
+      "guests": "Give a number from 1 to 10,000.",
+      "name": "Give your name, up to 80 characters.",
+      "email": "Check the email address.",
+      "phone": "Check the phone number.",
+      "company": "Use up to 120 characters.",
+      "message": "Use up to 1,500 characters."
+    },
+    "errors": {
+      "busy": "We cannot take more online enquiries just now. Please call {phone}.",
+      "closed": "Online enquiries have closed. Please call {phone}.",
+      "check": "The form check ran out. Press the button again in a few seconds.",
+      "invalid": "Something in the form is not right. Check it, or call {phone}.",
+      "generic": "Something went wrong and nothing was sent. Try again, or call {phone}."
+    },
+    "sent": {
+      "title": "Enquiry sent",
+      "body": "{venue} has your enquiry and will reply by phone or email.",
+      "reference": "Reference",
+      "phone": "Phone",
+      "keep": "Note the reference now: no email is sent. No date is held until the venue confirms it with you."
+    },
+    "closedTitle": "Online enquiries are not open",
+    "closedBody": "This venue is not taking enquiries online. Please contact it directly."
+  },
   "work": {
     "titles": {
       "allergen_review": "Allergens: {title}",
@@ -15556,6 +15786,7 @@
       "delivery_unapproved_supplier": "Delivery: {title}",
       "dish_gp_below_target": "Dish: {title}",
       "event_hold_due": "Held booking: {title}",
+      "event_enquiry_waiting": "Event enquiry: {title}",
       "event_numbers_due": "Final numbers: {title}",
       "event_sheet_unissued": "Function sheet: {title}",
       "handover_unacknowledged": "Handover: {title}",

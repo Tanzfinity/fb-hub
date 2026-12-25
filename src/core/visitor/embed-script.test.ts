@@ -1,10 +1,9 @@
-// Runs public/embed/spa.js, the script businesses put on their own websites, against a small
+// Runs public/embed/spa.js and events.js, the scripts businesses put on their own websites, against a small
 // stand-in for a web page.
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 
-const SCRIPT = readFileSync("public/embed/spa.js", "utf8");
 const HUB = "https://hub.example.com";
 
 type Frame = {
@@ -21,9 +20,10 @@ type Box = {
   appendChild: (f: Frame) => void;
 };
 
-function page(names: string[]) {
+function page(form: string, names: string[]) {
+  const SCRIPT = readFileSync(`public/embed/${form}.js`, "utf8");
   const boxes: Box[] = names.map((name) => {
-    const attributes: Record<string, string> = { "data-taventra-spa": name };
+    const attributes: Record<string, string> = { [`data-taventra-${form}`]: name };
     const frames: Frame[] = [];
     return {
       frames,
@@ -39,7 +39,7 @@ function page(names: string[]) {
   };
   const document = {
     readyState: "complete",
-    currentScript: { src: `${HUB}/embed/spa.js` },
+    currentScript: { src: `${HUB}/embed/${form}.js` },
     querySelectorAll: () => boxes,
     createElement: () => ({ style: {}, contentWindow: {}, setAttribute() {} }),
     addEventListener() {},
@@ -49,27 +49,28 @@ function page(names: string[]) {
     listeners.forEach((fn) => fn({ origin, source, data }));
   return { boxes, run, say };
 }
-const height = (value: unknown) => ({ type: "taventra-spa-height", height: value });
 
-describe("embed/spa.js", () => {
+describe.each(["spa", "events"])("embed/%s.js", (form) => {
+  const height = (value: unknown) => ({ type: `taventra-${form}-height`, height: value });
+
   it("adds one titled frame to each box, and none twice", () => {
-    const p = page(["oak-spa", "ash-spa"]);
+    const p = page(form, ["oak-spa", "ash-spa"]);
     p.run();
     p.run();
     expect(p.boxes.map((b) => b.frames.length)).toEqual([1, 1]);
     const frame = p.boxes[0].frames[0];
-    expect(frame.src).toBe(`${HUB}/embed/spa/oak-spa?site=https%3A%2F%2Fwww.hotel.co.uk`);
+    expect(frame.src).toBe(`${HUB}/embed/${form}/oak-spa?site=https%3A%2F%2Fwww.hotel.co.uk`);
     expect(frame.title).toBeTruthy();
   });
 
   it("ignores a box whose name is not a page name", () => {
-    const p = page(["../app", "", "Oak Spa"]);
+    const p = page(form, ["../app", "", "Oak Spa"]);
     p.run();
     expect(p.boxes.map((b) => b.frames.length)).toEqual([0, 0, 0]);
   });
 
   it("follows the height sent by its own frame only, within limits", () => {
-    const p = page(["oak-spa", "ash-spa"]);
+    const p = page(form, ["oak-spa", "ash-spa"]);
     p.run();
     const [a, b] = p.boxes.map((x) => x.frames[0]);
     p.say(HUB, a.contentWindow, height(640));

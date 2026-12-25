@@ -1291,6 +1291,20 @@ export type Database = {
         created_at: string; updated_at: string; booking_id: string; guest_label: string | null;
         price_pence: number | null; vat_rate_bp: number | null;
       }>;
+      ev_online_settings: Tbl<{
+        location_id: string; organisation_id: string; enabled: boolean; slug: string | null; phone: string | null;
+        privacy_url: string | null; intro: string | null; accent: string | null; theme: "light" | "dark";
+        daily_limit: number; retention_months: number; updated_by: string | null; updated_at: string;
+      }>;
+      ev_online_sites: Tbl<{
+        id: string; organisation_id: string; location_id: string; origin: string; created_by: string | null; created_at: string;
+      }>;
+      ev_enquiries: Tbl<{
+        id: string; organisation_id: string; location_id: string; ref: string; status: string; event_type: string;
+        wanted_on: string; date_flexible: boolean; start_time: string | null; guests: number; name: string; email: string;
+        phone: string; company: string | null; message: string | null; event_id: string | null; answered_by: string | null;
+        answered_at: string | null; created_at: string;
+      }>;
       spa_online_sites: Tbl<{
         id: string; organisation_id: string; location_id: string; origin: string; created_by: string | null;
         created_at: string;
@@ -2818,6 +2832,25 @@ export type Database = {
         };
         Returns: string;
       };
+      ev_book_enquiry: {
+        Args: {
+          p_organisation_id: string; p_enquiry_id: string; p_space_id: string | null; p_title: string;
+          p_event_type: string; p_starts_at: string; p_ends_at: string; p_guests: number;
+          p_final_numbers_due: string | null; p_layout: string | null; p_team_notes: string | null;
+          p_coordinator_id: string | null; p_details: Json;
+        };
+        Returns: string;
+      };
+      ev_answer_enquiry: { Args: { p_org: string; p_enquiry: string; p_status: string }; Returns: undefined };
+      ev_save_online: { Args: { p_org: string; p_location: string; p_payload: Json }; Returns: undefined };
+      ev_save_online_sites: { Args: { p_org: string; p_location: string; p_origins: string[] }; Returns: undefined };
+      ev_public_form: { Args: { p_slug: string }; Returns: Json };
+      ev_public_frame: { Args: { p_slug: string }; Returns: string[] };
+      ev_public_challenge: { Args: Record<string, never>; Returns: Json };
+      ev_public_enquire: {
+        Args: { p_slug: string; p_payload: Json; p_challenge: string; p_signature: string; p_solution: string };
+        Returns: Json;
+      };
       ev_set_status: {
         Args: { p_organisation_id: string; p_event_id: string; p_status: string; p_reason: string | null };
         Returns: undefined;
@@ -2909,6 +2942,10 @@ export type Database = {
         Returns: undefined;
       };
       report_events: {
+        Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
+        Returns: Json;
+      };
+      report_event_enquiries: {
         Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
         Returns: Json;
       };

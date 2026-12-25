@@ -378,6 +378,15 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Accepted for now:** somebody willing to solve many checks can still fill a spa's limits; guests are then told to call. A limit for each visitor belongs in the hosting firewall (LAUNCH_REMINDERS §7).
 - **Independent review 23/12/2026:** four important and four minor findings, all fixed on the branch except the accepted point above. Each important fix has a test that failed first.
 
+## 1aq. Events online enquiries (25/12/2026; not live yet)
+
+- **Four anonymous functions** (`ev_public_form`, `_frame`, `_challenge`, `_enquire`). Visitors read no table. A form that is off, unknown, archived, suspended or without the module gives the same answer. Rooms, prices, bookings and staff names never reach a visitor.
+- **Same defences as the spa form** (1ap): the proof-of-work check for each attempt, used once; 3 enquiries a day for an email; the property's daily limit; framing only by the websites listed. `src/proxy.ts` keeps the two forms' lists apart, even when a spa and an events page share a name.
+- **Contact details** are readable only with `events.manage` at the property and the events team rule. They stay out of the audit log, reports, notifications, Action Centre text (reference and property only) and the Manager Assistant. A new booking's title is the event type, never the person, because the whole team sees titles.
+- **One enquiry, one booking:** `ev_book_enquiry` locks the enquiry, so two managers cannot both book it. The booking is always at the enquiry's own property.
+- Suite `events_enquiries_test.sql` (14/14); browser check `scripts/local-app/enquiry-check.mjs`.
+- **Accepted for now:** as for the spa, a limit for each visitor belongs in the hosting firewall (LAUNCH_REMINDERS §7).
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 

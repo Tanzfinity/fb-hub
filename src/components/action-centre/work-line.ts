@@ -41,6 +41,7 @@ const NAMED: ReadonlySet<string> = new Set([
   "delivery_unapproved_supplier",
   "dish_gp_below_target",
   "event_hold_due",
+  "event_enquiry_waiting",
   "event_numbers_due",
   "event_sheet_unissued",
   "handover_unacknowledged",

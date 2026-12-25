@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { errorFrom, guestErrors, requestSchema, slugSchema, tokenSchema } from "./schemas";
+import { errorFrom, guestErrors, requestSchema, tokenSchema } from "./schemas";
+import { slugSchema } from "@/core/visitor/schemas";
 
 const guest = { name: "Sam Hill", email: "sam@example.com", phone: "020 7946 0001" };
 

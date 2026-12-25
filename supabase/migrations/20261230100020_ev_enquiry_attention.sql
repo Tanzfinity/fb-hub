@@ -13,8 +13,8 @@ declare
            q.ref, l.name, q.created_at + interval '24 hours', '/events/enquiries', q.id, q.location_id
     from public.ev_enquiries q
     join public.locations l on l.id = q.location_id
-    where q.organisation_id = p_organisation_id and q.status = 'new'
-      and q.created_at <= now() - interval '24 hours';
+    where q.organisation_id = p_organisation_id and v_m_events and v_p_events_manage
+      and q.status = 'new' and q.created_at <= now() - interval '24 hours';
   end if;
 
 $blk$;
@@ -31,7 +31,7 @@ begin
   d := replace(d, $q$    ('event_hold_due',               array['events']),$q$, $q$    ('event_hold_due',               array['events']),
     ('event_enquiry_waiting',        array['events']),$q$);
   execute d;
-  if (select md5(prosrc) from pg_proc where oid = 'private.action_items_for(uuid,text[])'::regprocedure) <> 'bc30c9a28b8923cdddde0247f36aade3'
+  if (select md5(prosrc) from pg_proc where oid = 'private.action_items_for(uuid,text[])'::regprocedure) <> 'b1111f388fc3285c99c1a26ee8883f2b'
      or (select md5(prosrc) from pg_proc where oid = 'private.action_kind_departments()'::regprocedure) <> '250ba7394d2737ad9db6d3d206735f50' then
     raise exception 'The patched functions are not the tested versions; nothing changed.';
   end if;

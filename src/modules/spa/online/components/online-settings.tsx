@@ -5,43 +5,13 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import type { SpaSettings } from "../../data";
-import { embedCodes, type Blocker } from "../embed";
+import { CopyText } from "@/core/visitor/copy-text";
+import { embedCodes } from "@/core/visitor/sites";
+import { Tick } from "@/core/visitor/tick";
+import type { Blocker } from "../embed";
 import { saveOnlineAction, saveOnlineSitesAction } from "../setup-actions";
-import { CopyText } from "./copy-text";
 
 const DEFAULT_ACCENT = "#7b3f66";
-
-function Tick({
-  name,
-  checked,
-  label,
-  hint,
-}: {
-  name: string;
-  checked: boolean;
-  label: string;
-  hint?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-        <input
-          type="checkbox"
-          name={name}
-          defaultChecked={checked}
-          aria-describedby={hint ? `spa-on-${name}-hint` : undefined}
-          className="size-5 shrink-0"
-        />
-        {label}
-      </label>
-      {hint ? (
-        <p id={`spa-on-${name}-hint`} className="text-muted-foreground text-sm">
-          {hint}
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 export async function OnlineSettingsForm({
   orgSlug,
@@ -67,7 +37,7 @@ export async function OnlineSettingsForm({
     <ActionForm action={saveOnlineAction}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="locationId" value={locationId} />
-      <Tick name="enabled" checked={s?.online_enabled ?? false} label={t("enabled")} />
+      <Tick id="spa-on" name="enabled" checked={s?.online_enabled ?? false} label={t("enabled")} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="spa-on-slug" label={t("slug")} hint={t("slugHint")}>
           <Input name="slug" maxLength={48} defaultValue={s?.online_slug ?? ""} />
@@ -95,6 +65,7 @@ export async function OnlineSettingsForm({
         {number("dailyLimit", s?.online_daily_limit ?? 50, 1, 200)}
       </div>
       <Tick
+        id="spa-on"
         name="autoConfirm"
         checked={s?.online_auto_confirm ?? false}
         label={t("autoConfirm")}
@@ -124,7 +95,12 @@ export async function OnlineSettingsForm({
               defaultValue={s?.online_accent ?? DEFAULT_ACCENT}
             />
           </Field>
-          <Tick name="useAccent" checked={Boolean(s?.online_accent)} label={t("useAccent")} />
+          <Tick
+            id="spa-on"
+            name="useAccent"
+            checked={Boolean(s?.online_accent)}
+            label={t("useAccent")}
+          />
         </div>
       </div>
       <SubmitButton size="md" className="self-start">
@@ -158,7 +134,7 @@ export async function OnlineSitesForm({
           defaultValue={sites.join("\n")}
         />
       </Field>
-      <Tick name="pairs" checked={sites.length === 0} label={t("pairs")} />
+      <Tick id="spa-on" name="pairs" checked={sites.length === 0} label={t("pairs")} />
       <SubmitButton size="md" className="self-start">
         {t("saveSites")}
       </SubmitButton>
@@ -176,7 +152,7 @@ export async function OnlineCodes({
   title: string;
 }) {
   const t = await getTranslations("spa.online.codes");
-  const codes = embedCodes(base, slug, title);
+  const codes = embedCodes("spa", { base, slug, title, button: "Book now" });
   return (
     <div className="flex flex-col gap-6">
       {(["link", "button", "script", "frame"] as const).map((kind) => (

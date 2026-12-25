@@ -51,6 +51,10 @@ import {
   EventsReportCard,
   type EventsReport,
 } from "@/modules/events/components/events-report-card";
+import {
+  EnquiriesReportCard,
+  type EnquiriesReport,
+} from "@/modules/events/components/enquiries-report-card";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("reports");
@@ -139,33 +143,56 @@ export default async function ReportsSummaryPage({
   const salesPrev =
     showTakings && prev ? takings(prev.from, prev.to) : Promise.resolve([] as SalesFigure[]);
 
-  const [r, rPrev, lab, labPrev, fs, fsPrev, costRows, perProperty, au, auTrend, stock, events] =
-    await Promise.all([
-      ops(from, to, locationId),
-      prev ? ops(prev.from, prev.to, locationId) : null,
-      showLabour ? labour(from, to) : null,
-      showLabour && prev ? labour(prev.from, prev.to) : null,
-      showFood ? food(from, to) : null,
-      showFood && prev ? food(prev.from, prev.to) : null,
-      costState === "shown"
-        ? supabase
-            .rpc("labour_cost_breakdown", { p_org: org, p_from: from, p_to: to })
-            .then(({ data, error }) => (error ? null : data))
-        : null,
-      Promise.all(compareProps.map((p) => ops(from, to, p.id))),
-      showAudits ? audits(from, to) : null,
-      showAudits ? audits(trendFrom, today) : null,
-      showStock
-        ? supabase
-            .rpc("report_stock", { p_org: org, p_from: from, p_to: to, p_location: locationId })
-            .then(({ data, error }) => (error ? null : (data as StockReport)))
-        : null,
-      showEvents
-        ? supabase
-            .rpc("report_events", { p_org: org, p_from: from, p_to: to, p_location: locationId })
-            .then(({ data, error }) => (error ? null : (data as EventsReport)))
-        : null,
-    ]);
+  const [
+    r,
+    rPrev,
+    lab,
+    labPrev,
+    fs,
+    fsPrev,
+    costRows,
+    perProperty,
+    au,
+    auTrend,
+    stock,
+    events,
+    enquiries,
+  ] = await Promise.all([
+    ops(from, to, locationId),
+    prev ? ops(prev.from, prev.to, locationId) : null,
+    showLabour ? labour(from, to) : null,
+    showLabour && prev ? labour(prev.from, prev.to) : null,
+    showFood ? food(from, to) : null,
+    showFood && prev ? food(prev.from, prev.to) : null,
+    costState === "shown"
+      ? supabase
+          .rpc("labour_cost_breakdown", { p_org: org, p_from: from, p_to: to })
+          .then(({ data, error }) => (error ? null : data))
+      : null,
+    Promise.all(compareProps.map((p) => ops(from, to, p.id))),
+    showAudits ? audits(from, to) : null,
+    showAudits ? audits(trendFrom, today) : null,
+    showStock
+      ? supabase
+          .rpc("report_stock", { p_org: org, p_from: from, p_to: to, p_location: locationId })
+          .then(({ data, error }) => (error ? null : (data as StockReport)))
+      : null,
+    showEvents
+      ? supabase
+          .rpc("report_events", { p_org: org, p_from: from, p_to: to, p_location: locationId })
+          .then(({ data, error }) => (error ? null : (data as EventsReport)))
+      : null,
+    showEvents
+      ? supabase
+          .rpc("report_event_enquiries", {
+            p_org: org,
+            p_from: from,
+            p_to: to,
+            p_location: locationId,
+          })
+          .then(({ data, error }) => (error ? null : (data as EnquiriesReport)))
+      : null,
+  ]);
 
   // Only the properties this person works at (the SQL already applies access to every figure).
   const mine = <R extends { location_id: string }>(rows: R[] | null) =>
@@ -542,6 +569,9 @@ export default async function ReportsSummaryPage({
           ) : null}
           {tab === "costs" && events ? (
             <EventsReportCard report={{ ...events, properties: mine(events.properties) ?? [] }} />
+          ) : null}
+          {tab === "costs" && enquiries?.months.length ? (
+            <EnquiriesReportCard report={enquiries} />
           ) : null}
         </>
       )}

@@ -103,11 +103,19 @@ const KIND_PAGES: Readonly<Record<string, readonly string[]>> = {
     "/housekeeping/lost",
     "/events",
     "/events/calendar",
+    "/events/enquiries",
     "/events/tasks",
     "/events/rooms",
   ],
   maintenance: ["/maintenance", "/maintenance/equipment"],
-  events: ["/events", "/allergens", "/events/calendar", "/events/tasks", "/events/rooms"],
+  events: [
+    "/events",
+    "/allergens",
+    "/events/calendar",
+    "/events/enquiries",
+    "/events/tasks",
+    "/events/rooms",
+  ],
 };
 
 const SPA_PAGES: readonly string[] = [

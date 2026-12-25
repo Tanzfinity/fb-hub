@@ -66,6 +66,7 @@ describe("menuPagesFor", () => {
       [
         "/events",
         "/events/calendar",
+        "/events/enquiries",
         "/events/rooms",
         "/events/tasks",
         "/housekeeping",
@@ -73,7 +74,17 @@ describe("menuPagesFor", () => {
       ],
     ],
     ["maintenance", ["/maintenance", "/maintenance/equipment"]],
-    ["events", ["/allergens", "/events", "/events/calendar", "/events/rooms", "/events/tasks"]],
+    [
+      "events",
+      [
+        "/allergens",
+        "/events",
+        "/events/calendar",
+        "/events/enquiries",
+        "/events/rooms",
+        "/events/tasks",
+      ],
+    ],
     ["management", []],
     ["other", []],
     ["added_later", []],

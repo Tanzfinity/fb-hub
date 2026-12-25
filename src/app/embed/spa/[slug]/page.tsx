@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { Alert } from "@/components/ui/feedback";
-import { accentStyle } from "@/modules/spa/online/accent";
+import { accentStyle } from "@/core/visitor/accent";
 import { BookingFlow } from "@/modules/spa/online/components/booking-flow";
-import { FrameHeight } from "@/modules/spa/online/components/frame-height";
-import { ThemeScript } from "@/modules/spa/online/components/guest-shell";
+import { FrameHeight } from "@/core/visitor/frame-height";
+import { ThemeScript } from "@/core/visitor/guest-shell";
 import { publicMenu } from "@/modules/spa/online/data";
 import { londonToday } from "@/modules/spa/online/flow";
 
@@ -28,7 +28,7 @@ export default async function EmbedSpaPage({ params }: PageProps<"/embed/spa/[sl
   const [{ slug }, t, h] = await Promise.all([params, getTranslations("spaOnline"), headers()]);
   const menu = await publicMenu(slug);
   return (
-    <FrameHeight>
+    <FrameHeight message="taventra-spa-height">
       <ThemeScript theme={menu?.theme ?? "light"} nonce={h.get("x-nonce") ?? undefined} />
       <main
         id="main"

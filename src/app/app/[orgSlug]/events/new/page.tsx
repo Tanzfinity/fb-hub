@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { z } from "zod";
 import { TintBox } from "@/components/ui/tint-box";
 import { BoxBody } from "@/components/ui/open-row";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -14,6 +16,7 @@ import { parseDay } from "@/modules/events/calendar";
 import { eventsWorkspace } from "@/modules/events/access";
 import { EventsLimitPage } from "@/modules/events/components/events-limit";
 import { EventForm } from "@/modules/events/components/event-form";
+import { bookingTimes, ENQUIRY_COLUMNS, type Enquiry } from "@/modules/events/enquiries";
 import { loadFields, loadSpaces, loadTemplateChoices } from "@/modules/events/data";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -38,6 +41,21 @@ export default async function NewEventPage({
   if (eventsWorkspace(ws, cover, current?.id ?? null).limited)
     return <EventsLimitPage title={t("new")} back={base} failed={cover.failed} />;
   const supabase = await createClient();
+  // "Start a booking" on an enquiry: the form opens filled in with what the visitor sent.
+  const enquiryId = z.uuid().safeParse(asked.enquiry);
+  let enquiry: Enquiry | null = null;
+  if (enquiryId.success && current) {
+    const { data } = await supabase
+      .from("ev_enquiries")
+      .select(ENQUIRY_COLUMNS)
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", current.id)
+      .eq("id", enquiryId.data)
+      .eq("status", "new")
+      .maybeSingle();
+    if (!data) redirect(`${base}/enquiries`);
+    enquiry = data as Enquiry;
+  }
   const [{ spaces }, people, { fields }, { choices }] = await Promise.all([
     current ? loadSpaces(supabase, ws.organisation.id, current.id) : { spaces: [] },
     listPeople(ws),
@@ -50,7 +68,11 @@ export default async function NewEventPage({
       <PageHeader
         back={{ href: base, label: t("title") }}
         title={t("new")}
-        description={[current?.name, t("newHint")].filter(Boolean).join(" · ")}
+        description={
+          enquiry
+            ? t("enquiries.bookingHint", { ref: enquiry.ref })
+            : [current?.name, t("newHint")].filter(Boolean).join(" · ")
+        }
       />
       {!current ? (
         <Alert tone="info">{t("chooseProperty")}</Alert>
@@ -63,6 +85,7 @@ export default async function NewEventPage({
               people={people}
               fields={fields}
               templates={choices}
+              enquiryId={enquiry?.id}
               values={{
                 id: null,
                 location_id: current.id,
@@ -85,6 +108,18 @@ export default async function NewEventPage({
                 deposit_due_on: null,
                 deposit_paid_on: null,
                 sales_notes: null,
+                // the title is seen by the whole team, so it names the event and not the person
+                ...(enquiry && {
+                  title: t(`types.${enquiry.event_type}`),
+                  event_type: enquiry.event_type,
+                  ...bookingTimes(enquiry.wanted_on, enquiry.start_time),
+                  guests: enquiry.guests,
+                  contact_name: enquiry.name,
+                  company: enquiry.company,
+                  phone: enquiry.phone,
+                  email: enquiry.email,
+                  sales_notes: enquiry.message,
+                }),
               }}
             />
           </BoxBody>
