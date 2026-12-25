@@ -175,6 +175,7 @@ export async function HubPage({ orgSlug, kind }: { orgSlug: string; kind: HubKin
         t={t}
         base={base}
         everyone={coversWholeProperty(ws, current.id)}
+        dishes={can(ws, "allergens.manage") || can(ws, "allergens.approve")}
         settings={settings}
       />
     </div>
@@ -441,11 +442,14 @@ function Figures({
   t,
   base,
   everyone,
+  dishes,
   settings,
 }: BoxProps & {
   kind: HubKind;
   /** They see every department's shifts at this property. */
   everyone: boolean;
+  /** Whether they may open the dish editor; everyone else gets the allergen pages. */
+  dishes: boolean;
   settings?: string;
 }) {
   const card = (c: HubCard) => data.plan.cards.includes(c);
@@ -576,7 +580,7 @@ function Figures({
     card("recipes") ? (
       <ListRow
         key="recipes"
-        href={`${base}/allergens/dishes`}
+        href={`${base}/allergens${dishes ? "/dishes" : ""}`}
         title={t("cards.recipes.title")}
         fullTitle
         meta={line([

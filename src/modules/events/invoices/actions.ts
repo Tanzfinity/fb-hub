@@ -109,6 +109,7 @@ export async function recordPayment(_: ActionResult, fd: FormData) {
     const d = await read(paymentSchema, fields(fd, Object.keys(paymentSchema.shape)));
     const amount = poundsToPence(d.amount);
     if (amount === null) throw new ActionError(t("payments.badAmount"));
+    if (amount > 100_000_000) throw new ActionError(t("payments.tooMuch"));
     const { error } = await supabase.rpc("ev_record_payment", {
       p_org: ws.organisation.id,
       p_invoice: d.invoiceId,

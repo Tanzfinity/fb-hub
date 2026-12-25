@@ -52,7 +52,14 @@ export default async function AssignRoomsPage({
     getCurrentProperty(signedIn),
     departmentCover(signedIn),
   ]);
-  if (!current) notFound();
+  if (!current)
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={t("assign.title")} description={t("assign.description")} />
+        <HousekeepingTabs ws={signedIn} />
+        <EmptyState title={t("noProperty")} />
+      </div>
+    );
   const { ws } = housekeepingAccess(signedIn, cover, current.id);
   if (!can(ws, "housekeeping.inspect"))
     return <HousekeepingLimitPage title={t("assign.title")} back={base} failed={cover.failed} />;

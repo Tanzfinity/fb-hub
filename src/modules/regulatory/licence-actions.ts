@@ -8,6 +8,7 @@ import {
   conditionLinkSchema,
   conditionSchema,
   licenceCopyPath,
+  licenceProblem,
   licenceSchema,
 } from "./licence-schemas";
 
@@ -43,9 +44,8 @@ export async function saveLicence(_: ActionResult, fd: FormData) {
         notes: text(fd, "notes"),
       });
       if (!parsed.success) {
-        if (parsed.error.issues.some((i) => i.path[0] === "nextDateKind")) {
-          throw new ActionError(t("licences.errors.nextDateKind"));
-        }
+        const problem = licenceProblem(parsed.error);
+        if (problem) throw new ActionError(t(`licences.errors.${problem}`));
         return invalidInput();
       }
       const d = parsed.data;

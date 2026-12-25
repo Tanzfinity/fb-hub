@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ID, page, view } from "@/test/page-mocks";
+import messages from "@/messages/en-GB.json";
 import { across, forms, links, words } from "@/test/controls";
 
 /**
@@ -168,5 +169,18 @@ describe("rooms set-up", () => {
     `);
     expect(forms(await show({ tab: "types" }))).toEqual([]);
     expect(await show({ tab: "types" })).toContain("setup?tab=types&amp;new=1");
+  });
+});
+
+describe("someone placed at no property", () => {
+  it("is told so on Assign rooms, not that the page does not exist", async () => {
+    page.nowhere = true;
+    try {
+      const html = await view((await import("./assign/page")).default as never);
+      expect(html).toContain(messages.housekeeping.noProperty);
+      expect(html).toContain("<h1");
+    } finally {
+      page.nowhere = false;
+    }
   });
 });

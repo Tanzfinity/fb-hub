@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert, Badge } from "@/components/ui/feedback";
@@ -27,6 +27,7 @@ import {
 import { ConfirmButton } from "@/modules/spa/components/confirm-button";
 import { ExportButton } from "@/modules/spa/components/export-button";
 import { loadBooking, loadSetupLists, loadTherapists } from "@/modules/spa/data";
+import { uuidSchema } from "@/core/schemas";
 import { londonTime } from "@/modules/spa/diary";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -43,6 +44,19 @@ export default async function SpaBookingPage({
   const { orgSlug, ref: rawRef } = await params;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "spa");
+  // Older notifications and items link by the booking's id: send them on to its reference.
+  if (uuidSchema.safeParse(rawRef).success) {
+    const { data } = await (
+      await createClient()
+    )
+      .from("spa_bookings")
+      .select("ref")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("id", rawRef)
+      .maybeSingle();
+    if (!data) notFound();
+    redirect(`/app/${ws.organisation.slug}/spa/bookings/${data.ref}`);
+  }
   const ref = decodeURIComponent(rawRef).toUpperCase();
   if (!REF.test(ref)) notFound();
   const t = await getTranslations("spa.bookings");

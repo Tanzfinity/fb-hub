@@ -297,3 +297,16 @@ describe("templates", () => {
     expect(words(html)).toContain(m.templates.exampleNote);
   });
 });
+
+describe("someone who may read audits but not carry one out", () => {
+  it("is not offered a start, and is told what the page is for", async () => {
+    page.perms = ["audits.view"];
+    const html = await show(import("./page"), {});
+    expect(html).not.toContain("?new=1");
+    expect(html).toContain(m.descriptionReader);
+    // The address with the form still opened by hand: the list, not a form that would be refused.
+    expect(await show(import("./page"), { new: "1" })).not.toContain('name="templateId"');
+    page.perms = ["audits.view", "audits.conduct"];
+    expect(await show(import("./page"), {})).toContain("?new=1");
+  });
+});

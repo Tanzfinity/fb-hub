@@ -51,7 +51,13 @@ export default async function RotaHistoryPage({
   const { current } = await getCurrentProperty(ws);
   const base = `/app/${ws.organisation.slug}/rota`;
   const monday = parseWeek(sp.week, londonToday());
-  if (!current) return <Alert tone="info">{tr("noProperty")}</Alert>;
+  if (!current)
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={t("title")} />
+        <Alert tone="info">{tr("noProperty")}</Alert>
+      </div>
+    );
   const { startIso, endIso } = weekBounds(monday);
   const supabase = await createClient();
   const org = ws.organisation.id;

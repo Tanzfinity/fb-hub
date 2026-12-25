@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costingSchema, priceSchema } from "./costing-schemas";
+import { costingProblem, costingSchema, priceSchema } from "./costing-schemas";
 
 const RECIPE = "6f1c1d4e-1111-4a3b-9c1d-111111111111";
 const ITEM = "6f1c1d4e-2222-4a3b-9c1d-222222222222";
@@ -82,5 +82,27 @@ describe("priceSchema", () => {
     expect(priceSchema.safeParse(price("12", "5")).success).toBe(true);
     expect(priceSchema.safeParse(price("abc")).success).toBe(false);
     expect(priceSchema.safeParse(price("12.505")).success).toBe(false);
+  });
+});
+
+describe("what is wrong with a costing, in words", () => {
+  const why = (extra: Record<string, string>, l = [line]) => {
+    const r = costingSchema.safeParse(costing(l, extra));
+    return r.success ? null : costingProblem(r.error);
+  };
+  it("names the box to correct", () => {
+    expect(why({}, [{ ...line, quantity: "abc" }])).toBe("quantity");
+    expect(why({ yieldPortions: "abc" })).toBe("yield");
+    expect(why({ targetGp: "abc" })).toBe("target");
+    expect(why({ recipeId: "x" })).toBe("invalid");
+  });
+  it("and the price", () => {
+    const r = priceSchema.safeParse({
+      recipeId: RECIPE,
+      locationId: SITE,
+      price: "abc",
+      vatRate: "20",
+    });
+    expect(r.success ? null : costingProblem(r.error)).toBe("price");
   });
 });

@@ -2,9 +2,9 @@
 
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { ActionResult } from "@/core/action-result";
-import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { ActionError, runAction, throwDbError } from "@/core/server-action";
 import type { Workspace } from "@/core/tenancy";
-import { costingSchema, priceSchema } from "./costing-schemas";
+import { costingProblem, costingSchema, priceSchema } from "./costing-schemas";
 
 const NS = "stock";
 const access = () => ({
@@ -36,7 +36,7 @@ export async function saveCosting(_: ActionResult, fd: FormData) {
       targetGp: fd.get("targetGp"),
       lines: fd.get("lines"),
     });
-    if (!parsed.success) return invalidInput();
+    if (!parsed.success) throw new ActionError(t(`costing.errors.${costingProblem(parsed.error)}`));
     const d = parsed.data;
     const { error } = await supabase.rpc("rc_save_costing", {
       p_org: ws.organisation.id,
@@ -60,7 +60,7 @@ export async function saveDishPrice(_: ActionResult, fd: FormData) {
       price: fd.get("price") ?? "",
       vatRate: fd.get("vatRate") ?? "20",
     });
-    if (!parsed.success) return invalidInput();
+    if (!parsed.success) throw new ActionError(t(`costing.errors.${costingProblem(parsed.error)}`));
     const d = parsed.data;
     const { error } = await supabase.rpc("rc_save_price", {
       p_org: ws.organisation.id,

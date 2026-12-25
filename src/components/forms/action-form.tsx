@@ -55,6 +55,11 @@ export function ActionForm({
           ) : null}
         </Alert>
       ) : null}
+      {state.status === "success" && state.warning ? (
+        <Alert tone="warning" key={`w${state.at}`} className="basis-full sm:col-span-full">
+          {state.warning}
+        </Alert>
+      ) : null}
       {children}
     </form>
   );

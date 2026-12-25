@@ -7,7 +7,12 @@ import { FAILED, fakeSupabase, type FakeResult } from "@/test/fake-supabase";
 
 // The hubs follow the approved Kitchen picture: three boxes, the prep list, then the day's
 // figures. Every fact, link and warning the old cards held is still on the page.
-const state = vi.hoisted(() => ({ client: {} as unknown, may: true, prep: true }));
+const state = vi.hoisted(() => ({
+  client: {} as unknown,
+  may: true,
+  prep: true,
+  not: [] as string[],
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/test/kitchen" }));
 vi.mock("next-intl/server", () => ({
@@ -37,7 +42,7 @@ vi.mock("@/components/app-shell/workspace-menus", () => ({
 }));
 vi.mock("@/modules/fnb/actions", () => ({ setPrepTaskStatus: async () => ({}) }));
 vi.mock("@/core/tenancy", () => ({
-  can: () => state.may,
+  can: (_: unknown, p: string) => state.may && !state.not.includes(p),
   getWorkspace: async () => ({
     organisation: { id: "o1", slug: "test", name: "Test" },
     user: { id: "u1" },
@@ -249,6 +254,19 @@ describe("the Kitchen", () => {
     expect(html).not.toContain(m.needs.empty);
     expect(html).not.toContain(m.cards.eightySix.empty);
     expect(html).not.toContain(m.cards.prep.empty);
+  });
+});
+
+describe("the dish list in the Kitchen", () => {
+  it("opens the allergen pages people may read when they may not edit dishes", async () => {
+    state.not = ["allergens.manage", "allergens.approve"];
+    try {
+      const html = await page("kitchen");
+      expect(html).toContain('href="/app/test/allergens"');
+      expect(html).not.toContain('href="/app/test/allergens/dishes"');
+    } finally {
+      state.not = [];
+    }
   });
 });
 
