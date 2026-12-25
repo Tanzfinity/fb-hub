@@ -48,6 +48,8 @@ import {
 } from "@/modules/events/data";
 import { EventsLimit } from "@/modules/events/components/events-limit";
 import { MenuCard } from "@/modules/events/components/menu-card";
+import { DocumentsTab } from "@/modules/events/documents/components/documents-tab";
+import { loadDocuments, loadDrafts } from "@/modules/events/documents/data";
 import { ReadersPicker } from "@/modules/events/components/readers-picker";
 import { isReader } from "@/modules/events/reader-view";
 import { isSaveWarning } from "@/modules/events/save-warnings";
@@ -252,9 +254,15 @@ export default async function EventPage({
     ...(showMenu || showReaders
       ? [{ key: "menu", label: showReaders ? t("tabs.menu") : t("menu.title") }]
       : []),
+    ...(manager ? [{ key: "documents", label: t("documents.title") }] : []),
     { key: "tasks", label: t("tasks.title") },
   ];
   const tab = tabs.find((x) => x.key === wantedTab)?.key ?? "overview";
+  // Only managers have this tab, and only it needs these.
+  const [sent, drafts] =
+    tab === "documents"
+      ? await Promise.all([loadDocuments(supabase, org, e.id), loadDrafts(supabase, org, e.id)])
+      : [null, null];
 
   return (
     <div className="flex flex-col gap-6">
@@ -602,6 +610,30 @@ export default async function EventPage({
             )}
           </BoxBody>
         </TintBox>
+      ) : null}
+
+      {sent && drafts ? (
+        <DocumentsTab
+          base={`${eventPage}/documents`}
+          documents={sent.documents}
+          failed={sent.failed || drafts.failed}
+          drafts={drafts}
+          open={!closed}
+          toConfirm={
+            (e.status === "enquiry" || e.status === "provisional") &&
+            sent.documents.some((x) => x.kind === "contract" && x.state === "accepted")
+          }
+          deposit={
+            d?.deposit_pence
+              ? {
+                  pence: d.deposit_pence,
+                  dueOn: d.deposit_due_on,
+                  paid: Boolean(d.deposit_paid_on),
+                }
+              : null
+          }
+          people={people}
+        />
       ) : null}
 
       {tab === "tasks" ? (

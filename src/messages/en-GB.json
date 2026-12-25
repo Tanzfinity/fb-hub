@@ -10651,12 +10651,22 @@
         "save": "Save template",
         "loading": "Getting the template ready. You can change the answers and lines in a moment."
       },
-      "online": {
-        "title": "Online enquiries",
+      "property": {
+        "title": "Selling events",
         "description": "For the property you have open.",
-        "row": "Website form",
-        "meta": "Switch it on, choose the words and get the code for your website",
         "open": "Open"
+      },
+      "online": {
+        "row": "Website form",
+        "meta": "Let people ask about an event on your website"
+      },
+      "prices": {
+        "row": "Price list",
+        "meta": "Packages and extras for proposals and contracts"
+      },
+      "contracts": {
+        "row": "Business details and contract terms",
+        "meta": "Who your documents are from, VAT, and your own terms"
       }
     },
     "departmentLimits": {
@@ -10817,6 +10827,294 @@
         "taken": "This page name is already used. Choose another.",
         "site": "This is not a website address: {site}. Use, for example, https://www.example.co.uk",
         "tooManySites": "List up to 10 website addresses."
+      }
+    },
+    "sales": {
+      "title": "Business details and contract terms",
+      "description": "Printed on every proposal and contract from {property}.",
+      "sellerSaved": "Business details saved.",
+      "priceSaved": "{name} saved.",
+      "termsSaved": "Terms saved as version {version}. New contracts use them. Contracts already sent keep the terms they were sent with.",
+      "errors": {
+        "name": "Enter the name of the business.",
+        "address": "Enter the address of the business.",
+        "phone": "The phone number does not look right.",
+        "email": "The email address does not look right.",
+        "privacyUrl": "The privacy notice link must start with https://",
+        "price": "Enter the price in pounds, for example 45 or 45.50."
+      },
+      "seller": {
+        "title": "Your business",
+        "description": "Documents already sent do not change when you change this.",
+        "name": "Name on the documents",
+        "nameHint": "The business that makes the agreement, for example its registered company name.",
+        "address": "Address",
+        "phone": "Phone",
+        "email": "Email",
+        "optional": "Optional.",
+        "privacyUrl": "Privacy notice link",
+        "privacyUrlHint": "Your business’s own privacy notice. It must say that you keep the name of the person who signs.",
+        "vatRegistered": "This business is VAT registered",
+        "vatRegisteredHint": "When this is off, documents do not mention VAT.",
+        "showExVat": "Show prices without VAT",
+        "showExVatHint": "For company clients. The total with VAT is always shown too.",
+        "save": "Save business details"
+      },
+      "terms": {
+        "title": "Contract terms",
+        "version": "Version {version}, {date}",
+        "description": "Your own terms, added to the end of every contract. Proposals do not show them.",
+        "solicitor": "Write these yourself and have them checked by a solicitor before you use them. Taventra Hub gives you empty headings only and does not check what you write.",
+        "headings": {
+          "cancellation": "Cancellation",
+          "numbers": "Final numbers",
+          "deposit": "Deposit",
+          "damage": "Damage"
+        },
+        "heading": "Heading {n}",
+        "text": "Text {n}",
+        "up": "Up",
+        "moveUp": "Move section {n} up",
+        "remove": "Remove",
+        "removeNamed": "Remove section {n}",
+        "add": "Add a section",
+        "save": "Save terms",
+        "unfinished": "Section {n} needs a heading and some text. Fill it in or remove it."
+      },
+      "prices": {
+        "title": "Price list",
+        "description": "Packages and extras for events at {property}.",
+        "list": "Prices",
+        "listHint": "Prices include VAT. Changing one here does not change a proposal or contract that already uses it.",
+        "new": "Add a price",
+        "name": "Name",
+        "note": "Note",
+        "noteHint": "Optional. The organiser sees it.",
+        "price": "Price including VAT (£)",
+        "priceHint": "Enter 0 for something that is included.",
+        "charged": "Charged",
+        "perPerson": "Per person",
+        "fixed": "Fixed price",
+        "vat": "VAT rate",
+        "vatHint": "Used only if the business is VAT registered. Ask your accountant if you are not sure.",
+        "section": "Section",
+        "sectionHint": "Where it goes on the function sheet.",
+        "add": "Add to the list",
+        "save": "Save",
+        "exempt": "Exempt or no VAT",
+        "rate": "{rate} VAT",
+        "each": "{price} per person",
+        "once": "{price}",
+        "archive": "Stop using",
+        "archiveName": "Stop using {name}",
+        "restore": "Use again",
+        "restoreName": "Use again: {name}",
+        "archived": "{count, plural, one {No longer used (# price)} other {No longer used (# prices)}}"
+      }
+    },
+    "documents": {
+      "title": "Proposals and contracts",
+      "loadError": "Some of this could not be loaded. Refresh the page to try again.",
+      "closed": "This event is closed or in the past, so nothing new can be sent for it.",
+      "kinds": {
+        "proposal": "proposal",
+        "contract": "contract"
+      },
+      "plural": {
+        "proposal": "Proposals",
+        "contract": "Contracts"
+      },
+      "about": {
+        "proposal": "What you offer and what it costs. Optional: you can go straight to a contract.",
+        "contract": "The same, with your own terms, for the organiser to accept."
+      },
+      "none": {
+        "proposal": "No proposal sent yet.",
+        "contract": "No contract sent yet."
+      },
+      "write": {
+        "proposal": "Write a proposal",
+        "contract": "Write a contract"
+      },
+      "change": {
+        "proposal": "Change the proposal",
+        "contract": "Change the contract"
+      },
+      "check": {
+        "proposal": "Check the proposal",
+        "contract": "Check the contract"
+      },
+      "make": {
+        "proposal": "Send this proposal",
+        "contract": "Send this contract"
+      },
+      "versionN": "Version {version}",
+      "versionOf": "Version {version} of the {kind}",
+      "madeOn": "Made {date}",
+      "validUntil": "Valid until {date}",
+      "acceptedBy": "Accepted by {name}, {date}",
+      "states": {
+        "open": "Waiting",
+        "accepted": "Accepted",
+        "withdrawn": "Withdrawn",
+        "replaced": "Replaced",
+        "changed": "Booking changed",
+        "expired": "Expired"
+      },
+      "stateHint": {
+        "open": "Waiting for the organiser. It can be accepted until {date}.",
+        "accepted": "Accepted.",
+        "withdrawn": "You withdrew it. The link no longer opens it.",
+        "replaced": "A newer version was made, so this one can no longer be accepted.",
+        "changed": "The date, the times, the room or the property of the booking changed after this was made, or the event was cancelled, so it can no longer be accepted. Make a new version.",
+        "expired": "It was valid until {date} and was not accepted online. Make a new version, or record a signature from before that date."
+      },
+      "acceptedOnline": "Accepted online by {name}, {when}.",
+      "acceptedPaper": "Signed on paper by {name}, {date}.",
+      "toConfirm": {
+        "title": "The contract is accepted. The booking is not confirmed yet.",
+        "deposit": "The deposit of {amount} is due.",
+        "depositBy": "The deposit of {amount} is due by {date}.",
+        "body": "Accepting a contract never confirms a booking by itself. Confirm it on the Overview tab when you are ready."
+      },
+      "fromProposal": "Copied from the proposal. Check it before you save.",
+      "changeIt": "Change it",
+      "print": "Print",
+      "missing": {
+        "title": "Not ready to send yet",
+        "settings": "Open settings",
+        "edit": "Change it",
+        "seller": "Add the name, address and phone number of your business.",
+        "terms": "Write your contract terms.",
+        "client": "Add the client’s name.",
+        "lines": "Add at least one line.",
+        "total": "The total, or the total of one VAT rate, is less than zero or more than £1,000,000. Check the prices and discounts.",
+        "payments": "The deposit and payments add up to more than the total.",
+        "valid_until": "Choose a “valid until” date that has not passed."
+      },
+      "replacesOpen": "The last version is still waiting. It will stop working when you make this one.",
+      "replacesAccepted": "An earlier version is already accepted. It stays on record. The organiser has to accept this one too.",
+      "makeLink": "Make the link",
+      "makeHint": "This version can never be changed after this. To correct it you make a new version. The link is private: send it only to the organiser.",
+      "made": "Version {version} of the {kind} is ready to send.",
+      "link": {
+        "label": "Private link",
+        "once": "Copy it now. It is shown only once, but you can make another at any time.",
+        "email": "Open in my email app",
+        "emailHint": "Taventra Hub does not send emails. Your own email app opens with the message ready for you to check and send.",
+        "open": "See this version"
+      },
+      "mail": {
+        "to": "to",
+        "subject": {
+          "proposal": "Your event proposal from {venue}, {date}",
+          "contract": "Your event contract from {venue}, {date}"
+        },
+        "before": {
+          "proposal": "Hello {name},\n\nHere is the proposal for your event. You can read it, print it and accept it here:",
+          "contract": "Hello {name},\n\nHere is the contract for your event. Please read it carefully. You can print it and accept it here:"
+        },
+        "after": "This link is private. Please do not share it.\n\n{venue}"
+      },
+      "actions": "What you can do",
+      "newLink": {
+        "title": "Send the link again",
+        "meta": "Makes a new link. The old one stops working.",
+        "button": "Make a new link",
+        "hint": "The old link cannot be shown again, because only a fingerprint of it is kept."
+      },
+      "linkMade": "New link ready. The old one no longer works.",
+      "paper": {
+        "title": "Signed on paper",
+        "meta": "Record who signed and when.",
+        "name": "Full name of the person who signed",
+        "on": "Date signed",
+        "hint": "Keep the signed paper. Taventra Hub records only the name and the date.",
+        "button": "Record the signature"
+      },
+      "signatureSaved": "Signature recorded.",
+      "withdraw": {
+        "title": "Withdraw it",
+        "meta": "The organiser can no longer read or accept it.",
+        "hint": "This cannot be undone. You can make a new version later.",
+        "button": "Withdraw this version"
+      },
+      "withdrawn": "Version withdrawn.",
+      "sheet": {
+        "title": "Copy to the function sheet",
+        "meta": "Adds the accepted lines, so nobody types them again.",
+        "done": "Copied on {date}",
+        "byHand": "Lines were already copied for this booking. Change the function sheet by hand.",
+        "hint": "The lines go after what is already on the working sheet. Nothing is overwritten and discounts are left out. This can be done once for each booking.",
+        "button": "Copy the lines"
+      },
+      "copied": "{count, plural, one {# line} other {# lines}} copied to the function sheet.",
+      "signLine": "Signature and full name",
+      "signDate": "Date",
+      "errors": {
+        "changed": "This was changed since you opened the page. Refresh the page, read it again, then make the link."
+      },
+      "editor": {
+        "who": "Who it is for",
+        "whoHint": "The event name, date, times and room come from the booking.",
+        "clientName": "Client’s full name",
+        "clientCompany": "Company (optional)",
+        "clientAddress": "Client’s address (optional)",
+        "guests": "Guests",
+        "minimum": "Minimum number",
+        "minimumHint": "Optional. The fewest guests you will charge for.",
+        "validUntil": "Valid until",
+        "validUntilHint": "The last day it can be accepted.",
+        "lines": "What is included",
+        "linesHint": "The organiser sees every line except the section.",
+        "linesHintVat": "Prices include VAT. The organiser sees every line except the section.",
+        "noLines": "Nothing added yet.",
+        "fromList": "From your price list",
+        "choose": "Choose a price",
+        "option": "{name}, {price}",
+        "optionPerson": "{name}, {price} per person",
+        "addPicked": "Add it",
+        "addLine": "Add an empty line",
+        "line": "Line {n}",
+        "name": "Name",
+        "note": "Note (optional)",
+        "charged": "Charged",
+        "perPerson": "Per person",
+        "fixed": "Fixed price",
+        "quantity": "Quantity",
+        "allGuests": "All guests",
+        "price": "Price each (£)",
+        "vat": "VAT rate",
+        "exempt": "Exempt or no VAT",
+        "section": "Section on the function sheet",
+        "up": "Up",
+        "down": "Down",
+        "remove": "Remove",
+        "moveUp": "Move line {n} up",
+        "moveDown": "Move line {n} down",
+        "removeLine": "Remove line {n}",
+        "total": "Total {total}",
+        "ofWhichVat": "including {vat} VAT",
+        "payments": "Payments and notes",
+        "paymentsHint": "What is left after the deposit and these payments is shown as the balance. Taventra Hub does not take payments.",
+        "deposit": "Deposit (£)",
+        "depositDueOn": "Deposit due",
+        "payment": "Payment {n}",
+        "amount": "Amount (£)",
+        "dueOn": "Due",
+        "removePayment": "Remove payment {n}",
+        "addPayment": "Add a payment",
+        "notes": "Notes for the organiser",
+        "notesHint": "Optional. Do not put allergies or other health details here.",
+        "termsAdded": "Your contract terms are added to the end automatically.",
+        "save": "Save and check",
+        "problems": {
+          "guests": "Enter the number of guests as a whole number.",
+          "minimum": "The minimum number must be a whole number, no more than the number of guests.",
+          "deposit": "Enter the deposit in pounds, for example 500 or 500.00.",
+          "line": "Line {n} needs a name, a price in pounds and a whole quantity. For a discount, put a minus before the price.",
+          "payment": "Payment {n} needs an amount and a date."
+        }
       }
     }
   },
@@ -16632,5 +16930,108 @@
     "seeAll": "See all {count}",
     "openMyWork": "Open in My work",
     "since": "Since {since}"
+  },
+  "eventDocument": {
+    "title": "Your event document",
+    "kinds": {
+      "proposal": "proposal",
+      "contract": "contract"
+    },
+    "loading": "Opening your document…",
+    "failed": "The document could not be opened. Check your connection and try again.",
+    "retry": "Try again",
+    "incompleteTitle": "This link is not complete",
+    "incompleteBody": "Open the whole link from the message you were sent, or ask the venue to send it again.",
+    "goneTitle": "This link does not work",
+    "goneBody": "It may have been replaced by a newer link. Ask the venue to send it again.",
+    "closed": {
+      "replaced": {
+        "title": "This {kind} has been replaced",
+        "body": "A newer version was made. Use the newest link from {venue}, or call {phone}."
+      },
+      "withdrawn": {
+        "title": "This {kind} has been withdrawn",
+        "body": "{venue} withdrew it. To ask why, call {phone}."
+      },
+      "expired": {
+        "title": "This {kind} has expired",
+        "body": "The date it was valid until has passed. Ask {venue} for a new one on {phone}."
+      },
+      "changed": {
+        "title": "This {kind} can no longer be accepted",
+        "body": "The booking has changed since it was sent. Ask {venue} for a new one on {phone}."
+      }
+    },
+    "demo": "Demonstration: not a real {kind}. Nothing you accept here has any effect.",
+    "newer": "{venue} has made a newer version since you accepted this one. If you have not received it, call {phone}.",
+    "read": "Please read all of it before you accept it at the end of the page.",
+    "keep": "Print this page or save it as a PDF to keep a copy.",
+    "print": "Print or save as PDF",
+    "accepted": {
+      "title": "This {kind} is accepted",
+      "online": "Accepted by {name}, {when}.",
+      "paper": "Signed on paper by {name}, {date}.",
+      "next": "{venue} will confirm your booking separately. Questions: {phone}."
+    },
+    "accept": {
+      "title": "Accept this {kind}",
+      "body": {
+        "proposal": "This tells {venue} that you would like to go ahead. It does not confirm your booking.",
+        "contract": "By accepting you agree to this contract and its terms with {venue}. {venue} then confirms your booking separately."
+      },
+      "name": "Your full name",
+      "nameError": "Type your full name.",
+      "agree": "I have read this {kind} and I accept it",
+      "agreeError": "Tick the box to accept.",
+      "recorded": "{venue} keeps your name, the time and the version you accepted.",
+      "button": "Accept",
+      "sending": "Sending…",
+      "errors": {
+        "gone": "This link no longer works. Call {phone}.",
+        "late": "This can no longer be accepted. Call {phone}.",
+        "busy": "This is busy. Wait a moment and try again, or call {phone}.",
+        "check": "The check that you are a person did not work. Press Accept again.",
+        "name": "Check your full name and try again.",
+        "generic": "This was not sent. Try again, or call {phone}."
+      }
+    },
+    "view": {
+      "title": {
+        "proposal": "Event proposal",
+        "contract": "Event contract"
+      },
+      "version": "Version {version}, {date}",
+      "notSentYet": "Not sent yet",
+      "missing": "Not filled in yet",
+      "from": "From",
+      "for": "For",
+      "event": "Event",
+      "guests": "Guests",
+      "minimum": "Minimum number of guests",
+      "validUntil": "Valid until",
+      "included": "What is included",
+      "pricesInc": "Prices include VAT.",
+      "pricesEx": "Prices do not include VAT.",
+      "noLines": "Nothing added yet.",
+      "perPerson": "{count, plural, one {# guest} other {# guests}} at {price}",
+      "each": "{count} at {price}",
+      "noVat": "no VAT",
+      "vatAt": "{rate} VAT",
+      "net": "Total without VAT",
+      "vat": "VAT at {rate}",
+      "totalInc": "Total including VAT",
+      "total": "Total",
+      "vatNote": "VAT is worked out on the total for each rate, so single lines can differ by a penny or two.",
+      "payments": "Payments",
+      "deposit": "Deposit",
+      "payment": "Payment",
+      "dueBy": "{what}, due by {date}",
+      "balance": "Balance left to pay",
+      "notes": "Notes",
+      "terms": "Terms (version {version})",
+      "privacy": "How we use your details:",
+      "newTab": "opens in a new tab",
+      "fingerprint": "Document fingerprint: {code}"
+    }
   }
 }

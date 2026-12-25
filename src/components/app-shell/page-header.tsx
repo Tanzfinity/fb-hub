@@ -17,6 +17,7 @@ export function PageHeader({
   actions,
   wideActions,
   back,
+  keepBack,
   visual,
 }: {
   eyebrow?: string;
@@ -27,6 +28,8 @@ export function PageHeader({
   /** The actions are not shown on phones, so they leave no gap there. */
   wideActions?: boolean;
   back?: { href: string; label: string };
+  /** On a computer too: for a page inside a record, which the path above the title does not name. */
+  keepBack?: boolean;
   /** What is next, under the title. Being moved into the pages themselves (plan, Task 10). */
   visual?: React.ReactNode;
 }) {
@@ -35,7 +38,7 @@ export function PageHeader({
       {back ? (
         <Link
           href={back.href}
-          data-back
+          data-back={keepBack ? undefined : ""}
           // 44px tall to tap; the negative margin keeps the title close.
           className="text-accent-text -my-3 inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold hover:underline"
         >

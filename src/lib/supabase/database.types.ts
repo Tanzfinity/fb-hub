@@ -1305,6 +1305,32 @@ export type Database = {
         phone: string; company: string | null; message: string | null; event_id: string | null; answered_by: string | null;
         answered_at: string | null; created_at: string;
       }>;
+      ev_sales_settings: Tbl<{
+        location_id: string; organisation_id: string; seller_name: string; address: string; phone: string;
+        email: string | null; vat_registered: boolean; show_ex_vat: boolean; privacy_url: string | null;
+        updated_by: string | null; updated_at: string;
+      }>;
+      ev_price_items: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string; note: string | null; section: string;
+        per_person: boolean; price_pence: number; vat_bp: number | null; archived_at: string | null; created_at: string;
+        updated_by: string | null;
+      }>;
+      ev_terms_versions: Tbl<{
+        id: string; organisation_id: string; location_id: string; version: number; sections: Json;
+        created_by: string | null; created_at: string;
+      }>;
+      ev_document_drafts: Tbl<{
+        event_id: string; organisation_id: string; kind: string; content: Json; updated_by: string | null;
+        updated_at: string;
+      }>;
+      ev_documents: Tbl<{
+        id: string; organisation_id: string; event_id: string; kind: string; version: number; content: Json;
+        fingerprint: string; valid_until: string; starts_at: string; ends_at: string; location_id: string;
+        space_id: string | null; issued_by: string | null; issued_at: string; withdrawn_by: string | null;
+        withdrawn_at: string | null; accepted_at: string | null; accepted_on: string | null;
+        accepted_name: string | null; accepted_how: string | null; accepted_by: string | null;
+        sheet_copied_at: string | null; sheet_copied_by: string | null;
+      }>;
       spa_online_sites: Tbl<{
         id: string; organisation_id: string; location_id: string; origin: string; created_by: string | null;
         created_at: string;
@@ -2844,6 +2870,26 @@ export type Database = {
       ev_answer_enquiry: { Args: { p_org: string; p_enquiry: string; p_status: string }; Returns: undefined };
       ev_save_online: { Args: { p_org: string; p_location: string; p_payload: Json }; Returns: undefined };
       ev_save_online_sites: { Args: { p_org: string; p_location: string; p_origins: string[] }; Returns: undefined };
+      ev_save_seller: { Args: { p_org: string; p_location: string; p_payload: Json }; Returns: undefined };
+      ev_save_price: { Args: { p_org: string; p_location: string; p_item: string | null; p_payload: Json }; Returns: string };
+      ev_archive_price: { Args: { p_org: string; p_item: string; p_archived: boolean }; Returns: undefined };
+      ev_save_terms: { Args: { p_org: string; p_location: string; p_sections: Json }; Returns: number };
+      ev_save_draft: { Args: { p_org: string; p_event: string; p_kind: string; p_content: Json }; Returns: undefined };
+      ev_preview_document: { Args: { p_org: string; p_event: string; p_kind: string }; Returns: Json };
+      ev_document_states: { Args: { p_org: string; p_event: string }; Returns: { document_id: string; state: string }[] };
+      ev_issue_document: { Args: { p_org: string; p_event: string; p_kind: string }; Returns: Json };
+      ev_new_document_link: { Args: { p_org: string; p_document: string }; Returns: string };
+      ev_withdraw_document: { Args: { p_org: string; p_document: string }; Returns: undefined };
+      ev_record_signature: {
+        Args: { p_org: string; p_document: string; p_name: string; p_on: string };
+        Returns: undefined;
+      };
+      ev_document_to_sheet: { Args: { p_org: string; p_document: string }; Returns: number };
+      ev_public_document: { Args: { p_token: string }; Returns: Json };
+      ev_public_accept: {
+        Args: { p_token: string; p_name: string; p_challenge: string; p_signature: string; p_solution: string };
+        Returns: Json;
+      };
       ev_public_form: { Args: { p_slug: string }; Returns: Json };
       ev_public_frame: { Args: { p_slug: string }; Returns: string[] };
       ev_public_challenge: { Args: Record<string, never>; Returns: Json };

@@ -1,0 +1,48 @@
+import "server-only";
+import { notFound } from "next/navigation";
+import { departmentCover } from "@/core/department-kind";
+import { uuidSchema } from "@/core/schemas";
+import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { createClient } from "@/lib/supabase/server";
+import { eventsWorkspace } from "../access";
+import { isClosed, type EventStatus } from "../constants";
+
+/** One booking, for the people who sell its events: the start of every document page. */
+export async function documentPage(orgSlug: string, eventId: string) {
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "events");
+  requirePermission(ws, "events.manage");
+  if (!uuidSchema.safeParse(eventId).success) notFound();
+  const org = ws.organisation.id;
+  const supabase = await createClient();
+  const [cover, { data: event }, { data: details }] = await Promise.all([
+    departmentCover(ws),
+    supabase
+      .from("ev_events")
+      .select("id, title, status, starts_at, ends_at, location_id, guests")
+      .eq("organisation_id", org)
+      .eq("id", eventId)
+      .maybeSingle(),
+    supabase
+      .from("ev_event_details")
+      .select("contact_name, company, email, deposit_pence, deposit_due_on, deposit_paid_on")
+      .eq("organisation_id", org)
+      .eq("event_id", eventId)
+      .maybeSingle(),
+  ]);
+  if (!event) notFound();
+  const page = `/app/${ws.organisation.slug}/events/${eventId}`;
+  return {
+    ws,
+    org,
+    supabase,
+    event,
+    details,
+    /** Closed bookings keep their documents and get no new ones. */
+    open: !isClosed(event.status as EventStatus) && new Date(event.ends_at).getTime() > Date.now(),
+    limited: eventsWorkspace(ws, cover, event.location_id).limited,
+    failed: cover.failed,
+    base: `${page}/documents`,
+    tab: `${page}?tab=documents`,
+  };
+}

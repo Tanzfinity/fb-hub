@@ -70,12 +70,17 @@ export default async function EventsSettingsPage({
       <EventsTabs ws={ws} />
       {fieldsFailed || templatesFailed ? <Alert tone="danger">{te("loadError")}</Alert> : null}
 
-      <ListRows tone="cream" title={t("online.title")} description={t("online.description")}>
-        <ActionRow title={t("online.row")} meta={t("online.meta")}>
-          <Button asChild size="sm" variant="secondary">
-            <Link href={`${base}/online`}>{t("online.open")}</Link>
-          </Button>
-        </ActionRow>
+      <ListRows tone="cream" title={t("property.title")} description={t("property.description")}>
+        {(["online", "prices", "contracts"] as const).map((key) => (
+          <ActionRow key={key} title={t(`${key}.row`)} meta={t(`${key}.meta`)}>
+            <Button asChild size="sm" variant="secondary">
+              <Link href={`${base}/${key}`}>
+                {t("property.open")}
+                <span className="sr-only"> {t(`${key}.row`)}</span>
+              </Link>
+            </Button>
+          </ActionRow>
+        ))}
       </ListRows>
 
       {fieldsFailed ? null : (
