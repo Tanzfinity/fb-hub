@@ -36,6 +36,20 @@ export function TintBox({
   action?: React.ReactNode;
   headClassName?: string;
 } & Omit<React.ComponentProps<"section">, "title">) {
+  const counted =
+    count !== undefined ? (
+      <span
+        className={cn(
+          "text-muted-foreground font-semibold tabular-nums",
+          // A sentence wraps beside the name; a number never does.
+          typeof count === "number" || (typeof count === "string" && count.length <= 16)
+            ? "shrink-0"
+            : "min-w-min text-right",
+        )}
+      >
+        {count}
+      </span>
+    ) : null;
   return (
     <section
       {...rest}
@@ -48,25 +62,23 @@ export function TintBox({
         className={cn(
           "flex items-center justify-between gap-3 rounded-t-[13px] px-5 py-3.5 text-[17px] leading-[1.45] font-bold",
           TONE[tone],
-          action && "py-2",
+          action && "flex-wrap gap-y-1 py-2",
           headClassName,
         )}
       >
-        {/* Never broken inside a word for a long count; a button beside it keeps its width. */}
-        <Heading className={cn(action ? "min-w-0" : "min-w-min", "break-words")}>{title}</Heading>
-        {count !== undefined ? (
-          <span
-            className={cn(
-              "text-muted-foreground font-semibold tabular-nums",
-              // A sentence wraps beside the name; a number never does.
-              typeof count === "number" || (typeof count === "string" && count.length <= 16)
-                ? "shrink-0"
-                : "min-w-min text-right",
-            )}
-          >
-            {count}
-          </span>
-        ) : null}
+        {action ? (
+          // A long name keeps room for its words: on a phone the button moves under it instead.
+          <div className="flex min-w-0 flex-1 basis-44 items-center gap-3">
+            <Heading className="min-w-0 break-words">{title}</Heading>
+            {counted}
+          </div>
+        ) : (
+          <>
+            {/* Never broken inside a word for a long count. */}
+            <Heading className="min-w-min break-words">{title}</Heading>
+            {counted}
+          </>
+        )}
         {action ? <div className="ml-auto shrink-0 text-base">{action}</div> : null}
       </div>
       {description ? (
