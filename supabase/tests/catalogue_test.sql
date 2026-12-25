@@ -15,7 +15,8 @@ declare
                              'spa_public_menu', 'spa_public_times', 'spa_public_frame', 'spa_public_challenge',
                              'spa_public_request', 'spa_public_view', 'spa_public_cancel',
                              -- events enquiries from a business's website (20261230100010)
-                             'ev_public_form', 'ev_public_frame', 'ev_public_challenge', 'ev_public_enquire'];
+                             'ev_public_form', 'ev_public_frame', 'ev_public_challenge', 'ev_public_enquire',
+                             'ev_public_document', 'ev_public_accept'];
   -- Public tables with RLS on and deliberately no policy (reached only through functions).
   no_policy_ok text[] := array['clock_pins'];
 begin
@@ -65,7 +66,7 @@ begin
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef and p.proname <> all (anon_ok)
     and has_function_privilege('authenticated', p.oid, 'execute')
-    and p.prosrc !~* '(auth\.uid|has_permission|private\.(can_|hr_can|st_can|require|assert|check_|ensure|member|is_|rls_|my_|current_|caller|workspace|org_)|42501|is_platform_admin)';
+    and p.prosrc !~* '(auth\.uid|has_permission|private\.(can_|hr_can|st_can|require|assert|check_|ensure|member|is_|rls_|my_|current_|caller|workspace|org_|ev_require_manage|ev_document_for_manager|ev_event_for_documents)|42501|is_platform_admin)';
   if bad is not null then raise exception 'CATALOGUE TEST FAILED: K6 no caller check in %', bad; end if;
   passed := passed + 1;
 
