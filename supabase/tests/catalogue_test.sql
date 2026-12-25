@@ -13,7 +13,9 @@ declare
                              'integration_webhook_intake',
                              -- spa online booking on a business's website (20261225100010 to 100030)
                              'spa_public_menu', 'spa_public_times', 'spa_public_frame', 'spa_public_challenge',
-                             'spa_public_request', 'spa_public_view', 'spa_public_cancel'];
+                             'spa_public_request', 'spa_public_view', 'spa_public_cancel',
+                             -- events enquiries from a business's website (20261230100010)
+                             'ev_public_form', 'ev_public_frame', 'ev_public_challenge', 'ev_public_enquire'];
   -- Public tables with RLS on and deliberately no policy (reached only through functions).
   no_policy_ok text[] := array['clock_pins'];
 begin
