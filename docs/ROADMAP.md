@@ -85,7 +85,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] AI readiness sweep (Claude): done 10/12/2026: ten more read-only AI tools, sixteen more business events, DPIA draft; nothing switched on (built and tested; live database updated 10/12/2026).
 - [ ] Food safety: probe and sensor integrations (Both): Paid hardware.
 - [ ] Stock: till link and purchase orders (Claude)
-- [ ] Events: online enquiries, contracts, invoices, calendar view (Claude)
+- [ ] Events: online enquiries, contracts, invoices, calendar view (Claude): design written 25/12/2026 for approval, `docs/superpowers/specs/2026-12-25-events-sales-design.md`; four releases.
 - [ ] Photo retention periods for maintenance and audits (Claude)
 - [ ] Paging for businesses with over 1,000 people (Claude)
 
@@ -100,7 +100,7 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 - [x] First 90 days: keeping new starters (Claude): buddy, manager check-ins at day 7/30/60/90, warning signs from rota data, early-leaver counts. Not training. Personal data check first. Done 18/12/2026.
 - [x] Martyn's Law readiness pack (Claude): for venues where 200 or more people may be present (expected spring 2027): capacity check, procedures as SOPs, drills as checklists, reminders. Never says a venue complies. Done 18/12/2026 (standard duty only).
 - [x] (18/12/2026) Recipe costing and gross profit per dish (Claude): cost per dish from stock prices and GP %.
-- [ ] Guest complaint and recovery log (Claude): complaints and requests, the recovery given and its cause; weekly patterns. Feeds Guest Intelligence.
+- [x] Guest complaint and recovery log (Claude, live 22/12/2026): complaints and requests, the recovery given and its cause; weekly patterns. Feeds Guest Intelligence.
 - [ ] Staff app in other languages (Both): translations of the staff screens; needs checked translations.
 - [x] Weekly owner summary (Claude, 19/12/2026): Reports → Performance summary (labour %, labour cost, sick days, sickness cost, waste, complaints, missed checks; week, month or year against the period before and last year) and the Overview "Last week" card. The email copy waits until emails exist.
 
