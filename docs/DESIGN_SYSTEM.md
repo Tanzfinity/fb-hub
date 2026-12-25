@@ -18,7 +18,13 @@ These rules win over every older section below, inside `/app/[orgSlug]` and the 
 - **Empty:** one sentence (`EmptyState`), never a picture or a second copy of the page's button.
 - **Tabs, filters and open forms** are in the address, so Back works.
 - **`Card`, `Badge` and `Button`** take this look by CSS, so older pages match. Buttons with words hide their symbol; icon-only buttons keep it.
-- **One way back:** the path on a computer, the back link on a phone.
+- **One way back:** the path on a computer, the back link on a phone. A page inside a record (a booking's sheet, a contract) has `keepBack`: the path does not name the record.
+- **Drop-down:** the arrow is the `.select-arrow` class in `globals.css`, used by `Select`; forced colours fall back to the browser's own. Not a Tailwind background class with the picture in it: a value with spaces makes no class at all. A narrow select sets `--select-arrow-gap`.
+- **Previous and next:** `PreviousNext` ("‹ Previous", "Next ›"), with the date before it. The rota keeps its own buttons, which it copies.
+- **Empty because of the property:** `OtherPropertyLine` under the tabs, rendered only when the page is empty (it reads then, and only then). For modules kept per property.
+- **Lines of an action:** `ActionMeta` says what a number or date is; only "Overdue" and "Critical" are red.
+- **Names:** a page's title is its name in the menu.
+- **`CardTitle as="h1"`** when the card is the whole page; `OpenRow openLabel` when "Open" does not say what happens.
 - **Checking a page:** `scripts/redesign/page-snapshot.mjs` lists every button, field and sentence before and after a change and says what was lost.
 
 ## A00. Landing style in the app (plan 2026-12-13, owner approved stage by stage L1–L9, 13–15/12/2026)
