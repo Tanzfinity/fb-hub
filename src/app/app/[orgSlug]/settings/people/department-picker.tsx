@@ -45,6 +45,7 @@ export function DepartmentPicker({
       {wholeName ? (
         <label className="inline-flex min-h-11 items-center gap-2 text-sm font-medium">
           <input
+            data-controlled
             type="checkbox"
             name={wholeName}
             value="1"
@@ -63,6 +64,7 @@ export function DepartmentPicker({
             {departments.map((d) => (
               <label key={d.id} className="inline-flex min-h-11 items-center gap-2 text-sm">
                 <input
+                  data-controlled
                   type="checkbox"
                   name={deptName}
                   value={d.id}

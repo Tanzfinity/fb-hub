@@ -1,7 +1,7 @@
 "use client";
 
+import { useKeptForm } from "@/components/forms/use-kept-form";
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
@@ -34,7 +34,7 @@ export function LinkCard({
   openBase?: string;
 }) {
   const t = useTranslations("events.documents.link");
-  const [state, run] = useActionState(action, {});
+  const { state, formAction: run, formRef } = useKeptForm(action, {});
   const made = (state.data as { id: string } | undefined)?.id;
   if (state.status === "success" && state.link)
     return (
@@ -63,7 +63,7 @@ export function LinkCard({
       </div>
     );
   return (
-    <form action={run} className="flex flex-col gap-3">
+    <form ref={formRef} action={run} className="flex flex-col gap-3">
       {state.status === "error" ? (
         <Alert key={state.at} tone="danger">
           {state.message}

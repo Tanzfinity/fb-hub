@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
 import { useTranslations } from "next-intl";
 import { Download } from "lucide-react";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -25,7 +25,7 @@ export function ExportButton({
   fileName: string;
 }) {
   const t = useTranslations("spa.export");
-  const [state, formAction] = useActionState(
+  const { state, formAction, formRef } = useKeptForm(
     async (_: ActionResult, fd: FormData): Promise<ActionResult> => {
       const r =
         kind === "booking"
@@ -48,7 +48,7 @@ export function ExportButton({
     {},
   );
   return (
-    <form action={formAction} className="flex flex-col gap-2">
+    <form ref={formRef} action={formAction} className="flex flex-col gap-2">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name={kind === "booking" ? "bookingId" : "appointmentId"} value={id} />
       {state.status === "error" && state.message ? (

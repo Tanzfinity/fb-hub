@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarSync, Copy, FileUp, LayoutTemplate, Repeat, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -60,10 +61,12 @@ export function BuildDialog({
   const [runError, setRunError] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
   const [pending, start] = useTransition();
-  const [imported, importAction, importing] = useActionState<ActionResult, FormData>(
-    previewImport,
-    {},
-  );
+  const {
+    state: imported,
+    formAction: importAction,
+    pending: importing,
+    formRef: importRef,
+  } = useKeptForm<ActionResult>(previewImport, {});
 
   useEffect(() => {
     ref.current?.showModal();
@@ -271,6 +274,7 @@ export function BuildDialog({
         </div>
 
         <form
+          ref={importRef}
           action={(fd) => {
             setSource("import");
             importAction(fd);

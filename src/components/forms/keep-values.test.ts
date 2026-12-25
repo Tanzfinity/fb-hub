@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { makeResetGuard } from "./keep-values";
+import { clearPasswords, makeResetGuard } from "./keep-values";
 
 function fakeEvent() {
   return { preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() };
@@ -38,5 +38,16 @@ describe("makeResetGuard", () => {
     const e = fakeEvent();
     guard.onReset(e);
     expect(e.preventDefault).not.toHaveBeenCalled();
+  });
+});
+
+describe("clearPasswords", () => {
+  it("empties password fields only", () => {
+    const fields = [
+      { type: "password", value: "secret" },
+      { type: "text", value: "Ana" },
+    ];
+    clearPasswords(fields);
+    expect(fields.map((f) => f.value)).toEqual(["", "Ana"]);
   });
 });

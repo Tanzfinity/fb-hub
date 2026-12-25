@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useId, useState, useTransition } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
+import { useId, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export function BulkLeaveList({
   const [confirming, setConfirming] = useState(false);
   const [note, setNote] = useState("");
   const [pending, startTransition] = useTransition();
-  const [state, action] = useActionState(async (prev: ActionResult, fd: FormData) => {
+  const { state, formAction: action } = useKeptForm(async (prev: ActionResult, fd: FormData) => {
     const result = await approveLeaveRequests(prev, fd);
     if (result.status === "success") {
       if (notice && result.message) notice(result.message, result.next);
@@ -90,6 +91,7 @@ export function BulkLeaveList({
       <div className="border-border bg-surface overflow-hidden rounded-(--radius-box) border">
         <label className="border-border flex min-h-11 cursor-pointer items-center gap-3 border-b px-4 py-2 text-sm font-semibold">
           <input
+            data-controlled
             type="checkbox"
             className="accent-primary size-4"
             checked={all}
@@ -104,6 +106,7 @@ export function BulkLeaveList({
           {rows.map((r) => (
             <li key={r.id} className="flex gap-3 px-4 py-4">
               <input
+                data-controlled
                 type="checkbox"
                 className="accent-primary mt-1 size-4 shrink-0"
                 aria-label={t("selectOne", { name: r.name })}

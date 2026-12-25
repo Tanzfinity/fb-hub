@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
@@ -35,7 +36,7 @@ export function HandoverForm({
   defaultLocationId?: string;
 }) {
   const t = useTranslations("handovers");
-  const [state, action] = useActionState<ActionResult, FormData>(createHandover, {});
+  const { state, formAction: action, formRef } = useKeptForm<ActionResult>(createHandover, {});
   const [locationId, setLocationId] = useState(
     locations.find((l) => l.id === defaultLocationId)?.id ?? locations[0]?.id ?? "",
   );
@@ -56,7 +57,7 @@ export function HandoverForm({
   });
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form ref={formRef} action={action} className="flex flex-col gap-6">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="payload" value={payload} />
       {state.status === "error" && state.message ? (

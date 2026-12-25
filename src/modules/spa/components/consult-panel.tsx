@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { LockKeyhole } from "lucide-react";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -41,17 +42,18 @@ export function ConsultPanel({
   const t = useTranslations("spa.consult");
   const [view, setView] = useState<View | null>(null);
   const lastInput = useRef(0);
-  const [openState, openAction] = useActionState(
-    async (_: ActionResult, fd: FormData): Promise<ActionResult> => {
-      const r = await consultOpenAction({}, fd);
-      if (r.status === "success" && r.data) {
-        lastInput.current = Date.now();
-        setView(r.data as View);
-      }
-      return { status: r.status, message: r.status === "error" ? r.message : undefined, at: r.at };
-    },
-    {},
-  );
+  const {
+    state: openState,
+    formAction: openAction,
+    formRef: openRef,
+  } = useKeptForm(async (_: ActionResult, fd: FormData): Promise<ActionResult> => {
+    const r = await consultOpenAction({}, fd);
+    if (r.status === "success" && r.data) {
+      lastInput.current = Date.now();
+      setView(r.data as View);
+    }
+    return { status: r.status, message: r.status === "error" ? r.message : undefined, at: r.at };
+  }, {});
   const close = () => setView(null);
   const afterSave = async (
     action: (s: ActionResult, fd: FormData) => Promise<ActionResult>,
@@ -61,11 +63,19 @@ export function ConsultPanel({
     if (r.status === "success") setView(null);
     return { status: r.status, message: r.message, at: r.at };
   };
-  const [enterState, enterAction] = useActionState<ActionResult, FormData>(
+  const {
+    state: enterState,
+    formAction: enterAction,
+    formRef: enterRef,
+  } = useKeptForm<ActionResult>(
     (_: ActionResult, fd: FormData) => afterSave(consultEnterAction, fd),
     {},
   );
-  const [decideState, decideAction] = useActionState<ActionResult, FormData>(
+  const {
+    state: decideState,
+    formAction: decideAction,
+    formRef: decideRef,
+  } = useKeptForm<ActionResult>(
     (_: ActionResult, fd: FormData) => afterSave(consultDecideAction, fd),
     {},
   );
@@ -102,7 +112,7 @@ export function ConsultPanel({
             {openState.message}
           </Alert>
         ) : null}
-        <form action={openAction}>
+        <form ref={openRef} action={openAction}>
           <input type="hidden" name="orgSlug" value={orgSlug} />
           <input type="hidden" name="appointmentId" value={appointmentId} />
           <SubmitButton size="md">
@@ -140,7 +150,7 @@ export function ConsultPanel({
         </dl>
       ) : enabled ? (
         <>
-          <form action={enterAction} className="flex flex-col gap-4">
+          <form ref={enterRef} action={enterAction} className="flex flex-col gap-4">
             <input type="hidden" name="orgSlug" value={orgSlug} />
             <input type="hidden" name="appointmentId" value={appointmentId} />
             {view.questions.map((q) =>
@@ -177,7 +187,11 @@ export function ConsultPanel({
             </SubmitButton>
           </form>
           {view.answers ? (
-            <form action={decideAction} className="border-border flex flex-col gap-4 border-t pt-4">
+            <form
+              ref={decideRef}
+              action={decideAction}
+              className="border-border flex flex-col gap-4 border-t pt-4"
+            >
               <input type="hidden" name="orgSlug" value={orgSlug} />
               <input type="hidden" name="appointmentId" value={appointmentId} />
               <Field id="spa-decision" label={t("decision")} hint={t("decisionHint")}>

@@ -209,6 +209,7 @@ export function ReviewDialog({
             {needsConfirm ? (
               <label className="border-border flex items-start gap-2 rounded-md border p-3 text-sm">
                 <input
+                  data-controlled
                   type="checkbox"
                   className="accent-primary mt-0.5 size-4"
                   checked={confirmed}

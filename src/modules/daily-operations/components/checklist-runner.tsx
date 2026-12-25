@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Alert, Badge } from "@/components/ui/feedback";
@@ -95,7 +96,11 @@ export function ChecklistRunner({
   const [online, setOnline] = useState(true);
   const [queued, setQueued] = useState(0);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
-  const [completeState, completeAction] = useActionState<ActionResult, FormData>(completeRun, {});
+  const {
+    state: completeState,
+    formAction: completeAction,
+    formRef: completeRef,
+  } = useKeptForm<ActionResult>(completeRun, {});
 
   const patch = (itemId: string, value: Partial<ItemState>) =>
     setAnswers((a) => ({ ...a, [itemId]: { ...a[itemId], ...value } }));
@@ -375,7 +380,7 @@ export function ChecklistRunner({
         </ol>
       </section>
 
-      <form action={completeAction} className="flex flex-col gap-3">
+      <form ref={completeRef} action={completeAction} className="flex flex-col gap-3">
         <input type="hidden" name="orgSlug" value={orgSlug} />
         <input type="hidden" name="runId" value={runId} />
         {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}

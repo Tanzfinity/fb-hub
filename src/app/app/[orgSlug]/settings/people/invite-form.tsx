@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "@/components/ui/link";
 import { Field, Input, Select } from "@/components/ui/form-controls";
@@ -34,7 +35,7 @@ export function InviteForm({
   cancel: { href: string; label: string };
 }) {
   const t = useTranslations("settings.people");
-  const [state, action] = useActionState<ActionResult, FormData>(inviteMember, {});
+  const { state, formAction: action, formRef } = useKeptForm<ActionResult>(inviteMember, {});
   const [copied, setCopied] = useState(false);
   const [locationId, setLocationId] = useState(anywhere ? "" : (locations[0]?.id ?? ""));
   const here = departments.filter((d) => locationId !== "" && d.locationId === locationId);
@@ -79,7 +80,7 @@ export function InviteForm({
         </div>
       ) : null}
 
-      <form action={action} className="grid gap-4 sm:grid-cols-2">
+      <form ref={formRef} action={action} className="grid gap-4 sm:grid-cols-2">
         <input type="hidden" name="orgSlug" value={orgSlug} />
         <div className="sm:col-span-2">
           <Field id="invite-email" label={t("email")}>

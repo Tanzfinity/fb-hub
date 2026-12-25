@@ -54,6 +54,7 @@ export function WhoDoesWhat({
             {treatments.map((tr) => (
               <label key={tr.id} className="flex min-h-11 items-center gap-2">
                 <input
+                  data-controlled
                   type="checkbox"
                   className="accent-primary size-5 shrink-0"
                   checked={on.has(tr.id)}

@@ -140,6 +140,7 @@ export function EnquiryForm({
               })}
               <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
                 <input
+                  data-controlled
                   type="checkbox"
                   name="flexible"
                   checked={values.flexible}

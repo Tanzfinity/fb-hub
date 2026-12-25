@@ -21,6 +21,7 @@ export function OutcomeFields() {
               className="border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring relative flex min-h-11 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-center text-sm font-medium has-focus-visible:outline-2"
             >
               <input
+                data-controlled
                 type="radio"
                 name="outcome"
                 value={o}

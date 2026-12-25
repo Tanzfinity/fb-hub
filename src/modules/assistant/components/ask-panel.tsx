@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
@@ -46,9 +47,12 @@ export function AskPanel({
   const t = useTranslations("assistant");
   const [history, setHistory] = useState<Asked[]>([]);
   const [question, setQuestion] = useState((initialQuestion ?? "").slice(0, MAX_QUESTION));
-  const formRef = useRef<HTMLFormElement>(null);
 
-  const [state, action] = useActionState(async (prev: ActionResult, fd: FormData) => {
+  const {
+    state,
+    formAction: action,
+    formRef,
+  } = useKeptForm(async (prev: ActionResult, fd: FormData) => {
     const result = await ask(prev, fd);
     if (result.status === "success" && result.data) {
       const asked = String(fd.get("question") ?? "");
@@ -90,7 +94,7 @@ export function AskPanel({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && question.trim().length >= 2) {
                   e.preventDefault();
-                  formRef.current?.requestSubmit();
+                  e.currentTarget.form?.requestSubmit();
                 }
               }}
               placeholder={kind === "sop" ? t("sop.placeholder") : t("copilot.placeholder")}

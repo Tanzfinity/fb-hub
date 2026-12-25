@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useKeptForm } from "@/components/forms/use-kept-form";
 import { useTranslations } from "next-intl";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Alert } from "@/components/ui/feedback";
@@ -29,14 +29,18 @@ export function VoucherLookup({
   treatmentNames: Record<string, string>;
 }) {
   const t = useTranslations("spa.vouchers");
-  const [state, action] = useActionState(
+  const {
+    state,
+    formAction: action,
+    formRef,
+  } = useKeptForm(
     async (_: ActionResult, fd: FormData): Promise<ActionResult> => lookupVoucherAction({}, fd),
     {},
   );
   const found = state.status === "success" ? (state.data as Found | null) : null;
   const expired = found ? found.expires_on < today : false;
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form ref={formRef} action={action} className="flex flex-col gap-4">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="w-full sm:max-w-sm">
