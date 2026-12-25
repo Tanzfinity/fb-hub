@@ -1,8 +1,9 @@
 /**
  * Company details shown in the footer and the legal pages (Companies Act 2006
  * trading disclosures, E-Commerce Regulations 2002 reg. 6, Provision of Services
- * Regulations 2009). Owner decisions 05/12/2026. Values still null are shown as
- * "to be added before launch" and are listed in docs/LAUNCH_REMINDERS.md.
+ * Regulations 2009). Owner decisions 05/12/2026. A value still null is left
+ * out of the footer and appears by itself once filled in here. The law asks for these details:
+ * docs/LAUNCH_REMINDERS.md §1a lists what is missing and must be filled in before launch.
  * Not registered for VAT, so no VAT number is shown.
  */
 export const company = {

@@ -114,6 +114,9 @@ vi.mock("@/components/workspace/customise-board", () => ({
   CustomiseButton: () => <button>Customise</button>,
   CustomiseEditor: () => null,
 }));
+vi.mock("@/components/help/page-help", () => ({
+  PageHelp: ({ guide }: { guide?: string }) => <span data-page-help-stub={guide ?? "by path"} />,
+}));
 vi.mock("@/components/app-shell/needs-from-page", () => ({ NeedsFromPage: () => null }));
 const MENUS = ["operations", "fnb", "events", "rooms", "spa", "people", "safety", "reports"];
 vi.mock("@/components/app-shell/workspace-menus", () => ({
@@ -358,6 +361,17 @@ describe("the new Home", () => {
     expect(html.indexOf(words)).toBeLessThan(html.indexOf('id="home-needs"'));
     h.setupDone = true;
     expect(await draw()).not.toContain(words);
+  });
+});
+
+describe("help on Home", () => {
+  it("has one help button in the band, on the plain colours and on a picture", async () => {
+    for (const band of ["sunrise", "picture"]) {
+      h.pref = { "page:home": { order: [], hidden: [], values: { band } } };
+      const html = await draw();
+      expect(html.match(/data-page-help-stub/g), band).toHaveLength(1);
+      expect(part(html, `data-home-band="${band}"`, "<dl")).toContain('stub="by path"');
+    }
   });
 });
 

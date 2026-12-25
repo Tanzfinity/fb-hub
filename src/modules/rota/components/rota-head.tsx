@@ -1,3 +1,5 @@
+import { PageHelp } from "@/components/help/page-help";
+
 /**
  * The rota page head, laid out as the FINAL-rota board (owner, 12/12/2026): the title and the
  * week line on the left, the week's buttons on the right (two to a row on phones), the department
@@ -22,9 +24,13 @@ export function RotaHead({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[26px] leading-tight font-bold tracking-[-0.025em] sm:text-[30px]">
-            {title}
-          </h1>
+          {/* The "?" is taller than the title; the negative margin keeps the lines under it still. */}
+          <div className="-my-1.5 flex items-center justify-between gap-3 sm:-my-0.75 lg:justify-start">
+            <h1 className="text-[26px] leading-tight font-bold tracking-[-0.025em] sm:text-[30px]">
+              {title}
+            </h1>
+            <PageHelp />
+          </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
             <p className="text-muted-foreground text-sm">{line}</p>
             {notices ? (

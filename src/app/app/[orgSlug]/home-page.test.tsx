@@ -45,7 +45,17 @@ vi.mock("@/components/forms/notices", () => ({ NoticeProvider: () => null }));
 vi.mock("@/components/app-shell/page-header", () => ({
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
-vi.mock("@/components/staff-home/staff-home", () => ({ StaffHome: () => <p>staff home</p> }));
+vi.mock("@/components/help/page-help", () => ({
+  PageHelp: ({ guide }: { guide?: string }) => <span data-page-help-stub={guide ?? "by path"} />,
+}));
+vi.mock("@/components/staff-home/staff-home", () => ({
+  StaffHome: ({ greeting }: { greeting: ReactElement }) => (
+    <div>
+      {greeting}
+      <p>staff home</p>
+    </div>
+  ),
+}));
 vi.mock("./_home/home", () => ({ Home: () => <p>overview</p> }));
 vi.mock("./_home/band", () => ({ dayPeriod: () => "evening" }));
 vi.mock("./departments/_lib/department-home", () => ({
@@ -121,6 +131,15 @@ describe("the workspace home", () => {
     expect(await draw("k")).toContain("overview");
     h.ws.workspaceLevel = "staff";
     expect(await draw()).toContain("staff home");
+  });
+});
+
+describe("help on the staff home", () => {
+  it("has one help button beside the greeting, with the staff guide", async () => {
+    h.ws.workspaceLevel = "staff";
+    const html = await draw();
+    expect(html.match(/data-page-help-stub/g)).toHaveLength(1);
+    expect(html).toContain('data-page-help-stub="your-first-shift"');
   });
 });
 

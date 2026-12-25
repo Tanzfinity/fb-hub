@@ -7,11 +7,11 @@ import { PageHelp, stepBody } from "./page-help";
 let pathname = "/app/oakmere/stock";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
-function html(path: string) {
+function html(path: string, guide?: string) {
   pathname = path;
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="en-GB" messages={{ help: messages.help }}>
-      <PageHelp />
+      <PageHelp guide={guide} />
     </NextIntlClientProvider>,
   );
 }
@@ -30,6 +30,16 @@ describe("PageHelp", () => {
     const out = html("/app/oakmere");
     expect(out).not.toContain("<m>");
     expect(out).toContain('<strong class="font-semibold">Home</strong>');
+  });
+
+  it("shows the guide a page asks for instead of the one for its path", () => {
+    const out = html("/app/oakmere", "your-first-shift");
+    expect(out).toContain('href="/help/your-first-shift"');
+    expect(out).not.toContain('href="/help/find-your-way-around"');
+  });
+
+  it("is never printed", () => {
+    expect(html("/app/oakmere")).toMatch(/<button[^>]*data-page-help[^>]*print:hidden/);
   });
 
   it("renders nothing on a page without a guide", () => {

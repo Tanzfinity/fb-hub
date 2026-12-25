@@ -7,8 +7,9 @@ import { Fragment, type ReactNode } from "react";
  * nesting), pipe tables, blockquotes, rules, **bold**, *italic*, `code` and
  * [links](url). Output is React elements — never raw HTML.
  *
- * `{{TOKEN}}` placeholders are replaced through `tokens` (missing values are
- * rendered by `missing`, e.g. "to be added before launch").
+ * `{{TOKEN}}` placeholders are replaced through `tokens`. While a value is missing, a table row
+ * or list line that only gives that value is left out; inside a sentence the gap is rendered by
+ * `missing` (e.g. "to be added before launch"), because legal wording is never changed here.
  */
 
 export type LegalTokens = Record<string, string | null>;
@@ -21,6 +22,18 @@ const HEADING = /^(#{1,4})\s+(.*)$/;
 const BULLET = /^(\s*)[-*]\s+(.*)$/;
 const NUMBERED = /^(\s*)(\d+)[.)]\s+(.*)$/;
 const TABLE_RULE = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
+
+/**
+ * A table cell or list line that is nothing but one detail: an optional label, the token and an
+ * optional note in brackets, e.g. "**email:** {{EMAIL}} (for all complaints);".
+ */
+const ONE_DETAIL =
+  /^(?:\**(?:email|telephone):\**\s*|Registered with the Information Commission, registration number\s+)?\{\{([A-Z_]+)\}\}(?:\s*\([^)]*\))?[;.]?(?:\s+or)?$/i;
+
+function onlyMissing(text: string, ctx: Ctx): boolean {
+  const token = ONE_DETAIL.exec(text)?.[1];
+  return token !== undefined && !ctx.tokens[token];
+}
 
 export function slugifyHeading(text: string): string {
   return text
@@ -235,7 +248,8 @@ export function LegalMarkdown({
       i += 2;
       const rows: string[][] = [];
       while (i < lines.length && lines[i].trim().startsWith("|")) {
-        rows.push(splitRow(lines[i]));
+        const row = splitRow(lines[i]);
+        if (!row.some((cell) => onlyMissing(cell, ctx))) rows.push(row);
         i += 1;
       }
       const k = key++;
@@ -315,7 +329,8 @@ export function LegalMarkdown({
           break;
         }
       }
-      blocks.push(<List key={key} ordered={ordered} items={items} ctx={ctx} k={`l${key++}`} />);
+      const shown = items.filter((item) => !onlyMissing(item.text, ctx));
+      blocks.push(<List key={key} ordered={ordered} items={shown} ctx={ctx} k={`l${key++}`} />);
       continue;
     }
 

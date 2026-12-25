@@ -14,13 +14,15 @@ _Created 04/12/2026 at the owner's request: "keep it for when we finish the proj
 
 ## 1a. Company details for the website (owner, 05/12/2026)
 
-Shown in the landing page footer and on every legal page from `src/legal/company.ts`. A missing value shows as "to be added before launch".
+**Required before launch: contact email, telephone, company number and ICO registration number are still missing.** The law asks for them on the website, and since 25/12/2026 nothing in the footer shows that they are missing: a missing detail is left out and appears by itself once it is filled in.
+
+Shown in the footer of every public page and in the legal pages, from `src/legal/company.ts`. In the legal pages, a table row or list line that only gives a missing detail is left out too; sentences that need it still say "to be added before launch".
 - [x] Company name: **Tanzfinity LTD**, registered in England and Wales. Not registered for VAT, so no VAT number is shown.
 - [x] Registered office: **Inglewood, Llanwddyn, SY10 0LX, United Kingdom**.
-- [ ] **Contact email**: add it before launch. Set `email` in `src/legal/company.ts`; the `{{EMAIL}}` token fills every legal page.
-- [ ] **Telephone number**: required by the Provision of Services Regulations 2009. Set `telephone` in the same file.
-- [ ] **Company number**: once the company is incorporated, set `companyNumber`. Until then the site shows "Tanzfinity LTD" without a number. Showing "LTD" before incorporation should be checked with the solicitor.
-- [ ] **ICO registration number**: after paying the fee (§2), set `icoNumber`.
+- [ ] **Contact email** (required before launch): Set `email` in `src/legal/company.ts`; the `{{EMAIL}}` token fills every legal page.
+- [ ] **Telephone number** (required before launch): required by the Provision of Services Regulations 2009. Set `telephone` in the same file.
+- [ ] **Company number** (required before launch): once the company is incorporated, set `companyNumber`. Until then the site shows "Tanzfinity LTD" without a number, and the footer still says it is "a company registered in England and Wales". Showing "LTD" before incorporation should be checked with the solicitor.
+- [ ] **ICO registration number** (required before launch): after paying the fee (§2), set `icoNumber`.
 - [x] Company details on **every public page**: done 05/12/2026 (owner: "build points 1–5"). The shared footer is on sign-in, request access, the demo, the Help Centre and invitation pages, and the landing and legal pages keep theirs. Once the details above are filled in, they show everywhere.
 - [ ] **When a legal page changes:** update its "Pilot version" line. If the terms of service, DPA or acceptable use policy change in a way people must accept again, raise `LEGAL_VERSION` in `src/legal/version.ts`. Everyone is then asked to accept the acceptable use policy again. Businesses do not yet re-accept the terms of service and DPA in the app, so send the change notice the terms describe.
 
@@ -109,7 +111,7 @@ Hotel PMS, Guestline RezLynx (06/12/2026; COMPLIANCE_CHECKLIST §13):
 - [ ] Phase 8C mobile and accessibility: approved 05/12/2026. Manual screen reader testing still open (§3, 6.1).
 - [ ] Phase 8D help guides and test scripts: approved 05/12/2026; the owner will come back to it. Before the pilot:
   - Run docs/UAT_TEST_SCRIPTS.md with real testers in a test business.
-  - The Help Centre was completed on 25/12/2026: every page of the app has a guide, and a test fails when a new page has none. Home, the rota board and the rota print page have no "?" button yet, so their guides open from `/help` only. When a screen changes, retake its pictures from the local app (how to: top of `scripts/help-screenshots.mjs`).
+  - The Help Centre was completed on 25/12/2026: every page of the app has a guide, and a test fails when a new page has none. Every page with a guide has its "?" button (Home, the staff Home, the rota and the rota print page since 25/12/2026); the pictures of Home and the rota were taken before that and do not show it. When a screen changes, retake its pictures from the local app (how to: top of `scripts/help-screenshots.mjs`).
   - Read the website instructions again before launch (WordPress, Wix, Squarespace): those companies rename things, and the codes were tried on plain pages only.
 - [ ] Phase 8E legal drafts (05/12/2026), awaiting the owner's approval. Before any page goes on the website:
   - fill in the placeholders;
