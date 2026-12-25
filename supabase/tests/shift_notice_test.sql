@@ -20,6 +20,11 @@ declare
   wk_near date; wk_far date;
   this_mon date := date_trunc('week', (now() at time zone 'Europe/London'))::date;
 begin
+  -- N2 moves this shift 2 hours later: keep it in the same week (on a Friday evening it would cross into Monday)
+  if date_trunc('week', near_at at time zone 'Europe/London')
+     <> date_trunc('week', (near_at + interval '2 hours') at time zone 'Europe/London') then
+    near_at := near_at - interval '2 hours';
+  end if;
   wk_near := date_trunc('week', near_at at time zone 'Europe/London')::date;
   wk_far := date_trunc('week', far_at at time zone 'Europe/London')::date;
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
@@ -78,7 +83,7 @@ begin
   select * into rec from public.rota_change_notices where shift_id = s_near;
   if rec.kind is distinct from 'new' or rec.membership_id <> mk or rec.department_id <> kitchen
      or rec.shift_starts_at <> near_at or rec.told_by <> uo
-     or rec.notice_minutes not between 50 * 60 - 120 and 50 * 60 then
+     or abs(rec.notice_minutes - extract(epoch from near_at - now()) / 60) > 1 then
     raise exception 'SHIFT NOTICE TEST FAILED: N1 new shift notice wrong (%, %)', rec.kind, rec.notice_minutes;
   end if;
   if exists (select 1 from public.rota_change_notices where shift_id = s_open)
