@@ -107,6 +107,9 @@ function dbError(t: Translate, error: PostgrestError): never {
 /** Invitations have their own limits: the person's properties and departments, and one open link per email. */
 function inviteError(t: Translate, error: PostgrestError): never {
   if (error.code === "42501") throw new ActionError(t("people.inviteOutside"));
+  // The import names the address; the property is never named.
+  if (error.hint === "invitation_open_elsewhere" && error.details)
+    throw new ActionError(t("people.import.openElsewhere", { email: error.details }));
   if (error.code === "23505") throw new ActionError(t("people.inviteElsewhere"));
   dbError(t, error);
 }
@@ -532,6 +535,7 @@ export async function updateMemberLocations(_: ActionResult, fd: FormData) {
         p_departments: c.departments,
         p_primary: c.primary,
       });
+      if (error?.hint === "person_out_of_reach") throw new ActionError(t("people.outOfReach"));
       if (error) dbError(t, error);
     }
   });
@@ -992,17 +996,22 @@ async function readPeopleImport(fd: FormData, { ws, supabase, t }: Ctx) {
     ),
     positions: positions.data ?? [],
     memberEmails: new Set(),
+    elsewhereEmails: new Set(),
     invitedEmails: new Set((invitations.data ?? []).map((i) => i.email.toLowerCase())),
   };
   // Which of the file's usable addresses are already in the team? Only those are asked about.
   const usable = parsePeopleRows(cells, context).rows.filter((r) => r.status !== "problem");
   if (usable.length > 0) {
-    const { data: taken, error } = await supabase.rpc("staff_email_taken", {
-      p_org: orgId,
-      p_emails: usable.map((r) => r.email),
-    });
-    if (error) dbError(t, error);
-    context.memberEmails = new Set(taken ?? []);
+    const emails = { p_org: orgId, p_emails: usable.map((r) => r.email) };
+    const [taken, elsewhere] = await Promise.all([
+      supabase.rpc("staff_email_taken", emails),
+      supabase.rpc("invitations_open_elsewhere", emails),
+    ]);
+    if (taken.error) dbError(t, taken.error);
+    // PGRST202: the database does not have this check yet; sending still refuses the address.
+    if (elsewhere.error && elsewhere.error.code !== "PGRST202") dbError(t, elsewhere.error);
+    context.memberEmails = new Set(taken.data ?? []);
+    context.elsewhereEmails = new Set(elsewhere.data ?? []);
   }
   return parsePeopleRows(cells, context);
 }

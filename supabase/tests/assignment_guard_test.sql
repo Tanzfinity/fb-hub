@@ -7,7 +7,7 @@ declare
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ut uuid := gen_random_uuid();
   ux uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
-  org_a uuid; loc_a uuid; loc_b uuid; mg uuid; mt uuid; mx uuid; n int; ok boolean; passed int := 0;
+  org_a uuid; loc_a uuid; loc_b uuid; mg uuid; mt uuid; mx uuid; dep uuid; n int; ok boolean; passed int := 0;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated')::text;
   c_g text := json_build_object('sub', ug, 'role', 'authenticated')::text;
 begin
@@ -23,6 +23,7 @@ begin
   select id into loc_a from public.locations where organisation_id = org_a;
   reset role;
   insert into public.locations (organisation_id, name) values (org_a, 'Site B') returning id into loc_b;
+  insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc_a, 'AG Bar', 'bar') returning id into dep;
   insert into public.memberships (organisation_id, user_id, role_id)
   select org_a, x.u, r.id from (values (ug, 'general_manager'), (ut, 'team_member'), (ux, 'admin')) x(u, k)
   join public.roles r on r.organisation_id = org_a and r.key = x.k;
@@ -62,10 +63,12 @@ begin
   if not ok then reset role; raise exception 'ASSIGNMENT GUARD TEST FAILED: G4 manager removed an admin'; end if;
   passed := passed + 1;
 
-  -- G5 ... but can still manage their own team at their own property
-  delete from public.employee_assignments where membership_id = mt;
+  -- G5 ... but can still manage their own team at their own property: the new place first, then the
+  -- old one goes (without a place of work the person would be out of reach, audit_fixes_test AF13)
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
+  values (org_a, mt, loc_a, dep);
+  delete from public.employee_assignments where membership_id = mt and department_id is null;
   get diagnostics n = row_count;
-  insert into public.employee_assignments (organisation_id, membership_id, location_id) values (org_a, mt, loc_a);
   reset role;
   if n <> 1 then raise exception 'ASSIGNMENT GUARD TEST FAILED: G5 manager could not manage their team (%)', n; end if;
   passed := passed + 1;

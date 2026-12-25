@@ -87,5 +87,7 @@ export function workplaceChanges(
     if (same && main === null) continue;
     changes.push({ locationId, departments, primary: main });
   }
-  return changes;
+  // Added places first: a manager who moves somebody between two properties must still share
+  // one with them when the new place is saved.
+  return changes.sort((a, b) => Number(a.departments === null) - Number(b.departments === null));
 }

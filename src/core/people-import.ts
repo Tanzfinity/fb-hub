@@ -23,11 +23,14 @@ export type PeopleImportContext = {
   memberEmails: Set<string>;
   /** Lower-case emails with an open invitation. */
   invitedEmails: Set<string>;
+  /** Lower-case emails with an open invitation at a place the person does not manage. */
+  elsewhereEmails?: Set<string>;
 };
 
 export type PeopleImportIssue =
   | "email"
   | "duplicate"
+  | "openElsewhere"
   | "name"
   | "role"
   | "roleNotAllowed"
@@ -140,6 +143,8 @@ export function parsePeopleRows(
     const email = get(cells, "email").toLowerCase();
     if (!EMAIL.test(email) || email.length > 254) issues.push("email");
     else if ((emailCount.get(email) ?? 0) > 1) issues.push("duplicate");
+    else if (ctx.elsewhereEmails?.has(email) && !ctx.memberEmails.has(email))
+      issues.push("openElsewhere");
 
     const fullName =
       get(cells, "name") || tidy(`${get(cells, "first")} ${get(cells, "last")}`) || null;

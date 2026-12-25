@@ -3839,6 +3839,7 @@ export type Database = {
         Returns: { membership_id: string; email: string }[];
       };
       my_email: { Args: Record<string, never>; Returns: string | null };
+      invitations_open_elsewhere: { Args: { p_org: string; p_emails: string[] }; Returns: string[] };
       staff_email_taken: { Args: { p_org: string; p_emails: string[] }; Returns: string[] };
       sop_acknowledgement_status: {
         Args: { p_version_id: string };

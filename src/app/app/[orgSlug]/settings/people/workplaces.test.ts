@@ -73,6 +73,23 @@ describe("workplaceChanges", () => {
     ]);
   });
 
+  it("adds the new property before it removes the old one", () => {
+    const out = workplaceChanges(
+      form([
+        [`assign_${SITE}`, "1"],
+        [`assign_${SITE2}`, "1"],
+        [`whole_${SITE2}`, "1"],
+      ]),
+      visible,
+      deptLocation,
+      [{ location_id: SITE, department_id: null, is_main_department: false }],
+    );
+    expect(out?.map((c) => [c.locationId, c.departments])).toEqual([
+      [SITE2, []],
+      [SITE, null],
+    ]);
+  });
+
   it("changes only the main department", () => {
     const out = workplaceChanges(
       form([
