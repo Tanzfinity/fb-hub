@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useCallback, useState } from "react";
-import { clearPasswords, holdControlled, makeResetGuard } from "./keep-values";
+import { clearPasswords, makeResetGuard, restoreControlled } from "./keep-values";
 
 type Refusable = { status?: string; error?: unknown; fieldErrors?: unknown };
 
@@ -28,7 +28,7 @@ export function useKeptForm<S extends Refusable>(
       const onReset = (e: Event) => {
         if (e.target !== form) return;
         if (guard.onReset(e)) clearPasswords(form.elements);
-        else queueMicrotask(holdControlled(form.querySelectorAll("[data-controlled]")));
+        else queueMicrotask(() => restoreControlled(form.querySelectorAll("[data-controlled]")));
       };
       form.addEventListener("reset", onReset, { capture: true });
       return () => form.removeEventListener("reset", onReset, { capture: true });

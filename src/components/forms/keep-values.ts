@@ -31,18 +31,20 @@ export function clearPasswords(controls: Iterable<unknown>) {
 }
 
 /**
- * Remembers what these controls show now; call the result after the reset to put it back. The
- * browser's reset sets a list to its first option and a tick box to how the page started, while
- * React's state (and what is sent next) stays the same.
+ * After a reset, shows what React's state says. The browser's reset sets a list to its first
+ * option and a tick box to how the page started, while the state (and what is sent next) stays
+ * the same. The state is read from `data-controlled`, which React keeps up to date, not from the
+ * screen: some forms empty their own state when they are reset.
  */
-export function holdControlled(controls: Iterable<unknown>) {
-  const held = [...(controls as Iterable<{ type: string; value: string; checked?: boolean }>)].map(
-    (c) => ({ c, value: c.value, checked: c.checked }),
-  );
-  return () => {
-    for (const { c, value, checked } of held) {
-      if (c.type === "checkbox" || c.type === "radio") c.checked = checked;
-      else c.value = value;
-    }
-  };
+export function restoreControlled(controls: Iterable<unknown>) {
+  for (const c of controls as Iterable<{
+    type: string;
+    value: string;
+    checked?: boolean;
+    dataset: { controlled?: string };
+  }>) {
+    const state = c.dataset.controlled ?? "";
+    if (c.type === "checkbox" || c.type === "radio") c.checked = state === "true";
+    else c.value = state;
+  }
 }

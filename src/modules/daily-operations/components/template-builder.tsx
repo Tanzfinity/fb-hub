@@ -357,7 +357,7 @@ export function TemplateBuilder({
                   </Field>
                   <Label className="flex h-12 items-center gap-2">
                     <input
-                      data-controlled
+                      data-controlled={item.required}
                       type="checkbox"
                       checked={item.required}
                       onChange={(e) => update(item.key, { required: e.target.checked })}

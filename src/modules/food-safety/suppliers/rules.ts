@@ -64,3 +64,13 @@ export function deliveryNeedsReason(
   if (status === null) return false;
   return supplierAttention({ status, review_due_on: null, docs }, today).needsReason;
 }
+
+/** A date in a decision that cannot be right: a check not made yet, or a review already late. */
+export function supplierDatesProblem(
+  d: { ratingCheckedOn: string | null; reviewDueOn: string | null },
+  today: string,
+): "ratingFuture" | "reviewPast" | null {
+  if (d.ratingCheckedOn && d.ratingCheckedOn > today) return "ratingFuture";
+  if (d.reviewDueOn && d.reviewDueOn < today) return "reviewPast";
+  return null;
+}

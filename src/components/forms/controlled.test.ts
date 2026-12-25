@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { holdControlled } from "./keep-values";
+import { restoreControlled } from "./keep-values";
 
 /** Every component file, read as text. */
 const files = readdirSync("src", { recursive: true, encoding: "utf8" })
@@ -37,22 +37,34 @@ describe("forms keep what people typed", () => {
     for (const f of files)
       for (const m of f.text.matchAll(/<(input|select)\b(?:[^<>]|=>)*>/g)) {
         const driven = m[1] === "input" ? /\schecked=\{/ : /\svalue=\{/;
-        if (driven.test(m[0]) && !/data-controlled/.test(m[0]))
+        if (driven.test(m[0]) && !/data-controlled=\{/.test(m[0]))
           unmarked.push(`${f.name}:${f.text.slice(0, m.index).split("\n").length}`);
       }
     expect(unmarked).toEqual([]);
   });
 });
 
-describe("holdControlled", () => {
+describe("restoreControlled", () => {
+  const control = (type: string, state: string, value = "on") => ({
+    type,
+    value,
+    checked: false,
+    dataset: { controlled: state },
+  });
+
   it("puts back what state says after the browser's reset", () => {
-    const select = { type: "select-one", value: "kitchen", checked: false };
-    const tick = { type: "checkbox", value: "on", checked: true };
-    const restore = holdControlled([select, tick]);
-    select.value = "first";
-    tick.checked = false;
-    restore();
+    const select = control("select-one", "kitchen", "first");
+    const tick = control("checkbox", "true");
+    restoreControlled([select, tick]);
     expect(select.value).toBe("kitchen");
     expect(tick.checked).toBe(true);
+  });
+
+  it("follows a list that its own form has just emptied, not what it showed before", () => {
+    const select = control("select-one", "", "old supplier");
+    const tick = { ...control("checkbox", "false"), checked: true };
+    restoreControlled([select, tick]);
+    expect(select.value).toBe("");
+    expect(tick.checked).toBe(false);
   });
 });

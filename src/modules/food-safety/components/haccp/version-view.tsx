@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/feedback";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { TintBox } from "@/components/ui/tint-box";
 import type { CcpMonitoring } from "../../haccp/data";
-import type { HaccpDraft } from "../../haccp/template";
+import { monitoringShown } from "../../haccp/monitoring";
+import type { HaccpCcp, HaccpDraft } from "../../haccp/template";
 
 type Named = Map<string, string>;
 
@@ -40,14 +41,19 @@ export async function HaccpVersionView({
     type === "deliveries"
       ? t("builder.ccp.deliveries")
       : (linkNames.get(id ?? "") ?? t("removedRecord"));
-  const cell = (m: CcpMonitoring | undefined) => {
+  const cell = (m: CcpMonitoring | undefined, links: HaccpCcp["links"]) => {
     if (!m) return <span className="text-muted-foreground">—</span>;
+    const shown = monitoringShown(links, m);
+    if (shown === "unlinked" || shown === "nothing_due" || (shown === "deliveries" && !m.problems))
+      return <span className="text-muted-foreground text-sm">{t(`monitoring.${shown}`)}</span>;
     const missing = Math.max(m.expected - m.recorded, 0);
     return (
       <span className="flex flex-col gap-0.5">
-        <span className="tabular-nums">
-          {t("monitoring.recorded", { recorded: m.recorded, expected: m.expected })}
-        </span>
+        {shown === "records" ? (
+          <span className="tabular-nums">
+            {t("monitoring.recorded", { recorded: m.recorded, expected: m.expected })}
+          </span>
+        ) : null}
         {m.problems ? (
           <span className="text-xs font-bold text-(--danger-text)">
             {[
@@ -178,8 +184,8 @@ export async function HaccpVersionView({
                       </TableCell>
                       {monitoring ? (
                         <>
-                          <TableCell className="min-w-40">{cell(week)}</TableCell>
-                          <TableCell className="min-w-40">{cell(month)}</TableCell>
+                          <TableCell className="min-w-40">{cell(week, ccp.links)}</TableCell>
+                          <TableCell className="min-w-40">{cell(month, ccp.links)}</TableCell>
                         </>
                       ) : null}
                     </TableRow>

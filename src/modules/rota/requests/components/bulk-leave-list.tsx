@@ -91,7 +91,7 @@ export function BulkLeaveList({
       <div className="border-border bg-surface overflow-hidden rounded-(--radius-box) border">
         <label className="border-border flex min-h-11 cursor-pointer items-center gap-3 border-b px-4 py-2 text-sm font-semibold">
           <input
-            data-controlled
+            data-controlled={all}
             type="checkbox"
             className="accent-primary size-4"
             checked={all}
@@ -106,7 +106,7 @@ export function BulkLeaveList({
           {rows.map((r) => (
             <li key={r.id} className="flex gap-3 px-4 py-4">
               <input
-                data-controlled
+                data-controlled={picked.has(r.id)}
                 type="checkbox"
                 className="accent-primary mt-1 size-4 shrink-0"
                 aria-label={t("selectOne", { name: r.name })}

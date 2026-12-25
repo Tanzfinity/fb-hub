@@ -206,7 +206,7 @@ export function BackgroundPicker({
             {HEADER_BACKGROUNDS.map((id) => (
               <label key={id} className="flex min-w-0 cursor-pointer flex-col gap-1.5">
                 <input
-                  data-controlled
+                  data-controlled={choice === id}
                   type="radio"
                   name="header-background"
                   value={id}
@@ -225,7 +225,7 @@ export function BackgroundPicker({
             {preview ? (
               <label className="flex min-w-0 cursor-pointer flex-col gap-1.5">
                 <input
-                  data-controlled
+                  data-controlled={choice === "photo"}
                   type="radio"
                   name="header-background"
                   value="photo"

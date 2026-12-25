@@ -266,7 +266,7 @@ export function LeaveDialog({
                       )}
                     >
                       <input
-                        data-controlled
+                        data-controlled={typeId === x.id}
                         type="radio"
                         name={`${ids}-type`}
                         className={cn(radio, "mt-0.5")}
@@ -295,7 +295,7 @@ export function LeaveDialog({
                 {(["full", "part", "multi"] as const).map((v) => (
                   <label key={v} className="flex items-center gap-2 text-sm">
                     <input
-                      data-controlled
+                      data-controlled={duration === v}
                       type="radio"
                       name={`${ids}-dur`}
                       className={radio}
@@ -361,7 +361,7 @@ export function LeaveDialog({
                 </Alert>
                 <label className="border-border flex min-h-11 items-start gap-2 rounded-md border p-3 text-sm">
                   <input
-                    data-controlled
+                    data-controlled={confirmed}
                     type="checkbox"
                     className="accent-primary mt-0.5 size-4"
                     checked={confirmed}
@@ -388,7 +388,7 @@ export function LeaveDialog({
                   {(["keep", "vacate", "delete"] as const).map((v) => (
                     <label key={v} className="flex items-start gap-2 text-sm">
                       <input
-                        data-controlled
+                        data-controlled={overlap === v}
                         type="radio"
                         name={`${ids}-ov`}
                         className={cn(radio, "mt-0.5")}
@@ -531,7 +531,7 @@ export function LeaveDialog({
               {([false, true] as const).map((v) => (
                 <label key={String(v)} className="flex items-center gap-2 text-sm">
                   <input
-                    data-controlled
+                    data-controlled={asPending === v}
                     type="radio"
                     name={`${ids}-as`}
                     className={radio}

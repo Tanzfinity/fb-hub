@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deliveryCheckRows } from "@/modules/reporting/reports/delivery-rows";
+import { deliveryTooWarm } from "./constants";
 import { deliveryNeedsReason } from "./suppliers/rules";
 
 const t = (key: string, values?: Record<string, string | number>) =>
@@ -90,5 +91,14 @@ describe("deliveryCheckRows", () => {
     const out = deliveryCheckRows([{ ...base, supplier_status_at_delivery: null }], t, names);
     expect(out.rows[0].cells[2]).toBe("");
     expect(out.problemCount).toBe(0);
+  });
+});
+
+describe("deliveryTooWarm", () => {
+  it("warns about chilled food above 8 °C that was accepted without an issue", () => {
+    expect(deliveryTooWarm("accepted", 12)).toBe(true);
+    expect(deliveryTooWarm("accepted", 8)).toBe(false);
+    expect(deliveryTooWarm("accepted", null)).toBe(false);
+    expect(deliveryTooWarm("accepted_with_issue", 12)).toBe(false);
   });
 });

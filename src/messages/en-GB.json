@@ -2514,6 +2514,7 @@
       "certificate": "Give the certificate a name (2–120 characters) and use valid dates.",
       "certificateDates": "The expiry date can't be before the issue date.",
       "skillName": "Give the skill a name (2–80 characters).",
+      "skillExists": "There is already a skill called {name}.",
       "assignedQualification": "Give the course or qualification a name (2–120 characters), or choose a qualification type, and use a valid date."
     },
     "newStarters": {
@@ -6810,6 +6811,7 @@
       "add": "Record delivery",
       "recorded": "Delivery recorded.",
       "recordedIssue": "Delivery recorded and a corrective action opened.",
+      "tooWarm": "You accepted chilled food recorded above 8°C, and no issue was noted. Ask your manager before it is used, and report an issue so that the decision is on record.",
       "recentTitle": "Recent deliveries",
       "none": "No deliveries recorded at this property yet.",
       "suppliersLoadFailed": "The supplier list or its document dates could not be loaded, so a warning about a supplier may be missing. You can still record the delivery. If you know the supplier is not approved, or a document has expired, say why you are taking it.",
@@ -7320,7 +7322,10 @@
         "outOfRange": "{count, plural, one {# out of range} other {# out of range}}",
         "missedCleaning": "{count, plural, one {# cleaning missed} other {# cleaning missed}}",
         "rejected": "{count, plural, one {# delivery rejected} other {# deliveries rejected}}",
-        "noProblems": "No problems"
+        "noProblems": "No problems",
+        "unlinked": "No records linked",
+        "nothing_due": "No checks due yet",
+        "deliveries": "No deliveries rejected"
       },
       "columns": {
         "step": "Step",
@@ -7529,6 +7534,8 @@
       "errors": {
         "condition": "Describe the condition (at least 3 characters) for a conditional approval.",
         "reason": "Give a reason (at least 3 characters) to suspend this supplier.",
+        "ratingFuture": "The rating cannot have been checked on a day that has not come yet.",
+        "reviewPast": "Choose a review date that is today or later.",
         "invalid": "Check the details and try again.",
         "name": "Give the supplier a name (2 to 120 characters).",
         "document": "Give the document a title (2 to 120 characters) and check the expiry date.",

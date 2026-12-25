@@ -79,7 +79,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
         className,
       )}
       // A form reset puts a list driven by state back to that state (useKeptForm).
-      data-controlled={props.value === undefined ? undefined : true}
+      data-controlled={props.value === undefined ? undefined : String(props.value)}
       {...props}
     />
   );

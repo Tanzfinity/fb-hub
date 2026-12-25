@@ -5,6 +5,8 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { uuidSchema } from "@/core/schemas";
+import { londonToday } from "@/core/time";
+import { supplierDatesProblem } from "./rules";
 import { SUPPLIER_DOCS_BUCKET, SUPPLIER_DOC_TYPES, HYGIENE_RATINGS } from "./constants";
 
 const NS = "foodSafety";
@@ -72,6 +74,8 @@ export async function setSupplierStatus(_: ActionResult, fd: FormData) {
     if (d.status === "suspended" && (d.reason?.length ?? 0) < 3) {
       throw new ActionError(t("suppliers.errors.reason"));
     }
+    const dates = supplierDatesProblem(d, londonToday());
+    if (dates) throw new ActionError(t(`suppliers.errors.${dates}`));
     const { error } = await supabase.rpc("fs_set_supplier_status", {
       p_organisation_id: ws.organisation.id,
       p_supplier_id: d.supplierId,

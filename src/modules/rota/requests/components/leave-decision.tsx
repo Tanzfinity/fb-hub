@@ -38,7 +38,7 @@ export async function LeaveQuickDecision({
   return (
     <ActionForm
       action={decideRequest}
-      className="flex-row flex-wrap gap-2.5 px-4 pt-1 pb-4 md:max-w-md md:justify-end md:gap-2 md:p-0 *:[[role=alert]]:basis-full"
+      className="flex-row flex-wrap gap-2.5 px-4 pt-1 pb-4 md:max-w-md md:justify-end md:gap-2 md:p-0 md:text-right *:[[role=alert]]:basis-full"
     >
       <Fields orgSlug={orgSlug} id={id} />
       <LeaveCheckLines id={`q-${id}`} check={check} />

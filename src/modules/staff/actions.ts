@@ -288,10 +288,29 @@ export async function deleteAssignedQualification(_: ActionResult, fd: FormData)
   });
 }
 
+/** Refuses a name another skill in the matrix already has, whatever the capitals. */
+async function skillNameFree(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  organisationId: string,
+  name: string,
+  t: (key: string, values: { name: string }) => string,
+  ownId?: string,
+) {
+  const { data, error } = await supabase
+    .from("skills")
+    .select("id, name")
+    .eq("organisation_id", organisationId)
+    .is("archived_at", null);
+  if (error) await throwDbError(error);
+  const same = data?.find((s) => s.id !== ownId && s.name.toLowerCase() === name.toLowerCase());
+  if (same) throw new ActionError(t("errors.skillExists", { name: same.name }));
+}
+
 export async function addSkill(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const name = String(fd.get("name") ?? "").trim();
     if (name.length < 2 || name.length > 80) throw new ActionError(t("errors.skillName"));
+    await skillNameFree(supabase, ws.organisation.id, name, t);
     const { error } = await supabase
       .from("skills")
       .insert({ organisation_id: ws.organisation.id, name });
@@ -308,6 +327,7 @@ export async function renameSkill(_: ActionResult, fd: FormData) {
     if (!parsed.success) return invalidInput();
     const name = String(fd.get("name") ?? "").trim();
     if (name.length < 2 || name.length > 80) throw new ActionError(t("errors.skillName"));
+    await skillNameFree(supabase, ws.organisation.id, name, t, parsed.data.skillId);
     const { data, error } = await supabase
       .from("skills")
       .update({ name })
