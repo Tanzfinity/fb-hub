@@ -37,6 +37,8 @@ describe("enquiryErrors", () => {
     ["guests", "10001"],
     ["name", " "],
     ["email", "ash"],
+    ["email", "josé@hotel.co.uk"],
+    ["email", "jo..e@example.com"],
     ["phone", "12"],
     ["company", "x".repeat(121)],
     ["message", "x".repeat(1501)],

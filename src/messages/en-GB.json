@@ -9908,6 +9908,7 @@
       "rooms": {
         "all": "{count, plural, =2 {Both rooms} =3 {All three rooms} =4 {All four rooms} other {All # rooms}}",
         "sized": "{name} ({holds})",
+        "standing": "{name} ({holds} standing)",
         "tooSmall": "None big enough",
         "taken": "No room is free",
         "held": "{name} is on hold",
@@ -9962,6 +9963,8 @@
         "spam": "No spam",
         "spamBody": "Enquiries marked as spam are deleted after 30 days."
       },
+      "alreadyAnswered": "That enquiry has already been answered, or is no longer here.",
+      "otherProperty": "You opened these from a reminder. Your own pages are still set to {property}.",
       "bookingHint": "From website enquiry {ref}. Check the times and choose a room. It starts as an enquiry until you change its status."
     },
     "online": {
@@ -15763,7 +15766,7 @@
     },
     "sent": {
       "title": "Enquiry sent",
-      "body": "{venue} has your enquiry and will reply by phone or email.",
+      "body": "{venue} has your enquiry and can reply by phone or email.",
       "reference": "Reference",
       "phone": "Phone",
       "keep": "Note the reference now: no email is sent. No date is held until the venue confirms it with you."

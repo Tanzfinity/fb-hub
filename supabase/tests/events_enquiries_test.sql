@@ -160,6 +160,17 @@ begin
     (select id from public.locations where organisation_id = org_b), settings), '23505');
   reset role;
   if not ok then raise exception 'EVENTS ENQUIRIES TEST FAILED: Q3 name taken over'; end if;
+  -- a name saved with the form off has not been used, so it keeps nobody out
+  set local role authenticated;
+  perform public.ev_save_online(org_b, (select id from public.locations where organisation_id = org_b),
+    settings || jsonb_build_object('slug', slug || '-idle', 'enabled', false));
+  reset role;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  ok := not pg_temp.fails(format('select public.ev_save_online(%L, %L, %L)', org_a, loc,
+    settings || jsonb_build_object('slug', slug || '-idle')), '23505');
+  reset role;
+  if not ok then raise exception 'EVENTS ENQUIRIES TEST FAILED: Q3 idle name'; end if;
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
   perform public.ev_save_online(org_a, loc, settings);
@@ -187,7 +198,7 @@ begin
     good || jsonb_build_object('wanted_on', today + 1200), good || '{"wanted_on":"soon"}', good - 'wanted_on',
     good || '{"guests":0}', good || '{"guests":10001}', good || '{"guests":"many"}', good || '{"start_time":"25:00"}',
     good || '{"name":" "}', good || jsonb_build_object('name', repeat('a', 81)), good || jsonb_build_object('name', E'A\nBcc: b'),
-    good || '{"email":"nobody"}', good || '{"phone":"12"}', good || jsonb_build_object('company', repeat('a', 121)),
+    good || '{"email":"nobody"}', good || '{"email":"josé@hotel.co.uk"}', good || '{"email":"jo..e@example.com"}', good || '{"phone":"12"}', good || jsonb_build_object('company', repeat('a', 121)),
     good || jsonb_build_object('message', repeat('a', 1501)), good || jsonb_build_object('flexible', 'perhaps'), '[]'::jsonb]
   loop
     if not pg_temp.fails(format('select pg_temp.ask(%L, %L, 2)', slug, bad), '22023') then
@@ -301,7 +312,7 @@ begin
   foreach j in array array[c_m, c_k, c_s, c_m2] loop
     perform set_config('request.jwt.claims', j, true);
     set local role authenticated;
-    select count(*) filter (where a.ref_id = q2 and a.link = '/events/enquiries' and a.location_id = loc
+    select count(*) filter (where a.ref_id = q2 and a.link = '/events/enquiries?at=' || loc and a.location_id = loc
              and a.title = (select ref from public.ev_enquiries where id = q2) and a::text not ilike '%zzyzx%')
            + 10 * count(*) filter (where a.ref_id is distinct from q2) into n
     from public.action_centre(org_a) a where a.kind = 'event_enquiry_waiting';
@@ -317,8 +328,13 @@ begin
     raise exception 'EVENTS ENQUIRIES TEST FAILED: Q12'; end if;
   npass := npass + 1;
 
+  -- Q13 (first answer) putting a declined enquiry back keeps the time it was first answered
+  if (select first_answered_at from public.ev_enquiries where id = q2) is null
+     or (select first_answered_at <> answered_at from public.ev_enquiries where id = q1) then
+    raise exception 'EVENTS ENQUIRIES TEST FAILED: Q13 first answer'; end if;
+
   -- Q13 The report: enquiries, answered, hours to answer and won, by month and type; spam left out; refused to others
-  update public.ev_enquiries set answered_at = created_at + interval '5 hours' where id = q1;
+  update public.ev_enquiries set answered_at = created_at + interval '20 days', first_answered_at = created_at + interval '5 hours' where id = q1;
   perform pg_temp.ask(slug, good || '{"email":"three@example.test"}', 7);
   update public.ev_enquiries set status = 'spam', answered_at = now() where organisation_id = org_a and email = 'three@example.test' returning id into q3;
   update public.ev_events set status = 'confirmed' where id = ev;
@@ -338,10 +354,14 @@ begin
   if not ok then raise exception 'EVENTS ENQUIRIES TEST FAILED: Q13 kitchen'; end if;
   npass := npass + 1;
 
-  -- Q14 Retention: past the business's period every enquiry goes and its booking stays; spam goes after 30 days
+  -- Q14 Retention: past the business's period every enquiry goes and its booking stays; spam goes 30 days after it was marked
   update public.ev_enquiries set created_at = now() - interval '13 months' where id = q1;
   update public.ev_enquiries set created_at = now() - interval '11 months' where id = q2;
   update public.ev_enquiries set created_at = now() - interval '31 days' where id = q3;
+  perform private.ev_enquiries_purge();
+  if not exists (select 1 from public.ev_enquiries where id = q3) then
+    raise exception 'EVENTS ENQUIRIES TEST FAILED: Q14 spam deleted the night it was marked'; end if;
+  update public.ev_enquiries set answered_at = now() - interval '31 days' where id = q3;
   perform private.ev_enquiries_purge();
   if (select array_agg(id) from public.ev_enquiries where organisation_id = org_a) is distinct from array[q2]
      or not exists (select 1 from public.ev_events where id = ev)

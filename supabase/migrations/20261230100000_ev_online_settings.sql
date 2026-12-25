@@ -9,7 +9,7 @@ create table public.ev_online_settings (
   location_id uuid primary key,
   organisation_id uuid not null references public.organisations (id) on delete cascade,
   enabled boolean not null default false,
-  slug text unique check (slug ~ '^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$'),
+  slug text check (slug ~ '^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$'),
   phone text check (phone ~ '^[0-9+() ]{5,30}$'),
   privacy_url text check (char_length(privacy_url) <= 300 and privacy_url ~ '^https://[^\s/?#@]+\.[^\s@]+$'),
   intro text check (char_length(intro) <= 1000),
@@ -23,6 +23,8 @@ create table public.ev_online_settings (
   constraint ev_online_settings_ready check (not enabled
     or (slug is not null and phone is not null and privacy_url is not null))
 );
+-- One open form a name. A name only saved with the form off keeps nobody out.
+create unique index ev_online_settings_slug_idx on public.ev_online_settings (slug) where enabled;
 create index ev_online_settings_location_idx on public.ev_online_settings (location_id, organisation_id);
 create index ev_online_settings_org_idx on public.ev_online_settings (organisation_id);
 create index ev_online_settings_updated_by_idx on public.ev_online_settings (updated_by);

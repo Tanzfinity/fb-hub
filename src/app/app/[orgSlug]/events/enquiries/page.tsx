@@ -45,7 +45,8 @@ export default async function EnquiriesPage({
   searchParams,
 }: PageProps<"/app/[orgSlug]/events/enquiries">) {
   const { orgSlug } = await params;
-  const asked = String((await searchParams).view);
+  const query = await searchParams;
+  const asked = String(query.view);
   const view: View = Object.hasOwn(VIEWS, asked) ? (asked as View) : "new";
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "events");
@@ -57,7 +58,19 @@ export default async function EnquiriesPage({
   const slug = ws.organisation.slug;
   const org = ws.organisation.id;
   const base = `/app/${slug}/events`;
-  const [{ current }, cover] = await Promise.all([getCurrentProperty(ws), departmentCover(ws)]);
+  const [{ current: working, properties }, cover] = await Promise.all([
+    getCurrentProperty(ws),
+    departmentCover(ws),
+  ]);
+  // A reminder names its property, because it can be another one than the one that is open.
+  const current = properties.find((p) => p.id === query.at) ?? working;
+  const elsewhere = current && working && current.id !== working.id;
+  const viewHref = (v: View) => {
+    const q = new URLSearchParams();
+    if (v !== "new") q.set("view", v);
+    if (elsewhere) q.set("at", current.id);
+    return `${base}/enquiries${q.size ? `?${q}` : ""}`;
+  };
   if (eventsWorkspace(ws, cover, current?.id ?? null).limited)
     return <EventsLimitPage title={t("title")} back={base} failed={cover.failed} />;
   if (!current) {
@@ -131,16 +144,24 @@ export default async function EnquiriesPage({
         title={t("title")}
         description={t("description", { property: current.name })}
         actions={
-          <Button asChild>
-            <Link href={`${base}/new`}>{te("new")}</Link>
-          </Button>
+          elsewhere ? undefined : (
+            <Button asChild>
+              <Link href={`${base}/new`}>{te("new")}</Link>
+            </Button>
+          )
         }
       />
       <EventsTabs ws={ws} />
+      {query.gone ? <Alert tone="info">{t("alreadyAnswered")}</Alert> : null}
+      {elsewhere ? (
+        <Alert tone="info" live={false}>
+          {t("otherProperty", { property: working.name })}
+        </Alert>
+      ) : null}
       {error || settings.error || (view === "new" && !roomsKnown) ? (
         <Alert tone="danger">{te("loadError")}</Alert>
       ) : null}
-      {!settings.error && !on ? (
+      {!settings.error && !on && !elsewhere ? (
         <Alert tone="info" live={false}>
           {t("off")}{" "}
           <Link href={`${base}/settings/online`} className="font-semibold underline">
@@ -151,7 +172,7 @@ export default async function EnquiriesPage({
       <WordFilter
         label={t("views.label")}
         options={(Object.keys(VIEWS) as View[]).map((v) => ({
-          href: v === "new" ? `${base}/enquiries` : `${base}/enquiries?view=${v}`,
+          href: viewHref(v),
           label: t(`views.${v}`),
           active: v === view,
         }))}

@@ -68,5 +68,5 @@
 
 - [x] Every SQL suite on a fresh database, Vitest, format, lint, types, clean build
 - [x] Browser: send from the page and from another website, answer, start a booking; owner, team member and another property; 1440 and 360, light and dark, axe
-- [ ] Independent review; fix what it finds
+- [x] Independent review; fix what it finds
 - [x] Help guide, CHANGELOG, DATABASE_SCHEMA, SECURITY, COMPLIANCE_CHECKLIST, ARCHITECTURE, ROADMAP, CLAUDE.md suite list

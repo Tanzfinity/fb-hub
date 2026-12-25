@@ -47,10 +47,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
-      // Every page but the spa booking screen for websites, which src/proxy.ts limits to the
-      // addresses that spa has listed (this older header cannot hold a list).
+      // Every page but the spa and events forms for websites, which src/proxy.ts limits to the
+      // addresses the business has listed (this older header cannot hold a list).
       {
-        source: "/((?!embed/spa/).*)",
+        source: "/((?!embed/(?:spa|events)/).*)",
         headers: [{ key: "X-Frame-Options", value: "DENY" }],
       },
       // The service worker must always be re-checked so fixes reach devices quickly.

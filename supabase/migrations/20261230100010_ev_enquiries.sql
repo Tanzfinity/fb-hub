@@ -28,6 +28,8 @@ create table public.ev_enquiries (
   event_id uuid,
   answered_by uuid references public.profiles (id) on delete set null,
   answered_at timestamptz,
+  -- kept when a declined enquiry is put back, so that the report shows the time to the first answer
+  first_answered_at timestamptz,
   created_at timestamptz not null default now(),
   unique (organisation_id, ref),
   check ((status = 'new') = (answered_at is null)),
@@ -167,7 +169,9 @@ begin
   if char_length(v_name) not between 1 and 80 or v_name ~ '[[:cntrl:]]' then
     raise exception 'Give your name (up to 80 characters).' using errcode = '22023';
   end if;
-  if char_length(v_email) > 200 or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or v_email ~ '[[:cntrl:]]' then
+  -- the same addresses as the booking form takes, so that an enquiry can always become a booking
+  if char_length(v_email) > 200 or v_email ~ '^\.|\.\.' or v_email ~ '[[:cntrl:]]'
+     or v_email !~ '^[a-z0-9_''+.-]*[a-z0-9_+-]@([a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$' then
     raise exception 'The email address does not look right.' using errcode = '22023';
   end if;
   if v_phone !~ '^[0-9+() ]{5,30}$' or char_length(regexp_replace(v_phone, '\D', '', 'g')) < 7 then
@@ -226,7 +230,8 @@ begin
   end if;
   update public.ev_enquiries set status = p_status,
     answered_by = case when p_status <> 'new' then (select auth.uid()) end,
-    answered_at = case when p_status <> 'new' then now() end
+    answered_at = case when p_status <> 'new' then now() end,
+    first_answered_at = case when p_status = 'declined' then coalesce(q.first_answered_at, now()) else q.first_answered_at end
   where id = q.id;
 end;
 $$;
@@ -255,7 +260,8 @@ begin
   end if;
   v_event := public.ev_save_event(p_organisation_id, null, q.location_id, p_space_id, p_title, p_event_type, p_starts_at,
     p_ends_at, p_guests, p_final_numbers_due, p_layout, p_team_notes, p_coordinator_id, p_details);
-  update public.ev_enquiries set status = 'booked', event_id = v_event, answered_by = (select auth.uid()), answered_at = now()
+  update public.ev_enquiries set status = 'booked', event_id = v_event, answered_by = (select auth.uid()), answered_at = now(),
+    first_answered_at = coalesce(q.first_answered_at, now())
   where id = q.id;
   return v_event;
 end;
@@ -263,7 +269,8 @@ $$;
 revoke all on function public.ev_book_enquiry(uuid, uuid, uuid, text, text, timestamptz, timestamptz, integer, date, text, text, uuid, jsonb) from public, anon;
 grant execute on function public.ev_book_enquiry(uuid, uuid, uuid, text, text, timestamptz, timestamptz, integer, date, text, text, uuid, jsonb) to authenticated;
 
--- Every enquiry past the business's period (a booking keeps its own details); spam after 30 days.
+-- Every enquiry past the business's period (a booking keeps its own details); spam 30 days after it
+-- was marked, so a mistake can be put right.
 create function private.ev_enquiries_purge()
 returns integer
 language plpgsql
@@ -274,7 +281,7 @@ declare
   n integer;
 begin
   delete from public.ev_enquiries e
-  where (e.status = 'spam' and e.created_at < now() - interval '30 days')
+  where (e.status = 'spam' and e.answered_at < now() - interval '30 days')
      or e.created_at < now() - make_interval(months => coalesce(
           (select s.retention_months from public.ev_online_settings s where s.location_id = e.location_id), 12));
   get diagnostics n = row_count;

@@ -18,7 +18,8 @@ export const DAYS_AHEAD = 1096;
 
 /** The same rules as ev_public_enquire, so a mistake is shown beside its field. */
 const enquirySchema = guestSchema.extend({
-  email: guestSchema.shape.email.max(200),
+  // as the booking form, so that an enquiry can always become a booking
+  email: z.string().trim().max(200).pipe(z.email()),
   eventType: z.enum(EVENT_TYPES),
   wantedOn: z.iso.date(),
   flexible: z.boolean(),

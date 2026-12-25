@@ -27,7 +27,7 @@ begin
     with q as (
       select to_char(x.created_at at time zone 'Europe/London', 'YYYY-MM') as month, x.event_type,
              x.answered_at is not null as answered,
-             extract(epoch from x.answered_at - x.created_at) / 3600.0 as hours,
+             case when x.answered_at is not null then extract(epoch from x.first_answered_at - x.created_at) / 3600.0 end as hours,
              coalesce(e.status in ('confirmed', 'completed'), false) as won
       from public.ev_enquiries x left join public.ev_events e on e.id = x.event_id
       where x.organisation_id = p_org and x.status <> 'spam'

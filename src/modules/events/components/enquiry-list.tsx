@@ -62,7 +62,9 @@ export async function EnquiryList({
     if (!r) return [t("rooms.unknown"), null];
     if (r.state === "none_set_up") return [t("rooms.noneSetUp"), null];
     const name = (f: RoomsForDay["free"][number]) =>
-      f.holds ? t("rooms.sized", { name: f.name, holds: f.holds }) : f.name;
+      f.holds
+        ? t(f.standing ? "rooms.standing" : "rooms.sized", { name: f.name, holds: f.holds })
+        : f.name;
     if (r.state === "all" && r.total > 1) return [t("rooms.all", { count: r.total }), null];
     if (r.free.length) {
       const [one, ...more] = r.free.map(name);
@@ -72,7 +74,7 @@ export async function EnquiryList({
       t(r.state === "taken" ? "rooms.taken" : "rooms.tooSmall"),
       r.held
         ? r.held.until
-          ? t("rooms.heldUntil", { name: r.held.name, date: formatDate(r.held.until).slice(0, 5) })
+          ? t("rooms.heldUntil", { name: r.held.name, date: formatDate(r.held.until) })
           : t("rooms.held", { name: r.held.name })
         : null,
     ];

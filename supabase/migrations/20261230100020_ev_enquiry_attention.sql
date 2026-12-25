@@ -2,6 +2,7 @@
 -- Plan: docs/superpowers/plans/2026-12-25-events-enquiries.md. Tests: supabase/tests/events_enquiries_test.sql (Q11).
 -- Both functions are patched in place from the versions in 20261229100010 (checked by md5), with only the new kind added.
 -- The title is the enquiry's reference: nothing about the visitor appears in the Action Centre.
+-- The link names the property, because the list can show items from every property.
 do $mig$
 declare
   d text;
@@ -10,7 +11,7 @@ declare
     return query
     select 'event_enquiry_waiting',
            case when q.created_at < now() - interval '72 hours' then 2 else 3 end,
-           q.ref, l.name, q.created_at + interval '24 hours', '/events/enquiries', q.id, q.location_id
+           q.ref, l.name, q.created_at + interval '24 hours', '/events/enquiries?at=' || q.location_id, q.id, q.location_id
     from public.ev_enquiries q
     join public.locations l on l.id = q.location_id
     where q.organisation_id = p_organisation_id and v_m_events and v_p_events_manage
@@ -31,7 +32,7 @@ begin
   d := replace(d, $q$    ('event_hold_due',               array['events']),$q$, $q$    ('event_hold_due',               array['events']),
     ('event_enquiry_waiting',        array['events']),$q$);
   execute d;
-  if (select md5(prosrc) from pg_proc where oid = 'private.action_items_for(uuid,text[])'::regprocedure) <> 'b1111f388fc3285c99c1a26ee8883f2b'
+  if (select md5(prosrc) from pg_proc where oid = 'private.action_items_for(uuid,text[])'::regprocedure) <> '2ee4f9a5c6afd0310099485bf5ab2dcb'
      or (select md5(prosrc) from pg_proc where oid = 'private.action_kind_departments()'::regprocedure) <> '250ba7394d2737ad9db6d3d206735f50' then
     raise exception 'The patched functions are not the tested versions; nothing changed.';
   end if;

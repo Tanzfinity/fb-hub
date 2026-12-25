@@ -100,7 +100,6 @@ export function EnquiryForm({
       {form.demo ? <Alert live={false}>{t("demo")}</Alert> : null}
       {form.intro ? <p className="break-words whitespace-pre-line">{form.intro}</p> : null}
       <p className="text-muted-foreground text-sm">{t("notABooking")}</p>
-      {error ? <Alert tone="danger">{t(`errors.${error}`, { phone: form.phone })}</Alert> : null}
       <form
         ref={box}
         noValidate
@@ -187,6 +186,8 @@ export function EnquiryForm({
             <span className="sr-only"> ({t("newTab")})</span>
           </a>
         </p>
+        {/* beside the button, so that it is in view on a phone */}
+        {error ? <Alert tone="danger">{t(`errors.${error}`, { phone: form.phone })}</Alert> : null}
         <Button type="submit" size="lg" className="self-start" aria-disabled={sending || undefined}>
           {sending ? <Loader2 className="animate-spin" aria-hidden /> : null}
           {sending ? t("sending") : t("send")}
@@ -199,6 +200,7 @@ export function EnquiryForm({
 /** After sending: the reference and the phone number, and nothing else. */
 export function Sent({ reference, form }: { reference: string; form: PublicForm }) {
   const t = useTranslations("eventEnquiry.sent");
+  const te = useTranslations("eventEnquiry");
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
@@ -206,7 +208,11 @@ export function Sent({ reference, form }: { reference: string; form: PublicForm 
       <h2 ref={heading} tabIndex={-1} className="text-xl font-bold outline-none">
         {t("title")}
       </h2>
-      <p>{t("body", { venue: form.venue })}</p>
+      {form.demo ? (
+        <Alert live={false}>{te("demo")}</Alert>
+      ) : (
+        <p>{t("body", { venue: form.venue })}</p>
+      )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
         <dt className="text-muted-foreground">{t("reference")}</dt>
         <dd className="font-semibold">{reference}</dd>

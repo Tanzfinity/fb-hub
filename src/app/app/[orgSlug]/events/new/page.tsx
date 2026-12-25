@@ -37,25 +37,31 @@ export default async function NewEventPage({
   requirePermission(ws, "events.manage");
   const t = await getTranslations("events");
   const base = `/app/${ws.organisation.slug}/events`;
-  const [{ current }, cover] = await Promise.all([getCurrentProperty(ws), departmentCover(ws)]);
-  if (eventsWorkspace(ws, cover, current?.id ?? null).limited)
-    return <EventsLimitPage title={t("new")} back={base} failed={cover.failed} />;
   const supabase = await createClient();
   // "Start a booking" on an enquiry: the form opens filled in with what the visitor sent.
   const enquiryId = z.uuid().safeParse(asked.enquiry);
-  let enquiry: Enquiry | null = null;
-  if (enquiryId.success && current) {
-    const { data } = await supabase
-      .from("ev_enquiries")
-      .select(ENQUIRY_COLUMNS)
-      .eq("organisation_id", ws.organisation.id)
-      .eq("location_id", current.id)
-      .eq("id", enquiryId.data)
-      .eq("status", "new")
-      .maybeSingle();
-    if (!data) redirect(`${base}/enquiries`);
-    enquiry = data as Enquiry;
-  }
+  const [{ current: working, properties }, cover, found] = await Promise.all([
+    getCurrentProperty(ws),
+    departmentCover(ws),
+    enquiryId.success
+      ? supabase
+          .from("ev_enquiries")
+          .select(ENQUIRY_COLUMNS)
+          .eq("organisation_id", ws.organisation.id)
+          .eq("id", enquiryId.data)
+          .maybeSingle()
+      : null,
+  ]);
+  if (found?.error) throw new Error(`The enquiry could not be read (${found.error.code})`);
+  const enquiry = (found?.data ?? null) as Enquiry | null;
+  if (found && enquiry?.status !== "new")
+    redirect(`${base}/enquiries?gone=1${enquiry ? `&at=${enquiry.location_id}` : ""}`);
+  // The booking is made at the enquiry's own property, whichever one is open.
+  const current = enquiry
+    ? (properties.find((p) => p.id === enquiry.location_id) ?? null)
+    : working;
+  if (eventsWorkspace(ws, cover, current?.id ?? null).limited)
+    return <EventsLimitPage title={t("new")} back={base} failed={cover.failed} />;
   const [{ spaces }, people, { fields }, { choices }] = await Promise.all([
     current ? loadSpaces(supabase, ws.organisation.id, current.id) : { spaces: [] },
     listPeople(ws),

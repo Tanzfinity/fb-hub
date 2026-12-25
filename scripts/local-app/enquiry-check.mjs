@@ -213,9 +213,16 @@ const late = await (await browser.newContext()).newPage();
 await late.goto(`${base}/enquire/${slug}`);
 await fill(late, "late");
 sql(`update public.ev_online_settings set enabled = false where slug = '${slug}'`);
+await late.setViewportSize({ width: 360, height: 700 });
 await button(late).click();
 await late.getByText("Online enquiries have closed. Please call").waitFor({ timeout: 30_000 });
-check("a form switched off while typing says so", true);
+check(
+  "a form switched off while typing says so, in view on a phone",
+  await late.getByText("Online enquiries have closed. Please call").evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight;
+  }),
+);
 await staff.goto(`${events}/enquiries`);
 await staff.locator("#main").getByText("The website form is off").first().waitFor();
 sql(`update public.ev_online_settings set enabled = true where slug = '${slug}'`);
@@ -303,6 +310,20 @@ console.log(
 );
 await staff.goto(`${events}/new?enquiry=${enquiry}`);
 await staff.waitForURL(/\/events\/enquiries/);
+await staff.locator("#main").getByText("That enquiry has already been answered").first().waitFor();
+// A reminder opens the enquiry's own property, whichever one is open.
+const [elsewhere] = sql(
+  `select id from public.locations where organisation_id = '${org}' and id <> '${property}' limit 1`,
+).split("\n");
+await context.addCookies([{ name: `fbhub-property-${org}`, value: elsewhere, url: base }]);
+await staff.goto(`${events}/enquiries?at=${property}`);
+check("a reminder shows the enquiry's own property", (await row("Ash Pryce").count()) === 1);
+await row("Ash Pryce")
+  .getByRole("link", { name: /Start a booking/ })
+  .click();
+await staff.waitForURL(/new\?enquiry/);
+check("and books it there", (await staff.inputValue('[name="locationId"]')) === property);
+await context.addCookies([{ name: `fbhub-property-${org}`, value: property, url: base }]);
 await staff.goto(`${events}/enquiries?view=answered`);
 await row(sam)
   .getByRole("link", { name: /Open booking/ })

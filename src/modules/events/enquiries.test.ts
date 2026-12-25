@@ -34,7 +34,11 @@ describe("roomsForDay", () => {
     expect(roomsForDay(rooms, [], day, 10)).toMatchObject({ state: "all", total: 3 });
     const some = roomsForDay(rooms, [], day, 100);
     expect(some.state).toBe("some");
-    expect(some.free).toEqual([{ name: "Orchard Suite", holds: 120 }]);
+    // 100 people only fit standing, and the room says so
+    expect(some.free).toEqual([{ name: "Orchard Suite", holds: 120, standing: true }]);
+    expect(roomsForDay(rooms, [], day, 85).free).toEqual([
+      { name: "Orchard Suite", holds: 90, standing: false },
+    ]);
   });
 
   it("offers a room with no size given, because nobody can say that it is too small", () => {

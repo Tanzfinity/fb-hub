@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const updateSession = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/supabase/proxy", () => ({ updateSession }));
 
+const { default: nextConfig } = await import("../next.config");
 const { NextResponse } = await import("next/server");
 const { proxy, config } = await import("./proxy");
 const { frameSites, forgetFrameSites } = await import("./lib/frame-sites");
@@ -22,6 +23,25 @@ beforeEach(() => {
   updateSession.mockReset().mockImplementation(async () => NextResponse.next());
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://db.example.com";
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "a-public-key-for-tests";
+});
+
+describe("the older framing header", () => {
+  // It cannot hold a list, so the two website forms must go without it: a browser that still
+  // obeys it would show an empty box on a listed website.
+  it("is sent with every page but the website forms", async () => {
+    const rules = await nextConfig.headers!();
+    const denied = (path: string) =>
+      rules.some(
+        (r) =>
+          r.headers.some((h) => h.key === "X-Frame-Options" && h.value === "DENY") &&
+          new RegExp(`^${r.source}$`).test(path),
+      );
+    expect(denied("/embed/spa/oak")).toBe(false);
+    expect(denied("/embed/events/oak")).toBe(false);
+    for (const path of ["/", "/enquire/oak", "/book/oak", "/app/oak/events", "/embed/other/oak"]) {
+      expect(denied(path), path).toBe(true);
+    }
+  });
 });
 
 describe("who may frame a page", () => {

@@ -37,8 +37,8 @@ export type RoomBooking = {
 };
 export type RoomsForDay = {
   state: "none_set_up" | "all" | "some" | "too_small" | "taken";
-  /** Free and big enough. `holds` is null when the room has no size. */
-  free: { name: string; holds: number | null }[];
+  /** Free and big enough. `holds` is null when the room has no size; seats when they are enough. */
+  free: { name: string; holds: number | null; standing: boolean }[];
   total: number;
   /** When nothing is free: a room that is big enough and only held. */
   held: { name: string; until: string | null } | null;
@@ -61,7 +61,14 @@ export function roomsForDay(
   );
   const of = (r: Room) => that.filter((b) => b.space_id === r.id);
   const open = rooms.filter((r) => of(r).length === 0);
-  const free = open.filter(fits).map((r) => ({ name: r.name, holds: size(r) }));
+  const free = open.filter(fits).map((r) => {
+    const seated = (r.capacity_seated ?? 0) >= guests;
+    return {
+      name: r.name,
+      holds: seated ? r.capacity_seated : size(r),
+      standing: !seated && size(r) !== null,
+    };
+  });
   const answer = { free, total: rooms.length, held: null };
   if (!rooms.length) return { ...answer, state: "none_set_up" };
   if (free.length) return { ...answer, state: free.length === rooms.length ? "all" : "some" };
