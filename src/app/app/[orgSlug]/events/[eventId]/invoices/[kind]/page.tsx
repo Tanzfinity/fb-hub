@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { uuidSchema } from "@/core/schemas";
-import { londonToday } from "@/core/time";
+import { formatDate, londonToday } from "@/core/time";
+import { rateText } from "@/modules/events/documents/draft";
 import { EventsLimitPage } from "@/modules/events/components/events-limit";
 import { InvoiceEditor } from "@/modules/events/invoices/components/invoice-editor";
 import {
@@ -72,10 +73,15 @@ export default async function WriteInvoicePage({ params, searchParams }: Props) 
     ? fromContent(own.content)
     : original
       ? creditDraft({
-          client: original.content.client,
-          reference: original.content.reference,
+          original: original.content,
           left,
-          name: t("creditOf", { number: original.number }),
+          whole: !original.content.taken_off.length && !credits?.credits.length,
+          name: (bp) =>
+            t(original.content.vat ? "creditLineVat" : "creditLine", {
+              event: original.content.event.title.slice(0, 70),
+              date: formatDate(original.content.event.starts_at),
+              rate: bp === null ? t("view.noVat") : t("rateVat", { rate: rateText(bp) }),
+            }),
         })
       : kind === "final"
         ? finalDraft({ ...source, finalGuests: p.event.final_guests })
@@ -83,8 +89,7 @@ export default async function WriteInvoicePage({ params, searchParams }: Props) 
             ...source,
             name: t(`tab.write.${kind === "interim" ? "interim" : "deposit"}`),
             event: p.event.title,
-            issued: issued.invoices.filter((i) => i.kind === "interim" && i.state !== "credited")
-              .length,
+            issued: issued.invoices.filter((i) => i.kind === "interim" && i.stands).length,
             today: londonToday(),
           });
   const failed =
@@ -133,7 +138,9 @@ export default async function WriteInvoicePage({ params, searchParams }: Props) 
             start={start}
             seen={saved?.updatedAt ?? null}
             credits={creditOf}
-            vatRegistered={Boolean(settings.settings.vat_number)}
+            vatRegistered={
+              original ? Boolean(original.content.vat) : Boolean(settings.settings.vat_number)
+            }
             paymentDays={settings.settings.payment_days}
           />
         </>

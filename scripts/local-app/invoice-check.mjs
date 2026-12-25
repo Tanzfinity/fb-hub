@@ -367,11 +367,75 @@ check(
   ) >= 2,
 );
 check(
-  "a period the wrong way round is refused",
-  (await file("invoices", m, "2099-01-01")).status() === 400,
+  "a reversed payment says so in the first column",
+  /^"?Payment, reversed"?,.*400\.00/m.test(paymentsFile),
+);
+await m.goto(
+  `${events}/invoices/export?file=invoices&location=${property}&from=2099-01-01&to=${today}`,
+);
+await said(m, "Choose a first and a last day");
+check("a period the wrong way round is explained on the page", true);
+
+// 7. The final invoice was paid, and is then credited in full: a new one can be written.
+await m.goto(final);
+await button("Save the payment").click();
+await said(m, "Paid, less refunds");
+await m.locator("main").getByText("£3,400.00, Bank transfer").waitFor();
+await m.goto(`${write}/credit?of=${final.split("/").pop()}`);
+check(
+  "a credit note says what it credits",
+  (await m.locator("#inv-l-name-1").inputValue()).startsWith(`${title}, `),
+);
+await m.getByLabel("Reason for the credit note").fill("Wrong menu");
+await button("Save and check").click();
+await m.waitForURL(/credit\/check$/);
+await button("Issue the credit note").click();
+await m.waitForURL(/issued=1/);
+await m.goto(final);
+check(
+  "the money left on it: refund it or move it",
+  (await text(m)).includes("Moved between invoices"),
+);
+await everyLook(final, "credited-in-full");
+await everyLook(`${events}/${event}?tab=invoices`, "tab-credited");
+await m.goto(`${events}/${event}?tab=invoices`);
+await m.getByRole("link", { name: "Write the final invoice" }).click();
+await m.waitForURL(/invoices\/final$/);
+await button("Save and check").click();
+await m.waitForURL(/final\/check$/);
+await button("Discard this draft").click();
+await m.waitForURL(/tab=invoices/);
+check(
+  "a draft can be discarded",
+  !(await text(m)).includes("Not issued yet") &&
+    sql(`select count(*) from public.ev_invoice_drafts where event_id = '${event}'`) === "0",
 );
 
-// 7. Other people.
+// 8. A business that is not VAT registered: VAT is not mentioned, but a credit note of an old invoice has it.
+sql(`update public.ev_sales_settings set vat_registered = false where location_id = '${property}';
+     update public.ev_invoice_settings set vat_number = null where location_id = '${property}'`);
+await m.goto(`${write}/interim`);
+check("no VAT rate is asked for", !(await m.getByLabel("VAT rate").count()));
+await m.locator("#inv-l-price-1").fill("100");
+await button("Save and check").click();
+await m.waitForURL(/interim\/check$/);
+check(
+  "an invoice without a word about VAT",
+  !(await m.locator("article").innerText()).includes("VAT"),
+);
+await everyLook(`${write}/interim/check`, "not-registered");
+await m.goto(`${write}/credit?of=${deposit.split("/").pop()}`);
+check("the old invoice is credited with its VAT", (await m.getByLabel("VAT rate").count()) > 0);
+sql(`update public.ev_sales_settings set vat_registered = true where location_id = '${property}';
+     update public.ev_invoice_settings set vat_number = 'GB000000000' where location_id = '${property}'`);
+await m.goto(`${write}/interim/check`);
+await said(m, "Choose the VAT rate of every line.");
+check(
+  "registered since: the rate must be chosen",
+  !(await button("Issue the part payment invoice").count()),
+);
+
+// 9. Other people.
 await other.page.goto(final);
 check("another business finds nothing", !(await other.page.content()).includes("Hill and Vale"));
 check("and gets no file", (await file("invoices", other.page)).status() !== 200);

@@ -178,6 +178,7 @@ revoke all on function public.ev_save_invoice_settings(uuid, uuid, jsonb) from p
 grant execute on function public.ev_save_invoice_settings(uuid, uuid, jsonb) to authenticated;
 
 -- What a draft may hold, and nothing else. Being complete is checked when it is issued, not here.
+-- A line's vat_bp: hundredths of a per cent, null for exempt or no VAT, -1 when nobody has chosen a rate yet.
 create function private.ev_invoice_clean(p jsonb)
 returns jsonb
 language plpgsql
@@ -209,7 +210,7 @@ begin
       'note', private.ev_json_text(x -> 'note', 'The note on a line', 300),
       'quantity', private.ev_json_int(x -> 'quantity', 'A quantity', 1, 10000),
       'price_pence', private.ev_json_int(x -> 'price_pence', 'A price', -100000000, 100000000),
-      'vat_bp', private.ev_json_int(x -> 'vat_bp', 'A VAT rate', 0, 10000)));
+      'vat_bp', private.ev_json_int(x -> 'vat_bp', 'A VAT rate', -1, 10000)));
   end loop;
   return jsonb_build_object(
     'client_name', private.ev_json_text(p -> 'client_name', 'The customer''s name', 120),
@@ -243,8 +244,8 @@ as $$
 $$;
 revoke all on function private.ev_invoice_left(uuid) from public, anon, authenticated;
 
--- The final invoice that stands: not credited in full.
-create function private.ev_final_standing(p_event uuid)
+-- An invoice of this kind that stands: not credited in full.
+create function private.ev_standing(p_event uuid, p_kind text)
 returns uuid
 language sql
 stable
@@ -252,11 +253,11 @@ security definer
 set search_path = ''
 as $$
   select i.id from public.ev_invoices i
-  where i.event_id = p_event and i.kind = 'final'
+  where i.event_id = p_event and i.kind = p_kind
     and i.total_pence > coalesce((select sum(c.total_pence) from public.ev_invoices c where c.credits_id = i.id), 0)
   limit 1;
 $$;
-revoke all on function private.ev_final_standing(uuid) from public, anon, authenticated;
+revoke all on function private.ev_standing(uuid, text) from public, anon, authenticated;
 
 -- The property whose series a document belongs to: a credit note goes with the invoice it credits.
 create function private.ev_invoice_location(e public.ev_events, p_kind text, c jsonb)
@@ -273,8 +274,9 @@ revoke all on function private.ev_invoice_location(public.ev_events, text, jsonb
 
 -- The invoice as the customer will see it, with "missing" (what stops it) and "warnings" (what to look at).
 -- Prices include VAT. For each rate: gross = the sum of its lines, VAT = gross x rate / (100% + rate), rounded once.
+-- A rate that comes to nothing is left out, and rounding never takes the VAT of a rate below zero or above its gross.
 -- Final: less what deposits and interim invoices still charge at that rate, with the VAT they charged.
--- Credit note: crediting all that is left at a rate also gives back exactly the VAT that is left.
+-- Credit note: it has the VAT, and the VAT number, of the invoice it corrects. Crediting all that is left at a rate also gives back exactly the VAT that is left.
 create function private.ev_invoice_build(e public.ev_events, p_kind text, c jsonb)
 returns jsonb
 language plpgsql
@@ -294,6 +296,7 @@ declare
   v_total bigint;
   v_vat_total bigint;
   v_low boolean;
+  v_unchosen boolean;
   v_missing text[] := '{}';
   v_warnings text[] := '{}';
   v_today date := private.org_today(e.organisation_id);
@@ -301,11 +304,12 @@ declare
   v_due date;
 begin
   select * into s from public.ev_invoice_settings x where x.location_id = v_location;
-  v_vat := s.vat_number is not null;
   v_due := case when p_kind <> 'credit' then coalesce((c ->> 'due_on')::date, v_today + coalesce(s.payment_days, 0)) end;
   if p_kind = 'credit' then
     select * into t from public.ev_invoices i where i.id = (c ->> 'credits')::uuid and i.event_id = e.id and i.kind <> 'credit';
   end if;
+  v_vat := case when t.id is not null then t.content -> 'vat' <> 'null' else s.vat_number is not null end;
+  v_unchosen := v_vat and exists (select 1 from jsonb_array_elements(c -> 'lines') x where x ->> 'vat_bp' = '-1');
   if p_kind = 'final' then
     select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'number', i.number, 'kind', i.kind, 'issued_on', i.issued_on,
              'gross_pence', l.gross, 'vat_pence', l.vat, 'rates', l.rates) order by i.seq), '[]')
@@ -318,7 +322,7 @@ begin
 
   with l as (
     select a.ord, a.v, (a.v ->> 'quantity')::bigint as qty, (a.v ->> 'price_pence')::bigint as price,
-      case when v_vat then (a.v ->> 'vat_bp')::integer end as bp
+      case when v_vat then nullif((a.v ->> 'vat_bp')::integer, -1) end as bp
     from jsonb_array_elements(c -> 'lines') with ordinality a(v, ord)
   ), g as (
     select l.bp, sum(l.price * l.qty) as gross from l group by l.bp
@@ -326,14 +330,19 @@ begin
     select g.bp, g.gross,
       case when f.vat_pence is not null and f.gross_pence = g.gross then f.vat_pence
            when g.bp is null then 0
-           else round(g.gross * g.bp::numeric / (10000 + g.bp))::bigint end as vat
-    from g left join private.ev_invoice_left(t.id) f on f.vat_bp is not distinct from g.bp
+           -- a credit note leaves no more VAT on the invoice than money, and takes no more than there is
+           when f.gross_pence > g.gross then least(f.vat_pence, greatest(f.vat_pence - (f.gross_pence - g.gross), v.vat))
+           else v.vat end as vat
+    from g cross join lateral (select round(g.gross * coalesce(g.bp, 0)::numeric / (10000 + coalesce(g.bp, 0)))::bigint as vat) v
+    left join private.ev_invoice_left(t.id) f on f.vat_bp is not distinct from g.bp
   ), off as (
     select (r ->> 'vat_bp')::integer as bp, sum((r ->> 'gross_pence')::bigint) as gross, sum((r ->> 'vat_pence')::bigint) as vat
     from jsonb_array_elements(v_taken) k cross join lateral jsonb_array_elements(k -> 'rates') r group by 1
   ), r as (
-    select u.bp, sum(u.gross)::bigint as gross, sum(u.vat)::bigint as vat
-    from (select bp, gross, vat from charged union all select bp, -gross, -vat from off) u group by u.bp
+    select x.bp, x.gross, case when x.gross > 0 then least(greatest(x.vat, 0), x.gross) else x.vat end as vat
+    from (select u.bp, sum(u.gross)::bigint as gross, sum(u.vat)::bigint as vat
+          from (select bp, gross, vat from charged union all select bp, -gross, -vat from off) u group by u.bp) x
+    where x.gross <> 0
   )
   select coalesce((select jsonb_agg(l.v || jsonb_build_object('vat_bp', l.bp, 'total_pence', l.price * l.qty) order by l.ord) from l), '[]'),
     coalesce((select jsonb_agg(jsonb_build_object('vat_bp', r.bp, 'gross_pence', r.gross, 'net_pence', r.gross - r.vat, 'vat_pence', r.vat)
@@ -344,7 +353,7 @@ begin
 
   if s.location_id is null then
     v_missing := v_missing || 'settings'::text;
-  elsif exists (select 1 from public.ev_sales_settings x where x.location_id = v_location and x.vat_registered <> v_vat) then
+  elsif p_kind <> 'credit' and exists (select 1 from public.ev_sales_settings x where x.location_id = v_location and x.vat_registered <> v_vat) then
     v_missing := v_missing || 'vat'::text;
   end if;
   if coalesce(c ->> 'client_name', c ->> 'client_company') is null or c ->> 'client_address' is null then
@@ -352,11 +361,15 @@ begin
   end if;
   if jsonb_array_length(v_lines) = 0 then
     v_missing := v_missing || 'lines'::text;
+  elsif v_unchosen then
+    v_missing := v_missing || 'rate'::text;
   elsif p_kind = 'credit' and t.id is not null
         and exists (select 1 from jsonb_array_elements(v_rates) r
                     where (r ->> 'gross_pence')::bigint > coalesce((select f.gross_pence from private.ev_invoice_left(t.id) f
                       where f.vat_bp is not distinct from (r ->> 'vat_bp')::integer), 0)) then
     v_missing := v_missing || 'over'::text;
+  elsif p_kind = 'final' and v_taken <> '[]' and v_total = 0 and not v_low then
+    v_missing := v_missing || 'covered'::text;
   elsif v_low or v_total < 1 or v_total > 100000000 then
     v_missing := v_missing || (case when p_kind = 'final' and v_taken <> '[]' then 'taken_off' else 'total' end)::text;
   end if;
@@ -365,10 +378,10 @@ begin
   if p_kind = 'credit' then
     if t.id is null then v_missing := v_missing || 'credits'::text; end if;
     if c ->> 'notes' is null then v_missing := v_missing || 'reason'::text; end if;
-    if t.kind in ('deposit', 'interim') and private.ev_final_standing(e.id) is not null then
+    if t.kind in ('deposit', 'interim') and private.ev_standing(e.id, 'final') is not null then
       v_missing := v_missing || 'final_first'::text;
     end if;
-  elsif private.ev_final_standing(e.id) is not null then
+  elsif private.ev_standing(e.id, 'final') is not null then
     v_missing := v_missing || 'final_stands'::text;
   end if;
   if p_kind = 'final' and exists (select 1 from jsonb_array_elements(v_taken) k join public.ev_invoices i on i.id = (k ->> 'id')::uuid
@@ -379,6 +392,14 @@ begin
      and exists (select 1 from public.ev_event_details d where d.event_id = e.id and d.deposit_paid_on is not null) then
     v_warnings := v_warnings || 'deposit_not_invoiced'::text;
   end if;
+  if p_kind = 'deposit' and private.ev_standing(e.id, 'deposit') is not null then
+    v_warnings := v_warnings || 'another_deposit'::text;
+  end if;
+  -- VAT is usually due on the day of the event when the invoice comes more than 14 days after it
+  if p_kind <> 'credit' and v_vat and c ->> 'supply_on' is null
+     and (e.ends_at at time zone 'Europe/London')::date < v_today - 14 then
+    v_warnings := v_warnings || 'late_supply'::text;
+  end if;
   if p_kind <> 'credit' and s.location_id is not null and s.account_number is null then
     v_warnings := v_warnings || 'no_bank'::text;
   end if;
@@ -387,7 +408,7 @@ begin
     'kind', p_kind,
     'demo', (select o.is_demo from public.organisations o where o.id = e.organisation_id),
     'seller', case when s.location_id is not null then jsonb_build_object('name', s.legal_name, 'address', s.address, 'phone', s.phone,
-      'email', s.email, 'company_number', s.company_number, 'vat_number', s.vat_number) end,
+      'email', s.email, 'company_number', s.company_number, 'vat_number', case when t.id is not null then t.content #>> '{seller,vat_number}' else s.vat_number end) end,
     'client', jsonb_build_object('name', c ->> 'client_name', 'company', c ->> 'client_company', 'address', c ->> 'client_address'),
     'event', jsonb_build_object('title', e.title, 'starts_at', e.starts_at, 'ends_at', e.ends_at,
       'venue', (select l.name from public.locations l where l.id = e.location_id)),
@@ -440,7 +461,8 @@ end;
 $$;
 revoke all on function private.ev_invoice_kind(text) from public, anon, authenticated;
 
--- p_seen: when the draft on the page was saved, or null for a new one. A colleague's later work is never overwritten.
+-- p_seen: when the draft on the page was saved, or null for a new one. A colleague's later work is never overwritten,
+-- and a page left open does not bring back a draft that has been issued or discarded.
 create function public.ev_save_invoice_draft(p_org uuid, p_event uuid, p_kind text, p_content jsonb, p_seen timestamptz)
 returns void
 language plpgsql
@@ -455,6 +477,9 @@ begin
              and d.updated_at is distinct from p_seen and d.updated_by is distinct from (select auth.uid())) then
     raise exception 'A colleague changed this since you opened the page. Copy what you need, then open the page again.' using errcode = 'P0001';
   end if;
+  if p_seen is not null and not exists (select 1 from public.ev_invoice_drafts d where d.event_id = e.id and d.kind = p_kind) then
+    raise exception 'This has been issued or discarded since you opened the page. Look at the booking''s invoices.' using errcode = 'P0001';
+  end if;
   insert into public.ev_invoice_drafts as d (event_id, organisation_id, kind, content, updated_by)
   values (e.id, p_org, p_kind, private.ev_invoice_clean(p_content), (select auth.uid()))
   on conflict (event_id, kind) do update
@@ -463,6 +488,22 @@ end;
 $$;
 revoke all on function public.ev_save_invoice_draft(uuid, uuid, text, jsonb, timestamptz) from public, anon;
 grant execute on function public.ev_save_invoice_draft(uuid, uuid, text, jsonb, timestamptz) to authenticated;
+
+-- A draft has no number, so throwing it away leaves no gap.
+create function public.ev_discard_invoice_draft(p_org uuid, p_event uuid, p_kind text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  e public.ev_events := private.ev_event_for_invoices(p_org, p_event);
+begin
+  delete from public.ev_invoice_drafts d where d.event_id = e.id and d.kind = p_kind;
+end;
+$$;
+revoke all on function public.ev_discard_invoice_draft(uuid, uuid, text) from public, anon;
+grant execute on function public.ev_discard_invoice_draft(uuid, uuid, text) to authenticated;
 
 -- The draft as it would be issued, with the code to issue it by (check), or null when nothing is saved yet.
 create function public.ev_preview_invoice(p_org uuid, p_event uuid, p_kind text)
@@ -508,6 +549,7 @@ declare
   v_seq integer;
   v_number text;
   v_id uuid;
+  v_paid_on date := private.ev_deposit_paid_on(p_event);
 begin
   perform private.ev_invoice_kind(p_kind);
   select d.content into c from public.ev_invoice_drafts d where d.event_id = e.id and d.kind = p_kind;
@@ -531,6 +573,7 @@ begin
   values (p_org, v_location, e.id, p_kind, v_seq, v_number, (v - 'missing' - 'warnings') || jsonb_build_object('number', v_number),
     (v ->> 'total_pence')::integer, (v ->> 'issued_on')::date, (v ->> 'due_on')::date, (v #>> '{credits,id}')::uuid, (select auth.uid()))
   returning id into v_id;
+  perform private.ev_refresh_deposit_paid(e.id, v_paid_on);
   delete from public.ev_invoice_drafts d where d.event_id = e.id and d.kind = p_kind;
   return jsonb_build_object('id', v_id, 'number', v_number);
 end;

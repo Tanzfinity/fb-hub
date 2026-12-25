@@ -42,7 +42,10 @@ export const emptyLine = (key: number): LineForm => ({
   vat: NOT_CHOSEN,
 });
 const pounds = (pence: number) => (pence / 100).toFixed(2);
-const rate = (bp: number | null) => (bp === null ? "" : String(bp));
+/** How "not chosen" is saved: null already means exempt or no VAT. */
+const UNCHOSEN_BP = -1;
+const rate = (bp: number | null) =>
+  bp === null ? "" : bp === UNCHOSEN_BP ? NOT_CHOSEN : String(bp);
 /** Agreed when the business was not VAT registered: that says nothing about a rate. */
 const agreedRate = (d: DocumentContent, bp: number | null) => (d.vat ? rate(bp) : NOT_CHOSEN);
 const text = (v: string) => v.trim() || null;
@@ -70,7 +73,7 @@ export function toContent(
       note: text(l.note),
       quantity: count,
       price_pence: price,
-      vat_bp: l.vat === "" || l.vat === NOT_CHOSEN ? null : Number(l.vat),
+      vat_bp: l.vat === "" ? null : l.vat === NOT_CHOSEN ? UNCHOSEN_BP : Number(l.vat),
     });
   }
   return {
@@ -89,6 +92,16 @@ export function toContent(
   };
 }
 
+const lineForms = (lines: InvoiceDraft["lines"]): LineForm[] =>
+  lines.map((l, i) => ({
+    key: i + 1,
+    name: l.name,
+    note: l.note ?? "",
+    quantity: String(l.quantity),
+    price: pounds(l.price_pence),
+    vat: rate(l.vat_bp),
+  }));
+
 export function fromContent(c: InvoiceDraft): InvoiceForm {
   return {
     clientName: c.client_name ?? "",
@@ -98,14 +111,7 @@ export function fromContent(c: InvoiceDraft): InvoiceForm {
     supplyOn: c.supply_on ?? "",
     dueOn: c.due_on ?? "",
     notes: c.notes ?? "",
-    lines: c.lines.map((l, i) => ({
-      key: i + 1,
-      name: l.name,
-      note: l.note ?? "",
-      quantity: String(l.quantity),
-      price: pounds(l.price_pence),
-      vat: rate(l.vat_bp),
-    })),
+    lines: lineForms(c.lines),
   };
 }
 
@@ -209,27 +215,33 @@ export function leftPerRate(invoice: RateSum[], credits: RateSum[][]) {
     .filter((r) => r.gross_pence > 0);
 }
 
+/** Crediting everything repeats the invoice's lines; what is left of it is one line for each rate. */
 export function creditDraft(a: {
-  client: InvoiceContent["client"];
-  reference: string | null;
+  original: Pick<InvoiceContent, "client" | "reference" | "lines">;
   left: { vat_bp: number | null; gross_pence: number }[];
-  name: string;
+  /** The lines are all that was charged: nothing was taken off or credited. */
+  whole: boolean;
+  /** What a line says is credited: a credit note must describe it. */
+  name: (vatBp: number | null) => string;
 }): InvoiceForm {
+  const { client, reference, lines } = a.original;
   return {
-    clientName: a.client.name ?? "",
-    clientCompany: a.client.company ?? "",
-    clientAddress: a.client.address ?? "",
-    reference: a.reference ?? "",
+    clientName: client.name ?? "",
+    clientCompany: client.company ?? "",
+    clientAddress: client.address ?? "",
+    reference: reference ?? "",
     supplyOn: "",
     dueOn: "",
     notes: "",
-    lines: a.left.map((l, i) => ({
-      key: i + 1,
-      name: a.name,
-      note: "",
-      quantity: "1",
-      price: pounds(l.gross_pence),
-      vat: rate(l.vat_bp),
-    })),
+    lines: a.whole
+      ? lineForms(lines)
+      : a.left.map((l, i) => ({
+          key: i + 1,
+          name: a.name(l.vat_bp).slice(0, 120),
+          note: "",
+          quantity: "1",
+          price: pounds(l.gross_pence),
+          vat: rate(l.vat_bp),
+        })),
   };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentContent } from "../documents/types";
+import type { InvoiceContent } from "./types";
 import {
   creditDraft,
   emptyLine,
@@ -97,7 +98,10 @@ describe("toContent", () => {
       ok: false,
       problem: { what: "rate", n: 1 },
     });
-    expect(toContent(form({ lines }), false, null).ok).toBe(true);
+    // saved while not registered: still not chosen when it is opened again
+    const r = toContent(form({ lines }), false, null);
+    expect(r.ok && r.content.lines[0].vat_bp).toBe(-1);
+    expect(r.ok && fromContent(r.content).lines[0].vat).toBe("?");
   });
 });
 
@@ -180,10 +184,17 @@ describe("what is suggested", () => {
       { vat_bp: null, gross_pence: 300 },
     ]);
     const client = { name: "Ann", company: null, address: "2 Low Road" };
-    const d = creditDraft({ client, reference: "PO 9", left, name: "Credit" });
+    const line = { quantity: 2, price_pence: 15000, note: null, vat_bp: 2000 };
+    const original = { client, reference: "PO 9", lines: [{ name: "Lunch", ...line }] };
+    const args = { original: original as unknown as InvoiceContent, left };
+    // each line says what is credited, as a credit note must
+    const d = creditDraft({ ...args, whole: false, name: (bp) => `Wedding, ${bp}` });
+    expect(creditDraft({ ...args, whole: true, name: () => "" }).lines).toEqual([
+      { key: 1, name: "Lunch", note: "", quantity: "2", price: "150.00", vat: "2000" },
+    ]);
     expect(d.lines.map((l) => [l.name, l.price, l.vat])).toEqual([
-      ["Credit", "300.00", "2000"],
-      ["Credit", "3.00", ""],
+      ["Wedding, 2000", "300.00", "2000"],
+      ["Wedding, null", "3.00", ""],
     ]);
     expect(d.dueOn).toBe("");
   });

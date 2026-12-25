@@ -74,6 +74,20 @@ export async function saveInvoiceDraft(_: ActionResult, fd: FormData) {
   });
 }
 
+/** Throws a draft away. It has no number yet, so nothing is missing from the series. */
+export async function discardInvoiceDraft(_: ActionResult, fd: FormData) {
+  return runAction(fd, INVOICES, async ({ ws, supabase, base }) => {
+    const event = await read(z.uuid(), fd.get("eventId"));
+    const { error } = await supabase.rpc("ev_discard_invoice_draft", {
+      p_org: ws.organisation.id,
+      p_event: event,
+      p_kind: await read(invoiceKindSchema, fd.get("kind")),
+    });
+    await check(error);
+    redirect(`${base}/events/${event}?tab=invoices`);
+  });
+}
+
 /** Gives the number and freezes the invoice, in one step. It can never be changed after this. */
 export async function issueInvoice(_: ActionResult, fd: FormData) {
   return runAction(fd, INVOICES, async ({ ws, supabase, base }) => {

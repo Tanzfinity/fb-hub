@@ -56,13 +56,16 @@ export type PaymentFileRow = {
   number: string;
   client: string;
 };
-/** Entries that were reversed stay in, with the day, so an earlier file can still be explained. */
+/** Entries that were reversed stay in, named as such and with the day, so an earlier file can still be explained. */
 export function paymentRows(
   rows: PaymentFileRow[],
-  words: { type: (refund: boolean) => string; method: (m: PaymentMethod) => string },
+  words: {
+    type: (refund: boolean, reversed: boolean) => string;
+    method: (m: PaymentMethod) => string;
+  },
 ): string[][] {
   return rows.map((p) => [
-    words.type(p.refund),
+    words.type(p.refund, Boolean(p.reversed_at)),
     formatDate(p.paid_on),
     p.number,
     p.client,

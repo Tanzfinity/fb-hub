@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { exportNotRecorded, logExport } from "@/core/export-audit";
@@ -57,7 +58,11 @@ export async function GET(
   const location = uuidSchema.safeParse(q.get("location"));
   const period = periodSchema.safeParse({ from: q.get("from"), to: q.get("to") });
   const file = q.get("file") === "payments" ? "payments" : "invoices";
-  if (!location.success || !period.success) return new Response(null, { status: 400 });
+  if (!location.success) return new Response(null, { status: 400 });
+  // The form is an ordinary page form, so what went wrong is said on that page.
+  const back = (problem: "period" | "failed") =>
+    redirect(`/app/${ws.organisation.slug}/events/invoices?file=${problem}#files`);
+  if (!period.success) return back("period");
   const { from, to } = period.data;
   const org = ws.organisation.id;
   const supabase = await createClient();
@@ -80,7 +85,7 @@ export async function GET(
           .order("seq")
           .range(a, b) as unknown as PromiseLike<{ data: InvoiceFileRow[] | null; error: null }>,
     );
-    if (error || !data) return new Response(null, { status: 503 });
+    if (error || !data) return back("failed");
     rows = [
       INVOICE_COLUMNS.map((c) => t(`invoiceColumns.${c}`)),
       ...invoiceRows(data, {
@@ -107,7 +112,7 @@ export async function GET(
           .order("id")
           .range(a, b) as unknown as PromiseLike<{ data: Row[] | null; error: null }>,
     );
-    if (error || !data) return new Response(null, { status: 503 });
+    if (error || !data) return back("failed");
     rows = [
       PAYMENT_COLUMNS.map((c) => t(`paymentColumns.${c}`)),
       ...paymentRows(
@@ -117,7 +122,16 @@ export async function GET(
           client: i.client.company ?? i.client.name ?? "",
         })),
         {
-          type: (refund) => t(refund ? "refund" : "payment"),
+          type: (refund, reversed) =>
+            t(
+              refund
+                ? reversed
+                  ? "refundReversed"
+                  : "refund"
+                : reversed
+                  ? "paymentReversed"
+                  : "payment",
+            ),
           method: (m) => tp(`methods.${m}`),
         },
       ),

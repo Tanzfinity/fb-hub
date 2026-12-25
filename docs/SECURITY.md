@@ -400,6 +400,17 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - Suite `events_contracts_test.sql` (24/24); browser check `scripts/local-app/contract-check.mjs`.
 - **Accepted for now:** as for the spa, a limit for each visitor belongs in the hosting firewall (LAUNCH_REMINDERS §7).
 
+## 1as. Events invoices and payment records (25/12/2026; not live yet)
+
+- **Who:** everything needs `events.invoices` at the property, in the events team (`private.ev_can`). Other events managers get only the state of an invoice from `ev_invoice_states`, with the amounts empty. A holder without `events.manage` may read bookings, enquiries and documents; they cannot write them, and cannot read the organiser's details on the booking.
+- **No direct writes.** The four tables are read-only; only functions write. An issued invoice has no way to be changed or deleted.
+- **What is issued is what was read:** the check page gets a code of the whole invoice, and issuing is refused if the draft, details, earlier invoices or booking differ by then. Numbers are given one at a time for each property; 24 issues at the same moment gave 8 invoices, no gap and no double number (local test, 25/12/2026).
+- **A payment is refused when what is owed changed** since the page was opened, so a double press records it once.
+- **Bank details** are the business's own, shown on its invoices and to people with `events.invoices`. Audit entries say that they changed, never the numbers.
+- **Files** go through a route that checks the permission and is recorded by `log_export` before anything is sent; that function refuses people outside the events team.
+- My work, notifications and the Manager Assistant get the invoice number and the property only.
+- Suite `events_invoices_test.sql` (29/29); browser check `scripts/local-app/invoice-check.mjs`.
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 

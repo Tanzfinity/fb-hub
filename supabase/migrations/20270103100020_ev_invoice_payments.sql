@@ -2,6 +2,8 @@
 -- Plan: docs/superpowers/plans/2026-12-25-events-invoices.md. Tests: supabase/tests/events_invoices_test.sql (V10–V14).
 --  * public.ev_invoice_payments: money in (or out, for a refund). A wrong one is reversed and stays on record.
 --  * private.ev_invoice_money: total, credited, paid, balance and status, always worked out, never stored.
+--  * method 'moved': money kept for another invoice, a refund on one and a payment on the other.
+--  * "Deposit paid" on the booking follows its deposit invoices (private.ev_refresh_deposit_paid).
 -- No card is taken: these are notes of money that moved somewhere else.
 
 create table public.ev_invoice_payments (
@@ -11,7 +13,7 @@ create table public.ev_invoice_payments (
   refund boolean not null default false,
   amount_pence integer not null check (amount_pence between 1 and 100000000),
   paid_on date not null,
-  method text not null check (method in ('bank', 'card', 'cash', 'cheque', 'other')),
+  method text not null check (method in ('bank', 'card', 'cash', 'cheque', 'moved', 'other')),
   reference text check (char_length(reference) <= 100),
   recorded_by uuid references public.profiles (id) on delete set null,
   recorded_at timestamptz not null default now(),
@@ -74,9 +76,40 @@ as $$
 $$;
 revoke all on function private.ev_invoice_money(uuid, uuid, uuid, uuid) from public, anon, authenticated;
 
+-- The day the booking's deposit invoices were paid in full, or null: none stands, or money is still owed on one.
+create function private.ev_deposit_paid_on(p_event uuid)
+returns date
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when bool_and(m.balance_pence <= 0) then max(p.paid_on) end
+  from public.ev_events e
+  cross join lateral private.ev_invoice_money(e.organisation_id, null, e.id, null) m
+  left join lateral (select max(x.paid_on) as paid_on from public.ev_invoice_payments x
+                     where x.invoice_id = m.invoice_id and x.reversed_at is null and not x.refund) p on true
+  where e.id = p_event and m.kind = 'deposit' and m.credited_pence < m.total_pence;
+$$;
+revoke all on function private.ev_deposit_paid_on(uuid) from public, anon, authenticated;
+
+-- p_before: ev_deposit_paid_on before the change. A day that somebody typed on the booking is left as it is.
+create function private.ev_refresh_deposit_paid(p_event uuid, p_before date)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.ev_event_details d set deposit_paid_on = x.paid_on, updated_at = now()
+  from (select private.ev_deposit_paid_on(p_event) as paid_on) x
+  where d.event_id = p_event and d.deposit_paid_on is not distinct from p_before and x.paid_on is distinct from p_before;
+$$;
+revoke all on function private.ev_refresh_deposit_paid(uuid, date) from public, anon, authenticated;
+
 -- One booking's invoices, for its page. People who run events but do not hold events.invoices get the status and no amounts.
 create function public.ev_invoice_states(p_org uuid, p_event uuid)
-returns table (invoice_id uuid, kind text, number text, issued_on date, due_on date, state text, total_pence integer, balance_pence integer)
+returns table (invoice_id uuid, kind text, number text, issued_on date, due_on date, state text, total_pence integer, balance_pence integer,
+  stands boolean)
 language plpgsql
 stable
 security definer
@@ -95,7 +128,9 @@ begin
   select m.invoice_id, m.kind, m.number, m.issued_on, m.due_on, m.state,
     -- an invoice from the property the booking was at before belongs to that property's people
     case when v_full and private.ev_can(p_org, m.location_id, 'events.invoices') then m.total_pence end,
-    case when v_full and private.ev_can(p_org, m.location_id, 'events.invoices') then m.balance_pence end
+    case when v_full and private.ev_can(p_org, m.location_id, 'events.invoices') then m.balance_pence end,
+    -- not a credit note, and not credited in full: with money to refund, the state alone does not say it
+    m.kind <> 'credit' and m.credited_pence < m.total_pence
   from private.ev_invoice_money(p_org, null, p_event, null) m
   order by m.issued_on desc, m.seq desc;
 end;
@@ -159,6 +194,7 @@ declare
   m record;
   v_id uuid;
   v_today date := private.org_today(p_org);
+  v_paid_on date := private.ev_deposit_paid_on(i.event_id);
 begin
   if i.kind = 'credit' then
     raise exception 'Record a refund on the invoice, not on the credit note.' using errcode = '22023';
@@ -184,11 +220,7 @@ begin
   values (p_org, i.id, coalesce(p_refund, false), p_amount, p_on, p_method,
     private.ev_json_text(to_jsonb(p_reference), 'The reference', 100), (select auth.uid()))
   returning id into v_id;
-  -- a deposit invoice paid in full fills in "deposit paid" on the booking
-  if i.kind = 'deposit' and not coalesce(p_refund, false) and p_amount >= m.balance_pence then
-    update public.ev_event_details d set deposit_paid_on = p_on, updated_at = now()
-    where d.event_id = i.event_id and d.deposit_paid_on is null;
-  end if;
+  perform private.ev_refresh_deposit_paid(i.event_id, v_paid_on);
   return v_id;
 exception
   when check_violation or not_null_violation then
@@ -208,6 +240,7 @@ declare
   p public.ev_invoice_payments;
   i public.ev_invoices;
   m record;
+  v_paid_on date;
   v_reason text := private.ev_json_text(to_jsonb(p_reason), 'The reason', 300);
 begin
   select * into p from public.ev_invoice_payments x where x.id = p_payment and x.organisation_id = p_org;
@@ -223,11 +256,9 @@ begin
   if not p.refund and m.paid_pence - p.amount_pence < 0 then
     raise exception 'A refund was recorded after this payment. Reverse the refund first.' using errcode = 'P0001';
   end if;
+  v_paid_on := private.ev_deposit_paid_on(i.event_id);
   update public.ev_invoice_payments set reversed_at = now(), reversed_by = (select auth.uid()), reversed_reason = v_reason where id = p.id;
-  if i.kind = 'deposit' and not p.refund and m.balance_pence + p.amount_pence > 0 then
-    update public.ev_event_details d set deposit_paid_on = null, updated_at = now()
-    where d.event_id = i.event_id and d.deposit_paid_on = p.paid_on;
-  end if;
+  perform private.ev_refresh_deposit_paid(i.event_id, v_paid_on);
 end;
 $$;
 revoke all on function public.ev_reverse_payment(uuid, uuid, text) from public, anon;

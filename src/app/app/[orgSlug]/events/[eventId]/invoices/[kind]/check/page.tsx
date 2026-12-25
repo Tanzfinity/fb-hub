@@ -7,10 +7,10 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
-import { BoxBody } from "@/components/ui/open-row";
+import { ActionRow, BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { EventsLimitPage } from "@/modules/events/components/events-limit";
-import { issueInvoice } from "@/modules/events/invoices/actions";
+import { discardInvoiceDraft, issueInvoice } from "@/modules/events/invoices/actions";
 import { InvoiceView } from "@/modules/events/invoices/components/invoice-view";
 import { loadInvoiceDrafts } from "@/modules/events/invoices/data";
 import { bookingForInvoices } from "@/modules/events/invoices/invoice-page";
@@ -104,6 +104,16 @@ export default async function CheckInvoicePage({ params }: Props) {
               </BoxBody>
             </TintBox>
           )}
+          <ActionRow title={t("discard.title")} meta={t("discard.meta")}>
+            <ActionForm action={discardInvoiceDraft}>
+              <input type="hidden" name="orgSlug" value={p.ws.organisation.slug} />
+              <input type="hidden" name="eventId" value={eventId} />
+              <input type="hidden" name="kind" value={kind} />
+              <SubmitButton size="sm" variant="secondary">
+                {t("discard.button")}
+              </SubmitButton>
+            </ActionForm>
+          </ActionRow>
         </>
       )}
     </div>

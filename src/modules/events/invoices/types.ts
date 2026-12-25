@@ -32,7 +32,9 @@ export const MISSING = [
   "vat",
   "client",
   "lines",
+  "rate",
   "over",
+  "covered",
   "taken_off",
   "total",
   "supply",
@@ -44,7 +46,7 @@ export const MISSING = [
   "moved",
 ] as const;
 export type Missing = (typeof MISSING)[number];
-export type Warning = "deposit_not_invoiced" | "no_bank";
+export type Warning = "deposit_not_invoiced" | "another_deposit" | "late_supply" | "no_bank";
 
 export type InvoiceDraft = {
   client_name: string | null;
@@ -61,6 +63,7 @@ export type InvoiceDraft = {
     note: string | null;
     quantity: number;
     price_pence: number;
+    /** Null: exempt or no VAT. -1 (in a draft only): not chosen yet. */
     vat_bp: number | null;
   }[];
 };
@@ -118,5 +121,5 @@ export type InvoicePreview = InvoiceContent & {
   check: string;
 };
 
-export const PAYMENT_METHODS = ["bank", "card", "cash", "cheque", "other"] as const;
+export const PAYMENT_METHODS = ["bank", "card", "cash", "cheque", "moved", "other"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];

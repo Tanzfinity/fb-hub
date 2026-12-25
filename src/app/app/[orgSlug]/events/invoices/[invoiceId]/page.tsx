@@ -80,7 +80,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
   const balance = now?.balance_pence ?? 0;
   const credited = credits.credits.reduce((s, c) => s + c.total_pence, 0);
   const paid = invoice.total_pence - credited - balance;
-  const finalStands = booking.invoices.some((i) => i.kind === "final" && i.state !== "credited");
+  const finalStands = booking.invoices.some((i) => i.kind === "final" && i.stands);
   const tookOff = finalStands && (invoice.kind === "deposit" || invoice.kind === "interim");
   return (
     <div className="flex flex-col gap-6">
@@ -129,6 +129,10 @@ export default async function InvoicePage({ params, searchParams }: Props) {
                 },
               ]}
             />
+            {balance < 0 &&
+            booking.invoices.some((i) => i.stands && i.invoice_id !== invoice.id) ? (
+              <p className="text-muted-foreground px-5 pb-4 text-sm">{t("money.move")}</p>
+            ) : null}
           </TintBox>
           <div className="print:hidden">
             <PaymentsBox

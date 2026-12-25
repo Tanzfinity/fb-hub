@@ -157,7 +157,15 @@ export default async function InvoicesPage({
           description={t("file.description")}
         >
           <BoxBody>
-            <form method="get" action={`${p.base}/invoices/export`} className="flex flex-col gap-4">
+            {query.file === "period" || query.file === "failed" ? (
+              <Alert tone="danger">{t(`file.problems.${query.file}`)}</Alert>
+            ) : null}
+            <form
+              id="files"
+              method="get"
+              action={`${p.base}/invoices/export`}
+              className="flex flex-col gap-4"
+            >
               <input type="hidden" name="location" value={p.current.id} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field id="inv-file-from" label={t("file.from")}>

@@ -29,7 +29,7 @@ export async function InvoicesTab({
 }) {
   const t = await getTranslations("events.invoices");
   const write = `${events}/${eventId}/invoices`;
-  const finalStands = invoices.some((i) => i.kind === "final" && i.state !== "credited");
+  const finalStands = invoices.some((i) => i.kind === "final" && i.stands);
   const fresh = BOOKING_KINDS.filter((k) => !drafts.some((d) => d.kind === k));
   return (
     <>

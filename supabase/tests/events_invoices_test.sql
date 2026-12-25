@@ -1,6 +1,6 @@
 -- Taventra Hub · Events invoices tests: the permission, invoice details, drafts, the sums and VAT, numbers, final invoices,
 -- credit notes, payments, status, who sees what, the Action Centre, downloads and retention.
--- Self-rolling-back. success → "EVENTS INVOICES TESTS PASSED (22/22)". Development database only.
+-- Self-rolling-back. success → "EVENTS INVOICES TESTS PASSED (29/29)". Development database only.
 do $t$
 declare
   -- uo: owner; um: manager in the events team at site 1 (events.manage, no events.invoices); uk: department manager in the
@@ -10,7 +10,7 @@ declare
   ua uuid := gen_random_uuid(); um2 uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; mm uuid; mk uuid; ms uuid; mm2 uuid; acc uuid;
-  dep_ev uuid; dep_k uuid; ev uuid; ev2 uuid; ev3 uuid; i1 uuid; i2 uuid; i3 uuid; c1 uuid; pay uuid; q1 uuid;
+  dep_ev uuid; dep_k uuid; ev uuid; ev2 uuid; ev3 uuid; i1 uuid; i2 uuid; i3 uuid; c1 uuid; pay uuid; q1 uuid; e1 uuid; pg_new text;
   n int; m int; ok boolean; npass int := 0; r jsonb; s jsonb; j text; q text; f text;
   details jsonb; draft jsonb; bad jsonb; final jsonb;
   today date := (now() at time zone 'Europe/London')::date;
@@ -438,6 +438,103 @@ begin
   if r -> 'warnings' <> '["deposit_not_invoiced"]' or not (r ->> 'demo')::boolean then raise exception 'EVENTS INVOICES TEST FAILED: V21 %', r -> 'warnings'; end if;
   npass := npass + 1;
 
+  -- V23 A paid final invoice credited in full no longer stands, though its money is still to refund; moving the money settles both
+  pg_new := 'select public.ev_save_event(%L, null, %L, null, %L, ''other'', %L, %L, 20, null, null, null, null, ''{}'')';
+  e1 := pg_temp.run(c_m, format(pg_new, org_a, loc, 'Paid twice', starts, starts + interval '3 hours'))::uuid;
+  i1 := pg_temp.issue(c_a, org_a, e1, 'final', draft);
+  perform pg_temp.run(c_a, pg_temp.pay(org_a, i1, 50000, today));
+  perform pg_temp.issue(c_a, org_a, e1, 'credit', draft || jsonb_build_object('credits', i1, 'notes', 'Wrong date'));
+  if pg_temp.run(c_a, format('select state || stands from public.ev_invoice_states(%L, %L) where kind = ''final''', org_a, e1)) <> 'refundfalse' then
+    raise exception 'EVENTS INVOICES TEST FAILED: V23 stands'; end if;
+  i2 := pg_temp.issue(c_a, org_a, e1, 'final', draft || '{"lines":[{"name":"Lunch","quantity":1,"price_pence":40000,"vat_bp":2000}]}');
+  perform pg_temp.run(c_a, replace(pg_temp.pay(org_a, i1, 40000, today, 'true, false'), '''bank''', '''moved'''));
+  perform pg_temp.run(c_a, replace(pg_temp.pay(org_a, i2, 40000, today), '''bank''', '''moved'''));
+  if pg_temp.owed(org_a, i1) <> -10000 or pg_temp.state(org_a, i2) <> 'paid'
+     or pg_temp.run(c_a, format('select stands from public.ev_invoice_states(%L, %L) where invoice_id = %L', org_a, e1, i2)) <> 'true' then
+    raise exception 'EVENTS INVOICES TEST FAILED: V23 moved'; end if;
+  npass := npass + 1;
+
+  -- V24 A credit note has the VAT of the invoice it corrects, whatever the business is registered for today
+  e1 := pg_temp.run(c_m, format(pg_new, org_a, loc, 'Registered', starts, starts + interval '3 hours'))::uuid;
+  i1 := pg_temp.issue(c_a, org_a, e1, 'deposit', draft);
+  perform pg_temp.run(c_a, format('select public.ev_save_invoice_settings(%L, %L, %L)', org_a, loc, details || '{"vat_number":""}'));
+  update public.ev_sales_settings set vat_registered = false where location_id = loc;
+  if pg_temp.look(c_a, org_a, e1, 'final', final) -> 'missing' <> '["taken_off"]' then raise exception 'EVENTS INVOICES TEST FAILED: V24 final'; end if;
+  r := pg_temp.look(c_a, org_a, e1, 'credit', draft || jsonb_build_object('credits', i1, 'notes', 'Cancelled'));
+  if r -> 'missing' <> '[]' or r #>> '{vat,vat_pence}' <> '8333' or r #>> '{seller,vat_number}' <> 'GB123456789' then raise exception 'EVENTS INVOICES TEST FAILED: V24 left %', r; end if;
+  perform pg_temp.issue(c_a, org_a, e1, 'credit', draft || jsonb_build_object('credits', i1, 'notes', 'Cancelled'));
+  -- and the other way round
+  i1 := pg_temp.issue(c_a, org_a, e1, 'deposit', draft);
+  perform pg_temp.look(c_a, org_a, e1, 'interim', draft || '{"lines":[{"name":"X","quantity":1,"price_pence":100,"vat_bp":-1}]}');
+  perform pg_temp.run(c_a, format('select public.ev_save_invoice_settings(%L, %L, %L)', org_a, loc, details));
+  update public.ev_sales_settings set vat_registered = true where location_id = loc;
+  r := pg_temp.look(c_a, org_a, e1, 'credit', draft || jsonb_build_object('credits', i1, 'notes', 'Cancelled'));
+  if r -> 'missing' <> '[]' or r -> 'vat' <> 'null' or r #>> '{seller,vat_number}' is not null then raise exception 'EVENTS INVOICES TEST FAILED: V24 joined %', r; end if;
+  npass := npass + 1;
+
+  -- V25 A rate nobody chose stops the invoice once the business is VAT registered
+  r := pg_temp.run(c_a, format('select public.ev_preview_invoice(%L, %L, ''interim'')', org_a, e1))::jsonb;
+  if r -> 'missing' <> '["rate"]' or r #> '{lines,0,vat_bp}' <> 'null'
+     or not pg_temp.refused(c_a, format('select public.ev_save_invoice_draft(%L, %L, ''interim'', %L, null)', org_a, e1, draft || '{"lines":[{"name":"X","quantity":1,"price_pence":1,"vat_bp":-2}]}'), '22023') then
+    raise exception 'EVENTS INVOICES TEST FAILED: V25 %', r; end if;
+  npass := npass + 1;
+
+  -- V26 A page left open does not bring back a draft that was issued or thrown away; a second deposit is pointed out
+  r := pg_temp.look(c_a, org_a, e1, 'deposit', draft);
+  if r -> 'warnings' <> '["another_deposit"]' then raise exception 'EVENTS INVOICES TEST FAILED: V26 warning %', r -> 'warnings'; end if;
+  q := format('select public.ev_discard_invoice_draft(%L, %L, ''deposit'')', org_a, e1);
+  foreach j in array array[c_m, c_k, c_m2, c_b] loop
+    if not pg_temp.refused(j, q, '42501') then raise exception 'EVENTS INVOICES TEST FAILED: V26 %', j; end if;
+  end loop;
+  select format('select public.ev_save_invoice_draft(%L, %L, ''deposit'', %L, %L)', org_a, e1, draft, d.updated_at) into f from public.ev_invoice_drafts d where d.event_id = e1 and d.kind = 'deposit';
+  perform pg_temp.run(c_a, q);
+  if exists (select 1 from public.ev_invoice_drafts where event_id = e1 and kind = 'deposit') or not pg_temp.refused(c_a, f, 'P0001')
+     or not pg_temp.refused(c_o, f, 'P0001') then raise exception 'EVENTS INVOICES TEST FAILED: V26'; end if;
+  npass := npass + 1;
+
+  -- V27 "Deposit paid" on the booking follows the deposit invoice, and leaves a day typed by hand alone
+  e1 := pg_temp.run(c_m, format(pg_new, org_a, loc, 'Two parts', starts, starts + interval '3 hours'))::uuid;
+  i1 := pg_temp.issue(c_a, org_a, e1, 'deposit', draft);
+  pay := pg_temp.run(c_a, pg_temp.pay(org_a, i1, 20000, today - 3))::uuid;
+  perform pg_temp.run(c_a, pg_temp.pay(org_a, i1, 30000, today - 2));
+  ok := (select deposit_paid_on from public.ev_event_details where event_id = e1) = today - 2;
+  perform pg_temp.run(c_a, format('select public.ev_reverse_payment(%L, %L, %L)', org_a, pay, 'Bounced'));
+  ok := ok and (select deposit_paid_on from public.ev_event_details where event_id = e1) is null;
+  perform pg_temp.run(c_a, pg_temp.pay(org_a, i1, 20000, today));
+  ok := ok and (select deposit_paid_on from public.ev_event_details where event_id = e1) = today;
+  perform pg_temp.run(c_a, pg_temp.pay(org_a, i1, 50000, today, 'true, false'));
+  ok := ok and (select deposit_paid_on from public.ev_event_details where event_id = e1) is null;
+  update public.ev_event_details set deposit_paid_on = today - 9 where event_id = e1;
+  pay := pg_temp.run(c_a, pg_temp.pay(org_a, i1, 50000, today - 1))::uuid;
+  perform pg_temp.run(c_a, format('select public.ev_reverse_payment(%L, %L, %L)', org_a, pay, 'Bounced'));
+  if not ok or (select deposit_paid_on from public.ev_event_details where event_id = e1) is distinct from today - 9 then raise exception 'EVENTS INVOICES TEST FAILED: V27'; end if;
+  npass := npass + 1;
+
+  -- V28 No amount below zero: pennies of VAT rounded on earlier invoices never leave a rate, or a credit note, at less than nothing
+  e1 := pg_temp.run(c_m, format(pg_new, org_a, loc, 'Pennies', starts, starts + interval '3 hours'))::uuid;
+  bad := draft || '{"lines":[{"name":"X","quantity":1,"price_pence":10005,"vat_bp":2000}]}';
+  i1 := pg_temp.issue(c_a, org_a, e1, 'deposit', bad);
+  perform pg_temp.issue(c_a, org_a, e1, 'interim', bad);
+  if pg_temp.look(c_a, org_a, e1, 'final', draft || '{"lines":[{"name":"X","quantity":2,"price_pence":10005,"vat_bp":2000}]}') -> 'missing' <> '["covered"]' then
+    raise exception 'EVENTS INVOICES TEST FAILED: V28 covered'; end if;
+  r := pg_temp.look(c_a, org_a, e1, 'final', draft || '{"lines":[{"name":"X","quantity":2,"price_pence":10005,"vat_bp":2000},{"name":"Y","quantity":1,"price_pence":5000,"vat_bp":0}]}');
+  if r -> 'missing' <> '[]' or r -> 'rates' <> '[{"vat_bp":0,"net_pence":5000,"vat_pence":0,"gross_pence":5000}]' or r #>> '{vat,vat_pence}' <> '0' then
+    raise exception 'EVENTS INVOICES TEST FAILED: V28 %', r; end if;
+  -- 10005 at 20% is 1668 of VAT; eight credit notes of 3p round up to 1p of VAT each, and 9973 more to 1662
+  for n in 1..8 loop
+    perform pg_temp.issue(c_a, org_a, e1, 'credit', draft || jsonb_build_object('credits', i1, 'notes', 'R', 'lines', '[{"name":"X","quantity":1,"price_pence":3,"vat_bp":2000}]'::jsonb));
+  end loop;
+  perform pg_temp.issue(c_a, org_a, e1, 'credit', draft || jsonb_build_object('credits', i1, 'notes', 'R', 'lines', '[{"name":"X","quantity":1,"price_pence":9973,"vat_bp":2000}]'::jsonb));
+  if (select vat_pence <> 0 or gross_pence <> 8 from private.ev_invoice_left(i1)) then raise exception 'EVENTS INVOICES TEST FAILED: V28 credits %', (select to_jsonb(x) from private.ev_invoice_left(i1) x); end if;
+  npass := npass + 1;
+
+  -- V29 The VAT date is pointed out when the event was more than 14 days ago and none was given
+  update public.ev_events set starts_at = now() - interval '16 days', ends_at = now() - interval '15 days' where id = e1;
+  bad := draft || '{"lines":[{"name":"Y","quantity":1,"price_pence":50000,"vat_bp":2000}]}';
+  if pg_temp.look(c_a, org_a, e1, 'final', bad) -> 'warnings' <> '["late_supply"]'
+     or pg_temp.look(c_a, org_a, e1, 'final', bad || jsonb_build_object('supply_on', today - 15)) -> 'warnings' <> '[]' then raise exception 'EVENTS INVOICES TEST FAILED: V29'; end if;
+  npass := npass + 1;
+
   -- V22 Retention: old drafts go, issued invoices and payments stay
   select count(*) into n from public.ev_invoices where organisation_id = org_a;
   update public.ev_events set starts_at = now() - interval '13 months', ends_at = now() - interval '13 months' + interval '8 hours' where organisation_id = org_a;
@@ -449,6 +546,6 @@ begin
      or not exists (select 1 from public.ev_invoice_payments where organisation_id = org_a) then raise exception 'EVENTS INVOICES TEST FAILED: V22'; end if;
   npass := npass + 1;
 
-  raise exception 'EVENTS INVOICES TESTS PASSED (%/22)', npass;
+  raise exception 'EVENTS INVOICES TESTS PASSED (%/29)', npass;
 end;
 $t$;

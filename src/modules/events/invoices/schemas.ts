@@ -23,7 +23,8 @@ export const invoiceDraftSchema = z.object({
         note: text(300),
         quantity: z.number().int().min(1).max(10_000),
         price_pence: z.number().int().min(-MAX_PRICE_PENCE).max(MAX_PRICE_PENCE),
-        vat_bp: z.number().int().min(0).max(10_000).nullable(),
+        // -1: nobody has chosen a rate yet
+        vat_bp: z.number().int().min(-1).max(10_000).nullable(),
       }),
     )
     .max(MAX_LINES),

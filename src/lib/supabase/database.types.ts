@@ -2940,6 +2940,7 @@ export type Database = {
         Returns: undefined;
       };
       ev_preview_invoice: { Args: { p_org: string; p_event: string; p_kind: string }; Returns: Json };
+      ev_discard_invoice_draft: { Args: { p_org: string; p_event: string; p_kind: string }; Returns: undefined };
       ev_issue_invoice: { Args: { p_org: string; p_event: string; p_kind: string; p_check: string }; Returns: Json };
       ev_invoice_states: {
         Args: { p_org: string; p_event: string };
@@ -2952,6 +2953,7 @@ export type Database = {
           state: string;
           total_pence: number | null;
           balance_pence: number | null;
+          stands: boolean;
         }[];
       };
       ev_invoice_list: {

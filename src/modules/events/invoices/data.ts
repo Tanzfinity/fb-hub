@@ -61,6 +61,8 @@ export type BookingInvoice = {
   /** Null for people who may see only where an invoice stands. */
   total_pence: number | null;
   balance_pence: number | null;
+  /** Not a credit note, and not credited in full. Money to refund can hide that in the state. */
+  stands: boolean;
 };
 /** Every invoice and credit note of a booking, newest first, each with where it stands now. */
 export async function loadBookingInvoices(supabase: Supabase, org: string, event: string) {

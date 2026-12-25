@@ -2843,6 +2843,240 @@
       }
     ]
   },
+  "invoice-check": {
+    "src": "/help/invoice-check.13af090a.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 65.58,
+        "w": 15.66,
+        "h": 8.57
+      }
+    ]
+  },
+  "invoice-credit": {
+    "src": "/help/invoice-credit.e30d2b27.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 84.01,
+        "y": 46,
+        "w": 12.31,
+        "h": 7.86
+      }
+    ]
+  },
+  "invoice-details": {
+    "src": "/help/invoice-details.34b3a02a.webp",
+    "width": 2880,
+    "height": 1418,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 19.72,
+        "w": 92.64,
+        "h": 6.21
+      },
+      {
+        "n": 2,
+        "x": 50.56,
+        "y": 73.95,
+        "w": 45.76,
+        "h": 6.21
+      }
+    ]
+  },
+  "invoice-files": {
+    "src": "/help/invoice-files.9dbf3d40.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 57.21,
+        "w": 45.76,
+        "h": 7.86
+      },
+      {
+        "n": 2,
+        "x": 3.68,
+        "y": 77.92,
+        "w": 16.22,
+        "h": 7.86
+      },
+      {
+        "n": 3,
+        "x": 20.73,
+        "y": 77.92,
+        "w": 14.83,
+        "h": 7.86
+      }
+    ]
+  },
+  "invoice-lines": {
+    "src": "/help/invoice-lines.83edd53f.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 27.05,
+        "y": 46.1,
+        "w": 22.53,
+        "h": 7.86
+      },
+      {
+        "n": 2,
+        "x": 50.42,
+        "y": 46.1,
+        "w": 30.32,
+        "h": 7.86
+      }
+    ]
+  },
+  "invoice-list": {
+    "src": "/help/invoice-list.3c88e6c1.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 2.29,
+        "y": 59.14,
+        "w": 95.42,
+        "h": 10.57
+      },
+      {
+        "n": 2,
+        "x": 13.51,
+        "y": 30.32,
+        "w": 4.49,
+        "h": 7.86
+      }
+    ]
+  },
+  "invoice-numbers": {
+    "src": "/help/invoice-numbers.f9d33cf5.webp",
+    "width": 2880,
+    "height": 1800,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 23.92,
+        "w": 22.33,
+        "h": 4.89
+      },
+      {
+        "n": 2,
+        "x": 73.99,
+        "y": 23.92,
+        "w": 22.33,
+        "h": 4.89
+      },
+      {
+        "n": 3,
+        "x": 3.68,
+        "y": 77.68,
+        "w": 45.76,
+        "h": 4.89
+      },
+      {
+        "n": 4,
+        "x": 2.22,
+        "y": 90.68,
+        "w": 14.64,
+        "h": 5.33
+      }
+    ]
+  },
+  "invoice-payment": {
+    "src": "/help/invoice-payment.7c94e577.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 25.13,
+        "w": 45.76,
+        "h": 7.86
+      },
+      {
+        "n": 2,
+        "x": 50.56,
+        "y": 25.13,
+        "w": 45.76,
+        "h": 7.86
+      },
+      {
+        "n": 3,
+        "x": 3.68,
+        "y": 40.64,
+        "w": 45.76,
+        "h": 7.86
+      },
+      {
+        "n": 4,
+        "x": 3.68,
+        "y": 67.07,
+        "w": 11.95,
+        "h": 7.86
+      }
+    ]
+  },
+  "invoice-print": {
+    "src": "/help/invoice-print.61d9b1a7.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 80.76,
+        "y": 37.68,
+        "w": 13.4,
+        "h": 7.86
+      }
+    ]
+  },
+  "invoice-tab": {
+    "src": "/help/invoice-tab.e2701ffa.webp",
+    "width": 2880,
+    "height": 1662,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 45.39,
+        "y": 23.44,
+        "w": 4.55,
+        "h": 5.54
+      },
+      {
+        "n": 2,
+        "x": 82.16,
+        "y": 84.47,
+        "w": 14.15,
+        "h": 5.29
+      }
+    ]
+  },
   "issue-details": {
     "src": "/help/issue-details.5427da6a.webp",
     "width": 780,

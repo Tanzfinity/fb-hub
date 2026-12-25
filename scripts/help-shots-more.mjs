@@ -630,6 +630,68 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       { view: "first" },
     ),
 
+    // Guide: send event invoices (the demo has a paid deposit and one to pay for the Morgan party)
+    shot("invoice-details", "/events/settings/invoices", [
+      field("Legal name"),
+      field("VAT number"),
+    ]),
+    shot(
+      "invoice-numbers",
+      "/events/settings/invoices",
+      [
+        field("Days to pay"),
+        field("Account number"),
+        field("Prefix"),
+        button("Save invoice details"),
+      ],
+      { view: field("Prefix") },
+    ),
+    shot("invoice-tab", "/events", [link("Invoices"), link("Write the final invoice")], {
+      wide: true,
+      run: steps(openItem(/Morgan 40th/), tab("Invoices")),
+    }),
+    shot("invoice-lines", null, [field("Price each (£)"), field("VAT rate")], {
+      wide: true,
+      reuse: "invoice-tab",
+      view: field("Price each (£)"),
+      run: async (page) => {
+        await openItem("Write the final invoice")(page);
+        await field("Customer’s address")(page).fill("2 Example Road, Oakmere");
+      },
+    }),
+    shot("invoice-check", null, [button("Issue the final invoice")], {
+      reuse: "invoice-lines",
+      wide: true,
+      localOnly: true,
+      run: async (page) => {
+        await press(page, button("Save and check"));
+        await page.waitForURL(/check$/);
+      },
+      view: "first",
+    }),
+    shot("invoice-list", "/events/invoices", [link(/^OAK-0002/), link("Overdue")], { wide: true }),
+    shot(
+      "invoice-files",
+      "/events/invoices",
+      [field("From"), button("Invoices and credit notes"), button("Payments and refunds")],
+      { wide: true, view: button("Payments and refunds") },
+    ),
+    shot("invoice-print", "/events/invoices", [button("Print or save as PDF")], {
+      wide: true,
+      run: openItem(/^OAK-0002/),
+    }),
+    shot(
+      "invoice-payment",
+      null,
+      [field("Amount (£)"), field("Date paid"), field("How"), button("Save the payment")],
+      { reuse: "invoice-print" },
+    ),
+    shot("invoice-credit", null, [link("Write a credit note")], {
+      reuse: "invoice-print",
+      wide: true,
+      view: "first",
+    }),
+
     // Guide: send event proposals and contracts (the demo has both for the Morgan party)
     shot("contract-settings", "/events/settings", [link("Open", 2), link("Open", 1)], {
       wide: true,

@@ -8615,6 +8615,10 @@
             "title": "Send the price and the contract",
             "body": "Under <b>Proposals and contracts</b>, write a priced proposal or a contract and send the organiser a private link to read and accept it. The separate guide shows how."
           },
+          "invoice": {
+            "title": "Invoice the event",
+            "body": "If you work with invoices, the <b>Invoices</b> tab writes the deposit, part payment and final invoices and keeps track of what is still owed. The next guide shows how."
+          },
           "sheet": {
             "title": "Issue the function sheet",
             "body": "The function sheet tells the team what happens and when. Open <b>Function sheet</b> and select <b>Edit the working sheet</b> <m>1</m>. When it is ready, select <b>Issue a new version</b> <m>2</m> so the team works from the latest one; earlier versions are kept. Jobs to do before the day are under <b>Tasks</b> <m>3</m>.",
@@ -8833,6 +8837,82 @@
           "keep": {
             "title": "How long they are kept",
             "body": "Versions nobody accepted, and drafts, are deleted a year after the event. Accepted ones are kept. Print or save your own copy of a contract before you leave Taventra Hub."
+          }
+        }
+      },
+      "send-event-invoices": {
+        "title": "Send event invoices and record payments",
+        "summary": "Write a deposit, part payment or final invoice from a booking, and keep track of what is still owed.",
+        "steps": {
+          "who": {
+            "title": "Who can do this",
+            "body": "Owners, Admins and General Managers can work with invoices from the start. To add someone else, open <b>Settings</b>, <b>Roles</b> and tick the line that starts “Issue invoices and credit notes for events” for their role. Managers who run events without it see only where each invoice stands, never the amounts on it.",
+            "tip": "People who work with invoices can also read the property’s bookings, enquiries, proposals and contracts, without changing them."
+          },
+          "details": {
+            "title": "Fill in your invoice details",
+            "body": "Choose the property at the top of the screen. Open <b>Events</b>, <b>Invoices</b>, then <b>Invoice details</b>. Type the <b>Legal name</b> <m>1</m>, address and phone. If you are VAT registered, add your <b>VAT number</b> <m>2</m>. A limited company must also show its company number. Each property has its own details.",
+            "alt": "Invoice details, with the legal name and VAT number highlighted.",
+            "tip": "Without a VAT number, invoices do not mention VAT."
+          },
+          "numbers": {
+            "title": "Bank details and numbers",
+            "body": "Under <b>How to pay</b>, set the <b>Days to pay</b> <m>1</m> and your bank details <m>2</m>. Under <b>Invoice numbers</b>, choose a short <b>Prefix</b> <m>3</m>, different for every property. If you carry on from another system, change the first number. Neither can be changed after the first invoice. Select <b>Save invoice details</b> <m>4</m>.",
+            "alt": "The payment details, the prefix and Save invoice details highlighted."
+          },
+          "write": {
+            "title": "Start from the booking",
+            "body": "Open the event, then <b>Invoices</b> <m>1</m>. Choose a <b>Deposit</b>, a <b>Part payment</b> or the <b>Final invoice</b> <m>2</m>. What was agreed in the accepted contract or proposal is filled in for you.",
+            "alt": "The Invoices tab of an event, with the button for the final invoice highlighted."
+          },
+          "lines": {
+            "title": "Check the lines",
+            "body": "Check the customer and their address: an invoice needs both. Then check every line, its quantity and its price <m>1</m>. For a discount, add a line and put a minus before the price. When you are VAT registered, prices include VAT and every line needs a rate <m>2</m>. Select <b>Save and check</b>.",
+            "alt": "The final invoice form, with a price and a VAT rate highlighted.",
+            "tip": "Taventra Hub does not decide which VAT rate applies. Ask your accountant if you are not sure."
+          },
+          "issue": {
+            "title": "Read it, then issue it",
+            "body": "This is exactly what the customer will read. If something is missing, it is listed at the top. When it is right, select <b>Issue the final invoice</b> <m>1</m>. It gets the next number, and can never be changed or deleted. If you do not need it after all, select <b>Discard this draft</b>.",
+            "alt": "The end of the check page, with the button that issues the invoice highlighted."
+          },
+          "send": {
+            "title": "Print it and send it yourself",
+            "body": "Select <b>Print or save as PDF</b> <m>1</m>. The number is suggested as the file name. Send it in your own message: Taventra Hub does not send invoices.",
+            "alt": "An issued invoice, with Print or save as PDF highlighted."
+          },
+          "final": {
+            "title": "Deposits on the final invoice",
+            "body": "The final invoice lists everything that was agreed. Deposits and part payments you invoiced here are taken off by themselves, each with its number and its VAT. Do not add them as lines. After the final invoice, you cannot issue another one for the same booking unless you credit it in full."
+          },
+          "pay": {
+            "title": "Record a payment",
+            "body": "When the money arrives, open the invoice. Under <b>Record a payment</b>, type the amount <m>1</m>, the date <m>2</m> and how it was paid <m>3</m>. Select <b>Save the payment</b> <m>4</m>. You can record several until it is paid. If the customer paid more than is owed, tick the box to say so.",
+            "alt": "An invoice, with the amount, the date, how it was paid and Save the payment highlighted.",
+            "tip": "This is only a record. Taventra Hub does not take payments and does not check your bank. Never type a card number."
+          },
+          "wrong": {
+            "title": "Wrong payment, or a refund",
+            "body": "Open the payment and select <b>Reverse this entry</b>, with the reason. It stops counting and stays on the list. When you give money back, use <b>Record a refund</b>. If the money is for another invoice of the same booking, record a refund here and a payment there, and choose <b>Moved between invoices</b> for both."
+          },
+          "credit": {
+            "title": "Correct an invoice with a credit note",
+            "body": "Open the invoice and select <b>Write a credit note</b> <m>1</m>. It starts with everything that is left to credit: change the lines to credit only a part, and keep them saying what is credited. Write the reason, check it and issue it. If the final invoice took a deposit off, credit the final invoice first.",
+            "alt": "An invoice, with Write a credit note highlighted."
+          },
+          "list": {
+            "title": "See who still owes you",
+            "body": "Open <b>Events</b>, then <b>Invoices</b>. The list shows what is still to be paid, oldest first <m>1</m>. Choose <b>Overdue</b> or another word <m>2</m> to see only those. An overdue invoice also appears in <b>My work</b> for the people who work with invoices.",
+            "alt": "The list of invoices, with an invoice and the words above the list highlighted."
+          },
+          "files": {
+            "title": "Files for your accountant",
+            "body": "At the end of the same page, choose the days <m>1</m>. Download <b>Invoices and credit notes</b> <m>2</m> and <b>Payments and refunds</b> <m>3</m>. They open in Excel. Amounts are never negative: the first column says whether a row is an invoice or a credit note. An entry marked “reversed” does not count. Each download is recorded.",
+            "alt": "The part for your accountant, with the dates and the two downloads highlighted."
+          },
+          "keep": {
+            "title": "How long they are kept",
+            "body": "Issued invoices, credit notes and payments are kept. Drafts you never issued are deleted a year after the event. HMRC normally asks VAT registered businesses to keep VAT records for 6 years, so download your files and save your invoices before you leave Taventra Hub."
           }
         }
       },
@@ -11300,7 +11380,7 @@
         "edit_link": "Change it",
         "booking_link": "See the booking’s invoices",
         "settings": "Fill in who your invoices are from.",
-        "vat": "Your business details say something else about being VAT registered than your invoice details. Correct the one that is wrong.",
+        "vat": "Your invoice details and the business details for contracts disagree about being VAT registered. Correct the one that is wrong. The business details are under Events, Settings, for people who run events.",
         "client": "Add the customer’s name or company, and their address.",
         "lines": "Add at least one line.",
         "over": "This is more than is left to credit on the invoice at one of the VAT rates.",
@@ -11312,11 +11392,15 @@
         "reason": "Write the reason for the credit note.",
         "final_first": "The final invoice took this one off, so credit the final invoice first.",
         "final_stands": "There is a final invoice already. Credit it in full first, then write a new one.",
-        "moved": "The booking moved here from another property, which invoiced a deposit or part payment. Credit that invoice at the first property before the final invoice."
+        "moved": "The booking moved here from another property, which invoiced a deposit or part payment. Credit that invoice at the first property before the final invoice.",
+        "rate": "Choose the VAT rate of every line.",
+        "covered": "The deposits and part payments already invoiced cover everything, so no final invoice is needed. You can discard this one."
       },
       "warnings": {
         "deposit_not_invoiced": "The booking says a deposit was paid, but there is no invoice for it here, so it is not taken off. If you invoiced it somewhere else, add a line with a minus.",
-        "no_bank": "There are no bank details, so the invoice does not say how to pay by bank transfer."
+        "no_bank": "There are no bank details, so the invoice does not say how to pay by bank transfer.",
+        "another_deposit": "This booking already has a deposit invoice. Issue this one only if the customer owes a second deposit.",
+        "late_supply": "The event was more than 14 days ago. Then VAT is usually due on the day of the event: check the VAT date, or ask your accountant."
       },
       "issue": {
         "title": "Issue it",
@@ -11338,7 +11422,8 @@
         "credited": "Credited",
         "paid": "Paid, less refunds",
         "balance": "Left to pay",
-        "refund": "To refund"
+        "refund": "To refund",
+        "move": "To use this money for another invoice of the booking, record a refund here and a payment there. For both, choose “Moved between invoices”."
       },
       "creditsTitle": "Credit notes",
       "creditsNone": "To correct a mistake or lower the amount.",
@@ -11360,6 +11445,7 @@
           "card": "Card",
           "cash": "Cash",
           "cheque": "Cheque",
+          "moved": "Moved between invoices",
           "other": "Other"
         },
         "reference": "Reference (optional)",
@@ -11403,7 +11489,7 @@
         "paid": "No paid invoices yet.",
         "all": "No invoices yet. Write one from a booking, on its Invoices tab."
       },
-      "latest": "The latest {count} are shown.",
+      "latest": "Only the first {count} are shown.",
       "otherProperty": "This is another property than the one you have open ({property}).",
       "file": {
         "title": "For your accountant",
@@ -11412,7 +11498,7 @@
         "to": "To",
         "invoices": "Invoices and credit notes",
         "payments": "Payments and refunds",
-        "hint": "Amounts are never negative: the first column says whether to add or take off. An invoice has one row for each VAT rate.",
+        "hint": "Amounts are never negative: the first column says whether to add or take off, and an entry marked “reversed” does not count. If an entry is reversed later, download its days again. An invoice has one row for each VAT rate.",
         "invoice": "Invoice",
         "credit": "Credit note",
         "payment": "Payment",
@@ -11443,6 +11529,12 @@
           "method": "How",
           "reference": "Reference",
           "reversed": "Reversed on"
+        },
+        "paymentReversed": "Payment, reversed",
+        "refundReversed": "Refund, reversed",
+        "problems": {
+          "period": "Choose a first and a last day, the first one earlier, and at most two years apart.",
+          "failed": "The file could not be made. Try again in a moment."
         }
       },
       "editor": {
@@ -11580,6 +11672,14 @@
         "accountNumber": "Account number",
         "payRef": "Reference to use",
         "notes": "Notes"
+      },
+      "creditLine": "{event}, {date}: what is left of the invoice",
+      "creditLineVat": "{event}, {date}: items, {rate}",
+      "rateVat": "{rate} VAT",
+      "discard": {
+        "title": "Not needed?",
+        "meta": "It has no number yet, so nothing is missed. This cannot be undone.",
+        "button": "Discard this draft"
       }
     }
   },

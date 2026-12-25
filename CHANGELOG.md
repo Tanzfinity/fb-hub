@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Events invoices and payment records (25/12/2026, not live yet)
+
+- **Deposit, part payment and final invoices from a booking.** The new tab **Invoices** starts from the accepted contract or proposal. The final invoice charges the final number of guests, never fewer than the agreed minimum, and takes off the deposits and part payments already invoiced, with their VAT.
+- **Numbers without gaps.** Each property has its own prefix and series, shared by invoices and credit notes. A number is given only when an invoice is issued. After that it can never be changed or deleted: a credit note, with a reason, corrects it.
+- **VAT is added up, never decided.** The business chooses the rate of every line; one that is not chosen stops the invoice. An invoice shows each line without VAT, a table for each rate, and the tax point. A business without a VAT number has invoices that do not mention VAT.
+- **Payments are recorded, not taken.** Payments and refunds are written down with their date and how they were made. A wrong entry is reversed with a reason and stays on the list. The list **Event invoices** shows what is overdue, due this week and paid, and an overdue invoice appears in My work.
+- **Money kept for another invoice** is moved with a refund on one and a payment on the other, both marked "Moved between invoices". "Deposit paid" on the booking follows its deposit invoice, unless somebody typed a day by hand.
+- **A credit note has the VAT of the invoice it corrects**, also when the business has registered or deregistered since. A draft that is not needed can be discarded.
+- **Two files for the accountant** (CSV): invoices and credit notes with one row for each VAT rate, and payments and refunds. Every download is recorded.
+- **New permission "Issue invoices and credit notes for events…"**, for Owner, Admin and General Manager to start with. Other events managers see where an invoice stands, without its amounts. Somebody who has only this permission can read bookings, enquiries, proposals and contracts, and change none of them.
+- Taventra Hub sends no invoice and takes no payment. New help guide **Send event invoices and record payments**.
+- Five database changes, not live yet: `20270103100000` to `20270103100040`. The demo shows its two examples, marked "Demonstration: not a real invoice", at the next rebuild after that.
+
 ## Events proposals and contracts (25/12/2026, live 25/12/2026)
 
 - **Managers can send a priced proposal or a contract from a booking.** The new tab **Proposals and contracts** starts from the booking's own details, takes lines from a price list or typed by hand, and adds a deposit and payment dates. The total and the VAT are worked out for them.

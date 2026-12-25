@@ -73,13 +73,14 @@ it("keeps a reversed payment in the file, and says so", () => {
     client: "Zzyzx Client",
   };
   const w = {
-    type: (refund: boolean) => (refund ? "Refund" : "Payment"),
+    type: (refund: boolean, reversed: boolean) =>
+      `${refund ? "Refund" : "Payment"}${reversed ? ", reversed" : ""}`,
     method: () => "Bank transfer",
   };
   expect(paymentRows([p, { ...p, refund: true, reversed_at: "2027-01-09T10:00:00Z" }], w)).toEqual([
     ["Payment", "08/01/2027", "OAK-0007", "Zzyzx Client", "500.00", "Bank transfer", "ABC", ""],
     [
-      "Refund",
+      "Refund, reversed",
       "08/01/2027",
       "OAK-0007",
       "Zzyzx Client",
