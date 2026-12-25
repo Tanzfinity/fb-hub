@@ -2512,6 +2512,7 @@
     "errors": {
       "stepTitle": "Give the step a name (2–120 characters).",
       "certificate": "Give the certificate a name (2–120 characters) and use valid dates.",
+      "certificateFuture": "The issue date can't be a day that has not come yet.",
       "certificateDates": "The expiry date can't be before the issue date.",
       "skillName": "Give the skill a name (2–80 characters).",
       "skillExists": "There is already a skill called {name}.",

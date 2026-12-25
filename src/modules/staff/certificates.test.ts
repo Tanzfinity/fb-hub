@@ -4,6 +4,7 @@ import {
   certificateStatus,
   currentCertificates,
   sortAssignedQualifications,
+  certificateDatesProblem,
 } from "./certificates";
 
 describe("certificateStatus", () => {
@@ -67,5 +68,15 @@ describe("sortAssignedQualifications", () => {
       today,
     );
     expect(sorted.map((q) => q.name)).toEqual(["Overdue", "Soon", "Later", "No date", "Done"]);
+  });
+});
+
+describe("certificateDatesProblem", () => {
+  it("refuses a certificate issued on a day still to come, or that ends before it starts", () => {
+    const today = "2026-12-22";
+    expect(certificateDatesProblem("2030-12-01", "2031-01-01", today)).toBe("certificateFuture");
+    expect(certificateDatesProblem("2026-12-01", "2025-01-01", today)).toBe("certificateDates");
+    expect(certificateDatesProblem(today, "", today)).toBeNull();
+    expect(certificateDatesProblem("", "2027-01-01", today)).toBeNull();
   });
 });

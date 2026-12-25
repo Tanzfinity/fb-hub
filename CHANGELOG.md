@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Fixes from the full functional check (not live yet)
+
+- **Forms keep what you typed.** When something is refused, every form keeps its text, lists and ticks. After a save, lists and ticks show what will really be sent. Passwords are still cleared.
+- **Leave.** Before you approve, the request shows how much holiday is left afterwards, and says so when it goes over. If the person is on the rota, choose to keep the shifts (as before) or make them open. The answer says how many shifts are left and links to the rota, also when several requests are approved together.
+- **Stocktakes keep what moved.** Deliveries and waste entered after an item was counted are added to the count, not lost. The difference is worked out for the moment of counting, and the stocktake says when this happened.
+- **Links go to the right page.** A spa request opens from the Action Centre and from older notifications. People are linked only to pages they may open.
+- **Audits.** People who cannot carry out audits no longer see a start button that refuses them.
+- **Pay.** An hourly rate below the minimum wage for the person's age is saved with a warning.
+- **Shift swaps.** You are told when you already work at that time, before you take the shift.
+- **Food safety.** New equipment is not overdue for a check from before it was added. Accepting chilled food above 8 °C without noting an issue gives a warning. A supplier decision needs dates that make sense. A HACCP control point with no records linked says so instead of "No problems".
+- **Names.** Two departments at one property, or two skills, cannot get the same name. Where two properties each have a "Kitchen", business-wide filters name the property.
+- **Smaller ones.** Upper limits for event prices, deposits and payments; clearer messages for licences, dish costing, checklist readings and bookings saved in two tabs; a certificate cannot be issued in the future; creating a role is confirmed; totals in PDF reports stay on one line; downloads are named taventra-hub-….
+- Six database changes, not live yet: `20270106100000` to `20270106100050`.
+
 ## Security and reliability fixes from the full check (not live yet)
 
 - **Managers change only the people they can reach.** Somebody who manages one property can no longer suspend, bring back or change the role of a person who works only at another one, or who has no place of work yet. People with access to all properties still manage everybody. Moving a whole role is refused when some of its people are outside the caller's reach.

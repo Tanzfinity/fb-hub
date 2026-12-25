@@ -4,6 +4,8 @@ import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { uuidSchema } from "@/core/schemas";
+import { londonToday } from "@/core/time";
+import { certificateDatesProblem } from "./certificates";
 import type { createClient } from "@/lib/supabase/server";
 import { EMPLOYMENT_TYPES, SKILL_LEVELS, SUGGESTED_ONBOARDING_STEPS } from "./constants";
 
@@ -162,8 +164,8 @@ export async function addCertificate(_: ActionResult, fd: FormData) {
     const parsed = certificateSchema.safeParse(Object.fromEntries(fd));
     if (!parsed.success) throw new ActionError(t("errors.certificate"));
     const d = parsed.data;
-    if (d.issuedOn && d.expiresOn && d.expiresOn < d.issuedOn)
-      throw new ActionError(t("errors.certificateDates"));
+    const dates = certificateDatesProblem(d.issuedOn, d.expiresOn, londonToday());
+    if (dates) throw new ActionError(t(`errors.${dates}`));
     const { error } = await supabase.from("certificates").insert({
       organisation_id: ws.organisation.id,
       membership_id: d.membershipId,
@@ -256,8 +258,8 @@ export async function completeAssignedQualification(_: ActionResult, fd: FormDat
     if (!parsed.success) throw new ActionError(t("errors.certificate"));
     const d = parsed.data;
     if (d.name && d.name.length < 2) throw new ActionError(t("errors.certificate"));
-    if (d.issuedOn && d.expiresOn && d.expiresOn < d.issuedOn)
-      throw new ActionError(t("errors.certificateDates"));
+    const dates = certificateDatesProblem(d.issuedOn, d.expiresOn, londonToday());
+    if (dates) throw new ActionError(t(`errors.${dates}`));
     const { error } = await supabase.rpc("complete_assigned_qualification", {
       p_id: d.assignmentId,
       p_name: d.name || null,
