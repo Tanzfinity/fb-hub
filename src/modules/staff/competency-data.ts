@@ -1,3 +1,4 @@
+import { nameRepeatedDepartments } from "@/core/department-labels";
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -111,7 +112,7 @@ export async function loadCompliance(ws: Workspace, f: ComplianceFilter): Promis
   return {
     matrix: buildComplianceMatrix(items.data ?? [], people, f),
     locations: locations.data ?? [],
-    departments: departments.data ?? [],
+    departments: nameRepeatedDepartments(departments.data ?? [], locations.data ?? []),
     roles: roles.data ?? [],
     typeCount: types.count ?? 0,
     requirementCount: requirements.count ?? 0,

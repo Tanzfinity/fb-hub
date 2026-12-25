@@ -1,3 +1,4 @@
+import { nameRepeatedDepartments } from "@/core/department-labels";
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -281,7 +282,7 @@ export async function loadRequestsForReview(ws: Workspace, f: ReviewFilters) {
       : f.status === "decided"
         ? ["approved", "declined"]
         : [f.status];
-  const [team, assignmentsRes, departmentsRes, typesRes] = await Promise.all([
+  const [team, assignmentsRes, departmentsRes, typesRes, locationsRes] = await Promise.all([
     listTeam(ws),
     fetchAll((from, to) =>
       supabase
@@ -294,11 +295,12 @@ export async function loadRequestsForReview(ws: Workspace, f: ReviewFilters) {
     ),
     supabase
       .from("departments")
-      .select("id, name")
+      .select("id, name, location_id")
       .eq("organisation_id", org)
       .is("archived_at", null)
       .order("name"),
     supabase.from("leave_types").select("id, name").eq("organisation_id", org).order("sort_order"),
+    supabase.from("locations").select("id, name").eq("organisation_id", org),
   ]);
   const deptsOf = new Map<string, string[]>();
   const sitesOf = new Map<string, string[]>();
@@ -481,7 +483,7 @@ export async function loadRequestsForReview(ws: Workspace, f: ReviewFilters) {
       details: Boolean(eventsRes.error || departmentsRes.error || typesRes.error),
     },
     limited: leaveRows.length >= REVIEW_LIMIT || avRows.length >= REVIEW_LIMIT,
-    departments: departmentsRes.data ?? [],
+    departments: nameRepeatedDepartments(departmentsRes.data ?? [], locationsRes.data ?? []),
     leaveTypes: typesRes.data ?? [],
     people: team
       .filter((m) => m.membershipId !== ws.membershipId)
