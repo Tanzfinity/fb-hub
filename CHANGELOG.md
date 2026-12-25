@@ -2,19 +2,19 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Events online enquiries (25/12/2026, not live yet)
+## Events online enquiries (25/12/2026)
 
 - **People can ask about an event from the business's own website.** One form, used as a link, a button, or inside a page. It asks for the event type, date, guests and contact details. Visitors never see prices, rooms or other bookings, and get a reference and the venue's phone number. Off until a manager switches it on for a property (Events, Settings, Website form).
 - **Events has an Enquiries tab:** new enquiries with the rooms that are free that day and big enough. **Start a booking** opens the booking form filled in; **Decline** and **Mark as spam** can be undone. An enquiry never holds a room. Taventra sends no email to the visitor.
 - **My work** reminds events managers about an enquiry with no answer after 24 hours. **Reports, Summary, Costs** shows enquiries, time to answer and share won, by month and event type.
 - Enquiries are deleted after the months the business chooses (12 to start, 3 to 36); spam after 30 days. A booking keeps its own details.
 - The spa form's general parts moved to `src/core/visitor`, shared by both forms. The spa form is unchanged.
-- Five database changes, not live yet: `20261230100000` to `20261230100040`.
+- Five database changes, live 25/12/2026: `20261230100000` to `20261230100040`.
 
-## Help Centre completed (25/12/2026, not live yet)
+## Help Centre completed (25/12/2026)
 
 - **Every page now has a guide.** 16 new guides (52 in all), including **Start from nothing: set up your business**, **Take event enquiries on your website** and **Your first shift**. The website guides say who pastes the code and where it goes in WordPress, Squarespace and Wix.
-- **A picture for every step where something must be found on a screen**, taken from the local demo business with fictional people. Steps that are only advice have none.
+- **166 new pictures (219 in all)** with numbered markers, taken from the local demo business with fictional people. 53 of the 276 steps have none: most are advice or link to an illustrated guide; a few show a secret or need data the local demo does not have.
 - Older guides corrected where a menu, tab or button had a different name, and steps can now link to the guide with the detail.
 - Tests: every page of the app must have a guide, bold words in a guide must exist in the app, and every picture must be used.
 - Help content, its picture script and its tests only: no screen, permission or database change.

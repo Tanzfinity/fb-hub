@@ -378,7 +378,7 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Accepted for now:** somebody willing to solve many checks can still fill a spa's limits; guests are then told to call. A limit for each visitor belongs in the hosting firewall (LAUNCH_REMINDERS §7).
 - **Independent review 23/12/2026:** four important and four minor findings, all fixed on the branch except the accepted point above. Each important fix has a test that failed first.
 
-## 1aq. Events online enquiries (25/12/2026; not live yet)
+## 1aq. Events online enquiries (25/12/2026; live)
 
 - **Four anonymous functions** (`ev_public_form`, `_frame`, `_challenge`, `_enquire`). Visitors read no table. A form that is off, unknown, archived, suspended or without the module gives the same answer. Rooms, prices, bookings and staff names never reach a visitor.
 - **Same defences as the spa form** (1ap): the proof-of-work check for each attempt, used once; 3 enquiries a day for an email; the property's daily limit; framing only by the websites listed. `src/proxy.ts` keeps the two forms' lists apart, even when a spa and an events page share a name.
