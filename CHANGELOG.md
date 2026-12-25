@@ -7,12 +7,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Every drop-down shows its arrow again**, in light and dark, and long choices no longer run under it.
 - **On a phone:** the order list shows what is in stock, the par and the cost under each item; Timesheets no longer scrolls sideways; the open tab is always on screen; long names of SOPs, briefings, handovers and spa bookings are shown in full.
 - **An empty page says where your records are.** With more than one property, Housekeeping, Spa, Events, Stock, Maintenance equipment and Food safety say which property is showing, where the records are, and offer a button to change to it.
-- **People and Staff** are in name order, have a search, and link to each other. Staff has **Invite someone** for those who may.
+- **People and Staff** are in name order, have a search, and link to each other. When a search finds nobody, Staff names the property it looked at and offers the People list to those who may open it. Staff has **Invite someone** for those who may.
 - **The Action Centre says what each number and date is** ("Due 24/12/2026, 22:00", "1 cover open"). Only Overdue and Critical are red.
 - **Operations, Food & Beverage and the other area pages** underline their menu, and Today's Plan and Today at a glance match the boxes around them. Same figures.
 - **Previous and Next look the same** in the events calendar, the spa diary and Timesheets as on the rota.
 - **The spa is left out of the menus, All pages, search and Home for people who cannot open it.** They saw "You can't open the spa here" before. Nobody's access changed.
-- **Pages are called what the menu calls them:** SOPs, People, Staff, Website enquiries, HR & Payroll.
+- **Pages are called what the menu calls them:** SOPs (also under Approvals), People, Staff, Website enquiries, HR & Payroll.
 - **Plainer words:** the spa's data protection assessment (DPIA) is explained where consultations are switched on; the waitlist buttons say **Mark as offered** and **Mark as booked**; New starters no longer says 90 days in one line and 120 in the next; a property without a HACCP plan offers **Start a plan**; dates with no leave are listed once, with the property when they are not for all of them.
 - **Events:** Starts and Finishes share a row in the booking form, and pages inside a booking keep the way back to it.
 - **Public pages** have one main heading and a proper title each. Spa online booking says "Book a spa treatment at …".
@@ -35,8 +35,8 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## Fixes from the full functional check (not live yet)
 
-- **Forms keep what you typed.** When something is refused, every form keeps its text, lists and ticks. After a save, lists and ticks show what will really be sent. Passwords are still cleared.
-- **Leave.** Before you approve, the request shows how much holiday is left afterwards, and says so when it goes over. If the person is on the rota, choose to keep the shifts (as before) or make them open. The answer says how many shifts are left and links to the rota, also when several requests are approved together.
+- **Forms keep what you typed.** When something is refused, every form keeps its text, lists and ticks. After a save, lists and ticks show what was saved, so saving again does not put the old choice back (a person's role, the kind of equipment). Passwords are still cleared.
+- **Leave.** Before you approve, the request shows how much holiday is left afterwards, and says so when it goes over. If the person is on the rota, choose to keep the shifts (as before) or make them open. The answer says how many shifts are left and links to the rota, also when several requests are approved together. Shifts in a department you cannot see are given as a number, before and after, so you can tell that manager.
 - **Stocktakes keep what moved.** Deliveries and waste entered after an item was counted are added to the count, not lost. The difference is worked out for the moment of counting, and the stocktake says when this happened.
 - **Links go to the right page.** A spa request opens from the Action Centre and from older notifications. People are linked only to pages they may open.
 - **Audits.** People who cannot carry out audits no longer see a start button that refuses them.
@@ -50,7 +50,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 ## Security and reliability fixes from the full check (not live yet)
 
 - **Managers change only the people they can reach.** Somebody who manages one property can no longer suspend, bring back or change the role of a person who works only at another one, or who has no place of work yet. People with access to all properties still manage everybody. Moving a whole role is refused when some of its people are outside the caller's reach.
-- **Giving somebody a place of work follows it too.** A manager can add a property or department only for people they already manage. People who work elsewhere, or nowhere yet, are added by somebody with access to all properties; their page says so. Invitations and the staff import place new people as before.
+- **Giving somebody a place of work follows it too.** A manager can add a property or department only for people they already manage. People who work elsewhere, or nowhere yet, are added by somebody with access to all properties; their page says so. Moving somebody to another property makes that one their home workplace; before, they were left without one. Invitations and the staff import place new people as before.
 - **An expired invitation no longer blocks a new one**, wherever it was for. An open one still does, and the message says so without naming the property. The import marks that row and sends the rest.
 - **Invitations follow the same rule.** A property manager invites into their own properties and departments, and sees and withdraws only those invitations. An invitation without a property needs access to all properties. The form and the import offer only the places the person may use. Withdrawing an invitation that has already gone now says so instead of reporting success.
 - **Clock-in tablet: a right PIN no longer hides wrong ones.** Five wrong PINs in a row still pause the tablet for 2 minutes. Ten wrong ones in 15 minutes now pause it too, whatever is entered in between. Pauses that follow one another within an hour last 5, then 15 minutes.

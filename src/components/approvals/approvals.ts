@@ -113,7 +113,7 @@ export const getPendingLeave = cache(async (ws: Workspace): Promise<PendingLeave
 });
 
 /**
- * Everything waiting on a decision from this person: procedures to approve,
+ * Everything waiting on a decision from this person: SOPs to approve,
  * handovers to acknowledge and issues nobody owns yet. Every query runs under
  * the person's own RLS, so property and department scoping apply.
  */

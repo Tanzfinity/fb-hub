@@ -4,7 +4,14 @@ import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { BULK_MAX, groupReasons, runEach } from "@/core/bulk";
 import { mondayOf } from "@/modules/rota/week";
-import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import {
+  ActionError,
+  invalidInput,
+  runAction,
+  throwDbError,
+  type ActionContext,
+} from "@/core/server-action";
+import { NO_SUCH_FUNCTION } from "./leave-check";
 
 /**
  * Holiday and unavailability requests. Each action goes workspace → rota module →
@@ -159,7 +166,35 @@ const decisionSchema = refSchema.extend({
 });
 
 /** What decide_leave_with_shifts did with the clashing shifts. */
-type Decided = { opened?: number; kept?: number } | null;
+type Decided = { opened?: number; kept?: number; elsewhere?: number } | null;
+
+/**
+ * Approves one leave request. While the database is older than the app, the plain approval is
+ * used: `plain` says that nothing is known about their shifts and that they were left as they are.
+ */
+async function approveLeave(
+  supabase: ActionContext["supabase"],
+  d: { id: string; note: string; internalNote?: string; overlap: "keep" | "vacate" },
+) {
+  const notes = { p_note: d.note || null, p_internal_note: d.internalNote || null };
+  const { data, error } = await supabase.rpc("decide_leave_with_shifts", {
+    p_id: d.id,
+    ...notes,
+    p_overlap: d.overlap,
+  });
+  const plain = error?.code === NO_SUCH_FUNCTION;
+  if (plain) {
+    const old = await supabase.rpc("decide_request", {
+      p_kind: "leave",
+      p_id: d.id,
+      p_approve: true,
+      ...notes,
+    });
+    if (old.error) await throwDbError(old.error);
+  } else if (error) await throwDbError(error);
+  const { opened = 0, kept = 0, elsewhere = 0 } = (data as Decided) ?? {};
+  return { opened, kept, elsewhere, plain };
+}
 
 /** A rota manager approves, declines or asks a question (with an internal note). */
 export async function decideRequest(_: ActionResult, fd: FormData) {
@@ -189,28 +224,24 @@ export async function decideRequest(_: ActionResult, fd: FormData) {
         return { message: t("asked") };
       }
       if (d.kind === "leave" && d.decision === "approve") {
-        const { data, error } = await supabase.rpc("decide_leave_with_shifts", {
-          p_id: d.id,
-          p_note: d.note || null,
-          p_internal_note: d.internalNote || null,
-          p_overlap: d.overlap,
-        });
-        if (error) await throwDbError(error);
-        const { opened = 0, kept = 0 } = (data as Decided) ?? {};
-        if (!opened && !kept) return { message: t("approved") };
+        const { opened, kept, elsewhere, plain } = await approveLeave(supabase, d);
+        const message = [
+          t("approved"),
+          opened ? t("check.opened", { n: opened }) : null,
+          kept ? t("check.kept", { n: kept }) : null,
+          elsewhere ? t("check.elsewhere", { n: elsewhere }) : null,
+          plain && d.overlap === "vacate" ? t("check.notOpened") : null,
+        ]
+          .filter(Boolean)
+          .join(" ");
+        if (!opened && !kept && !plain) return { message };
         const { data: row } = await supabase
           .from("leave_requests")
           .select("starts_on")
           .eq("id", d.id)
           .maybeSingle();
         return {
-          message: [
-            t("approved"),
-            opened ? t("check.opened", { n: opened }) : null,
-            kept ? t("check.kept", { n: kept }) : null,
-          ]
-            .filter(Boolean)
-            .join(" "),
+          message,
           next: {
             href: `${base}/rota${row ? `?week=${mondayOf(row.starts_on)}` : ""}`,
             label: t("review.openRota"),
@@ -252,17 +283,13 @@ export async function approveLeaveRequests(_: ActionResult, fd: FormData) {
       if (!parsed.success) throw new ActionError(t("bulk.choose"));
       const { ids, note } = parsed.data;
       let withShifts = 0;
+      let withElsewhere = 0;
       const out = await runEach(
         ids,
         async (id) => {
-          const { data, error } = await supabase.rpc("decide_leave_with_shifts", {
-            p_id: id,
-            p_note: note || null,
-            p_internal_note: null,
-            p_overlap: "keep",
-          });
-          if (error) await throwDbError(error);
-          if ((data as Decided)?.kept) withShifts += 1;
+          const { kept, elsewhere } = await approveLeave(supabase, { id, note, overlap: "keep" });
+          if (kept) withShifts += 1;
+          if (elsewhere) withElsewhere += 1;
         },
         (e) => (e instanceof ActionError ? e.message : t("bulk.unknown")),
       );
@@ -276,6 +303,7 @@ export async function approveLeaveRequests(_: ActionResult, fd: FormData) {
             ? t("bulk.partly", { done: out.done, failed: out.failed.length })
             : t("bulk.approved", { done: out.done }),
           withShifts ? t("bulk.withShifts", { n: withShifts }) : null,
+          withElsewhere ? t("bulk.withElsewhere", { n: withElsewhere }) : null,
         ]
           .filter(Boolean)
           .join(" "),

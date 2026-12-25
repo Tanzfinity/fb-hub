@@ -3391,6 +3391,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      leave_shifts_elsewhere: {
+        Args: { p_ids: string[] };
+        Returns: { request_id: string; shifts: number }[];
+      };
       decide_leave_with_shifts: {
         Args: { p_id: string; p_note: string | null; p_internal_note: string | null; p_overlap: "keep" | "vacate" };
         Returns: Json;

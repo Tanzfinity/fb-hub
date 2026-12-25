@@ -3,7 +3,7 @@
 -- unnoticed. Here every such warning is made an error (inside this rolled-back transaction).
 -- Not tied to the time of day: it checks which records exist, never "today's" ones.
 -- LOCAL HARNESS AND CI ONLY: it builds a whole business (about 9 s); never run it on live.
--- Self-rolling-back. success → "SHOWCASE DEMO TESTS PASSED (4/5)".
+-- Self-rolling-back. success → "SHOWCASE DEMO TESTS PASSED (6/6)".
 do $t$
 declare
   r record; v_def text; v_login uuid := gen_random_uuid(); v_org uuid; v text; n int; fails text[] := '{}'; npass int := 0;

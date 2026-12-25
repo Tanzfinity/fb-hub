@@ -9,6 +9,8 @@
 -- and the demo builders. assignment_set_job_position already asks can_manage_member.
 -- set_member_departments removed the old rows before it added the new ones, which would put somebody
 -- out of reach half-way through a change of department: it now adds first.
+-- It also set the home row only after the early return for "no longer works here", so somebody moved to
+-- another property was left without one. The step now comes first, for any workplace that remains.
 -- Previous versions: 20261204132231_bugfix_assignment_guard, 20261222130000_multi_department.
 create or replace function private.employee_assignment_guard()
  RETURNS trigger
@@ -34,6 +36,27 @@ begin
   return coalesce(new, old);
 end;
 $function$;
+
+-- A person with places of work but no home row gets one: the property just edited first, then their main
+-- department, then the oldest. Runs as its owner, because the workplace that remains can be out of the
+-- caller's reach. It only fills a gap and never moves a home.
+create function private.ensure_home_row(p_membership uuid, p_location uuid)
+returns void
+language sql
+security definer
+set search_path to ''
+as $function$
+  update public.employee_assignments ea set is_primary = true
+  where ea.id = (select x.id from public.employee_assignments x
+                 where x.membership_id = p_membership
+                 order by (x.location_id = p_location) desc, x.is_main_department desc, x.created_at, x.id
+                 limit 1)
+    and private.has_permission(ea.organisation_id, 'people.manage')
+    and not exists (select 1 from public.employee_assignments y
+                    where y.membership_id = p_membership and y.is_primary);
+$function$;
+revoke all on function private.ensure_home_row(uuid, uuid) from public, anon;
+grant execute on function private.ensure_home_row(uuid, uuid) to authenticated;
 
 create or replace function public.set_member_departments(p_membership uuid, p_location uuid, p_departments uuid[], p_primary uuid DEFAULT NULL::uuid)
  RETURNS void
@@ -125,6 +148,7 @@ begin
          or (cardinality(v_depts) = 0 and ea.department_id is not null)
          or (cardinality(v_depts) > 0 and (ea.department_id is null or not ea.department_id = any (v_depts))));
   if p_departments is null then
+    perform private.ensure_home_row(p_membership, p_location);
     return;
   end if;
 
@@ -145,13 +169,6 @@ begin
 
   -- Home row: only when the person has none anywhere (first assignment, or the home row was the
   -- one just removed here). Never moved from another property.
-  if not exists (select 1 from public.employee_assignments ea
-                 where ea.membership_id = p_membership and ea.is_primary) then
-    update public.employee_assignments ea set is_primary = true
-    where ea.id = (select x.id from public.employee_assignments x
-                   where x.membership_id = p_membership and x.location_id = p_location
-                   order by x.is_main_department desc, x.created_at, x.id
-                   limit 1);
-  end if;
+  perform private.ensure_home_row(p_membership, p_location);
 end;
 $function$;

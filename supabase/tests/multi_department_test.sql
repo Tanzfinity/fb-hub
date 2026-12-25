@@ -316,6 +316,28 @@ begin
   end if;
   passed := passed + 1;
 
+  -- M13 also: leaving the home property, leaves a home at a remaining workplace
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.set_member_departments(m_h, loc, null, null);
+  reset role;
+  if (select array_agg(ea.location_id) from public.employee_assignments ea where ea.membership_id = m_h and ea.is_primary)
+     is distinct from array[loc2] then
+    raise exception 'MULTI DEPARTMENT TEST FAILED: M13 no home after moving to Site B';
+  end if;
+  -- The same when the manager who takes them out has no reach at Site B, where the remaining row is.
+  update public.employee_assignments set is_primary = false where membership_id = m_h;
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id, is_primary)
+  values (org_a, m_h, loc, d_bar, true);
+  perform set_config('request.jwt.claims', c_g, true);
+  set local role authenticated;
+  perform public.set_member_departments(m_h, loc, null, null);
+  reset role;
+  if (select array_agg(ea.location_id) from public.employee_assignments ea where ea.membership_id = m_h and ea.is_primary)
+     is distinct from array[loc2] then
+    raise exception 'MULTI DEPARTMENT TEST FAILED: M13 no home when a site manager takes them out';
+  end if;
+
   -- M14 Accepting another invitation at a property where they already have a main department
   -- adds the department without a second main row or a second home
   tok := md5(random()::text) || md5(random()::text);

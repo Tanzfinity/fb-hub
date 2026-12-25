@@ -99,7 +99,8 @@ export default async function StocktakePage({
       expected: Number(l.expected),
       counted: Number(l.counted),
       difference: Number(l.difference),
-      moved: Number(l.moved),
+      // Absent until the database function that works it out is there.
+      moved: Number(l.moved ?? 0),
       item: itemById.get(l.item_id),
     }))
     .sort(

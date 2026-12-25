@@ -47,10 +47,14 @@ export default async function StaffPage({
   const [teamAll, { data: profiles }, { data: steps }, { data: progress }, { data: certs }] =
     await Promise.all([
       listTeam(ws),
-      supabase
-        .from("staff_profiles")
-        .select("membership_id, job_title")
-        .eq("organisation_id", ws.organisation.id),
+      fetchAll((from, to) =>
+        supabase
+          .from("staff_profiles")
+          .select("membership_id, job_title")
+          .eq("organisation_id", ws.organisation.id)
+          .order("membership_id")
+          .range(from, to),
+      ),
       supabase
         .from("onboarding_steps")
         .select("id")
@@ -124,7 +128,24 @@ export default async function StaffPage({
       <WorkforceTabs ws={ws} />
       <PeopleSearchForm action={base} q={q} />
       <ListRows title={t("tabs.team")} count={shown.length}>
-        {shown.length === 0 ? <EmptyState title={q ? ts("none", { q }) : t("emptyTeam")} /> : null}
+        {shown.length === 0 ? (
+          <EmptyState
+            title={
+              !q
+                ? t("emptyTeam")
+                : current
+                  ? ts("noneHere", { q, property: current.name })
+                  : ts("none", { q })
+            }
+            action={
+              q && can(ws, "people.view") ? (
+                <Button asChild variant="secondary">
+                  <Link href={`${people}?q=${encodeURIComponent(q)}`}>{ts("searchPeople")}</Link>
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : null}
         {shown.map((m) => {
           const done = (progress ?? []).filter(
             (p) => p.membership_id === m.membershipId && stepIds.has(p.step_id),

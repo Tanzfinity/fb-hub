@@ -107,6 +107,7 @@ import PrepPage from "./kitchen/prep/page";
 import DeliveriesPage from "./stock/deliveries/page";
 import ItemPage from "./stock/items/[itemId]/page";
 import StockPage from "./stock/page";
+import StocktakePage from "./stock/stocktakes/[stocktakeId]/page";
 import StocktakesPage from "./stock/stocktakes/page";
 import SuppliersPage from "./stock/suppliers/page";
 
@@ -330,6 +331,28 @@ describe("stock", () => {
     expect(page).not.toContain("£");
     expect(page).not.toContain("stock/costing");
     expect(page).not.toContain("archived=1");
+  });
+
+  it("shows a stocktake's result before the database has the moved figure", async () => {
+    const take = {
+      id: ID,
+      location_id: "l1",
+      status: "approved",
+      category: null,
+      started_by: "u",
+      started_at: "2026-12-20T09:00:00Z",
+      note: null,
+    };
+    const lines = [{ item_id: ID, expected: 5, counted: 4, difference: -1, value_pence: -1850 }];
+    const page = await render(
+      StocktakePage,
+      { ...reads, st_stocktakes: { data: take }, st_stocktake_lines: { data: lines } },
+      {},
+      { stocktakeId: ID },
+    );
+    expect(page).toContain(m.stock.results.expected);
+    expect(page).not.toContain("NaN");
+    expect(page).not.toContain(m.stock.results.movedNote);
   });
 
   it("books a delivery and starts a stocktake from their buttons", async () => {

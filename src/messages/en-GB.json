@@ -3088,8 +3088,8 @@
     "description": "Everything waiting for your decision, in one place.",
     "waiting": "{count, plural, one {# item waiting for you} other {# items waiting for you}}",
     "empty": "Nothing waiting for you",
-    "emptyBody": "Procedures to approve, handovers to acknowledge, issues without an owner, leave requests, open-shift claims and shift swaps will appear here.",
-    "sops": "Procedures to approve",
+    "emptyBody": "SOPs to approve, handovers to acknowledge, issues without an owner, leave requests, open-shift claims and shift swaps will appear here.",
+    "sops": "SOPs to approve",
     "sopsHint": "Read the procedure, then approve it or send it back with what to change.",
     "handovers": "Handovers to acknowledge",
     "handoversHint": "Acknowledge once you've read it and taken over the open issues.",
@@ -3629,7 +3629,9 @@
       "keep": "Keep them on the rota",
       "vacate": "Make them open shifts",
       "opened": "{n, plural, one {# shift is now an open shift.} other {# shifts are now open shifts.}}",
-      "kept": "{n, plural, one {They are still on the rota for # shift.} other {They are still on the rota for # shifts.}}"
+      "kept": "{n, plural, one {They are still on the rota for # shift.} other {They are still on the rota for # shifts.}}",
+      "elsewhere": "{n, plural, one {They also have # shift in another department. Tell that manager.} other {They also have # shifts in another department. Tell that manager.}}",
+      "notOpened": "Their shifts were not changed. Look at the rota."
     },
     "bulk": {
       "choose": "Tick at least one request (up to 100 at a time).",
@@ -3637,6 +3639,7 @@
       "approved": "{done, plural, one {# request approved. They have been told.} other {# requests approved. Each person has been told.}}",
       "partly": "{done} approved. {failed} could not be approved: see below.",
       "withShifts": "{n, plural, one {# person is still on the rota during their leave.} other {# people are still on the rota during their leave.}}",
+      "withElsewhere": "{n, plural, one {# person has shifts in another department. Tell that manager.} other {# people have shifts in another department. Tell that manager.}}",
       "noneApproved": "None could be approved. {reasons}",
       "selectAll": "Select all",
       "selectOne": "Select {name}'s request",
@@ -9626,7 +9629,7 @@
           },
           "approvals": {
             "title": "See everything to approve",
-            "body": "At the bottom of My work, select <b>Open Approvals</b>. It holds procedures to approve, handovers to acknowledge, issues without an owner and leave requests <m>1</m>. For leave, the button at the top right <m>2</m> lets you tick the requests you want and approve them together.",
+            "body": "At the bottom of My work, select <b>Open Approvals</b>. It holds SOPs to approve, handovers to acknowledge, issues without an owner and leave requests <m>1</m>. For leave, the button at the top right <m>2</m> lets you tick the requests you want and approve them together.",
             "alt": "The Approvals page, with the list of everything waiting and the button for choosing several requests highlighted."
           },
           "waiting": {
@@ -17733,7 +17736,9 @@
     "label": "Find a person",
     "search": "Search",
     "showAll": "Show everyone",
-    "none": "No one matches “{q}”."
+    "none": "No one matches “{q}”.",
+    "noneHere": "No one at {property} matches “{q}”.",
+    "searchPeople": "Search the People list"
   },
   "otherProperty": {
     "showing": "Showing {property}.",

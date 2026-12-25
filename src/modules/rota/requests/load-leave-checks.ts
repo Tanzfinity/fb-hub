@@ -4,7 +4,7 @@ import { addDays, londonToday, nowMs } from "@/core/time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import { loadEntitlementFacts } from "@/modules/rota/entitlement-data";
-import { allowanceAfter, type LeaveCheck } from "./leave-check";
+import { allowanceAfter, NO_SUCH_FUNCTION, type LeaveCheck } from "./leave-check";
 import { shiftsDuring } from "./logic";
 
 /** The checks for these waiting leave requests, by request id (RLS: only people the caller manages). */
@@ -25,7 +25,7 @@ export async function loadLeaveChecks(
   const from = rows.reduce((m, r) => (r.starts_on < m ? r.starts_on : m), rows[0]!.starts_on);
   const to = rows.reduce((m, r) => (r.ends_on > m ? r.ends_on : m), rows[0]!.ends_on);
   const holiday = rows.filter((r) => r.kind === "annual_leave");
-  const [shifts, facts] = await Promise.all([
+  const [shifts, elsewhere, facts] = await Promise.all([
     fetchAll((a, b) =>
       supabase
         .from("shifts")
@@ -40,12 +40,18 @@ export async function loadLeaveChecks(
         .order("id")
         .range(a, b),
     ),
+    supabase.rpc("leave_shifts_elsewhere", { p_ids: rows.map((r) => r.id) }),
     holiday.length
       ? loadEntitlementFacts(supabase, org, [
           ...new Set(holiday.map((r) => r.membership_id)),
         ]).catch(() => null)
       : new Map(),
   ]);
+  // Before the database has the function there is nothing to say; any other failure is said.
+  const failed =
+    Boolean(shifts.error) ||
+    (elsewhere.error !== null && elsewhere.error.code !== NO_SUCH_FUNCTION);
+  const hidden = new Map((elsewhere.data ?? []).map((e) => [e.request_id, e.shifts]));
   const list = (shifts.data ?? []).map((s) => ({
     id: s.id,
     membershipId: s.membership_id,
@@ -70,7 +76,8 @@ export async function loadLeaveChecks(
       return [
         r.id,
         {
-          shifts: shifts.error ? null : shiftsDuring(list, r.membership_id, when, today),
+          shifts: failed ? null : shiftsDuring(list, r.membership_id, when, today),
+          elsewhere: hidden.get(r.id) ?? 0,
           allowance: f
             ? allowanceAfter(
                 f,

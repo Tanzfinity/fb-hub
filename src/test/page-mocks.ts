@@ -47,21 +47,25 @@ vi.mock("@/components/mfa/mfa-required", () => ({ MfaRequired: () => "[TWO-STEP 
 vi.mock("@/lib/supabase/server", async () => {
   const read = (name: string) => {
     let single = false;
+    // As Supabase answers: one page of at most 1,000 rows, and no word about the rest.
+    let range = [0, 999] as [number, number];
     const q: unknown = new Proxy(
       {},
       {
         get: (_target, method) => {
           if (method !== "then")
-            return () => {
+            return (...args: unknown[]) => {
+              if (method === "range") range = args as [number, number];
               if (method === "maybeSingle" || method === "single") single = true;
               return q;
             };
           return (done: (r: unknown) => unknown, fail: (e: unknown) => unknown) => {
             const answer = page.tables[name] ?? [];
-            const rows = Array.isArray(answer) ? answer : null;
+            const all = Array.isArray(answer) ? answer : null;
+            const rows = all?.slice(range[0], range[1] + 1) ?? null;
             return Promise.resolve({
               data: rows && single ? (rows[0] ?? null) : rows,
-              count: rows?.length ?? null,
+              count: all?.length ?? null,
               error: Array.isArray(answer) ? null : answer.error,
             }).then(done, fail);
           };

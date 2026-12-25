@@ -2,6 +2,8 @@ import * as React from "react";
 import { Label as LabelPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 
+export { Select } from "./select";
+
 export function Label({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
   return (
     <LabelPrimitive.Root
@@ -67,21 +69,6 @@ export function Field({
         </p>
       ) : null}
     </div>
-  );
-}
-
-/** A drop-down with the shared arrow (`.select-arrow` in globals.css). */
-export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select
-      className={cn(
-        "select-arrow border-input bg-surface text-foreground focus-visible:border-primary flex h-11 w-full truncate rounded-sm border-[1.5px] px-4 pr-10 text-base disabled:cursor-not-allowed disabled:opacity-50 sm:text-[15px]",
-        className,
-      )}
-      // A form reset puts a list driven by state back to that state (useKeptForm).
-      data-controlled={props.value === undefined ? undefined : String(props.value)}
-      {...props}
-    />
   );
 }
 

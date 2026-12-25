@@ -13,7 +13,7 @@ const LISTED = 3;
 export async function LeaveCheckLines({ id, check }: { id: string; check?: LeaveCheck }) {
   const t = await getTranslations("requests.check");
   if (!check) return null;
-  const { shifts, allowance, allowanceFailed } = check;
+  const { shifts, elsewhere, allowance, allowanceFailed } = check;
   const amount =
     allowance?.state === "left"
       ? allowance.days !== null
@@ -28,7 +28,7 @@ export async function LeaveCheckLines({ id, check }: { id: string; check?: Leave
       : allowance
         ? t(below ? "below" : "left", { amount })
         : null;
-  if (!line && shifts?.length === 0) return null;
+  if (!line && !elsewhere && shifts?.length === 0) return null;
   return (
     <div className="flex basis-full flex-col gap-2 text-sm">
       {line ? <p className={cn(below && "font-bold text-(--danger-text)")}>{line}</p> : null}
@@ -56,6 +56,7 @@ export async function LeaveCheckLines({ id, check }: { id: string; check?: Leave
           </Select>
         </div>
       ) : null}
+      {elsewhere ? <p>{t("elsewhere", { n: elsewhere })}</p> : null}
     </div>
   );
 }

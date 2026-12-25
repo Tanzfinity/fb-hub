@@ -826,11 +826,20 @@ begin
   update public.shifts set status = 'published', published_at = now() where organisation_id = org_a and membership_id = ms and starts_at > now() + interval '200 days';
   lv := public.record_leave(org_a, ms, t_hol, d + 200, d + 202, null, null, null, null, null, true);
   lv2 := public.record_leave(org_a, ms, t_hol, d + 210, d + 210, null, null, null, null, null, true);
+  -- The kitchen manager is told of the restaurant's shift by number, before and after; the owner sees every shift.
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  select count(*) into n from public.leave_shifts_elsewhere(array[lv, lv2]);
+  reset role;
+  if n <> 0 then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V33 the owner is told of shifts elsewhere'; end if;
   perform set_config('request.jwt.claims', c_k, true);
   set local role authenticated;
+  if (select jsonb_agg(to_jsonb(e)) from public.leave_shifts_elsewhere(array[lv, lv2]) e)
+     is distinct from jsonb_build_array(jsonb_build_object('request_id', lv, 'shifts', 1)) then
+    reset role; raise exception 'LEAVE REQUESTS V2 TEST FAILED: V33 shifts elsewhere before the decision'; end if;
   j := public.decide_leave_with_shifts(lv, null, null, 'vacate');
   reset role;
-  if (j ->> 'opened')::int <> 2 or (select status from public.leave_requests where id = lv) <> 'approved'
+  if (j ->> 'opened')::int <> 2 or (j ->> 'elsewhere')::int is distinct from 1 or (select status from public.leave_requests where id = lv) <> 'approved'
      or (select count(*) from public.shifts where organisation_id = org_a and membership_id = ms
          and starts_at > now() + interval '200 days') <> 3
      or not exists (select 1 from public.shifts where organisation_id = org_a and department_id = dr and membership_id = ms) then
@@ -839,7 +848,7 @@ begin
   set local role authenticated;
   j := public.decide_leave_with_shifts(lv2, null, null, 'keep');
   reset role;
-  if j <> '{"opened": 0, "kept": 1}'::jsonb then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V33 kept: %', j; end if;
+  if j <> '{"opened": 0, "kept": 1, "elsewhere": 0}'::jsonb then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V33 kept: %', j; end if;
   passed := passed + 1;
 
   -- V34 The same people as decide_request decide, and a refusal changes nothing: not the person themself, another
@@ -852,12 +861,17 @@ begin
     ok := false;
     begin perform public.decide_leave_with_shifts(lv3, null, null, 'vacate');
     exception when insufficient_privilege then ok := true; end;
+    select count(*) into n from public.leave_shifts_elsewhere(array[lv, lv3]);
     reset role;
     if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V34 decided by %', s; end if;
+    if n <> 0 or private.leave_shifts_total(lv) is not null then
+      raise exception 'LEAVE REQUESTS V2 TEST FAILED: V34 % was told of shifts elsewhere', s; end if;
   end loop;
   if (select status from public.leave_requests where id = lv3) <> 'pending'
      or not exists (select 1 from public.shifts where membership_id = ms and starts_at = (d + 199 + time '20:00') at time zone 'Europe/London')
-     or has_function_privilege('anon', 'public.decide_leave_with_shifts(uuid, text, text, text)', 'execute') then
+     or has_function_privilege('anon', 'public.decide_leave_with_shifts(uuid, text, text, text)', 'execute')
+     or has_function_privilege('anon', 'public.leave_shifts_elsewhere(uuid[])', 'execute')
+     or has_function_privilege('anon', 'private.leave_shifts_total(uuid)', 'execute') then
     raise exception 'LEAVE REQUESTS V2 TEST FAILED: V34 a refusal changed something'; end if;
   passed := passed + 1;
 
