@@ -400,7 +400,7 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - Suite `events_contracts_test.sql` (24/24); browser check `scripts/local-app/contract-check.mjs`.
 - **Accepted for now:** as for the spa, a limit for each visitor belongs in the hosting firewall (LAUNCH_REMINDERS §7).
 
-## 1as. Events invoices and payment records (25/12/2026; not live yet)
+## 1as. Events invoices and payment records (25/12/2026)
 
 - **Who:** everything needs `events.invoices` at the property, in the events team (`private.ev_can`). Other events managers get only the state of an invoice from `ev_invoice_states`, with the amounts empty. A holder without `events.manage` may read bookings, enquiries and documents; they cannot write them, and cannot read the organiser's details on the booking.
 - **No direct writes.** The four tables are read-only; only functions write. An issued invoice has no way to be changed or deleted.
