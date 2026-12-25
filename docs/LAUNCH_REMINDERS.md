@@ -109,7 +109,7 @@ Hotel PMS, Guestline RezLynx (06/12/2026; COMPLIANCE_CHECKLIST §13):
 - [ ] Phase 8C mobile and accessibility: approved 05/12/2026. Manual screen reader testing still open (§3, 6.1).
 - [ ] Phase 8D help guides and test scripts: approved 05/12/2026; the owner will come back to it. Before the pilot:
   - Run docs/UAT_TEST_SCRIPTS.md with real testers in a test business.
-  - The Help Centre was completed on 25/12/2026: every page of the app has a guide behind its "?" and a test fails when a new page has none. When a screen changes, retake its pictures from the local app (how to: top of `scripts/help-screenshots.mjs`).
+  - The Help Centre was completed on 25/12/2026: every page of the app has a guide, and a test fails when a new page has none. Home, the rota board and the rota print page have no "?" button yet, so their guides open from `/help` only. When a screen changes, retake its pictures from the local app (how to: top of `scripts/help-screenshots.mjs`).
   - Read the website instructions again before launch (WordPress, Wix, Squarespace): those companies rename things, and the codes were tried on plain pages only.
 - [ ] Phase 8E legal drafts (05/12/2026), awaiting the owner's approval. Before any page goes on the website:
   - fill in the placeholders;
