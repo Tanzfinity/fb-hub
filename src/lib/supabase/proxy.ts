@@ -5,9 +5,13 @@ import { safeNextPath } from "@/lib/utils";
 import { REQUESTED_PATH_HEADER, requestedPath } from "@/lib/requested-path";
 import {
   REMEMBER_COOKIE,
+  SESSION_NEW_COOKIE,
   authCookieOptions,
+  holdsSession,
   isHttps,
+  isSessionCookie,
   rememberCookieOptions,
+  sessionNewOptions,
   wantsToStaySignedIn,
 } from "./session-cookie";
 
@@ -20,6 +24,27 @@ const PROTECTED_PREFIXES = [
   "/account",
   "/verify",
 ];
+/** What @supabase/ssr sends with a session cookie, so that no cache ever keeps one. */
+const NEVER_CACHE = {
+  "Cache-Control": "private, no-cache, no-store, must-revalidate, max-age=0",
+  Expires: "0",
+  Pragma: "no-cache",
+};
+/** A token with less time left may be being renewed by the browser at this moment. */
+const RENEWAL_MARGIN_SECONDS = 5 * 60;
+
+/**
+ * The browser is opening a page: not one of Next.js's own reads, a prefetch, a frame or a fetch.
+ * (Next.js hides its own headers from the proxy, so this goes by what the browser says.)
+ */
+function isPageLoad(request: NextRequest): boolean {
+  const h = request.headers;
+  if (request.method !== "GET") return false;
+  if (`${h.get("sec-purpose") ?? ""}${h.get("purpose") ?? ""}`.includes("prefetch")) return false;
+  const dest = h.get("sec-fetch-dest");
+  return dest ? dest === "document" : (h.get("accept") ?? "").includes("text/html");
+}
+
 const AUTH_PAGES = ["/sign-in", "/sign-up", "/forgot-password"];
 
 /**
@@ -41,6 +66,10 @@ export async function updateSession(
   };
   let response = next();
   const secure = isHttps(request.headers);
+  const isNew = request.cookies.get(SESSION_NEW_COOKIE)?.value === "1";
+  let written = false;
+  const noLongerNew = () =>
+    response.cookies.set(SESSION_NEW_COOKIE, "", sessionNewOptions(secure, false));
 
   const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -57,9 +86,10 @@ export async function updateSession(
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, authCookieOptions(options, remember, secure)),
           );
+          written = true;
+          if (isNew) noLongerNew();
           // Renew "Keep me signed in" whenever the sign-in cookie is renewed.
-          const writing = cookiesToSet.some((c) => c.value && c.options?.maxAge !== 0);
-          if (remember && writing)
+          if (remember && holdsSession(cookiesToSet))
             response.cookies.set(REMEMBER_COOKIE, "1", rememberCookieOptions(secure));
           Object.entries(headers ?? {}).forEach(([key, value]) => response.headers.set(key, value));
         },
@@ -73,6 +103,25 @@ export async function updateSession(
   const user = data?.claims?.sub
     ? { id: data.claims.sub, is_anonymous: Boolean(data.claims.is_anonymous) }
     : null;
+
+  // A session the browser wrote itself: set the same cookies again from here, once, so that Safari
+  // keeps them as long as asked (session-cookie.ts). Only on a page load, never over a session
+  // renewed in this request, and not close to a renewal: the values sent here must be the newest.
+  if (isNew && !written && isPageLoad(request)) {
+    const left = Number(data?.claims?.exp ?? 0) - Date.now() / 1000;
+    if (user && left > RENEWAL_MARGIN_SECONDS) {
+      const sent = request.cookies.getAll();
+      const remember = wantsToStaySignedIn(sent);
+      const plain = { path: "/", sameSite: "lax" as const, httpOnly: false };
+      for (const { name, value } of sent) {
+        if (value && isSessionCookie(name, process.env.NEXT_PUBLIC_SUPABASE_URL!))
+          response.cookies.set(name, value, authCookieOptions(plain, remember, secure));
+      }
+      if (remember) response.cookies.set(REMEMBER_COOKIE, "1", rememberCookieOptions(secure));
+      for (const [k, v] of Object.entries(NEVER_CACHE)) response.headers.set(k, v);
+    }
+    if (!user || left > RENEWAL_MARGIN_SECONDS) noLongerNew();
+  }
 
   const path = request.nextUrl.pathname;
   const isProtected = PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));

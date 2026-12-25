@@ -9,6 +9,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Adding an authenticator app asks for your password**, and you get a notification when one is added.
 - **The Console** asks its admin to set up two-step sign-in, and insists on the code once an app is set up.
 - **Changing your password while signed in asks for the current one.** Reset links work as before.
+- **After the code you always arrive somewhere:** a download link opens your business's home instead of leaving the code page on the screen.
+- **"Keep me signed in" lasts 30 days on Safari too**, although signing in now happens in the browser.
+- **"Try again" on the error page** loads the page afresh when the tab is older than the site.
 - **Spreadsheet imports** refuse files that unpack to more than 20 MB, or that ask for billions of cells, with a clear message.
 - **Negative numbers in CSV downloads are numbers again**, without an apostrophe.
 - Also: sign-in cookies are sent over https only, pages whose address ends like a picture keep their security headers, notifications are sent only to browsers' own services, and an invited person's email is no longer in the sign-up address.

@@ -1,11 +1,13 @@
 import "server-only";
 
-import { inflateRawSync } from "node:zlib";
+import { crc32, inflateRawSync } from "node:zlib";
 
 /** The most an .xlsx may hold once unpacked. */
 export const UNPACKED_MAX_BYTES = 20 * 1024 * 1024;
 const MAX_ENTRIES = 1000;
+/** In the whole workbook. The reader compares every merged block with every other. */
 const MAX_MERGED_CELLS = 100_000;
+const MAX_MERGES = 5000;
 const LAST_ROW = 1_048_576;
 
 /** The parts needed to read cells. Pictures, themes, comments and the rest are never unpacked. */
@@ -24,45 +26,106 @@ const bad = () => new Error("not a readable workbook");
  * upload, so it cannot see anything that was not checked here.
  */
 export function safeWorkbook(upload: Buffer): Buffer {
-  const end = upload.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
-  if (end < 0 || end + 22 > upload.length) throw bad();
-  const count = upload.readUInt16LE(end + 10);
-  if (count > MAX_ENTRIES) throw new WorkbookTooLarge();
-
-  const parts = new Map<string, { method: number; packed: Buffer; crc: number }>();
-  let declared = 0;
-  let at = upload.readUInt32LE(end + 16);
-  for (let i = 0; i < count; i++) {
-    // Reads past the end of the file throw, which callers treat as unreadable.
-    if (upload.readUInt32LE(at) !== 0x02014b50) throw bad();
-    const nameLength = upload.readUInt16LE(at + 28);
-    const name = upload.toString("utf8", at + 46, at + 46 + nameLength).replace(/^\//, "");
-    if (NEEDED.test(name)) {
-      if (parts.has(name)) throw bad();
-      const packedSize = upload.readUInt32LE(at + 20);
-      declared += upload.readUInt32LE(at + 24);
-      const local = upload.readUInt32LE(at + 42);
-      if (upload.readUInt32LE(local) !== 0x04034b50) throw bad();
-      const from = local + 30 + upload.readUInt16LE(local + 26) + upload.readUInt16LE(local + 28);
-      if (from + packedSize > upload.length) throw bad();
-      parts.set(name, {
-        method: upload.readUInt16LE(at + 10),
-        packed: upload.subarray(from, from + packedSize),
-        crc: upload.readUInt32LE(at + 16),
-      });
-    }
-    at += 46 + nameLength + upload.readUInt16LE(at + 30) + upload.readUInt16LE(at + 32);
-  }
+  const parts = new Map<string, Part>();
+  for (const part of listParts(upload)) parts.set(part.name, part);
+  const declared = [...parts.values()].reduce((sum, p) => sum + p.size, 0);
   if (declared > UNPACKED_MAX_BYTES) throw new WorkbookTooLarge();
 
+  const merged = { blocks: 0, cells: 0 };
   let left = UNPACKED_MAX_BYTES;
-  const unpacked = [...parts].map(([name, { method, packed, crc }]) => {
+  const unpacked = [...parts].map(([name, { method, packed }]) => {
     const data = unpack(method, packed, left);
     left -= data.length;
-    if (name.startsWith("xl/worksheets/")) checkSheet(data.toString("utf8"));
-    return { name: Buffer.from(name), data, crc };
+    if (name.startsWith("xl/worksheets/")) checkSheet(data.toString("utf8"), merged);
+    if (name === "xl/workbook.xml")
+      return { name: Buffer.from(name), data: withoutNames(data.toString("utf8")) };
+    return { name: Buffer.from(name), data };
   });
   return plainZip(unpacked);
+}
+
+type Part = { name: string; method: number; packed: Buffer; size: number };
+
+const signature = (kind: number, version: number) => Buffer.from([0x50, 0x4b, kind, version]);
+const END = signature(5, 6);
+const BIG_END = signature(6, 6);
+const BIG_END_PLACE = signature(6, 7);
+/** "Look in the zip64 field instead": for files over 4 GB, or programs that always write it. */
+const IN_BIG_FIELD = 0xffffffff;
+
+/** An 8-byte number. One too large to be a place in the file fails wherever it is used. */
+const int64 = (b: Buffer, at: number) => Number(b.readBigUInt64LE(at));
+
+/**
+ * The needed parts, from the zip's list at its end. Like the reader used before (JSZip), it takes
+ * zip64 files and files with something in front of the zip. Reads past the end of the file throw,
+ * which callers treat as unreadable. No size here is trusted: see `unpack`.
+ */
+function listParts(upload: Buffer): Part[] {
+  const end = upload.lastIndexOf(END);
+  if (end < 0) throw bad();
+  let length = upload.readUInt32LE(end + 12);
+  let start = upload.readUInt32LE(end + 16);
+  let listEnd = end;
+  const count = upload.readUInt16LE(end + 10);
+  if (count === 0xffff || length === IN_BIG_FIELD || start === IN_BIG_FIELD) {
+    const place = upload.lastIndexOf(BIG_END_PLACE, end);
+    if (place < 0) throw bad();
+    // Where it says it is or, with something in front of the zip, the last one before.
+    let big = int64(upload, place + 8);
+    if (!upload.subarray(big, big + 4).equals(BIG_END)) big = upload.lastIndexOf(BIG_END, place);
+    if (big < 0) throw bad();
+    length = int64(upload, big + 40);
+    start = int64(upload, big + 48);
+    listEnd = big;
+  }
+  // Places are counted from the start of the zip, which may not be the start of the file.
+  const zero = listEnd - length - start;
+  if (zero < 0) throw bad();
+
+  const parts: Part[] = [];
+  let at = zero + start;
+  // The entries themselves are counted: the number the file gives can be wrong.
+  for (let entries = 1; at < listEnd && upload.readUInt32LE(at) === 0x02014b50; entries++) {
+    if (entries > MAX_ENTRIES) throw new WorkbookTooLarge();
+    const nameEnd = at + 46 + upload.readUInt16LE(at + 28);
+    const extraEnd = nameEnd + upload.readUInt16LE(at + 30);
+    const name = upload.toString("utf8", at + 46, nameEnd).replace(/^\//, "");
+    if (NEEDED.test(name)) {
+      if (upload.readUInt16LE(at + 8) & 1) throw bad(); // encrypted
+      const { size, packedSize, local } = whereIs(upload, at, nameEnd, extraEnd);
+      const head = zero + local;
+      if (upload.readUInt32LE(head) !== 0x04034b50) throw bad();
+      const from = head + 30 + upload.readUInt16LE(head + 26) + upload.readUInt16LE(head + 28);
+      if (from + packedSize > upload.length) throw bad();
+      parts.push({
+        name,
+        method: upload.readUInt16LE(at + 10),
+        packed: upload.subarray(from, from + packedSize),
+        size,
+      });
+    }
+    at = extraEnd + upload.readUInt16LE(at + 32);
+  }
+  return parts;
+}
+
+/** An entry's sizes and place, from its zip64 field where the normal ones say so. */
+function whereIs(upload: Buffer, at: number, extraStart: number, extraEnd: number) {
+  let size = upload.readUInt32LE(at + 24);
+  let packedSize = upload.readUInt32LE(at + 20);
+  let local = upload.readUInt32LE(at + 42);
+  for (let f = extraStart; f + 4 <= extraEnd; f += 4 + upload.readUInt16LE(f + 2)) {
+    if (upload.readUInt16LE(f) !== 1) continue;
+    // Only the values that did not fit are here, in this order.
+    let next = f + 4;
+    const take = () => int64(upload, (next += 8) - 8);
+    if (size === IN_BIG_FIELD) size = take();
+    if (packedSize === IN_BIG_FIELD) packedSize = take();
+    if (local === IN_BIG_FIELD) local = take();
+    break;
+  }
+  return { size, packedSize, local };
 }
 
 function unpack(method: number, packed: Buffer, most: number): Buffer {
@@ -82,37 +145,95 @@ function unpack(method: number, packed: Buffer, most: number): Buffer {
 
 const column = (letters: string) => [...letters].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
 
-/** The attributes of every `<name …>`: a ">" inside quotes does not end the tag. */
-const tags = (xml: string, name: string) =>
-  xml.matchAll(new RegExp(`<${name}\\b((?:[^>"']|"[^"]*"|'[^']*')*)`, "g"));
+/** Parts of an XML text that hold no tags, whatever is written in them. */
+const NOT_TAGS = [
+  ["<!--", "-->"],
+  ["<![CDATA[", "]]>"],
+  ["<?", "?>"],
+];
+const TAG = /<([^\s<>"'=]+?)((?:\s(?:[^<>"']|"[^"]*"|'[^']*')*)?)>/y;
 
-/** A few bytes can ask for billions of cells: a huge merged block, or a row number in the billions. */
-function checkSheet(text: string) {
-  const xml = text.replace(/^\uFEFF?<\?xml[^<>]*\?>/, "");
-  // Comments and the like never appear in a saved sheet, and could hide a tag from this check.
-  if (xml.includes("<!") || xml.includes("<?")) throw bad();
-  for (const [, attributes] of tags(xml, "row")) {
-    for (const [, r] of attributes.matchAll(/\sr\s*=\s*["']([^"']*)/g)) {
-      if (!/^\d{1,7}$/.test(r) || Number(r) < 1 || Number(r) > LAST_ROW) throw bad();
+/**
+ * Every tag of an XML text with its attributes, in one pass, as an XML reader sees them: a ">" in
+ * quotes does not end a tag, and comments, CDATA and instructions are stepped over whole.
+ * Anything that does not read this way (or a DOCTYPE, never in a saved sheet) is refused.
+ */
+function* tags(
+  xml: string,
+): Generator<[name: string, attributes: string, from: number, to: number]> {
+  for (let at = xml.indexOf("<"); at >= 0; at = xml.indexOf("<", at)) {
+    const skip = NOT_TAGS.find(([open]) => xml.startsWith(open, at));
+    if (skip) {
+      const end = xml.indexOf(skip[1], at + skip[0].length);
+      if (end < 0) throw bad();
+      at = end + skip[1].length;
+      continue;
     }
-  }
-  let merged = 0;
-  for (const [, attributes] of tags(xml, "mergeCell")) {
-    const refs = [...attributes.matchAll(/\sref\s*=\s*["']([^"']*)/g)];
-    const m = refs.length === 1 && /^([A-Z]{1,3})(\d{1,7}):([A-Z]{1,3})(\d{1,7})$/.exec(refs[0][1]);
+    TAG.lastIndex = at;
+    const m = xml[at + 1] === "!" ? null : TAG.exec(xml);
     if (!m) throw bad();
-    merged +=
-      (Math.abs(column(m[3]) - column(m[1])) + 1) * (Math.abs(Number(m[4]) - Number(m[2])) + 1);
-    if (merged > MAX_MERGED_CELLS) throw new WorkbookTooLarge();
+    yield [m[1].replace(/\/$/, ""), m[2], at, at + m[0].length];
+    at += m[0].length;
   }
 }
 
+/** The values of one attribute, read from the start so that quoted text is never taken for one. */
+const values = (attributes: string, name: string) =>
+  [...attributes.matchAll(/([^\s=]+)\s*=\s*("[^"]*"|'[^']*')/g)]
+    .filter((m) => m[1] === name)
+    .map((m) => m[2].slice(1, -1));
+
+/** A few bytes can ask for billions of cells: a huge merged block, or a row number in the billions. */
+function checkSheet(xml: string, merged: { blocks: number; cells: number }) {
+  for (const [name, attributes] of tags(xml)) {
+    if (name === "row") {
+      for (const r of values(attributes, "r"))
+        if (!/^\d{1,7}$/.test(r) || Number(r) < 1 || Number(r) > LAST_ROW) throw bad();
+    } else if (name === "mergeCell") {
+      // "A1:B2", also written "$A$1:$B$2", or one cell.
+      const refs = values(attributes, "ref");
+      const m = /^([A-Z]{1,3})(\d{1,7})(?::([A-Z]{1,3})(\d{1,7}))?$/.exec(
+        refs.length === 1 ? refs[0].replaceAll("$", "") : "",
+      );
+      if (!m) throw bad();
+      const [, left, top, right = left, bottom = top] = m;
+      if (Math.max(Number(top), Number(bottom)) > LAST_ROW) throw bad();
+      merged.blocks++;
+      merged.cells +=
+        (Math.abs(column(right) - column(left)) + 1) * (Math.abs(Number(bottom) - Number(top)) + 1);
+      if (merged.cells > MAX_MERGED_CELLS || merged.blocks > MAX_MERGES)
+        throw new WorkbookTooLarge();
+    }
+  }
+}
+
+/**
+ * The workbook without its named cells. Imports never use them, and the reader makes a cell for
+ * every one: a single name can cover a whole sheet.
+ */
+function withoutNames(xml: string): Buffer {
+  let kept = "";
+  let copied = 0;
+  let open = -1;
+  for (const [name, , from, to] of tags(xml)) {
+    if (name === "definedNames" && open < 0 && xml[to - 2] !== "/") open = from;
+    if (name === "/definedNames" && open >= 0) {
+      kept += xml.slice(copied, open);
+      copied = to;
+      open = -1;
+    }
+  }
+  if (open >= 0) throw bad();
+  return Buffer.from(kept + xml.slice(copied));
+}
+
 /** A zip with nothing compressed. */
-function plainZip(parts: { name: Buffer; data: Buffer; crc: number }[]): Buffer {
+function plainZip(parts: { name: Buffer; data: Buffer }[]): Buffer {
   const files: Buffer[] = [];
   const list: Buffer[] = [];
   let at = 0;
-  for (const { name, data, crc } of parts) {
+  for (const { name, data } of parts) {
+    const crc = crc32(data);
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt32LE(crc, 14);

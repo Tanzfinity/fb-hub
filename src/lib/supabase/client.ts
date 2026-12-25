@@ -4,8 +4,11 @@ import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "./database.types";
 import {
   REMEMBER_COOKIE,
+  SESSION_NEW_COOKIE,
   authCookieOptions,
+  holdsSession,
   rememberCookieOptions,
+  sessionNewOptions,
   wantsToStaySignedIn,
   type CookieOptionsLike,
 } from "./session-cookie";
@@ -69,6 +72,9 @@ export function createClient() {
               authCookieOptions(options as CookieOptionsLike, remember, onHttps()),
             ),
           );
+          // Asks the server to set these again on the next page load, or no longer to.
+          const fresh = holdsSession(cookiesToSet);
+          writeCookie(SESSION_NEW_COOKIE, fresh ? "1" : "", sessionNewOptions(onHttps(), fresh));
         },
       },
     },

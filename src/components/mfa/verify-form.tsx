@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Alert } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,6 @@ import { verifyTotp } from "./verify-totp";
 /** The second step of sign-in: a 6-digit code from the authenticator app. */
 export function VerifyForm({ factorId, next }: { factorId: string; next: string }) {
   const t = useTranslations("mfa.verify");
-  const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,8 +25,9 @@ export function VerifyForm({ factorId, next }: { factorId: string; next: string 
       setBusy(false);
       return setError(t("wrongCode"));
     }
-    router.replace(next);
-    router.refresh();
+    // A full page load: nothing read before the code is reused, and the server can set the new
+    // session's cookies itself (session-cookie.ts).
+    window.location.replace(next);
   }
 
   return (

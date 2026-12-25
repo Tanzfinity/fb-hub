@@ -7,7 +7,9 @@ import type { Database } from "./database.types";
 import { CALLS_AT_ONCE, limitCalls } from "./limit-calls";
 import {
   REMEMBER_COOKIE,
+  SESSION_NEW_COOKIE,
   authCookieOptions,
+  holdsSession,
   isHttps,
   rememberCookieOptions,
   wantsToStaySignedIn,
@@ -54,10 +56,12 @@ export async function createClient() {
             );
             // Renew the choice along with a new sign-in cookie (or clear it).
             // Sign-out only removes cookies, so it never renews the choice.
-            const writing = cookiesToSet.some((c) => c.value && c.options?.maxAge !== 0);
+            const writing = holdsSession(cookiesToSet);
             if (remember && writing)
               cookieStore.set(REMEMBER_COOKIE, "1", rememberCookieOptions(secure));
             else if (cookieStore.get(REMEMBER_COOKIE)) cookieStore.delete(REMEMBER_COOKIE);
+            // The server has written or removed the session itself: nothing left to set again.
+            if (cookieStore.get(SESSION_NEW_COOKIE)) cookieStore.delete(SESSION_NEW_COOKIE);
           } catch {
             // Called from a Server Component, where cookies are read-only.
             // The proxy refreshes the session, so this is safe to ignore.

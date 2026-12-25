@@ -6,9 +6,17 @@ vi.mock("server-only", () => ({}));
 const { readSpreadsheet, SpreadsheetError } = await import("./spreadsheet");
 
 type Entry = { name: string; data: Buffer; says?: number };
+/** `big`: a zip64 file, as large exports write it: every size and place sits in an extra field. */
+type Kind = { names?: string; big?: boolean; before?: string; saysCount?: number };
+const MAX = 0xffffffff;
+const int64 = (...n: number[]) => {
+  const b = Buffer.alloc(8 * n.length);
+  n.forEach((v, i) => b.writeBigUInt64LE(BigInt(v), 8 * i));
+  return b;
+};
 
 /** A zip written by hand, so a file can lie about its sizes. */
-function zip(entries: Entry[]): Buffer {
+function zip(entries: Entry[], { big, before = "", saysCount }: Kind = {}): Buffer {
   const parts: Buffer[] = [];
   const central: Buffer[] = [];
   let at = 0;
@@ -18,50 +26,68 @@ function zip(entries: Entry[]): Buffer {
     const head = Buffer.alloc(30);
     head.writeUInt32LE(0x04034b50, 0);
     head.writeUInt16LE(8, 8);
-    head.writeUInt32LE(packed.length, 18);
-    head.writeUInt32LE(e.says ?? e.data.length, 22);
+    head.writeUInt32LE(big ? MAX : packed.length, 18);
+    head.writeUInt32LE(big ? MAX : (e.says ?? e.data.length), 22);
     head.writeUInt16LE(name.length, 26);
+    const size = e.says ?? e.data.length;
+    const sizes = big ? int64(size, packed.length, at) : Buffer.alloc(0);
+    const extra = big ? Buffer.concat([Buffer.from([1, 0, sizes.length, 0]), sizes]) : sizes;
     const dir = Buffer.alloc(46);
     dir.writeUInt32LE(0x02014b50, 0);
     dir.writeUInt16LE(8, 10);
-    dir.writeUInt32LE(packed.length, 20);
-    dir.writeUInt32LE(e.says ?? e.data.length, 24);
+    dir.writeUInt32LE(big ? MAX : packed.length, 20);
+    dir.writeUInt32LE(big ? MAX : size, 24);
     dir.writeUInt16LE(name.length, 28);
-    dir.writeUInt32LE(at, 42);
+    dir.writeUInt16LE(extra.length, 30);
+    dir.writeUInt32LE(big ? MAX : at, 42);
     parts.push(head, name, packed);
-    central.push(dir, name);
+    central.push(dir, name, extra);
     at += 30 + name.length + packed.length;
   }
   const dirs = Buffer.concat(central);
+  const count = saysCount ?? entries.length;
   const end = Buffer.alloc(22);
   end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(dirs.length, 12);
-  end.writeUInt32LE(at, 16);
-  return Buffer.concat([...parts, dirs, end]);
+  end.writeUInt16LE(big ? 0xffff : count, 8);
+  end.writeUInt16LE(big ? 0xffff : count, 10);
+  end.writeUInt32LE(big ? MAX : dirs.length, 12);
+  end.writeUInt32LE(big ? MAX : at, 16);
+  const bigEnd = Buffer.concat([
+    Buffer.from("PK\x06\x06"),
+    int64(44),
+    Buffer.alloc(12),
+    int64(count, count, dirs.length, at),
+    Buffer.from("PK\x06\x07"),
+    Buffer.alloc(4),
+    int64(at + dirs.length),
+    Buffer.from([1, 0, 0, 0]),
+  ]);
+  return Buffer.concat([Buffer.from(before), ...parts, dirs, ...(big ? [bigEnd] : []), end]);
 }
 
 const main = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
 const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 /** The least an .xlsx needs, with this sheet. */
-const book = (sheet: string, extra: Entry[] = [], says?: number) =>
-  zip([
-    {
-      name: "xl/workbook.xml",
-      data: Buffer.from(
-        `<workbook ${main} xmlns:r="${rel}"><sheets><sheet name="A" sheetId="1" r:id="rId1"/></sheets></workbook>`,
-      ),
-    },
-    {
-      name: "xl/_rels/workbook.xml.rels",
-      data: Buffer.from(
-        `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
-      ),
-    },
-    { name: "xl/worksheets/sheet1.xml", data: Buffer.from(sheet), says },
-    ...extra,
-  ]);
+const book = (sheet: string, extra: Entry[] = [], says?: number, kind: Kind = {}) =>
+  zip(
+    [
+      {
+        name: "xl/workbook.xml",
+        data: Buffer.from(
+          `<workbook ${main} xmlns:r="${rel}"><sheets><sheet name="A" sheetId="1" r:id="rId1"/></sheets>${kind.names ?? ""}</workbook>`,
+        ),
+      },
+      {
+        name: "xl/_rels/workbook.xml.rels",
+        data: Buffer.from(
+          `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
+        ),
+      },
+      { name: "xl/worksheets/sheet1.xml", data: Buffer.from(sheet), says },
+      ...extra,
+    ],
+    kind,
+  );
 const sheet = (rows: string, after = "") =>
   `<worksheet ${main}><sheetData>${rows}</sheetData>${after}</worksheet>`;
 const row = (n: number | string, text: string) =>
@@ -149,9 +175,109 @@ describe("readSpreadsheet", () => {
       `<row x=">" r="4000000000"/>`,
       `<row x=" r='1'" r="4000000000"/>`,
       `<!-- <row x=" --><row r="4000000000"/>`,
+      `<!-- <row r="1"> --><row r="4000000000"/>`,
+      `<!--><row r="1"/>--><row r="4000000000"/>`,
+      `<row r="1"><c r="A1" t="inlineStr"><is><t><![CDATA[<!--]]></t></is></c></row><row r="4000000000"/><!-- -->`,
+      `<row r="1"><c r="A1" t="inlineStr"><is><t><![CDATA[<row x="]]></t></is></c></row><row r="4000000000"/>`,
       `<?x <row x=" ?><row r="4000000000"/>`,
+      `<row r="&#52;000000000"/>`,
+      `<row\nr = '4000000000'/>`,
+      `<!DOCTYPE x [<!ENTITY a "<!--">]><row r="4000000000"/>`,
     ])
       expect(await codeOf(file(book(sheet(hidden)))), hidden).toBe("unreadable");
+  });
+
+  it("finds a huge merged block behind a comment or CDATA", async () => {
+    const huge = `<mergeCells><mergeCell ref="A1:XFD1048576"/></mergeCells>`;
+    for (const after of [
+      `<!-- <mergeCells x=" -->${huge}`,
+      `<!-- a --><!-- ">' -->${huge}`,
+      `<mergeCells><!-- --><mergeCell x="<!--" ref="$A$1:$XFD$1048576"/><!-- --></mergeCells>`,
+      `<x><![CDATA[<!--]]></x>${huge}<!-- -->`,
+    ])
+      expect(await codeOf(file(book(sheet(row(1, "x"), after)))), after).not.toBe("read");
+  });
+
+  it("does not mind a huge block that is only written in a comment or in text", async () => {
+    const text =
+      row(1, "a") + `<row r="2"><c r="A2"><v><![CDATA[<row r="4000000000">]]></v></c></row>`;
+    const comment = `<!-- <mergeCell ref="A1:XFD1048576"/> -->`;
+    expect((await readSpreadsheet(file(book(sheet(text, comment))), 500))[0]).toEqual(["a"]);
+  });
+
+  it("reads one-cell merges and merges with dollar signs", async () => {
+    const merges = `<mergeCells><mergeCell ref="A1"/><mergeCell ref="$A$2:$B$2"/></mergeCells>`;
+    expect(
+      await readSpreadsheet(file(book(sheet(row(1, "Email") + row(2, "a"), merges))), 500),
+    ).toEqual([["Email"], ["a", "a"]]);
+  });
+
+  it("reads zip64 files, and files with something in front of the zip", async () => {
+    const rows = sheet(row(1, "Email"));
+    for (const kind of [{ big: true }, { before: "JUNKJUNK" }, { big: true, before: "JUNK" }])
+      expect(await readSpreadsheet(file(book(rows, [], undefined, kind)), 500)).toEqual([
+        ["Email"],
+      ]);
+  });
+
+  it("keeps the same limits for them, whatever the file says", async () => {
+    const huge = sheet(row(1, "a".repeat(30_000_000)));
+    const many = Array.from({ length: 1200 }, (_, i) => ({
+      name: `x/${i}`,
+      data: Buffer.from("x"),
+    }));
+    for (const kind of [{ big: true }, { before: "JUNK" }, { big: true, before: "JUNK" }]) {
+      expect(await codeOf(file(book(huge, [], undefined, kind)))).toBe("unpacked");
+      expect(await codeOf(file(book(huge, [], 100, kind)))).toBe("unpacked");
+      expect(
+        await codeOf(file(book(sheet(row(1, "x")), many, undefined, { ...kind, saysCount: 3 }))),
+      ).toBe("unpacked");
+    }
+    expect(await codeOf(file(book(sheet(row(1, "x")), [], 9_000_000_000, { big: true })))).toBe(
+      "unpacked",
+    );
+  });
+
+  it("never opens names given to whole sheets, however they are written", async () => {
+    const name = '<definedName name="a">A!$A$1:$B$2</definedName>';
+    // Small blocks, but far too many cells if they were read: 4 cells each, 200,000 times.
+    const names = `<!-- </definedNames> --><definedNames x=">">${name.repeat(200_000)}</definedNames >`;
+    const started = performance.now();
+    expect(await codeOf(file(book(sheet(row(1, "x")), [], undefined, { names })))).toBe("read");
+    expect(performance.now() - started).toBeLessThan(3000);
+    const spy = vi.spyOn(ExcelJS.Workbook.prototype, "model", "set");
+    await codeOf(file(book(sheet(row(1, "x")), [], undefined, { names })));
+    const seen = spy.mock.calls[0][0] as unknown as { definedNames?: unknown[] };
+    spy.mockRestore();
+    expect(seen.definedNames ?? []).toEqual([]);
+  });
+
+  it("refuses many thousands of tiny merges, which take minutes to check against each other", async () => {
+    const refs = Array.from({ length: 20_000 }, (_, i) => `<mergeCell ref="A${i + 2}"/>`);
+    const f = file(book(sheet(row(1, "x"), `<mergeCells>${refs.join("")}</mergeCells>`)));
+    expect(await codeOf(f)).toBe("unpacked");
+  });
+
+  it("counts merged cells over all sheets together", async () => {
+    const block = sheet(row(1, "x"), `<mergeCells><mergeCell ref="A1:CV600"/></mergeCells>`);
+    const more = [2, 3].map((n) => ({
+      name: `xl/worksheets/sheet${n}.xml`,
+      data: Buffer.from(block),
+    }));
+    expect(await codeOf(file(book(block)))).toBe("read");
+    expect(await codeOf(file(book(block, more)))).toBe("unpacked");
+  });
+
+  it("makes no cells for the empty ones before a cell far to the right", async () => {
+    const getCell = vi.spyOn(
+      Object.getPrototypeOf(new ExcelJS.Workbook().addWorksheet().getRow(1)),
+      "getCellEx",
+    );
+    const far = `<row r="1"><c r="A1"><v>1</v></c><c r="XFD1"><v>2</v></c><c r="C1" s="0"/></row>`;
+    const [cells] = await readSpreadsheet(file(book(sheet(far))), 500);
+    expect(getCell.mock.calls.length).toBeLessThan(10);
+    getCell.mockRestore();
+    expect([cells.length, cells[0], cells[1], cells[16383]]).toEqual([16384, "1", "", "2"]);
   });
 
   it("ignores rules that cover whole sheets", async () => {

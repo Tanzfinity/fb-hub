@@ -18,6 +18,32 @@ export const REMEMBER_COOKIE = "fbhub-remember";
 export const REMEMBER_DAYS = 30;
 export const REMEMBER_MAX_AGE = REMEMBER_DAYS * 24 * 60 * 60;
 
+/**
+ * "The browser wrote the sign-in cookie itself." Safari keeps a cookie written by a page for
+ * 7 days at most, whatever it asks for, but not one set by the server. So the browser client
+ * leaves this mark, and on the next page load the proxy sets the same cookies again and removes
+ * it. It lasts an hour, like the session's token: after that the proxy renews the session anyway.
+ */
+export const SESSION_NEW_COOKIE = "fbhub-session-new";
+export const sessionNewOptions = (secure: boolean, keep = true) => ({
+  path: "/",
+  sameSite: "lax" as const,
+  httpOnly: false,
+  secure,
+  // A removal says it twice: Next.js drops "Max-Age=0" when it copies cookies onto a redirect.
+  ...(keep ? { maxAge: 60 * 60 } : { maxAge: 0, expires: new Date(0) }),
+});
+
+/** Whether cookies being written hold a session, rather than remove one. */
+export const holdsSession = (cookies: { value: string; options?: { maxAge?: number } }[]) =>
+  cookies.some((c) => c.value && c.options?.maxAge !== 0);
+
+/** The Supabase session cookie of this project, whole or in numbered parts. */
+export function isSessionCookie(name: string, supabaseUrl: string): boolean {
+  const key = `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token`;
+  return name === key || (name.startsWith(`${key}.`) && /^\d+$/.test(name.slice(key.length + 1)));
+}
+
 export type CookieOptionsLike = {
   maxAge?: number;
   expires?: Date;

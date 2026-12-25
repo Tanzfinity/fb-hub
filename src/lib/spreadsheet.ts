@@ -75,7 +75,11 @@ export async function readSpreadsheet(file: File, maxRows: number): Promise<stri
       sheet?.eachRow({ includeEmpty: false }, (row) => {
         if (rows.length > maxRows + 1) return;
         const cells: string[] = [];
-        row.eachCell({ includeEmpty: true }, (cell, col) => {
+        // Only cells with something in them: asking for the empty ones too would create them, up
+        // to 16,384 in each row. The rest stay "", as many as the row has.
+        cells.length = row.cellCount;
+        length += row.cellCount;
+        row.eachCell({ includeEmpty: false }, (cell, col) => {
           const text = cellText(cell.value);
           length += text.length;
           if (length > UNPACKED_MAX_BYTES) throw new WorkbookTooLarge();

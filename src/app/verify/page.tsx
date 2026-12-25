@@ -9,7 +9,7 @@ import { Alert } from "@/components/ui/feedback";
 import { SignOutForm } from "@/components/push/sign-out-form";
 import { requireSession } from "@/core/auth";
 import { createClient } from "@/lib/supabase/server";
-import { safeNextPath } from "@/lib/utils";
+import { afterCodePath } from "@/core/after-code";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("mfa.verify");
@@ -22,8 +22,10 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function VerifyPage({ searchParams }: PageProps<"/verify">) {
   const sp = await searchParams;
-  const next = safeNextPath(sp.next);
-  await requireSession(`/verify?next=${encodeURIComponent(next)}`);
+  const next = afterCodePath(sp.next);
+  const { aal } = await requireSession(`/verify?next=${encodeURIComponent(next)}`);
+  // The code is already entered: "back", a bookmark, or a second tab.
+  if (aal === "aal2") redirect(next);
   const t = await getTranslations("mfa.verify");
   const supabase = await createClient();
   const { data, error } = await supabase.auth.mfa.listFactors();

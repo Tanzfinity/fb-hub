@@ -1,11 +1,19 @@
 "use client";
 
+import { unstable_isUnrecognizedActionError } from "next/navigation";
 import Link from "@/components/ui/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { FORBIDDEN_DIGEST } from "@/core/permissions";
 
 export type PageError = { error: Error & { digest?: string }; reset: () => void };
+
+/**
+ * What "Try again" does. A tab opened before a release posts to a server action the new release
+ * no longer has; showing the same page again would fail the same way, so the page is loaded afresh.
+ */
+export const retryFor = (error: Error, reset: () => void, reload: () => void) =>
+  unstable_isUnrecognizedActionError(error) ? reload : reset;
 
 /** What an error page says. The page around it differs: with or without the workspace menus. */
 export function ErrorMessage({ error, reset }: PageError) {
@@ -23,7 +31,9 @@ export function ErrorMessage({ error, reset }: PageError) {
           <Link href="/app">{t("forbiddenHome")}</Link>
         </Button>
       ) : (
-        <Button onClick={reset}>{t("retry")}</Button>
+        <Button onClick={retryFor(error, reset, () => window.location.reload())}>
+          {t("retry")}
+        </Button>
       )}
     </>
   );

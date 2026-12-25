@@ -30,6 +30,9 @@ end;
 $$;
 revoke all on function private.notify_two_step_on() from public, anon, authenticated;
 
+-- Adding a trigger waits for sign-ins in progress and holds up new ones: give up after 3 seconds
+-- (the migration then fails whole and can be run again).
+set local lock_timeout = '3s';
 do $$
 begin
   create trigger on_two_step_turned_on after update of status on auth.mfa_factors
