@@ -14,15 +14,15 @@ export async function CompanyDetails({
 }) {
   const t = await getTranslations("legal.company");
   const { companyNumber: number, email, telephone } = details;
-  const who = [
-    t("line", {
-      product: details.productName,
-      name: details.legalName,
-      country: details.registeredIn,
-    }),
-    number ? t("number", { number }) : null,
-    t("office", { office: details.registeredOffice }),
-  ].filter(Boolean);
+  const { legalName: name, registeredOffice: office } = details;
+  // Without a registered company, only the product name: nothing here may suggest there is one.
+  const who = name
+    ? [
+        t("line", { product: details.productName, name, country: details.registeredIn }),
+        number ? t("number", { number }) : null,
+        office ? t("office", { office }) : null,
+      ].filter(Boolean)
+    : [details.productName];
   const contact = [
     email ? t("email", { email }) : null,
     telephone ? t("telephone", { telephone }) : null,

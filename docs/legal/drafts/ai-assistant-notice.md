@@ -1,4 +1,4 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # The Taventra Hub Assistant: how it works and how it uses data
 
@@ -75,14 +75,14 @@ If an answer looks wrong, tell your manager.
 
 ## Who is responsible for your data
 
-Your **employer** (the business that uses Taventra Hub) is the **controller** of the data in its workspace, including your questions. It decides whether to use the Assistant and how. **Taventra** (Tanzfinity LTD) is its **processor**: we run the service on its instructions, under a data processing agreement. Your employer's staff privacy notice explains its lawful basis and your rights.
+Your **employer** (the business that uses Taventra Hub) is the **controller** of the data in its workspace, including your questions. It decides whether to use the Assistant and how. **Taventra Hub** ("Taventra") is its **processor**: we run the service on its instructions, under a data processing agreement. Your employer's staff privacy notice explains its lawful basis and your rights.
 
 You have rights over your personal data, including the right to see it, to have it corrected, and in some cases to object or have it deleted. Please ask your employer first. We will help them respond.
 
 ## Questions and complaints
 
 1. **Ask your employer** (your manager or the person who looks after data protection). They must provide a way to complain about how your data is used, acknowledge your complaint within 30 days, and tell you the outcome.
-2. **Contact us** by email at {{EMAIL}}, or by post at Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom. If your question is about your employer's use of the Assistant, we will pass it to them promptly and help them deal with it.
+2. **Contact us** by email at {{EMAIL}}, or by post at Taventra Hub, Inglewood, Llanwddyn, SY10 0LX, United Kingdom. If your question is about your employer's use of the Assistant, we will pass it to them promptly and help them deal with it.
 3. **Complain to the regulator.** You can complain to the Information Commission (ICO): [ico.org.uk/make-a-complaint](https://ico.org.uk/make-a-complaint/), or ICO, 4th Floor, No.3 Circle Square, 5 Hawkshaw Street, Manchester M1 7BL.
 
 ## Changes to this notice
@@ -143,3 +143,4 @@ We will update this notice if the Assistant changes, and give businesses notice 
 - 05/12/2026: The "Report this answer" option was removed: `src/modules/assistant` has no such control (checked 05/12/2026). Re-add the sentence if one is built (open point 8).
 - 05/12/2026: Notice before live answers set at 30 days, matching the sub-processor change notice.
 - 05/12/2026: Header changed to the website version line; links updated to the final site paths (/legal/sub-processors).
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).

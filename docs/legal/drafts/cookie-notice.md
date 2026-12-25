@@ -1,8 +1,8 @@
-> **Pilot version 1.0** · Last updated 07/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # Cookies and storage notice
 
-This notice explains the cookies and similar technologies that Taventra Hub, run by Tanzfinity LTD ("we", "us"), stores on or reads from your phone, tablet or computer. "Similar technologies" here means your browser's local storage, a service worker, a notification (push) subscription, and reading your device's location when you clock in.
+This notice explains the cookies and similar technologies that Taventra Hub ("we", "us") stores on or reads from your phone, tablet or computer. "Similar technologies" here means your browser's local storage, a service worker, a notification (push) subscription, and reading your device's location when you clock in.
 
 ## In short
 
@@ -154,3 +154,4 @@ Questions about this notice: {{EMAIL}}. Our [privacy notice](/legal/privacy-noti
 - 05/12/2026: `rota.statsOpen`: closing the panel now deletes the setting (`rota-board.tsx` removes the key on close), so the TO BUILD note was removed and "Your choices" says closing the panel deletes it (open point 2 closed for this item).
 - 05/12/2026: The other TO BUILD items now describe what works today: choosing Light removes `fbhub-theme`; expanding the menu removes `fbhub-sidebar`; clearing this site's cookies removes the property cookie; clearing cookies and site data removes all display choices (and signs the person out). A "forget my chosen site" option and a single display-settings switch are still not built (open point 3 and the earlier switch idea remain open; add them to "Your choices" when built).
 - 05/12/2026: References to "drafting note 3" and "drafting note 5" were removed from the table; those notes remain below. "Last updated" line removed from the body (the header carries the date); links updated to the final site paths.
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).

@@ -14,14 +14,15 @@ _Created 04/12/2026 at the owner's request: "keep it for when we finish the proj
 
 ## 1a. Company details for the website (owner, 05/12/2026)
 
-**Required before launch: contact email, telephone, company number and ICO registration number are still missing.** The law asks for them on the website, and since 25/12/2026 nothing in the footer shows that they are missing: a missing detail is left out and appears by itself once it is filled in.
+**Required before launch: company name, contact email, telephone, company number and ICO registration number are still missing.** The law asks for them on the website, and since 25/12/2026 nothing in the footer shows that they are missing: a missing detail is left out and appears by itself once it is filled in.
 
 Shown in the footer of every public page and in the legal pages, from `src/legal/company.ts`. In the legal pages, a table row or list line that only gives a missing detail is left out too; sentences that need it still say "to be added before launch".
-- [x] Company name: **Tanzfinity LTD**, registered in England and Wales. Not registered for VAT, so no VAT number is shown.
-- [x] Registered office: **Inglewood, Llanwddyn, SY10 0LX, United Kingdom**.
+- [ ] **Company name** (required before launch): the owner confirmed on 25/12/2026 that **Tanzfinity LTD is not registered yet**, so the footer and legal pages name only Taventra Hub. Once it is incorporated, set `legalName`, `companyNumber` and `registeredOffice` (planned: Inglewood, Llanwddyn, SY10 0LX, United Kingdom) in `src/legal/company.ts`, put the company back in the legal pages (each one's drafting notes say what changed), and raise `LEGAL_VERSION`, because the other party to the contract changes. A test stops the pages claiming a company while `legalName` is empty.
+- [ ] **Who is behind Taventra Hub until then:** a business trading under a name that is not the owner's own must show the owner's name and an address for documents on its website and to customers (Companies Act 2006 Part 41, SI 2015/17; `docs/legal/drafts/company-information.md`, open point 1). Not shown: the owner asked for Taventra Hub only. Settle it with the solicitor before any real business signs up. No contract can be signed in the company's name before it exists.
+- [x] Not registered for VAT, so no VAT number is shown.
 - [ ] **Contact email** (required before launch): Set `email` in `src/legal/company.ts`; the `{{EMAIL}}` token fills every legal page.
 - [ ] **Telephone number** (required before launch): required by the Provision of Services Regulations 2009. Set `telephone` in the same file.
-- [ ] **Company number** (required before launch): once the company is incorporated, set `companyNumber`. Until then the site shows "Tanzfinity LTD" without a number, and the footer still says it is "a company registered in England and Wales". Showing "LTD" before incorporation should be checked with the solicitor.
+- [ ] **Company number** (required before launch): once the company is incorporated, set `companyNumber`. It shows only together with the company name.
 - [ ] **ICO registration number** (required before launch): after paying the fee (§2), set `icoNumber`.
 - [x] Company details on **every public page**: done 05/12/2026 (owner: "build points 1–5"). The shared footer is on sign-in, request access, the demo, the Help Centre and invitation pages, and the landing and legal pages keep theirs. Once the details above are filled in, they show everywhere.
 - [ ] **When a legal page changes:** update its "Pilot version" line. If the terms of service, DPA or acceptable use policy change in a way people must accept again, raise `LEGAL_VERSION` in `src/legal/version.ts`. Everyone is then asked to accept the acceptable use policy again. Businesses do not yet re-accept the terms of service and DPA in the app, so send the change notice the terms describe.

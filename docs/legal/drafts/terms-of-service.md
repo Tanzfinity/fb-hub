@@ -1,12 +1,12 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # Taventra Hub customer terms
 
-These terms (the **Terms**) set out the agreement between Tanzfinity LTD and the business that signs up to use Taventra Hub. Please read them carefully, especially clause 19 (your responsibilities for compliance), clause 20 (the Assistant) and clause 22 (limits on our liability).
+These terms (the **Terms**) set out the agreement between Taventra Hub and the business that signs up to use it. Please read them carefully, especially clause 19 (your responsibilities for compliance), clause 20 (the Assistant) and clause 22 (limits on our liability).
 
 Taventra Hub is for **business customers only**. It is not offered to consumers.
 
-**Who we are.** Taventra Hub is provided by Tanzfinity LTD, a private company limited by shares, registered in England and Wales with company number {{COMPANY_NUMBER}}. Registered office: Inglewood, Llanwddyn, SY10 0LX, United Kingdom. Email: {{EMAIL}}. Telephone: {{TELEPHONE}}.
+**Who we are.** In these Terms, "we" and "us" mean Taventra Hub. Postal address: Inglewood, Llanwddyn, SY10 0LX, United Kingdom. Email: {{EMAIL}}. Telephone: {{TELEPHONE}}.
 
 ---
 
@@ -358,7 +358,7 @@ in each case arising out of or in connection with the Agreement, even if the los
 
 26.1 Day-to-day communications may be sent through the Service or by email.
 
-26.2 Formal notices under the Agreement (for example of breach, termination or a claim) must be in writing and sent by email: to us at {{EMAIL}}; and to you at the Account Owner's email address and any notices email address in your Order Form. Formal notices may also be sent by post or by hand to our registered office or to your address in your Order Form.
+26.2 Formal notices under the Agreement (for example of breach, termination or a claim) must be in writing and sent by email: to us at {{EMAIL}}; and to you at the Account Owner's email address and any notices email address in your Order Form. Formal notices may also be sent by post or by hand to our postal address or to your address in your Order Form.
 
 26.3 A notice is treated as received: by email, at the time of sending if sent before 17:00 on a Business Day, or otherwise at 09:00 on the next Business Day (unless the sender receives a delivery failure message); by hand, on delivery; by first class post, at 09:00 on the second Business Day after posting.
 
@@ -448,3 +448,4 @@ Evidence tags: **[V]** verified on a primary source in the research notes; **[S]
 - 05/12/2026: Defaults filled in (open point 7, owner may change before use): Fees charged on the basis in the Order Form (no pricing page or payment provider exists yet, so both are left to the Order Form); billing monthly or annually in advance as in the Order Form; upgrades pro rata for the rest of the billing period; payment 14 days; invoice disputes 14 days; price change notice 30 days; confidentiality 5 years; maintenance notice 48 hours; support by email during UK business hours (09:00–17:00 Monday to Friday, excluding bank holidays) with a 1 Business Day acknowledgement aim; service change notice 30 days; change termination window 30 days; suspension after 14 days overdue with 7 days' notice; renewal notice 30 days (monthly plans: before the end of the month); renewal reminder 30 days; our convenience termination 90 days; export window 30 days; deletion from live systems 30 days; backups and logs within 12 months; force majeure 30 days; terms change notice 30 days.
 - 05/12/2026: "No uptime level or service credits" bracket kept as plain text ("during a Pilot or until we publish a service level policy"). Notices to the customer go to the Account Owner's email and any notices email in the Order Form.
 - 05/12/2026: File-name references and URL placeholders replaced with links: /legal/acceptable-use-policy, /legal/data-processing-agreement, /legal/pilot-terms, /legal/terms-of-service, /legal/staff-privacy-notice-template, /legal/complaints. Lettered sub-clauses that sat on consecutive lines are now list items so the site renderer shows them on separate lines. Header changed to the website version line.
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).

@@ -1,4 +1,4 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # Company information
 
@@ -6,16 +6,12 @@ This page tells you who runs Taventra Hub and how to contact us.
 
 ## Who we are
 
-Taventra Hub is an operations workspace for hospitality businesses (hotels, restaurants, bars and similar venues). Taventra Hub is provided by Tanzfinity LTD.
+Taventra Hub is an operations workspace for hospitality businesses (hotels, restaurants, bars and similar venues).
 
 | | |
 |---|---|
-| Registered company name | Tanzfinity LTD |
-| Product name | Taventra Hub |
-| Legal form | Private company limited by shares |
-| Registered in | England and Wales |
-| Company number | {{COMPANY_NUMBER}} (registered at Companies House) |
-| Registered office and postal address | Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
+| Name | Taventra Hub |
+| Postal address | Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
 | VAT | We are not registered for VAT |
 | Data protection registration | Registered with the Information Commission, registration number {{ICO_NUMBER}} |
 
@@ -27,13 +23,13 @@ Taventra Hub is for business use only. It is not offered to consumers.
 |---|---|
 | General enquiries | Email: {{EMAIL}} |
 | Telephone | {{TELEPHONE}} (09:00–17:00 UK time, Monday to Friday, excluding bank holidays) |
-| Post | Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
+| Post | Taventra Hub, Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
 | Customer support | Email: {{EMAIL}} |
 | Privacy and data protection requests | Email: {{EMAIL}} |
 | Accessibility requests and alternative formats | Email: {{EMAIL}} |
 | Complaints | See our [complaints procedure](/legal/complaints) or email {{EMAIL}} |
 | Reporting a security vulnerability | Email: {{EMAIL}} |
-| Formal legal notices | By post to our registered office, marked "For the attention of the Directors" |
+| Formal legal notices | By post to our postal address, marked "Legal notice" |
 
 We aim to reply to emails within 2 working days.
 
@@ -52,10 +48,6 @@ All prices are in pounds sterling (£). We are not registered for VAT, so no VAT
 ## Professional bodies and insurance
 
 We are not a member of a regulated profession and our service does not need authorisation from a regulator. We are not a member of any trade body or code of conduct that offers an out-of-court dispute resolution scheme.
-
-## Written request for our registered office
-
-If you deal with us in the course of business, you can ask us in writing for our registered office address and we will send it to you within five working days.
 
 ---
 
@@ -92,3 +84,4 @@ If you deal with us in the course of business, you can ask us in writing for our
 - 05/12/2026: Professional indemnity insurer clause removed: no policy is held. Trade-body statement kept without brackets.
 - 05/12/2026: The "Footer block (show on every page)" section was implementation guidance, not page content, so it was moved here. Footer text to use site-wide: "Taventra Hub is provided by Tanzfinity LTD, a private company limited by shares, registered in England and Wales with company number {{COMPANY_NUMBER}}. Registered office: Inglewood, Llanwddyn, SY10 0LX, United Kingdom." with links to /legal/company-information, /legal/website-terms-of-use, /legal/acceptable-use-policy, /legal/privacy-notice, /legal/cookie-notice, /legal/accessibility-statement and /legal/complaints. It must be readable without zooming and not hidden behind a collapsed menu.
 - 05/12/2026: Links updated to the final site paths (open point 7 closed). The `{#contact}` heading anchor was removed because the site renderer does not support it.
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).

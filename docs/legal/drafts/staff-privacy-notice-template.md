@@ -1,4 +1,4 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # Staff privacy notice template: information recorded in Taventra Hub
 
@@ -26,7 +26,7 @@ We use an app called **Taventra Hub** to plan rotas, record working time, run ch
 
 *(Employer to fill in: If you have a data protection officer, add their name and contact details here. Most small hospitality businesses do not need one.)*
 
-**Who is Taventra?** Taventra Hub is provided by Tanzfinity LTD ("Taventra"). Taventra stores and handles your information for us, only on our instructions, under a contract that requires it to keep your information safe. Taventra does not use your work information for its own purposes and does not sell it. Taventra has its own [privacy notice](/legal/privacy-notice) for the information it needs to run your sign-in and keep the app secure.
+**Who is Taventra?** Taventra Hub ("Taventra") is the service your employer uses. Taventra stores and handles your information for us, only on our instructions, under a contract that requires it to keep your information safe. Taventra does not use your work information for its own purposes and does not sell it. Taventra has its own [privacy notice](/legal/privacy-notice) for the information it needs to run your sign-in and keep the app secure.
 
 ## 2. What we record about you, and why
 
@@ -267,3 +267,4 @@ _These notes are for Taventra and its solicitor, not for the employer. Remove th
 - 05/12/2026: Fixed an employer example in section 12 that an earlier bulk replacement had turned into our {{EMAIL}} token: it is the employer's own complaint route.
 - 05/12/2026: ICO telephone removed (open point 10); section 12 now points to https://ico.org.uk/make-a-complaint/ for other ways to contact the ICO.
 - 05/12/2026: Underscore italics changed to asterisks for the site renderer; header changed to the website version line.
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).

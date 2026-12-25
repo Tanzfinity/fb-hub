@@ -1,10 +1,10 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # Taventra Hub Data Processing Agreement
 
 This Data Processing Agreement (the **DPA**) forms part of the agreement between:
 
-- **Tanzfinity LTD**, a company registered in England and Wales under number {{COMPANY_NUMBER}}, whose registered office is at Inglewood, Llanwddyn, SY10 0LX, United Kingdom (**Taventra**, **we**, **us**); and
+- **Taventra Hub**, whose postal address is Inglewood, Llanwddyn, SY10 0LX, United Kingdom (**Taventra**, **we**, **us**); and
 - the business that has signed up to Taventra Hub and accepted the Terms (the **Customer**, **you**).
 
 It applies whenever we process personal data on your behalf in providing Taventra Hub.
@@ -251,7 +251,7 @@ Where we cannot give all of this at once, we will give it in phases without furt
 
 15.5 This DPA is governed by the law of England and Wales, and the courts of England and Wales have exclusive jurisdiction, as in the Terms.
 
-15.6 Contacts: Taventra privacy contact: email {{EMAIL}}, or post to Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom. Your contact is the account owner named in Taventra Hub, unless you tell us a different privacy contact.
+15.6 Contacts: Taventra privacy contact: email {{EMAIL}}, or post to Taventra Hub, Inglewood, Llanwddyn, SY10 0LX, United Kingdom. Your contact is the account owner named in Taventra Hub, unless you tell us a different privacy contact.
 
 ---
 
@@ -422,3 +422,4 @@ This Annex describes the measures in place on 05/12/2026. Items marked **Planned
 - 05/12/2026: Clause 14.1 now cites clause 22 of the customer terms and clause 11 of the pilot terms. Clause 15.5: England and Wales, the same as the Terms (the "align with the Terms" note is resolved). Clause 6.4 remedy (termination with a pro-rata refund) matches customer terms clause 6.7, so its DRAFTING note was removed (open point 1 still asks the solicitor to confirm Article 28(2)).
 - 05/12/2026: Annex 1 retention: deleted people 10 years (owner decision 04/12/2026, still flagged in open point 5); Supabase logs 7 days; Vercel runtime logs "up to 1 day" (1 hour on Hobby, 1 day on Pro); backup marked "planned" in plain text. Access tokens: 1 hour (Supabase default; confirm the project setting before publishing).
 - 05/12/2026: Annex 2 Part B now mentions "other browser makers' push services" without naming Microsoft (open point 9 remains). Links use the final site paths; header changed to the website version line.
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).

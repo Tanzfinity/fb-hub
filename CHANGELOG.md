@@ -2,18 +2,19 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## An alert when an event enquiry arrives (25/12/2026, not yet applied to live)
+## An alert when an event enquiry arrives (25/12/2026, live 25/12/2026)
 
 - **Managers are told straight away** when somebody sends an event enquiry from the website: a notification under My work, Updates, and on the phone for those who turned phone notifications on. It goes to exactly the people who can answer enquiries at that property. The 24-hour reminder in My work stays.
-- It gives the type of event, date, number of guests and property, never the visitor's name, contact details or message.
+- The title gives the type of event and its date, so several can be told apart; inside are the number of guests and the property. It never shows the visitor's name, contact details or message.
 - The help guide **Take event enquiries on your website** says so.
-- One database change, `20261231100000_ev_enquiry_alert`, **not yet applied to the live database**. Apply it before or with this release, because the help guide already describes it.
+- One database change, live 25/12/2026: `20261231100000_ev_enquiry_alert`.
 
 ## Help button on Home and the rota, tidier sign-in pages (25/12/2026)
 
 - **Home, the staff Home, the rota and the rota print page now have the round "?" button**, like every other page. On the staff Home it opens **Your first shift**. The button is never printed.
 - **Company details that are not known yet are left out** of the footer on the public pages, instead of "to be added before launch". Each one appears by itself once it is filled in. In the legal pages, table rows and list lines that only give a missing detail are left out as well; sentences are unchanged. The missing details are listed as required before launch in `docs/LAUNCH_REMINDERS.md`.
 - **Sign-in pages:** "Data stored in London" is removed. The legal pages still say where data is held.
+- **No company claim:** Tanzfinity LTD is not registered yet, so the footer, sign-in pages and legal pages name only Taventra Hub, with no "registered in England and Wales" or registered office. The legal pages keep the postal address. A test stops the claim coming back before the company exists.
 - No permission or database change.
 
 ## Events online enquiries (25/12/2026)

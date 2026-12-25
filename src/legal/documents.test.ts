@@ -37,11 +37,22 @@ describe("published legal pages", () => {
   }
 });
 
+describe("before the company is registered", () => {
+  // Owner, 25/12/2026: Tanzfinity LTD is not registered yet. Remove this once it is (LAUNCH_REMINDERS §1a).
+  for (const slug of legalSlugs)
+    it.skipIf(company.legalName)(`${slug}: does not claim a registered company`, () => {
+      expect(publishedText(read(slug)), slug).not.toMatch(
+        /tanzfinity|\{\{COMPANY_NUMBER\}\}|registered (in England|office|company)|limited by shares|companies house|private company/i,
+      );
+    });
+});
+
 describe("company details still missing", () => {
   // They are left out of the website, so only this list says they are needed.
   it("are open items in the launch reminders", () => {
     const reminders = readFileSync(path.join(process.cwd(), "docs", "LAUNCH_REMINDERS.md"), "utf8");
     const labels = {
+      legalName: "Company name",
       email: "Contact email",
       telephone: "Telephone number",
       companyNumber: "Company number",

@@ -1,10 +1,10 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # Accessibility statement for Taventra Hub
 
 This statement applies to the Taventra Hub website at this website and the Taventra Hub web app (including the public landing pages, sign-in pages, request-access form, public Help Centre, demo sandbox and the signed-in workspace on desktop and mobile browsers).
 
-Taventra Hub is provided by Tanzfinity LTD. We want as many people as possible to be able to use it, including people with disabilities. For example, you should be able to:
+We want as many people as possible to be able to use Taventra Hub, including people with disabilities. For example, you should be able to:
 
 - change colours, contrast levels and fonts using your browser or device settings;
 - zoom in up to 200% without the text spilling off the screen, and use the app on screens as narrow as 320 pixels without scrolling sideways;
@@ -35,7 +35,7 @@ If you need information in a different format (for example large print, an acces
 
 - email: {{EMAIL}}
 - telephone: {{TELEPHONE}} (09:00–17:00 UK time, Monday to Friday, excluding bank holidays)
-- post: Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom
+- post: Taventra Hub, Inglewood, Llanwddyn, SY10 0LX, United Kingdom
 
 Please tell us the page or feature, what went wrong and what assistive technology (if any) you were using.
 
@@ -51,7 +51,7 @@ If you are not happy with how we respond, you can contact the [Equality Advisory
 
 ## Technical information about this service's accessibility
 
-Tanzfinity LTD is committed to making its website and app accessible. We publish this statement voluntarily; as a private company we are not covered by the accessibility regulations for public sector bodies.
+Taventra Hub is committed to making its website and app accessible. We publish this statement voluntarily; as a private business we are not covered by the accessibility regulations for public sector bodies.
 
 ### Compliance status
 
@@ -110,3 +110,4 @@ We will review this statement by 05/06/2027, or sooner after the screen reader t
 - 05/12/2026: Screen reader testing target set to "before the end of the pilot"; review date set to 05/06/2027 (or sooner after the screen reader testing); statement prepared and last reviewed 05/12/2026 (open point 3 closed for dates).
 - 05/12/2026: Response targets set at 5 working days (acknowledgement) and 10 working days (full reply); the owner must be able to meet them.
 - 05/12/2026: Website domain placeholder replaced with "this website".
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).

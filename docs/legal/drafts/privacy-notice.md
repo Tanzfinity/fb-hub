@@ -1,8 +1,8 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # Privacy notice
 
-This notice explains how Tanzfinity LTD ("Taventra", "we", "us") uses personal information when we decide why and how it is used. It covers:
+This notice explains how Taventra Hub ("Taventra", "we", "us") uses personal information when we decide why and how it is used. It covers:
 
 - people who visit our website or ask for access to Taventra Hub;
 - the contacts at our customer businesses (account administrators and billing contacts);
@@ -17,7 +17,7 @@ It does **not** cover the information our customers put into their own workspace
 
 | | |
 |---|---|
-| **Who we are** | Tanzfinity LTD, which provides Taventra Hub. Contact: {{EMAIL}}. |
+| **Who we are** | Taventra Hub. Contact: {{EMAIL}}. |
 | **Your employer's workspace** | If you use Taventra Hub at work, your employer decides what is recorded about you and is responsible for it. Ask your employer first. We act on their instructions. |
 | **What we use ourselves** | Enquiry and contact details, sign-in and security information, demo use, support requests and notification settings. |
 | **Why** | To answer enquiries, run customer accounts, keep Taventra Hub secure, and provide the demo, support and notifications you ask for. |
@@ -32,8 +32,8 @@ It does **not** cover the information our customers put into their own workspace
 
 | | |
 |---|---|
-| Company | Tanzfinity LTD, registered in England and Wales, company number {{COMPANY_NUMBER}} |
-| Registered office and postal address | Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
+| Name | Taventra Hub |
+| Postal address | Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
 | Email for privacy questions and requests | Email: {{EMAIL}} |
 | Telephone | {{TELEPHONE}} |
 | Data protection registration | Registered with the Information Commission, registration number {{ICO_NUMBER}} |
@@ -257,7 +257,7 @@ You have the right to:
 
 We do not rely on consent for anything in this notice. If we ever do, you will be able to withdraw it at any time.
 
-To use your rights, email {{EMAIL}} or write to us at Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom. We may ask you to confirm your identity if we are not sure who you are. We will reply within one month, or tell you within that month if we need longer (up to two further months for complex requests). There is usually no charge.
+To use your rights, email {{EMAIL}} or write to us at Taventra Hub, Inglewood, Llanwddyn, SY10 0LX, United Kingdom. We may ask you to confirm your identity if we are not sure who you are. We will reply within one month, or tell you within that month if we need longer (up to two further months for complex requests). There is usually no charge.
 
 If your request is about your employer's workspace, see section 2.2.
 
@@ -269,7 +269,7 @@ If you are unhappy with how we have used your personal information, you have the
 
 - email {{EMAIL}};
 - follow our [complaints procedure](/legal/complaints);
-- write to Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom; or
+- write to Taventra Hub, Inglewood, Llanwddyn, SY10 0LX, United Kingdom; or
 - call {{TELEPHONE}}.
 
 We accept complaints however they reach us. We will:
@@ -362,3 +362,4 @@ We will update this notice when we change how we use personal information. The d
 - 05/12/2026: Email and payment provider rows removed from section 7 and replaced with a sentence that none is used yet and the list will be updated before either is used (open point 13). Billing row kept as "only once we charge"; "VAT details" dropped because we are not VAT registered.
 - 05/12/2026: Retention defaults (open points 5–8, owner may change; deletion jobs for access requests, support and complaints records, sign-in history and the platform audit log still need building before these periods are true): access requests not converted 12 months; customer contacts 6 years after the relationship; billing records 6 years; sign-in account kept while the person is in a workspace and, after deletion by a business, for as long as the business keeps its records (currently 10 years, owner decision 04/12/2026), then deleted unless used elsewhere; Vercel logs "up to 1 day" (1 hour on Hobby); sign-in history up to 12 months; platform staff action records 6 years; support 2 years; complaints 3 years (same as complaints.md).
 - 05/12/2026: "Last updated" line removed from the body (the header carries the date); links updated to the final site paths.
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).

@@ -1,4 +1,4 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # Website terms of use
 
@@ -6,9 +6,9 @@ These terms explain the rules for using the public Taventra Hub website. Please 
 
 ## 1. Who we are
 
-Taventra Hub is provided by Tanzfinity LTD ("**we**", "**us**", "**our**"), a private company limited by shares, registered in England and Wales with company number {{COMPANY_NUMBER}}. Our registered office is Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
+In these terms, "**we**", "**us**" and "**our**" mean Taventra Hub. Our postal address is Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
 
-You can contact us by email at {{EMAIL}}, by telephone on {{TELEPHONE}} or by post at Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom. Full details are on our [company information page](/legal/company-information).
+You can contact us by email at {{EMAIL}}, by telephone on {{TELEPHONE}} or by post at Taventra Hub, Inglewood, Llanwddyn, SY10 0LX, United Kingdom. Full details are on our [company information page](/legal/company-information).
 
 ## 2. What these terms cover
 
@@ -168,3 +168,4 @@ If you have any questions about these terms or want to report a problem with the
 - 05/12/2026: Pilot terms now referenced and linked (/legal/pilot-terms) instead of the bracketed "[and pilot terms]".
 - 05/12/2026: Website domain placeholder replaced with "this website"; demo deletion period set to "about 24 hours" to match the code (open point 5); "Last updated" line removed from the body because the header now carries the date. Links updated to the final site paths, including /request-access and /help (open point 7 closed).
 - 05/12/2026: England and Wales kept as the only law and courts; the Scotland and Northern Ireland jurisdiction question (open point 3) stays with the solicitor.
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).

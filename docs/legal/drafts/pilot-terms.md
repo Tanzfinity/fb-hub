@@ -1,10 +1,10 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # Taventra Hub pilot terms
 
-These pilot terms (the **Pilot Terms**) apply when Tanzfinity LTD (**we**, **us**) gives your business (**you**) free access to Taventra Hub as part of a pilot. They add to our [customer terms](/legal/terms-of-service) (the **Customer Terms**). Words defined in the Customer Terms have the same meaning here.
+These pilot terms (the **Pilot Terms**) apply when Taventra Hub (**we**, **us**) gives your business (**you**) free access to the service as part of a pilot. They add to our [customer terms](/legal/terms-of-service) (the **Customer Terms**). Words defined in the Customer Terms have the same meaning here.
 
-Taventra Hub is provided by Tanzfinity LTD, registered in England and Wales with company number {{COMPANY_NUMBER}}. Registered office: Inglewood, Llanwddyn, SY10 0LX, United Kingdom. Email: {{EMAIL}}.
+Our postal address: Inglewood, Llanwddyn, SY10 0LX, United Kingdom. Email: {{EMAIL}}.
 
 ---
 
@@ -123,7 +123,7 @@ The details of your Pilot are set out in your **pilot confirmation**: the email 
 | DPA signed on | As set out in your pilot confirmation |
 | Real data confirmed ready on | As set out in your pilot confirmation |
 | Accepted for the customer (name, role and date) | As set out in your pilot confirmation |
-| Accepted for Tanzfinity LTD (name, role and date) | As set out in your pilot confirmation |
+| Accepted for Taventra Hub (name, role and date) | As set out in your pilot confirmation |
 
 ---
 
@@ -163,3 +163,4 @@ Evidence tags: **[V]** verified on a primary source in the research notes; **[S]
 - 05/12/2026: Defaults: notice to end the Pilot 14 days; Pilot Export Window 30 days; deletion from live systems 30 days; backups and logs within 12 months; support by email during UK business hours (09:00–17:00 Monday to Friday, excluding bank holidays). These match terms-of-service.md and the DPA (open point 3).
 - 05/12/2026: Insurance: no policy is held (open point 4 answered: none). England and Wales only for law and courts (open point 5 remains for the solicitor).
 - 05/12/2026: Links: customer terms /legal/terms-of-service, staff privacy notice template /legal/staff-privacy-notice-template. Lettered sub-clauses in 8.2 are now list items. Header changed to the website version line.
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).

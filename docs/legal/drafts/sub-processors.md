@@ -1,8 +1,8 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # Taventra Hub sub-processors
 
-When your business uses Taventra Hub, your business is the controller of the personal data in your workspace, and Tanzfinity LTD (**Taventra**) is its processor. To run the service, we use a small number of other companies, called **sub-processors**. This page lists them, what they do, what data they handle, where, and how that data is protected when it leaves the UK.
+When your business uses Taventra Hub, your business is the controller of the personal data in your workspace, and Taventra Hub (**Taventra**) is its processor. To run the service, we use a small number of companies, called **sub-processors**. This page lists them, what they do, what data they handle, where, and how that data is protected when it leaves the UK.
 
 Our [Data Processing Agreement](/legal/data-processing-agreement) (DPA) sets out the rules, including your right to object to changes. Our [privacy notice](/legal/privacy-notice) explains how we use personal data for our own purposes, such as your account and billing details.
 
@@ -78,7 +78,7 @@ If we offer live AI answers in future, we expect to use the provider below. We w
 
 ## Contact
 
-Questions about this list: email {{EMAIL}}, or write to Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
+Questions about this list: email {{EMAIL}}, or write to Taventra Hub, Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
 
 ---
 
@@ -112,3 +112,4 @@ Questions about this list: email {{EMAIL}}, or write to Tanzfinity LTD, Inglewoo
 - 05/12/2026: Sub-processor change notice set at 30 days, objection window 14 days, emergency notice within 5 working days (matching DPA clauses 6.3–6.5). Notices go by email only (bracketed "and in the app" removed, open point 7). The optional "another address" line is kept as plain text.
 - 05/12/2026: The unverified Microsoft row was replaced with a generic "Other browsers' push services (for example Microsoft Edge)" row that claims nothing about Microsoft's service (open point 3 remains: verify and add a specific row if wanted).
 - 05/12/2026: Change log entry no longer says "(draft)"; links to the DPA, privacy notice and AI Assistant notice use the final site paths. Header changed to the website version line.
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).

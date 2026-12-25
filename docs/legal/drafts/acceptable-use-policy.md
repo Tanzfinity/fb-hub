@@ -1,10 +1,10 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # Acceptable use policy
 
 This policy sets out the rules for using Taventra Hub. It applies to **everyone who uses the app**: our business customers, their owners and managers, their staff (including temporary and agency workers), anyone else they invite, and visitors using the demo sandbox. We call each of these people a "**user**" or "**you**".
 
-Taventra Hub is provided by Tanzfinity LTD ("**we**", "**us**"), registered in England and Wales with company number {{COMPANY_NUMBER}}. Registered office: Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
+In this policy, "**we**" and "**us**" mean Taventra Hub. Postal address: Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
 
 If you use Taventra Hub at work, your employer (or the business that invited you) is our customer. It has agreed to make sure its users follow this policy, and it may also have its own workplace rules about how you use the app.
 
@@ -106,7 +106,7 @@ We may update this policy from time to time. We will tell business customers abo
 
 ## 10. Contact
 
-Questions about this policy: email {{EMAIL}}, telephone {{TELEPHONE}}, or write to Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
+Questions about this policy: email {{EMAIL}}, telephone {{TELEPHONE}}, or write to Taventra Hub, Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
 
 ---
 
@@ -138,3 +138,4 @@ Questions about this policy: email {{EMAIL}}, telephone {{TELEPHONE}}, or write 
 - 05/12/2026: Section 5: the bracketed live-AI sentence naming [AI PROVIDER] was removed; the text now says practice mode only, and that the policy and the AI Assistant notice will name the provider before live AI is offered (open point 4 still applies at that time).
 - 05/12/2026: Section 9: notice of changes "by email" (the bracketed "and in the app" removed until an in-app notice exists).
 - 05/12/2026: "Last updated" line removed from the body (the header carries the date); links updated to the final site paths.
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).

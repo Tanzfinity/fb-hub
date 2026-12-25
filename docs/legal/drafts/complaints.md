@@ -1,10 +1,10 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 25/12/2026
 
 # Complaints procedure
 
 We want to get things right, but sometimes we will not. If you are unhappy with Taventra Hub or with how we have dealt with you, please tell us. This page explains how to complain and what will happen next.
 
-Taventra Hub is provided by Tanzfinity LTD, registered in England and Wales with company number {{COMPANY_NUMBER}}. Registered office: Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
+In this procedure, "we" and "us" mean Taventra Hub. Postal address: Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
 
 ## 1. Who can complain
 
@@ -39,7 +39,7 @@ You can complain in whatever way suits you:
 
 - **email:** {{EMAIL}} (for all complaints, including data protection complaints);
 - **telephone:** {{TELEPHONE}} (09:00–17:00 UK time, Monday to Friday, excluding bank holidays); or
-- **post:** Complaints, Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
+- **post:** Complaints, Taventra Hub, Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
 
 We accept complaints however they reach us, including through our support channels or by message to any member of our team. If you contact us on social media, we will ask you for an email address or another private way to reply, so we do not discuss your details in public.
 
@@ -77,7 +77,7 @@ If we resolve your complaint fully before we would have acknowledged it, our out
 
 ## 5. If you are not happy with our response
 
-**Escalation.** If you are not satisfied with our response, reply to tell us why. A director of Tanzfinity LTD will review your complaint afresh and reply within 10 working days.
+**Escalation.** If you are not satisfied with our response, reply to tell us why. A senior member of Taventra Hub will review your complaint afresh and reply within 10 working days.
 
 **Data protection: your right to complain to the regulator.** You can complain to the Information Commission (known as the ICO), the UK's data protection regulator, at any time. You do not have to wait until our complaints procedure has finished, although the ICO will usually expect you to have raised the issue with us first.
 
@@ -133,3 +133,4 @@ We use the information you give us to investigate and respond to your complaint,
 - 05/12/2026: ICO telephone number removed; the page points to the ICO website contact page https://ico.org.uk/make-a-complaint/ instead. The URL itself has still not been opened in research (open point 2).
 - 05/12/2026: Complaint records kept for 3 years after closure (open point 5); the same period is in the privacy notice.
 - 05/12/2026: "Last updated" line removed from the body (the header carries the date); "[Delete or update if this changes.]" note removed; links updated to the final site paths.
+- 25/12/2026: The owner confirmed that Tanzfinity LTD is **not registered yet**, so the page names only Taventra Hub: no company name, number, "registered in England and Wales" or registered office. The address stays as a postal address. When the company is incorporated, put its details back (`docs/LAUNCH_REMINDERS.md` §1a; earlier wording in git before this date).
