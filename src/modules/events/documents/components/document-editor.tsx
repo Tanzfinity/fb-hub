@@ -35,6 +35,7 @@ export function DocumentEditor({
   eventId,
   kind,
   start,
+  seen,
   prices,
   vatRegistered,
 }: {
@@ -42,6 +43,8 @@ export function DocumentEditor({
   eventId: string;
   kind: DocumentKind;
   start: DraftForm;
+  /** When the draft on the page was saved; null for a new one. */
+  seen: string | null;
   prices: PriceItem[];
   vatRegistered: boolean;
 }) {
@@ -89,6 +92,7 @@ export function DocumentEditor({
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="seen" value={seen ?? ""} />
 
       <TintBox heading="h2" tone="peach" title={t("who")} description={t("whoHint")}>
         <BoxBody>

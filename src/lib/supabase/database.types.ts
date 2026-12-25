@@ -2874,10 +2874,10 @@ export type Database = {
       ev_save_price: { Args: { p_org: string; p_location: string; p_item: string | null; p_payload: Json }; Returns: string };
       ev_archive_price: { Args: { p_org: string; p_item: string; p_archived: boolean }; Returns: undefined };
       ev_save_terms: { Args: { p_org: string; p_location: string; p_sections: Json }; Returns: number };
-      ev_save_draft: { Args: { p_org: string; p_event: string; p_kind: string; p_content: Json }; Returns: undefined };
+      ev_save_draft: { Args: { p_org: string; p_event: string; p_kind: string; p_content: Json; p_seen: string | null }; Returns: undefined };
       ev_preview_document: { Args: { p_org: string; p_event: string; p_kind: string }; Returns: Json };
       ev_document_states: { Args: { p_org: string; p_event: string }; Returns: { document_id: string; state: string }[] };
-      ev_issue_document: { Args: { p_org: string; p_event: string; p_kind: string }; Returns: Json };
+      ev_issue_document: { Args: { p_org: string; p_event: string; p_kind: string; p_check: string }; Returns: Json };
       ev_new_document_link: { Args: { p_org: string; p_document: string }; Returns: string };
       ev_withdraw_document: { Args: { p_org: string; p_document: string }; Returns: undefined };
       ev_record_signature: {
@@ -2910,7 +2910,7 @@ export type Database = {
         Returns: undefined;
       };
       ev_save_sheet: {
-        Args: { p_organisation_id: string; p_event_id: string; p_lines: Json; p_dietary: Json };
+        Args: { p_organisation_id: string; p_event_id: string; p_lines: Json; p_dietary: Json; p_seen?: string[] | null };
         Returns: undefined;
       };
       ev_issue_sheet: {

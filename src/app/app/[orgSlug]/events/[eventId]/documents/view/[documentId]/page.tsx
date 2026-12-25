@@ -23,6 +23,7 @@ import { LinkCard } from "@/modules/events/documents/components/link-card";
 import { loadDocument, loadDocuments } from "@/modules/events/documents/data";
 import { documentPage } from "@/modules/events/documents/document-page";
 import { daysText } from "@/modules/events/documents/link";
+import { isClosed, type EventStatus } from "@/modules/events/constants";
 import { STATE_TONE } from "@/modules/events/documents/types";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,8 +47,16 @@ export default async function DocumentPage({
   if (!doc) notFound();
   const c = doc.content;
   const state = all.documents.find((d) => d.id === documentId)?.state;
+  // Copying is once per booking: only the lines that stand are offered (as ev_document_to_sheet checks).
+  const superseded = all.documents.some(
+    (d) =>
+      d.accepted_on &&
+      ((d.kind === doc.kind && d.version > doc.version) ||
+        (d.kind === "contract" && doc.kind === "proposal")),
+  );
   const copied = all.documents.find((d) => d.sheet_copied_at)?.sheet_copied_at;
   const today = londonToday();
+  const open = !isClosed(p.event.status as EventStatus);
   const hidden = (
     <>
       <input type="hidden" name="orgSlug" value={p.ws.organisation.slug} />
@@ -82,16 +91,24 @@ export default async function DocumentPage({
         </div>
       )}
 
-      {state === "accepted" || state === "open" || state === "changed" || state === "expired" ? (
+      {state === "accepted" ||
+      state === "open" ||
+      state === "changed" ||
+      state === "past" ||
+      state === "expired" ? (
         <TintBox heading="h2" tone="mauve" title={t("actions")} className="print:hidden">
           <OpenRows>
             {state === "accepted" ? (
               <OpenRow
                 title={t("sheet.title")}
-                meta={copied ? t("sheet.done", { date: formatDate(copied) }) : t("sheet.meta")}
+                meta={
+                  copied
+                    ? t("sheet.done", { date: formatDate(copied) })
+                    : t(superseded ? "sheet.later" : "sheet.meta")
+                }
               >
-                {copied || !p.open ? (
-                  <p>{t(copied ? "sheet.byHand" : "closed")}</p>
+                {copied || superseded || !open ? (
+                  <p>{t(copied ? "sheet.byHand" : superseded ? "sheet.later" : "closed")}</p>
                 ) : (
                   <ActionForm action={copyToSheet}>
                     {hidden}
@@ -122,7 +139,7 @@ export default async function DocumentPage({
                 />
               </OpenRow>
             ) : null}
-            {state === "open" || state === "expired" ? (
+            {state === "open" || ((state === "expired" || state === "past") && open) ? (
               <OpenRow title={t("paper.title")} meta={t("paper.meta")}>
                 <ActionForm action={recordSignature}>
                   {hidden}
@@ -172,18 +189,18 @@ export default async function DocumentPage({
             })}
           </p>
         ) : null}
+        {state && state !== "open" && state !== "accepted" ? (
+          <p className="mb-4 hidden font-semibold print:block">
+            {t(`states.${state}`)}. {t(`stateHint.${state}`, { date: formatDate(doc.valid_until) })}
+          </p>
+        ) : null}
         <DocumentView
           content={c}
           version={doc.version}
           issuedAt={doc.issued_at}
           fingerprint={doc.fingerprint}
+          toSign={state === "open"}
         />
-        {state === "open" ? (
-          <div className="mt-10 hidden grid-cols-2 gap-10 print:grid">
-            <p className="border-foreground border-t pt-1">{t("signLine")}</p>
-            <p className="border-foreground border-t pt-1">{t("signDate")}</p>
-          </div>
-        ) : null}
       </div>
     </div>
   );

@@ -177,9 +177,12 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
           depositPaidOn: optionalDate,
           salesNotes: optionalText(2000),
           templateId: optionalUuid,
+          // When the details on the page were saved: an acceptance since then is not overwritten.
+          seen: z.preprocess(emptyToNull, z.iso.datetime({ offset: true }).nullable()),
         })
         .safeParse({
           ...fields(fd, [
+            "seen",
             "eventId",
             "enquiryId",
             "locationId",
@@ -237,6 +240,7 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
           deposit_due_on: d.depositDueOn,
           deposit_paid_on: d.depositPaidOn,
           sales_notes: d.salesNotes,
+          ...(d.eventId ? { seen: d.seen } : {}),
         },
       };
       // From an enquiry: the booking and the answer are saved together, once, at its own property.
@@ -413,11 +417,13 @@ export async function saveSheet(_: ActionResult, fd: FormData) {
         eventId: z.uuid(),
         lines: z.array(lineSchema).max(MAX_SHEET_ROWS),
         dietary: z.array(dietarySchema).max(MAX_SHEET_ROWS),
+        seen: z.array(z.uuid()).max(MAX_SHEET_ROWS),
       })
       .safeParse({
         eventId: fd.get("eventId"),
         lines: parseJson(fd.get("lines")),
         dietary: parseJson(fd.get("dietary")),
+        seen: parseJson(fd.get("seen")),
       });
     if (!parsed.success) throw new ActionError(t("errors.sheet"));
     const { error } = await supabase.rpc("ev_save_sheet", {
@@ -425,6 +431,7 @@ export async function saveSheet(_: ActionResult, fd: FormData) {
       p_event_id: parsed.data.eventId,
       p_lines: parsed.data.lines,
       p_dietary: parsed.data.dietary,
+      p_seen: parsed.data.seen,
     });
     if (error) await throwRefused(error);
     return { status: "success", message: t("sheet.savedDraft") };

@@ -180,6 +180,7 @@ declare
   v_low boolean;
   v_due bigint;
   v_missing text[] := '{}';
+  v_today date := private.org_today(e.organisation_id);
 begin
   select * into s from public.ev_sales_settings where location_id = e.location_id;
   if p_kind = 'contract' then
@@ -214,7 +215,14 @@ begin
   elsif v_due > v_total then
     v_missing := v_missing || 'payments'::text;
   end if;
-  if c ->> 'valid_until' is null or (c ->> 'valid_until')::date < private.org_today(e.organisation_id) then
+  if (c ->> 'deposit_due_on')::date < v_today
+     or exists (select 1 from jsonb_array_elements(c -> 'payments') p where (p ->> 'due_on')::date < v_today) then
+    v_missing := v_missing || 'dates'::text;
+  end if;
+  -- nothing can be accepted once the event is over, so it must not say that it can
+  if c ->> 'valid_until' is null or (c ->> 'valid_until')::date < v_today
+     or (c ->> 'valid_until')::date > (e.ends_at at time zone coalesce((select o.timezone from public.organisations o
+                                        where o.id = e.organisation_id), 'Europe/London'))::date then
     v_missing := v_missing || 'valid_until'::text;
   end if;
 
@@ -237,6 +245,17 @@ begin
 end;
 $$;
 revoke all on function private.ev_document_build(public.ev_events, text, jsonb) from public, anon, authenticated;
+
+-- What a manager has read, as a code: sending is refused when the details, terms, booking or draft differ by then.
+create function private.ev_document_check(p_built jsonb)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select encode(extensions.digest(p_built::text, 'sha256'), 'hex');
+$$;
+revoke all on function private.ev_document_check(jsonb) from public, anon, authenticated;
 
 -- The booking, locked, after checking that the caller runs events at its property.
 create function private.ev_event_for_documents(p_org uuid, p_event uuid)
@@ -272,7 +291,8 @@ end;
 $$;
 revoke all on function private.ev_document_kind(text) from public, anon, authenticated;
 
-create function public.ev_save_draft(p_org uuid, p_event uuid, p_kind text, p_content jsonb)
+-- p_seen: when the draft on the page was saved, or null for a new one. A colleague's later work is never overwritten.
+create function public.ev_save_draft(p_org uuid, p_event uuid, p_kind text, p_content jsonb, p_seen timestamptz)
 returns void
 language plpgsql
 security definer
@@ -285,16 +305,20 @@ begin
   if e.status in ('cancelled', 'completed') then
     raise exception 'This event is closed. Reopen it before changing it.' using errcode = 'P0001';
   end if;
+  if exists (select 1 from public.ev_document_drafts d where d.event_id = e.id and d.kind = p_kind
+             and d.updated_at is distinct from p_seen and d.updated_by is distinct from (select auth.uid())) then
+    raise exception 'A colleague changed this since you opened the page. Copy what you need, then open the page again.' using errcode = 'P0001';
+  end if;
   insert into public.ev_document_drafts as d (event_id, organisation_id, kind, content, updated_by)
   values (e.id, p_org, p_kind, private.ev_document_clean(p_content), (select auth.uid()))
   on conflict (event_id, kind) do update
     set content = excluded.content, updated_by = excluded.updated_by, updated_at = now();
 end;
 $$;
-revoke all on function public.ev_save_draft(uuid, uuid, text, jsonb) from public, anon;
-grant execute on function public.ev_save_draft(uuid, uuid, text, jsonb) to authenticated;
+revoke all on function public.ev_save_draft(uuid, uuid, text, jsonb, timestamptz) from public, anon;
+grant execute on function public.ev_save_draft(uuid, uuid, text, jsonb, timestamptz) to authenticated;
 
--- The draft as it would be sent, or null when nothing is saved yet.
+-- The draft as it would be sent, with the code to send it by (check), or null when nothing is saved yet.
 create function public.ev_preview_document(p_org uuid, p_event uuid, p_kind text)
 returns jsonb
 language plpgsql
@@ -307,7 +331,8 @@ declare
 begin
   select * into e from public.ev_events where id = p_event and organisation_id = p_org;
   perform private.ev_require_manage(p_org, e.location_id);
-  return (select private.ev_document_build(e, p_kind, d.content) from public.ev_document_drafts d
+  return (select b.v || jsonb_build_object('check', private.ev_document_check(b.v))
+          from public.ev_document_drafts d cross join lateral (select private.ev_document_build(e, p_kind, d.content) as v) b
           where d.event_id = e.id and d.kind = p_kind);
 end;
 $$;
@@ -331,7 +356,7 @@ end;
 $$;
 revoke all on function private.ev_document_set_link(uuid) from public, anon, authenticated;
 
--- What stands between a document and its acceptance: open, accepted, withdrawn, replaced, changed or expired.
+-- What stands between a document and its acceptance: open, accepted, withdrawn, replaced, changed, past or expired.
 create function private.ev_document_state(d public.ev_documents, e public.ev_events)
 returns text
 language sql
@@ -343,8 +368,9 @@ as $$
     when d.accepted_at is not null then 'accepted'
     when d.withdrawn_at is not null then 'withdrawn'
     when exists (select 1 from public.ev_documents n where n.event_id = d.event_id and n.kind = d.kind and n.version > d.version) then 'replaced'
-    when e.status in ('cancelled', 'completed') or e.ends_at < now()
+    when e.status = 'cancelled'
       or (e.starts_at, e.ends_at, e.location_id, e.space_id) is distinct from (d.starts_at, d.ends_at, d.location_id, d.space_id) then 'changed'
+    when e.status = 'completed' or e.ends_at < now() then 'past'
     when d.valid_until < private.org_today(d.organisation_id) then 'expired'
     else 'open' end;
 $$;
@@ -369,7 +395,8 @@ $$;
 revoke all on function public.ev_document_states(uuid, uuid) from public, anon;
 grant execute on function public.ev_document_states(uuid, uuid) to authenticated;
 
-create function public.ev_issue_document(p_org uuid, p_event uuid, p_kind text)
+-- p_check: the code of what the manager read (ev_preview_document).
+create function public.ev_issue_document(p_org uuid, p_event uuid, p_kind text, p_check text)
 returns jsonb
 language plpgsql
 security definer
@@ -390,6 +417,9 @@ begin
   if v is null or v -> 'missing' <> '[]' then
     raise exception 'This is not complete yet. Save it and see what is missing.' using errcode = 'P0001';
   end if;
+  if private.ev_document_check(v) is distinct from p_check then
+    raise exception 'This was changed since you opened the page. Refresh the page, read it again, then make the link.' using errcode = 'P0001';
+  end if;
   v := v - 'missing';
   select coalesce(max(d.version), 0) + 1 into v_version from public.ev_documents d where d.event_id = e.id and d.kind = p_kind;
   if v_version > 50 then
@@ -403,8 +433,8 @@ begin
   return jsonb_build_object('id', v_id, 'version', v_version, 'token', private.ev_document_set_link(v_id));
 end;
 $$;
-revoke all on function public.ev_issue_document(uuid, uuid, text) from public, anon;
-grant execute on function public.ev_issue_document(uuid, uuid, text) to authenticated;
+revoke all on function public.ev_issue_document(uuid, uuid, text, text) from public, anon;
+grant execute on function public.ev_issue_document(uuid, uuid, text, text) to authenticated;
 
 -- The document, locked after its booking. 42501 when it is not the caller's to run.
 create function private.ev_document_for_manager(p_org uuid, p_document uuid, out d public.ev_documents, out e public.ev_events)
@@ -513,8 +543,11 @@ declare
 begin
   select * into x from private.ev_document_for_manager(p_org, p_document);
   v_state := private.ev_document_state(x.d, x.e);
-  if v_state not in ('open', 'expired') then
+  if v_state not in ('open', 'expired', 'past') then
     raise exception 'This version can no longer be accepted.' using errcode = 'P0001';
+  end if;
+  if (x.e).status = 'completed' then
+    raise exception 'This event is closed. Reopen it before changing it.' using errcode = 'P0001';
   end if;
   if p_on is null or p_on > private.org_today(p_org) or p_on > (x.d).valid_until
      or p_on < ((x.d).issued_at at time zone coalesce((select o.timezone from public.organisations o where o.id = p_org), 'Europe/London'))::date then
@@ -544,6 +577,11 @@ begin
   end if;
   if (x.e).status in ('cancelled', 'completed') then
     raise exception 'This event is closed. Reopen it before changing it.' using errcode = 'P0001';
+  end if;
+  -- Copying is once per booking, so it must be the lines that stand.
+  if exists (select 1 from public.ev_documents d where d.event_id = (x.e).id and d.accepted_at is not null
+             and ((d.kind = (x.d).kind and d.version > (x.d).version) or (d.kind = 'contract' and (x.d).kind = 'proposal'))) then
+    raise exception 'A later version or a contract has been accepted. Copy the lines from that one.' using errcode = 'P0001';
   end if;
   if exists (select 1 from public.ev_documents d where d.event_id = (x.e).id and d.sheet_copied_at is not null) then
     raise exception 'Lines were already copied to this function sheet. Change the sheet by hand.' using errcode = 'P0001';

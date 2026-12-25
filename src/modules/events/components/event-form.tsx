@@ -33,6 +33,8 @@ export type EventFormValues = {
   deposit_due_on: string | null;
   deposit_paid_on: string | null;
   sales_notes: string | null;
+  /** When the details above were saved (an existing booking). */
+  details_saved_at?: string | null;
 };
 
 const pounds = (p: number | null) => (p === null ? "" : (p / 100).toFixed(2));
@@ -74,7 +76,10 @@ export async function EventForm({
     <ActionForm action={saveEvent} className="gap-6">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       {values.id ? (
-        <input type="hidden" name="eventId" value={values.id} />
+        <>
+          <input type="hidden" name="eventId" value={values.id} />
+          <input type="hidden" name="seen" value={values.details_saved_at ?? ""} />
+        </>
       ) : (
         <input type="hidden" name="locationId" value={values.location_id} />
       )}

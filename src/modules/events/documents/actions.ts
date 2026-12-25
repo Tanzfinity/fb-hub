@@ -15,6 +15,8 @@ const manage = (namespace: string) => ({
   module: "events" as const,
   permissions: ["events.manage" as const],
 });
+/** When what is on the page was saved; empty when there was nothing yet. */
+const seenSchema = z.preprocess((v) => v || null, z.iso.datetime({ offset: true }).nullable());
 const DOCS = "events.documents";
 const SALES = "events.sales";
 
@@ -126,6 +128,7 @@ export async function saveDraft(_: ActionResult, fd: FormData) {
       p_event: event,
       p_kind: kind,
       p_content: await read(draftContentSchema, json(fd.get("content"))),
+      p_seen: await read(seenSchema, fd.get("seen")),
     });
     await check(error);
     redirect(`${base}/events/${event}/documents/${kind}/check`);
@@ -137,19 +140,12 @@ export async function issueDocument(_: ActionResult, fd: FormData) {
   return runAction(fd, manage(DOCS), async ({ ws, supabase, t }) => {
     const event = await read(z.uuid(), fd.get("eventId"));
     const kind = await read(kindSchema, fd.get("kind"));
-    // What is sent is what this person has just read, not what a colleague saved meanwhile.
-    const { data: draft } = await supabase
-      .from("ev_document_drafts")
-      .select("updated_at")
-      .eq("organisation_id", ws.organisation.id)
-      .eq("event_id", event)
-      .eq("kind", kind)
-      .maybeSingle();
-    if (!draft || draft.updated_at !== fd.get("read")) throw new ActionError(t("errors.changed"));
     const { data, error } = await supabase.rpc("ev_issue_document", {
       p_org: ws.organisation.id,
       p_event: event,
       p_kind: kind,
+      // What is sent is what this person has just read, or nothing is.
+      p_check: String(fd.get("read") ?? ""),
     });
     await check(error);
     const made = data as { id: string; version: number; token: string };

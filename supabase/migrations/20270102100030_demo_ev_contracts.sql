@@ -51,10 +51,10 @@ begin
       jsonb_build_object('name', 'Buffet menu', 'note', 'Hot and cold buffet with two desserts', 'section', 'food', 'per_person', true, 'price_pence', 2950, 'vat_bp', 2000),
       jsonb_build_object('name', 'Arrival drink', 'note', 'Sparkling wine or a soft drink', 'section', 'drinks', 'per_person', true, 'price_pence', 750, 'vat_bp', 2000),
       jsonb_build_object('name', 'Terrace hire', 'note', 'Until 00:30', 'section', 'room', 'per_person', false, 'quantity', 1, 'price_pence', 60000, 'vat_bp', 2000)));
-  perform public.ev_save_draft(p_org, v_event, 'proposal', v_draft);
-  perform public.ev_record_signature(p_org, (public.ev_issue_document(p_org, v_event, 'proposal') ->> 'id')::uuid, 'Ellie Morgan', v_today);
-  perform public.ev_save_draft(p_org, v_event, 'contract', v_draft);
-  perform public.ev_issue_document(p_org, v_event, 'contract');
+  perform public.ev_save_draft(p_org, v_event, 'proposal', v_draft, null);
+  perform public.ev_record_signature(p_org, (public.ev_issue_document(p_org, v_event, 'proposal', public.ev_preview_document(p_org, v_event, 'proposal') ->> 'check') ->> 'id')::uuid, 'Ellie Morgan', v_today);
+  perform public.ev_save_draft(p_org, v_event, 'contract', v_draft, null);
+  perform public.ev_issue_document(p_org, v_event, 'contract', public.ev_preview_document(p_org, v_event, 'contract') ->> 'check');
 end;
 $$;
 revoke all on function private.demo_event_contracts(uuid, uuid, uuid) from public, anon, authenticated;

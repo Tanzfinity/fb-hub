@@ -968,6 +968,391 @@
       }
     ]
   },
+  "contract-accepted": {
+    "src": "/help/contract-accepted.19772357.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 2.29,
+        "y": 44.74,
+        "w": 95.42,
+        "h": 10.57
+      }
+    ]
+  },
+  "contract-actions": {
+    "src": "/help/contract-actions.c28fc0ca.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 2.29,
+        "y": 34.03,
+        "w": 95.42,
+        "h": 10.57
+      },
+      {
+        "n": 2,
+        "x": 2.29,
+        "y": 44.78,
+        "w": 95.42,
+        "h": 10.57
+      },
+      {
+        "n": 3,
+        "x": 2.29,
+        "y": 55.53,
+        "w": 95.42,
+        "h": 10.57
+      }
+    ]
+  },
+  "contract-business": {
+    "src": "/help/contract-business.bd031cb2.webp",
+    "width": 2880,
+    "height": 1800,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 17.31,
+        "w": 92.64,
+        "h": 4.89
+      },
+      {
+        "n": 2,
+        "x": 3.68,
+        "y": 60.03,
+        "w": 92.64,
+        "h": 4.89
+      },
+      {
+        "n": 3,
+        "x": 3.68,
+        "y": 88.48,
+        "w": 15.63,
+        "h": 5.33
+      }
+    ]
+  },
+  "contract-check": {
+    "src": "/help/contract-check.d63b5b76.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 81.19,
+        "w": 11.08,
+        "h": 8.57
+      }
+    ]
+  },
+  "contract-lines": {
+    "src": "/help/contract-lines.1ecda37a.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 42.06,
+        "w": 22.22,
+        "h": 7.86
+      },
+      {
+        "n": 2,
+        "x": 26.74,
+        "y": 42.06,
+        "w": 5.82,
+        "h": 7.86
+      },
+      {
+        "n": 3,
+        "x": 33.39,
+        "y": 42.06,
+        "w": 12.4,
+        "h": 7.86
+      },
+      {
+        "n": 4,
+        "x": 3.68,
+        "y": 52.77,
+        "w": 92.64,
+        "h": 5
+      }
+    ]
+  },
+  "contract-link": {
+    "src": "/help/contract-link.2395c7e8.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 64.91,
+        "w": 7.16,
+        "h": 7.86
+      },
+      {
+        "n": 2,
+        "x": 3.68,
+        "y": 75.62,
+        "w": 14.23,
+        "h": 7.86
+      }
+    ]
+  },
+  "contract-organiser": {
+    "src": "/help/contract-organiser.fd95bef0.webp",
+    "width": 780,
+    "height": 1688,
+    "device": "phone",
+    "markers": [
+      {
+        "n": 1,
+        "x": 9.49,
+        "y": 66.51,
+        "w": 81.03,
+        "h": 5.21
+      },
+      {
+        "n": 2,
+        "x": 9.49,
+        "y": 75.37,
+        "w": 5.13,
+        "h": 2.37
+      },
+      {
+        "n": 3,
+        "x": 9.49,
+        "y": 88.03,
+        "w": 29.11,
+        "h": 5.69
+      }
+    ]
+  },
+  "contract-payments": {
+    "src": "/help/contract-payments.10671e4e.webp",
+    "width": 2880,
+    "height": 1708,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 28.63,
+        "w": 45.76,
+        "h": 5.15
+      },
+      {
+        "n": 2,
+        "x": 50.56,
+        "y": 28.63,
+        "w": 45.76,
+        "h": 5.15
+      },
+      {
+        "n": 3,
+        "x": 3.68,
+        "y": 49.48,
+        "w": 10.52,
+        "h": 5.15
+      },
+      {
+        "n": 4,
+        "x": 2.22,
+        "y": 90.21,
+        "w": 12.42,
+        "h": 5.62
+      }
+    ]
+  },
+  "contract-prices": {
+    "src": "/help/contract-prices.67568666.webp",
+    "width": 2880,
+    "height": 1284,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 34.76,
+        "w": 45.76,
+        "h": 6.85
+      },
+      {
+        "n": 2,
+        "x": 3.68,
+        "y": 52.65,
+        "w": 45.76,
+        "h": 6.85
+      },
+      {
+        "n": 3,
+        "x": 50.56,
+        "y": 52.65,
+        "w": 45.76,
+        "h": 6.85
+      },
+      {
+        "n": 4,
+        "x": 3.68,
+        "y": 84.24,
+        "w": 9.69,
+        "h": 6.85
+      }
+    ]
+  },
+  "contract-settings": {
+    "src": "/help/contract-settings.29a10fa6.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 91.05,
+        "y": 51.95,
+        "w": 5.27,
+        "h": 7.86
+      },
+      {
+        "n": 2,
+        "x": 91.05,
+        "y": 40.35,
+        "w": 5.27,
+        "h": 7.86
+      }
+    ]
+  },
+  "contract-sheet": {
+    "src": "/help/contract-sheet.c4f68a8d.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 2.29,
+        "y": 36,
+        "w": 95.42,
+        "h": 10.57
+      },
+      {
+        "n": 2,
+        "x": 3.68,
+        "y": 56.03,
+        "w": 9.94,
+        "h": 7.86
+      }
+    ]
+  },
+  "contract-tab": {
+    "src": "/help/contract-tab.c1053cf7.webp",
+    "width": 2880,
+    "height": 1194,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 30.59,
+        "y": 23.42,
+        "w": 13.15,
+        "h": 7.71
+      },
+      {
+        "n": 2,
+        "x": 82.7,
+        "y": 36.82,
+        "w": 13.62,
+        "h": 7.37
+      },
+      {
+        "n": 3,
+        "x": 82.88,
+        "y": 69.13,
+        "w": 13.44,
+        "h": 7.37
+      }
+    ]
+  },
+  "contract-terms": {
+    "src": "/help/contract-terms.79822884.webp",
+    "width": 2880,
+    "height": 1274,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 35,
+        "w": 92.64,
+        "h": 6.91
+      },
+      {
+        "n": 2,
+        "x": 3.68,
+        "y": 48,
+        "w": 92.64,
+        "h": 21.74
+      },
+      {
+        "n": 3,
+        "x": 3.68,
+        "y": 83.56,
+        "w": 9.97,
+        "h": 7.54
+      }
+    ]
+  },
+  "contract-write": {
+    "src": "/help/contract-write.3392db67.webp",
+    "width": 2880,
+    "height": 1132,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 24.73,
+        "w": 45.76,
+        "h": 7.77
+      },
+      {
+        "n": 2,
+        "x": 3.68,
+        "y": 67.43,
+        "w": 30.14,
+        "h": 7.77
+      },
+      {
+        "n": 3,
+        "x": 34.93,
+        "y": 67.43,
+        "w": 30.14,
+        "h": 7.77
+      },
+      {
+        "n": 4,
+        "x": 66.18,
+        "y": 67.43,
+        "w": 30.14,
+        "h": 7.77
+      }
+    ]
+  },
   "costing-list": {
     "src": "/help/costing-list.b87086ef.webp",
     "width": 2880,
@@ -1435,7 +1820,7 @@
     ]
   },
   "enquiry-settings": {
-    "src": "/help/enquiry-settings.ab7cb1b9.webp",
+    "src": "/help/enquiry-settings.74ae11c4.webp",
     "width": 2880,
     "height": 1120,
     "device": "desktop",

@@ -15,12 +15,15 @@ export function DocumentView({
   version,
   issuedAt,
   fingerprint,
+  toSign = false,
 }: {
   content: DocumentContent;
   /** Left out while it is a draft. */
   version?: number;
   issuedAt?: string;
   fingerprint?: string;
+  /** Adds lines to sign on, to the printed copy only. */
+  toSign?: boolean;
 }) {
   const t = useTranslations("eventDocument.view");
   const te = useTranslations("events");
@@ -100,7 +103,7 @@ export function DocumentView({
       </dl>
 
       <section aria-labelledby="doc-lines" className="flex flex-col gap-2">
-        <h3 id="doc-lines" className="border-border border-b pb-1 font-semibold">
+        <h3 id="doc-lines" className="border-border break-after-avoid border-b pb-1 font-semibold">
           {t("included")}
         </h3>
         {c.vat ? (
@@ -154,7 +157,7 @@ export function DocumentView({
 
       {dues.length ? (
         <section aria-labelledby="doc-pay" className="flex break-inside-avoid flex-col gap-2">
-          <h3 id="doc-pay" className="border-border border-b pb-1 font-semibold">
+          <h3 id="doc-pay" className="border-border break-after-avoid border-b pb-1 font-semibold">
             {t("payments")}
           </h3>
           <dl className="flex flex-col gap-1">
@@ -172,7 +175,10 @@ export function DocumentView({
 
       {c.notes ? (
         <section aria-labelledby="doc-notes" className="flex flex-col gap-1">
-          <h3 id="doc-notes" className="border-border border-b pb-1 font-semibold">
+          <h3
+            id="doc-notes"
+            className="border-border break-after-avoid border-b pb-1 font-semibold"
+          >
             {t("notes")}
           </h3>
           <p className="whitespace-pre-line">{c.notes}</p>
@@ -181,12 +187,15 @@ export function DocumentView({
 
       {c.terms ? (
         <section aria-labelledby="doc-terms" className="flex flex-col gap-4">
-          <h3 id="doc-terms" className="border-border border-b pb-1 font-semibold">
+          <h3
+            id="doc-terms"
+            className="border-border break-after-avoid border-b pb-1 font-semibold"
+          >
             {t("terms", { version: c.terms.version })}
           </h3>
           {c.terms.sections.map((s, i) => (
             <div key={i}>
-              <h4 className="font-semibold">{s.heading}</h4>
+              <h4 className="break-after-avoid font-semibold">{s.heading}</h4>
               <p className="whitespace-pre-line">{s.text}</p>
             </div>
           ))}
@@ -211,6 +220,12 @@ export function DocumentView({
         <p className="text-muted-foreground text-sm break-all">
           {t("fingerprint", { code: fingerprint.slice(0, 16) })}
         </p>
+      ) : null}
+      {toSign ? (
+        <div className="mt-10 hidden break-inside-avoid grid-cols-2 gap-10 print:grid">
+          <p className="border-foreground border-t pt-1">{t("signLine")}</p>
+          <p className="border-foreground border-t pt-1">{t("signDate")}</p>
+        </div>
       ) : null}
     </article>
   );

@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Events proposals and contracts (25/12/2026, not live)
+
+- **Managers can send a priced proposal or a contract from a booking.** The new tab **Proposals and contracts** starts from the booking's own details, takes lines from a price list or typed by hand, and adds a deposit and payment dates. The total and the VAT are worked out for them.
+- **The organiser reads it on a private link**, without signing in. They can print it, and accept it with their full name and a tick. Their name, the time and the version are kept. Accepting never confirms the booking: the manager is told and confirms it.
+- **What was sent never changes.** A change makes a new version, and the older link says it has been replaced. A link stops when it is withdrawn, after its "valid until" date, or when the booking moves or is cancelled. A paper signature can be recorded instead.
+- **Accepted lines can be copied to the function sheet** once, after what is already there.
+- **Settings:** business details and VAT, a price list and contract terms for each property. Terms are the business's own: Taventra Hub gives empty headings and says to have them checked by a solicitor.
+- Taventra Hub sends no email and takes no payments. Only people who manage events at the property see any of this.
+- New help guide **Send event proposals and contracts**. Pages inside a booking keep their link back to it on computers too.
+- **Nothing is sent unread, and an old page cannot undo an acceptance.** Sending is refused if anything changed since the document was checked. A booking form or function sheet opened before the contract was accepted, or before its lines were copied, asks you to open it again instead of wiping them.
+- Five database changes, **not live**: `20270102100000` to `20270102100030`.
+
 ## An alert when an event enquiry arrives (25/12/2026, live 25/12/2026)
 
 - **Managers are told straight away** when somebody sends an event enquiry from the website: a notification under My work, Updates, and on the phone for those who turned phone notifications on. It goes to exactly the people who can answer enquiries at that property. The 24-hour reminder in My work stays.

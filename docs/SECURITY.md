@@ -386,6 +386,18 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **One enquiry, one booking:** `ev_book_enquiry` locks the enquiry, so two managers cannot both book it. The booking is always at the enquiry's own property.
 - **Alert to managers** (`20261231100000`, live 25/12/2026): each stored enquiry notifies the people who may answer it, and nobody else (`private.ev_enquiry_recipients`, compared with `ev_can` person by person in Q18). It holds the event type, date, guests and property, never who asked, because a push shows on a locked phone and a notification outlives the enquiry. A refused enquiry alerts nobody, so the property's daily limit also limits alerts. If the alert fails, the enquiry is kept and only the error code is logged.
 - Suite `events_enquiries_test.sql` (20/20); browser check `scripts/local-app/enquiry-check.mjs`.
+
+## 1ar. Events proposals and contracts (25/12/2026; not live)
+
+- **Who:** everything needs `events.manage` at the booking's property, in the events team (`private.ev_can`). Prices, drafts, documents and terms are read-only tables; only functions write.
+- **The link** holds 32 random bytes after `#`, which browsers do not send, so the code is in no page address or referrer. Only its hash is kept, in `private`. A new link ends the old one.
+- **Two anonymous functions** (`ev_public_document`, `ev_public_accept`). An unknown code always gets the same answer. A document that can no longer be accepted gives only the state, the venue and its phone number. Accepting needs the same proof-of-work check as the website forms.
+- **What was sent cannot change:** content, totals and fingerprint are frozen. Accepting, sending a new version, withdrawing and moving the booking lock the same rows, so one wins; the first acceptance stays.
+- **What is sent is what was read:** the check page gets a code of the whole document, and sending is refused if the draft, business details, terms or booking differ by then. A replaced link is looked up again after the locks, so it cannot win a race.
+- **Pages left open:** a colleague's draft, the money an accepted contract filled in, and lines added to a function sheet are never overwritten by an older page (`20270102100025`).
+- **Personal data:** names, prices agreed and wording are not in the audit log, notifications, reports or the Manager Assistant. Price list changes are audited with their values.
+- Anyone who has the link can read and accept, as with a posted contract. The page says who is accepting only by the name typed; it is not an identity check.
+- Suite `events_contracts_test.sql` (24/24); browser check `scripts/local-app/contract-check.mjs`.
 - **Accepted for now:** as for the spa, a limit for each visitor belongs in the hosting firewall (LAUNCH_REMINDERS §7).
 
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)

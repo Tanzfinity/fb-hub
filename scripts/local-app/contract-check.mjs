@@ -211,7 +211,7 @@ const make = async () => {
 const first = await make();
 check(
   "a first version does not say that it replaces one",
-  (await m.getByText("still waiting").count()) === 0,
+  (await m.getByText("The last version is still waiting").count()) === 0,
 );
 await shot(m, "link-made");
 await look(m, "link made");
@@ -278,6 +278,14 @@ await write();
 const old = await make();
 const b = await guest(old, 1280);
 await accept(b).waitFor();
+await b.page.emulateMedia({ media: "print" });
+check(
+  "the organiser's printed copy has somewhere to sign and no form",
+  (await b.page.getByText("Signature and full name").isVisible()) && !(await accept(b).isVisible()),
+);
+if (options.shots)
+  await b.page.pdf({ path: path.join(options.shots, "organiser.pdf"), format: "A4" });
+await b.page.emulateMedia({ media: "screen" });
 check(
   "the contract shows the terms",
   (await b.page.locator("article").innerText()).includes(String(run)),
@@ -286,11 +294,15 @@ await write();
 await said(m, "The last version is still waiting");
 // a colleague saves the draft after this page was read
 sql(
-  `update public.ev_document_drafts set updated_at = now() where event_id = '${event}' and kind = 'contract'`,
+  `update public.ev_document_drafts set updated_at = now(), content = content || '{"notes":"Changed by a colleague"}' where event_id = '${event}' and kind = 'contract'`,
 );
 await m.getByRole("button", { name: "Make the link" }).click();
 await said(m, "This was changed since you opened the page");
 check("a draft changed by a colleague is not sent unread", true);
+// Two pages left open while the organiser accepts.
+const booking = await m.context().newPage();
+await booking.goto(`${events}/${event}/edit`);
+await booking.locator("#ev-title").waitFor();
 await write();
 const latest = await make();
 await b.page.getByLabel("Your full name").fill("Sam Hill");
@@ -366,6 +378,25 @@ check(
   ) === "t",
 );
 
+await booking.waitForLoadState("networkidle");
+await booking.locator("form:has(input[name=seen]) button[type=submit]").click();
+await said(booking, "The contact, price or deposit details changed since you opened this page");
+check(
+  "a booking form opened earlier does not wipe the accepted price",
+  Number(
+    sql(`select quoted_total_pence from public.ev_event_details where event_id = '${event}'`),
+  ) > 0,
+);
+await booking.goto(`${events}/${event}/sheet/edit`);
+await booking.waitForLoadState("networkidle");
+sql(
+  `insert into public.ev_sheet_lines (organisation_id, event_id, position, section, description) select organisation_id, id, 150, 'other', 'Added meanwhile' from public.ev_events where id = '${event}'`,
+);
+await booking.locator("form:has(input[name=seen]) button[type=submit]").click();
+await said(booking, "Lines were added to this sheet while you were editing");
+check("a function sheet opened earlier does not delete newer lines", true);
+await booking.close();
+
 // 8. Withdrawing, and a signature on paper.
 await write();
 await said(m, "An earlier version is already accepted");
@@ -374,6 +405,13 @@ await m.getByRole("link", { name: "See this version" }).click();
 await m.locator("summary", { hasText: "Withdraw it" }).click();
 await m.getByRole("button", { name: "Withdraw this version" }).click();
 await said(m, "You withdrew it");
+await m.emulateMedia({ media: "print" });
+check(
+  "a withdrawn version says so on paper, with nowhere to sign",
+  (await m.getByText(/^Withdrawn\. You withdrew it/).isVisible()) &&
+    !(await m.getByText("Signature and full name").isVisible()),
+);
+await m.emulateMedia({ media: "screen" });
 const d = await guest(third2);
 await said(d.page, "This contract has been withdrawn");
 await write();

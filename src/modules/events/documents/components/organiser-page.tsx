@@ -125,6 +125,7 @@ export function OrganiserView({
           version={d.version}
           issuedAt={d.issued_at}
           fingerprint={d.fingerprint}
+          toSign={d.state === "open"}
         />
       </div>
       {d.accepted ? null : <AcceptForm d={d} accept={accept} onReload={onReload} />}

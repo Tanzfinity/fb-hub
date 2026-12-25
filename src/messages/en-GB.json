@@ -8607,6 +8607,10 @@
             "body": "Change the booking status <m>1</m> as it moves from enquiry to confirmed. When the organiser confirms, enter the final numbers <m>2</m> and press <b>Save final numbers</b> <m>3</m>.",
             "alt": "An event, with the booking status, final numbers and Save final numbers highlighted."
           },
+          "contract": {
+            "title": "Send the price and the contract",
+            "body": "Under <b>Proposals and contracts</b>, write a priced proposal or a contract and send the organiser a private link to read and accept it. The separate guide shows how."
+          },
           "sheet": {
             "title": "Issue the function sheet",
             "body": "The function sheet tells the team what happens and when. Open <b>Function sheet</b> and select <b>Edit the working sheet</b> <m>1</m>. When it is ready, select <b>Issue a new version</b> <m>2</m> so the team works from the latest one; earlier versions are kept. Jobs to do before the day are under <b>Tasks</b> <m>3</m>.",
@@ -8650,7 +8654,7 @@
         "steps": {
           "open": {
             "title": "Open the website form",
-            "body": "Choose the property at the top of the screen. Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Settings</b> <m>1</m>. Under <b>Online enquiries</b>, beside <b>Website form</b>, select <b>Open</b> <m>2</m>. Each property has its own form.",
+            "body": "Choose the property at the top of the screen. Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Settings</b> <m>1</m>. Under <b>Selling events</b>, beside <b>Website form</b>, select <b>Open</b> <m>2</m>. Each property has its own form.",
             "alt": "Event settings, with the Settings tab and the Open button beside Website form highlighted.",
             "tip": "Add your event rooms first, so you can see which are free when an enquiry comes in."
           },
@@ -8728,6 +8732,103 @@
           "off": {
             "title": "Switch it off",
             "body": "Untick <b>Take enquiries online</b> and select <b>Save the form</b>. The form then says <b>Online enquiries are not open</b>. Enquiries you already have stay in the list."
+          }
+        }
+      },
+      "send-event-proposals-and-contracts": {
+        "title": "Send event proposals and contracts",
+        "summary": "Set up your prices and terms once, then send a priced document the organiser can read and accept online.",
+        "steps": {
+          "open": {
+            "title": "Find the set-up pages",
+            "body": "Choose the property at the top of the screen. Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Settings</b>. Under <b>Selling events</b>, open <b>Business details and contract terms</b> <m>1</m> first, then <b>Price list</b> <m>2</m>. Each property has its own.",
+            "alt": "Event settings, with the Open buttons for the business details and the price list highlighted.",
+            "tip": "Only people who can manage events at the property see any of this. Team members never see prices, proposals or contracts."
+          },
+          "business": {
+            "title": "Say who the document is from",
+            "body": "Type the <b>Name on the documents</b> <m>1</m>: the business that makes the agreement. Add its address and phone number. Paste the link to your own privacy notice <m>2</m>; it must say that you keep the name of the person who signs. Select <b>Save business details</b> <m>3</m>.",
+            "alt": "Business details, with the name, the privacy notice link and Save business details highlighted."
+          },
+          "vat": {
+            "title": "Set up VAT",
+            "body": "Tick <b>This business is VAT registered</b> if it is. Every price you type includes VAT, and you choose the rate for each one. If most of your clients are companies, tick <b>Show prices without VAT</b>: the document still shows the total with VAT. When the business is not registered, documents do not mention VAT.",
+            "tip": "Taventra Hub does not decide which rate applies. Ask your accountant if you are not sure."
+          },
+          "terms": {
+            "title": "Write your contract terms",
+            "body": "Under <b>Contract terms</b>, give each part a heading <m>1</m> and write the text <m>2</m>. You start with four empty headings: Cancellation, Final numbers, Deposit and Damage. Use <b>Add a section</b> for more. Select <b>Save terms</b> <m>3</m>. Each save makes a new version. Contracts already sent keep the terms they were sent with.",
+            "alt": "Contract terms, with a heading, its text and Save terms highlighted.",
+            "tip": "Taventra Hub does not write or check contract terms. Have yours checked by a solicitor before you use them."
+          },
+          "prices": {
+            "title": "Make your price list",
+            "body": "Open <b>Add a price</b>. Type the name <m>1</m> and the price including VAT <m>2</m>. Choose <b>Per person</b> or <b>Fixed price</b> <m>3</m>, and where it goes on the function sheet. Select <b>Add to the list</b> <m>4</m>. To take one away later, open it and select <b>Stop using</b>.",
+            "alt": "The price list, with a new price's name, price, how it is charged and Add to the list highlighted."
+          },
+          "tab": {
+            "title": "Open the booking",
+            "body": "Open the event, then <b>Proposals and contracts</b> <m>1</m>. A proposal says what you offer and what it costs. A contract is the same with your terms added. Select <b>Write a proposal</b>, or go straight to <b>Write a contract</b>. Once there is one, the buttons say <b>Change the proposal</b> <m>2</m> and <b>Change the contract</b> <m>3</m>.",
+            "alt": "An event, with the Proposals and contracts tab and the two buttons highlighted."
+          },
+          "write": {
+            "title": "Say who it is for",
+            "body": "The client's name <m>1</m>, the guests <m>2</m> and the deposit are filled in from the booking. The event's date, times and room come from it too, so check them there first. <b>Minimum number</b> <m>3</m> is the fewest guests you will charge for. <b>Valid until</b> <m>4</m> is the last day it can be accepted.",
+            "alt": "The contract form, with the client's name, guests, minimum number and valid until highlighted."
+          },
+          "lines": {
+            "title": "Add what is included",
+            "body": "Choose from your price list <m>1</m> and select <b>Add it</b> <m>2</m>, or select <b>Add an empty line</b> <m>3</m> and type your own. You can change a line without changing the price list. For a discount, add a line and put a minus before the price. The total <m>4</m> changes as you type.",
+            "alt": "The lines of a contract, with the price list, Add it, Add an empty line and the total highlighted."
+          },
+          "payments": {
+            "title": "Set the deposit and payments",
+            "body": "Type the deposit <m>1</m> and when it is due <m>2</m>. Select <b>Add a payment</b> <m>3</m> for more dates. The rest is shown as the balance. Then select <b>Save and check</b> <m>4</m>.",
+            "alt": "The payments part, with the deposit, its date, Add a payment and Save and check highlighted.",
+            "tip": "Taventra Hub does not take payments. Do not put allergies or other health details in the notes: use the event's dietary needs."
+          },
+          "check": {
+            "title": "Read it, then make the link",
+            "body": "This is exactly what the organiser will read. If something is missing, it is listed at the top. When it is right, select <b>Make the link</b> <m>1</m>. That version can never be changed afterwards.",
+            "alt": "The end of the check page, with Make the link highlighted."
+          },
+          "send": {
+            "title": "Send the link yourself",
+            "body": "Select <b>Copy</b> <m>1</m> and paste the link into your own message, or select <b>Open in my email app</b> <m>2</m>: the email is ready for you to check and send. Taventra Hub does not send it.",
+            "alt": "The private link, with Copy and Open in my email app highlighted.",
+            "tip": "Anyone with the link can read the document and accept it. Send it only to the organiser. It is shown once; if you lose it, make a new one."
+          },
+          "organiser": {
+            "title": "What the organiser sees",
+            "body": "The organiser opens the link without signing in. They can read everything and print it or save it as a PDF. To accept, they type their full name <m>1</m>, tick the box <m>2</m> and select <b>Accept</b> <m>3</m>. Their name, the time and the version are kept.",
+            "alt": "The organiser's page on a phone, with the full name, the box and Accept highlighted."
+          },
+          "accepted": {
+            "title": "When it is accepted",
+            "body": "You get a notification under <b>My work</b>, <b>Updates</b>. The price and the deposit are copied to the booking. Accepting does not confirm the booking: when you are ready, open <b>Overview</b> and change its status to <b>Confirmed</b>. The version shows <b>Accepted</b> <m>1</m>. Open it to see who accepted and when.",
+            "alt": "The Proposals and contracts tab, with an accepted version highlighted."
+          },
+          "sheet": {
+            "title": "Copy it to the function sheet",
+            "body": "Open the accepted version. Open <b>Copy to the function sheet</b> <m>1</m> and select <b>Copy the lines</b> <m>2</m>. They go after what is already on the working sheet, without the discounts. This can be done once for each booking.",
+            "alt": "An accepted version, with Copy to the function sheet and Copy the lines highlighted."
+          },
+          "change": {
+            "title": "Change something after sending",
+            "body": "Select <b>Change the contract</b>, change it, check it and make a new link. The old link then says it has been replaced. An accepted version stays on record, but the organiser has to accept the new one too. If you move the event to another date, time, room or property, the version you sent can no longer be accepted: make a new one."
+          },
+          "paper": {
+            "title": "Signed on paper, a new link, or withdraw",
+            "body": "Open a version that is still waiting. <b>Send the link again</b> <m>1</m> makes a new link and stops the old one. For a printed copy, open <b>Signed on paper</b> <m>2</m> and record who signed and when; keep the paper. <b>Withdraw it</b> <m>3</m> stops the link.",
+            "alt": "A version that is waiting, with Send the link again, Signed on paper and Withdraw it highlighted."
+          },
+          "states": {
+            "title": "What the words mean",
+            "body": "<b>Waiting</b>: the organiser can still accept. <b>Accepted</b>: agreed online or on paper. <b>Replaced</b>: you made a newer version. <b>Expired</b>: the valid until date has passed. <b>Booking changed</b>: the event moved or was cancelled after you sent it. <b>Event over</b>: the event has taken place. <b>Withdrawn</b>: you stopped it."
+          },
+          "keep": {
+            "title": "How long they are kept",
+            "body": "Versions nobody accepted, and drafts, are deleted a year after the event. Accepted ones are kept. Print or save your own copy of a contract before you leave Taventra Hub."
           }
         }
       },
@@ -10959,7 +11060,8 @@
         "withdrawn": "Withdrawn",
         "replaced": "Replaced",
         "changed": "Booking changed",
-        "expired": "Expired"
+        "expired": "Expired",
+        "past": "Event over"
       },
       "stateHint": {
         "open": "Waiting for the organiser. It can be accepted until {date}.",
@@ -10967,7 +11069,8 @@
         "withdrawn": "You withdrew it. The link no longer opens it.",
         "replaced": "A newer version was made, so this one can no longer be accepted.",
         "changed": "The date, the times, the room or the property of the booking changed after this was made, or the event was cancelled, so it can no longer be accepted. Make a new version.",
-        "expired": "It was valid until {date} and was not accepted online. Make a new version, or record a signature from before that date."
+        "expired": "It was valid until {date} and was not accepted online. Make a new version, or record a signature from before that date.",
+        "past": "The event is over, so it can no longer be accepted online. If it was signed on paper in time, record the signature."
       },
       "acceptedOnline": "Accepted online by {name}, {when}.",
       "acceptedPaper": "Signed on paper by {name}, {date}.",
@@ -10990,7 +11093,8 @@
         "lines": "Add at least one line.",
         "total": "The total, or the total of one VAT rate, is less than zero or more than £1,000,000. Check the prices and discounts.",
         "payments": "The deposit and payments add up to more than the total.",
-        "valid_until": "Choose a “valid until” date that has not passed."
+        "valid_until": "Choose a “valid until” date from today to the day of the event.",
+        "dates": "The deposit or a payment is due on a date that has passed."
       },
       "replacesOpen": "The last version is still waiting. It will stop working when you make this one.",
       "replacesAccepted": "An earlier version is already accepted. It stays on record. The organiser has to accept this one too.",
@@ -11046,14 +11150,10 @@
         "done": "Copied on {date}",
         "byHand": "Lines were already copied for this booking. Change the function sheet by hand.",
         "hint": "The lines go after what is already on the working sheet. Nothing is overwritten and discounts are left out. This can be done once for each booking.",
-        "button": "Copy the lines"
+        "button": "Copy the lines",
+        "later": "A later version or a contract has been accepted. Copy the lines from that one."
       },
       "copied": "{count, plural, one {# line} other {# lines}} copied to the function sheet.",
-      "signLine": "Signature and full name",
-      "signDate": "Date",
-      "errors": {
-        "changed": "This was changed since you opened the page. Refresh the page, read it again, then make the link."
-      },
       "editor": {
         "who": "Who it is for",
         "whoHint": "The event name, date, times and room come from the booking.",
@@ -16960,6 +17060,10 @@
       "changed": {
         "title": "This {kind} can no longer be accepted",
         "body": "The booking has changed since it was sent. Ask {venue} for a new one on {phone}."
+      },
+      "past": {
+        "title": "The event for this {kind} is over",
+        "body": "It can no longer be accepted. Questions: call {venue} on {phone}."
       }
     },
     "demo": "Demonstration: not a real {kind}. Nothing you accept here has any effect.",
@@ -17031,7 +17135,9 @@
       "terms": "Terms (version {version})",
       "privacy": "How we use your details:",
       "newTab": "opens in a new tab",
-      "fingerprint": "Document fingerprint: {code}"
+      "fingerprint": "Document fingerprint: {code}",
+      "signLine": "Signature and full name",
+      "signDate": "Date"
     }
   }
 }

@@ -188,6 +188,7 @@ export function SheetEditor({
         <input type="hidden" name="orgSlug" value={orgSlug} />
         <input type="hidden" name="eventId" value={eventId} />
         <input type="hidden" name="lines" value={JSON.stringify(payloadLines)} />
+        <input type="hidden" name="seen" value={JSON.stringify(initialLines.map((l) => l.id))} />
         <input type="hidden" name="dietary" value={JSON.stringify(payloadDietary)} />
 
         {fields.length > 0 ? (

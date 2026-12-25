@@ -57,6 +57,7 @@ const {
   menuLink,
   saveEvent,
   saveFieldValues,
+  saveSheet,
   withdrawMenu,
 } = await import("./actions");
 
@@ -124,6 +125,19 @@ describe("saveEvent", () => {
     expect(state.rpc).not.toHaveBeenCalled();
   });
 
+  it("says when the details on the page were saved, for an existing booking only", async () => {
+    state.permissions = new Set(["events.manage"]);
+    state.rpc.mockResolvedValue({ data: EVENT, error: null });
+    const seen = "2026-12-25T10:00:00.123456+00:00";
+    await expect(saveEvent({}, form({ ...booking, eventId: EVENT, seen }))).rejects.toThrow();
+    expect(state.rpc.mock.calls[0][1].p_details.seen).toBe(seen);
+    // no details saved yet, or a page without the field: null, so the database compares it
+    await expect(saveEvent({}, form({ ...booking, eventId: EVENT }))).rejects.toThrow();
+    expect(state.rpc.mock.calls[1][1].p_details.seen).toBeNull();
+    await expect(saveEvent({}, form(booking))).rejects.toThrow();
+    expect(state.rpc.mock.calls[2][1].p_details).not.toHaveProperty("seen");
+  });
+
   it("names both failures when the answers and the template do not save", async () => {
     state.permissions = new Set(["events.manage"]);
     state.rpc.mockImplementation(async (fn: string) =>
@@ -139,6 +153,19 @@ describe("saveEvent", () => {
       digest: `NEXT_REDIRECT;/app/acme/events/${EVENT}?saved=1&warning=answersAndTemplateFailed`,
     });
     error.mockRestore();
+  });
+});
+
+describe("saveSheet", () => {
+  it("sends the lines the page was opened with, and refuses a page that does not", async () => {
+    state.permissions = new Set(["events.sheets"]);
+    state.rpc.mockResolvedValue({ data: null, error: null });
+    const sheet = { eventId: EVENT, lines: "[]", dietary: "[]" };
+    await saveSheet({}, form({ ...sheet, seen: JSON.stringify([FIELD]) }));
+    expect(state.rpc.mock.calls[0][1].p_seen).toEqual([FIELD]);
+    state.rpc.mockClear();
+    expect(await saveSheet({}, form(sheet))).toMatchObject({ status: "error" });
+    expect(state.rpc).not.toHaveBeenCalled();
   });
 });
 

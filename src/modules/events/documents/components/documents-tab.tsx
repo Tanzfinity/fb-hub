@@ -84,7 +84,11 @@ export async function DocumentsTab({
                   ]
                     .filter(Boolean)
                     .join(" · ")}
-                  status={{ label: t(`states.${d.state}`), tone: STATE_TONE[d.state] }}
+                  status={
+                    d.state
+                      ? { label: t(`states.${d.state}`), tone: STATE_TONE[d.state] }
+                      : undefined
+                  }
                 />
               ))
             ) : (

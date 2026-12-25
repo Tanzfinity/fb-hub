@@ -32,7 +32,6 @@ export default async function CheckDocumentPage({ params }: Props) {
   const t = await getTranslations("events.documents");
   const title = t(`check.${kind}`);
   if (p.limited) return <EventsLimitPage title={title} back={p.tab} failed={p.failed} />;
-  // The draft first: if it changes while the preview is read, sending is refused, never the reverse.
   const drafts = await loadDrafts(p.supabase, p.org, eventId);
   const draft = drafts[kind];
   if (!draft && !drafts.failed) redirect(`${p.base}/${kind}`);
@@ -61,6 +60,7 @@ export default async function CheckDocumentPage({ params }: Props) {
         <Alert tone="danger">{t("loadError")}</Alert>
       ) : (
         <>
+          {sent.failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
           {!p.open ? <Alert live={false}>{t("closed")}</Alert> : null}
           {content.missing.length ? (
             <Alert tone="warning" title={t("missing.title")} live={false}>
@@ -82,7 +82,7 @@ export default async function CheckDocumentPage({ params }: Props) {
           <div className="border-border bg-surface rounded-(--radius-box) border p-5">
             <DocumentView content={content} />
           </div>
-          {p.open && !content.missing.length ? (
+          {p.open && !content.missing.length && !sent.failed ? (
             <TintBox heading="h2" tone="mauve" title={t(`make.${kind}`)}>
               <BoxBody>
                 <LinkCard
@@ -100,7 +100,7 @@ export default async function CheckDocumentPage({ params }: Props) {
                     orgSlug: p.ws.organisation.slug,
                     eventId,
                     kind,
-                    read: draft.updatedAt,
+                    read: content.check,
                   }}
                   mail={{
                     to: p.details?.email ?? null,

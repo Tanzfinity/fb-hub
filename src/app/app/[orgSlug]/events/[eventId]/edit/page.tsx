@@ -39,7 +39,7 @@ export default async function EditEventPage({
   const base = `/app/${ws.organisation.slug}/events`;
   const org = ws.organisation.id;
   const supabase = await createClient();
-  const [{ data: row }, { data: details }, people, cover] = await Promise.all([
+  const [{ data: row }, { data: details, error: detailsError }, people, cover] = await Promise.all([
     supabase
       .from("ev_events")
       .select(EVENT_COLUMNS)
@@ -49,7 +49,7 @@ export default async function EditEventPage({
     supabase
       .from("ev_event_details")
       .select(
-        "contact_name, company, phone, email, quoted_total_pence, deposit_pence, deposit_due_on, deposit_paid_on, sales_notes",
+        "contact_name, company, phone, email, quoted_total_pence, deposit_pence, deposit_due_on, deposit_paid_on, sales_notes, updated_at",
       )
       .eq("event_id", eventId)
       .eq("organisation_id", org)
@@ -57,6 +57,8 @@ export default async function EditEventPage({
     listPeople(ws),
     departmentCover(ws),
   ]);
+  // Saving an empty form would wipe the organiser's details.
+  if (detailsError) throw new Error(`ev_event_details: ${detailsError.code}`);
   if (!row) notFound();
   const e = row as EventRow;
   if (eventsWorkspace(ws, cover, e.location_id).limited)
@@ -99,6 +101,7 @@ export default async function EditEventPage({
                   deposit_due_on: details?.deposit_due_on ?? null,
                   deposit_paid_on: details?.deposit_paid_on ?? null,
                   sales_notes: details?.sales_notes ?? null,
+                  details_saved_at: details?.updated_at ?? null,
                 }}
               />
             </BoxBody>

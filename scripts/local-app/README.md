@@ -18,6 +18,7 @@ node scripts/local-app/calls.mjs               # database and Auth calls per pag
 node scripts/local-app/check.mjs               # check the stand-in itself
 node scripts/local-app/embed-check.mjs         # spa online booking on another website, start to finish
 node scripts/local-app/enquiry-check.mjs       # events enquiry form on another website, start to finish
+node scripts/local-app/contract-check.mjs      # events proposal and contract, from the price list to Accept
 scripts/local-app/stop.sh                      # stop; delete the database and passwords
 ```
 

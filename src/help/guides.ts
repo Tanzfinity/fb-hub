@@ -595,6 +595,7 @@ export const helpGuides: HelpGuide[] = [
       { key: "calendar", shot: "event-calendar" },
       { key: "enquiries", guide: "take-event-enquiries-on-your-website" },
       { key: "numbers", shot: "event-detail" },
+      { key: "contract", guide: "send-event-proposals-and-contracts" },
       { key: "sheet", shot: "event-sheet" },
       { key: "write", shot: "event-sheet-edit" },
       { key: "tasks", shot: "event-tasks" },
@@ -634,7 +635,36 @@ export const helpGuides: HelpGuide[] = [
       { key: "report", shot: "enquiry-report" },
       { key: "off" },
     ],
-    related: ["plan-an-event", "take-spa-bookings-on-your-website", "read-your-reports"],
+    related: ["plan-an-event", "send-event-proposals-and-contracts", "read-your-reports"],
+  },
+  {
+    slug: "send-event-proposals-and-contracts",
+    routes: ["events/settings/prices", "events/settings/contracts", "events/[eventId]/documents"],
+    section: "modules",
+    audience: "managers",
+    device: "desktop",
+    minutes: 15,
+    steps: [
+      { key: "open", shot: "contract-settings" },
+      { key: "business", shot: "contract-business" },
+      { key: "vat" },
+      { key: "prices", shot: "contract-prices" },
+      { key: "terms", shot: "contract-terms" },
+      { key: "tab", shot: "contract-tab" },
+      { key: "write", shot: "contract-write" },
+      { key: "lines", shot: "contract-lines" },
+      { key: "payments", shot: "contract-payments" },
+      { key: "check", shot: "contract-check" },
+      { key: "send", shot: "contract-link" },
+      { key: "organiser", shot: "contract-organiser" },
+      { key: "accepted", shot: "contract-accepted" },
+      { key: "sheet", shot: "contract-sheet" },
+      { key: "change" },
+      { key: "paper", shot: "contract-actions" },
+      { key: "states" },
+      { key: "keep" },
+    ],
+    related: ["plan-an-event", "take-event-enquiries-on-your-website", "read-your-reports"],
   },
   {
     slug: "ask-the-assistant",
@@ -968,7 +998,7 @@ export const helpGuides: HelpGuide[] = [
 
 /**
  * The guide for a workspace page (Phase A5): the longest route that is the page's path or a
- * whole-segment prefix of it. Overview ("") only matches the Overview itself.
+ * whole-segment prefix of it; a segment in square brackets stands for any id. Overview ("") only matches the Overview itself.
  */
 export function guideForPath(pathname: string): HelpGuide | undefined {
   const m = /^\/app\/[^/]+(?:\/(.*))?$/.exec(pathname);
@@ -977,7 +1007,12 @@ export function guideForPath(pathname: string): HelpGuide | undefined {
   let best: { guide: HelpGuide; length: number } | undefined;
   for (const guide of helpGuides) {
     for (const route of guide.routes ?? []) {
-      const hit = route === "" ? rest === "" : rest === route || rest.startsWith(`${route}/`);
+      const wanted = route.split("/");
+      const got = rest.split("/");
+      const hit =
+        route === ""
+          ? rest === ""
+          : wanted.every((w, i) => w === got[i] || (w[0] === "[" && got[i]));
       if (hit && (!best || route.length > best.length)) best = { guide, length: route.length };
     }
   }

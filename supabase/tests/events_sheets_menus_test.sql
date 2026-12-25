@@ -386,7 +386,7 @@ begin
   if (select p.prosecdef from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
       where ns.nspname = 'private' and p.proname = 'ev_clean_template_lines') is distinct from false then
     raise exception 'EVENTS SHEETS MENUS TEST FAILED: T22 ev_clean_template_lines is security definer'; end if;
-  foreach fn in array array['public.ev_save_sheet(uuid,uuid,jsonb,jsonb)', 'public.ev_apply_template(uuid,uuid,uuid)',
+  foreach fn in array array['public.ev_save_sheet(uuid,uuid,jsonb,jsonb,uuid[])', 'public.ev_apply_template(uuid,uuid,uuid)',
                             'public.ev_save_field_values(uuid,uuid,jsonb)', 'public.ev_add_menu(uuid,uuid,text,text)',
                             'public.ev_set_sheet_readers(uuid,uuid,uuid[],uuid[])'] loop
     def := pg_get_functiondef(fn::regprocedure);

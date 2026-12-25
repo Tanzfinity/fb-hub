@@ -57,6 +57,7 @@ export default async function EditDocumentPage({ params }: Props) {
             eventId={eventId}
             kind={kind}
             start={start}
+            seen={own?.updatedAt ?? null}
             prices={prices.items.filter((i) => !i.archived_at)}
             vatRegistered={seller.seller?.vat_registered ?? false}
           />

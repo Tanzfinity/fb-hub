@@ -100,6 +100,7 @@ describe("the organiser's page", () => {
     ["withdrawn", "This contract has been withdrawn"],
     ["expired", "This contract has expired"],
     ["changed", "This contract can no longer be accepted"],
+    ["past", "The event for this contract is over"],
   ] as const)("cannot be accepted once %s", (state, words) => {
     const html = at({ state, content: undefined, fingerprint: undefined });
     expect(html).toContain(words);

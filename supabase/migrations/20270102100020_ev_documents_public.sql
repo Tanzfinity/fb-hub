@@ -75,6 +75,10 @@ begin
   exception when lock_not_available then
     return jsonb_build_object('error', 'EV429');
   end;
+  -- the manager may have replaced the link while this waited for the lock
+  if not exists (select 1 from private.ev_document_by_token(p_token) x where x.document_id = k.document_id) then
+    return jsonb_build_object('error', 'EV404');
+  end if;
   if d.id is null or private.ev_document_state(d, e) <> 'open' then
     return jsonb_build_object('error', 'EV409');
   end if;

@@ -15,21 +15,25 @@ export async function documentPage(orgSlug: string, eventId: string) {
   if (!uuidSchema.safeParse(eventId).success) notFound();
   const org = ws.organisation.id;
   const supabase = await createClient();
-  const [cover, { data: event }, { data: details }] = await Promise.all([
-    departmentCover(ws),
-    supabase
-      .from("ev_events")
-      .select("id, title, status, starts_at, ends_at, location_id, guests")
-      .eq("organisation_id", org)
-      .eq("id", eventId)
-      .maybeSingle(),
-    supabase
-      .from("ev_event_details")
-      .select("contact_name, company, email, deposit_pence, deposit_due_on, deposit_paid_on")
-      .eq("organisation_id", org)
-      .eq("event_id", eventId)
-      .maybeSingle(),
-  ]);
+  const [cover, { data: event, error: eventError }, { data: details, error: detailsError }] =
+    await Promise.all([
+      departmentCover(ws),
+      supabase
+        .from("ev_events")
+        .select("id, title, status, starts_at, ends_at, location_id, guests")
+        .eq("organisation_id", org)
+        .eq("id", eventId)
+        .maybeSingle(),
+      supabase
+        .from("ev_event_details")
+        .select("contact_name, company, email, deposit_pence, deposit_due_on, deposit_paid_on")
+        .eq("organisation_id", org)
+        .eq("event_id", eventId)
+        .maybeSingle(),
+    ]);
+  // A failed read shows the page's "try again", not "not found" or an empty form.
+  const failure = eventError ?? detailsError;
+  if (failure) throw new Error(`events documents: ${failure.code}`);
   if (!event) notFound();
   const page = `/app/${ws.organisation.slug}/events/${eventId}`;
   return {

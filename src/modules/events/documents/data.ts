@@ -13,7 +13,8 @@ export type DocumentRow = {
   accepted_on: string | null;
   accepted_how: "online" | "paper" | null;
   sheet_copied_at: string | null;
-  state: DocumentState;
+  /** Null when it could not be worked out: never guessed. */
+  state: DocumentState | null;
 };
 const COLUMNS =
   "id, kind, version, issued_at, issued_by, valid_until, accepted_name, accepted_on, accepted_how, sheet_copied_at";
@@ -31,22 +32,23 @@ export async function loadDocuments(supabase: Supabase, org: string, event: stri
     supabase.rpc("ev_document_states", { p_org: org, p_event: event }),
   ]);
   const by = new Map((states.data ?? []).map((s) => [s.document_id, s.state as DocumentState]));
+  const unknown = rows.data?.some((r) => !by.has(r.id));
   return {
-    documents: (rows.data ?? []).map(
-      (r) => ({ ...r, state: by.get(r.id) ?? "withdrawn" }) as DocumentRow,
-    ),
-    failed: Boolean(rows.error || states.error),
+    documents: (rows.data ?? []).map((r) => ({ ...r, state: by.get(r.id) ?? null }) as DocumentRow),
+    failed: Boolean(rows.error || states.error || unknown),
   };
 }
 
 export async function loadDocument(supabase: Supabase, org: string, event: string, id: string) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("ev_documents")
     .select(`${COLUMNS}, content, fingerprint, accepted_at`)
     .eq("organisation_id", org)
     .eq("event_id", event)
     .eq("id", id)
     .maybeSingle();
+  // A signed contract must not look as if it never existed because a read failed.
+  if (error) throw new Error(`ev_documents: ${error.code}`);
   if (!data) return null;
   return data as unknown as Omit<DocumentRow, "state"> & {
     content: DocumentContent;

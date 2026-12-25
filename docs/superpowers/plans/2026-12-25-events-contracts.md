@@ -18,7 +18,7 @@
 - Terms are the business's own. Taventra gives empty headings and says to have them checked by a solicitor. It never says a contract is legally sound.
 - The manager picks the VAT rate on each line; Taventra never decides it. A business that is not VAT registered shows no VAT.
 - Prices are integer pence including VAT. VAT is worked out per rate on the document total and rounded once, in the database.
-- Names, contacts, prices and typed names stay out of the audit log, notifications, reports and the Manager Assistant.
+- Names, contacts, agreed prices, wording and typed names stay out of the audit log (price list changes are audited), notifications, reports and the Manager Assistant.
 - Links: 32 random bytes, sent after `#`, stored only as a hash. No email is sent.
 - British English, `next-intl`, design tokens, 360 px and desktop, light and dark, 0 axe violations. Nothing on live until the owner says so.
 
@@ -53,17 +53,17 @@
 - `ev_save_seller(p_org, p_location, p_payload)`: `name, address, phone, email, vat_registered, show_ex_vat, privacy_url`
 - `ev_save_price(p_org, p_location, p_item, p_payload) → uuid`, `ev_archive_price(p_org, p_item, p_archived)`
 - `ev_save_terms(p_org, p_location, p_sections) → integer` (new version; `[{heading, text}]`)
-- `ev_save_draft(p_org, p_event, p_kind, p_content)`, `ev_preview_document(p_org, p_event, p_kind) → jsonb` (the snapshot)
-- `ev_issue_document(p_org, p_event, p_kind) → {id, version, token}`, `ev_new_document_link(p_org, p_document) → text`
+- `ev_save_draft(p_org, p_event, p_kind, p_content, p_seen)`, `ev_preview_document(p_org, p_event, p_kind) → jsonb` (the snapshot)
+- `ev_issue_document(p_org, p_event, p_kind, p_check) → {id, version, token}`, `ev_new_document_link(p_org, p_document) → text`
 - `ev_withdraw_document(p_org, p_document)`, `ev_record_signature(p_org, p_document, p_name, p_on)`, `ev_document_to_sheet(p_org, p_document) → integer`
-- `ev_public_document(p_token) → jsonb`, `ev_public_accept(p_token, p_name) → jsonb`; errors EV404, EV409, 22023
+- `ev_public_document(p_token) → jsonb`, `ev_document_states(p_org, p_event)`, `ev_public_accept(p_token, p_name, p_challenge, p_signature, p_solution) → jsonb`; errors EV404, EV409, 22023
 - Tables `ev_sales_settings`, `ev_price_items`, `ev_terms_versions`, `ev_document_drafts`, `ev_documents` (all read-only to people with `events.manage`)
 
 - [ ] Suite first (C1–C18), seen failing; then migrations; suite passes with `catalogue`, `table_grants`, `cron_spread`, `events`, `events_enquiries`, `events_sheets`, `events_calendar`, `demo` suites
 
 ### Task 2: Shared pieces
 
-- [ ] `src/modules/events/documents/{types,schemas,totals}.ts`, tests first. `totals.ts` mirrors the SQL for the live total in the editor; a test holds the same worked examples as the SQL suite
+- [ ] `src/modules/events/documents/{types,schemas,draft}.ts`, tests first. `draft.ts` mirrors the SQL for the live total in the editor; a test holds the same worked examples as the SQL suite
 - [ ] `components/document-view.tsx`: the one drawing of a document (screen and print)
 
 ### Task 3: Manager screens
@@ -81,3 +81,7 @@
 - [ ] Browser: price list → draft → send → accept → copy to sheet; owner, team member, another property; 1440 and 360, light and dark, axe
 - [ ] Independent review; fix what it finds
 - [ ] Help guide with pictures, CHANGELOG, DATABASE_SCHEMA, SECURITY, COMPLIANCE_CHECKLIST, ARCHITECTURE, ROADMAP, CLAUDE.md suite list
+
+## After the review (25/12/2026)
+
+An independent review found no leak and no way to change a sent document. Fixed from it, each with a test: sending what was not read (C18), overwriting a colleague's draft (C19), older pages undoing an acceptance (C20, C21; migration `20270102100025`), copying lines that no longer stand (C22), a state of its own after the event (C23), dates that have passed (C4), a replaced link winning a race (two sessions, by hand), a failed read shown as "Withdrawn" or "not found", and printed copies that did not say they were dead or had nowhere to sign. Kept on purpose: price list changes are audited with their values.

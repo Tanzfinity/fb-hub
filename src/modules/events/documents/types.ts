@@ -5,7 +5,8 @@ export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 export const isKind = (v: unknown): v is DocumentKind => DOCUMENT_KINDS.includes(v as DocumentKind);
 
 /** What stands between a document and its acceptance (mirrors private.ev_document_state). */
-export type DocumentState = "open" | "accepted" | "withdrawn" | "replaced" | "changed" | "expired";
+export type DocumentState =
+  "open" | "accepted" | "withdrawn" | "replaced" | "changed" | "past" | "expired";
 
 /** What stops a draft from being sent, in the order the database checks (private.ev_document_build). */
 export const MISSING = [
@@ -15,6 +16,7 @@ export const MISSING = [
   "lines",
   "total",
   "payments",
+  "dates",
   "valid_until",
 ] as const;
 export type Missing = (typeof MISSING)[number];
@@ -87,7 +89,11 @@ export type DocumentContent = {
   balance_pence: number;
   terms: { version: number; sections: { heading: string; text: string }[] } | null;
 };
-export type Preview = DocumentContent & { missing: Missing[] };
+export type Preview = DocumentContent & {
+  missing: Missing[];
+  /** The code of what was read: sending is refused when anything in it differs by then. */
+  check: string;
+};
 
 export type Acceptance = { name: string; on: string; at: string; how: "online" | "paper" };
 
@@ -113,5 +119,6 @@ export const STATE_TONE = {
   withdrawn: "neutral",
   replaced: "neutral",
   changed: "danger",
+  past: "neutral",
   expired: "warning",
 } as const satisfies Record<DocumentState, string>;

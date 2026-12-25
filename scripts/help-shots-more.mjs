@@ -630,6 +630,151 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       { view: "first" },
     ),
 
+    // Guide: send event proposals and contracts (the demo has both for the Morgan party)
+    shot("contract-settings", "/events/settings", [link("Open", 2), link("Open", 1)], {
+      wide: true,
+    }),
+    shot("contract-business", "/events/settings/contracts", [
+      field("Name on the documents"),
+      field("Privacy notice link"),
+      button("Save business details"),
+    ]),
+    shot(
+      "contract-terms",
+      "/events/settings/contracts",
+      [field("Heading 3"), field("Text 3"), button("Save terms")],
+      { view: field("Text 3") },
+    ),
+    shot(
+      "contract-prices",
+      "/events/settings/prices",
+      [
+        (page) => main(page).getByLabel("Name", { exact: true }).last(),
+        (page) => main(page).getByLabel("Price including VAT").last(),
+        (page) => main(page).getByLabel("Charged").last(),
+        button("Add to the list"),
+      ],
+      {
+        run: async (page) => {
+          await press(page, row("Add a price"));
+          await main(page).getByLabel("Name", { exact: true }).last().fill("Canapés");
+          await main(page).getByLabel("Price including VAT").last().fill("8.50");
+        },
+      },
+    ),
+    shot(
+      "contract-tab",
+      "/events",
+      [link("Proposals and contracts"), link("Change the proposal"), link("Change the contract")],
+      { wide: true, run: steps(openItem(/Morgan 40th/), tab("Proposals and contracts")) },
+    ),
+    shot("contract-accepted", null, [link(/^Version 1.*Accepted/s)], {
+      reuse: "contract-tab",
+      wide: true,
+    }),
+    shot("contract-sheet", null, [row("Copy to the function sheet"), button("Copy the lines")], {
+      reuse: "contract-tab",
+      run: async (page) => {
+        await openItem(/^Version 1.*Accepted/s)(page);
+        await press(page, row("Copy to the function sheet"));
+      },
+    }),
+    shot(
+      "contract-actions",
+      "/events",
+      [row("Send the link again"), row("Signed on paper"), row("Withdraw it")],
+      {
+        run: steps(
+          openItem(/Morgan 40th/),
+          tab("Proposals and contracts"),
+          openItem(/^Version 1.*Waiting/s),
+        ),
+      },
+    ),
+    shot(
+      "contract-write",
+      "/events",
+      [field("Client’s full name"), field("Guests"), field("Minimum number"), field("Valid until")],
+      {
+        run: steps(
+          openItem(/Morgan 40th/),
+          tab("Proposals and contracts"),
+          openItem("Change the contract"),
+        ),
+      },
+    ),
+    shot(
+      "contract-lines",
+      null,
+      [
+        field("From your price list"),
+        button("Add it"),
+        button("Add an empty line"),
+        text(/^Total £/),
+      ],
+      { reuse: "contract-write", view: button("Add it") },
+    ),
+    shot(
+      "contract-payments",
+      null,
+      [
+        field("Deposit (£)"),
+        field("Deposit due"),
+        button("Add a payment"),
+        button("Save and check"),
+      ],
+      { reuse: "contract-write", view: button("Add a payment") },
+    ),
+    shot("contract-check", null, [button("Make the link")], {
+      reuse: "contract-write",
+      wide: true,
+      localOnly: true,
+      run: async (page) => {
+        await press(page, button("Save and check"));
+        await page.waitForURL(/check$/);
+      },
+      view: "first",
+    }),
+    shot("contract-link", null, [button(/^Copy/), link("Open in my email app")], {
+      reuse: "contract-check",
+      wide: true,
+      localOnly: true,
+      run: async (page) => {
+        await press(page, button("Make the link"));
+        // A made-up code: a guide never shows a link that was real anywhere.
+        await main(page)
+          .locator("#doc-link")
+          .evaluate((el) => {
+            const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+            set.call(el, `${el.value.split("#")[0]}#example-of-a-private-link`);
+          });
+      },
+      view: "first",
+    }),
+    shot(
+      "contract-organiser",
+      "/events",
+      [field("Your full name"), css("input[name=agree]"), button("Accept")],
+      {
+        ...phone,
+        property: "Oakmere House",
+        localOnly: true,
+        run: async (page) => {
+          await openItem(/Morgan 40th/)(page);
+          await go(page, `${page.url().split("?")[0]}?tab=documents`);
+          await openItem(/^Version \d.*Waiting/s)(page);
+          await press(page, row("Send the link again"));
+          await press(page, button("Make a new link"));
+          const made = await main(page).locator("#doc-link").inputValue();
+          await go(page, "about:blank");
+          await go(page, made);
+          await button("Accept")(page).waitFor();
+          await hideDemoNote(page);
+        },
+        view: field("Your full name"),
+      },
+    ),
+
     // Guide: plan an event
     shot(
       "event-new",
