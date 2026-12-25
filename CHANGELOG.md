@@ -17,6 +17,8 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 ## Security and reliability fixes from the full check (not live yet)
 
 - **Managers change only the people they can reach.** Somebody who manages one property can no longer suspend, bring back or change the role of a person who works only at another one, or who has no place of work yet. People with access to all properties still manage everybody. Moving a whole role is refused when some of its people are outside the caller's reach.
+- **Giving somebody a place of work follows it too.** A manager can add a property or department only for people they already manage. People who work elsewhere, or nowhere yet, are added by somebody with access to all properties; their page says so. Invitations and the staff import place new people as before.
+- **An expired invitation no longer blocks a new one**, wherever it was for. An open one still does, and the message says so without naming the property. The import marks that row and sends the rest.
 - **Invitations follow the same rule.** A property manager invites into their own properties and departments, and sees and withdraws only those invitations. An invitation without a property needs access to all properties. The form and the import offer only the places the person may use. Withdrawing an invitation that has already gone now says so instead of reporting success.
 - **Clock-in tablet: a right PIN no longer hides wrong ones.** Five wrong PINs in a row still pause the tablet for 2 minutes. Ten wrong ones in 15 minutes now pause it too, whatever is entered in between. Pauses that follow one another within an hour last 5, then 15 minutes.
 - **One room, one event**, also when two people confirm at the same moment.
@@ -24,7 +26,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Spa voucher codes come from the secure generator.** They look the same, and existing vouchers keep working.
 - **A demo never uses the live AI service**, even once live answers are switched on. It keeps its practice answers.
 - **Two links are checked when they are saved:** a checklist's current version and an SOP draft's category must belong to the same business.
-- Ten database changes, not live yet: `20270104100000` to `20270104100090`.
+- Twelve database changes, not live yet: `20270104100000` to `20270104100090`, `20270105100040` and `20270105100050`.
 
 ## Events invoices and payment records (25/12/2026)
 

@@ -11,6 +11,7 @@ import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { reachesPerson } from "@/core/department-access";
 import { uuidSchema } from "@/core/schemas";
 import { staffEmails } from "@/core/staff-emails";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
@@ -93,7 +94,10 @@ export default async function MemberPage({
   ]);
 
   const currentRole = roles.find((r) => r.id === member.role_id);
-  const canEditRole = currentRole?.assignable ?? false;
+  // Only people they share a place of work with, or everybody with access to all properties
+  // (the database holds the same rule).
+  const reaches = reachesPerson(workspace, workspace.assignedLocationIds, assignments ?? []);
+  const canEditRole = reaches && (currentRole?.assignable ?? false);
   // Per property: not there (no rows), the whole property (a row without a department),
   // or one or more departments.
   const rowsAt = (locationId: string) =>
@@ -141,7 +145,9 @@ export default async function MemberPage({
       {left ? (
         <Alert tone="info">{t("leftExplainer", { date: formatDate(member.ends_on!) })}</Alert>
       ) : null}
-      {!canEditRole ? <Alert tone="info">{t("cannotEditHigherRole")}</Alert> : null}
+      {!canEditRole ? (
+        <Alert tone="info">{t(reaches ? "cannotEditHigherRole" : "outOfReach")}</Alert>
+      ) : null}
 
       <LinkTabs
         label={t("tabs.label")}

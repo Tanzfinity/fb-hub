@@ -6,6 +6,8 @@
 --   pauses last 2 minutes, then 5, then 15 at most when they follow one another within an hour.
 -- A busy shift change is not locked out for a few slips, and attempts during a pause do not extend it.
 -- Previous version of kiosk_member: 20261223260000_kiosk_pin_attempts_one_at_a_time.
+-- Gives up after three seconds instead of making everybody wait behind a long query; run it again then.
+set local lock_timeout = '3s';
 alter table public.clock_settings
   add column kiosk_recent_failed integer not null default 0,
   add column kiosk_recent_since timestamptz,

@@ -187,4 +187,16 @@ describe("parsePeopleRows", () => {
     );
     expect(out.rows[0]).toMatchObject({ status: "problem", issues: ["propertyMissing"] });
   });
+
+  it("marks an address with an open invitation at a place the person does not manage", () => {
+    const row = (email: string) => ["A", "", email, "Team member", "The Grand", "", "", ""];
+    const out = parsePeopleRows([HEADER, row("Open@example.com"), row("free@example.com")], {
+      ...ctx,
+      elsewhereEmails: new Set(["open@example.com"]),
+    });
+    expect(out.rows.map((r) => [r.status, r.issues])).toEqual([
+      ["problem", ["openElsewhere"]],
+      ["ready", []],
+    ]);
+  });
 });

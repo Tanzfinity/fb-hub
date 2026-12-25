@@ -5,6 +5,8 @@
 -- Same rule here, set-based: locations.access_all reaches everybody; anyone else reaches people who
 -- share a property (and a department, unless they hold departments.access_all).
 -- Previous version: 20261201164945_core_rls_policies (rewritten set-based since).
+-- Gives up after three seconds instead of making everybody wait behind a long query; run it again then.
+set local lock_timeout = '3s';
 alter policy "People managers can change roles they fully hold" on public.memberships
   using (
     user_id <> (select auth.uid())

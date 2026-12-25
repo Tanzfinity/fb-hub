@@ -8,6 +8,8 @@
 -- private.invitation_details_check.
 -- Previous versions: 20261201164945_core_rls_policies, 20261201173548_phase2_invitations and
 -- 20261204132859_bugfix_invitation_revoke (rewritten set-based since).
+-- Gives up after three seconds instead of making everybody wait behind a long query; run it again then.
+set local lock_timeout = '3s';
 alter policy "People managers can invite into roles they fully hold" on public.invitations
   with check (
     coalesce(organisation_id in (select private.rls_permission_orgs('people.manage')), false)
