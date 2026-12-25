@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -6,6 +7,7 @@ import { EventsTabs } from "@/components/app-shell/section-tabs";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
+import { PreviousNext } from "@/components/ui/previous-next";
 import { departmentCover } from "@/core/department-kind";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -129,25 +131,28 @@ export default async function EventsCalendarPage({
         }
       />
       <EventsTabs ws={ws} />
+      {!error && !choice.room && events.length === 0 ? (
+        <OtherPropertyLine ws={ws} what="events" />
+      ) : null}
       {limited ? <EventsLimit failed={cover.failed} /> : null}
       {error || failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
       <section aria-labelledby="calendar-heading" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
           <div className="flex flex-wrap items-center gap-3">
-            <Button asChild variant="secondary">
-              <Link href={href({ date: step(choice.view, choice.date, -1) })}>
-                {t("calendar.previous")}
-              </Link>
-            </Button>
             <h2 id="calendar-heading" className="text-xl font-bold">
               {title}
             </h2>
-            <Button asChild variant="secondary">
-              <Link href={href({ date: step(choice.view, choice.date, 1) })}>
-                {t("calendar.next")}
-              </Link>
-            </Button>
+            <PreviousNext
+              previous={{
+                href: href({ date: step(choice.view, choice.date, -1) }),
+                label: t(`calendar.previousOf.${choice.view}`),
+              }}
+              next={{
+                href: href({ date: step(choice.view, choice.date, 1) }),
+                label: t(`calendar.nextOf.${choice.view}`),
+              }}
+            />
             <Link
               href={href({ date: today })}
               className="inline-flex min-h-11 items-center px-1 underline underline-offset-4"

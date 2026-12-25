@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "@/components/ui/link";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { showOpenTab } from "@/components/ui/show-open-tab";
 import { cn } from "@/lib/utils";
 
 export type SettingsNavItem = { href: string; label: string; exact?: boolean };
@@ -9,8 +11,10 @@ export type SettingsNavItem = { href: string; label: string; exact?: boolean };
 /** Horizontal, scrollable word tabs for the settings section, in the section-tab style. */
 export function SettingsNav({ items, label }: { items: SettingsNavItem[]; label: string }) {
   const pathname = usePathname();
+  const row = useRef<HTMLElement>(null);
+  useEffect(() => showOpenTab(row.current), [pathname]);
   return (
-    <nav aria-label={label} className="-mx-4 overflow-x-auto px-4 sm:-mx-1.5 sm:px-1.5">
+    <nav ref={row} aria-label={label} className="-mx-4 overflow-x-auto px-4 sm:-mx-1.5 sm:px-1.5">
       <ul className="border-border flex w-max min-w-full gap-6 border-b">
         {items.map((item) => {
           const active = item.exact

@@ -1,5 +1,5 @@
-import type { ActionItem } from "@/core/action-centre";
 import { overdueLabel, type Late } from "@/core/late-by";
+import type { ActionLine } from "./action-detail";
 import { actionWhat, actionWhen } from "./action-facts";
 
 /** The quiet line of an Action Centre row: only "Overdue" is red, the rest says what it is. */
@@ -9,7 +9,7 @@ export function ActionMeta({
   t,
   tc,
 }: {
-  item: ActionItem;
+  item: ActionLine;
   late: Late | null;
   t: Parameters<typeof actionWhat>[1];
   tc: Parameters<typeof overdueLabel>[1];

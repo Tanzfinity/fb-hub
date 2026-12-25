@@ -12,6 +12,7 @@ export function OpenRow({
   meta,
   word,
   alert = false,
+  openLabel,
   open,
   flush = false,
   className,
@@ -24,6 +25,8 @@ export function OpenRow({
   word?: React.ReactNode;
   /** The word is red: late, missing or wrong. */
   alert?: boolean;
+  /** Says what opening it does, in place of "Open": "Start a plan". */
+  openLabel?: string;
   /** Open to start with. */
   open?: boolean;
   /** Holds more rows, not a form: no padding, and a line between them. */
@@ -43,7 +46,7 @@ export function OpenRow({
           <span className={cn("shrink-0 font-bold", alert && "text-(--danger-text)")}>{word}</span>
         ) : null}
         <span aria-hidden className="text-accent-text shrink-0 font-bold print:hidden">
-          <span className="[details[open]>summary_&]:hidden">{t("openRow")}</span>
+          <span className="[details[open]>summary_&]:hidden">{openLabel ?? t("openRow")}</span>
           <span className="hidden [details[open]>summary_&]:inline">{t("closeRow")}</span>
         </span>
       </summary>

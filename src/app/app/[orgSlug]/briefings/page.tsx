@@ -106,6 +106,7 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
                     href={`${base}/${b.id}`}
                     tone={unread ? "warning" : "accent"}
                     title={b.title}
+                    fullTitle
                     meta={[
                       formatDate(b.briefing_date),
                       b.location_id ? site.get(b.location_id) : t("everyProperty"),

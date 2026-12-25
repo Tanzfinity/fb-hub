@@ -1,7 +1,6 @@
 import type { getTranslations } from "next-intl/server";
-import type { ActionItem } from "@/core/action-centre";
 import { formatDate, formatDateTime, isoToLondonLocal } from "@/core/time";
-import { actionDetail } from "./action-detail";
+import { actionDetail, type ActionLine } from "./action-detail";
 
 type T = Awaited<ReturnType<typeof getTranslations<"actionCentre">>>;
 
@@ -113,7 +112,7 @@ const REFUSALS = [
 ] as const;
 
 /** An item's date with the word that says what it is: "Due 24/12/2026, 22:00". */
-export function actionWhen({ kind, due_at }: Pick<ActionItem, "kind" | "due_at">, t: T) {
+export function actionWhen({ kind, due_at }: Pick<ActionLine, "kind" | "due_at">, t: T) {
   if (!due_at) return null;
   // The repair's own day when it has one (always midnight), otherwise when it was reported.
   if (kind === "maintenance_urgent" || kind === "maintenance_mine")
@@ -135,7 +134,10 @@ export function actionWhen({ kind, due_at }: Pick<ActionItem, "kind" | "due_at">
 }
 
 /** The item's own line with every number, code and date named. */
-export function actionWhat(item: ActionItem, t: T): string | null {
+export function actionWhat(
+  item: Pick<ActionLine, "kind" | "detail" | "due_at">,
+  t: T,
+): string | null {
   const { kind, detail } = item;
   if (kind === "prep_open") return t("prepCount", { count: Number(detail) || 0 });
   if (kind === "leave_pending" && detail) return t("leaveFor", { dates: detail });

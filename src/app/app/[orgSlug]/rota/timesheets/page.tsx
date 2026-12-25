@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
+import { PreviousNext } from "@/components/ui/previous-next";
 import { getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
 import { LinkTabs } from "@/components/ui/link-tabs";
@@ -202,19 +202,13 @@ export default async function TimesheetsPage({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="secondary" size="icon">
-          <Link href={weekHref(keepView, addDays(monday, -7))} aria-label={tr("previousWeek")}>
-            <ChevronLeft aria-hidden />
-          </Link>
-        </Button>
-        <p className="font-semibold">
+        <p className="mr-2 font-semibold">
           {tr("weekOf", { start: formatDate(monday), end: formatDate(addDays(monday, 6)) })}
         </p>
-        <Button asChild variant="secondary" size="icon">
-          <Link href={weekHref(keepView, addDays(monday, 7))} aria-label={tr("nextWeek")}>
-            <ChevronRight aria-hidden />
-          </Link>
-        </Button>
+        <PreviousNext
+          previous={{ href: weekHref(keepView, addDays(monday, -7)), label: tr("previousWeek") }}
+          next={{ href: weekHref(keepView, addDays(monday, 7)), label: tr("nextWeek") }}
+        />
       </div>
 
       {data.failed.any ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
@@ -618,7 +612,7 @@ export default async function TimesheetsPage({
                         name="shiftId"
                         value={c.shift_id}
                         defaultChecked
-                        className="accent-primary size-5"
+                        className="accent-primary size-5 shrink-0"
                       />
                       <span>
                         {data.names.get(c.membership_id) ?? tr("someone")} ·{" "}
@@ -629,7 +623,11 @@ export default async function TimesheetsPage({
                     </label>
                   ))}
                 </fieldset>
-                <SubmitButton variant="secondary" className="self-start">
+                <SubmitButton
+                  variant="secondary"
+                  // The words are long for a phone: two lines rather than off the side.
+                  className="h-auto min-h-12 self-start py-2 whitespace-normal"
+                >
                   {t("fromRota.create")}
                 </SubmitButton>
               </ActionForm>

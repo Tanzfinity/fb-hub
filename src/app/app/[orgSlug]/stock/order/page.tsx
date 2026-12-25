@@ -89,22 +89,28 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
         >
           <BoxBody className="pt-1">
             <TableScroll label={t("order.title")}>
-              <table className="w-full min-w-[36rem]">
+              <table className="w-full sm:min-w-[36rem]">
                 <thead>
                   <tr className="text-muted-foreground border-border border-b text-left text-sm">
                     <th scope="col" className="py-2 pr-3 font-semibold">
                       {t("order.item")}
                     </th>
-                    <th scope="col" className="py-2 pr-3 text-right font-semibold">
+                    <th
+                      scope="col"
+                      className="hidden py-2 pr-3 text-right font-semibold sm:table-cell"
+                    >
                       {t("order.onHand")}
                     </th>
-                    <th scope="col" className="py-2 pr-3 text-right font-semibold">
+                    <th
+                      scope="col"
+                      className="hidden py-2 pr-3 text-right font-semibold sm:table-cell"
+                    >
                       {t("order.par")}
                     </th>
                     <th scope="col" className="py-2 pr-3 text-right font-semibold">
                       {t("order.suggested")}
                     </th>
-                    <th scope="col" className="py-2 text-right font-semibold">
+                    <th scope="col" className="hidden py-2 text-right font-semibold sm:table-cell">
                       {t("order.estimate")}
                     </th>
                   </tr>
@@ -160,8 +166,26 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
                                   {l.supplier_code}
                                 </span>
                               ) : null}
+                              {/* On a phone the other columns are words under the name. */}
+                              <span className="text-muted-foreground block text-sm sm:hidden">
+                                {out ? (
+                                  <span className="font-bold text-(--danger-text)">
+                                    {t("levels.out")}
+                                    {" · "}
+                                  </span>
+                                ) : null}
+                                {[
+                                  t("order.onHandIs", { quantity: formatQuantity(l.on_hand) }),
+                                  l.par_level !== null
+                                    ? t("order.parIs", { quantity: formatQuantity(l.par_level) })
+                                    : null,
+                                  formatPence(valuePence(l.suggested, l.unit_cost_pence ?? 0)),
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
                             </th>
-                            <td className="py-2 pr-3 text-right tabular-nums">
+                            <td className="hidden py-2 pr-3 text-right tabular-nums sm:table-cell">
                               {formatQuantity(l.on_hand)}
                               {out ? (
                                 <span className="block text-sm font-bold text-(--danger-text)">
@@ -169,19 +193,25 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
                                 </span>
                               ) : null}
                             </td>
-                            <td className="py-2 pr-3 text-right tabular-nums">
+                            <td className="hidden py-2 pr-3 text-right tabular-nums sm:table-cell">
                               {l.par_level !== null ? formatQuantity(l.par_level) : "—"}
                             </td>
                             <td className="py-2 pr-3 text-right font-bold tabular-nums">
                               {formatQuantity(l.suggested)} {t(`units.${l.unit}`)}
                             </td>
-                            <td className="py-2 text-right tabular-nums">
+                            <td className="hidden py-2 text-right tabular-nums sm:table-cell">
                               {formatPence(valuePence(l.suggested, l.unit_cost_pence ?? 0))}
                             </td>
                           </tr>
                         );
                       })}
-                      <tr>
+                      <tr className="sm:hidden">
+                        <td colSpan={5} className="py-2 text-right">
+                          {t("order.subtotal")}{" "}
+                          <strong className="tabular-nums">{formatPence(subtotal)}</strong>
+                        </td>
+                      </tr>
+                      <tr className="max-sm:hidden">
                         <th scope="row" colSpan={4} className="py-2 pr-3 text-right font-normal">
                           {t("order.subtotal")}
                         </th>

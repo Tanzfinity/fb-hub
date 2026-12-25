@@ -4,8 +4,11 @@ import { formatDate } from "@/core/time";
 
 type T = Awaited<ReturnType<typeof getTranslations<"actionCentre">>>;
 
+/** The parts of an item its line is written from. */
+export type ActionLine = Pick<ActionItem, "kind" | "title" | "detail" | "due_at" | "owner_name">;
+
 /** The second line for an item (counts and names worded for people). */
-export function actionDetail(item: ActionItem, t: T) {
+export function actionDetail(item: Pick<ActionLine, "kind" | "detail" | "due_at">, t: T) {
   if (item.kind === "timesheets_to_approve") {
     return t("timesheetsCount", { count: Number(item.detail) || 0 });
   }

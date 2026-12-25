@@ -102,6 +102,7 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
               key={v.id}
               href={`${base}/${v.document_id}`}
               title={docTitle.get(v.document_id)}
+              fullTitle
               meta={t("versionShort", { number: v.version_no })}
               status={{
                 label: t(`statuses.${v.status}`),
@@ -130,6 +131,7 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
                   key={d.id}
                   href={`${base}/${d.id}`}
                   title={d.title}
+                  fullTitle
                   meta={`${group} · ${t("versionPublished", {
                     number: v.version_no,
                     date: formatDate(v.published_at),

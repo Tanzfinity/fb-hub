@@ -96,10 +96,7 @@ export default async function ReportsHubPage({
 
   return (
     <div className="flex flex-col gap-[22px]">
-      <PageHeader
-        eyebrow={t("range", { from: formatDate(scope.from), to: formatDate(scope.to) })}
-        title={t("title")}
-      />
+      <PageHeader title={t("title")} />
 
       {limits.failed ? <DepartmentLimit area="report" failed /> : null}
       {figures.length ? (
@@ -146,6 +143,9 @@ export default async function ReportsHubPage({
               idPrefix="hub"
             />
             <PropertyPicker action={base} scope={scope} id="hub-location" />
+            <p className="text-muted-foreground">
+              {t("range", { from: formatDate(scope.from), to: formatDate(scope.to) })}
+            </p>
           </div>
           {groups.map((g, i) => (
             <TintBox
