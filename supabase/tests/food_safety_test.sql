@@ -300,6 +300,22 @@ begin
   if n <> 0 or not ok then raise exception 'FOOD SAFETY TEST FAILED: F12 another organisation reached org A (% rows)', n; end if;
   passed := passed + 1;
 
-  raise exception 'FOOD SAFETY TESTS PASSED (%/12)', passed;
+  -- F13 Today's midday check: due for equipment that was there at midday, never for equipment added after it
+  --     (before midday nobody is told about either)
+  insert into public.fs_equipment (organisation_id, location_id, name, kind, max_c, created_at)
+  values (org_a, loc, 'F13 there at midday', 'fridge', 5, now() - interval '2 days'),
+         (org_a, loc, 'F13 added later', 'fridge', 5,
+          (private.org_today(org_a) + time '12:00') at time zone 'Europe/London' + interval '1 minute');
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) filter (where title = 'F13 there at midday'), bool_or(title = 'F13 added later') into n, ok
+  from public.action_items(org_a) where kind = 'temperature_missing';
+  reset role;
+  if ok or n <> (case when (now() at time zone 'Europe/London')::time >= time '12:00' then 1 else 0 end) then
+    raise exception 'FOOD SAFETY TEST FAILED: F13 midday check: there at midday %, added later %', n, ok;
+  end if;
+  passed := passed + 1;
+
+  raise exception 'FOOD SAFETY TESTS PASSED (%/13)', passed;
 end;
 $t$;

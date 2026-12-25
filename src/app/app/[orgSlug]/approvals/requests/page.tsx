@@ -10,6 +10,8 @@ import { ListRows } from "@/components/ui/list-row";
 import Link from "@/components/ui/link";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { loadRequestsForReview, type ReviewFilters } from "@/modules/rota/requests/data";
+import { loadLeaveChecks } from "@/modules/rota/requests/load-leave-checks";
+import { OPEN_STATUSES } from "@/modules/rota/requests/logic";
 import { ReviewRequestRow } from "@/modules/rota/requests/components/review-request-row";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,6 +52,12 @@ export default async function ReviewRequestsPage({
     status,
   };
   const data = await loadRequestsForReview(ws, filters);
+  const checks = await loadLeaveChecks(
+    ws,
+    data.items
+      .filter((r) => r.kind === "leave" && OPEN_STATUSES.includes(r.status))
+      .map((r) => r.id),
+  );
   const departmentNames = new Map(data.departments.map((d) => [d.id, d.name]));
   const keep = new URLSearchParams(
     Object.entries({
@@ -176,6 +184,7 @@ export default async function ReviewRequestsPage({
                 names={data.names}
                 departmentNames={departmentNames}
                 me={ws.membershipId}
+                check={checks.get(r.id)}
               />
             ))
           )}

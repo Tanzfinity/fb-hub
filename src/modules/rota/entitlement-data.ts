@@ -60,6 +60,24 @@ export function toFacts(raw: RawFacts): EntitlementFacts {
   };
 }
 
+/** The facts themselves, for people who may see them (public.leave_entitlement_facts). */
+export async function loadEntitlementFacts(
+  supabase: Supabase,
+  orgId: string,
+  membershipIds: string[],
+): Promise<Map<string, EntitlementFacts>> {
+  const out = new Map<string, EntitlementFacts>();
+  for (let i = 0; i < membershipIds.length; i += 500) {
+    const { data, error } = await supabase.rpc("leave_entitlement_facts", {
+      p_org: orgId,
+      p_memberships: membershipIds.slice(i, i + 500),
+    });
+    if (error) throw new Error(`Holiday balances could not be loaded (${error.code ?? "error"}).`);
+    for (const row of data ?? []) out.set(row.membership_id, toFacts(row.facts as RawFacts));
+  }
+  return out;
+}
+
 /**
  * Holiday balances for these people (only those the caller may see: themselves, or people
  * they manage in their departments). Missing people are simply not in the map. A failed
@@ -71,15 +89,6 @@ export async function loadHolidayBalances(
   membershipIds: string[],
   today: string,
 ): Promise<Map<string, HolidayBalance>> {
-  const out = new Map<string, HolidayBalance>();
-  for (let i = 0; i < membershipIds.length; i += 500) {
-    const { data, error } = await supabase.rpc("leave_entitlement_facts", {
-      p_org: orgId,
-      p_memberships: membershipIds.slice(i, i + 500),
-    });
-    if (error) throw new Error(`Holiday balances could not be loaded (${error.code ?? "error"}).`);
-    for (const row of data ?? [])
-      out.set(row.membership_id, holidayBalance(toFacts(row.facts as RawFacts), today));
-  }
-  return out;
+  const facts = await loadEntitlementFacts(supabase, orgId, membershipIds);
+  return new Map([...facts].map(([id, f]) => [id, holidayBalance(f, today)]));
 }

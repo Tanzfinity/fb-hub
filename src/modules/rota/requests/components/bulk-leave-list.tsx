@@ -38,7 +38,7 @@ export function BulkLeaveList({
   const [state, action] = useActionState(async (prev: ActionResult, fd: FormData) => {
     const result = await approveLeaveRequests(prev, fd);
     if (result.status === "success") {
-      if (notice && result.message) notice(result.message);
+      if (notice && result.message) notice(result.message, result.next);
       setPicked(new Set());
       setNote("");
     }

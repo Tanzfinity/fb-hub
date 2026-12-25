@@ -230,6 +230,35 @@ begin
   if n <> 0 then raise exception 'RLS TEST FAILED: T16 cascade left memberships'; end if;
   passed := passed + 1;
 
-  raise exception 'RLS TESTS PASSED: % of 17 checks (all changes rolled back)', passed;
+  -- T18 One department of each name at a property: a new one, a rename or a restore onto a name in use is refused;
+  --     another property, an archived one and existing duplicates are not touched
+  declare
+    l1 uuid; l2 uuid; d1 uuid; d2 uuid;
+  begin
+    insert into public.locations (organisation_id, name) values (org_a, 'T18 one') returning id into l1;
+    insert into public.locations (organisation_id, name) values (org_a, 'T18 two') returning id into l2;
+    insert into public.departments (organisation_id, location_id, name, kind) values (org_a, l1, 'Bar', 'bar') returning id into d1;
+    insert into public.departments (organisation_id, location_id, name, kind) values (org_a, l2, 'Bar', 'bar');
+    ok := false;
+    begin insert into public.departments (organisation_id, location_id, name, kind) values (org_a, l1, ' bar ', 'other');
+    exception when raise_exception then ok := sqlerrm like 'There is already a department called%'; end;
+    if not ok then raise exception 'RLS TEST FAILED: T18 second department of the same name'; end if;
+    insert into public.departments (organisation_id, location_id, name, kind) values (org_a, l1, 'Snug', 'bar') returning id into d2;
+    ok := false;
+    begin update public.departments set name = 'BAR' where id = d2; exception when raise_exception then ok := true; end;
+    if not ok then raise exception 'RLS TEST FAILED: T18 renamed onto a name in use'; end if;
+    update public.departments set archived_at = now() where id = d2;
+    update public.departments set name = 'Bar' where id = d2;
+    ok := false;
+    begin update public.departments set archived_at = null where id = d2; exception when raise_exception then ok := true; end;
+    if not ok then raise exception 'RLS TEST FAILED: T18 restored onto a name in use'; end if;
+    alter table public.departments disable trigger departments_name_once;
+    update public.departments set archived_at = null where id = d2;
+    alter table public.departments enable trigger departments_name_once;
+    update public.departments set colour = 'red', name = 'Bar' where id = d2;
+  end;
+  passed := passed + 1;
+
+  raise exception 'RLS TESTS PASSED: % of 18 checks (all changes rolled back)', passed;
 end;
 $tests$;

@@ -468,6 +468,12 @@ begin
   where a.kind = 'haccp_no_plan' and a.location_id = loc2 and a.link = '/food-safety/haccp?location=' || loc2;
   reset role;
   if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: A1 manager does not see the missing plan (%)', n; end if;
+  -- nor to a team member who only records checks: they cannot start a plan
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['haccp_no_plan']) a where a.kind = 'haccp_no_plan';
+  reset role;
+  if n <> 0 then raise exception 'HACCP SUPPLIERS TEST FAILED: A1 shown to a team member who cannot start a plan'; end if;
   select role_id into role_team from public.memberships where id = ms;
   insert into public.roles (organisation_id, key, name) values (org_a, 'none_' || sfx, 'No permissions') returning id into role_none;
   update public.memberships set role_id = role_none where id = ms;

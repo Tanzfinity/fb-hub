@@ -816,6 +816,51 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'LEAVE REQUESTS V2 TESTS PASSED (%/32)', passed;
+  -- V33 Approving leave over published shifts, in one go: keep them (and say how many), or make them open. A shift that
+  --     starts the day before, and another department's, are left alone
+  perform set_config('request.jwt.claims', c_a, true);
+  insert into public.shifts (organisation_id, location_id, department_id, membership_id, starts_at, ends_at)
+  select org_a, loc, x.dep, ms, (d + x.day + x.a) at time zone 'Europe/London', (d + x.day + x.a) at time zone 'Europe/London' + interval '6 hours'
+  from (values (dk, 200, time '10:00'), (dk, 201, time '10:00'), (dr, 202, time '10:00'), (dk, 199, time '20:00'),
+               (dk, 210, time '10:00')) x(dep, day, a);
+  update public.shifts set status = 'published', published_at = now() where organisation_id = org_a and membership_id = ms and starts_at > now() + interval '200 days';
+  lv := public.record_leave(org_a, ms, t_hol, d + 200, d + 202, null, null, null, null, null, true);
+  lv2 := public.record_leave(org_a, ms, t_hol, d + 210, d + 210, null, null, null, null, null, true);
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  j := public.decide_leave_with_shifts(lv, null, null, 'vacate');
+  reset role;
+  if (j ->> 'opened')::int <> 2 or (select status from public.leave_requests where id = lv) <> 'approved'
+     or (select count(*) from public.shifts where organisation_id = org_a and membership_id = ms
+         and starts_at > now() + interval '200 days') <> 3
+     or not exists (select 1 from public.shifts where organisation_id = org_a and department_id = dr and membership_id = ms) then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V33 made open: %', j; end if;
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  j := public.decide_leave_with_shifts(lv2, null, null, 'keep');
+  reset role;
+  if j <> '{"opened": 0, "kept": 1}'::jsonb then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V33 kept: %', j; end if;
+  passed := passed + 1;
+
+  -- V34 The same people as decide_request decide, and a refusal changes nothing: not the person themself, another
+  --     department's manager, another business or anon
+  perform set_config('request.jwt.claims', c_a, true);
+  lv3 := public.record_leave(org_a, ms, t_hol, d + 199, d + 199, null, null, null, null, null, true);
+  foreach s in array array[c_s, c_r, c_b] loop
+    perform set_config('request.jwt.claims', s, true);
+    set local role authenticated;
+    ok := false;
+    begin perform public.decide_leave_with_shifts(lv3, null, null, 'vacate');
+    exception when insufficient_privilege then ok := true; end;
+    reset role;
+    if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V34 decided by %', s; end if;
+  end loop;
+  if (select status from public.leave_requests where id = lv3) <> 'pending'
+     or not exists (select 1 from public.shifts where membership_id = ms and starts_at = (d + 199 + time '20:00') at time zone 'Europe/London')
+     or has_function_privilege('anon', 'public.decide_leave_with_shifts(uuid, text, text, text)', 'execute') then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V34 a refusal changed something'; end if;
+  passed := passed + 1;
+
+  raise exception 'LEAVE REQUESTS V2 TESTS PASSED (%/34)', passed;
 end;
 $t$;

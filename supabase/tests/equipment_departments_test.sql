@@ -127,6 +127,7 @@ begin
 
   -- Q5 no reading yet: with no department, the kitchen, restaurant and bar are told as before; with one,
   --    only that department; the owner and duty manager always
+  update public.fs_equipment set created_at = now() - interval '2 days' where organisation_id = org;
   foreach u in array everyone loop
     v := pg_temp.as_user(u, format(c_items, org));
     want := (select string_agg('temperature_missing:' || x.t, ',' order by x.t) from (values

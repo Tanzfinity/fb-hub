@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { BULK_MAX, groupReasons, runEach } from "@/core/bulk";
+import { mondayOf } from "@/modules/rota/week";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 
 /**
@@ -154,20 +155,25 @@ const decisionSchema = refSchema.extend({
   decision: z.enum(["approve", "decline", "clarify"]),
   note: z.string().trim().max(300).default(""),
   internalNote: z.string().trim().max(500).default(""),
+  overlap: z.enum(["keep", "vacate"]).default("keep"),
 });
+
+/** What decide_leave_with_shifts did with the clashing shifts. */
+type Decided = { opened?: number; kept?: number } | null;
 
 /** A rota manager approves, declines or asks a question (with an internal note). */
 export async function decideRequest(_: ActionResult, fd: FormData) {
   return runAction(
     fd,
     { namespace: NS, module: "rota", permissions: ["rota.manage"] },
-    async ({ supabase, t }) => {
+    async ({ supabase, t, base }) => {
       const parsed = decisionSchema.safeParse({
         kind: fd.get("kind"),
         id: fd.get("requestId"),
         decision: fd.get("decision"),
         note: fd.get("note") ?? "",
         internalNote: fd.get("internalNote") ?? "",
+        overlap: fd.get("overlap") ?? undefined,
       });
       if (!parsed.success) return invalidInput();
       const d = parsed.data;
@@ -181,6 +187,35 @@ export async function decideRequest(_: ActionResult, fd: FormData) {
         });
         if (error) await throwDbError(error);
         return { message: t("asked") };
+      }
+      if (d.kind === "leave" && d.decision === "approve") {
+        const { data, error } = await supabase.rpc("decide_leave_with_shifts", {
+          p_id: d.id,
+          p_note: d.note || null,
+          p_internal_note: d.internalNote || null,
+          p_overlap: d.overlap,
+        });
+        if (error) await throwDbError(error);
+        const { opened = 0, kept = 0 } = (data as Decided) ?? {};
+        if (!opened && !kept) return { message: t("approved") };
+        const { data: row } = await supabase
+          .from("leave_requests")
+          .select("starts_on")
+          .eq("id", d.id)
+          .maybeSingle();
+        return {
+          message: [
+            t("approved"),
+            opened ? t("check.opened", { n: opened }) : null,
+            kept ? t("check.kept", { n: kept }) : null,
+          ]
+            .filter(Boolean)
+            .join(" "),
+          next: {
+            href: `${base}/rota${row ? `?week=${mondayOf(row.starts_on)}` : ""}`,
+            label: t("review.openRota"),
+          },
+        };
       }
       const { error } = await supabase.rpc("decide_request", {
         p_kind: d.kind,
@@ -209,24 +244,25 @@ export async function approveLeaveRequests(_: ActionResult, fd: FormData) {
   return runAction(
     fd,
     { namespace: NS, module: "rota", permissions: ["rota.manage"] },
-    async ({ supabase, t }) => {
+    async ({ supabase, t, base }) => {
       const parsed = bulkSchema.safeParse({
         ids: fd.getAll("requestId"),
         note: fd.get("note") ?? "",
       });
       if (!parsed.success) throw new ActionError(t("bulk.choose"));
       const { ids, note } = parsed.data;
+      let withShifts = 0;
       const out = await runEach(
         ids,
         async (id) => {
-          const { error } = await supabase.rpc("decide_request", {
-            p_kind: "leave",
+          const { data, error } = await supabase.rpc("decide_leave_with_shifts", {
             p_id: id,
-            p_approve: true,
             p_note: note || null,
             p_internal_note: null,
+            p_overlap: "keep",
           });
           if (error) await throwDbError(error);
+          if ((data as Decided)?.kept) withShifts += 1;
         },
         (e) => (e instanceof ActionError ? e.message : t("bulk.unknown")),
       );
@@ -235,9 +271,15 @@ export async function approveLeaveRequests(_: ActionResult, fd: FormData) {
         throw new ActionError(t("bulk.noneApproved", { reasons: reasons.join(" ") }));
       }
       return {
-        message: out.failed.length
-          ? t("bulk.partly", { done: out.done, failed: out.failed.length })
-          : t("bulk.approved", { done: out.done }),
+        message: [
+          out.failed.length
+            ? t("bulk.partly", { done: out.done, failed: out.failed.length })
+            : t("bulk.approved", { done: out.done }),
+          withShifts ? t("bulk.withShifts", { n: withShifts }) : null,
+        ]
+          .filter(Boolean)
+          .join(" "),
+        ...(withShifts ? { next: { href: `${base}/rota`, label: t("review.openRota") } } : {}),
         data: out,
       };
     },

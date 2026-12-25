@@ -3560,11 +3560,27 @@
     "answered": "Answer sent.",
     "asked": "Question sent.",
     "approved": "Approved. They have been told.",
+    "check": {
+      "days": "{n, plural, one {# day} other {# days}}",
+      "hours": "{n, plural, one {# hour} other {# hours}}",
+      "left": "{amount} of holiday left after this leave.",
+      "below": "This leave goes over their holiday allowance by {amount}.",
+      "nextYear": "This leave is in the next leave year, so it does not use this year's allowance.",
+      "allowanceFailed": "Their holiday allowance could not be checked. Open the page again.",
+      "shiftsFailed": "Their shifts could not be checked. Look at the rota before you approve.",
+      "shifts": "{n, plural, one {On the rota for # shift then} other {On the rota for # shifts then}}",
+      "more": "and {n} more",
+      "keep": "Keep them on the rota",
+      "vacate": "Make them open shifts",
+      "opened": "{n, plural, one {# shift is now an open shift.} other {# shifts are now open shifts.}}",
+      "kept": "{n, plural, one {They are still on the rota for # shift.} other {They are still on the rota for # shifts.}}"
+    },
     "bulk": {
       "choose": "Tick at least one request (up to 100 at a time).",
       "unknown": "Something went wrong with this one.",
       "approved": "{done, plural, one {# request approved. They have been told.} other {# requests approved. Each person has been told.}}",
       "partly": "{done} approved. {failed} could not be approved: see below.",
+      "withShifts": "{n, plural, one {# person is still on the rota during their leave.} other {# people are still on the rota during their leave.}}",
       "noneApproved": "None could be approved. {reasons}",
       "selectAll": "Select all",
       "selectOne": "Select {name}'s request",
@@ -10212,6 +10228,7 @@
       "titleAll": "Stocktake: everything",
       "titleCategory": "Stocktake: {category}",
       "submittedNotice": "Stocktake submitted. Stock on hand now matches your counts.",
+      "submittedMovedNotice": "Stocktake submitted. Stock on hand is your counts plus the stock that moved after each item was counted.",
       "approveTitle": "Sign off",
       "approveHint": "Check the differences. Signing off records that a manager has reviewed them; it does not change stock again.",
       "approvalNote": "Manager's note",
@@ -10247,7 +10264,9 @@
       "counted": "Counted",
       "difference": "Difference",
       "value": "Value",
-      "variance": "Net difference {value}"
+      "variance": "Net difference {value}",
+      "moved": "Moved since",
+      "movedNote": "Some stock moved after it was counted, such as a delivery or waste. It is kept: stock on hand is the count plus what moved since. Expected and Difference are for the moment each item was counted."
     },
     "order": {
       "title": "Order list",
