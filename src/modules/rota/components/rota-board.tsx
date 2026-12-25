@@ -1142,7 +1142,12 @@ export function RotaBoard(props: RotaBoardProps) {
       tb("statsView.warnings"),
     ];
     return (
-      <div className="rota-shape bg-surface shadow-card relative min-w-0 flex-1 overflow-x-auto rounded-(--radius-box) border border-(--card-edge)">
+      <div
+        role="region"
+        aria-label={tb("statsView.caption")}
+        tabIndex={0}
+        className="rota-shape bg-surface shadow-card relative min-w-0 flex-1 overflow-x-auto rounded-(--radius-box) border border-(--card-edge)"
+      >
         <table className="w-full min-w-[760px] text-sm">
           <caption className="sr-only">{tb("statsView.caption")}</caption>
           <thead>
@@ -1462,10 +1467,14 @@ export function RotaBoard(props: RotaBoardProps) {
           )}
         >
           <div
+            // Somebody who only reads the rota has nothing to tab to inside: the arrow keys scroll it.
+            role="region"
+            aria-label={t("gridCaption")}
+            tabIndex={0}
             className={cn(
               // relative: hidden screen-reader text inside the grid is placed against this box,
               // not the page, so it cannot make the page taller than its content.
-              "rota-shape bg-surface relative overflow-auto",
+              "rota-shape bg-surface relative overflow-auto focus-visible:-outline-offset-2",
               full
                 ? "max-h-[calc(100dvh-4.5rem)]"
                 : // The grid shows from 768 px, where there is no phone bar: the 80 px top bar

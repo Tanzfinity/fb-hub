@@ -4212,6 +4212,7 @@
         "hours": "Most hours first",
         "start": "Earliest start"
       },
+      "dayGrid": "Shifts for each person on this day",
       "daySort": "Order",
       "daySorts": {
         "start": "Start",

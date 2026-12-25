@@ -245,7 +245,15 @@ export async function DayView({
           </p>
         ) : (
           <TimelineWrap drag={drag} names={names} agenda={!!agenda}>
-            <div className={cn("relative overflow-x-auto", agenda && "max-md:hidden")}>
+            <div
+              role="region"
+              aria-label={t("dayGrid")}
+              tabIndex={0}
+              className={cn(
+                "relative overflow-x-auto focus-visible:-outline-offset-2",
+                agenda && "max-md:hidden",
+              )}
+            >
               <div className="min-w-[900px]">
                 {/* Hour scale */}
                 <div className="relative ml-[290px] h-6 text-[11px]" aria-hidden>

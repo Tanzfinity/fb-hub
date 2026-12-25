@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { AdminPageHeader } from "@/app/admin/admin-page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/core/time";
+import { cn } from "@/lib/utils";
 import { requireAdmin } from "./guard";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -44,28 +45,26 @@ export default async function AdminOverviewPage() {
       <AdminPageHeader title={t("overview.title")} description={t("overview.description")} />
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map(([key, href]) => {
-          const body = (
-            <>
-              <dt className="text-muted-foreground text-xs font-medium">
-                {t(`overview.stats.${key}`)}
-              </dt>
-              <dd className="text-3xl font-bold tabular-nums">{o[key] ?? 0}</dd>
-            </>
-          );
-          return href ? (
-            <Link
-              key={key}
-              href={href}
-              className="bg-surface shadow-card hover:bg-surface-muted rounded-(--radius-box) border border-(--card-edge) p-4"
-            >
-              {body}
-            </Link>
-          ) : (
+          const label = t(`overview.stats.${key}`);
+          return (
             <div
               key={key}
-              className="bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) p-4"
+              className={cn(
+                "bg-surface shadow-card relative rounded-(--radius-box) border border-(--card-edge) p-4",
+                href && "hover:bg-surface-muted",
+              )}
             >
-              {body}
+              <dt className="text-muted-foreground text-xs font-medium">
+                {/* The link covers the whole box; a list of terms may hold only boxes and terms. */}
+                {href ? (
+                  <Link href={href} className="after:absolute after:inset-0">
+                    {label}
+                  </Link>
+                ) : (
+                  label
+                )}
+              </dt>
+              <dd className="text-3xl font-bold tabular-nums">{o[key] ?? 0}</dd>
             </div>
           );
         })}
