@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
@@ -83,6 +84,9 @@ export default async function SpaWaitlistPage({
         }
       />
       <SpaTabs ws={ws} />
+      {!setup.failed && setup.treatments.length === 0 ? (
+        <OtherPropertyLine ws={ws} what="treatments" />
+      ) : null}
 
       {adding ? (
         <TintBox heading="h2" tone="mauve" title={t("addTitle")} description={t("addBody")}>

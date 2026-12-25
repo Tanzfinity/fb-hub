@@ -3,6 +3,7 @@ import { workspaceAt } from "@/core/department-limits";
 import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
+import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { Plus, Wrench } from "lucide-react";
 import { ListRow, ListRows } from "@/components/ui/list-row";
@@ -83,6 +84,9 @@ export default async function EquipmentPage({
         }
       />
       <MaintenanceTabs ws={ws} view="equipment" />
+      {!assetsError && !showArchived && !assets?.length ? (
+        <OtherPropertyLine ws={ws} what="assets" />
+      ) : null}
       {limited("maintenance") ? (
         <DepartmentLimit area="maintenance" failed={limits.failed} />
       ) : null}

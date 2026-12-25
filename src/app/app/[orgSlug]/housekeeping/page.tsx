@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { departmentCover } from "@/core/department-kind";
+import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -87,6 +88,7 @@ export default async function HousekeepingBoardPage({
         description={t("summary", { ready: counts.ready, total: rooms.length })}
       />
       <HousekeepingTabs ws={ws} />
+      {!failed && rooms.length === 0 ? <OtherPropertyLine ws={ws} what="rooms" /> : null}
       {limited ? <HousekeepingLimit failed={cover.failed} /> : null}
 
       {failed ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}

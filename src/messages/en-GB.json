@@ -37,7 +37,9 @@
     "seeMoreCount": "See more ({count})",
     "showMoreCount": "Show more ({count})",
     "openRow": "Open",
-    "closeRow": "Close"
+    "closeRow": "Close",
+    "previous": "Previous",
+    "next": "Next"
   },
   "auth": {
     "email": "Email address",
@@ -198,7 +200,7 @@
         "events": "Events",
         "rooms": "Rooms & Housekeeping",
         "spa": "Spa & Wellness",
-        "people": "People & Workforce",
+        "people": "HR & Payroll",
         "finance": "Finance & Commercial",
         "safety": "Safety & Compliance",
         "maintenance": "Maintenance & Facilities",
@@ -2561,9 +2563,9 @@
     "newStarters": {
       "title": "New starters",
       "description": "Your first 90 days with each new person: a buddy, four check-ins and early signs worth a conversation. This is about support, not a judgement.",
-      "listTitle": "People in their first 90 days",
+      "listTitle": "New starters",
       "listHint": "People you manage who started in the last 120 days or are about to start.",
-      "none": "No one you manage is in their first 90 days.",
+      "none": "No one you manage started in the last 120 days or is about to start.",
       "cardTitle": "First 90 days",
       "cardHint": "Check in at day 7, 30, 60 and 90. The person sees their buddy and check-in dates, never your ratings or notes.",
       "startedOn": "Started {date}.",
@@ -4277,7 +4279,8 @@
         "recent": "Recorded in the last 60 days",
         "withdraw": "Withdraw",
         "confirmCover": "I have checked the cover",
-        "confirmCoverHint": "Needed when the person has said they cannot work then, or colleagues in the same department are already off. Leave over their own booked or requested leave is refused."
+        "confirmCoverHint": "Needed when the person has said they cannot work then, or colleagues in the same department are already off. Leave over their own booked or requested leave is refused.",
+        "formerPerson": "A former team member"
       },
       "types": {
         "title": "Types of leave",
@@ -9318,8 +9321,8 @@
           },
           "waitlist": {
             "title": "Use the waitlist",
-            "body": "If a day is full, open <b>Waitlist</b> and select <b>Add a guest</b> <m>1</m>. When a time comes free, the Action Centre shows a match. Call the guest, then select <b>Offered</b> <m>2</m>. When they take it, select <b>Booked</b> <m>3</m>. Nothing is sent to the guest from here.",
-            "alt": "The spa waitlist, with Add a guest, Offered and Booked highlighted."
+            "body": "If a day is full, open <b>Waitlist</b> and select <b>Add a guest</b> <m>1</m>. When a time comes free, the Action Centre shows a match. Call the guest, then select <b>Mark as offered</b> <m>2</m>. When they take it, select <b>Mark as booked</b> <m>3</m>. Nothing is sent to the guest from here.",
+            "alt": "The spa waitlist, with Add a guest, Mark as offered and Mark as booked highlighted."
           },
           "myDay": {
             "title": "See your own day (therapists)",
@@ -10326,7 +10329,9 @@
       "estimate": "Estimate",
       "subtotal": "Subtotal",
       "disclaimer": "Suggestions only. Check quantities before you place an order; Taventra Hub does not send orders to suppliers.",
-      "toOrder": "To order"
+      "toOrder": "To order",
+      "onHandIs": "On hand {quantity}",
+      "parIs": "Par {quantity}"
     },
     "suppliers": {
       "title": "Stock suppliers",
@@ -10523,8 +10528,6 @@
       "title": "Events calendar",
       "description": "Confirmed events in each room.",
       "descriptionAll": "Every room and date at a glance.",
-      "previous": "Previous",
-      "next": "Next",
       "today": "Today",
       "month": "Month",
       "week": "Week by room",
@@ -10544,7 +10547,15 @@
       "nothing": "Nothing booked.",
       "nothingDay": "Nothing booked",
       "key": "Only confirmed and completed events are shown.",
-      "keyAll": "Confirmed and provisional bookings hold their room. Enquiries, without a box, do not. Cancelled events are not shown."
+      "keyAll": "Confirmed and provisional bookings hold their room. Enquiries, without a box, do not. Cancelled events are not shown.",
+      "previousOf": {
+        "month": "Previous month",
+        "week": "Previous week"
+      },
+      "nextOf": {
+        "month": "Next month",
+        "week": "Next week"
+      }
     },
     "saveFinalNumbers": "Save final numbers",
     "sheetTotal": "Priced lines on the sheet",
@@ -17025,14 +17036,14 @@
       "addBody": "Cleared 30 days after the day wanted.",
       "to": {
         "open": "Reopen",
-        "offered": "Offered",
-        "booked": "Booked",
+        "offered": "Mark as offered",
+        "booked": "Mark as booked",
         "closed": "Close"
       },
       "toNamed": {
         "open": "Reopen {name}",
-        "offered": "Mark {name} as offered a time",
-        "booked": "Mark {name} as booked",
+        "offered": "Mark as offered: {name}",
+        "booked": "Mark as booked: {name}",
         "closed": "Close {name}"
       },
       "between": "{from}–{to}",
@@ -17339,7 +17350,7 @@
     "copied": "Copied"
   },
   "spaOnline": {
-    "title": "Book at {spa}",
+    "title": "Book a spa treatment at {spa}",
     "demo": "Demonstration: no real booking is made.",
     "steps": {
       "choose": "Choose a treatment",
@@ -17674,5 +17685,17 @@
     "search": "Search",
     "showAll": "Show everyone",
     "none": "No one matches “{q}”."
+  },
+  "otherProperty": {
+    "showing": "Showing {property}.",
+    "rooms": "Your rooms are at {properties}.",
+    "treatments": "Your spa treatments are at {properties}.",
+    "events": "Your coming events are at {properties}.",
+    "eventRooms": "Your event rooms are at {properties}.",
+    "enquiries": "New enquiries are waiting at {properties}.",
+    "stock": "Your stock items are at {properties}.",
+    "assets": "Your equipment is at {properties}.",
+    "equipment": "Your food safety equipment is at {properties}.",
+    "change": "Change to {property}"
   }
 }
