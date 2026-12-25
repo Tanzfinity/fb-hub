@@ -5,7 +5,7 @@
  * private.is_push_service() (20270105100030_push_services.sql).
  */
 const PUSH_SERVICE =
-  /^https:\/\/(fcm\.googleapis\.com|([a-z0-9-]+\.)+(push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com))\//;
+  /^https:\/\/(fcm\.googleapis\.com|jmt17\.google\.com|([a-z0-9-]+\.)+(push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com))\//;
 
 export function isPushService(endpoint: string): boolean {
   return PUSH_SERVICE.test(endpoint);

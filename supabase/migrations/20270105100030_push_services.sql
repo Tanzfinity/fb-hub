@@ -13,6 +13,7 @@ immutable
 set search_path = ''
 as $$
   select coalesce(p_endpoint ~ ('^https://(fcm\.googleapis\.com'
+    || '|jmt17\.google\.com'  -- also Google's: some Chrome versions hand it out
     || '|([a-z0-9-]+\.)+push\.services\.mozilla\.com'
     || '|([a-z0-9-]+\.)+push\.apple\.com'
     || '|([a-z0-9-]+\.)+notify\.windows\.com)/'), false);
