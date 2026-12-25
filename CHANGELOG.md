@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Events proposals and contracts (25/12/2026, not live)
+## Events proposals and contracts (25/12/2026, live 25/12/2026)
 
 - **Managers can send a priced proposal or a contract from a booking.** The new tab **Proposals and contracts** starts from the booking's own details, takes lines from a price list or typed by hand, and adds a deposit and payment dates. The total and the VAT are worked out for them.
 - **The organiser reads it on a private link**, without signing in. They can print it, and accept it with their full name and a tick. Their name, the time and the version are kept. Accepting never confirms the booking: the manager is told and confirms it.
@@ -12,7 +12,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Taventra Hub sends no email and takes no payments. Only people who manage events at the property see any of this.
 - New help guide **Send event proposals and contracts**. Pages inside a booking keep their link back to it on computers too.
 - **Nothing is sent unread, and an old page cannot undo an acceptance.** Sending is refused if anything changed since the document was checked. A booking form or function sheet opened before the contract was accepted, or before its lines were copied, asks you to open it again instead of wiping them.
-- Five database changes, **not live**: `20270102100000` to `20270102100030`.
+- Five database changes, live 25/12/2026: `20270102100000` to `20270102100030`. The demo shows its example at the next rebuild.
 
 ## An alert when an event enquiry arrives (25/12/2026, live 25/12/2026)
 

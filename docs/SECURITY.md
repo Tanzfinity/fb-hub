@@ -387,7 +387,7 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **Alert to managers** (`20261231100000`, live 25/12/2026): each stored enquiry notifies the people who may answer it, and nobody else (`private.ev_enquiry_recipients`, compared with `ev_can` person by person in Q18). It holds the event type, date, guests and property, never who asked, because a push shows on a locked phone and a notification outlives the enquiry. A refused enquiry alerts nobody, so the property's daily limit also limits alerts. If the alert fails, the enquiry is kept and only the error code is logged.
 - Suite `events_enquiries_test.sql` (20/20); browser check `scripts/local-app/enquiry-check.mjs`.
 
-## 1ar. Events proposals and contracts (25/12/2026; not live)
+## 1ar. Events proposals and contracts (25/12/2026; live 25/12/2026)
 
 - **Who:** everything needs `events.manage` at the booking's property, in the events team (`private.ev_can`). Prices, drafts, documents and terms are read-only tables; only functions write.
 - **The link** holds 32 random bytes after `#`, which browsers do not send, so the code is in no page address or referrer. Only its hash is kept, in `private`. A new link ends the old one.
