@@ -19,6 +19,7 @@ import {
   addDays,
   londonDayStart,
   monthWeeks,
+  onDays,
   parseCalendar,
   step,
   weekDays,
@@ -40,7 +41,7 @@ export default async function EventsCalendarPage({
 }: PageProps<"/app/[orgSlug]/events/calendar">) {
   const { orgSlug } = await params;
   const today = londonToday();
-  const choice = parseCalendar(await searchParams, today);
+  const asked = parseCalendar(await searchParams, today);
   const signedIn = await getWorkspace(orgSlug);
   requireModule(signedIn, "events");
   const [{ current }, cover] = await Promise.all([
@@ -61,7 +62,7 @@ export default async function EventsCalendarPage({
   const { allStatuses } = listAccess(access);
   const t = await getTranslations("events");
 
-  const days = choice.view === "month" ? monthWeeks(choice.date).flat() : weekDays(choice.date);
+  const days = asked.view === "month" ? monthWeeks(asked.date).flat() : weekDays(asked.date);
   const from = londonDayStart(days[0]);
   const until = londonDayStart(addDays(days[days.length - 1], 1));
   const supabase = await createClient();
@@ -80,7 +81,6 @@ export default async function EventsCalendarPage({
         .lt("starts_at", until)
         .gt("ends_at", from);
       if (current) q = q.eq("location_id", current.id);
-      if (choice.room) q = q.eq("space_id", choice.room);
       return q.order("starts_at").order("id").range(a, b) as unknown as PromiseLike<{
         data: EventRow[] | null;
         error: null;
@@ -88,6 +88,11 @@ export default async function EventsCalendarPage({
     }),
     loadSpaces(supabase, ws.organisation.id, current?.id ?? null),
   ]);
+
+  // A room of another property (the address keeps it when the property changes) is ignored.
+  const known = failed || spaces.some((s) => s.id === asked.room);
+  const choice: CalendarChoice = { ...asked, room: known ? asked.room : null };
+  const events = onDays(data ?? [], days).filter((e) => !choice.room || e.space_id === choice.room);
 
   const href = (c: Partial<CalendarChoice>) => {
     const next = { ...choice, ...c };
@@ -191,7 +196,7 @@ export default async function EventsCalendarPage({
         {error ? null : (
           <EventCalendar
             choice={choice}
-            events={data ?? []}
+            events={events}
             spaces={spaces}
             today={today}
             base={base}

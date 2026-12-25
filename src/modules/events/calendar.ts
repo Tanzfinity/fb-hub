@@ -88,6 +88,15 @@ export function byDay<T extends { starts_at: string; ends_at: string }>(
   return map;
 }
 
+/** Events that show on at least one of these days (a late party can end on the first of them). */
+export function onDays<T extends { starts_at: string; ends_at: string }>(
+  events: T[],
+  days: string[],
+): T[] {
+  const shown = new Set(days);
+  return events.filter((e) => eventDays(e).some((d) => shown.has(d)));
+}
+
 /** Midnight at the start of a London day, as UTC. */
 export function londonDayStart(day: string): string {
   return londonLocalToIso(`${day}T00:00`)!;

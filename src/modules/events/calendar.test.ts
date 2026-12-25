@@ -4,6 +4,7 @@ import {
   eventDays,
   londonDayStart,
   monthWeeks,
+  onDays,
   parseCalendar,
   step,
   weekDays,
@@ -111,6 +112,15 @@ describe("byDay", () => {
     const map = byDay([a, b]);
     expect(map.get("2027-03-08")).toEqual([b]);
     expect(map.get("2027-03-09")).toEqual([b, a]);
+  });
+});
+
+describe("onDays", () => {
+  it("drops last week's party that ended after midnight on Monday", () => {
+    const party = ev("2027-03-14T19:00:00Z", "2027-03-15T01:00:00Z");
+    const lunch = ev("2027-03-15T12:00:00Z", "2027-03-15T15:00:00Z");
+    expect(onDays([party, lunch], weekDays("2027-03-15"))).toEqual([lunch]);
+    expect(onDays([party, lunch], weekDays("2027-03-14"))).toEqual([party]);
   });
 });
 

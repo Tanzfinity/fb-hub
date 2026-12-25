@@ -21,7 +21,7 @@ export type MenuGate = {
 };
 
 /** Any of these opens the events calendar (people with shared sheets only have the Events page). */
-const EVENTS_CALENDAR: PermissionKey[] = [
+export const EVENTS_CALENDAR: PermissionKey[] = [
   "events.view",
   "events.manage",
   "events.sheets",

@@ -31,8 +31,8 @@
 
 **Produces:** `ev_events.hold_until date`; `public.ev_set_hold(p_organisation_id uuid, p_event_id uuid, p_hold_until date) returns void`; Action Centre kind `event_hold_due` (event title, property name, link `/events/<id>`).
 
-- [ ] Failing suite C1–C8: manager sets and clears a hold; refused for team member, other business, anon, enquiry or confirmed status, a past date, a date after the event; status change clears it; reminder on the day (severity 3) and after (severity 2), not before; event stays provisional.
-- [ ] Migrations; suites `events_calendar`, `events`, `action_centre`, `catalogue`, `table_grants` pass.
+- [x] Failing suite C1–C8: manager sets and clears a hold; refused for team member, other business, anon, enquiry or confirmed status, a past date, a date after the event; status change clears it; reminder on the day (severity 3) and after (severity 2), not before; event stays provisional.
+- [x] Migrations; suites `events_calendar`, `events`, `action_centre`, `catalogue`, `table_grants` pass.
 
 ### Task 2: Calendar logic
 
@@ -40,15 +40,15 @@
 
 **Produces:** `parseCalendar(params, today)`, `monthWeeks(date)`, `weekDays(date)`, `step(view, date, by)`, `eventDays(event)`, `byDay(events)`, `londonDayStart(day)`.
 
-- [ ] Failing tests for Review Focus 1–3, Monday-first weeks, month ends; then the code.
+- [x] Failing tests for Review Focus 1–3, Monday-first weeks, month ends; then the code.
 
 ### Task 3: Page, tab, hold form, prefilled booking
 
 **Files:** `src/app/app/[orgSlug]/events/calendar/page.tsx`; modify `section-tabs.tsx`, `events/new/page.tsx`, `events/[eventId]/page.tsx`, `actions.ts`, `data.ts`, action-centre maps, `en-GB.json`, `database.types.ts`.
 
-- [ ] Month table and week-by-room table on wide screens; a list by day on phones. Managers choose an empty day (or free room) to start a booking there.
-- [ ] Browser check at 360 px and desktop, light and dark, manager and team member, 0 axe violations.
+- [x] Month table and week-by-room table on wide screens; a list by day on phones. Managers choose an empty day (or free room) to start a booking there.
+- [x] Browser check at 360 px and desktop, light and dark, manager and team member, 0 axe violations.
 
 ### Task 4: Docs and checks
 
-- [ ] CHANGELOG, DATABASE_SCHEMA, CLAUDE.md suite list, help guide, roadmap; lint, types, Vitest, build; code review.
+- [x] CHANGELOG, DATABASE_SCHEMA, CLAUDE.md suite list, help guide, roadmap; lint, types, Vitest, build; code review.

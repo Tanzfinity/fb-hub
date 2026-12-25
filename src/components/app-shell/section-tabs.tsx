@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { can, type Workspace } from "@/core/tenancy";
 import { workforceReportAccess } from "@/core/workforce-reports";
 import { LinkTabs } from "@/components/ui/link-tabs";
+import { EVENTS_CALENDAR } from "./menu-map";
 import { SectionTabList, type SectionTab } from "./section-tab-list";
 
 /** Tabs for "Workforce": people, skills, onboarding steps, pay and the HR access log. */
@@ -160,11 +161,11 @@ export async function StockTabs({ ws }: { ws: Workspace }) {
 export async function EventsTabs({ ws }: { ws: Workspace }) {
   const t = await getTranslations("app.sectionTabs");
   const base = `/app/${ws.organisation.slug}/events`;
-  const tabs: SectionTab[] = [
-    { href: base, label: t("evEvents"), exact: true },
-    { href: `${base}/calendar`, label: t("evCalendar") },
-    { href: `${base}/tasks`, label: t("evTasks") },
-  ];
+  const tabs: SectionTab[] = [{ href: base, label: t("evEvents"), exact: true }];
+  // People who only read shared sheets have no calendar (the page sends them to their list).
+  if (EVENTS_CALENDAR.some((p) => can(ws, p)))
+    tabs.push({ href: `${base}/calendar`, label: t("evCalendar") });
+  tabs.push({ href: `${base}/tasks`, label: t("evTasks") });
   if (can(ws, "events.manage")) {
     tabs.push({ href: `${base}/rooms`, label: t("evRooms") });
     tabs.push({ href: `${base}/settings`, label: t("evSettings") });

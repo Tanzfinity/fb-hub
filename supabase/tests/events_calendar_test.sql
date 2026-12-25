@@ -153,7 +153,7 @@ begin
     perform set_config('request.jwt.claims', (array[c_v, c_s, c_s2])[n], true);
     set local role authenticated;
     select count(*) into v from public.action_centre(org_a) a where a.kind = 'event_hold_due';
-    if v <> 0 and not private.has_permission(org_a, 'events.manage') then
+    if v <> 0 then
       reset role; raise exception 'EVENTS CALENDAR TEST FAILED: C6 person % reminded', n; end if;
     reset role;
   end loop;
@@ -166,6 +166,14 @@ begin
     null, null, null, null, '{}'::jsonb);
   if (select hold_until from public.ev_events where id = ev1) is null then
     reset role; raise exception 'EVENTS CALENDAR TEST FAILED: C7 edit lost the hold'; end if;
+  -- Moving the event earlier than its hold brings the hold forward to the event's day
+  perform public.ev_set_hold(org_a, ev1, private.org_today(org_a) + 2);
+  perform public.ev_save_event(org_a, ev1, loc, hall, 'Held party', 'party',
+    (private.org_today(org_a) + 1 + time '18:00') at time zone 'Europe/London',
+    (private.org_today(org_a) + 1 + time '23:00') at time zone 'Europe/London', 70,
+    null, null, null, null, '{}'::jsonb);
+  if (select hold_until from public.ev_events where id = ev1) is distinct from private.org_today(org_a) + 1 then
+    reset role; raise exception 'EVENTS CALENDAR TEST FAILED: C7 hold after the moved event'; end if;
   perform public.ev_set_status(org_a, ev1, 'confirmed', null);
   if (select hold_until from public.ev_events where id = ev1) is not null then
     reset role; raise exception 'EVENTS CALENDAR TEST FAILED: C7 hold kept after confirming'; end if;

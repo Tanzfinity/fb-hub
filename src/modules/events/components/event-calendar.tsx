@@ -134,10 +134,12 @@ export async function EventCalendar({ choice, events, spaces, today, base, canBo
                         {bookable ? (
                           <Link
                             href={bookHref(base, d, choice.room)}
-                            aria-label={t("bookDay", { date: formatDate(d) })}
                             className="inline-block px-1 after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-3px]"
                           >
                             <DayNumber day={d} today={today} label={t("today")} number={number} />
+                            <span className="sr-only">
+                              , {t("bookDay", { date: formatDate(d) })}
+                            </span>
                           </Link>
                         ) : (
                           <span className="px-1">
@@ -185,13 +187,19 @@ export async function EventCalendar({ choice, events, spaces, today, base, canBo
                     );
                     return (
                       <td key={d} className={cell}>
-                        {canBook && room && !room.archived_at && d >= today && list.length === 0 ? (
+                        {canBook &&
+                        room &&
+                        !room.archived_at &&
+                        d >= today &&
+                        list.every((e) => e.status === "enquiry") ? (
                           <Link
                             href={bookHref(base, d, room.id)}
-                            aria-label={t("bookRoom", { room: room.name, date: formatDate(d) })}
                             className="text-muted-foreground after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-3px]"
                           >
                             {t("free")}
+                            <span className="sr-only">
+                              , {t("bookRoom", { room: room.name, date: formatDate(d) })}
+                            </span>
                           </Link>
                         ) : null}
                         {entries(list, d, false)}

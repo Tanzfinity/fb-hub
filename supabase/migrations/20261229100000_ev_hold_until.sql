@@ -1,28 +1,30 @@
 -- Taventra Hub · Events calendar 1/2: how long a provisional booking is held.
 -- Plan: docs/superpowers/plans/2026-12-25-events-calendar.md. Tests: supabase/tests/events_calendar_test.sql.
 --  * ev_events.hold_until: the London day by which a manager confirms or releases the booking.
---    It never releases a room by itself, and is cleared when the booking stops being provisional.
+--    It never releases a room by itself, is cleared when the booking stops being
+--    provisional, and never falls after the event (moving the event earlier brings it forward).
 --  * ev_set_hold (events.manage at the property): sets or clears it.
 
 alter table public.ev_events add column hold_until date;
 comment on column public.ev_events.hold_until is
   'Provisional bookings only: the day by which a manager confirms or releases the booking. Reminds; never releases.';
 
-create or replace function private.ev_clear_hold()
+create or replace function private.ev_keep_hold()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  new.hold_until := null;
+  new.hold_until := case when new.status = 'provisional'
+    then least(new.hold_until, (new.starts_at at time zone 'Europe/London')::date) end;
   return new;
 end;
 $$;
-revoke all on function private.ev_clear_hold() from public;
+revoke all on function private.ev_keep_hold() from public;
 
 create trigger ev_events_clear_hold before insert or update on public.ev_events
-  for each row when (new.hold_until is not null and new.status <> 'provisional')
-  execute function private.ev_clear_hold();
+  for each row when (new.hold_until is not null)
+  execute function private.ev_keep_hold();
 
 drop trigger ev_events_audit on public.ev_events;
 create trigger ev_events_audit after insert or update of location_id, space_id, title, event_type, status,
