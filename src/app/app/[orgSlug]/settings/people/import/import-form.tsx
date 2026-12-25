@@ -13,7 +13,7 @@ import type {
   PeopleImportRow,
   PeopleImportStatus,
 } from "@/core/people-import";
-import { csvCell } from "@/core/integrations/payroll/exporters";
+import { csvCell } from "@/lib/csv-cell";
 import { confirmPeopleImport, previewPeopleImport } from "../../actions";
 
 type Preview = { rows: PeopleImportRow[]; problems: PeopleImportFileProblem[] };

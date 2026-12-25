@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -136,14 +138,51 @@ describe("who may frame a page", () => {
     ]) {
       expect(runs(url), url).toBe(true);
     }
-    for (const url of [
-      "/embed/spa.js",
-      "/embed/events.js",
-      "/icon-192.png",
-      "/_next/static/a.js",
-      "/favicon.ico",
-    ]) {
+    for (const url of ["/embed/spa.js", "/embed/events.js", "/_next/static/a.js", "/favicon.ico"]) {
       expect(runs(url), url).toBe(false);
     }
+  });
+});
+
+describe("which addresses the proxy runs on", () => {
+  const runs = (url: string) => unstable_doesMiddlewareMatch({ config, nextConfig: {}, url });
+
+  it("skips every file in public/", () => {
+    const files = readdirSync("public", { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile())
+      .map((f) => join(f.parentPath, f.name).replace(/^public/, ""));
+    expect(files.length).toBeGreaterThan(100);
+    expect(files.filter((f) => runs(f))).toEqual([]);
+  });
+
+  it("skips Next.js's own files, the icon and the manifest", () => {
+    for (const p of [
+      "/_next/static/chunks/a.js",
+      "/_next/static/media/font.woff2",
+      "/_next/image?url=%2Fa.png",
+      "/icon.svg",
+      "/manifest.webmanifest",
+      "/favicon.ico",
+    ])
+      expect(runs(p), p).toBe(false);
+  });
+
+  it("runs on pages whose address ends like a picture", () => {
+    for (const p of [
+      "/book/x.png",
+      "/invite/aaaa.png",
+      "/app/oakmere/x.svg",
+      "/help/x.webp",
+      "/integrations/x.svg",
+      "/embed/spa/x.png",
+      "/embed/events/x.js",
+      "/clock/a.jpg",
+      "/icon.svg/x",
+      "/sw.js/x",
+      "/auth/confirm",
+      "/",
+      "/sign-in",
+    ])
+      expect(runs(p), p).toBe(true);
   });
 });

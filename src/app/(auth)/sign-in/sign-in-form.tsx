@@ -8,7 +8,8 @@ import { Field, Input } from "@/components/ui/form-controls";
 import { Alert } from "@/components/ui/feedback";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
-import { signIn, type AuthFormState } from "../actions";
+import { signIn } from "../browser-auth";
+import type { AuthFormState } from "../form-state";
 
 export function SignInForm({ next, linkError }: { next: string; linkError: boolean }) {
   const t = useTranslations("auth");

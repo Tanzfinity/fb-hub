@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, Input } from "@/components/ui/form-controls";
 import { Alert } from "@/components/ui/feedback";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { requestPasswordReset, type AuthFormState } from "../actions";
+import { requestPasswordReset } from "../actions";
+import type { AuthFormState } from "../form-state";
 
 export default function ForgotPasswordPage() {
   const t = useTranslations("auth");

@@ -1,11 +1,12 @@
 import "server-only";
 import { cache } from "react";
-import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Tables } from "@/lib/supabase/database.types";
-import { getSessionClaims, type CurrentUser } from "./auth";
-import { redirect } from "next/navigation";
+import { REQUESTED_PATH_HEADER, workspacePathOr } from "@/lib/requested-path";
+import { getSessionClaims, verifyPath, type CurrentUser } from "./auth";
 import { ForbiddenError, isPermissionKey, type PermissionKey } from "./permissions";
 import type { ModuleKey } from "./modules";
 import { fallbackWorkspaceLevel, isWorkspaceLevel, type WorkspaceLevel } from "./workspace-level";
@@ -95,6 +96,12 @@ export const getWorkspace = cache(async (slug: string): Promise<Workspace> => {
     if (suspended) redirect(`/suspended/${encodeURIComponent(slug)}`);
     notFound();
   }
+  // An authenticator app, but only the password so far: the code first, then the page asked for.
+  // Pages, actions and route handlers all come through here.
+  if (ctx.two_step_pending) {
+    const asked = (await headers()).get(REQUESTED_PATH_HEADER);
+    redirect(verifyPath(workspacePathOr(asked, `/app/${ctx.organisation.slug}`)));
+  }
 
   return {
     user: {
@@ -151,6 +158,8 @@ type WorkspaceContext = {
   // Added 17/12/2026 (optional until the migration is applied everywhere).
   locations?: WorkspaceLocation[];
   aup_versions?: string[];
+  // Added 05/01/2027 (optional until the migration is applied everywhere).
+  two_step_pending?: boolean;
 };
 
 export function can(workspace: Workspace, permission: PermissionKey): boolean {

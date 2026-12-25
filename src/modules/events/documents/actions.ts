@@ -17,6 +17,8 @@ const manage = (namespace: string) => ({
 });
 const DOCS = "events.documents";
 const SALES = "events.sales";
+/** The database says what is wrong with a short or empty name; this only bounds it. */
+const signatoryName = z.string().trim().max(120);
 
 // The property's price list, business details and terms ---------------------------------
 export async function saveSeller(_: ActionResult, fd: FormData) {
@@ -166,7 +168,7 @@ export async function recordSignature(_: ActionResult, fd: FormData) {
     const { error } = await supabase.rpc("ev_record_signature", {
       p_org: ws.organisation.id,
       p_document: await forDocument(fd),
-      p_name: String(fd.get("name") ?? ""),
+      p_name: await read(signatoryName, fd.get("name")),
       p_on: await read(z.iso.date(), fd.get("signedOn")),
     });
     await check(error);

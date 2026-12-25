@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Security audit fixes (25/12/2026, not live yet)
+
+- **Signing in goes straight from your browser to the sign-in service**, so one person's wrong guesses cannot stop everybody else signing in. It looks the same.
+- **Two-step sign-in cannot be skipped.** With an authenticator app, nothing opens until the code is entered. The code page now has **Sign out**.
+- **Adding an authenticator app asks for your password**, and you get a notification when one is added.
+- **The Console** asks its admin to set up two-step sign-in, and insists on the code once an app is set up.
+- **Changing your password while signed in asks for the current one.** Reset links work as before.
+- **Spreadsheet imports** refuse files that unpack to more than 20 MB, or that ask for billions of cells, with a clear message.
+- **Negative numbers in CSV downloads are numbers again**, without an apostrophe.
+- Also: sign-in cookies are sent over https only, pages whose address ends like a picture keep their security headers, notifications are sent only to browsers' own services, and an invited person's email is no longer in the sign-up address.
+- Four database changes, not live yet: `20270105100000` to `20270105100030`. The app works with and without them.
+
 ## Events invoices and payment records (25/12/2026)
 
 - **Deposit, part payment and final invoices from a booking.** The new tab **Invoices** starts from the accepted contract or proposal. The final invoice charges the final number of guests, never fewer than the agreed minimum, and takes off the deposits and part payments already invoiced, with their VAT.

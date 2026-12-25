@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { safeNextPath } from "@/lib/utils";
+import { invitedEmail } from "./invited-email";
 import { SignUpForm } from "./sign-up-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,6 +15,5 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
     typeof params.next === "string" ? params.next : undefined,
     "/onboarding",
   );
-  const email = typeof params.email === "string" ? params.email.slice(0, 254) : "";
-  return <SignUpForm next={next} email={email} />;
+  return <SignUpForm next={next} email={await invitedEmail(next)} />;
 }

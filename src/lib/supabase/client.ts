@@ -2,7 +2,13 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "./database.types";
-import { authCookieOptions, wantsToStaySignedIn, type CookieOptionsLike } from "./session-cookie";
+import {
+  REMEMBER_COOKIE,
+  authCookieOptions,
+  rememberCookieOptions,
+  wantsToStaySignedIn,
+  type CookieOptionsLike,
+} from "./session-cookie";
 
 function readCookies(): { name: string; value: string }[] {
   if (typeof document === "undefined" || !document.cookie) return [];
@@ -32,10 +38,18 @@ function writeCookie(name: string, value: string, options: CookieOptionsLike) {
   document.cookie = parts.join("; ");
 }
 
+const onHttps = () => window.location.protocol === "https:";
+
+/** Keeps the "Keep me signed in" choice. Call it before signing in: the sign-in cookie goes by it. */
+export function rememberSignIn(remember: boolean) {
+  const options = rememberCookieOptions(onHttps());
+  writeCookie(REMEMBER_COOKIE, remember ? "1" : "", remember ? options : { ...options, maxAge: 0 });
+}
+
 /**
  * Browser Supabase client (publishable key + the user's session cookie).
  * Used only where the browser must talk to Supabase directly, e.g. uploading
- * evidence photos to private storage or finishing two-step sign-in. Row Level
+ * evidence photos to private storage, signing in or finishing two-step sign-in. Row Level
  * Security applies. It writes the sign-in cookie with the same lifetime rules as
  * the server ("Keep me signed in", session-cookie.ts).
  */
@@ -49,7 +63,11 @@ export function createClient() {
         setAll: (cookiesToSet) => {
           const remember = wantsToStaySignedIn(readCookies());
           cookiesToSet.forEach(({ name, value, options }) =>
-            writeCookie(name, value, authCookieOptions(options as CookieOptionsLike, remember)),
+            writeCookie(
+              name,
+              value,
+              authCookieOptions(options as CookieOptionsLike, remember, onHttps()),
+            ),
           );
         },
       },

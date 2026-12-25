@@ -6,6 +6,7 @@ import { REQUESTED_PATH_HEADER, requestedPath } from "@/lib/requested-path";
 import {
   REMEMBER_COOKIE,
   authCookieOptions,
+  isHttps,
   rememberCookieOptions,
   wantsToStaySignedIn,
 } from "./session-cookie";
@@ -39,6 +40,7 @@ export async function updateSession(
     return NextResponse.next({ request: { headers } });
   };
   let response = next();
+  const secure = isHttps(request.headers);
 
   const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -53,12 +55,12 @@ export async function updateSession(
           response = next();
           const remember = wantsToStaySignedIn(request.cookies.getAll());
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, authCookieOptions(options, remember)),
+            response.cookies.set(name, value, authCookieOptions(options, remember, secure)),
           );
           // Renew "Keep me signed in" whenever the sign-in cookie is renewed.
           const writing = cookiesToSet.some((c) => c.value && c.options?.maxAge !== 0);
           if (remember && writing)
-            response.cookies.set(REMEMBER_COOKIE, "1", rememberCookieOptions);
+            response.cookies.set(REMEMBER_COOKIE, "1", rememberCookieOptions(secure));
           Object.entries(headers ?? {}).forEach(([key, value]) => response.headers.set(key, value));
         },
       },

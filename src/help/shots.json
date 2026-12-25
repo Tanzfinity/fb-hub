@@ -3610,7 +3610,7 @@
     ]
   },
   "mfa-security": {
-    "src": "/help/mfa-security.f2bb5878.webp",
+    "src": "/help/mfa-security.baa0bcd0.webp",
     "width": 1920,
     "height": 1120,
     "device": "desktop",
@@ -3618,7 +3618,7 @@
       {
         "n": 1,
         "x": 36.88,
-        "y": 46.09,
+        "y": 46.06,
         "w": 26.2,
         "h": 7.86
       }

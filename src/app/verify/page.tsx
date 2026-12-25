@@ -4,7 +4,10 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Logo } from "@/components/brand/logo";
 import { VerifyForm } from "@/components/mfa/verify-form";
-import { requireUser } from "@/core/auth";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/feedback";
+import { SignOutForm } from "@/components/push/sign-out-form";
+import { requireSession } from "@/core/auth";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/utils";
 
@@ -13,16 +16,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), robots: { index: false, follow: false } };
 }
 
-/** Second step of sign-in for people with an authenticator app. */
+/**
+ * Second step of sign-in for people with an authenticator app. Every other signed-in page sends
+ * them here until it is done, so this one must always open, and always offer sign-out.
+ */
 export default async function VerifyPage({ searchParams }: PageProps<"/verify">) {
   const sp = await searchParams;
   const next = safeNextPath(sp.next);
-  await requireUser(`/verify?next=${encodeURIComponent(next)}`);
+  await requireSession(`/verify?next=${encodeURIComponent(next)}`);
   const t = await getTranslations("mfa.verify");
   const supabase = await createClient();
-  const { data } = await supabase.auth.mfa.listFactors();
+  const { data, error } = await supabase.auth.mfa.listFactors();
   const factor = (data?.totp ?? []).find((f) => f.status === "verified");
-  if (!factor) redirect(`/account/security?next=${encodeURIComponent(next)}`);
+  // Only when Supabase says there is no app: after a failed read, that page would send them back here.
+  if (!factor && !error) redirect(`/account/security?next=${encodeURIComponent(next)}`);
 
   return (
     <div
@@ -37,8 +44,17 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
           {t("title")}
         </h1>
         <p className="text-muted-foreground">{t("intro")}</p>
-        <VerifyForm factorId={factor.id} next={next} />
+        {factor ? (
+          <VerifyForm factorId={factor.id} next={next} />
+        ) : (
+          <Alert tone="danger">{t("loadFailed")}</Alert>
+        )}
         <p className="text-muted-foreground text-sm">{t("lostPhone")}</p>
+        <SignOutForm>
+          <Button type="submit" variant="outline" className="w-full">
+            {t("signOut")}
+          </Button>
+        </SignOutForm>
       </main>
     </div>
   );

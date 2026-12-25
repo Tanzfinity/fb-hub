@@ -9,6 +9,8 @@
 // Core code: the rows are passed in by the caller (the hr_pay module's payroll export reads
 // them); nothing here imports a module.
 
+import { csvCell } from "@/lib/csv-cell";
+
 /** One person's approved figures for the pay period. Money in pence, time in minutes. */
 export type PayrollExportRow = {
   payrollId: string | null;
@@ -31,13 +33,6 @@ export interface PayrollExporter {
   fileName(period: PayrollPeriod): string;
   contentType: string;
   render(rows: readonly PayrollExportRow[], period: PayrollPeriod): string;
-}
-
-/** CSV cell: quotes when needed, and neutralises spreadsheet formulas. */
-export function csvCell(value: string | number | null): string {
-  let s = value === null ? "" : String(value);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 const hours = (minutes: number) => (minutes / 60).toFixed(2);

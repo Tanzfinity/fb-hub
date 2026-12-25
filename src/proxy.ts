@@ -34,9 +34,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Everything except static assets and image optimisation. Under /embed/spa/ and /embed/events/ nothing is
-    // skipped:
-    // the header set here decides which websites may show that page.
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon.svg|embed/(?:spa|events)\\.js$|(?!embed/(?:spa|events)/).*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Everything except Next.js's own files and the files in public/, named one by one or by a
+    // folder and shape no page address has. Never skip by file ending alone: `/invite/x.png` is a
+    // page, and it would be served without its Content-Security-Policy. src/proxy.test.ts fails
+    // when a file is added to public/ and not here.
+    "/((?!_next/static/|_next/image$|(?:favicon\\.ico|manifest\\.webmanifest|icon\\.svg|sw\\.js|embed/(?:spa|events)\\.js|auth/panel-lines(?:-sunrise)?\\.svg|backgrounds/[a-z]+-(?:phone|wide)\\.svg|help/[a-z0-9-]+\\.[0-9a-f]{8}\\.webp|marketing/(?:people|shots)/[a-z0-9-]+\\.webp|integrations/(?:apaleo\\.png|(?:cloudbeds|lightspeed|mews|opera_cloud|square|sumup|xero|zettle|zonal)\\.svg))$).*)",
   ],
 };

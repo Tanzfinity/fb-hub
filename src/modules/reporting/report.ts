@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csv-cell";
 import { addDays } from "@/core/time";
 
 export const PERIODS = [7, 30, 90] as const;
@@ -134,15 +135,5 @@ export function percent(part: number, whole: number): number | null {
 
 /** RFC 4180 CSV: quotes fields that need it and neutralises spreadsheet formulas. */
 export function toCsv(rows: (string | number | null)[][]): string {
-  return rows
-    .map((row) =>
-      row
-        .map((cell) => {
-          let s = cell === null ? "" : String(cell);
-          if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-          return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-        })
-        .join(","),
-    )
-    .join("\r\n");
+  return rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
 }

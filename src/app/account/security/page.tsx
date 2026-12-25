@@ -18,7 +18,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SecurityPage({ searchParams }: PageProps<"/account/security">) {
   const sp = await searchParams;
   const next = typeof sp.next === "string" ? safeNextPath(sp.next, "") || null : null;
-  const user = await requireUser("/account/security");
+  const user = await requireUser(
+    next ? `/account/security?next=${encodeURIComponent(next)}` : "/account/security",
+  );
   const t = await getTranslations("mfa.manage");
   const supabase = await createClient();
   const { data } = await supabase.auth.mfa.listFactors();
@@ -55,7 +57,12 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
             <CardDescription>{factors.length ? t("isOn") : t("isOff")}</CardDescription>
           </CardHeader>
           <CardContent>
-            <MfaManager factors={factors} verifiedThisSession={verified} next={next} />
+            <MfaManager
+              factors={factors}
+              verifiedThisSession={verified}
+              next={next}
+              email={user.isAnonymous ? null : user.email}
+            />
           </CardContent>
         </Card>
         <p className="text-muted-foreground text-sm">{t("lostPhone")}</p>

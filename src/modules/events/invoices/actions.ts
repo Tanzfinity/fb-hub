@@ -20,6 +20,8 @@ const INVOICES = {
   module: "events" as const,
   permissions: ["events.invoices" as const],
 };
+/** The database asks for a reason when there is none; this only bounds it. */
+const reversalReason = z.string().trim().max(300);
 const fields = (fd: FormData, names: string[]) =>
   Object.fromEntries(names.map((k) => [k, fd.get(k) ?? undefined]));
 
@@ -130,7 +132,7 @@ export async function reversePayment(_: ActionResult, fd: FormData) {
     const { error } = await supabase.rpc("ev_reverse_payment", {
       p_org: ws.organisation.id,
       p_payment: await read(z.uuid(), fd.get("paymentId")),
-      p_reason: String(fd.get("reason") ?? ""),
+      p_reason: await read(reversalReason, fd.get("reason")),
     });
     await check(error);
     return { message: t("payments.reversed") };

@@ -172,6 +172,7 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     await shot(page, "i2-mfa-needed");
     await page.getByRole("link", { name: "Set up two-step sign-in" }).first().click();
     await page.waitForURL("**/account/security**");
+    await page.getByLabel("Your password").fill(owner.password);
     await page.getByRole("button", { name: "Set up an authenticator app" }).click();
     secret = (await page.getByTestId("totp-secret").textContent())?.trim() ?? "";
     expect(secret.length).toBeGreaterThan(15);

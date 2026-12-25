@@ -3,7 +3,8 @@
 import { z } from "zod";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "./auth";
+import { isPushService } from "@/lib/push-services";
+import { getCurrentUser, isTwoStepPending } from "./auth";
 
 const subscriptionSchema = z.object({
   endpoint: z.url().startsWith("https://").max(1000),
@@ -20,9 +21,12 @@ type Result = { ok: true } | { ok: false; error: string };
 export async function savePushSubscription(input: unknown): Promise<Result> {
   const t = await getTranslations("push");
   const user = await getCurrentUser();
-  if (!user || user.isAnonymous) return { ok: false, error: t("errors.signIn") };
+  if (!user || user.isAnonymous || (await isTwoStepPending()))
+    return { ok: false, error: t("errors.signIn") };
   const parsed = subscriptionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: t("errors.generic") };
+  // The database checks the same list (private.is_push_service).
+  if (!isPushService(parsed.data.endpoint)) return { ok: false, error: t("errors.service") };
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_push_subscription", {
     p_endpoint: parsed.data.endpoint,

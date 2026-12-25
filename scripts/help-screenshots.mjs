@@ -990,7 +990,7 @@ async function signIn(browser, { device, as, signedOut, twoStep, property }) {
   await page.getByLabel("Password").fill(user?.password ?? password);
   await page.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL(/\/app\//);
-  if (twoStep) await turnOnTwoStep(page);
+  if (twoStep) await turnOnTwoStep(page, user?.password ?? password);
   if (property) {
     await go(page, app("/tasks"));
     await chooseProperty(page, property);
@@ -999,9 +999,10 @@ async function signIn(browser, { device, as, signedOut, twoStep, property }) {
 }
 
 /** Signs in with an authenticator app made up for this run; `turnOffTwoStep` removes it. */
-async function turnOnTwoStep(page) {
+async function turnOnTwoStep(page, ownPassword) {
   if (!local) throw new Error("two-step shots only run on the local app");
   await go(page, `${base}/account/security`);
+  await page.getByLabel("Your password").fill(ownPassword);
   await page.getByRole("button", { name: "Set up an authenticator app" }).click();
   await page.getByRole("button", { name: "Turn on" }).waitFor();
   const text = (await page.locator("main").innerText()).replaceAll(" ", "");

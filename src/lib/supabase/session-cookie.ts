@@ -9,6 +9,8 @@
  *
  * @supabase/ssr always asks for a 400-day max-age, so every client passes its
  * cookie options through `authCookieOptions()`. Removals (max-age 0) are left alone.
+ * On https both cookies are Secure (never sent over http); on http, i.e. local use, they are not,
+ * or sign-in would fail. HttpOnly stays off: the browser client reads the sign-in cookie.
  * Shared by server, proxy and browser code: no server-only imports here.
  */
 
@@ -27,12 +29,18 @@ export function wantsToStaySignedIn(cookies: { name: string; value: string }[]):
   return cookies.some((c) => c.name === REMEMBER_COOKIE && c.value === "1");
 }
 
-/** The options to write a Supabase auth cookie with, given the person's choice. */
+/** Whether the visitor's own connection is https (the host's proxy speaks http to the app). */
+export function isHttps(headers: Headers): boolean {
+  return headers.get("x-forwarded-proto")?.split(",")[0].trim() === "https";
+}
+
+/** The options to write a Supabase auth cookie with, given the person's choice and the connection. */
 export function authCookieOptions<T extends CookieOptionsLike>(
   options: T | undefined,
   remember: boolean,
-): T {
-  const o = { ...(options ?? {}) } as T;
+  secure: boolean,
+): T & { secure: boolean } {
+  const o = { ...(options ?? {}), secure } as T & { secure: boolean };
   // A removal (sign-out, or an old chunk being cleared): keep it as it is.
   if (o.maxAge === 0 || (o.expires instanceof Date && o.expires.getTime() <= Date.now())) return o;
   if (remember) {
@@ -47,9 +55,10 @@ export function authCookieOptions<T extends CookieOptionsLike>(
 }
 
 /** Options for the `fbhub-remember` cookie itself. */
-export const rememberCookieOptions = {
+export const rememberCookieOptions = (secure: boolean) => ({
   path: "/",
   sameSite: "lax" as const,
   httpOnly: false,
+  secure,
   maxAge: REMEMBER_MAX_AGE,
-};
+});

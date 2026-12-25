@@ -3,12 +3,26 @@ import "server-only";
 import ExcelJS from "exceljs";
 
 import { parseCsv } from "./spreadsheet-parse";
+import { safeWorkbook, UNPACKED_MAX_BYTES, WorkbookTooLarge } from "./workbook-zip";
 
 /** Largest spreadsheet accepted for an import. */
 export const SPREADSHEET_MAX_BYTES = 1024 * 1024;
 
+/** Sheet settings that say nothing about the cells; some can name billions of cells in a few bytes. */
+const NOT_READ = [
+  "cols",
+  "hyperlinks",
+  "dataValidations",
+  "conditionalFormatting",
+  "autoFilter",
+  "drawing",
+  "picture",
+  "tableParts",
+  "extLst",
+];
+
 export class SpreadsheetError extends Error {
-  constructor(public code: "tooBig" | "type" | "unreadable") {
+  constructor(public code: "tooBig" | "unpacked" | "type" | "unreadable") {
     super(code);
   }
 }
@@ -43,7 +57,8 @@ function cellText(v: ExcelJS.CellValue): string {
 /**
  * Reads a CSV file or the first sheet of an .xlsx into rows of text. Stops
  * reading a little past maxRows (header plus one more) so the caller can say
- * the file is too long without holding all of it.
+ * the file is too long without holding all of it. An .xlsx is checked and unpacked under a limit
+ * first (workbook-zip.ts).
  */
 export async function readSpreadsheet(file: File, maxRows: number): Promise<string[][]> {
   if (file.size === 0 || file.size > SPREADSHEET_MAX_BYTES) throw new SpreadsheetError("tooBig");
@@ -51,22 +66,28 @@ export async function readSpreadsheet(file: File, maxRows: number): Promise<stri
   try {
     if (name.endsWith(".xlsx")) {
       const book = new ExcelJS.Workbook();
-      await book.xlsx.load(await file.arrayBuffer());
+      const safe = safeWorkbook(Buffer.from(await file.arrayBuffer()));
+      await book.xlsx.load(safe as unknown as ExcelJS.Buffer, { ignoreNodes: NOT_READ });
       const sheet = book.worksheets[0];
       const rows: string[][] = [];
+      // One long text can be shared by thousands of cells.
+      let length = 0;
       sheet?.eachRow({ includeEmpty: false }, (row) => {
         if (rows.length > maxRows + 1) return;
         const cells: string[] = [];
         row.eachCell({ includeEmpty: true }, (cell, col) => {
-          cells[col - 1] = cellText(cell.value);
+          const text = cellText(cell.value);
+          length += text.length;
+          if (length > UNPACKED_MAX_BYTES) throw new WorkbookTooLarge();
+          cells[col - 1] = text;
         });
         rows.push(Array.from(cells, (c) => c ?? ""));
       });
       return rows;
     }
     if (name.endsWith(".csv")) return parseCsv(await file.text());
-  } catch {
-    throw new SpreadsheetError("unreadable");
+  } catch (e) {
+    throw new SpreadsheetError(e instanceof WorkbookTooLarge ? "unpacked" : "unreadable");
   }
   throw new SpreadsheetError("type");
 }

@@ -411,6 +411,22 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - My work, notifications and the Manager Assistant get the invoice number and the property only.
 - Suite `events_invoices_test.sql` (29/29); browser check `scripts/local-app/invoice-check.mjs`.
 
+## 1at. App security audit fixes (25/12/2026; not live yet)
+
+- **Password sign-in goes from the browser to Supabase Auth**, not through our server. Supabase limits password sign-ins and session renewals together by address: by default 150 in 5 minutes, at most 30 at once **[S: Supabase docs, 25/12/2026; the live setting was not read]**. Sent by the server, all customers shared the server's addresses.
+  - Still sent by the server, each with its own limit by address (default 30 in 5 minutes): sign-up and password reset emails. Email links (`/auth/confirm`) and session renewal in the proxy use the shared 150. Someone sending many expired cookies could still use that up. Closing this needs Supabase's IP address forwarding, which requires a secret key on the server: an owner decision, against today's "no secret key in the app" rule. A hosting firewall limit is the other option. The demo already starts in the browser.
+- **Two-step sign-in must be finished.** Someone with an authenticator app and only a password session is sent to `/verify` by `getWorkspace()` (pages, actions, route handlers) and `requireUser()` (account, onboarding, suspended, Console). Only `/verify`, sign-out and public pages stay open. The level is the token's signed claim; the app comes from the database. Workspace pages make no extra call; other pages make one small one, and none after the code.
+  - **Limit:** this is the app's rule, not RLS. A stolen password still gives a token that can call the database API directly with that person's ordinary access. HR, pay, consultations and credentials need `aal2` in the database, and so now does the Console. Extending it to every table policy is a separate, larger change.
+- **Console:** see `20270105100010_console_two_step.sql`. An admin without an app gets in and sees a prompt. To make it compulsory, set up the Console account's app first, then run: `insert into private.app_settings (key, value) values ('console_two_step_required', 'on') on conflict (key) do update set value = excluded.value;`
+- **Adding an authenticator app** asks for the password again and notifies the person.
+- **Changing a password** asks for the current one unless the session came from a reset link in the last hour (`amr` is `recovery`, or `otp` for a token-hash link). It is checked in the browser, so it stops someone at an unlocked device, not someone who holds the session token. The full fix is Supabase's own setting "Require current password when changing password", which skips reset links; the app already sends what it needs.
+- **Spreadsheets:** `src/lib/workbook-zip.ts` unpacks only the parts needed, at most 20 MB whatever the file claims, and refuses huge merged blocks and row numbers.
+- **Cookies** are `Secure` on https. `HttpOnly` stays off because the browser client reads them.
+- **The proxy skips only real files,** so an address ending in `.png` keeps its CSP. `src/proxy.test.ts` lists `public/` against it.
+- **Push addresses:** only the browsers' own services (`src/lib/push-services.ts` and `private.is_push_service()`; keep them the same).
+- **Invitation:** the invited email is no longer in the sign-up address; the form looks it up. The invitation path stays in `next`, because the person must come back to it after confirming their email. The link works once, for 7 days, and only for that email.
+- **CSV:** a plain negative number stays a number; anything else starting with `=`, `+`, `-` or `@` is still disarmed.
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 

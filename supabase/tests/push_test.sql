@@ -4,10 +4,10 @@ do $t$
 declare
   ua uuid := gen_random_uuid(); ub uuid := gen_random_uuid(); anon_u uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
-  ep text := 'https://push.example.test/' || sfx;
+  ep text := 'https://fcm.googleapis.com/fcm/send/' || sfx;
   k1 text := 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM';
   k2 text := 'tBHItJI5svbpez7KI4CCXg';
-  n int; ok boolean; q_before bigint; q_after bigint; org uuid;
+  n int; ok boolean; bad text; q_before bigint; q_after bigint; org uuid;
   passed int := 0;
 begin
   insert into auth.users (id, instance_id, aud, role, email, is_anonymous, created_at, updated_at) values
@@ -55,7 +55,7 @@ begin
   set local role authenticated;
   ok := false;
   begin perform public.save_push_subscription('http://insecure.example.test/x', k1, k2, null);
-  exception when check_violation then ok := true; end;
+  exception when check_violation or raise_exception then ok := true; end;
   if not ok then raise exception 'PUSH TEST FAILED: P3 non-https endpoint accepted'; end if;
   passed := passed + 1;
 
@@ -78,6 +78,28 @@ begin
   if not ok then raise exception 'PUSH TEST FAILED: P5 user set pushed_at'; end if;
   passed := passed + 1;
 
+  -- P6 Only the browsers' own push services are accepted; look-alike addresses are not. Devices
+  -- registered earlier, whatever their address, stay.
   reset role;
-  raise exception 'PUSH TESTS PASSED: % of 5 checks (all changes rolled back)', passed;
+  insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values (ua, 'https://older.example.test/' || sfx, k1, k2);
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform public.save_push_subscription('https://updates.push.services.mozilla.com/wpush/v2/' || sfx, k1, k2, null);
+  perform public.save_push_subscription('https://web.push.apple.com/' || sfx, k1, k2, null);
+  perform public.save_push_subscription('https://wns2-db5p.notify.windows.com/w/?token=' || sfx, k1, k2, null);
+  foreach bad in array array['https://push.example.test/', 'https://fcm.googleapis.com.evil.test/', 'https://evilfcm.googleapis.com/',
+    'https://fcm.googleapis.com@evil.test/', 'https://evil.test/https://fcm.googleapis.com/', 'https://evil.test\@fcm.googleapis.com/',
+    'https://evilpush.apple.com/', 'https://fcm.googleapis.com:8443/', 'https://127.0.0.1/', 'https://evil.test#.push.apple.com/',
+    E'https://evil.test\nhttps://fcm.googleapis.com/'] loop
+    ok := false;
+    begin perform public.save_push_subscription(bad || sfx, k1, k2, null);
+    exception when raise_exception then ok := true; end;
+    if not ok then raise exception 'PUSH TEST FAILED: P6 accepted %', bad; end if;
+  end loop;
+  select count(*) into n from public.push_subscriptions;
+  if n <> 4 then raise exception 'PUSH TEST FAILED: P6 % devices instead of 4', n; end if;
+  passed := passed + 1;
+
+  reset role;
+  raise exception 'PUSH TESTS PASSED: % of 6 checks (all changes rolled back)', passed;
 end $t$;

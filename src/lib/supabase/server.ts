@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { publicEnv } from "@/lib/env";
 import type { Database } from "./database.types";
@@ -8,6 +8,7 @@ import { CALLS_AT_ONCE, limitCalls } from "./limit-calls";
 import {
   REMEMBER_COOKIE,
   authCookieOptions,
+  isHttps,
   rememberCookieOptions,
   wantsToStaySignedIn,
 } from "./session-cookie";
@@ -30,12 +31,11 @@ export const afterOtherCalls = (): Promise<void> => pageFetch().quiet();
  * Uses the publishable key + the user's session cookie, so every query runs
  * as the signed-in user and is filtered by Row Level Security.
  * Create a new client per request; never share across requests.
- *
- * `remember` is the "Keep me signed in" choice when signing in; otherwise the
- * choice already stored in the `fbhub-remember` cookie is used (session-cookie.ts).
+ * "Keep me signed in" is the choice stored in the `fbhub-remember` cookie (session-cookie.ts).
  */
-export async function createClient(opts: { remember?: boolean } = {}) {
+export async function createClient() {
   const cookieStore = await cookies();
+  const secure = isHttps(await headers());
 
   return createServerClient<Database>(
     publicEnv.NEXT_PUBLIC_SUPABASE_URL,
@@ -48,14 +48,15 @@ export async function createClient(opts: { remember?: boolean } = {}) {
         },
         setAll(cookiesToSet) {
           try {
-            const remember = opts.remember ?? wantsToStaySignedIn(cookieStore.getAll());
+            const remember = wantsToStaySignedIn(cookieStore.getAll());
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, authCookieOptions(options, remember)),
+              cookieStore.set(name, value, authCookieOptions(options, remember, secure)),
             );
             // Renew the choice along with a new sign-in cookie (or clear it).
             // Sign-out only removes cookies, so it never renews the choice.
             const writing = cookiesToSet.some((c) => c.value && c.options?.maxAge !== 0);
-            if (remember && writing) cookieStore.set(REMEMBER_COOKIE, "1", rememberCookieOptions);
+            if (remember && writing)
+              cookieStore.set(REMEMBER_COOKIE, "1", rememberCookieOptions(secure));
             else if (cookieStore.get(REMEMBER_COOKIE)) cookieStore.delete(REMEMBER_COOKIE);
           } catch {
             // Called from a Server Component, where cookies are read-only.

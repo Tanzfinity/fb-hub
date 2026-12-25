@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { cameFromResetLink } from "./recovery-session";
 
 /** isAnonymous: a "Try the demo" visitor (Supabase anonymous sign-in). */
 export type SessionClaims = {
@@ -10,6 +11,8 @@ export type SessionClaims = {
   isAnonymous: boolean;
   /** Authenticator assurance level: "aal2" once the person has passed two-step sign-in. */
   aal: "aal1" | "aal2";
+  /** Opened by a password reset link within the last hour. */
+  fromResetLink: boolean;
 };
 
 export type CurrentUser = SessionClaims & {
@@ -32,6 +35,7 @@ export const getSessionClaims = cache(async (): Promise<SessionClaims | null> =>
     email: typeof claims.email === "string" && claims.email ? claims.email : null,
     isAnonymous: Boolean(claims.is_anonymous),
     aal: claims.aal === "aal2" ? "aal2" : "aal1",
+    fromResetLink: cameFromResetLink(claims.amr),
   };
 });
 
@@ -51,11 +55,41 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   };
 });
 
-/** Redirects to sign-in when there is no session. Use at the top of protected pages and actions. */
-export async function requireUser(nextPath?: string): Promise<CurrentUser> {
+/**
+ * True when the person has an authenticator app but this session has only passed the password.
+ * The level is the token's signed `aal` claim; whether there is an app is the database's answer,
+ * never the browser's copy of the account. One small database call, and none for a session that
+ * has passed the code or a demo visitor. Workspace pages get the same answer with
+ * workspace_context() (tenancy.ts) and do not call this.
+ */
+export const isTwoStepPending = cache(async (): Promise<boolean> => {
+  const claims = await getSessionClaims();
+  if (!claims || claims.aal === "aal2" || claims.isAnonymous) return false;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_two_step_pending");
+  // A database without the 05/01/2027 migration cannot say: as before.
+  if (error?.code === "PGRST202") return false;
+  if (error) throw new Error(`Two-step sign-in could not be checked (${error.code ?? "unknown"})`);
+  return data === true;
+});
+
+export const verifyPath = (next: string) => `/verify?next=${encodeURIComponent(next)}`;
+
+/** A session, whether or not the two-step code is still owed. Only for /verify. */
+export async function requireSession(nextPath?: string): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) {
     redirect(nextPath ? `/sign-in?next=${encodeURIComponent(nextPath)}` : "/sign-in");
   }
+  return user;
+}
+
+/**
+ * Redirects to sign-in when there is no session, and to the two-step code when it is still owed.
+ * Use at the top of protected pages and actions outside a workspace.
+ */
+export async function requireUser(nextPath?: string): Promise<CurrentUser> {
+  const [user, pending] = await Promise.all([requireSession(nextPath), isTwoStepPending()]);
+  if (pending) redirect(verifyPath(nextPath ?? "/app"));
   return user;
 }

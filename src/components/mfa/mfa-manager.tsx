@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
+import { checkPassword } from "@/lib/supabase/check-password";
 import { createClient } from "@/lib/supabase/client";
 import { verifyTotp } from "./verify-totp";
 
@@ -19,33 +20,48 @@ export function MfaManager({
   factors,
   verifiedThisSession,
   next,
+  email,
 }: {
   factors: FactorSummary[];
   verifiedThisSession: boolean;
   next: string | null;
+  /** Whose password to ask for before adding an app; null for a demo visitor, who has none. */
+  email: string | null;
 }) {
   const t = useTranslations("mfa.manage");
   const router = useRouter();
   const [enrol, setEnrol] = useState<{ id: string; qr: string; secret: string } | null>(null);
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function start() {
+  async function start(e: React.FormEvent) {
+    e.preventDefault();
     setError(null);
     setBusy(true);
+    // Someone at a device left signed in must not be able to add an app of their own.
+    const problem = email ? await checkPassword(email, password) : null;
+    if (problem) {
+      setBusy(false);
+      if (problem.code === "invalid_credentials") return setError(t("wrongPassword"));
+      return setError(
+        t(problem.code === "over_request_rate_limit" ? "tooManyAttempts" : "startError"),
+      );
+    }
+    setPassword("");
     const supabase = createClient();
     // Remove any half-finished set-up first (unverified apps never protected anything).
     const { data: list } = await supabase.auth.mfa.listFactors();
     for (const f of list?.all ?? []) {
       if (f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
     }
-    const { data, error: e } = await supabase.auth.mfa.enroll({
+    const { data, error: failed } = await supabase.auth.mfa.enroll({
       factorType: "totp",
       friendlyName: `${t("appName")} ${new Date().toISOString().slice(0, 16)}`,
     });
     setBusy(false);
-    if (e || !data) return setError(t("startError"));
+    if (failed || !data) return setError(t("startError"));
     setEnrol({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
   }
 
@@ -149,9 +165,23 @@ export function MfaManager({
           </div>
         </form>
       ) : factors.length ? null : (
-        <Button type="button" onClick={start} disabled={busy} className="self-start">
-          {t("start")}
-        </Button>
+        <form onSubmit={start} className="flex flex-col gap-4">
+          {email ? (
+            <Field id="mfa-password" label={t("passwordLabel")} hint={t("passwordHint")}>
+              <Input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </Field>
+          ) : null}
+          <Button type="submit" disabled={busy} className="self-start">
+            {t("start")}
+          </Button>
+        </form>
       )}
     </div>
   );

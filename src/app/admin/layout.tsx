@@ -3,11 +3,13 @@ import { getTranslations } from "next-intl/server";
 import { Logo } from "@/components/brand/logo";
 import { NoticeProvider } from "@/components/forms/notices";
 import { AdminTabs } from "./admin-tabs";
-import { requireAdmin } from "./guard";
+import { Alert } from "@/components/ui/feedback";
+import { consoleTwoStep, requireAdmin } from "./guard";
 
 /** Taventra Hub's own admin area (platform admins only). */
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   await requireAdmin();
+  const suggest = (await consoleTwoStep()) === "suggest";
   const t = await getTranslations("platformAdmin");
   return (
     <div
@@ -21,6 +23,17 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           </Link>
           <span className="text-muted-foreground text-sm font-semibold">{t("badge")}</span>
         </div>
+        {suggest ? (
+          <Alert tone="warning" title={t("twoStep.title")} live={false}>
+            {t("twoStep.body")}{" "}
+            <Link
+              href="/account/security?next=/admin"
+              className="font-semibold underline underline-offset-2"
+            >
+              {t("twoStep.setUp")}
+            </Link>
+          </Alert>
+        ) : null}
         <AdminTabs
           label={t("tabsLabel")}
           tabs={[

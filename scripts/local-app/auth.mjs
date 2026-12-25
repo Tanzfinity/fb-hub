@@ -181,7 +181,8 @@ export class Auth {
         return { status: 200, json: await this.user(query, claims.sub) };
       if (path === "user" && method === "PUT") {
         const others = Object.keys(input).filter(
-          (k) => !["password", "data"].includes(k) && input[k],
+          // current_password is not checked, as on Supabase with its "require current password" rule off.
+          (k) => !["password", "current_password", "data"].includes(k) && input[k],
         );
         if (others.some((k) => !k.startsWith("code_challenge")))
           throw new AuthError(

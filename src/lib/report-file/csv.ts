@@ -1,11 +1,5 @@
+import { csvCell } from "../csv-cell";
 import { labelOf, type Cell, type ReportFile } from "./model";
-
-/** RFC 4180 field; spreadsheet formulas are neutralised with a leading apostrophe. */
-function field(cell: Cell): string {
-  let s = cell === null ? "" : String(cell);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
 
 /**
  * CSV text: the meta rows, a blank line, then each section (heading line if any, header
@@ -33,5 +27,5 @@ export function toCsvText(r: ReportFile): string {
   if (r.glossary?.length)
     lines.push([], [labelOf(r, "glossary")], ...r.glossary.map(([k, v]) => [k, v]));
   if (r.footnote) lines.push([], [r.footnote]);
-  return lines.map((row) => row.map(field).join(",")).join("\r\n");
+  return lines.map((row) => row.map(csvCell).join(",")).join("\r\n");
 }

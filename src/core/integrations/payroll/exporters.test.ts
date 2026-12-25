@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { csvCell, genericCsvExporter, PAYROLL_EXPORTERS, type PayrollExportRow } from "./exporters";
+import { csvCell } from "@/lib/csv-cell";
+import { genericCsvExporter, PAYROLL_EXPORTERS, type PayrollExportRow } from "./exporters";
 
 const row = (over: Partial<PayrollExportRow> = {}): PayrollExportRow => ({
   payrollId: "E001",
@@ -44,7 +45,7 @@ describe("generic payroll CSV", () => {
       period,
     );
     expect(csv).toContain(`,"'=HYPERLINK(""x"")",salaried,37.50,8.00,,,`);
-    expect(csvCell("-1")).toBe("'-1");
+    expect(csvCell("-1+1")).toBe("'-1+1");
     expect(csvCell("a,b")).toBe('"a,b"');
   });
 

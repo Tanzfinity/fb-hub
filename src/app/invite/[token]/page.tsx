@@ -63,11 +63,8 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
             <>
               <p className="text-muted-foreground text-sm">{t("signInFirst")}</p>
               <Button asChild size="lg">
-                <Link
-                  href={`/sign-up?next=${encodeURIComponent(next)}&email=${encodeURIComponent(invitation.email)}`}
-                >
-                  {t("createAccount")}
-                </Link>
+                {/* The form looks the email up from the invitation: it is never in the address. */}
+                <Link href={`/sign-up?next=${encodeURIComponent(next)}`}>{t("createAccount")}</Link>
               </Button>
               <Button asChild size="lg" variant="secondary">
                 <Link href={`/sign-in?next=${encodeURIComponent(next)}`}>{t("signIn")}</Link>

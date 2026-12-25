@@ -8,7 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, Input } from "@/components/ui/form-controls";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { signUp, type AuthFormState } from "../actions";
+import { signUp } from "../actions";
+import type { AuthFormState } from "../form-state";
 
 export function SignUpForm({ next, email }: { next: string; email: string }) {
   const t = useTranslations("auth");

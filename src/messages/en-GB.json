@@ -78,6 +78,9 @@
     "reset": {
       "title": "Choose a new password",
       "submit": "Update password",
+      "currentPassword": "Current password",
+      "forgottenCurrent": "Forgotten it? Sign out, then choose \"Forgotten your password?\" on the sign-in page.",
+      "confirmFirst": "Enter your current password first, so we know it is you.",
       "newPassword": "New password"
     },
     "errors": {
@@ -87,6 +90,8 @@
       "weakPassword": "Please choose a stronger password: at least 10 characters with letters and numbers.",
       "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
       "linkInvalid": "This link is invalid or has expired. Please request a new one.",
+      "samePassword": "That is already your password. Please choose a different one.",
+      "resetInstead": "Please sign out and choose \"Forgotten your password?\" on the sign-in page to change it.",
       "generic": "Something went wrong. Please try again."
     },
     "panel": {
@@ -141,6 +146,7 @@
     "email": "Enter a valid email address.",
     "passwordLength": "Password must be at least 10 characters.",
     "passwordComplexity": "Password must include letters and numbers.",
+    "wrongPassword": "That is not your current password.",
     "nameLength": "Enter between 2 and 120 characters.",
     "slugFormat": "Use 3–48 lowercase letters, numbers and hyphens."
   },
@@ -1262,6 +1268,7 @@
         "file": {
           "label": "Spreadsheet",
           "tooBig": "Choose a file under 1 MB.",
+          "unpacked": "That spreadsheet is too large to open. Copy just the rows you need into a new file, or save it as .csv, and try again.",
           "type": "Choose a .csv or .xlsx file.",
           "unreadable": "That file could not be read. Save it as .csv or .xlsx and try again."
         },
@@ -3020,7 +3027,8 @@
     "privacy": "Alerts show only a short title on the lock screen; the details open in Taventra Hub. Turn this off before handing the device to someone else.",
     "errors": {
       "signIn": "Sign in with your own account to turn on notifications.",
-      "generic": "Notifications couldn't be turned on. Please try again."
+      "generic": "Notifications couldn't be turned on. Please try again.",
+      "service": "This browser's notifications aren't supported. Try Chrome, Edge, Firefox or Safari."
     }
   },
   "approvals": {
@@ -4914,6 +4922,7 @@
     },
     "import": {
       "tooBig": "Choose a file under 1 MB.",
+      "unpacked": "That spreadsheet is too large to open. Copy just the rows you need into a new file, or save it as .csv, and try again.",
       "type": "Choose a .csv or .xlsx file.",
       "unreadable": "That file could not be read. Save it as .csv or .xlsx and try again.",
       "line": "Row {line}: {problem}",
@@ -5515,6 +5524,11 @@
   },
   "platformAdmin": {
     "badge": "Taventra Hub admin",
+    "twoStep": {
+      "title": "Protect the Console",
+      "body": "A password is all that stands between a stranger and every business here. Two-step sign-in takes about a minute.",
+      "setUp": "Set up two-step sign-in"
+    },
     "tabsLabel": "Admin sections",
     "tabs": {
       "overview": "Overview",
@@ -5833,6 +5847,10 @@
       "on": "On",
       "start": "Set up an authenticator app",
       "startError": "Could not start the set-up. Please try again.",
+      "passwordLabel": "Your password",
+      "passwordHint": "To make sure it is you adding the app.",
+      "wrongPassword": "That is not your password. Please try again.",
+      "tooManyAttempts": "Too many attempts. Please wait a few minutes and try again.",
       "step1": "Open your authenticator app and add a new account.",
       "step2": "Scan the QR code, or type the set-up key shown below it.",
       "step3": "Enter the 6-digit code the app shows.",
@@ -5858,6 +5876,8 @@
       "codeHint": "The code changes every 30 seconds.",
       "submit": "Continue",
       "wrongCode": "That code did not work. Check the time on your phone and try the newest code.",
+      "signOut": "Sign out",
+      "loadFailed": "We could not check your authenticator app. Please wait a moment and reload this page.",
       "lostPhone": "Lost your phone? Ask the owner of your business to contact Taventra Hub support."
     }
   },
@@ -8004,7 +8024,7 @@
         "steps": {
           "open": {
             "title": "Open two-step sign-in",
-            "body": "Open your account menu (your name at the top right on a computer, or <b>Menu</b> on a phone) and choose <b>Two-step sign-in</b>. Then press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
+            "body": "Open your account menu (your name at the top right on a computer, or <b>Menu</b> on a phone) and choose <b>Two-step sign-in</b>. Then type your password and press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
             "alt": "The two-step sign-in page, with the Set up an authenticator app button highlighted."
           },
           "scan": {
@@ -8014,7 +8034,7 @@
           },
           "signIn": {
             "title": "Signing in from now on",
-            "body": "After your password, Taventra Hub asks for a code from the app. Managers need this to open personal details and pay. If you lose your phone, ask the owner of your business to contact Taventra Hub support. We check it is you before removing it."
+            "body": "After your password, Taventra Hub asks for a code from the app, and nothing opens until you type it. Turning it on also sends you a notification: if you ever get one you did not expect, reset your password and tell your manager. Managers need the code to open personal details and pay. If you lose your phone, ask the owner of your business to contact Taventra Hub support. We check it is you before removing it."
           }
         }
       },
