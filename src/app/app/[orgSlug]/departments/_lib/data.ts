@@ -244,6 +244,7 @@ export const loadEvents = cache((ws: Workspace, place: Place, day: string) =>
       sheets: can(as, "events.sheets"),
       view: can(as, "events.view"),
       menu: can(as, "events.menu"),
+      invoices: can(as, "events.invoices"),
     };
     const { upcomingStatuses } = listAccess(access);
     const rows = rowsOf(

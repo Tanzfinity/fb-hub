@@ -46,6 +46,7 @@ export default async function EventsPage({
     sheets: can(ws, "events.sheets"),
     view: can(ws, "events.view"),
     menu: can(ws, "events.menu"),
+    invoices: can(ws, "events.invoices"),
   };
   // No events permission at all: only function sheets shared with this person (RLS filters the rows).
   const reader = isReader(access);

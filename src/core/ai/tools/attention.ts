@@ -59,6 +59,7 @@ export const ATTENTION_KINDS = {
     "event_numbers_due",
     "event_hold_due",
     "event_enquiry_waiting",
+    "event_invoice_overdue",
     "event_sheet_unissued",
     "event_task_mine",
   ],

@@ -42,6 +42,7 @@ export default async function EventSheetPage({
     sheets: can(ws, "events.sheets"),
     view: can(ws, "events.view"),
     menu: can(ws, "events.menu"),
+    invoices: can(ws, "events.invoices"),
   });
   const supabase = await createClient();
   const [{ data: event }, { data: versions }, people, cover] = await Promise.all([

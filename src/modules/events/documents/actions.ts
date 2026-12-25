@@ -1,11 +1,11 @@
 "use server";
 
-import type { PostgrestError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
-import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { ActionError, invalidInput, runAction } from "@/core/server-action";
 import { siteOrigin } from "@/lib/site-origin";
+import { check, json, read, seenSchema } from "../action-input";
 import { signedPence } from "./draft";
 import { documentLink } from "./link";
 import { draftContentSchema, kindSchema, priceSchema, sellerSchema, termsSchema } from "./schemas";
@@ -15,28 +15,8 @@ const manage = (namespace: string) => ({
   module: "events" as const,
   permissions: ["events.manage" as const],
 });
-/** When what is on the page was saved; empty when there was nothing yet. */
-const seenSchema = z.preprocess((v) => v || null, z.iso.datetime({ offset: true }).nullable());
 const DOCS = "events.documents";
 const SALES = "events.sales";
-
-/** The database's own plain-English reason, where it gives one. */
-async function check(error: PostgrestError | null): Promise<void> {
-  if (!error) return;
-  if (error.code === "22023" || error.code === "42501") throw new ActionError(error.message);
-  return throwDbError(error);
-}
-async function read<T>(schema: z.ZodType<T>, value: unknown): Promise<T> {
-  const parsed = schema.safeParse(value);
-  return parsed.success ? parsed.data : invalidInput();
-}
-function json(value: FormDataEntryValue | null): unknown {
-  try {
-    return JSON.parse(String(value ?? ""));
-  } catch {
-    return null;
-  }
-}
 
 // The property's price list, business details and terms ---------------------------------
 export async function saveSeller(_: ActionResult, fd: FormData) {

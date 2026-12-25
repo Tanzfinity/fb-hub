@@ -56,6 +56,7 @@ export default async function EventsCalendarPage({
     sheets: can(ws, "events.sheets"),
     view: can(ws, "events.view"),
     menu: can(ws, "events.menu"),
+    invoices: can(ws, "events.invoices"),
   };
   // Someone with only shared sheets has no calendar to see: their list is the Events page.
   if (isReader(access)) redirect(base);

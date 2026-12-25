@@ -102,6 +102,7 @@ const AREA_OF: Record<string, ActionArea> = {
   event_numbers_due: "work",
   event_hold_due: "work",
   event_enquiry_waiting: "work",
+  event_invoice_overdue: "work",
   event_sheet_unissued: "work",
   event_task_mine: "work",
 };
@@ -181,6 +182,7 @@ export const DEADLINE_KINDS: ReadonlySet<string> = new Set([
   "event_numbers_due",
   "event_hold_due",
   "event_enquiry_waiting",
+  "event_invoice_overdue",
   "haccp_review_due",
   "supplier_review_due",
   "supplier_document_expiring",

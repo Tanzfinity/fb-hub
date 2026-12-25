@@ -37,7 +37,7 @@ export default async function DocumentPage({
 }: PageProps<"/app/[orgSlug]/events/[eventId]/documents/view/[documentId]">) {
   const { orgSlug, eventId, documentId } = await params;
   if (!uuidSchema.safeParse(documentId).success) notFound();
-  const p = await documentPage(orgSlug, eventId);
+  const p = await documentPage(orgSlug, eventId, { reading: true });
   const t = await getTranslations("events.documents");
   if (p.limited) return <EventsLimitPage title={t("title")} back={p.tab} failed={p.failed} />;
   const [doc, all] = await Promise.all([
@@ -91,11 +91,12 @@ export default async function DocumentPage({
         </div>
       )}
 
-      {state === "accepted" ||
-      state === "open" ||
-      state === "changed" ||
-      state === "past" ||
-      state === "expired" ? (
+      {p.manages &&
+      (state === "accepted" ||
+        state === "open" ||
+        state === "changed" ||
+        state === "past" ||
+        state === "expired") ? (
         <TintBox heading="h2" tone="mauve" title={t("actions")} className="print:hidden">
           <OpenRows>
             {state === "accepted" ? (

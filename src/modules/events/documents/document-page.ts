@@ -2,16 +2,23 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { departmentCover } from "@/core/department-kind";
 import { uuidSchema } from "@/core/schemas";
-import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { can, getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
 import { eventsWorkspace } from "../access";
 import { isClosed, type EventStatus } from "../constants";
 
-/** One booking, for the people who sell its events: the start of every document page. */
-export async function documentPage(orgSlug: string, eventId: string) {
+/**
+ * One booking, for the people who sell its events: the start of every document page. `reading`:
+ * people who work with invoices may read what was agreed, without changing it.
+ */
+export async function documentPage(
+  orgSlug: string,
+  eventId: string,
+  { reading = false }: { reading?: boolean } = {},
+) {
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "events");
-  requirePermission(ws, "events.manage");
+  if (!reading || !can(ws, "events.invoices")) requirePermission(ws, "events.manage");
   if (!uuidSchema.safeParse(eventId).success) notFound();
   const org = ws.organisation.id;
   const supabase = await createClient();
@@ -36,15 +43,18 @@ export async function documentPage(orgSlug: string, eventId: string) {
   if (failure) throw new Error(`events documents: ${failure.code}`);
   if (!event) notFound();
   const page = `/app/${ws.organisation.slug}/events/${eventId}`;
+  const here = eventsWorkspace(ws, cover, event.location_id);
   return {
     ws,
+    /** May write, send and withdraw: false for somebody who only reads. */
+    manages: can(here.ws, "events.manage"),
     org,
     supabase,
     event,
     details,
     /** Closed bookings keep their documents and get no new ones. */
     open: !isClosed(event.status as EventStatus) && new Date(event.ends_at).getTime() > Date.now(),
-    limited: eventsWorkspace(ws, cover, event.location_id).limited,
+    limited: here.limited,
     failed: cover.failed,
     base: `${page}/documents`,
     tab: `${page}?tab=documents`,

@@ -87,6 +87,7 @@ const NAV_AREA_OF: Record<string, NavGroupKey> = {
   event_numbers_due: "fnb",
   event_hold_due: "fnb",
   event_enquiry_waiting: "fnb",
+  event_invoice_overdue: "fnb",
   event_sheet_unissued: "fnb",
   event_task_mine: "fnb",
   clock_in_missing: "people",

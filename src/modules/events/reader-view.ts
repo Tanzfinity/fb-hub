@@ -5,14 +5,21 @@
  */
 import type { EventStatus } from "./constants";
 
-export type EventsAccess = { manager: boolean; sheets: boolean; view: boolean; menu: boolean };
+export type EventsAccess = {
+  manager: boolean;
+  sheets: boolean;
+  view: boolean;
+  menu: boolean;
+  /** Works on invoices and payments, and reads every booking for them. */
+  invoices?: boolean;
+};
 
 export const EVENT_LIST_VIEWS = ["upcoming", "enquiries", "past", "cancelled"] as const;
 export type EventListView = (typeof EVENT_LIST_VIEWS)[number];
 
 /**
  * What the events list offers. Writers and menu holders (events.menu, who attach menus to
- * provisional bookings) see every status: all four views, provisional events under Upcoming and
+ * provisional bookings) and people who invoice see every status: all four views, provisional events under Upcoming and
  * status badges. Everyone else sees confirmed events only. `copy` picks the page wording.
  * Status controls, prices and organiser details stay with managers on the pages themselves.
  */
@@ -22,7 +29,7 @@ export function listAccess(a: EventsAccess): {
   allStatuses: boolean;
   copy: "manager" | "all" | "confirmed";
 } {
-  const allStatuses = a.manager || a.sheets || a.menu;
+  const allStatuses = a.manager || a.sheets || a.menu || Boolean(a.invoices);
   return {
     views: allStatuses ? [...EVENT_LIST_VIEWS] : ["upcoming", "past"],
     upcomingStatuses: allStatuses ? ["provisional", "confirmed"] : ["confirmed"],
@@ -32,7 +39,7 @@ export function listAccess(a: EventsAccess): {
 }
 
 export function isReader(a: EventsAccess): boolean {
-  return !a.manager && !a.sheets && !a.view && !a.menu;
+  return !a.manager && !a.sheets && !a.view && !a.menu && !a.invoices;
 }
 
 export function isWriter(a: Pick<EventsAccess, "manager" | "sheets">): boolean {

@@ -180,7 +180,7 @@ export async function EventsTabs({ ws }: { ws: Workspace }) {
   // People who only read shared sheets have no calendar (the page sends them to their list).
   if (EVENTS_CALENDAR.some((p) => can(ws, p)))
     tabs.push({ href: `${base}/calendar`, label: t("evCalendar") });
-  if (can(ws, "events.manage")) {
+  if (can(ws, "events.manage") || can(ws, "events.invoices")) {
     const count = await newEnquiries(ws);
     tabs.push({
       href: `${base}/enquiries`,
@@ -189,6 +189,7 @@ export async function EventsTabs({ ws }: { ws: Workspace }) {
       countLabel: t("evEnquiriesNew", { count }),
     });
   }
+  if (can(ws, "events.invoices")) tabs.push({ href: `${base}/invoices`, label: t("evInvoices") });
   tabs.push({ href: `${base}/tasks`, label: t("evTasks") });
   if (can(ws, "events.manage")) {
     tabs.push({ href: `${base}/rooms`, label: t("evRooms") });

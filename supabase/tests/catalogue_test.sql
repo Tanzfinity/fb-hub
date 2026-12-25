@@ -66,7 +66,7 @@ begin
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef and p.proname <> all (anon_ok)
     and has_function_privilege('authenticated', p.oid, 'execute')
-    and p.prosrc !~* '(auth\.uid|has_permission|private\.(can_|hr_can|st_can|require|assert|check_|ensure|member|is_|rls_|my_|current_|caller|workspace|org_|ev_require_manage|ev_document_for_manager|ev_event_for_documents)|42501|is_platform_admin)';
+    and p.prosrc !~* '(auth\.uid|has_permission|private\.(can_|hr_can|st_can|require|assert|check_|ensure|member|is_|rls_|my_|current_|caller|workspace|org_|ev_require_manage|ev_document_for_manager|ev_event_for_documents|ev_require_invoices|ev_event_for_invoices|ev_invoice_for_holder)|42501|is_platform_admin)';
   if bad is not null then raise exception 'CATALOGUE TEST FAILED: K6 no caller check in %', bad; end if;
   passed := passed + 1;
 

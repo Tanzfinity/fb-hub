@@ -96,7 +96,7 @@ describe("the menus", () => {
       ],
       [
         "Events",
-        ": Events and function sheets, Events calendar, Event enquiries, My event tasks, Event rooms",
+        ": Events and function sheets, Events calendar, Event enquiries, Event invoices, My event tasks, Event rooms",
       ],
       ["Rooms", ": Housekeeping, Assign rooms, Lost property"],
       [
@@ -143,6 +143,8 @@ describe("the menus", () => {
       ["events.view", "events.manage", "events.sheets", "events.menu"],
     ],
     ["/events/enquiries", ["events"], ["events.manage"]],
+    ["/events/enquiries", ["events"], ["events.invoices"]],
+    ["/events/invoices", ["events"], ["events.invoices"]],
     ["/events/tasks", ["events"], []],
     ["/events/rooms", ["events"], ["events.manage"]],
     ["/housekeeping/assign", ["housekeeping"], ["housekeeping.inspect"]],

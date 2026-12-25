@@ -8,7 +8,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { departmentCover } from "@/core/department-kind";
 import { getCurrentProperty } from "@/core/properties";
-import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { can, getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { londonToday, nowMs } from "@/core/time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
@@ -50,7 +50,9 @@ export default async function EnquiriesPage({
   const view: View = Object.hasOwn(VIEWS, asked) ? (asked as View) : "new";
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "events");
-  requirePermission(ws, "events.manage");
+  // People who work with invoices read enquiries too; only the events team answers them.
+  if (!can(ws, "events.invoices")) requirePermission(ws, "events.manage");
+  const manages = can(ws, "events.manage");
   const [t, te] = await Promise.all([
     getTranslations("events.enquiries"),
     getTranslations("events"),
@@ -144,7 +146,7 @@ export default async function EnquiriesPage({
         title={t("title")}
         description={t("description", { property: current.name })}
         actions={
-          elsewhere ? undefined : (
+          elsewhere || !manages ? undefined : (
             <Button asChild>
               <Link href={`${base}/new`}>{te("new")}</Link>
             </Button>
@@ -161,7 +163,7 @@ export default async function EnquiriesPage({
       {error || settings.error || (view === "new" && !roomsKnown) ? (
         <Alert tone="danger">{te("loadError")}</Alert>
       ) : null}
-      {!settings.error && !on && !elsewhere ? (
+      {manages && !settings.error && !on && !elsewhere ? (
         <Alert tone="info" live={false}>
           {t("off")}{" "}
           <Link href={`${base}/settings/online`} className="font-semibold underline">
@@ -185,11 +187,12 @@ export default async function EnquiriesPage({
             orgSlug={slug}
             enquiries={enquiries}
             rooms={view === "new" ? rooms : null}
+            manages={manages}
             now={nowMs()}
             today={today}
           />
           <p className="text-muted-foreground text-sm">
-            {view === "new" ? t("tellThem") : null}
+            {view === "new" && manages ? t("tellThem") : null}
             {view !== "new" && enquiries.length === LATEST ? t("latest", { count: LATEST }) : null}
           </p>
         </>

@@ -12,7 +12,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { departmentCover } from "@/core/department-kind";
-import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { can, getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { eventsWorkspace } from "@/modules/events/access";
 import { EventsLimitPage } from "@/modules/events/components/events-limit";
 import { duplicateTemplate, setTemplateArchived } from "@/modules/events/actions";
@@ -71,7 +71,14 @@ export default async function EventsSettingsPage({
       {fieldsFailed || templatesFailed ? <Alert tone="danger">{te("loadError")}</Alert> : null}
 
       <ListRows tone="cream" title={t("property.title")} description={t("property.description")}>
-        {(["online", "prices", "contracts"] as const).map((key) => (
+        {(
+          [
+            "online",
+            "prices",
+            "contracts",
+            ...(can(ws, "events.invoices") ? (["invoices"] as const) : []),
+          ] as const
+        ).map((key) => (
           <ActionRow key={key} title={t(`${key}.row`)} meta={t(`${key}.meta`)}>
             <Button asChild size="sm" variant="secondary">
               <Link href={`${base}/${key}`}>

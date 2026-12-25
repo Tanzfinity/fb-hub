@@ -50,6 +50,8 @@ import { EventsLimit } from "@/modules/events/components/events-limit";
 import { MenuCard } from "@/modules/events/components/menu-card";
 import { DocumentsTab } from "@/modules/events/documents/components/documents-tab";
 import { loadDocuments, loadDrafts } from "@/modules/events/documents/data";
+import { InvoicesTab } from "@/modules/events/invoices/components/invoices-tab";
+import { loadBookingInvoices, loadInvoiceDrafts } from "@/modules/events/invoices/data";
 import { ReadersPicker } from "@/modules/events/components/readers-picker";
 import { isReader } from "@/modules/events/reader-view";
 import { isSaveWarning } from "@/modules/events/save-warnings";
@@ -106,6 +108,7 @@ export default async function EventPage({
       sheets: can(ws, "events.sheets"),
       view: can(ws, "events.view"),
       menu: can(ws, "events.menu"),
+      invoices: can(ws, "events.invoices"),
     })
   ) {
     redirect(`${base}/${eventId}/sheet`);
@@ -179,6 +182,8 @@ export default async function EventPage({
   const manager = can(here, "events.manage");
   // Sheet writers edit the working sheet but never see prices or organiser details.
   const writer = manager || can(here, "events.sheets");
+  // People who work with invoices also read what was agreed, and change none of it.
+  const invoicer = can(here, "events.invoices");
   const canAttachMenu = manager || can(here, "events.menu");
   const [{ data: location }, { data: space }] = await Promise.all([
     supabase.from("locations").select("name").eq("id", e.location_id).maybeSingle(),
@@ -254,14 +259,25 @@ export default async function EventPage({
     ...(showMenu || showReaders
       ? [{ key: "menu", label: showReaders ? t("tabs.menu") : t("menu.title") }]
       : []),
-    ...(manager ? [{ key: "documents", label: t("documents.title") }] : []),
+    ...(manager || invoicer
+      ? [
+          { key: "documents", label: t("documents.title") },
+          { key: "invoices", label: t("invoices.title") },
+        ]
+      : []),
     { key: "tasks", label: t("tasks.title") },
   ];
   const tab = tabs.find((x) => x.key === wantedTab)?.key ?? "overview";
-  // Only managers have this tab, and only it needs these.
   const [sent, drafts] =
     tab === "documents"
       ? await Promise.all([loadDocuments(supabase, org, e.id), loadDrafts(supabase, org, e.id)])
+      : [null, null];
+  const [billed, billDrafts] =
+    tab === "invoices"
+      ? await Promise.all([
+          loadBookingInvoices(supabase, org, e.id),
+          invoicer ? loadInvoiceDrafts(supabase, org, e.id) : { drafts: [], failed: false },
+        ])
       : [null, null];
 
   return (
@@ -618,8 +634,9 @@ export default async function EventPage({
           documents={sent.documents}
           failed={sent.failed || drafts.failed}
           drafts={drafts}
-          open={!closed}
+          open={manager && !closed}
           toConfirm={
+            manager &&
             (e.status === "enquiry" || e.status === "provisional") &&
             sent.documents.some((x) => x.kind === "contract" && x.state === "accepted")
           }
@@ -633,6 +650,17 @@ export default async function EventPage({
               : null
           }
           people={people}
+        />
+      ) : null}
+
+      {billed && billDrafts ? (
+        <InvoicesTab
+          events={base}
+          eventId={e.id}
+          invoices={billed.invoices}
+          drafts={billDrafts.drafts}
+          failed={billed.failed || billDrafts.failed}
+          full={invoicer}
         />
       ) : null}
 

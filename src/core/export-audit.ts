@@ -15,6 +15,7 @@ export type ExportKind =
   | "audits"
   | "housekeeping"
   | "events"
+  | "event_invoices"
   | "stock"
   | "leave"
   | "labour_budget"

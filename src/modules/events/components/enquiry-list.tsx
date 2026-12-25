@@ -42,6 +42,7 @@ export async function EnquiryList({
   orgSlug,
   enquiries,
   rooms,
+  manages,
   now,
   today,
 }: {
@@ -49,6 +50,8 @@ export async function EnquiryList({
   enquiries: Enquiry[];
   /** Which rooms could take each one; only for the new ones. */
   rooms: Map<string, RoomsForDay> | null;
+  /** May answer them: false for somebody who only reads. */
+  manages: boolean;
   now: number;
   today: string;
 }) {
@@ -136,7 +139,7 @@ export async function EnquiryList({
                     )
                   }
                 />
-                {isNew ? (
+                {isNew && manages ? (
                   <Button asChild size="md" className="mt-2 self-start lg:mt-0">
                     <Link href={`${base}/new?enquiry=${e.id}`}>
                       {t("start")}
@@ -189,7 +192,7 @@ export async function EnquiryList({
                   ) : (
                     <p className="text-muted-foreground">{t("noMessage")}</p>
                   )}
-                  {e.status === "booked" ? null : (
+                  {!manages || e.status === "booked" ? null : (
                     <div className="flex flex-wrap gap-3">
                       {(isNew ? (["declined", "spam"] as const) : (["new"] as const)).map(
                         (status) => (

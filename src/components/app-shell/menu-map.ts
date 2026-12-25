@@ -26,6 +26,7 @@ export const EVENTS_CALENDAR: PermissionKey[] = [
   "events.manage",
   "events.sheets",
   "events.menu",
+  "events.invoices",
 ];
 
 type Page = {
@@ -152,7 +153,12 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
           {
             key: "eventEnquiries",
             path: "/events/enquiries",
-            show: (g) => g.modules.has("events") && g.can("events.manage"),
+            show: (g) => g.modules.has("events") && any(g, "events.manage", "events.invoices"),
+          },
+          {
+            key: "eventInvoices",
+            path: "/events/invoices",
+            show: (g) => g.modules.has("events") && g.can("events.invoices"),
           },
           { key: "eventTasks", path: "/events/tasks", show: (g) => g.modules.has("events") },
           {

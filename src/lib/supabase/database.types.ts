@@ -1323,6 +1323,65 @@ export type Database = {
         event_id: string; organisation_id: string; kind: string; content: Json; updated_by: string | null;
         updated_at: string;
       }>;
+      ev_invoice_settings: Tbl<{
+        location_id: string;
+        organisation_id: string;
+        legal_name: string;
+        address: string;
+        phone: string;
+        email: string | null;
+        company_number: string | null;
+        vat_number: string | null;
+        payment_days: number;
+        payment_note: string | null;
+        bank_name: string | null;
+        sort_code: string | null;
+        account_number: string | null;
+        prefix: string;
+        first_number: number;
+        bank_changed_at: string | null;
+        updated_by: string | null;
+        updated_at: string;
+      }>;
+      ev_invoice_drafts: Tbl<{
+        event_id: string;
+        organisation_id: string;
+        kind: string;
+        content: Json;
+        updated_by: string | null;
+        updated_at: string;
+      }>;
+      ev_invoices: Tbl<{
+        id: string;
+        organisation_id: string;
+        location_id: string;
+        event_id: string;
+        kind: string;
+        seq: number;
+        number: string;
+        content: Json;
+        total_pence: number;
+        issued_on: string;
+        due_on: string | null;
+        credits_id: string | null;
+        issued_by: string | null;
+        issued_at: string;
+      }>;
+      ev_invoice_payments: Tbl<{
+        id: string;
+        organisation_id: string;
+        invoice_id: string;
+        refund: boolean;
+        amount_pence: number;
+        paid_on: string;
+        method: string;
+        reference: string | null;
+        recorded_by: string | null;
+        recorded_at: string;
+        reversed_by: string | null;
+        reversed_at: string | null;
+        reversed_reason: string | null;
+      }>;
       ev_documents: Tbl<{
         id: string; organisation_id: string; event_id: string; kind: string; version: number; content: Json;
         fingerprint: string; valid_until: string; starts_at: string; ends_at: string; location_id: string;
@@ -2875,6 +2934,61 @@ export type Database = {
       ev_archive_price: { Args: { p_org: string; p_item: string; p_archived: boolean }; Returns: undefined };
       ev_save_terms: { Args: { p_org: string; p_location: string; p_sections: Json }; Returns: number };
       ev_save_draft: { Args: { p_org: string; p_event: string; p_kind: string; p_content: Json; p_seen: string | null }; Returns: undefined };
+      ev_save_invoice_settings: { Args: { p_org: string; p_location: string; p_payload: Json }; Returns: undefined };
+      ev_save_invoice_draft: {
+        Args: { p_org: string; p_event: string; p_kind: string; p_content: Json; p_seen: string | null };
+        Returns: undefined;
+      };
+      ev_preview_invoice: { Args: { p_org: string; p_event: string; p_kind: string }; Returns: Json };
+      ev_issue_invoice: { Args: { p_org: string; p_event: string; p_kind: string; p_check: string }; Returns: Json };
+      ev_invoice_states: {
+        Args: { p_org: string; p_event: string };
+        Returns: {
+          invoice_id: string;
+          kind: string;
+          number: string;
+          issued_on: string;
+          due_on: string | null;
+          state: string;
+          total_pence: number | null;
+          balance_pence: number | null;
+        }[];
+      };
+      ev_invoice_list: {
+        Args: { p_org: string; p_location: string };
+        Returns: {
+          invoice_id: string;
+          event_id: string;
+          kind: string;
+          number: string;
+          seq: number;
+          issued_on: string;
+          due_on: string | null;
+          total_pence: number;
+          credited_pence: number;
+          paid_pence: number;
+          balance_pence: number;
+          state: string;
+          client: string;
+          event_title: string;
+          event_on: string;
+        }[];
+      };
+      ev_record_payment: {
+        Args: {
+          p_org: string;
+          p_invoice: string;
+          p_amount: number;
+          p_on: string;
+          p_method: string;
+          p_reference: string;
+          p_refund: boolean;
+          p_over: boolean;
+          p_seen: number;
+        };
+        Returns: string;
+      };
+      ev_reverse_payment: { Args: { p_org: string; p_payment: string; p_reason: string }; Returns: undefined };
       ev_preview_document: { Args: { p_org: string; p_event: string; p_kind: string }; Returns: Json };
       ev_document_states: { Args: { p_org: string; p_event: string }; Returns: { document_id: string; state: string }[] };
       ev_issue_document: { Args: { p_org: string; p_event: string; p_kind: string; p_check: string }; Returns: Json };
