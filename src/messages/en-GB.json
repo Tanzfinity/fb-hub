@@ -8782,7 +8782,7 @@
           "list": {
             "title": "Read a new enquiry",
             "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Website enquiries</b> <m>1</m>. The number beside it shows how many are waiting. When a new enquiry arrives you get a notification under <b>My work</b>, <b>Updates</b>, but no email. To get it on your phone too, open Taventra Hub on the phone, tap <b>Menu</b>, then <b>My details</b>, and select <b>Turn on notifications</b>. You see the date they want and which rooms are free that day <m>2</m>. Open <b>Contact and message</b> <m>4</m> for their name, phone, email and message. To take it further, select <b>Start a booking</b> <m>3</m>.",
-            "alt": "Event enquiries, with the Website enquiries tab, the rooms free that day, Start a booking and Contact and message highlighted."
+            "alt": "Website enquiries, with the rooms free that day, Start a booking and Contact and message highlighted."
           },
           "answer": {
             "title": "Call or email the visitor",
@@ -10946,7 +10946,7 @@
     "up": "Up",
     "down": "Down",
     "enquiries": {
-      "title": "Event enquiries",
+      "title": "Website enquiries",
       "description": "What people asked for on {property}'s website form. An enquiry does not hold a room.",
       "off": "The website form is off, so no new enquiries can come in.",
       "setUp": "Set up the form",

@@ -52,13 +52,16 @@ export function TintBox({
           headClassName,
         )}
       >
-        <Heading className="min-w-min break-words">{title}</Heading>
+        {/* Never broken inside a word for a long count; a button beside it keeps its width. */}
+        <Heading className={cn(action ? "min-w-0" : "min-w-min", "break-words")}>{title}</Heading>
         {count !== undefined ? (
           <span
             className={cn(
               "text-muted-foreground font-semibold tabular-nums",
               // A sentence wraps beside the name; a number never does.
-              typeof count === "string" && count.length > 16 ? "min-w-min text-right" : "shrink-0",
+              typeof count === "number" || (typeof count === "string" && count.length <= 16)
+                ? "shrink-0"
+                : "min-w-min text-right",
             )}
           >
             {count}

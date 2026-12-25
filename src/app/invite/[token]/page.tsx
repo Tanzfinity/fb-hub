@@ -34,14 +34,22 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
 
   let body: React.ReactNode;
   if (!invitation) {
-    body = <EmptyState icon={MailWarning} title={t("invalid")} body={t("invalidBody")} />;
+    body = (
+      <>
+        <h1 className="sr-only">{t("title")}</h1>
+        <EmptyState icon={MailWarning} title={t("invalid")} body={t("invalidBody")} />
+      </>
+    );
   } else if (invitation.status !== "valid") {
     body = (
-      <EmptyState
-        icon={MailWarning}
-        title={t(`status.${invitation.status}`)}
-        body={t("askForNew")}
-      />
+      <>
+        <h1 className="sr-only">{t("title")}</h1>
+        <EmptyState
+          icon={MailWarning}
+          title={t(`status.${invitation.status}`)}
+          body={t("askForNew")}
+        />
+      </>
     );
   } else {
     const emailMatches = user?.email?.toLowerCase() === invitation.email.toLowerCase();
