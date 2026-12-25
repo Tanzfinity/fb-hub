@@ -166,6 +166,7 @@ export function LegalMarkdown({
   const blocks: ReactNode[] = [];
   let i = 0;
   let key = 0;
+  let titled = false;
   const isBlockStart = (l: string) =>
     !l.trim() ||
     HEADING.test(l) ||
@@ -189,13 +190,21 @@ export function LegalMarkdown({
       const text = heading[2].trim();
       const id = slugifyHeading(text);
       const content = renderInline(text, ctx, `h${key}`);
-      if (level === 1)
+      if (level === 1) {
+        // One h1 a page: a template inside a document has its own title, a level down.
         blocks.push(
-          <h1 key={key++} id={id} className="text-3xl font-extrabold tracking-tight">
-            {content}
-          </h1>,
+          titled ? (
+            <h2 key={key++} id={id} className="mt-10 text-3xl font-extrabold tracking-tight">
+              {content}
+            </h2>
+          ) : (
+            <h1 key={key++} id={id} className="text-3xl font-extrabold tracking-tight">
+              {content}
+            </h1>
+          ),
         );
-      else if (level === 2)
+        titled = true;
+      } else if (level === 2)
         blocks.push(
           <h2 key={key++} id={id} className="mt-6 scroll-mt-20 text-xl font-bold">
             {content}

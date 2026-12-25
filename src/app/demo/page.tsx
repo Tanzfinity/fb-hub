@@ -29,7 +29,9 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
       <main id="main" className="w-full max-w-xl">
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl font-extrabold">{t("title")}</CardTitle>
+            <CardTitle as="h1" className="text-2xl font-extrabold">
+              {t("title")}
+            </CardTitle>
             <CardDescription>{t("description")}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
