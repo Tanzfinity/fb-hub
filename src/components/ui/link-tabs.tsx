@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
+import { showOpenTab } from "./show-open-tab";
 
 export type LinkTab = { href: string; label: React.ReactNode; active: boolean };
 
@@ -22,13 +23,7 @@ export function LinkTabs({
 }) {
   const nav = useRef<HTMLElement>(null);
   const open = tabs.find((tab) => tab.active)?.href;
-  useEffect(() => {
-    const row = nav.current;
-    const link = row?.querySelector<HTMLElement>("[aria-current=page]");
-    if (!row || !link) return;
-    const right = link.getBoundingClientRect().right - row.getBoundingClientRect().right;
-    if (right > 0) row.scrollLeft += right + 16;
-  }, [open]);
+  useEffect(() => showOpenTab(nav.current), [open]);
   return (
     <nav
       ref={nav}

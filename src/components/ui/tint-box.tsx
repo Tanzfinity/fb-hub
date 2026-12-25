@@ -52,9 +52,17 @@ export function TintBox({
           headClassName,
         )}
       >
-        <Heading className="min-w-0 break-words">{title}</Heading>
+        <Heading className="min-w-min break-words">{title}</Heading>
         {count !== undefined ? (
-          <span className="text-muted-foreground shrink-0 font-semibold tabular-nums">{count}</span>
+          <span
+            className={cn(
+              "text-muted-foreground font-semibold tabular-nums",
+              // A sentence wraps beside the name; a number never does.
+              typeof count === "string" && count.length > 16 ? "min-w-min text-right" : "shrink-0",
+            )}
+          >
+            {count}
+          </span>
         ) : null}
         {action ? <div className="ml-auto shrink-0 text-base">{action}</div> : null}
       </div>

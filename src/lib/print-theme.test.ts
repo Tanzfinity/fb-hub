@@ -58,6 +58,8 @@ function mediaMatches(prelude: string, env: Env): boolean {
     if (p === "(prefers-reduced-motion: reduce)") return false;
     // The crystal-glass fallback only removes decoration; it sets no theme tokens.
     if (p === "(prefers-contrast: more), (forced-colors: active)") return false;
+    // The browser draws its own drop-down arrow there; it sets no theme tokens either.
+    if (p === "(forced-colors: active)") return false;
     throw new Error(`Unknown media feature in test: ${p}`);
   });
 }
