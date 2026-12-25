@@ -114,7 +114,6 @@
       "leaveDates": "22/12 – 24/12 · 3 days",
       "approve": "Approve",
       "decline": "Decline",
-      "factLondon": "Data stored in London",
       "factTwoStep": "Two-step sign-in",
       "factRoles": "Access set by role"
     },
@@ -11010,8 +11009,11 @@
       "complaints": "Complaints"
     },
     "company": {
-      "line": "{product} is provided by {name}, a company registered in {country}. Company number: {number}. Registered office: {office}.",
-      "contact": "Email: {email} · Telephone: {telephone}"
+      "line": "{product} is provided by {name}, a company registered in {country}.",
+      "number": "Company number: {number}.",
+      "office": "Registered office: {office}.",
+      "email": "Email: {email}",
+      "telephone": "Telephone: {telephone}"
     },
     "footerNav": "Legal and company information",
     "footerLinks": {

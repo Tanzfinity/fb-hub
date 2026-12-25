@@ -5,6 +5,7 @@ import {
   HEADER_BACKGROUND_COOKIE,
   headerBackgroundImage,
 } from "@/components/brand/header-backgrounds";
+import { PageHelp } from "@/components/help/page-help";
 import { Skeleton } from "@/components/ui/feedback";
 import { CustomiseButton } from "@/components/workspace/customise-board";
 import { nowMs } from "@/core/time";
@@ -159,13 +160,16 @@ export async function HomeBand({ ctx, band }: { ctx: DashCtx; band: Band }) {
             />
           ))
         : null}
-      <div className="flex flex-wrap items-center gap-3">
+      {/* The "?" sits between the greeting and Customise, so Customise keeps its place; on phones it
+          stays beside the greeting. */}
+      <div className="flex items-start gap-2 md:flex-wrap md:items-center md:gap-3">
         <div className="min-w-0 flex-[1_1_320px]">
           <h1 className="text-[26px] leading-[1.45] font-bold tracking-[-0.02em] break-words md:text-[32px] md:leading-[1.15]">
             {name ? t("greeting", { period, name }) : t("greetingNoName", { period })}
           </h1>
           <p className="mt-0.5 leading-[1.45] md:mt-1">{longDate(now)}</p>
         </div>
+        <PageHelp />
         <CustomiseButton className="max-md:hidden" />
       </div>
       {figures.length ? (

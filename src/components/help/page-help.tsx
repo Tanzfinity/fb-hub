@@ -5,16 +5,17 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CircleHelp, X } from "lucide-react";
 import Link from "@/components/ui/link";
-import { guideForPath } from "@/help/guides";
+import { getGuide, guideForPath } from "@/help/guides";
 
 /**
  * The "?" in a page header (Phase A5): opens a side panel with the Help Centre guide for the page
  * the person is on, and a link to the full guide. Pages without a guide show no button.
- * Help text only; it never changes what anyone can see or do.
+ * Help text only; it never changes what anyone can see or do. It is never printed.
+ * `guide` names another guide for a page whose address serves two audiences (the staff Home).
  */
-export function PageHelp() {
+export function PageHelp({ guide: slug }: { guide?: string }) {
   const pathname = usePathname();
-  const guide = guideForPath(pathname ?? "");
+  const guide = slug ? getGuide(slug) : guideForPath(pathname ?? "");
   const t = useTranslations("help");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
@@ -37,7 +38,7 @@ export function PageHelp() {
         data-page-help
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="border-border bg-surface text-foreground hover:bg-neutral-tint focus-visible:ring-ring inline-flex size-11 shrink-0 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:outline-none"
+        className="border-border bg-surface text-foreground hover:bg-neutral-tint focus-visible:ring-ring inline-flex size-11 shrink-0 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:outline-none print:hidden"
       >
         <CircleHelp className="size-5" aria-hidden />
         <span className="sr-only">{t("panel.open")}</span>

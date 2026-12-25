@@ -7,13 +7,13 @@ const CARD =
 /**
  * The sign-in pages' brand panel (owner-approved board, 09/12/2026: "modern corporate").
  * Sunrise's dark plum, faint flowing lines, the promise, a small arrangement of app cards marked as an
- * example, and three facts that are true of the service (database in London, two-step
- * sign-in, access by role). Decorative apart from the heading, so the cards are hidden from
+ * example, and two facts that are true of the service (two-step sign-in, access by
+ * role). Decorative apart from the heading, so the cards are hidden from
  * assistive technology. No stock photos.
  */
 export async function BrandPanel() {
   const t = await getTranslations("auth.panel");
-  const facts = [t("factLondon"), t("factTwoStep"), t("factRoles")];
+  const facts = [t("factTwoStep"), t("factRoles")];
   return (
     <div className="bg-panel text-panel-foreground relative flex h-full flex-col overflow-hidden rounded-3xl p-12 [--ring:var(--accent)] xl:p-16">
       <div

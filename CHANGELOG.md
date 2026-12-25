@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Help button on Home and the rota, tidier sign-in pages (25/12/2026)
+
+- **Home, the staff Home, the rota and the rota print page now have the round "?" button**, like every other page. On the staff Home it opens **Your first shift**. The button is never printed.
+- **Company details that are not known yet are left out** of the footer on the public pages, instead of "to be added before launch". Each one appears by itself once it is filled in. In the legal pages, table rows and list lines that only give a missing detail are left out as well; sentences are unchanged. The missing details are listed as required before launch in `docs/LAUNCH_REMINDERS.md`.
+- **Sign-in pages:** "Data stored in London" is removed. The legal pages still say where data is held.
+- No permission or database change.
+
 ## Events online enquiries (25/12/2026)
 
 - **People can ask about an event from the business's own website.** One form, used as a link, a button, or inside a page. It asks for the event type, date, guests and contact details. Visitors never see prices, rooms or other bookings, and get a reference and the venue's phone number. Off until a manager switches it on for a property (Events, Settings, Website form).

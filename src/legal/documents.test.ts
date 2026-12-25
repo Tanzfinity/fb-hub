@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const { legalSlugs, publishedText } = await import("./documents");
-const { legalTokens } = await import("./company");
+const { company, legalTokens } = await import("./company");
 
 const read = (slug: string) =>
   readFileSync(path.join(process.cwd(), "docs", "legal", "drafts", `${slug}.md`), "utf8");
@@ -35,6 +35,22 @@ describe("published legal pages", () => {
         ).toContain(m[1]);
     });
   }
+});
+
+describe("company details still missing", () => {
+  // They are left out of the website, so only this list says they are needed.
+  it("are open items in the launch reminders", () => {
+    const reminders = readFileSync(path.join(process.cwd(), "docs", "LAUNCH_REMINDERS.md"), "utf8");
+    const labels = {
+      email: "Contact email",
+      telephone: "Telephone number",
+      companyNumber: "Company number",
+      icoNumber: "ICO registration number",
+    };
+    for (const [key, label] of Object.entries(labels))
+      if (!company[key as keyof typeof labels])
+        expect(reminders).toContain(`- [ ] **${label}** (required before launch)`);
+  });
 });
 
 describe("legal links used in the app", () => {

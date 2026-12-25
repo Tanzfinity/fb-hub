@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
+import { PageHelp } from "@/components/help/page-help";
 import { Button } from "@/components/ui/button";
 import { Label, Select } from "@/components/ui/form-controls";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
@@ -252,7 +253,10 @@ export default async function PrintRotaPage({
           <ArrowLeft className="size-4" aria-hidden />
           {tr("backToRota")}
         </Link>
-        <h1 className="text-[26px] font-semibold tracking-tight sm:text-[30px]">{t("title")}</h1>
+        <div className="-my-1.5 flex items-center justify-between gap-3 sm:-my-1">
+          <h1 className="text-[26px] font-semibold tracking-tight sm:text-[30px]">{t("title")}</h1>
+          <PageHelp />
+        </div>
         <form
           method="get"
           className="bg-surface shadow-card grid gap-4 rounded-(--radius-box) border border-(--card-edge) p-4 sm:grid-cols-2 lg:grid-cols-4"

@@ -7,6 +7,7 @@ import { getPropertyScope } from "@/core/properties";
 import { londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { NeedsFromPage } from "@/components/app-shell/needs-from-page";
+import { PageHelp } from "@/components/help/page-help";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { StaffHome } from "@/components/staff-home/staff-home";
@@ -21,14 +22,19 @@ async function StaffLanding({ ws }: { ws: Workspace }) {
   const t = await getTranslations("app.dashboard");
   const firstName = (ws.user.fullName ?? "").split(" ")[0] || ws.user.email || "";
   const greeting = (
-    <div className="flex flex-col gap-1">
-      <p className="eyebrow">{ws.organisation.name}</p>
+    <div className="relative flex flex-col gap-1">
+      <p className="eyebrow pr-14">{ws.organisation.name}</p>
       <h1 className="text-4xl">
         <span className="font-light">
           {t("greetingLead", { period: t(`periods.${dayPeriod(new Date())}`) })}
         </span>{" "}
         <span className="font-extrabold">{firstName}</span>
       </h1>
+      {/* At the top right, over no text, so the greeting keeps its line breaks on a phone. The
+          guide for this address is written for managers on a computer. */}
+      <div className="absolute -top-3.5 right-0 flex">
+        <PageHelp guide="your-first-shift" />
+      </div>
     </div>
   );
   return (
