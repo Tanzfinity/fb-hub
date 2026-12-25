@@ -411,7 +411,7 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - My work, notifications and the Manager Assistant get the invoice number and the property only.
 - Suite `events_invoices_test.sql` (29/29); browser check `scripts/local-app/invoice-check.mjs`.
 
-## 1at. App security audit fixes (25/12/2026; not live yet)
+## 1at. App security audit fixes (25/12/2026)
 
 - **Password sign-in goes from the browser to Supabase Auth**, not through our server. Supabase limits password sign-ins and session renewals together by address: by default 150 in 5 minutes, at most 30 at once **[S: Supabase docs, 25/12/2026; the live setting was not read]**. Sent by the server, all customers shared the server's addresses.
   - Still sent by the server, each with its own limit by address (default 30 in 5 minutes): sign-up and password reset emails. Email links (`/auth/confirm`) and session renewal in the proxy use the shared 150. Someone sending many expired cookies could still use that up. Closing this needs Supabase's IP address forwarding, which requires a secret key on the server: an owner decision, against today's "no secret key in the app" rule. A hosting firewall limit is the other option. The demo already starts in the browser.
@@ -430,7 +430,7 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 - **CSV:** a plain negative number stays a number; anything else starting with `=`, `+`, `-` or `@` is still disarmed.
 - **A tab older than the release** posts to a server action that no longer exists. "Try again" on the error page then loads the page afresh. This helps from the next release on: a tab opened before this one still has the old error page.
 
-## 1au. Fixes from the full check (25/12/2026; not live yet)
+## 1au. Fixes from the full check (25/12/2026)
 
 Each point was first shown to fail in a test, then fixed.
 

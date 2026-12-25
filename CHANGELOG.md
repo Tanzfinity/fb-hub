@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Look and wording fixes from the full check (25/12/2026, not live yet)
+## Look and wording fixes from the full check (25/12/2026)
 
 - **Every drop-down shows its arrow again**, in light and dark, and long choices no longer run under it.
 - **On a phone:** the order list shows what is in stock, the par and the cost under each item; Timesheets no longer scrolls sideways; the open tab is always on screen; long names of SOPs, briefings, handovers and spa bookings are shown in full.
@@ -18,7 +18,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Public pages** have one main heading and a proper title each. Spa online booking says "Book a spa treatment at …".
 - No database change.
 
-## Security audit fixes (25/12/2026, not live yet)
+## Security audit fixes (25/12/2026)
 
 - **Signing in goes straight from your browser to the sign-in service**, so one person's wrong guesses cannot stop everybody else signing in. It looks the same.
 - **Two-step sign-in cannot be skipped.** With an authenticator app, nothing opens until the code is entered. The code page now has **Sign out**.
@@ -31,9 +31,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Spreadsheet imports** refuse files that unpack to more than 20 MB, or that ask for billions of cells, with a clear message.
 - **Negative numbers in CSV downloads are numbers again**, without an apostrophe.
 - Also: sign-in cookies are sent over https only, pages whose address ends like a picture keep their security headers, notifications are sent only to browsers' own services, and an invited person's email is no longer in the sign-up address.
-- Four database changes, not live yet: `20270105100000` to `20270105100030`. The app works with and without them.
+- Four database changes, live 25/12/2026: `20270105100000` to `20270105100030`. The app works with and without them.
 
-## Fixes from the full functional check (not live yet)
+## Fixes from the full functional check (25/12/2026)
 
 - **Forms keep what you typed.** When something is refused, every form keeps its text, lists and ticks. After a save, lists and ticks show what was saved, so saving again does not put the old choice back (a person's role, the kind of equipment). Passwords are still cleared.
 - **Leave.** Before you approve, the request shows how much holiday is left afterwards, and says so when it goes over. If the person is on the rota, choose to keep the shifts (as before) or make them open. The answer says how many shifts are left and links to the rota, also when several requests are approved together. Shifts in a department you cannot see are given as a number, before and after, so you can tell that manager.
@@ -45,9 +45,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Food safety.** New equipment is not overdue for a check from before it was added. Accepting chilled food above 8 °C without noting an issue gives a warning. A supplier decision needs dates that make sense. A HACCP control point with no records linked says so instead of "No problems".
 - **Names.** Two departments at one property, or two skills, cannot get the same name. Where two properties each have a "Kitchen", business-wide filters name the property.
 - **Smaller ones.** Upper limits for event prices, deposits and payments; clearer messages for licences, dish costing, checklist readings and bookings saved in two tabs; a certificate cannot be issued in the future; creating a role is confirmed; totals in PDF reports stay on one line; downloads are named taventra-hub-….
-- Six database changes, not live yet: `20270106100000` to `20270106100050`.
+- Six database changes, live 25/12/2026: `20270106100000` to `20270106100050`.
 
-## Security and reliability fixes from the full check (not live yet)
+## Security and reliability fixes from the full check (25/12/2026)
 
 - **Managers change only the people they can reach.** Somebody who manages one property can no longer suspend, bring back or change the role of a person who works only at another one, or who has no place of work yet. People with access to all properties still manage everybody. Moving a whole role is refused when some of its people are outside the caller's reach.
 - **Giving somebody a place of work follows it too.** A manager can add a property or department only for people they already manage. People who work elsewhere, or nowhere yet, are added by somebody with access to all properties; their page says so. Moving somebody to another property makes that one their home workplace; before, they were left without one. Invitations and the staff import place new people as before.
@@ -59,7 +59,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Spa voucher codes come from the secure generator.** They look the same, and existing vouchers keep working.
 - **A demo never uses the live AI service**, even once live answers are switched on. It keeps its practice answers.
 - **Two links are checked when they are saved:** a checklist's current version and an SOP draft's category must belong to the same business.
-- Twelve database changes, not live yet: `20270104100000` to `20270104100090`, `20270105100040` and `20270105100050`.
+- Twelve database changes, live 25/12/2026: `20270104100000` to `20270104100090`, `20270105100040` and `20270105100050`.
 
 ## Events invoices and payment records (25/12/2026)
 
