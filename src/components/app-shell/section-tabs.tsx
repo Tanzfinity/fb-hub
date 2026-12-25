@@ -162,6 +162,7 @@ export async function EventsTabs({ ws }: { ws: Workspace }) {
   const base = `/app/${ws.organisation.slug}/events`;
   const tabs: SectionTab[] = [
     { href: base, label: t("evEvents"), exact: true },
+    { href: `${base}/calendar`, label: t("evCalendar") },
     { href: `${base}/tasks`, label: t("evTasks") },
   ];
   if (can(ws, "events.manage")) {

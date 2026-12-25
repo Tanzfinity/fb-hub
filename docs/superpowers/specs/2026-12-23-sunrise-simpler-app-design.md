@@ -47,7 +47,7 @@ Links are words only, at least 44 px high, with a 3 px line under the open one. 
 |---|---|
 | Operations | **Every day:** Checklists, Tasks, Handovers, Briefings. **Problems and repairs:** Issues, Maintenance, Equipment. **Guides:** SOPs, Departments |
 | Food & Beverage | **Service:** Restaurant, Kitchen, Bar & drinks, Prep list, 86 board. **Menus and allergens:** Recipes & allergens, Allergy check, Staff menus, Recipe costing. **Stock:** Stock & ordering, Deliveries, Stocktakes, Waste, Suppliers |
-| Events | Events and function sheets, My event tasks, Event rooms |
+| Events | Events and function sheets, Events calendar (added 25/12/2026), My event tasks, Event rooms |
 | Rooms | Housekeeping, Assign rooms, Lost property |
 | Spa | **Spa day:** Spa dashboard, Diary, My spa day, Bookings, Waitlist. **Spa set-up:** Treatments, Packages, Vouchers, Spa settings |
 | HR & Payroll | **Rota:** Rota, Week plan, Labour & budgets. **Time and leave:** Requests, Clock in and out, Timesheets, Absence report. **Team:** Staff, New starters, Skills matrix, Qualifications. **Payroll:** Pay & payroll, Sickness cost, HR access log |

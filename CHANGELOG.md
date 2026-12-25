@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Events calendar and holds (25/12/2026, not live yet)
+
+- **Events has a Calendar tab:** the whole month for every room, or a week with one row per room so free rooms are easy to see. On phones it is a list by day. Managers choose a free day or room to start a booking there, with the date and room filled in.
+- Confirmed bookings have a solid edge, provisional ones a dashed edge, and enquiries have no box. The status is always written too. Team members see confirmed and completed events only, as in the list.
+- **Hold until:** set a date on a provisional booking and My work reminds the events managers on that day to confirm or release it. The room is never released automatically.
+- Two database changes, not applied to live yet: `20261229100000_ev_hold_until` and `20261229100010_ev_hold_attention`. The app needs them first.
+
 ## Three small fixes (25/12/2026, live 25/12/2026)
 
 - **Landing page:** the Events phone picture shows today's Events list, with all five bookings in view.

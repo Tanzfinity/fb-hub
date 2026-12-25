@@ -27,6 +27,7 @@ import {
   saveTask,
   setEventStatus,
   setFinalNumbers,
+  setHold,
   setTaskDone,
 } from "@/modules/events/actions";
 import {
@@ -212,6 +213,7 @@ export default async function EventPage({
     [t("form.guests"), String(e.guests)],
     [t("finalNumbers"), e.final_guests !== null ? String(e.final_guests) : null],
     [t("form.numbersDue"), e.final_numbers_due ? formatDate(e.final_numbers_due) : null],
+    [t("hold.label"), e.hold_until ? formatDate(e.hold_until) : null],
     [t("form.layout"), e.layout ? t(`layouts.${e.layout}`) : null],
     [t("form.coordinator"), e.coordinator_id ? displayName(people, e.coordinator_id) : null],
   ];
@@ -379,6 +381,31 @@ export default async function EventPage({
                   </SubmitButton>
                 </ActionForm>
               </details>
+            ) : null}
+            {e.status === "provisional" ? (
+              <ActionForm action={setHold}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="eventId" value={e.id} />
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="hold-until">{t("hold.label")}</Label>
+                    <Input
+                      id="hold-until"
+                      name="holdUntil"
+                      type="date"
+                      className="w-44"
+                      defaultValue={e.hold_until ?? ""}
+                      aria-describedby="hold-hint"
+                    />
+                  </div>
+                  <SubmitButton size="sm" variant="secondary">
+                    {t("hold.save")}
+                  </SubmitButton>
+                </div>
+                <p id="hold-hint" className="text-muted-foreground text-sm">
+                  {t("hold.hint")}
+                </p>
+              </ActionForm>
             ) : null}
             {!closed ? (
               <ActionForm action={setFinalNumbers}>

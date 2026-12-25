@@ -100,6 +100,7 @@ const AREA_OF: Record<string, ActionArea> = {
   stocktake_open: "work",
   dish_gp_below_target: "work",
   event_numbers_due: "work",
+  event_hold_due: "work",
   event_sheet_unissued: "work",
   event_task_mine: "work",
 };
@@ -177,6 +178,7 @@ export const DEADLINE_KINDS: ReadonlySet<string> = new Set([
   "audit_action_overdue",
   "audit_due",
   "event_numbers_due",
+  "event_hold_due",
   "haccp_review_due",
   "supplier_review_due",
   "supplier_document_expiring",

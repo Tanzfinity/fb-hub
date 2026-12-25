@@ -85,6 +85,7 @@ const NAV_AREA_OF: Record<string, NavGroupKey> = {
   stocktake_open: "fnb",
   dish_gp_below_target: "fnb",
   event_numbers_due: "fnb",
+  event_hold_due: "fnb",
   event_sheet_unissued: "fnb",
   event_task_mine: "fnb",
   clock_in_missing: "people",

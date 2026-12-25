@@ -1,6 +1,6 @@
 # Events: calendar, online enquiries, contracts and invoices: design
 
-Owner request 25/12/2026 ("Yes, start with Events"). Status: **awaiting owner approval**. Nothing is built.
+Owner request 25/12/2026 ("Yes, start with Events"). Status: **approved by the owner 25/12/2026** ("Yes go ahead with everything"), D1–D6 as recommended.
 
 ## Why
 

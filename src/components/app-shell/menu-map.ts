@@ -20,6 +20,14 @@ export type MenuGate = {
   workforceReports: boolean;
 };
 
+/** Any of these opens the events calendar (people with shared sheets only have the Events page). */
+const EVENTS_CALENDAR: PermissionKey[] = [
+  "events.view",
+  "events.manage",
+  "events.sheets",
+  "events.menu",
+];
+
 type Page = {
   /** Its words are `app.menus.pages.<key>`. */
   key: string;
@@ -136,6 +144,11 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
         heading: false,
         pages: [
           { key: "events", path: "/events" },
+          {
+            key: "eventCalendar",
+            path: "/events/calendar",
+            show: (g) => g.modules.has("events") && EVENTS_CALENDAR.some((p) => g.can(p)),
+          },
           { key: "eventTasks", path: "/events/tasks", show: (g) => g.modules.has("events") },
           {
             key: "eventRooms",

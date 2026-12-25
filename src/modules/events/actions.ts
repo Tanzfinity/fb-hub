@@ -304,6 +304,26 @@ export async function setEventStatus(_: ActionResult, fd: FormData) {
   );
 }
 
+/** How long a provisional booking is held (empty: no end date). It reminds; it never releases. */
+export async function setHold(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase }) => {
+      const parsed = z
+        .object({ eventId: z.uuid(), holdUntil: optionalDate })
+        .safeParse(fields(fd, ["eventId", "holdUntil"]));
+      if (!parsed.success) return invalidInput();
+      const { error } = await supabase.rpc("ev_set_hold", {
+        p_organisation_id: ws.organisation.id,
+        p_event_id: parsed.data.eventId,
+        p_hold_until: parsed.data.holdUntil,
+      });
+      if (error) await throwRefused(error);
+    },
+  );
+}
+
 export async function setFinalNumbers(_: ActionResult, fd: FormData) {
   return runAction(
     fd,

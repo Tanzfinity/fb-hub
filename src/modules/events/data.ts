@@ -4,7 +4,7 @@ import type { EventStatus, EventType, Layout, SheetLine, SheetSection } from "./
 import type { EventField } from "./fields";
 
 export const EVENT_COLUMNS =
-  "id, location_id, space_id, title, event_type, status, starts_at, ends_at, guests, final_guests, final_numbers_due, layout, team_notes, coordinator_id, sheet_version, sheet_issued_at, sheet_changed_at, confirmed_at, completed_at, cancelled_at, cancelled_reason, created_at";
+  "id, location_id, space_id, title, event_type, status, starts_at, ends_at, guests, final_guests, final_numbers_due, hold_until, layout, team_notes, coordinator_id, sheet_version, sheet_issued_at, sheet_changed_at, confirmed_at, completed_at, cancelled_at, cancelled_reason, created_at";
 
 export type EventRow = {
   id: string;
@@ -18,6 +18,8 @@ export type EventRow = {
   guests: number;
   final_guests: number | null;
   final_numbers_due: string | null;
+  /** Provisional bookings: the day a manager must confirm or release it by. */
+  hold_until: string | null;
   layout: Layout | null;
   team_notes: string | null;
   coordinator_id: string | null;

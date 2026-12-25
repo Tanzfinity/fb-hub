@@ -55,7 +55,7 @@ export const ATTENTION_KINDS = {
   allergens: ["allergen_review", "allergen_unapproved", "allergen_unread"],
   audits: ["audit_approval", "audit_action_overdue", "audit_action_mine", "audit_due"],
   briefings: ["briefing_unread"],
-  events: ["event_numbers_due", "event_sheet_unissued", "event_task_mine"],
+  events: ["event_numbers_due", "event_hold_due", "event_sheet_unissued", "event_task_mine"],
   handovers: ["handover_unacknowledged"],
   stock: ["stock_low", "stocktake_approval", "stocktake_open"],
   sop_library: ["sop_acknowledgement", "sop_review"],

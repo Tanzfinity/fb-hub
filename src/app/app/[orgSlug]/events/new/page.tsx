@@ -9,6 +9,8 @@ import { listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { departmentCover } from "@/core/department-kind";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { londonLocalToIso } from "@/core/time";
+import { parseDay } from "@/modules/events/calendar";
 import { eventsWorkspace } from "@/modules/events/access";
 import { EventsLimitPage } from "@/modules/events/components/events-limit";
 import { EventForm } from "@/modules/events/components/event-form";
@@ -19,8 +21,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("new") };
 }
 
-export default async function NewEventPage({ params }: PageProps<"/app/[orgSlug]/events/new">) {
+export default async function NewEventPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/events/new">) {
   const { orgSlug } = await params;
+  // The calendar opens this page for the day (and room) that was chosen there.
+  const asked = await searchParams;
+  const day = parseDay(asked.date);
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "events");
   requirePermission(ws, "events.manage");
@@ -58,11 +66,11 @@ export default async function NewEventPage({ params }: PageProps<"/app/[orgSlug]
               values={{
                 id: null,
                 location_id: current.id,
-                space_id: null,
+                space_id: spaces.find((s) => s.id === asked.room && !s.archived_at)?.id ?? null,
                 title: "",
                 event_type: "private_dining",
-                starts_at: null,
-                ends_at: null,
+                starts_at: day ? londonLocalToIso(`${day}T12:00`) : null,
+                ends_at: day ? londonLocalToIso(`${day}T17:00`) : null,
                 guests: null,
                 final_numbers_due: null,
                 layout: null,

@@ -339,6 +339,7 @@ export const helpGuides: HelpGuide[] = [
     minutes: 5,
     steps: [
       { key: "list", shot: "events-list" },
+      { key: "calendar" },
       { key: "numbers", shot: "event-detail" },
       { key: "sheet", shot: "event-sheet" },
       { key: "fields" },

@@ -94,7 +94,7 @@ describe("the menus", () => {
         "Menus and allergens: Recipes & allergens, Allergy check, Staff menus, Recipe costing",
         "Stock: Stock & ordering, Deliveries, Stocktakes, Waste, Suppliers",
       ],
-      ["Events", ": Events and function sheets, My event tasks, Event rooms"],
+      ["Events", ": Events and function sheets, Events calendar, My event tasks, Event rooms"],
       ["Rooms", ": Housekeeping, Assign rooms, Lost property"],
       [
         "Spa",
@@ -134,6 +134,11 @@ describe("the menus", () => {
     ["/stock/waste", ["stock"], ["stock.count", "stock.manage"]],
     ["/allergens/check", ["allergens"], []],
     ["/allergens/menus", ["allergens"], ["allergens.manage", "allergens.approve"]],
+    [
+      "/events/calendar",
+      ["events"],
+      ["events.view", "events.manage", "events.sheets", "events.menu"],
+    ],
     ["/events/tasks", ["events"], []],
     ["/events/rooms", ["events"], ["events.manage"]],
     ["/housekeeping/assign", ["housekeeping"], ["housekeeping.inspect"]],

@@ -1383,7 +1383,7 @@ export type Database = {
         event_type: "wedding" | "private_dining" | "party" | "conference" | "meeting" | "funeral" | "christmas" | "other";
         status: "enquiry" | "provisional" | "confirmed" | "completed" | "cancelled";
         starts_at: string; ends_at: string; guests: number; final_guests: number | null;
-        final_numbers_due: string | null;
+        final_numbers_due: string | null; hold_until: string | null;
         layout: "banquet" | "cabaret" | "theatre" | "classroom" | "boardroom" | "u_shape" | "reception" | "other" | null;
         team_notes: string | null; coordinator_id: string | null; sheet_version: number;
         sheet_issued_at: string | null; sheet_changed_at: string | null; confirmed_at: string | null;
@@ -2824,6 +2824,10 @@ export type Database = {
       };
       ev_set_final_numbers: {
         Args: { p_organisation_id: string; p_event_id: string; p_final_guests: number | null };
+        Returns: undefined;
+      };
+      ev_set_hold: {
+        Args: { p_organisation_id: string; p_event_id: string; p_hold_until: string | null };
         Returns: undefined;
       };
       ev_save_sheet: {
