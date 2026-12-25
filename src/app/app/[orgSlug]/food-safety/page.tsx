@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
+import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { firstUnchecked, outOfRange } from "@/core/hero-figures";
@@ -128,6 +129,9 @@ export default async function TemperaturesPage({
       {header}
       {canRecord ? <OfflineSync userId={ws.user.id} /> : null}
       <p className="text-muted-foreground text-sm">{t("disclaimer")}</p>
+      {!recent && !equipmentError && !equipment?.length ? (
+        <OtherPropertyLine ws={ws} what="equipment" />
+      ) : null}
       <LinkTabs
         label={t("temperatures.title")}
         tabs={[

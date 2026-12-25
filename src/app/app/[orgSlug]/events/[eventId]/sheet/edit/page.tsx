@@ -84,6 +84,7 @@ export default async function EditSheetPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `${base}/${event.id}`, label: event.title }}
+        keepBack
         title={t("sheet.editTitle")}
         description={t("sheet.editHint")}
       />

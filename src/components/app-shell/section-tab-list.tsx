@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "@/components/ui/link";
+import { showOpenTab } from "@/components/ui/show-open-tab";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { CountPill } from "./count-pill";
@@ -21,7 +23,8 @@ export type SectionTab = {
 
 /**
  * Word tabs linking the pages that share one menu entry (design 2026-12-23): the open one is
- * bold with a 3 px line under it. Counts are grey unless something is late.
+ * bold with a 3 px line under it. Counts are grey unless something is late. Scrolls sideways on
+ * phones, starting with the open tab on screen.
  */
 export function SectionTabList({
   tabs,
@@ -34,9 +37,11 @@ export function SectionTabList({
   className?: string;
 }) {
   const pathname = usePathname();
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => showOpenTab(nav.current), [pathname]);
   if (tabs.length < 2) return null;
   return (
-    <nav aria-label={label} className={cn(className, "overflow-x-auto")}>
+    <nav ref={nav} aria-label={label} className={cn(className, "overflow-x-auto")}>
       <ul className="border-border flex w-max min-w-full gap-7 border-b">
         {tabs.map((tab) => {
           const active =

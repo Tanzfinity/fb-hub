@@ -121,7 +121,9 @@ test("spa booking, clash, consent and the DPIA notice", async ({ page }) => {
     await expect(page.getByText("Consent recorded.").last()).toBeVisible();
     await expect(page.getByText(/^Consent given, recorded/)).toBeVisible();
     await expect(
-      page.getByText("Consultations are switched off until the business signs off its DPIA."),
+      page.getByText(
+        "Consultations are switched off. They stay off until your business has done and signed off its data protection impact assessment (DPIA).",
+      ),
     ).toBeVisible();
     await shot(page, "spa-appointment");
   });

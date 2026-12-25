@@ -20,7 +20,10 @@ export function SignInForm({ next, linkError }: { next: string; linkError: boole
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-[30px] leading-tight font-extrabold tracking-[-0.025em] sm:text-4xl">
+        <CardTitle
+          as="h1"
+          className="text-[30px] leading-tight font-extrabold tracking-[-0.025em] sm:text-4xl"
+        >
           {t("signIn.title")}
         </CardTitle>
         <CardDescription className="text-base">{t("signIn.subtitle")}</CardDescription>

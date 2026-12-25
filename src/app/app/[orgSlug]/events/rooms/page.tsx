@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { TintBox } from "@/components/ui/tint-box";
 import { ActionRow, BoxBody, OpenRow } from "@/components/ui/open-row";
@@ -64,6 +65,7 @@ export default async function RoomsPage({
         }
       />
       <EventsTabs ws={ws} />
+      {!failed && spaces.length === 0 ? <OtherPropertyLine ws={ws} what="eventRooms" /> : null}
       {failed ? <Alert tone="danger">{te("loadError")}</Alert> : null}
       {!current ? (
         <Alert tone="info">{te("chooseProperty")}</Alert>

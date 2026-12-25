@@ -1,6 +1,7 @@
 import { DepartmentLimit } from "@/components/department-limit";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
+import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
 import { ListRows } from "../_hubs/list-rows";
@@ -102,6 +103,9 @@ export default async function StockPage({
         }
       />
       <StockTabs ws={here} />
+      {!failed && !showArchived && items.length === 0 ? (
+        <OtherPropertyLine ws={ws} what="stock" />
+      ) : null}
       {limit ? <DepartmentLimit area="stock" failed={limit.failed} /> : null}
 
       {openTake ? (

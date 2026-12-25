@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
@@ -94,6 +95,9 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("description")} />
       <SpaTabs ws={ws} />
+      {!setup.failed && setup.treatments.length === 0 ? (
+        <OtherPropertyLine ws={ws} what="treatments" />
+      ) : null}
       {appts.error ||
       setup.failed ||
       staff.failed ||

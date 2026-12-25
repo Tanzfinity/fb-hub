@@ -612,7 +612,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       { ...phone, signedOut: true, run: hideDemoNote },
     ),
     shot("enquiry-list", "/events/enquiries", [
-      link(/^Enquiries/),
+      link(/^Website enquiries/),
       text("Rooms free that day"),
       link("Start a booking"),
       row(/^Contact and message/),
@@ -1017,7 +1017,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
     shot(
       "spa-waitlist",
       "/spa/waitlist",
-      [link("Add a guest"), button("Offered"), button("Booked")],
+      [link("Add a guest"), button("Mark as offered"), button("Mark as booked")],
       { wide: true },
     ),
     shot("spa-my-day", "/spa/my-day", [link("Open booking")], {

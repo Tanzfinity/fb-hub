@@ -10,7 +10,7 @@ import Link from "@/components/ui/link";
 import { TintBox } from "@/components/ui/tint-box";
 import { ListRow } from "@/components/ui/list-row";
 import { actionRowView } from "@/core/action-centre";
-import { overdueLabel } from "@/core/late-by";
+import { ActionMeta } from "@/components/action-centre/action-meta";
 import { whenSettled } from "./when-settled";
 
 export type NeedsWords = {
@@ -164,17 +164,17 @@ export function NeedsView({
                 <li key={`${i.kind}:${i.ref_id}`}>
                   <ListRow
                     href={i.link}
-                    tone={view.tone}
                     fullTitle
                     title={
                       t.has(`kinds.${i.kind}` as never)
                         ? `${t(`kinds.${i.kind}` as never)}: ${i.title}`
                         : i.title
                     }
-                    meta={[view.late ? overdueLabel(view.late, tc) : null, i.detail]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    status={{ label: t(`severity.${i.severity}` as never), tone: view.pill }}
+                    meta={<ActionMeta item={i} late={view.late} t={t} tc={tc} />}
+                    status={{
+                      label: t(`severity.${i.severity}` as never),
+                      tone: view.pill === "critical" ? "critical" : "neutral",
+                    }}
                   />
                 </li>
               );

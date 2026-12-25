@@ -19,7 +19,10 @@ export function ResetPasswordForm({ email }: { email: string | null }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
+        <CardTitle
+          as="h1"
+          className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]"
+        >
           {t("reset.title")}
         </CardTitle>
         {email ? <CardDescription>{t("reset.confirmFirst")}</CardDescription> : null}

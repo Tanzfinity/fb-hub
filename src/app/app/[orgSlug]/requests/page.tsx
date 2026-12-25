@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { noLeaveDates } from "@/core/no-leave-dates";
+import { getCurrentProperty } from "@/core/properties";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
@@ -34,7 +36,8 @@ export default async function MyRequestsPage({
   requireModule(ws, "rota");
   const [t, tc] = await Promise.all([getTranslations("requests"), getTranslations("common")]);
   const slug = ws.organisation.slug;
-  const data = await loadMyRequests(ws);
+  const [data, { properties }] = await Promise.all([loadMyRequests(ws), getCurrentProperty(ws)]);
+  const closedDates = noLeaveDates(data.blackouts, properties);
   const groups = groupMyRequests(data.requests, data.today);
   const open = typeof sp.new === "string" ? sp.new : null;
   const defaultTypeId =
@@ -94,12 +97,17 @@ export default async function MyRequestsPage({
               <Alert tone="warning" title={t("blackouts.title")}>
                 <p className="text-muted-foreground text-xs">{t("blackouts.hint")}</p>
                 <ul className="mt-2 flex flex-col gap-1">
-                  {data.blackouts.map((x) => (
-                    <li key={x.id}>
-                      {x.name} ·{" "}
-                      {x.starts_on === x.ends_on
-                        ? formatDate(x.starts_on)
-                        : `${formatDate(x.starts_on)} – ${formatDate(x.ends_on)}`}
+                  {closedDates.map((x) => (
+                    <li key={x.key}>
+                      {[
+                        x.name,
+                        x.from === x.to
+                          ? formatDate(x.from)
+                          : `${formatDate(x.from)} – ${formatDate(x.to)}`,
+                        x.at.join(", "),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </li>
                   ))}
                 </ul>

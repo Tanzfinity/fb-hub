@@ -13,6 +13,7 @@ function table(name: string) {
   for (const m of ["select", "eq", "in", "is", "not", "or", "order", "limit"]) q[m] = () => q;
   return q;
 }
+vi.mock("@/components/other-property-line", () => ({ OtherPropertyLine: () => null }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: table }) }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (ns: string) => (key: string) => `${ns}.${key}`,

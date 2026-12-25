@@ -3,8 +3,8 @@ import { Lock } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { getCurrentProperty } from "@/core/properties";
+import { spaLocations } from "@/core/spa-access";
 import { getWorkspace } from "@/core/tenancy";
-import { createClient } from "@/lib/supabase/server";
 import { spaAccess } from "@/modules/spa/department-link";
 
 /**
@@ -16,12 +16,8 @@ export default async function SpaLayout({ children, params }: LayoutProps<"/app/
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
   if (!ws.enabledModules.has("spa")) return children;
-  const supabase = await createClient();
-  const [{ current }, open] = await Promise.all([
-    getCurrentProperty(ws),
-    supabase.rpc("spa_my_locations", { p_org: ws.organisation.id }),
-  ]);
-  const access = spaAccess(open.error ? null : (open.data ?? []), current?.id ?? null);
+  const [{ current }, open] = await Promise.all([getCurrentProperty(ws), spaLocations(ws)]);
+  const access = spaAccess(open, current?.id ?? null);
   if (access === "open") return children;
   const t = await getTranslations("spa.departmentLink");
   if (access === "closed") {

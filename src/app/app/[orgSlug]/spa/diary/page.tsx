@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { OtherPropertyLine } from "@/components/other-property-line";
+import { PreviousNext } from "@/components/ui/previous-next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
@@ -198,6 +200,9 @@ export default async function SpaDiaryPage({
         }
       />
       <SpaTabs ws={ws} />
+      {!setup.failed && setup.treatments.length === 0 ? (
+        <OtherPropertyLine ws={ws} what="treatments" />
+      ) : null}
       {setup.failed || staff.failed ? <Alert tone="danger">{ts("loadFailed")}</Alert> : null}
       {appts.error ? <Alert tone="danger">{tb("bookingsFailed")}</Alert> : null}
       {frame ? null : <Alert tone="danger">{tb("frameFailed")}</Alert>}
@@ -324,18 +329,22 @@ export default async function SpaDiaryPage({
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
-        <nav aria-label={t("dateNav")} className="flex flex-wrap items-center gap-x-5">
-          <Link className={dateLink} href={href({ date: addDays(date, -step) })}>
-            {view === "week" ? t("prevWeek") : t("prevDay")}
-          </Link>
+        <nav aria-label={t("dateNav")} className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <span className="font-bold">
             {view === "week"
               ? t("weekOf", { date: formatDate(from) })
               : formatLongDate(new Date(`${date}T12:00:00Z`))}
           </span>
-          <Link className={dateLink} href={href({ date: addDays(date, step) })}>
-            {view === "week" ? t("nextWeek") : t("nextDay")}
-          </Link>
+          <PreviousNext
+            previous={{
+              href: href({ date: addDays(date, -step) }),
+              label: view === "week" ? t("prevWeek") : t("prevDay"),
+            }}
+            next={{
+              href: href({ date: addDays(date, step) }),
+              label: view === "week" ? t("nextWeek") : t("nextDay"),
+            }}
+          />
           <Link className={dateLink} href={href({ date: today })}>
             {t("today")}
           </Link>

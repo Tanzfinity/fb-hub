@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
@@ -77,6 +78,9 @@ export default async function SpaBookingsPage({
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("description")} />
       <SpaTabs ws={ws} />
+      {!setup.failed && setup.treatments.length === 0 ? (
+        <OtherPropertyLine ws={ws} what="treatments" />
+      ) : null}
 
       {requests.failed ? (
         <Alert tone="danger">{ts("loadFailed")}</Alert>
@@ -96,6 +100,7 @@ export default async function SpaBookingsPage({
                     <ListRow
                       href={`${base}/bookings/${b.ref}`}
                       tone="warning"
+                      fullTitle
                       title={[
                         first
                           ? `${formatDate(londonToday(new Date(first.starts_at)))} ${londonTime(first.starts_at)}`
@@ -200,6 +205,7 @@ export default async function SpaBookingsPage({
                     <ListRow
                       href={`${base}/bookings/${b.ref}`}
                       title={`${b.lines[0] ? londonTime(b.lines[0].starts_at) : ""} · ${guest} · ${b.ref}`}
+                      fullTitle
                       meta={[
                         [
                           ...new Set(

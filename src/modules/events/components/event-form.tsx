@@ -129,7 +129,8 @@ export async function EventForm({
               ))}
             </Select>
           </div>
-          <div className="flex flex-col gap-2">
+          {/* Starts and Finishes always share a row. */}
+          <div className="flex flex-col gap-2 sm:col-start-1">
             <Label htmlFor="ev-start">{t("starts")}</Label>
             <Input
               id="ev-start"

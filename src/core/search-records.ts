@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSearchKind, SEARCH_KINDS, type SearchKind } from "./search";
 import { searchesKind } from "./department-menu";
 import { loadMenuScope } from "./home";
+import { menuModules } from "./spa-access";
 import type { Workspace } from "./tenancy";
 
 export type SearchRecord = { id: string; title: string; detail: string | null };
@@ -20,9 +21,10 @@ export async function searchRecords(
   const term = q.trim().slice(0, 80);
   if (term.length < 2) return [];
   const supabase = await createClient();
-  const [{ data, error }, scope] = await Promise.all([
+  const [{ data, error }, scope, modules] = await Promise.all([
     supabase.rpc("search_workspace", { p_org: ws.organisation.id, p_q: term }),
     loadMenuScope(ws),
+    menuModules(ws),
   ]);
   if (error) {
     // Until the migration is on a database (PostgREST: function not found), search finds no
@@ -33,6 +35,8 @@ export async function searchRecords(
   const byKind = new Map<SearchKind, SearchRecord[]>();
   for (const row of data ?? []) {
     if (!isSearchKind(row.kind) || !searchesKind(scope, row.kind)) continue;
+    // Treatments open on a spa page: left out when every spa page is closed to the person.
+    if (row.kind === "treatments" && !modules.has("spa")) continue;
     const list = byKind.get(row.kind) ?? [];
     list.push({ id: row.id, title: row.title, detail: row.detail });
     byKind.set(row.kind, list);

@@ -9,9 +9,11 @@ import { TintBox } from "@/components/ui/tint-box";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { PeopleSearchForm } from "@/components/people/people-search-form";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { invitablePlaces, reachesPerson } from "@/core/department-access";
+import { byName, matchesSearch, searchWords } from "@/core/people-search";
 import { staffEmails } from "@/core/staff-emails";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
@@ -30,12 +32,14 @@ export default async function PeoplePage({
   searchParams,
 }: PageProps<"/app/[orgSlug]/settings/people">) {
   const { orgSlug } = await params;
-  const { new: newParam } = await searchParams;
+  const { new: newParam, q: rawQ } = await searchParams;
+  const q = searchWords(rawQ);
   const workspace = await getWorkspace(orgSlug);
   if (!can(workspace, "people.view")) notFound();
   const canManage = can(workspace, "people.manage");
   const inviting = canManage && newParam === "person";
   const t = await getTranslations("settings.people");
+  const ts = await getTranslations("peopleSearch");
   const tc = await getTranslations("common");
   const format = await getFormatter();
   const orgId = workspace.organisation.id;
@@ -104,7 +108,7 @@ export default async function PeoplePage({
   const visible = (memberships ?? []).filter(
     (m) => wide || m.id === workspace.membershipId || reachesPerson(workspace, [], placesOf(m.id)),
   );
-  const people = visible.sort((a, b) => Number(hasLeft(a)) - Number(hasLeft(b)));
+  const people = visible;
   const leftCount = people.filter(hasLeft).length;
   const userIds = people.map((m) => m.user_id);
   const [{ data: profiles }, emails] = await Promise.all([
@@ -133,7 +137,7 @@ export default async function PeoplePage({
   );
 
   // Each person as one row: who they are, what they do, where they work and whether they have left.
-  const rows = people.map((m) => {
+  const everyone = people.map((m) => {
     const p = profileById.get(m.user_id);
     // Each property once, with every department they work in there (main one first).
     const mine = (assignments ?? []).filter(
@@ -160,6 +164,10 @@ export default async function PeoplePage({
         .join(" · "),
     };
   });
+  // By name; people who have left come after everyone else. The search reads what the row shows.
+  const rows = everyone
+    .filter((r) => matchesSearch(q, [r.name, profileById.get(r.m.user_id)?.full_name, r.meta]))
+    .sort((a, b) => Number(hasLeft(a.m)) - Number(hasLeft(b.m)) || byName(a, b));
   const statusOf = (m: (typeof people)[number]): RowStatus | undefined =>
     hasLeft(m)
       ? { label: t("statusLeft", { date: formatDate(m.ends_on!) }), tone: "neutral" }
@@ -175,8 +183,25 @@ export default async function PeoplePage({
         ws={workspace}
         title={t("membersTitle")}
         description={
-          t("membersCount", { count: people.length - leftCount }) +
-          (leftCount > 0 ? ` · ${t("leftCount", { count: leftCount })}` : "")
+          <>
+            {t("membersCount", { count: people.length - leftCount })}
+            {leftCount > 0 ? ` · ${t("leftCount", { count: leftCount })}` : null}
+            {workspace.enabledModules.has("staff") && can(workspace, "staff.view") ? (
+              <>
+                {" · "}
+                {t.rich("staffLink", {
+                  staff: (words) => (
+                    <Link
+                      href={`/app/${workspace.organisation.slug}/staff`}
+                      className="text-accent-text font-semibold underline underline-offset-4"
+                    >
+                      {words}
+                    </Link>
+                  ),
+                })}
+              </>
+            ) : null}
+          </>
         }
         actions={
           canManage ? (
@@ -224,9 +249,11 @@ export default async function PeoplePage({
         </TintBox>
       ) : null}
 
+      <PeopleSearchForm action={base} q={q} />
+
       <ListRows title={t("membersTitle")} count={rows.length}>
         {rows.length === 0 ? (
-          <EmptyState title={t("empty")} />
+          <EmptyState title={q ? ts("none", { q }) : t("empty")} />
         ) : (
           rows.map(({ m, name, meta }) => {
             const isMe = m.id === workspace.membershipId;

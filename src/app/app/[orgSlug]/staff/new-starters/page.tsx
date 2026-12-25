@@ -59,8 +59,8 @@ export default async function NewStartersPage({
               const overdue = (next?.overdueDays ?? 0) > 0;
               const meta = [
                 started
-                  ? t("startedOn", { date: formatDate(p.starts_on) })
-                  : t("startsOn", { date: formatDate(p.starts_on) }),
+                  ? t("startedOn", { date: formatDate(p.starts_on) }).replace(/\.$/, "")
+                  : t("startsOn", { date: formatDate(p.starts_on) }).replace(/\.$/, ""),
                 next
                   ? t("nextCheckin", { day: next.day, date: formatDate(next.dueOn) })
                   : started
@@ -76,7 +76,6 @@ export default async function NewStartersPage({
                 <ListRow
                   key={p.membership_id}
                   href={`${base}/staff/${p.membership_id}?tab=onboarding`}
-                  tone={overdue ? "danger" : mine.length ? "warning" : "accent"}
                   title={nameOf.get(p.membership_id) ?? "—"}
                   meta={meta}
                   status={

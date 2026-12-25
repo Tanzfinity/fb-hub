@@ -7,6 +7,7 @@ const loadBookingsForDay = vi.hoisted(() => vi.fn());
 const loadBooking = vi.hoisted(() => vi.fn());
 const loadRequests = vi.hoisted(() => vi.fn());
 const permissions = vi.hoisted(() => new Set<string>());
+vi.mock("@/components/other-property-line", () => ({ OtherPropertyLine: () => null }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next-intl", async (original) => ({
   ...(await original<object>()),

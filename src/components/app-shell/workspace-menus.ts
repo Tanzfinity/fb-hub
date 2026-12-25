@@ -3,6 +3,7 @@ import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { menuPagesFor } from "@/core/department-menu";
 import { loadMenuScope } from "@/core/home";
+import { menuModules } from "@/core/spa-access";
 import type { PermissionKey } from "@/core/permissions";
 import { can, type Workspace } from "@/core/tenancy";
 import { workforceReportAccess } from "@/core/workforce-reports";
@@ -19,13 +20,14 @@ import { flattenNav } from "./nav-model";
 export const loadMenus = cache(async (ws: Workspace) => {
   const base = `/app/${ws.organisation.slug}`;
   // `scope`: someone limited to their departments (core/home.ts); everything here follows it.
-  const [nav, scope, t] = await Promise.all([
+  const [nav, scope, modules, t] = await Promise.all([
     buildNav(ws),
     loadMenuScope(ws),
+    menuModules(ws),
     getTranslations("app.menus"),
   ]);
   const gate = {
-    modules: ws.enabledModules,
+    modules,
     can: (p: PermissionKey) => can(ws, p),
     workforceReports: workforceReportAccess(ws).any,
   };

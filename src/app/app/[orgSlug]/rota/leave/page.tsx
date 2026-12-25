@@ -319,7 +319,9 @@ export default async function RotaLeavePage({
                 <ul className="divide-border flex flex-col divide-y">
                   {(recorded.data ?? []).map((l) => (
                     <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                      <span className="font-medium">{personName.get(l.membership_id) ?? "—"}</span>
+                      <span className="font-medium">
+                        {personName.get(l.membership_id) ?? t("record.formerPerson")}
+                      </span>
                       <span>{typeName.get(l.leave_type_id)}</span>
                       <span className="text-muted-foreground tabular-nums">
                         {formatDate(l.starts_on)}

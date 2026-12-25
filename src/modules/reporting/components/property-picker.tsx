@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/form-controls";
+import { Label, Select } from "@/components/ui/form-controls";
 import type { ReportScope } from "@/modules/reporting/reports/context";
 
 /** A GET form to choose one property or all of them; keeps the period. Hidden with one property. */
@@ -27,19 +27,14 @@ export async function PropertyPicker({
       <Label htmlFor={id} className="sr-only">
         {t("property")}
       </Label>
-      <select
-        id={id}
-        name="location"
-        defaultValue={scope.location}
-        className="border-input bg-surface h-11 rounded-(--radius-button) border px-3 text-base"
-      >
+      <Select id={id} name="location" defaultValue={scope.location} className="w-auto max-w-full">
         <option value="all">{t("allProperties")}</option>
         {scope.properties.map((p) => (
           <option key={p.id} value={p.id}>
             {p.name}
           </option>
         ))}
-      </select>
+      </Select>
       <Button type="submit" size="sm" variant="secondary" className="h-11 sm:h-11">
         {t("show")}
       </Button>

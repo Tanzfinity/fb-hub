@@ -374,7 +374,7 @@ describe("KeyPrioritiesCard", () => {
 });
 
 describe("TodaysPlanCard", () => {
-  it("lists timed checks and links View calendar to the Overview calendar when it shows", async () => {
+  it("lists timed checks in words and links View calendar to the calendar on Home", async () => {
     vi.mocked(data.loadChecksToday).mockResolvedValueOnce({
       data: [
         {
@@ -398,9 +398,10 @@ describe("TodaysPlanCard", () => {
     expect(html).toMatch(/<h2[^>]*>Today&#x27;s Plan<\/h2>/);
     expect(html).toContain("10:00");
     expect(html).toContain("Opening checks");
-    expect(html).toContain('aria-label="Done"');
+    expect(html).toContain(">Done</span>");
+    expect(html).not.toContain("<svg");
     expect(html).toContain('href="/app/x/checklists"');
-    expect(html).toContain('href="#overview-calendar"');
+    expect(html).toContain('href="/app/x#overview-calendar"');
   });
 
   it("shows the next 3 and links See more to Today", async () => {
@@ -429,8 +430,6 @@ describe("TodaysPlanCard", () => {
     expect(html).toMatch(/<a class="[^"]*\smax-md:hidden" href="\/app\/x\/today">See more \(2\)/);
     expect(html).toMatch(/<a class="[^"]*\smd:hidden" href="\/app\/x\/today">See more \(3\)/);
     expect(html).not.toMatch(/2 more/);
-    // The calendar link is marked so phones hide it when the calendar card is off there.
-    expect(html).toMatch(/<a[^>]*data-calendar-link/);
   });
 
   it("leaves View calendar out when the calendar is not on the Overview", async () => {

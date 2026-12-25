@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { ListRows } from "../_hubs/list-rows";
 import { WordFilter } from "../_hubs/word-filter";
@@ -110,6 +111,9 @@ export default async function EventsPage({
         }
       />
       {reader ? null : <EventsTabs ws={ws} />}
+      {!error && view === "upcoming" && events.length === 0 ? (
+        <OtherPropertyLine ws={ws} what="events" />
+      ) : null}
       {limited ? <EventsLimit failed={cover.failed} /> : null}
       {error ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 

@@ -52,9 +52,14 @@ export function CardHeader({
   );
 }
 
-export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
+/** `as="h1"` when the card is the whole page, as on the sign-in pages. */
+export function CardTitle({
+  as: Heading = "h2",
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLHeadingElement> & { as?: "h1" | "h2" }) {
   return (
-    <h2
+    <Heading
       data-slot="card-title"
       className={cn("text-lg leading-6 font-semibold tracking-tight", className)}
       {...props}

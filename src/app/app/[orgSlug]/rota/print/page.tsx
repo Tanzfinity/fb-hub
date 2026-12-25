@@ -232,7 +232,7 @@ export default async function PrintRotaPage({
         <p className="text-xs font-semibold">
           {ws.organisation.name} · {current.name}
         </p>
-        <h1 className="text-xl font-bold">{t("heading", { department: title })}</h1>
+        <h2 className="text-xl font-bold">{t("heading", { department: title })}</h2>
       </div>
       <p className="text-right text-xs">{sub}</p>
     </header>

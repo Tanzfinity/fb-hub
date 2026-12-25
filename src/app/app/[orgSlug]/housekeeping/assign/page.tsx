@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { departmentCover } from "@/core/department-kind";
 import { notFound } from "next/navigation";
+import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { HousekeepingTabs } from "@/components/app-shell/section-tabs";
@@ -78,6 +79,7 @@ export default async function AssignRoomsPage({
     <div className="flex flex-col gap-6">
       <PageHeader title={t("assign.title")} description={t("assign.description")} />
       <HousekeepingTabs ws={ws} />
+      {!failed && rooms.length === 0 ? <OtherPropertyLine ws={ws} what="rooms" /> : null}
       {failed ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
       <LinkTabs
         label={t("filtersLabel")}

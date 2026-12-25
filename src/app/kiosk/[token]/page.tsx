@@ -27,6 +27,7 @@ export default async function KioskPage({ params }: PageProps<"/kiosk/[token]">)
         data-look="sunrise-colours"
         className="mx-auto flex min-h-dvh max-w-lg items-center p-6"
       >
+        <h1 className="sr-only">{t("title")}</h1>
         <Alert tone="warning" title={t("invalidTitle")}>
           {t("invalid")}
         </Alert>

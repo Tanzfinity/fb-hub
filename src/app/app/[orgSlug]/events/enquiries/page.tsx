@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { WordFilter } from "../../_hubs/word-filter";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -154,6 +155,9 @@ export default async function EnquiriesPage({
         }
       />
       <EventsTabs ws={ws} />
+      {!error && !elsewhere && view === "new" && enquiries.length === 0 ? (
+        <OtherPropertyLine ws={ws} what="enquiries" />
+      ) : null}
       {query.gone ? <Alert tone="info">{t("alreadyAnswered")}</Alert> : null}
       {elsewhere ? (
         <Alert tone="info" live={false}>

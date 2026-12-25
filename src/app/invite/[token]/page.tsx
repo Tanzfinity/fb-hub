@@ -34,14 +34,22 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
 
   let body: React.ReactNode;
   if (!invitation) {
-    body = <EmptyState icon={MailWarning} title={t("invalid")} body={t("invalidBody")} />;
+    body = (
+      <>
+        <h1 className="sr-only">{t("title")}</h1>
+        <EmptyState icon={MailWarning} title={t("invalid")} body={t("invalidBody")} />
+      </>
+    );
   } else if (invitation.status !== "valid") {
     body = (
-      <EmptyState
-        icon={MailWarning}
-        title={t(`status.${invitation.status}`)}
-        body={t("askForNew")}
-      />
+      <>
+        <h1 className="sr-only">{t("title")}</h1>
+        <EmptyState
+          icon={MailWarning}
+          title={t(`status.${invitation.status}`)}
+          body={t("askForNew")}
+        />
+      </>
     );
   } else {
     const emailMatches = user?.email?.toLowerCase() === invitation.email.toLowerCase();
@@ -51,7 +59,10 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
           <span className="bg-primary/10 mb-2 flex size-12 items-center justify-center rounded-full">
             <UserPlus className="text-primary size-6" aria-hidden />
           </span>
-          <CardTitle className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
+          <CardTitle
+            as="h1"
+            className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]"
+          >
             {t("heading", { organisation: invitation.organisation_name })}
           </CardTitle>
           <CardDescription>

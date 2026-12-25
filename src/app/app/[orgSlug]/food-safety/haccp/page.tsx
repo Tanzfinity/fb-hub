@@ -78,7 +78,12 @@ export default async function HaccpPage({ params }: PageProps<"/app/[orgSlug]/fo
               return <ActionRow key={property.id} title={property.name} meta={state} />;
             if (!plan && access?.allowed)
               return (
-                <OpenRow key={property.id} title={property.name} meta={state}>
+                <OpenRow
+                  key={property.id}
+                  title={property.name}
+                  meta={state}
+                  openLabel={t("haccp.start")}
+                >
                   <ActionForm action={startPlan} className="gap-3">
                     <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
                     <input type="hidden" name="locationId" value={property.id} />

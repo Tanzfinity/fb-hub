@@ -92,6 +92,7 @@ export default async function EventSheetPage({
           href: sheetBackHref(base, event.id, reader),
           label: reader ? t("sharedWithYou.title") : event.title,
         }}
+        keepBack
         title={t("sheet.title")}
         actions={
           chosen && snap ? (

@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Look and wording fixes from the full check (25/12/2026, not live yet)
+
+- **Every drop-down shows its arrow again**, in light and dark, and long choices no longer run under it.
+- **On a phone:** the order list shows what is in stock, the par and the cost under each item; Timesheets no longer scrolls sideways; the open tab is always on screen; long names of SOPs, briefings, handovers and spa bookings are shown in full.
+- **An empty page says where your records are.** With more than one property, Housekeeping, Spa, Events, Stock, Maintenance equipment and Food safety say which property is showing, where the records are, and offer a button to change to it.
+- **People and Staff** are in name order, have a search, and link to each other. Staff has **Invite someone** for those who may.
+- **The Action Centre says what each number and date is** ("Due 24/12/2026, 22:00", "1 cover open"). Only Overdue and Critical are red.
+- **Operations, Food & Beverage and the other area pages** underline their menu, and Today's Plan and Today at a glance match the boxes around them. Same figures.
+- **Previous and Next look the same** in the events calendar, the spa diary and Timesheets as on the rota.
+- **The spa is left out of the menus, All pages, search and Home for people who cannot open it.** They saw "You can't open the spa here" before. Nobody's access changed.
+- **Pages are called what the menu calls them:** SOPs, People, Staff, Website enquiries, HR & Payroll.
+- **Plainer words:** the spa's data protection assessment (DPIA) is explained where consultations are switched on; the waitlist buttons say **Mark as offered** and **Mark as booked**; New starters no longer says 90 days in one line and 120 in the next; a property without a HACCP plan offers **Start a plan**; dates with no leave are listed once, with the property when they are not for all of them.
+- **Events:** Starts and Finishes share a row in the booking form, and pages inside a booking keep the way back to it.
+- **Public pages** have one main heading and a proper title each. Spa online booking says "Book a spa treatment at …".
+- No database change.
+
 ## Security audit fixes (25/12/2026, not live yet)
 
 - **Signing in goes straight from your browser to the sign-in service**, so one person's wrong guesses cannot stop everybody else signing in. It looks the same.

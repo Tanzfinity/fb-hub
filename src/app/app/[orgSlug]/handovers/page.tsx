@@ -102,6 +102,7 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
                 href={`${base}/${item.handover_id}`}
                 tone={SEVERITY_TONE[severity]}
                 title={item.body}
+                fullTitle
                 meta={[
                   t(`severities.${severity}`),
                   t(`kinds.${item.kind}`),
@@ -130,6 +131,7 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
               href={`${base}/${h.id}`}
               tone={h.acknowledged_at ? "accent" : "warning"}
               title={`${h.shift_label} · ${site.get(h.location_id) ?? ""}`}
+              fullTitle
               meta={`${displayName(people, h.author_id)} · ${formatDateTime(h.submitted_at)}${
                 h.notes ? ` · ${h.notes}` : ""
               }`}

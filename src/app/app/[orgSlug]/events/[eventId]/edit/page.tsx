@@ -75,7 +75,7 @@ export default async function EditEventPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader back={{ href: `${base}/${e.id}`, label: e.title }} title={t("edit")} />
+      <PageHeader back={{ href: `${base}/${e.id}`, label: e.title }} keepBack title={t("edit")} />
       {closed ? (
         <Alert tone="info">{t("closedHint")}</Alert>
       ) : (
