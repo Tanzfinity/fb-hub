@@ -9,6 +9,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Set-up:** eight short questions that can be left and continued on another device. For each figure the business chooses where it comes from and from which month. If typed amounts would stop counting, they are listed first and the change must be confirmed. A cost can be marked as not used, or as paid by the whole business.
 - **Monthly sales:** one amount without VAT for each type of sales, for businesses with no till link. An empty box means not entered, never £0.
 - **Bills and monthly costs:** add, change and void bills (with a reason), share a bill over its months, credit notes, CAPEX and one-off costs; monthly costs that change or end from a month.
+- **After a review of these screens:**
+  - What a month still needs is worked out again when takings, stock, events, treatments or repairs have changed, and the page says when that was. If it can't be brought up to date, the page says so and never says that nothing is missing.
+  - "Nothing is missing" also waits for days without takings and, for the whole business, for depreciation, interest and tax. A property that has closed is asked about up to its last month.
+  - A monthly cost is changed once from each amount, so two amounts can never count in the same month. A page opened before someone else saved no longer overwrites their bill or sales: it says so and keeps what was typed.
+  - The set-up starts from the choice that holds now. If a save would replace choices with a later start, it lists them and asks first.
+  - Links lead to a page where the entry is accepted: Stock when Stock counts the purchases, and the whole business when it pays the cost. "12 50" is refused instead of being read as £1,250.
 - Three help guides with pictures.
 - The main menu is slightly tighter between 1024 and 1280 px, so that ten menus fit.
 

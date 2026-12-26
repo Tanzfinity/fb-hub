@@ -2299,7 +2299,7 @@
     ]
   },
   "finance-costs-used": {
-    "src": "/help/finance-costs-used.1781cc8d.webp",
+    "src": "/help/finance-costs-used.b4f1c460.webp",
     "width": 2880,
     "height": 1120,
     "device": "desktop",
@@ -2307,31 +2307,31 @@
       {
         "n": 1,
         "x": 3.68,
-        "y": 42.75,
+        "y": 42.7,
         "w": 92.64,
         "h": 14.5
       }
     ]
   },
   "finance-missing": {
-    "src": "/help/finance-missing.d54d7768.webp",
+    "src": "/help/finance-missing.d83116d7.webp",
     "width": 2880,
-    "height": 1120,
+    "height": 1780,
     "device": "desktop",
     "markers": [
       {
         "n": 1,
-        "x": 52.15,
-        "y": 54.74,
+        "x": 3.68,
+        "y": 87.06,
         "w": 9.05,
-        "h": 3.64
+        "h": 2.29
       },
       {
         "n": 2,
         "x": 24.14,
-        "y": 41.69,
+        "y": 20.76,
         "w": 7.2,
-        "h": 7.14
+        "h": 4.49
       }
     ]
   },
@@ -2417,7 +2417,7 @@
     ]
   },
   "finance-sources": {
-    "src": "/help/finance-sources.42184a52.webp",
+    "src": "/help/finance-sources.7a7e3f48.webp",
     "width": 2880,
     "height": 1120,
     "device": "desktop",
@@ -2425,21 +2425,21 @@
       {
         "n": 1,
         "x": 6.87,
-        "y": 26.36,
+        "y": 26.32,
         "w": 16.67,
         "h": 7.86
       },
       {
         "n": 2,
         "x": 3.68,
-        "y": 65.9,
+        "y": 65.86,
         "w": 45.76,
         "h": 7.86
       },
       {
         "n": 3,
         "x": 50.56,
-        "y": 65.9,
+        "y": 65.86,
         "w": 45.76,
         "h": 7.86
       }

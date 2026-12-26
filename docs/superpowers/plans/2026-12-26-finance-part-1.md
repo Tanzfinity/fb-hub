@@ -194,6 +194,17 @@ Where this differs from the section above, this is right. The rule for showing p
 - **Place kept for the wage-hiding question:** "Hide wages for groups smaller than…" (`min_pay_group`) is not asked. When the owner has decided on the pay rules it goes in as its own step, before "Bills" (`STEPS` in `src/modules/finance/setup.ts`).
 - Wages, employer costs and agency lines are not offered or listed on the costs page. Where pay comes from can be chosen, with no amounts.
 
+**Changes after the screen review (26/12/2026, migrations not applied anywhere yet, edited in place):**
+
+- **Up to date (H1).** `private.fin_records_stamp()` sums up the takings, stock, events, treatments and repairs of a month. `fin_refresh()` answers `recent` only while that and Finance itself are unchanged, and for 15 minutes at most. Hours and pay are left out, so they can take the 15 minutes. The start page calls `fin_refresh()` for the month on show (each property in turn for a manager of some), asks again up to three times while it is `running`, and shows when the figures were worked out. Nothing is called complete when that failed. **Task 8 must do the same before it reads `fin_profit_and_loss()`.**
+- **Complete (M3, L10).** Below EBITDA, `NEVER_ASSUMED` in `statement.ts` is what must be answered; the start page and the statement share it. `fin_missing_days()` is shown for each property. Until Task 8 has closed days, a closed day is entered as £0 takings. `fin_setup()` returns `closed_locations` with their `last_month`.
+- **One amount a month (H2).** `fin_regular_costs.replaced_by` names the row that carries on. A row that has one cannot be changed. A change that starts before its row takes those months from the earlier rows too.
+- **Nothing newer is overwritten (M7).** `fin_bills()` returns `seen`; `fin_save_bill()` needs it to change a bill. `fin_save_sales(..., p_was_pence)` is the amount the person had in front of them.
+- **Dated choices (M6).** `fin_set_source()` lists choices with a later start as `later` in the error's detail, and `fin_set_not_used(..., p_confirm_later)` does too.
+- **One limit (M5).** `private.fin_months_ahead()` is 36; `fin_setup().months_ahead` gives it to the forms and the page.
+- **Sources (M4).** A month with no stock at all has the source `stock_not_entered` when Stock counts it.
+- `pay_costs` is true only for somebody who cannot see the wages in question (L12).
+
 **Moved to Task 8:** confirming days without takings, closing and reopening a month, typing wages, and any wage or profit figure. **Later:** screens for more than one company and for which part of the business a department belongs to.
 
 ### Task 8: Profit and loss screen
