@@ -5,16 +5,27 @@
 --    VAT, rounded half away from zero once per row. No row = nothing to report; a row without an amount says
 --    why: missing, not_connected or choose_source. A missing figure is never stored as £0.
 --  * Rows are kept whole here. What a reader without pay access may see is decided when reading (6/6).
---  * One source per line, property and month: the owner chosen in Finance settings. Two real systems for one
---    sales figure are never added: the business chooses one. A bill or regular cost replaces the estimate
---    from Stock for cleaning materials.
+--  * One source per figure, property and month: the owner chosen in Finance settings. While the business has not
+--    chosen, whichever has figures counts; when bills and a module both have them the row says "choose_source" and
+--    names both, and has no amount. The same goes for a cost of the whole business (stock, cleaning, repairs, wages,
+--    agency) when a module counted that figure at any property in that month. Two real systems for one sales figure
+--    are never added either; when a till is replaced, each day has the till chosen for that day.
 --  * Practice data (mock_%) never counts.
 --  * Trading day: an hour of sales belongs to the London day it falls in after taking off the time the trading
 --    day ends (05:00 to start with). An end from midday onwards means that evening. Typed and whole-day
---    takings keep their day. Events, treatments, deliveries and repairs count on their London day.
---  * Stock is purchases, not stock used: there is no month-end count yet, so its status is "estimate".
---    Repairs from Maintenance are an estimate too: it is not recorded whether they include VAT.
+--    takings keep their day, and typed takings count on the trading days that no system covers. Events,
+--    treatments, deliveries and repairs count on their London day.
+--  * Events: every invoice of a completed event, less credits. Paid in full by deposits counts; with only an interim
+--    invoice it is an estimate. A confirmed event or a booked treatment that is more than a day past and was never
+--    marked as completed makes the figure an estimate with the source events_not_completed or spa_not_completed.
+--  * Stock is what was bought, not what was used: there is no month-end count yet, so its status is "estimate".
+--    Credit notes for stock come off it. Deliveries without a cost: missing if none has one, else an estimate with the
+--    source stock_some_costs_missing. Repairs from Maintenance are an estimate too: it is not recorded whether they
+--    include VAT.
+--  * Costs every business has are "missing" until entered, marked as not used, or covered: the business has said that
+--    a cost of the whole business covers this property AND there is one that month (private.fin_not_used).
 --  * Waste and one-off costs are memos: they are already inside other lines.
+--  * One person at a time works months out for a business (private.fin_refresh_key); saving does not wait for it.
 --  * private.fin_wage_rows is empty here and completed in 5/6.
 -- Tests: supabase/tests/fin_month_test.sql.
 
@@ -25,7 +36,6 @@ create table private.fin_month_rows (
   area text not null check (area in ('rooms', 'food_drink', 'events', 'spa', 'other', 'shared')),
   line text not null references private.fin_lines (key),
   amount_pence bigint,
-  people integer,
   status text not null check (status in ('ok', 'missing', 'not_connected', 'choose_source', 'estimate')),
   source text not null,
   worked_out_at timestamptz not null default now(),
@@ -60,32 +70,126 @@ language sql immutable set search_path = '' as $$
           + case when p_ends >= time '12:00' then interval '1 day' else interval '0' end)::date;
 $$;
 
--- Takings that can count, for each trading day: real systems before typed, hours before the same system's
--- day total. p_provider null: every real system (the caller refuses the sum of two).
-create function private.fin_takings(p_org uuid, p_location uuid, p_stream text, p_provider text, p_from date, p_to date, p_ends time)
-returns table (day date, source text, net_pence bigint)
+-- Takings that can count, for each trading day: the till chosen for that day, real systems before typed, hours before
+-- the same system's day total. chosen is false when no till was chosen for that day: then every real system is
+-- returned, and the caller refuses to add two.
+create function private.fin_takings(p_org uuid, p_location uuid, p_stream text, p_from date, p_to date, p_ends time)
+returns table (day date, source text, net_pence bigint, chosen boolean)
 language sql stable security definer set search_path = '' as $$
   with r as (
-    select s.day as calendar_day, s.starts_at, s.source, s.net_pence,
-      bool_or(s.starts_at is not null) over (partition by s.day, s.source) as has_hours,
-      bool_or(s.source <> 'manual') over (partition by s.day) as has_system
+    select coalesce(private.fin_trading_day(s.starts_at, p_ends), s.day) as day, s.starts_at, s.source, s.net_pence,
+      bool_or(s.starts_at is not null) over (partition by s.day, s.source) as has_hours
     from public.sales_records s
     where s.organisation_id = p_org and s.location_id = p_location and s.stream = p_stream and s.net_pence is not null
       and s.source !~ '^mock_' and s.day between p_from - 1 and p_to + 1
-      and (p_provider is null or s.source in ('manual', p_provider))
-  ), d as (
-    select coalesce(private.fin_trading_day(r.starts_at, p_ends), r.calendar_day) as day, r.source, r.net_pence
-    from r
-    where not (r.has_system and r.source = 'manual') and not (r.has_hours and r.starts_at is null)
+  ), k as (
+    select r.*, c.provider is not null as chosen, bool_or(r.source <> 'manual') over (partition by r.day) as has_system
+    from r left join lateral (select x.provider from private.fin_sources x
+                              where x.location_id = p_location and x.figure = 'sales_' || p_stream and x.from_day <= r.day
+                              order by x.from_day desc limit 1) c on true
+    where r.day between p_from and p_to and not (r.has_hours and r.starts_at is null)
+      and (c.provider is null or r.source in ('manual', c.provider))
   )
-  select d.day, d.source, d.net_pence from d where d.day between p_from and p_to;
+  select k.day, k.source, k.net_pence, k.chosen from k where not (k.has_system and k.source = 'manual');
 $$;
+
+-- One row of a profit and loss, as it is stored, kept when a month is locked, and returned.
+create type private.fin_row as (
+  location_id uuid, month date, area text, line text, amount_pence bigint, status text, source text);
+revoke all on type private.fin_row from public;
 
 -- Wages, employer costs and agency from clocked hours and pay: completed in 5/6.
 create function private.fin_wage_rows(p_org uuid, p_location uuid, p_month date)
-returns table (area text, line text, pence bigint, people integer, status text, source text)
+returns table (area text, line text, pence bigint, status text, source text)
 language sql stable security definer set search_path = '' as $$
-  select null::text, null::text, null::bigint, null::integer, null::text, null::text where false;
+  select null::text, null::text, null::bigint, null::text, null::text where false;
+$$;
+
+-- What Stock or Maintenance counted for one figure in one month, whoever owns the figure.
+create function private.fin_module_rows(p_org uuid, p_location uuid, p_month date, p_figure text)
+returns setof private.fin_row
+language plpgsql stable security definer set search_path = '' set jit = 'off' as $$
+declare
+  t0 constant timestamptz := date_trunc('month', p_month)::date::timestamp at time zone 'Europe/London';
+  t1 constant timestamptz := (date_trunc('month', p_month) + interval '1 month')::date::timestamp at time zone 'Europe/London';
+begin
+  if p_figure in ('stock', 'cleaning') then
+    return query
+    select p_location, p_month, case when d.line = 'cleaning' then 'shared' else 'food_drink' end, d.line,
+           nullif(round(d.pence), 0)::bigint, case when round(d.pence) = 0 then 'missing' else 'estimate' end,
+           case when d.no_cost and round(d.pence) <> 0 then 'stock_some_costs_missing' else 'stock' end
+    from (select case i.category when 'food' then 'stock_food' when 'alcohol' then 'stock_drink' when 'soft_drinks' then 'stock_drink'
+                                 when 'cleaning' then 'cleaning' else 'stock_other' end as line,
+                 sum(m.quantity_change * coalesce(m.unit_cost_pence, 0)) as pence,
+                 bool_or(coalesce(m.unit_cost_pence, 0) = 0 and m.quantity_change > 0) as no_cost
+          from public.st_movements m join public.st_items i on i.id = m.item_id
+          where m.organisation_id = p_org and m.location_id = p_location and m.kind = 'delivery' and m.occurred_at >= t0 and m.occurred_at < t1
+            and (i.category = 'cleaning') = (p_figure = 'cleaning')
+          group by 1) d;
+  elsif p_figure = 'repairs' then
+    -- each cost is stored on the job and again on its note, so only the job's own row counts
+    return query
+    select p_location, p_month, 'shared'::text, 'repairs'::text, sum(c.cost_pence)::bigint, 'estimate'::text, 'maintenance'::text
+    from public.mt_job_costs c join public.mt_jobs j on j.id = c.job_id
+    where c.organisation_id = p_org and j.location_id = p_location and c.note_id is null and j.status = 'fixed'
+      and j.fixed_at >= t0 and j.fixed_at < t1
+    having count(*) > 0;
+  end if;
+end;
+$$;
+
+-- Events and treatments of one month. pence null: nothing can be counted.
+create function private.fin_booked_sales(p_org uuid, p_location uuid, p_month date, p_owner text)
+returns table (pence numeric, status text, source text)
+language sql stable security definer set search_path = '' as $$
+  with t as (
+    select date_trunc('month', p_month)::date::timestamp at time zone 'Europe/London' as t0,
+           (date_trunc('month', p_month) + interval '1 month')::date::timestamp at time zone 'Europe/London' as t1
+  ), e as (
+    -- A final invoice is only what was left to pay, so every invoice of the event is added, less credits.
+    -- Paid in full by deposits: no final invoice can be made, and nothing is left to invoice.
+    select e.status = 'completed' as done, coalesce(i.net, 0) as net,
+      case when coalesce(i.final, false) or i.gross >= v.value then 'ok' when i.interim then 'estimate' end as billed
+    from t cross join public.ev_events e
+    left join lateral (
+      select sum(case when x.kind = 'credit' then -1 else 1 end * coalesce((x.content -> 'vat' ->> 'net_pence')::numeric, x.total_pence)) as net,
+             sum(case when x.kind = 'credit' then -1 else 1 end * x.total_pence) as gross,
+             bool_or(x.kind = 'final') as final, bool_or(x.kind = 'interim') as interim
+      from public.ev_invoices x where x.event_id = e.id and x.organisation_id = p_org) i on true
+    left join lateral (
+      -- what the event costs the client: the final invoice being prepared, else the quote
+      select nullif(coalesce(
+        (select sum((l ->> 'price_pence')::numeric * (l ->> 'quantity')::numeric) from public.ev_invoice_drafts d
+         cross join lateral jsonb_array_elements(case when jsonb_typeof(d.content -> 'lines') = 'array' then d.content -> 'lines' else '[]' end) l
+         where d.event_id = e.id and d.kind = 'final'),
+        (select q.quoted_total_pence from public.ev_event_details q where q.event_id = e.id)), 0) as value) v on true
+    where p_owner = 'events' and e.organisation_id = p_org and e.location_id = p_location and e.starts_at >= t.t0 and e.starts_at < t.t1
+      and (e.status = 'completed' or (e.status = 'confirmed' and e.ends_at < now() - interval '1 day'))
+    union all
+    select a.status = 'completed', coalesce(a.price_pence * 10000.0 / (10000 + a.vat_rate_bp), 0),
+      case when a.price_pence is not null and a.vat_rate_bp is not null then 'ok' end
+    from t cross join public.spa_appointments a
+    left join public.integration_connections c on c.id = a.connection_id
+    where p_owner = 'spa' and a.organisation_id = p_org and a.location_id = p_location and a.starts_at >= t.t0 and a.starts_at < t.t1
+      and (a.status = 'completed' or (a.status in ('booked', 'checked_in') and a.ends_at < now() - interval '1 day'))
+      -- a treatment from an outside system counts only while we know that system is a real one
+      and (a.source <> 'integration' or c.provider !~ '^mock_')
+  )
+  select case when not x.bad and x.known then x.net end,
+    case when x.bad or not x.known then 'missing' when x.guess or x.late then 'estimate' else 'ok' end,
+    case when x.late then p_owner || '_not_completed' else p_owner end
+  from (select sum(e.net) filter (where e.billed is not null) as net, bool_or(e.done and e.billed is null) as bad,
+               bool_or(e.billed is not null) as known, bool_or(e.billed = 'estimate') as guess, bool_or(not e.done) as late,
+               count(*) as n from e) x
+  where x.n > 0;
+$$;
+
+-- The business has said that a cost line is not entered here: not used, or covered by a cost of the whole business that month.
+create function private.fin_covered(p_org uuid, p_location uuid, p_line text, p_month date)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from private.fin_not_used u where u.location_id = p_location and u.line = p_line
+                 and (u.state = 'not_used' or exists (select 1 from private.fin_cost_rows(p_org, null, p_month) c where c.line = p_line)));
 $$;
 
 create function private.fin_work_out_month(p_org uuid, p_location uuid, p_month date)
@@ -94,56 +198,125 @@ language plpgsql security definer set search_path = '' set jit = 'off' as $$
 declare
   m0 constant date := date_trunc('month', p_month)::date;
   m1 constant date := (date_trunc('month', p_month) + interval '1 month - 1 day')::date;
-  t0 constant timestamptz := m0::timestamp at time zone 'Europe/London';
-  t1 constant timestamptz := (m1 + 1)::timestamp at time zone 'Europe/London';
   s private.fin_settings := private.fin_settings_of(p_org);
+  v_seen bigint;
   x record;
   f record;
+  c record;
+  v_mod private.fin_row[];
+  v_clock private.fin_row[];
+  v_out private.fin_row[] := '{}';
+  v_one_off bigint; v_one_offs integer := 0; v_one_off_sum bigint := 0;
+  v_bills boolean;
   v_sum numeric;
   v_n integer;
-  v_bad integer;
   v_systems integer;
   v_ever text[];
   v_closed boolean;
   v_area text;
   v_status text;
+  v_source text;
 begin
-  perform private.fin_lock(p_org);
+  perform pg_advisory_xact_lock(private.fin_refresh_key(p_org));
+  -- the business's own figures look at its properties first
+  if p_location is null then
+    for x in select z.location_id as id from private.fin_scope(p_org, null, m0, m0) z where z.location_id is not null loop
+      if not private.fin_is_fresh(p_org, x.id, m0, null) then perform private.fin_work_out_month(p_org, x.id, m0); end if;
+    end loop;
+  end if;
+  -- before anything is read: a change saved from here on makes this month out of date again
+  v_seen := coalesce((select max(h.number) from private.fin_month_changes h where h.organisation_id = p_org), 0);
   delete from private.fin_month_rows r where r.organisation_id = p_org and r.location_id is not distinct from p_location and r.month = m0;
 
-  -- Bills and regular costs first: they win over any estimate below.
-  insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, people, status, source)
-  select p_org, p_location, m0, c.area, c.line, c.pence, c.people, 'ok', c.source
-  from private.fin_cost_rows(p_org, p_location, m0) c;
-  -- One-off costs above EBITDA, as a memo. Never wages: that would give a hidden group away.
-  insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
-  select p_org, p_location, m0, 'shared', 'memo_one_off', sum(c.one_off_pence)::bigint, 'ok', 'bills'
-  from private.fin_cost_rows(p_org, p_location, m0) c join private.fin_lines l on l.key = c.line
-  where c.one_off_pence is not null and l.section not in ('wages', 'below')
-  having count(*) > 0;
+  -- Costs that nothing else in Taventra counts
+  select array_agg(row(p_location, m0, k.area, k.line, k.pence, 'ok', k.source)::private.fin_row) into v_out
+  from private.fin_cost_rows(p_org, p_location, m0) k where private.fin_line_figure(k.line) is null;
+  v_out := coalesce(v_out, '{}');
+  select coalesce(sum(k.one_off_pence), 0), count(k.one_off_pence) into v_one_off_sum, v_one_offs
+  from private.fin_cost_rows(p_org, p_location, m0) k join private.fin_lines l on l.key = k.line
+  where private.fin_line_figure(k.line) is null and l.section <> 'below';
 
-  -- Wages from the clock and pay; agency hours only while no agency bill covers the month here.
-  insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, people, status, source)
-  select p_org, p_location, m0, w.area, w.line, w.pence, w.people, w.status, w.source
-  from private.fin_wage_rows(p_org, p_location, m0) w
-  where w.line <> 'agency' or not exists (
-    select 1 from private.fin_month_rows r
-    where r.organisation_id = p_org and r.location_id is not distinct from p_location and r.month = m0 and r.line = 'agency');
+  -- Figures that bills or a module can count: one of them, never both
+  for x in select * from (values ('stock', 'stock', 'bills_and_stock'), ('cleaning', 'stock', 'bills_and_stock'), ('repairs', 'maintenance', 'bills_and_maintenance'),
+                                 ('wages', 'clock', 'bills_and_clock'), ('agency', 'clock', 'bills_and_clock')) k(figure, module, both_names) loop
+    select * into f from private.fin_source(p_org, p_location, x.figure, m0);
+    v_mod := '{}';
+    if x.module = 'clock' then
+      v_clock := coalesce(v_clock, array(select row(p_location, m0, w.area, w.line, w.pence, w.status, w.source)::private.fin_row
+                                         from private.fin_wage_rows(p_org, p_location, m0) w));
+      v_mod := array(select r from unnest(v_clock) r where (r.line = 'agency') = (x.figure = 'agency'));
+    elsif f.owner = x.module and f.connected and p_location is not null then
+      v_mod := array(select r from private.fin_module_rows(p_org, p_location, m0, x.figure) r);
+    end if;
+    v_bills := exists (select 1 from private.fin_cost_rows(p_org, p_location, m0) k where private.fin_line_figure(k.line) = x.figure and k.bills > 0);
+    if v_bills and not f.chosen and (cardinality(v_mod) > 0 or (p_location is null and exists (
+         select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id is not null and r.month = m0
+           and case when r.line in ('stock_food', 'stock_drink', 'stock_other') then 'stock' when r.line = 'employer_costs' then 'wages' else r.line end = x.figure
+           and (r.source ~ ('^' || x.module) or r.source = x.both_names) and r.status <> 'not_connected'))) then
+      v_out := v_out || array(
+        select row(p_location, m0, u.area, u.line, null, 'choose_source', x.both_names)::private.fin_row
+        from (select k.area, k.line from private.fin_cost_rows(p_org, p_location, m0) k where private.fin_line_figure(k.line) = x.figure
+              union select r.area, r.line from unnest(v_mod) r) u);
+      continue;
+    end if;
+    if f.owner = x.module and not f.connected then
+      -- chosen, and switched off since. Wages say so further down, for each part of the business.
+      if x.figure <> 'wages' then
+        v_out := v_out || row(p_location, m0, case when x.figure = 'stock' then 'food_drink' else 'shared' end,
+                              case when x.figure = 'stock' then 'stock_food' else x.figure end, null, 'not_connected', x.module)::private.fin_row;
+      end if;
+      continue;
+    end if;
+    if f.owner = 'bills' or (not f.chosen and cardinality(v_mod) = 0 and v_bills) then
+      v_out := v_out || array(select row(p_location, m0, k.area, k.line, k.pence, 'ok', k.source)::private.fin_row
+                              from private.fin_cost_rows(p_org, p_location, m0) k where private.fin_line_figure(k.line) = x.figure);
+      select coalesce(sum(k.one_off_pence), 0), count(k.one_off_pence) into v_one_off, v_n
+      from private.fin_cost_rows(p_org, p_location, m0) k where private.fin_line_figure(k.line) = x.figure;
+      -- never wages: the memo would give them away
+      if x.figure <> 'wages' then v_one_off_sum := v_one_off_sum + v_one_off; v_one_offs := v_one_offs + v_n; end if;
+    elsif f.owner = x.module then
+      -- the module's figures, less credit notes for the same line and area; a line without a cost stays missing
+      v_out := v_out || array(
+        select row(p_location, m0, coalesce(r.area, k.area), coalesce(r.line, k.line),
+                   case when r.status = 'missing' then null else coalesce(r.amount_pence, 0) + coalesce(k.credit_pence, 0) end,
+                   coalesce(r.status, 'estimate'), coalesce(r.source, x.module))::private.fin_row
+        from unnest(v_mod) r
+        full join (select h.area, h.line, h.credit_pence from private.fin_cost_rows(p_org, p_location, m0) h
+                   where private.fin_line_figure(h.line) = x.figure and h.credit_pence <> 0 and (x.figure = 'stock' or not f.chosen)) k on k.area = r.area and k.line = r.line);
+    end if;
+  end loop;
+
+  insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
+  select p_org, r.location_id, r.month, r.area, r.line, r.amount_pence, r.status, r.source from unnest(v_out) r;
+  if v_one_offs > 0 then
+    insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
+    values (p_org, p_location, m0, 'shared', 'memo_one_off', v_one_off_sum, 'ok', 'bills');
+  end if;
+
+  -- Depreciation, interest and tax that the business said it does not have: a £0 somebody confirmed
+  insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
+  select p_org, p_location, m0, 'shared', u.line, 0, 'ok', 'not_used'
+  from private.fin_not_used u join private.fin_lines l on l.key = u.line
+  where u.organisation_id = p_org and u.location_id is not distinct from p_location and u.state = 'not_used' and l.section = 'below'
+  on conflict do nothing;
 
   if p_location is not null then
     -- Sales
     v_ever := array(select distinct r.stream from public.sales_records r
                     where r.organisation_id = p_org and r.location_id = p_location and r.source !~ '^mock_' and r.net_pence is not null);
-    v_closed := (select count(*) from private.fin_closed_days c where c.location_id = p_location and c.day between m0 and m1) = m1 - m0 + 1;
+    v_closed := (select count(*) from private.fin_closed_days d where d.location_id = p_location and d.day between m0 and m1) = m1 - m0 + 1;
     for x in select k as stream, 'sales_' || k as line, k as area
              from unnest(array['rooms', 'food_drink', 'events', 'spa', 'other']) k loop
-      select * into f from private.fin_source(p_org, p_location, x.line);
-      v_status := null; v_sum := null;
-      if f.owner = 'takings' then
-        select sum(t.net_pence), count(*), count(distinct t.source) filter (where t.source <> 'manual') into v_sum, v_n, v_systems
-        from private.fin_takings(p_org, p_location, x.stream, f.provider, m0, m1, s.day_ends_at) t;
+      select * into f from private.fin_source(p_org, p_location, x.line, m0);
+      v_status := null; v_sum := null; v_source := coalesce(f.provider, f.owner);
+      if exists (select 1 from private.fin_sources h where h.location_id = p_location and h.figure = x.line and h.from_day > m0 and h.from_day <= m1 and h.owner <> f.owner) then
+        -- a till that starts mid-month in a figure something else counts by now
+        v_status := 'choose_source';
+      elsif f.owner = 'takings' then
+        select sum(t.net_pence), count(*), count(distinct t.source) filter (where t.source <> 'manual' and not t.chosen) into v_sum, v_n, v_systems
+        from private.fin_takings(p_org, p_location, x.stream, m0, m1, s.day_ends_at) t;
         v_status := case
-          when f.provider is null and v_systems > 1 then 'choose_source'
+          when v_systems > 1 then 'choose_source'
           when v_n > 0 then 'ok'
           when v_closed then null
           -- nothing was ever recorded here: say so for every figure until the first sale arrives
@@ -151,53 +324,23 @@ begin
           when x.stream = any (v_ever) or f.chosen then 'missing' end;
       elsif f.owner in ('events', 'spa') and not f.connected then
         v_status := 'not_connected';
-      elsif f.owner = 'events' then
-        -- A final invoice is only what was left to pay, so every invoice of the event is added, less credits.
-        select sum(coalesce(i.net, 0)), count(*), count(*) filter (where not coalesce(i.billed, false)) into v_sum, v_n, v_bad
-        from public.ev_events e
-        left join lateral (
-          select sum(case when v.kind = 'credit' then -1 else 1 end * coalesce((v.content -> 'vat' ->> 'net_pence')::numeric, v.total_pence)) as net,
-                 bool_or(v.kind in ('interim', 'final')) as billed
-          from public.ev_invoices v where v.event_id = e.id and v.organisation_id = p_org) i on true
-        where e.organisation_id = p_org and e.location_id = p_location and e.status = 'completed' and e.starts_at >= t0 and e.starts_at < t1;
-        v_status := case when v_bad > 0 then 'missing' when v_n > 0 then 'ok' end;
-      elsif f.owner = 'spa' then
-        select sum(a.price_pence * 10000.0 / (10000 + a.vat_rate_bp)), count(*), count(*) filter (where a.price_pence is null or a.vat_rate_bp is null)
-        into v_sum, v_n, v_bad
-        from public.spa_appointments a
-        left join public.integration_connections c on c.id = a.connection_id
-        where a.organisation_id = p_org and a.location_id = p_location and a.status = 'completed' and a.starts_at >= t0 and a.starts_at < t1
-          -- a treatment from an outside system counts only while we know that system is a real one
-          and (a.source <> 'integration' or c.provider !~ '^mock_');
-        v_status := case when v_bad > 0 then 'missing' when v_n > 0 then 'ok' end;
+      elsif f.owner in ('events', 'spa') then
+        select b.pence, b.status, b.source into c from private.fin_booked_sales(p_org, p_location, m0, f.owner) b;
+        if found then v_sum := c.pence; v_status := c.status; v_source := c.source; end if;
       end if;
       if v_status is not null then
         insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
-        values (p_org, p_location, m0, x.area, x.line, case when v_status = 'ok' then round(v_sum)::bigint end, v_status, coalesce(f.provider, f.owner));
+        values (p_org, p_location, m0, x.area, x.line, case when v_status in ('ok', 'estimate') then round(v_sum)::bigint end, v_status, v_source);
       end if;
     end loop;
 
-    -- Stock: what was booked in, and the waste memo
-    select * into f from private.fin_source(p_org, p_location, 'stock');
-    if f.owner = 'stock' and not f.connected then
-      insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
-      values (p_org, p_location, m0, 'food_drink', 'stock_food', 'not_connected', 'stock') on conflict do nothing;
-    elsif f.owner = 'stock' then
-      -- deliveries that add up to nothing have no cost entered: missing, not £0
-      insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
-      select p_org, p_location, m0, case when d.line = 'cleaning' then 'shared' else 'food_drink' end, d.line,
-             nullif(round(d.pence), 0)::bigint, case when round(d.pence) = 0 then 'missing' else 'estimate' end, 'stock'
-      from (select case i.category when 'food' then 'stock_food' when 'alcohol' then 'stock_drink' when 'soft_drinks' then 'stock_drink'
-                                   when 'cleaning' then 'cleaning' else 'stock_other' end as line,
-                   sum(m.quantity_change * coalesce(m.unit_cost_pence, 0)) as pence
-            from public.st_movements m join public.st_items i on i.id = m.item_id
-            where m.organisation_id = p_org and m.location_id = p_location and m.kind = 'delivery' and m.occurred_at >= t0 and m.occurred_at < t1
-            group by 1) d
-      on conflict do nothing;
+    select * into f from private.fin_source(p_org, p_location, 'stock', m0);
+    if f.owner = 'stock' and f.connected then
       insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
       select p_org, p_location, m0, 'food_drink', 'memo_waste', round(w.pence)::bigint, 'estimate', 'stock'
       from (select sum(-m.quantity_change * coalesce(m.unit_cost_pence, 0)) as pence from public.st_movements m
-            where m.organisation_id = p_org and m.location_id = p_location and m.kind = 'waste' and m.occurred_at >= t0 and m.occurred_at < t1) w
+            where m.organisation_id = p_org and m.location_id = p_location and m.kind = 'waste'
+              and m.occurred_at >= m0::timestamp at time zone 'Europe/London' and m.occurred_at < (m1 + 1)::timestamp at time zone 'Europe/London') w
       where w.pence is not null;
     end if;
     -- Food or drink was sold and no stock was bought by any route: that is missing, not free.
@@ -206,49 +349,35 @@ begin
                    and r.line = 'sales_food_drink' and r.amount_pence is not null)
        and not exists (select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id = p_location and r.month = m0
                        and r.line like 'stock\_%')
-       and not exists (select 1 from private.fin_not_used u where u.location_id = p_location and u.line = 'stock_food') then
+       and not private.fin_covered(p_org, p_location, 'stock_food', m0) then
       insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
-      values (p_org, p_location, m0, 'food_drink', 'stock_food', 'missing', f.owner);
+      values (p_org, p_location, m0, 'food_drink', 'stock_food', 'missing', 'not_entered');
     end if;
 
-    -- Repairs: each cost is stored on the job and again on its note, so only the job's own row counts.
-    select * into f from private.fin_source(p_org, p_location, 'repairs');
-    if f.owner = 'maintenance' and not f.connected then
-      insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
-      values (p_org, p_location, m0, 'shared', 'repairs', 'not_connected', 'maintenance');
-    elsif f.owner = 'maintenance' then
-      insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
-      select p_org, p_location, m0, 'shared', 'repairs', sum(c.cost_pence)::bigint, 'estimate', 'maintenance'
-      from public.mt_job_costs c join public.mt_jobs j on j.id = c.job_id
-      where c.organisation_id = p_org and j.location_id = p_location and c.note_id is null and j.status = 'fixed'
-        and j.fixed_at >= t0 and j.fixed_at < t1
-      having count(*) > 0;
-    end if;
-
-    -- Costs that every business has: missing until entered, or marked as not used here.
+    -- Costs that every business has: missing until entered, marked as not used here, or covered by the whole business.
     for x in select l.key from private.fin_lines l
-             where l.needed and not exists (select 1 from private.fin_not_used u where u.location_id = p_location and u.line = l.key)
-               and not exists (select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id = p_location
+             where l.needed and not exists (select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id = p_location
                                and r.month = m0 and r.line = l.key) loop
+      if private.fin_covered(p_org, p_location, x.key, m0) then continue; end if;
       if x.key <> 'wages' then
         insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
-        values (p_org, p_location, m0, 'shared', x.key, 'missing', 'bills');
+        values (p_org, p_location, m0, 'shared', x.key, 'missing', 'not_entered');
         continue;
       end if;
-      select * into f from private.fin_source(p_org, p_location, 'wages');
+      select * into f from private.fin_source(p_org, p_location, 'wages', m0);
       if f.owner = 'none' then continue; end if;
       -- one row for each part of the business that sold something, so that no part shows a profit without wages
       foreach v_area in array array(select distinct r.area from private.fin_month_rows r
           where r.organisation_id = p_org and r.location_id = p_location and r.month = m0 and r.line like 'sales\_%' and r.amount_pence is not null
           union select 'shared') loop
         insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
-        values (p_org, p_location, m0, v_area, 'wages', case when f.connected then 'missing' else 'not_connected' end, f.owner);
+        values (p_org, p_location, m0, v_area, 'wages', case when f.connected then 'missing' else 'not_connected' end, 'not_entered');
       end loop;
     end loop;
   end if;
 
-  insert into private.fin_month_runs (organisation_id, location_id, month) values (p_org, p_location, m0)
-  on conflict (organisation_id, location_id, month) do update set worked_out_at = now();
+  insert into private.fin_month_runs (organisation_id, location_id, month, seen) values (p_org, p_location, m0, v_seen)
+  on conflict (organisation_id, location_id, month) do update set worked_out_at = now(), seen = excluded.seen;
 end;
 $$;
 
@@ -274,12 +403,10 @@ begin
   for x in
     select z.location_id as id, z.month from private.fin_scope(p_org, p_location, p_from, p_to) z order by z.month, z.location_id nulls last
   loop
-    if exists (select 1 from private.fin_month_runs r where r.organisation_id = p_org and r.location_id is not distinct from x.id
-               and r.month = x.month and (p_older is null or r.worked_out_at > now() - p_older)) then continue; end if;
-    perform private.fin_lock(p_org);
+    if private.fin_is_fresh(p_org, x.id, x.month, p_older) then continue; end if;
+    perform pg_advisory_xact_lock(private.fin_refresh_key(p_org));
     -- someone else may have done it while we waited
-    if exists (select 1 from private.fin_month_runs r where r.organisation_id = p_org and r.location_id is not distinct from x.id
-               and r.month = x.month and (p_older is null or r.worked_out_at > now() - p_older)) then continue; end if;
+    if private.fin_is_fresh(p_org, x.id, x.month, p_older) then continue; end if;
     perform private.fin_work_out_month(p_org, x.id, x.month);
     n := n + 1;
   end loop;
@@ -291,6 +418,7 @@ create function private.fin_check_months(p_org uuid, p_from date, p_to date, p_m
 returns void
 language plpgsql stable security definer set search_path = '' as $$
 begin
+  perform private.fin_check_day(p_from), private.fin_check_day(p_to);
   if p_from is null or p_to is null or date_trunc('month', p_to) < date_trunc('month', p_from)
      or date_trunc('month', p_to) >= date_trunc('month', p_from) + make_interval(months => p_most)
      or date_trunc('month', p_to) > date_trunc('month', private.org_today(p_org)) then
@@ -299,40 +427,53 @@ begin
 end;
 $$;
 
-create function public.fin_refresh(p_org uuid, p_location uuid, p_from date, p_to date, p_force boolean default false)
-returns integer
+-- One month at a time: the app asks for each month in turn. 'worked_out'; 'recent': worked out less than 15 minutes ago
+-- (2 minutes when forced) and nothing has changed since; 'running': somebody else is doing it, ask again in a moment.
+create function public.fin_refresh(p_org uuid, p_location uuid, p_month date, p_force boolean default false)
+returns text
 language plpgsql security definer set search_path = '' as $$
+declare v_older constant interval := case when coalesce(p_force, false) then interval '2 minutes' else interval '15 minutes' end;
 begin
   perform private.require_finance(p_org, 'finance.view', p_location);
-  perform private.fin_check_months(p_org, p_from, p_to, 13);
-  return private.fin_ensure(p_org, p_location, p_from, p_to, case when coalesce(p_force, false) then interval '0' else interval '15 minutes' end);
+  perform private.fin_check_months(p_org, p_month, p_month, 1);
+  if not exists (select 1 from private.fin_scope(p_org, p_location, p_month, p_month) z where not private.fin_is_fresh(p_org, z.location_id, z.month, v_older)) then
+    return 'recent';
+  end if;
+  if not pg_try_advisory_xact_lock(private.fin_refresh_key(p_org)) then return 'running'; end if;
+  perform private.fin_ensure(p_org, p_location, p_month, p_month, v_older);
+  return 'worked_out';
 end;
 $$;
 
 -- Days up to yesterday with no takings and not marked closed. Nothing when takings count no figure here.
+create function private.fin_days_without_takings(p_org uuid, p_location uuid, p_month date)
+returns setof date
+language sql stable security definer set search_path = '' as $$
+  with t as (
+    select date_trunc('month', p_month)::date as m0,
+      least((date_trunc('month', p_month) + interval '1 month - 1 day')::date, private.org_today(p_org) - 1) as last_day,
+      (private.fin_settings_of(p_org)).day_ends_at as ends_at
+  ), mine as (
+    select k from t cross join unnest(array['rooms', 'food_drink', 'events', 'spa', 'other']) k
+    cross join lateral private.fin_source(p_org, p_location, 'sales_' || k, t.m0) f where f.owner = 'takings'
+  ), had as (
+    select distinct x.day from t cross join mine cross join lateral private.fin_takings(p_org, p_location, mine.k, t.m0, t.last_day, t.ends_at) x
+  )
+  select g::date from t cross join generate_series(t.m0, t.last_day, interval '1 day') g
+  where exists (select 1 from mine)
+    and not exists (select 1 from private.fin_closed_days c where c.location_id = p_location and c.day = g::date)
+    and not exists (select 1 from had where had.day = g::date)
+  order by 1;
+$$;
+
 create function public.fin_missing_days(p_org uuid, p_location uuid, p_month date)
 returns table (day date)
 language plpgsql stable security definer set search_path = '' as $$
-#variable_conflict use_column
-declare
-  m0 constant date := date_trunc('month', p_month)::date;
-  v_last date := least((date_trunc('month', p_month) + interval '1 month - 1 day')::date, private.org_today(p_org) - 1);
-  s private.fin_settings;
 begin
   if p_location is null then raise exception 'Choose a property.' using errcode = '22023'; end if;
   perform private.require_finance(p_org, 'finance.view', p_location);
-  s := private.fin_settings_of(p_org);
-  return query
-  with mine as (
-    select k, f.provider from unnest(array['rooms', 'food_drink', 'events', 'spa', 'other']) k
-    cross join lateral private.fin_source(p_org, p_location, 'sales_' || k) f where f.owner = 'takings'
-  )
-  select g::date from generate_series(m0, v_last, interval '1 day') g
-  where exists (select 1 from mine)
-    and not exists (select 1 from private.fin_closed_days c where c.location_id = p_location and c.day = g::date)
-    and g::date not in (select t.day from mine cross join lateral
-                        private.fin_takings(p_org, p_location, mine.k, mine.provider, m0, v_last, s.day_ends_at) t)
-  order by 1;
+  perform private.fin_check_months(p_org, p_month, p_month, 1);
+  return query select d from private.fin_days_without_takings(p_org, p_location, p_month) d;
 end;
 $$;
 
@@ -343,6 +484,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if p_location is null or p_day is null then raise exception 'Choose a property and a day.' using errcode = '22023'; end if;
   perform private.require_finance(p_org, 'finance.bills', p_location);
+  perform private.fin_check_day(p_day);
   if p_reason is null then
     delete from private.fin_closed_days c where c.location_id = p_location and c.day = p_day;
   else
@@ -358,10 +500,11 @@ exception
 end;
 $$;
 
-revoke all on function private.fin_trading_day(timestamptz, time), private.fin_takings(uuid, uuid, text, text, date, date, time),
-  private.fin_wage_rows(uuid, uuid, date), private.fin_work_out_month(uuid, uuid, date), private.fin_ensure(uuid, uuid, date, date, interval),
-  private.fin_scope(uuid, uuid, date, date),
-  private.fin_check_months(uuid, date, date, integer), public.fin_refresh(uuid, uuid, date, date, boolean),
-  public.fin_missing_days(uuid, uuid, date), public.fin_set_closed_day(uuid, uuid, date, text) from public, anon, authenticated;
-grant execute on function public.fin_refresh(uuid, uuid, date, date, boolean), public.fin_missing_days(uuid, uuid, date),
+revoke all on function private.fin_trading_day(timestamptz, time), private.fin_takings(uuid, uuid, text, date, date, time),
+  private.fin_wage_rows(uuid, uuid, date), private.fin_module_rows(uuid, uuid, date, text), private.fin_booked_sales(uuid, uuid, date, text),
+  private.fin_covered(uuid, uuid, text, date), private.fin_work_out_month(uuid, uuid, date), private.fin_ensure(uuid, uuid, date, date, interval),
+  private.fin_scope(uuid, uuid, date, date), private.fin_check_months(uuid, date, date, integer), private.fin_days_without_takings(uuid, uuid, date),
+  public.fin_refresh(uuid, uuid, date, boolean), public.fin_missing_days(uuid, uuid, date),
+  public.fin_set_closed_day(uuid, uuid, date, text) from public, anon, authenticated;
+grant execute on function public.fin_refresh(uuid, uuid, date, boolean), public.fin_missing_days(uuid, uuid, date),
   public.fin_set_closed_day(uuid, uuid, date, text) to authenticated;

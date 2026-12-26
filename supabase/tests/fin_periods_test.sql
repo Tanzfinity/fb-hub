@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 6/6: reading the profit and loss, and closing a month.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 6.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (11/11)". Development database only.
+-- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (14/14)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -77,8 +77,9 @@ begin
       select pg_temp.as_user(p_uid, format('select coalesce(string_agg(x.area || %L || coalesce(x.amount_pence::text, x.status) || %L || x.month_status || case when x.changed_since_lock then %L else %L end, %L
         order by x.area, x.amount_pence, x.month_status), %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x where x.line = %L', ' ', ' ', ' changed', '', ', ', 'none', p_org, p_loc, p_month, p_month, p_line));
     $b$;
-    create function pg_temp.close(p_uid uuid, p_org uuid, p_loc uuid, p_month date, p_status text, p_reason text default null) returns text language sql as $b$
-      select pg_temp.as_user(p_uid, format('select public.fin_set_month_status(%L, %L, %L, %L, %L)', p_org, p_loc, p_month, p_status, p_reason));
+    create function pg_temp.close(p_uid uuid, p_org uuid, p_loc uuid, p_month date, p_status text, p_reason text default null, p_confirm boolean default true) returns text language sql as $b$
+      -- these months have takings on one day only: P12 tests what happens without confirming that
+      select pg_temp.as_user(p_uid, format('select public.fin_set_month_status(%L, %L, %L, %L, %L, %L)', p_org, p_loc, p_month, p_status, p_reason, p_confirm));
     $b$ $f$;
 
   insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
@@ -98,7 +99,7 @@ begin
   perform pg_temp.person(org, loc, d_rc, 'salary', 1200000) from generate_series(1, 5);
   perform pg_temp.person(org, loc, null, 'salary', 3600000);
   perform pg_temp.person(org, loc2, null, 'salary', 1200000) from generate_series(1, 4);
-  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, true)', org, l, x)) from unnest(array[loc, loc2]) l, unnest(array['energy', 'business_rates', 'insurance']) x;
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org, l, x)) from unnest(array[loc, loc2]) l, unnest(array['energy', 'business_rates', 'insurance']) x;
   perform pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org,
     jsonb_build_object('location_id', l, 'name', 'Rent', 'line', 'rent', 'net_pence', 180000, 'from_month', '2026-01-01'))) from unnest(array[loc, loc2]) l;
   b1 := pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org,
@@ -118,10 +119,10 @@ begin
 
   -- P2 nothing is locked with figures missing, before the month ends, or with a system still to choose
   v := '';
-  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, false)', org, loc, 'energy'));
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''used'')', org, loc, 'energy'));
   if pg_temp.close(uo, org, loc, '2026-05-01', 'locked') not like 'ERR:22023%' then v := v || ' missing energy;'; end if;
   if pg_temp.close(uo, org, loc, '2026-05-01', 'provisional') like 'ERR%' then v := v || ' provisional refused;'; end if;
-  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, true)', org, loc, 'energy'));
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org, loc, 'energy'));
   insert into public.sales_records (organisation_id, location_id, day, stream, source, net_pence) values (org, loc, '2026-05-06', 'rooms', 'square', 1), (org, loc, '2026-05-07', 'rooms', 'toast', 1);
   if pg_temp.close(uo, org, loc, '2026-05-01', 'locked') not like 'ERR:22023%' then v := v || ' two systems;'; end if;
   delete from public.sales_records where organisation_id = org and source <> 'manual';
@@ -157,18 +158,19 @@ begin
   if pg_temp.as_user(uo, format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org, loc_b, '2026-05-01', '2026-05-01')) not like 'ERR:42501%' then v := v || ' property of B;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P4' || v); end if;
 
-  -- P5 pay privacy when reading, the same for a locked month (May) and an open one (April). One shared person is
-  -- hidden, the five at the desk with them; the kitchen and the total are shown. The owner sees everything.
+  -- P5 pay privacy when reading: nothing for an open month (April); for a locked one (May) the kitchen and one amount for
+  -- the hidden groups: one shared person is hidden, the five at the desk with them. The owner sees everything.
   v := '';
   foreach k in array array['2026-05-01 locked', '2026-04-01 open'] loop
     r := pg_temp.pl(uo, org, loc, split_part(k, ' ', 1)::date, 'wages');
     if r <> replace('food_drink 600000 X, rooms 500000 X, shared 300000 X', 'X', split_part(k, ' ', 2)) then v := v || ' owner ' || r; end if;
-    r := pg_temp.pl(ug, org, loc, split_part(k, ' ', 1)::date, 'wages');
-    -- 800,000 of wages and 5 x 10,185 + (300,000 - 41,700) x 15% + (300,000 - 52,000) x 3% = 97,110 of employer costs
-    if r <> replace('all 897110 X, food_drink 600000 X, rooms hidden X, shared hidden X', 'X', split_part(k, ' ', 2)) then v := v || ' manager ' || r; end if;
-    r := pg_temp.pl(ug, org, loc, split_part(k, ' ', 1)::date, 'employer_costs');
-    if r <> replace('food_drink 61110 X, rooms hidden X, shared hidden X', 'X', split_part(k, ' ', 2)) then v := v || ' employer costs ' || r; end if;
+    r := pg_temp.pl(ug, org, loc, split_part(k, ' ', 1)::date, 'employer_costs'); if r <> 'none' then v := v || ' employer costs ' || r; end if;
   end loop;
+  -- 6 x (100,000 + 10,185) = 661,110; 800,000 of wages and 5 x 10,185 + (300,000 - 41,700) x 15% + (300,000 - 52,000) x 3% = 97,110
+  r := pg_temp.pl(ug, org, loc, '2026-05-01', 'wages'); if r <> 'all 897110 locked, food_drink 661110 locked, rooms hidden locked, shared hidden locked' then v := v || ' May ' || r; end if;
+  r := pg_temp.pl(ug, org, loc, '2026-04-01', 'wages'); if r <> 'all hidden open, food_drink hidden open, rooms hidden open, shared hidden open' then v := v || ' April ' || r; end if;
+  r := pg_temp.as_user(ug, format('select string_agg(distinct x.month || %L || x.source, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x where x.status = %L', ' ', ', ', org, loc, '2026-04-01', '2026-05-01', 'hidden'));
+  if r <> '2026-04-01 shown_when_locked, 2026-05-01 few_people, 2026-05-01 few_people_changed' then v := v || ' reasons ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P5' || v); end if;
 
   -- P6 a year: every month and every row
@@ -177,15 +179,16 @@ begin
   select count(*) into n from private.fin_month_rows where location_id = loc and month between '2026-01-01' and '2026-12-01';
   if r = n || ' 12 2160000' and n > 90 then passed := passed + 1; else fails := fails || ('P6 ' || r || ' of ' || n); end if;
 
-  -- P7 the whole business for a reader without pay access: Site Two (4 people) cannot be worked out
+  -- P7 the whole business for a reader without pay access: each property as if read alone; raising the limit hides what
+  -- an earlier lock showed
   v := '';
   insert into public.role_permissions (organisation_id, role_id, permission_key)
   select org, id, 'locations.access_all' from public.roles where organisation_id = org and key = 'general_manager';
   r := pg_temp.pl(ug, org, null, '2026-05-01', 'wages');
-  -- 897,110 and Site Two's 4 x (100,000 + 10,185) = 440,740 as one amount
-  if r <> 'all 1337850 open, food_drink 600000 locked, rooms hidden locked, shared hidden locked, shared hidden open' then v := v || ' business ' || r; end if;
-  r := pg_temp.pl(ug, org, loc, '2026-05-01', 'wages'); if r not like 'all hidden locked, food_drink 600000 locked,%' then v := v || ' Site A ' || r; end if;
-  r := pg_temp.pl(ug, org, loc2, '2026-05-01', 'wages'); if r <> 'all hidden open, shared hidden open' then v := v || ' Site Two ' || r; end if;
+  if r <> 'all 897110 locked, all hidden open, food_drink 661110 locked, rooms hidden locked, shared hidden locked, shared hidden open' then v := v || ' business ' || r; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 6}'));
+  r := pg_temp.pl(ug, org, loc, '2026-05-01', 'wages'); if r <> 'all hidden locked, food_drink hidden locked, rooms hidden locked, shared hidden locked' then v := v || ' limit raised ' || r; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 5}'));
   if v = '' then passed := passed + 1; else fails := fails || ('P7' || v); end if;
 
   -- P8 nothing is added to a locked month, or to a bill or cost that covers one
@@ -197,12 +200,16 @@ begin
   if pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Phone', 'line', 'it', 'net_pence', 5, 'from_month', '2026-06-01'))) like 'ERR%' then v := v || ' from June;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P8' || v); end if;
 
-  -- P9 one bill for the whole business is not missing in the business's view; it still is at the property
+  -- P9 one bill for the whole business covers a property once the business says so; until then both views say "missing"
   v := '';
-  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, false)', org, l, 'insurance')) from unnest(array[loc, loc2]) l;
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''used'')', org, l, 'insurance')) from unnest(array[loc, loc2]) l;
   perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, '{"supplier_name": "Insurer", "bill_date": "2026-04-02", "line": "insurance", "net_pence": 700}'));
-  r := pg_temp.pl(uo, org, null, '2026-04-01', 'insurance'); if r <> 'shared 700 open' then v := v || ' business ' || r; end if;
-  r := pg_temp.pl(uo, org, loc, '2026-04-01', 'insurance'); if r <> 'shared missing open' then v := v || ' property ' || r; end if;
+  r := pg_temp.pl(uo, org, null, '2026-04-01', 'insurance'); if r <> 'shared 700 open, shared missing open, shared missing open' then v := v || ' business ' || r; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''business_wide'')', org, loc, 'insurance'));
+  r := pg_temp.pl(uo, org, null, '2026-04-01', 'insurance'); if r <> 'shared 700 open, shared missing open' then v := v || ' one covered ' || r; end if;
+  if pg_temp.close(uo, org, loc2, '2026-04-01', 'locked') not like 'ERR:22023%' then v := v || ' locked with insurance missing;'; end if;
+  r := pg_temp.close(uo, org, loc, '2026-04-01', 'locked'); if r <> '' then v := v || ' covered but refused ' || r; end if;
+  r := pg_temp.pl(uo, org, loc, '2026-03-01', 'insurance'); if r <> 'shared missing open' then v := v || ' March has no such bill ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P9' || v); end if;
 
   -- P10 months that never were worked out are worked out before reading, future months and long periods refused
@@ -214,6 +221,9 @@ begin
   -- a property that was closed for good before the month is not asked for its costs
   update public.locations set archived_at = '2026-05-10' where id = loc2;
   r := pg_temp.pl(uo, org, null, '2026-08-01', 'rent'); if r <> 'shared 180000 open' then v := v || ' archived ' || r; end if;
+  -- asked for by itself: the months it was open, and nothing after
+  r := pg_temp.as_user(uo, format('select string_agg(distinct month::text, %L) from public.fin_profit_and_loss(%L, %L, %L, %L)', ',', org, loc2, '2026-04-01', '2026-08-01'));
+  if r <> '2026-04-01,2026-05-01' then v := v || ' archived alone ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P10' || v); end if;
 
   -- P11 Finance on its own: typed wages show for the owner, who has no HR & Pay module
@@ -223,7 +233,40 @@ begin
   r := pg_temp.pl(ub, org_b, loc_b, '2026-03-01', 'wages'); if r <> 'food_drink 900000 open' then v := v || ' read ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P11' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/11): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE PERIODS TESTS PASSED (%/11)', passed;
+  -- P12 days without takings: refused with the list, then confirmed and kept with the lock; every row says when it was worked out
+  v := '';
+  update public.locations set archived_at = null where id = loc2;
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org, loc, 'insurance'));
+  r := pg_temp.close(uo, org, loc, '2026-07-01', 'locked', null, false); if r not like 'ERR:22023:Some days have no takings%' then v := v || ' not confirmed ' || r; end if;
+  r := pg_temp.close(uo, org, loc, '2026-07-01', 'locked', null, true); if r <> '' then v := v || ' confirmed ' || r; end if;
+  select cardinality(missing_days) || ' ' || (closed_by = uo) || ' ' || missing_days[1] into r from private.fin_months where location_id = loc and month = '2026-07-01' and status = 'locked';
+  if r is distinct from '30 true 2026-07-01' then v := v || ' kept ' || coalesce(r, 'none'); end if;
+  r := pg_temp.as_user(uo, format('select string_agg(distinct lock_missing_days || %L || (worked_out_at is not null), %L) from public.fin_profit_and_loss(%L, %L, %L, %L)', ' ', ',', org, loc, '2026-07-01', '2026-08-01'));
+  if r <> '0 true,30 true' then v := v || ' read ' || r; end if;
+  -- closed days need no confirmation
+  perform pg_temp.as_user(uo, format('select public.fin_set_closed_day(%L, %L, %L, %L)', org, loc, d::date, 'Closed for winter')) from generate_series(date '2026-08-01', '2026-08-31', interval '1 day') d;
+  r := pg_temp.close(uo, org, loc, '2026-08-01', 'locked', null, false); if r <> '' then v := v || ' closed days ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P12' || v); end if;
+
+  -- P13 months that are not real or not here yet have no status
+  v := '';
+  foreach k in array array['infinity', '-infinity', '2090-01-01', '1999-01-01'] loop
+    foreach r in array array['open', 'provisional', 'locked'] loop
+      if pg_temp.close(uo, org, loc, k::date, r) not like 'ERR:22023%' then v := v || ' ' || k || ' ' || r; end if;
+    end loop;
+    if pg_temp.as_user(uo, format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org, loc, k, k)) not like 'ERR:22023%' then v := v || ' read ' || k; end if;
+  end loop;
+  if v = '' then passed := passed + 1; else fails := fails || ('P13' || v); end if;
+
+  -- P14 nothing kept for the pay rule reaches a browser
+  v := '';
+  if not exists (select 1 from private.fin_lock_people) then v := v || ' nothing kept;'; end if;
+  if pg_temp.as_user(ug, 'select count(*) from private.fin_lock_people') not like 'ERR:42501%' then v := v || ' table;'; end if;
+  if pg_temp.as_user(ug, format('select private.fin_unsafe_sums(id, 5)::text from private.fin_months limit 1')) not like 'ERR:42501%' then v := v || ' function;'; end if;
+  if pg_temp.as_user(ug, format('select string_agg(to_jsonb(x)::text, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x', ' ', org, loc, '2026-05-01', '2026-05-01')) ~ 'person|people":|"why"|pay_shown' then v := v || ' answer;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P14' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/14): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE PERIODS TESTS PASSED (%/14)', passed;
 end;
 $t$;

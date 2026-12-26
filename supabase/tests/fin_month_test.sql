@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 4/6: a month worked out from Taventra's own records, against a hand-worked January 2026.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 4.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE MONTH TESTS PASSED (14/14)". Development database only.
+-- Self-rolling-back. success → "FINANCE MONTH TESTS PASSED (22/22)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -88,7 +88,7 @@ begin
   insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests, completed_at)
   values (org, loc, 'Fin wedding', 'wedding', 'completed', '2026-01-17 12:00+00', '2026-01-17 23:00+00', 50, '2026-01-18 09:00+00') returning id into ev1;
   insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests)
-  values (org, loc, 'Fin party', 'party', 'confirmed', '2026-01-24 12:00+00', '2026-01-24 23:00+00', 50);
+  values (org, loc, 'Fin party', 'party', 'confirmed', '2030-01-24 12:00+00', '2030-01-24 23:00+00', 50);
   insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests)
   values (org, loc, 'Fin lunch', 'party', 'completed', '2026-03-07 12:00+00', '2026-03-07 15:00+00', 20) returning id into ev2;
   insert into public.ev_invoices (organisation_id, location_id, event_id, kind, seq, number, content, total_pence, issued_on, due_on) values
@@ -103,7 +103,7 @@ begin
     (org, loc, tr, 'Ann', '2026-01-20 10:00+00', '2026-01-20 11:00+00', 'completed', 6000, 2000, 'manual', null),
     (org, loc, tr, 'Bea', '2026-01-21 10:00+00', '2026-01-21 11:00+00', 'completed', 10000, 2000, 'manual', null),
     (org, loc, tr, 'Cat', '2026-01-22 10:00+00', '2026-01-22 11:00+00', 'no_show', 6000, 2000, 'manual', null),
-    (org, loc, tr, 'Dee', '2026-01-23 10:00+00', '2026-01-23 11:00+00', 'booked', 6000, 2000, 'manual', null),
+    (org, loc, tr, 'Dee', '2030-01-23 10:00+00', '2030-01-23 11:00+00', 'booked', 6000, 2000, 'manual', null),
     (org, loc, tr, 'Eve', '2026-02-02 10:00+00', '2026-02-02 11:00+00', 'completed', 6000, 2000, 'manual', null),
     (org, loc, tr, 'Fay', '2026-01-24 10:00+00', '2026-01-24 11:00+00', 'completed', 6000, 2000, 'integration', cn);
 
@@ -195,7 +195,7 @@ begin
   v := '';
   r := pg_temp.f(org, loc, '2025-12-01', 'rent'); if r <> 'null missing' then v := v || ' rent ' || r; end if;
   r := pg_temp.f(org, loc, '2026-01-01', 'energy'); if r <> 'null missing' then v := v || ' energy ' || r; end if;
-  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, true)', org, loc, 'energy'));
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org, loc, 'energy'));
   r := pg_temp.f(org, loc, '2026-01-01', 'energy'); if r <> 'none' then v := v || ' not used ' || r; end if;
   r := pg_temp.f(org, loc, '2025-12-01', 'stock_food'); if r <> 'null missing' then v := v || ' food sold and no stock ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('F9' || v); end if;
@@ -229,15 +229,15 @@ begin
   -- F12 kept apart
   v := '';
   foreach r in array array[
-    format('select public.fin_refresh(%L, %L, %L, %L)', org, loc2, '2026-01-01', '2026-01-01'),
-    format('select public.fin_refresh(%L, null, %L, %L)', org, '2026-01-01', '2026-01-01'),
+    format('select public.fin_refresh(%L, %L, %L)', org, loc2, '2026-01-01'),
+    format('select public.fin_refresh(%L, null, %L)', org, '2026-01-01'),
     format('select count(*) from public.fin_missing_days(%L, %L, %L)', org, loc2, '2026-01-01'),
     format('select public.fin_set_closed_day(%L, %L, %L, %L)', org, loc2, '2026-01-20', 'Closed')] loop
     if pg_temp.as_user(ug, r) not like 'ERR:42501%' then v := v || ' manager of Site A: ' || r; end if;
     if pg_temp.as_user(ub, r) not like 'ERR:42501%' then v := v || ' business B: ' || r; end if;
     if pg_temp.as_user(uo, r, 'aal1') not like 'ERR:42501%' then v := v || ' aal1: ' || r; end if;
   end loop;
-  if pg_temp.as_user(ug, format('select public.fin_refresh(%L, %L, %L, %L)', org, loc, '2026-01-01', '2026-01-01')) like 'ERR%' then v := v || ' own property;'; end if;
+  if pg_temp.as_user(ug, format('select public.fin_refresh(%L, %L, %L)', org, loc, '2026-01-01')) like 'ERR%' then v := v || ' own property;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('F12' || v); end if;
 
   -- F13 the same again changes nothing, and work done in the last 15 minutes is not repeated
@@ -247,30 +247,133 @@ begin
   perform pg_temp.f(org, loc, '2026-01-01', 'rent');
   select md5(string_agg(to_jsonb(x)::text, '|' order by x.line, x.area)) into k from (select * from private.fin_month_rows where location_id = loc and month = '2026-01-01') x;
   if r is distinct from k then v := v || ' changed;'; end if;
-  r := pg_temp.as_user(uo, format('select public.fin_refresh(%L, %L, %L, %L)', org, loc, '2026-01-01', '2026-03-01'));
-  k := pg_temp.as_user(uo, format('select public.fin_refresh(%L, %L, %L, %L)', org, loc, '2026-01-01', '2026-03-01'));
-  if k <> '0' then v := v || ' repeated ' || r || '/' || k; end if;
-  k := pg_temp.as_user(uo, format('select public.fin_refresh(%L, %L, %L, %L, true)', org, loc, '2026-01-01', '2026-03-01'));
-  if k <> '3' then v := v || ' forced ' || k; end if;
+  delete from private.fin_month_changes where organisation_id = org;
+  k := pg_temp.as_user(uo, format('select public.fin_refresh(%L, %L, %L)', org, loc, '2026-02-01'));
+  if k <> 'recent' then v := v || ' again ' || k; end if;
+  k := pg_temp.as_user(uo, format('select public.fin_refresh(%L, %L, %L, true)', org, loc, '2026-02-01'));
+  if k <> 'recent' then v := v || ' forced within two minutes ' || k; end if;
+  update private.fin_month_runs set worked_out_at = now() - interval '3 minutes' where organisation_id = org;
+  k := pg_temp.as_user(uo, format('select public.fin_refresh(%L, %L, %L)', org, loc, '2026-02-01')) || pg_temp.as_user(uo, format('select public.fin_refresh(%L, %L, %L, true)', org, loc, '2026-02-01'));
+  if k <> 'recentworked_out' then v := v || ' after three minutes ' || k; end if;
+  update private.fin_month_runs set worked_out_at = now() - interval '1 minute' where organisation_id = org;
   perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org,
     jsonb_build_object('location_id', loc, 'supplier_name', 'Printer', 'bill_date', '2026-02-02', 'line', 'marketing', 'net_pence', 100)));
-  k := pg_temp.as_user(uo, format('select public.fin_refresh(%L, %L, %L, %L)', org, loc, '2026-01-01', '2026-03-01'));
-  if k <> '1' then v := v || ' after a bill ' || k; end if;
-  if pg_temp.as_user(uo, format('select public.fin_refresh(%L, %L, %L, %L)', org, loc, '2025-01-01', '2026-02-01')) not like 'ERR:22023%' then v := v || ' 14 months;'; end if;
-  if pg_temp.as_user(uo, format('select public.fin_refresh(%L, %L, %L, %L)', org, loc, '2040-01-01', '2040-02-01')) not like 'ERR:22023%' then v := v || ' the future;'; end if;
+  k := pg_temp.as_user(uo, format('select public.fin_refresh(%L, %L, %L)', org, loc, '2026-02-01')) || pg_temp.as_user(uo, format('select public.fin_refresh(%L, %L, %L)', org, loc, '2026-01-01'));
+  if k <> 'worked_outrecent' then v := v || ' after a bill ' || k; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('F13' || v); end if;
 
-  -- F14 one source per line: a cleaning bill replaces the estimate from Stock, and costs of the business stay apart
+  -- F14 a cleaning bill beside cleaning materials from Stock: the business chooses, neither is dropped quietly
   v := '';
-  perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org,
+  r := pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org,
     jsonb_build_object('location_id', loc, 'supplier_name', 'Cleaner', 'bill_date', '2026-01-02', 'line', 'cleaning', 'net_pence', 700)));
-  r := pg_temp.f(org, loc, '2026-01-01', 'cleaning'); if r <> '700 ok' then v := v || ' cleaning ' || r; end if;
+  r := pg_temp.f(org, loc, '2026-01-01', 'cleaning'); if r <> 'null choose_source' then v := v || ' both ' || r; end if;
+  select source into r from private.fin_month_rows where location_id = loc and month = '2026-01-01' and line = 'cleaning';
+  if r <> 'bills_and_stock' then v := v || ' named ' || r; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'cleaning', 'bills'));
+  r := pg_temp.f(org, loc, '2026-01-01', 'cleaning'); if r <> '700 ok' then v := v || ' bills ' || r; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'cleaning', 'stock'));
+  r := pg_temp.f(org, loc, '2026-01-01', 'cleaning'); if r <> '2000 estimate' then v := v || ' stock ' || r; end if;
   perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, '{"supplier_name": "HMRC", "bill_date": "2026-01-02", "line": "tax", "net_pence": 900}'));
   r := pg_temp.f(org, null, '2026-01-01', 'tax') || ' / ' || pg_temp.f(org, loc, '2026-01-01', 'tax') || ' / ' || pg_temp.f(org, null, '2026-01-01', 'rent');
   if r <> '900 ok / none / none' then v := v || ' tax ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('F14' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE MONTH TESTS FAILED (%/14): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE MONTH TESTS PASSED (%/14)', passed;
+  -- F15 a bill for the whole business beside a module at a property: choose, for stock, repairs and cleaning; nothing added twice
+  v := '';
+  insert into private.fin_bills (organisation_id, company_id, supplier_name, bill_date, from_month, to_month, line, area, net_pence)
+  select org, c.id, 'Wide', '2026-01-02', '2026-01-01', '2026-01-01', x, case when x = 'stock_food' then 'food_drink' else 'shared' end, 100000
+  from (select id from private.fin_companies where organisation_id = org limit 1) c, unnest(array['stock_food', 'repairs', 'cleaning']) x;
+  foreach k in array array['stock_food', 'repairs', 'cleaning'] loop
+    r := pg_temp.f(org, null, '2026-01-01', k); if r <> 'null choose_source' then v := v || ' ' || k || ' ' || r; end if;
+    r := pg_temp.f(org, loc, '2026-01-01', k); if r !~ 'estimate' then v := v || ' property ' || k || ' ' || r; end if;
+  end loop;
+  -- in a month where no module counted anything, the bill counts
+  insert into private.fin_bills (organisation_id, company_id, supplier_name, bill_date, from_month, to_month, line, area, net_pence)
+  select org, id, 'Wide', '2025-07-02', '2025-07-01', '2025-07-01', 'repairs', 'shared', 5000 from private.fin_companies where organisation_id = org limit 1;
+  r := pg_temp.f(org, null, '2025-07-01', 'repairs'); if r <> '5000 ok' then v := v || ' alone ' || r; end if;
+  -- the property's own old bills beside Stock
+  insert into private.fin_bills (organisation_id, location_id, company_id, supplier_name, bill_date, from_month, to_month, line, area, net_pence)
+  select org, loc, id, 'Old', '2026-02-02', '2026-02-01', '2026-02-01', 'stock_food', 'food_drink', 7000 from private.fin_companies where organisation_id = org limit 1;
+  r := pg_temp.f(org, loc, '2026-02-01', 'stock_food'); if r <> 'null choose_source' then v := v || ' own bills ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F15' || v); end if;
+
+  -- F16 a cost of the whole business covers a property only when the business says so, and only in months that have it
+  v := '';
+  perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, '{"supplier_name": "Storage", "bill_date": "2026-01-02", "line": "rent", "net_pence": 5000}'));
+  r := pg_temp.f(org, loc2, '2026-01-01', 'rent'); if r <> 'null missing' then v := v || ' not said ' || r; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L)', org, loc2, 'rent', 'business_wide'));
+  r := pg_temp.f(org, loc2, '2026-01-01', 'rent') || ' ' || pg_temp.f(org, loc2, '2026-02-01', 'rent'); if r <> 'none null missing' then v := v || ' covered ' || r; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, null, %L, %L)', org, 'depreciation', 'not_used'));
+  r := pg_temp.f(org, null, '2026-02-01', 'depreciation'); if r <> '0 ok' then v := v || ' none of it ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F16' || v); end if;
+
+  -- F17 a till changed on 15 June: each day has one source, and the months before keep theirs
+  v := '';
+  insert into public.sales_records (organisation_id, location_id, day, stream, source, net_pence) values
+    (org, loc2, '2026-05-10', 'food_drink', 'square', 100000), (org, loc2, '2026-06-10', 'food_drink', 'square', 50000),
+    (org, loc2, '2026-06-20', 'food_drink', 'toast', 60000), (org, loc2, '2026-06-21', 'food_drink', 'square', 1), (org, loc2, '2026-07-10', 'food_drink', 'toast', 70000);
+  r := pg_temp.f(org, loc2, '2026-06-01', 'sales_food_drink'); if r <> 'null choose_source' then v := v || ' not chosen ' || r; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, %L, %L)', org, loc2, 'sales_food_drink', 'takings', 'toast', '2026-06-15'));
+  r := pg_temp.f(org, loc2, '2026-05-01', 'sales_food_drink') || ', ' || pg_temp.f(org, loc2, '2026-06-01', 'sales_food_drink') || ', ' || pg_temp.f(org, loc2, '2026-07-01', 'sales_food_drink');
+  if r <> '100000 ok, 110000 ok, 70000 ok' then v := v || ' ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F17' || v); end if;
+
+  -- F18 the till was down on 2 October and its takings were typed; the till's 01:00 hour belongs to the 1st
+  insert into public.sales_records (organisation_id, location_id, day, starts_at, stream, source, net_pence) values
+    (org, loc2, '2026-10-01', '2026-10-01 20:00+01', 'rooms', 'square', 30000), (org, loc2, '2026-10-02', '2026-10-02 01:00+01', 'rooms', 'square', 5000),
+    (org, loc2, '2026-10-02', null, 'rooms', 'manual', 40000), (org, loc2, '2026-10-01', null, 'rooms', 'manual', 999);
+  r := pg_temp.f(org, loc2, '2026-10-01', 'sales_rooms');
+  if r = '75000 ok' then passed := passed + 1; else fails := fails || ('F18 ' || r); end if;
+
+  -- F19 events: paid in full by the deposit counts; part-invoiced is an estimate; over but never marked completed is said
+  v := '';
+  insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests, completed_at)
+  values (org, loc2, 'Prepaid', 'party', 'completed', '2026-04-11 12:00+01', '2026-04-11 23:00+01', 50, '2026-04-12 09:00+01') returning id into ev1;
+  insert into public.ev_event_details (event_id, organisation_id, quoted_total_pence) values (ev1, org, 600000) on conflict (event_id) do update set quoted_total_pence = 600000;
+  insert into public.ev_invoices (organisation_id, location_id, event_id, kind, seq, number, content, total_pence, issued_on, due_on)
+  values (org, loc2, ev1, 'deposit', 11, 'FIN-11', '{"vat": {"net_pence": 500000, "vat_pence": 100000}}', 600000, '2026-02-01', '2026-02-08');
+  r := pg_temp.f(org, loc2, '2026-04-01', 'sales_events'); if r <> '500000 ok' then v := v || ' prepaid ' || r; end if;
+  insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests)
+  values (org, loc2, 'Forgotten', 'party', 'confirmed', '2026-04-18 12:00+01', '2026-04-18 23:00+01', 50), (org, loc2, 'Forgotten too', 'party', 'confirmed', '2026-05-18 12:00+01', '2026-05-18 23:00+01', 50);
+  r := pg_temp.f(org, loc2, '2026-04-01', 'sales_events') || ', ' || pg_temp.f(org, loc2, '2026-05-01', 'sales_events');
+  select r || ' ' || string_agg(source, ' ') into r from private.fin_month_rows where location_id = loc2 and month in ('2026-04-01', '2026-05-01') and line = 'sales_events';
+  if r <> '500000 estimate, null missing events_not_completed events_not_completed' then v := v || ' forgotten ' || r; end if;
+  insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests, completed_at)
+  values (org, loc2, 'Part', 'party', 'completed', '2026-08-11 12:00+01', '2026-08-11 23:00+01', 50, '2026-08-12 09:00+01') returning id into ev2;
+  insert into public.ev_invoices (organisation_id, location_id, event_id, kind, seq, number, content, total_pence, issued_on, due_on)
+  values (org, loc2, ev2, 'interim', 12, 'FIN-12', '{"vat": {"net_pence": 100000, "vat_pence": 20000}}', 120000, '2026-02-01', '2026-02-08');
+  r := pg_temp.f(org, loc2, '2026-08-01', 'sales_events'); if r <> '100000 estimate' then v := v || ' interim ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F19' || v); end if;
+
+  -- F20 the same for a past treatment that nobody marked as done
+  insert into public.spa_appointments (organisation_id, location_id, treatment_id, guest_name, starts_at, ends_at, status, price_pence, vat_rate_bp, source) values
+    (org, loc, tr, 'Gil', '2026-01-25 10:00+00', '2026-01-25 11:00+00', 'booked', 6000, 2000, 'manual');
+  r := pg_temp.f(org, loc, '2026-01-01', 'sales_spa');
+  if r = '18333 estimate' then passed := passed + 1; else fails := fails || ('F20 ' || r); end if;
+
+  -- F21 a credit note comes off what Stock counted; a delivery without its cost makes the amount an estimate that says so
+  v := '';
+  perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org,
+    jsonb_build_object('location_id', loc, 'supplier_name', 'Butcher', 'bill_date', '2026-01-20', 'line', 'stock_food', 'area', 'food_drink', 'net_pence', 500, 'is_credit', true)));
+  r := pg_temp.f(org, loc, '2026-01-01', 'stock_food'); if r <> '1502 estimate' then v := v || ' credit ' || r; end if;
+  insert into public.st_movements (organisation_id, location_id, item_id, kind, quantity_change, quantity_after, unit_cost_pence, reason, occurred_at)
+  values (org, loc, it2, 'delivery', 5, 17, 0, null, '2026-01-07 09:00+00');
+  r := pg_temp.f(org, loc, '2026-01-01', 'stock_drink');
+  select r || ' ' || source into r from private.fin_month_rows where location_id = loc and month = '2026-01-01' and line = 'stock_drink';
+  if r <> '3000 estimate stock_some_costs_missing' then v := v || ' no cost ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F21' || v); end if;
+
+  -- F22 dates that would loop or mean nothing
+  v := '';
+  foreach k in array array['-infinity', 'infinity', '2040-01-01', '0001-01-01'] loop
+    foreach r in array array[format('select public.fin_refresh(%L, %L, %L)', org, loc, k), format('select count(*) from public.fin_missing_days(%L, %L, %L)', org, loc, k),
+                             format('select public.fin_set_closed_day(%L, %L, %L, %L)', org, loc, k, 'Closed')] loop
+      if pg_temp.as_user(uo, 'set local statement_timeout = 2000') is null or pg_temp.as_user(uo, r) not like 'ERR:22023%' then v := v || ' ' || r; end if;
+    end loop;
+  end loop;
+  if v = '' then passed := passed + 1; else fails := fails || ('F22' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE MONTH TESTS FAILED (%/22): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE MONTH TESTS PASSED (%/22)', passed;
 end;
 $t$;
