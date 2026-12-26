@@ -9748,7 +9748,7 @@
         "steps": {
           "file": {
             "title": "Export the profit and loss",
-            "body": "In your accounting software, export the profit and loss for one month, or with a column for each month, as Excel (.xlsx) or CSV. A year in one column can't be used. The accounts must be on the first sheet, with their names in one column. Totals and blank rows can stay."
+            "body": "In your accounting software, export the profit and loss for one month, or with a column for each month, as Excel (.xlsx) or CSV. Set the report from the first to the last day of the month, such as 01/12/2026 to 31/12/2026, not from the start of the year, and turn off year to date. The accounts must be on the first sheet, with their names in one column. Totals and blank rows can stay."
           },
           "upload": {
             "title": "Choose the place and the file",
@@ -9757,13 +9757,18 @@
           },
           "check": {
             "title": "Check it against the file",
-            "body": "Under <b>Check before you save</b> <m>1</m>, each month shows its profit beside the file's own profit, and says whether they agree. Open <b>Rows left out</b> <m>2</m> to see every total that wasn't counted. If the two differ, look for a missing row or a wrong sign, correct the file and check it again. When the file could cover more than one month, or a row could be an account or a total, you are asked before you can save.",
+            "body": "Under <b>Check before you save</b> <m>1</m>, each month shows its profit beside the file's own profit, and says whether the accounts add up to it. Open <b>Rows left out</b> <m>2</m> to see every total that wasn't counted. If the two differ, look for a missing row or a wrong sign, correct the file and check it again. When a row could be an account or a total, you are asked before you can save.",
             "alt": "The check of a file that agrees, with the heading and the rows left out highlighted."
           },
           "match": {
-            "title": "Match the accounts and save",
-            "body": "Choose a line for each account that isn't matched <m>1</m>, and check the ones that are suggested <m>2</m>. Finance remembers them for next time. An account you leave as <b>Not matched</b> still counts in the profit, but the other figures stay open. Then save <m>3</m>.",
-            "alt": "The list of accounts, with an account that isn't matched, a suggested one and the save button highlighted."
+            "title": "Match the accounts",
+            "body": "Choose a line for each account that isn't matched <m>1</m>, and check the ones that are suggested <m>2</m>. Finance remembers them for next time. An account you leave as <b>Not matched</b> still counts in the profit, but the other figures stay open.",
+            "alt": "The list of accounts, with an account that isn't matched and a suggested one highlighted."
+          },
+          "month": {
+            "title": "Say that it is one month, and save",
+            "body": "Taventra Hub can't see from the numbers alone whether a column is a month or the year so far: both add up. So look at the dates on the report. If they start before the month, export it again. In a report with a column for each month, sales go up and down from month to month; figures that only grow are often the year so far. Any words in the file that speak of a longer period are shown above the box. Then tick the box <m>1</m> and save <m>2</m>.",
+            "alt": "The box that says the figures are for one month only, and the save button, highlighted."
           },
           "again": {
             "title": "Correct a month later",
@@ -18410,7 +18415,6 @@
         "ledger": "This file shows income with a minus and costs with a plus, so every amount is turned round.",
         "debitCredit": "Read as credit less debit."
       },
-      "agrees": "Agrees",
       "state": {
         "new": "Added.",
         "replaces": "Replaces the accounts from {when}.",
@@ -18532,7 +18536,8 @@
         "titleColumn": "The title of the file says {file}, and its column says {chosen}. Export it again, or correct the heading.",
         "mixedDecimals": "Some amounts have a comma before the pence and others a point: {names}. Write them all the same way, or save the file as .xlsx.",
         "decimals": "Some amounts have more than two decimals: {names}. If the point is for thousands, take it out, or save the file as .xlsx.",
-        "splitAmounts": "These rows have more cells than there are headings: {names}. An amount may be cut at its comma. Export without commas for thousands, or save the file as .xlsx."
+        "splitAmounts": "These rows have more cells than there are headings: {names}. An amount may be cut at its comma. Export without commas for thousands, or save the file as .xlsx.",
+        "onlyTotal": "The only amounts are under Total, and the file doesn't name a month. Export a file with one month, or with a column for each month."
       },
       "monthTotal": "All the accounts together: {amount}.",
       "monthOwn": "The file says {amount}.",
@@ -18545,18 +18550,8 @@
       "uploadedOn": "Uploaded on {when}",
       "lossOf": "Loss of {amount}",
       "byWhen": "{name}, {when}",
-      "confirmMonth": "Tick the box to say that the figures are for that month only.",
-      "onlyMonth": "The figures for {month} are for that month only, not for the year so far or any longer period",
-      "unproved": {
-        "end": "The file says when its period ends, not when it starts. Check that it covers one month.",
-        "notWhole": "The dates in the file aren't those of a calendar month. Check which month the figures belong to.",
-        "longer": "The file also names a longer period than one month. Check that the figures are for one month.",
-        "toDate": "The file speaks of the year so far, or of totals that run on. Check that the figures are for one month.",
-        "addedUp": "The figures look added up: month after month, no account ever falls. Check that each column holds one month.",
-        "trialBalance": "A trial balance often runs from the start of the year. Check that this one covers one month.",
-        "notSaid": "The file doesn't say which period it covers. Check that it is one month."
-      },
-      "checkPeriod": "Check the period",
+      "confirmMonth": "Tick the box to say that the figures are for that month only, not the year so far.",
+      "onlyMonth": "These figures are for {month} only, not the year so far.",
       "question": {
         "title": "Accounts or totals?",
         "hint": "These rows may be totals of the rows above them. Say what each one is before you save, so nothing counts twice.",
@@ -18570,7 +18565,14 @@
       "leftOutWord": "{amount} left out",
       "goneMeta": "You leave this account out, so the profit is without it. If it is income or a cost, give it a line below.",
       "goneMore": "{count, plural, one {# more account} other {# more accounts}} left out. They are listed below.",
-      "onlyEachMonth": "Each column holds that month only, not the year so far: {months}"
+      "onlyEachMonth": "Each column holds its own month only, not the year so far: {months}.",
+      "addsUp": "Adds up to the file's own profit",
+      "onlyMonthHint": "Taventra Hub can check that the accounts add up. It can't see from the numbers whether they are for a month or for the year so far. Look at the report before you tick the box.",
+      "sign": {
+        "words": "The file says {words}. That can mean more or less than one full month.",
+        "addedUp": "The figures look added up through the year: either no account ever falls from month to month, or every account drops at once, as when a new year starts.",
+        "trialBalance": "A trial balance often runs from the start of the year. Check that this one covers one month."
+      }
     }
   }
 }

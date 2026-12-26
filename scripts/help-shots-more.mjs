@@ -1141,7 +1141,13 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       shot(
         "finance-accounts-match",
         "/finance/import",
-        [field("Line for Sundries"), field("Line for Wages"), button("Save 1 month")],
+        [field("Line for Sundries"), field("Line for Wages")],
+        { ...two, run: checkAccounts, wide: true },
+      ),
+      shot(
+        "finance-accounts-month",
+        "/finance/import",
+        [field(/^These figures are for/), button("Save 1 month")],
         { ...two, run: checkAccounts },
       ),
     ])({ twoStep: true }),

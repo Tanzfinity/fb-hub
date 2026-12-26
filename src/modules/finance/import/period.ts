@@ -1,38 +1,24 @@
 /**
- * What a file says about time, and whether that is enough. Pure. A profit and loss is saved month by month, so a year
- * read as one month would be wrong by twelve times and still add up. periodVerdict() is the only place that decides:
+ * What a file says about time. Pure. From the numbers alone nobody can see whether a column is a month or the year so
+ * far, so the person always has to say so before anything is saved (importAccounts). Here a file is refused only on
+ * its structure: no month is named above a longer period, or another month than the chosen one. Any other sign of a
+ * longer period is shown in the words of the file (`signs`) and decides nothing.
  *
- *  - proved: each column that is read is clearly one month;
- *  - ask: a month can be meant, and the person has to say so. This is the answer to every doubt;
- *  - refuse: the file names no single month for the amounts, or another one than the person chose.
- *
- * verdicts.test.ts holds every wording that has come up. Add to it rather than adding special cases here.
+ * verdicts.test.ts holds every wording that has come up.
  */
-import { addMonths } from "../months";
-
-/** Why the person is asked. */
-export type Unproved =
-  /** It says when the period ends, not when it starts. */
-  | "end"
-  /** Its days are not those of a calendar month: 29 November to 26 December. */
-  | "notWhole"
-  /** A year or another longer period stands above the amounts. */
-  | "longer"
-  /** The file speaks of the year so far. */
-  | "toDate"
-  /** Month after month no account ever falls (parse.ts). */
-  | "addedUp"
-  | "trialBalance"
-  | "notSaid";
-
-/** `also`: the other months the same words can mean. `why` null: it is that month from its first day to its last. */
-export type OneMonth = { month: string; also: string[]; why: Unproved | null };
-/** More than one month, in the words of the file. `end`: the month it ends in. */
-export type Longer = { longer: "toDate" | "months"; text: string; end: string | null };
+/**
+ * `also`: the other months the same words can mean. `days`: from its first day to its last, a part of it (or four
+ * weeks around it), or only where it ends.
+ */
+export type OneMonth = { month: string; also: string[]; days: "whole" | "part" | "end" };
+/** What a column is called when it is not a month. */
+export type Period = OneMonth | "toDate" | "longer";
 
 const NAMES = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const NAME =
   "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+/** What stands between "Oct", "Nov" and "Dec 2026". */
+const JOIN = "\\.?\\s*(?:-|to|until|through|and|&|,|/|\\+)?\\s*";
 const DAY = "(\\d{1,2})(?:st|nd|rd|th)?";
 
 /**
@@ -95,9 +81,9 @@ const DATES: [RegExp, (m: string[]) => Mention | null][] = [
     (m) => (+m[2] >= 1 && +m[2] <= 12 ? { day: null, month: +m[2], year: +m[1] } : null),
   ],
   [/(?<![\d/.-])(20\d{2})\b/g, (m) => ({ ...YEAR, year: +m[1] })],
-  // The first month of a range takes its year from the second.
+  // The months before the last one take their year from it.
   [
-    new RegExp(`(?:\\b${DAY}\\s+)?\\b${NAME}(?=\\s*(?:-|to|until|through|and|&|,)\\s*#)`, "gi"),
+    new RegExp(`(?:\\b${DAY}\\s+)?\\b${NAME}(?=${JOIN}(?:${NAME}${JOIN})*#)`, "gi"),
     (m) => ({ day: m[1] ? +m[1] : null, month: nameOf(m[2]), year: null }),
   ],
 ];
@@ -107,25 +93,29 @@ const YEAR_MARK = 0xf000;
 const plain = (marked: string) =>
   marked.replace(/[\ue100-\uefff]/g, "#").replace(/[\uf000-\uf8ff]/g, "~");
 
+/** "Month 9 December 2026", "Periods 1-12 December 2026": the number is not a day. */
+const NUMBERED = new RegExp(
+  `\\b((?:month|period)s?\\s+(?:\\d{1,2}\\s*(?:-|to|and|&)\\s*)?(?:1[0-3]|0?\\d))(?=\\s+${NAME}\\b)(?!.*(?:\\s-\\s|\\bto\\b).*\\d)`,
+  "gi",
+);
 /** The year so far, and totals that run on. Not "month to date" or "period to date": those are in one period. */
 const TO_DATE =
-  /\b(?:ytd|(?:year|yr)[\s-]?to[\s-]?date|(?<!\b(?:month|period)[\s-])to[\s-]date|cumulative|accumulated|running totals?|ltm|(?:rolling|moving|trailing) (?:\d|twelve|annual|year|total)\w*)\b|\b(?:year|yr) to #/i;
-const PERIOD_TO_DATE = /\b(?:ptd|period[\s-]to[\s-]date)\b/i;
-/** "December 2026 with year to date": the month, and the year so far beside it. */
-const WITH_TO_DATE =
-  /(?:\b(?:with|and|plus|including|incl\.?)|[&+])\s+(?:the\s+)?(?:ytd|(?:year|yr)[\s-]?to[\s-]?date|cumulative)\b/i;
+  /\b(?:ytd|(?:year|yr)[\s-]?to[\s-]?date|(?<!\b(?:month|period)[\s-])to[\s-]date|cumulative|accumulated|running totals?|ltm|(?:rolling|moving|trailing) (?:\d|twelve|annual|year|total)\w*)\b/i;
 /** A year and the dates that belong to it: "Year ended #", "Accounting year: # - #", "Financial year ~". */
 const YEAR_OF =
   /\b(?:years?|yrs?|y\/e|ye)\b\W*(?:(ended|ending|ends?|to|from|starts?|starting|beginning)\b\W*)?(?:~|#(\s*(?:-|to|until|through)\s*#)?)/i;
-const YEAR_WORD = /\b(?:years?|yrs?|annual|y\/e|ye)\b/i;
 const LONG =
-  /\b(?:h[12]|q[1-4])\b|\bhalf[\s-]year|\bquarter (?:ended|ending|to|[1-4])\b|\b(?:1st|2nd|3rd|4th|first|second|third|fourth|last) quarter\b|\b(?:[2-9]|\d{2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|eighteen)[\s-]?months?\b/i;
+  /\b(?:years?|yrs?|annual|y\/e|ye|h[12]|q[1-4]|quarters?|half[\s-]year(?:ly)?|(?:[2-9]|\d{2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|eighteen)[\s-]?months?|(?:periods?|months?)\s*\d{1,2}\s*(?:-|to|through|and|&)\s*(?:(?:period|month)\s*)?\d{1,2})\b/i;
 const WEEKS = /\b(\d{1,2})[\s-]?weeks?\b/i;
+const isLong = (words: string) => LONG.test(words) || +(WEEKS.exec(words)?.[1] ?? 0) > 5;
 const END =
   /\b(?:ended|ending|ends?|as at|as of|up to|to|until|at)\b(?: date)?\W*(?:month \d+\W*)?#/i;
 const START = /\b(?:from|start(?:s|ing)?|begin(?:s|ning)?)\b(?: date)?\W*(?:month \d+\W*)?#/i;
+/** What the amounts are compared with: its dates are not theirs. */
 const COMPARED = /\b(?:vs?\.?|versus|compared|against|prior|previous|last year)\b.*$/i;
-
+const LAST_YEAR = /\b(?:prior|previous|last) years?\b(?!\s*to\b)/gi;
+/** "Month: December", with the year somewhere else or nowhere. */
+const BARE = new RegExp(`(?:^\\W*|\\bmonth\\W+(?:of\\s+)?)${NAME}\\W*$`, "i");
 /** "Period 9" of a year: one period, though not which month. "Periods 1 to 9" are more. */
 const ONE_PERIOD =
   /\b(?:period|month|pd|p)[\s.:]?\s*(?:no\.?\s*)?\d{1,2}\b(?!\s*(?:-|to|until|through|&|and|,)\s*(?:(?:period|month|p)\s*)?\d)/i;
@@ -140,9 +130,10 @@ const at = (m: Mention, day: number) => Date.UTC(m.year!, m.month - 1, day);
 
 type Claim =
   | (OneMonth & { until: Mention })
-  | Longer
+  /** More than one month. `end`: the month it ends in. */
+  | { long: string | null }
   /** One side of a range that two cells or rows share. */
-  | { start: Mention; text: string }
+  | { start: Mention }
   /** A date and nothing more. */
   | { date: Mention };
 
@@ -155,37 +146,46 @@ const daysOf = (from: number, to: number) => {
   return [...days].sort((a, b) => b[1] - a[1]).map(([m]) => m);
 };
 /** The month a period of about four weeks belongs to: the one with most of its days. */
-function about(from: number, until: Mention, why: Unproved): Claim {
+function about(from: number, until: Mention, days: OneMonth["days"]): Claim {
   const [month, ...also] = daysOf(from, at(until, until.day!));
-  return { month, also, why, until };
+  return { month, also, days, until };
 }
 /** Ends there, and nobody says when it starts. */
 const endsOn = (m: Mention): Claim => {
   const until = { ...m, day: m.day ?? lastDay(m.year!, m.month) };
   return about(at(until, until.day - SHORTEST + 1), until, "end");
 };
-function range(a: Mention, b: Mention, text: string): Claim {
+function range(a: Mention, b: Mention): Claim {
   const from = at(a, a.day ?? 1);
   const until = { ...b, day: b.day ?? lastDay(b.year!, b.month) };
   const days = Math.round((at(until, until.day) - from) / DAY_MS) + 1;
   if (a.year === b.year && a.month === b.month && days > 0) {
     const whole = (a.day ?? 1) === 1 && until.day === lastDay(b.year!, b.month);
-    return { month: first(b.year!, b.month), also: [], why: whole ? null : "notWhole", until };
+    return { month: first(b.year!, b.month), also: [], days: whole ? "whole" : "part", until };
   }
   // "Report 05/01/2027 December 2026" is no range: the one without a day is probably the month.
   if (days <= 0) {
     const [is, other] = a.day !== null && b.day === null ? [b, a] : [a, b];
     const also = [first(other.year!, other.month)];
-    return { month: first(is.year!, is.month), also, why: "notWhole", until: is };
+    return { month: first(is.year!, is.month), also, days: "part", until: is };
   }
-  if (days >= SHORTEST && days <= LONGEST) return about(from, until, "notWhole");
-  return { longer: "months", text, end: first(b.year!, b.month) };
+  if (days >= SHORTEST && days <= LONGEST) return about(from, until, "part");
+  return { long: first(b.year!, b.month) };
 }
 
-/** `rest`: the words that say nothing about time. */
-function readText(cell: string): { claims: Claim[]; rest: string } {
-  const text = cell.replace(/[\u2012-\u2014\u2212]/g, "-");
-  let marked = text;
+type Read = {
+  claims: Claim[];
+  /** It speaks of the year so far, or of another longer period. */
+  words: "toDate" | "longer" | null;
+  /** The words that say nothing about time. */
+  rest: string;
+  /** A calendar year, and a month without a year: "Year 2026 Month December". */
+  year: number | null;
+  bare: number | null;
+};
+
+function readText(cell: string): Read {
+  let marked = cell.replace(/[\u2012-\u2014\u2212]/g, "-").replace(NUMBERED, "$1,");
   const found: Mention[] = [];
   DATES.forEach(([words, read], i) => {
     // The last one looks at what follows, which is a mark by then.
@@ -201,19 +201,26 @@ function readText(cell: string): { claims: Claim[]; rest: string } {
         marked.slice(hit.index + hit[0].length);
     }
   });
-  // What it is compared with is not its period.
-  marked = marked.replace(COMPARED, "");
-  const rest = plain(marked)
-    .replace(TO_DATE, " ")
-    .replace(LONG, " ")
-    .replace(YEAR_WORD, " ")
-    .replace(WEEKS, " ")
-    .replace(
-      /\b(?:for|the|month|period|financial|fiscal|accounting|calendar|date|ended|ending|ends?|starts?|starting|beginning|as|at|of|from|up|to|until|through|and|with|months?|actuals?|gbp|\d{1,2}(?:st|nd|rd|th)?)\b/gi,
-      " ",
-    )
-    .replace(/[\s#~£()&+,.:;/-]/g, "");
+  const all = plain(marked).replace(LAST_YEAR, " ");
+  const isToDate = TO_DATE.test(all);
+  const out: Read = {
+    claims: [],
+    words: isToDate ? "toDate" : isLong(all) ? "longer" : null,
+    rest: all
+      .replace(TO_DATE, " ")
+      .replace(LONG, " ")
+      .replace(WEEKS, " ")
+      .replace(
+        /\b(?:for|the|month|period|financial|fiscal|accounting|calendar|date|ended|ending|ends?|starts?|starting|beginning|as|at|of|from|up|to|until|through|and|with|months?|actuals?|gbp|\d{1,2}(?:st|nd|rd|th)?)\b/gi,
+        " ",
+      )
+      .replace(/[\s#~£()&+,.:;/-]/g, ""),
+    year: found.find((m) => !m.month && !m.financial)?.year ?? null,
+    bare: null,
+  };
+  const { claims } = out;
 
+  marked = marked.replace(COMPARED, "");
   /** The dates still in the text. January takes the year of December 2026, November that before January 2027. */
   const mentions = () => {
     const list = [...marked.matchAll(/[\ue100-\uefff]/g)].map(
@@ -226,115 +233,75 @@ function readText(cell: string): { claims: Claim[]; rest: string } {
         : { ...m, year: next.year! - (m.month > next.month ? 1 : 0) };
     });
   };
-  const monthOfLast = () => {
-    const last = mentions().at(-1);
-    return last ? first(last.year!, last.month) : null;
-  };
-  const claims: Claim[] = [];
-  const longer = (kind: Longer["longer"], end: string | null) =>
-    claims.push({ longer: kind, text, end });
-  const drop = (from: number, length: number) =>
-    (marked = `${marked.slice(0, from)} ${marked.slice(from + length)}`);
-
-  const beside = WITH_TO_DATE.exec(marked);
-  if (beside) {
-    longer("toDate", null);
-    drop(beside.index, beside[0].length);
-  }
-  if (TO_DATE.test(plain(marked))) {
-    longer("toDate", monthOfLast());
-    return { claims, rest };
-  }
   // The year first: a month beside it can still be the month of the amounts.
   const year = YEAR_OF.exec(plain(marked));
-  const isDated = mentions().length > 0;
   if (year) {
-    const [all, joins, second] = year;
-    const before = mentions().slice(
-      0,
-      [...plain(marked.slice(0, year.index)).matchAll(/#/g)].length,
-    );
-    const [a, b] = mentions().slice(before.length);
-    const isRange = second !== undefined && a && b && at(a, a.day ?? 1) < at(b, b.day ?? 28);
-    const end = isRange ? b : /^(?:from|start|begin)/i.test(joins ?? "") ? null : a;
-    if (all.endsWith("~")) {
-      longer("months", null);
-      drop(year.index, all.length);
-    } else if (!isRange && !joins && a.day === null) {
-      // "Financial year, December 2026"
-      longer("months", null);
-      drop(year.index, all.length - 1 - (second?.length ?? 0));
-    } else {
-      longer("months", end ? first(end.year!, end.month) : null);
-      drop(year.index, all.length - (isRange ? 0 : (second?.length ?? 0)));
+    const [text, joins, second = ""] = year;
+    const before = plain(marked.slice(0, year.index)).split("#").length - 1;
+    const [a, b] = mentions().slice(before);
+    const isRange = second !== "" && at(a, a.day ?? 1) < at(b, b.day ?? 28);
+    // "Financial year, December 2026" names a month.
+    if (text.endsWith("~") || isRange || joins || a.day !== null) {
+      const end = text.endsWith("~") || /^(?:from|start|begin)/i.test(joins ?? "") ? null : a;
+      const last = isRange ? b : end;
+      claims.push({ long: last && first(last.year!, last.month) });
+      const length = text.length - (isRange ? 0 : second.length);
+      marked = `${marked.slice(0, year.index)} ${marked.slice(year.index + length)}`;
     }
-  } else if (YEAR_WORD.test(plain(marked)) && (isDated || rest === "")) {
-    longer("months", null);
-  } else if (isDated && found.some((m) => m.financial)) longer("months", null);
-
-  const words = plain(marked);
-  const months = mentions();
-  const weeks = WEEKS.exec(words);
-  if (
-    (LONG.test(words) && (months.length || rest === "")) ||
-    (weeks && +weeks[1] > 5 && months[0])
-  ) {
-    longer("months", monthOfLast());
-    return { claims, rest };
   }
+  const words = plain(marked);
+  const name = BARE.exec(words);
+  if (name) out.bare = nameOf(name[1]);
+  const months = mentions();
   const last = months.at(-1);
   if (!last) {
     // "2026" says a year; "Hotel 2026 Ltd" does not.
-    if (
-      claims.length === 0 &&
-      words.includes("~") &&
-      (rest === "" || /\b(?:accounts|profit)\b/i.test(text) || found.some((m) => m.financial))
-    )
-      longer("months", null);
-    return { claims, rest };
+    const isYear = out.rest === "" || /\b(?:accounts|profit)\b/i.test(cell);
+    if (words.includes("~") && (isYear || found.some((m) => m.financial)))
+      claims.push({ long: null });
+    return out;
   }
+  if (found.some((m) => m.financial)) out.words ??= "longer";
   const fromDay = /\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:-|to)\s*#/i.exec(words);
   const isMonth = /\bmonth\b(?! \d)/i.test(words);
-  if (months.length > 1) claims.push(range(months[0], last, text));
-  else if (fromDay && last.day !== null)
-    claims.push(range({ ...last, day: +fromDay[1] }, last, text));
+  const weeks = WEEKS.exec(words);
+  if (isLong(words) && END.test(words.replace(/\bto[\s-]date\b/i, " ")))
+    claims.push({ long: first(last.year!, last.month) });
+  else if (months.length > 1) claims.push(range(months[0], last));
+  else if (fromDay && last.day !== null) claims.push(range({ ...last, day: +fromDay[1] }, last));
   else if (weeks && last.day !== null)
     claims.push(about(at(last, last.day - 7 * +weeks[1] + 1), last, "end"));
-  else if (START.test(words) && !isMonth) claims.push({ start: last, text });
+  else if (START.test(words) && !isMonth) claims.push({ start: last });
   else if (isMonth || (last.day === null && !END.test(words))) {
-    const whole =
+    const isWhole =
       last.day === null || last.day === 1 || last.day === lastDay(last.year!, last.month);
     claims.push(
-      whole
-        ? {
-            month: first(last.year!, last.month),
-            also: [],
-            why: PERIOD_TO_DATE.test(words) ? "end" : null,
-            until: last,
-          }
+      isWhole
+        ? { month: first(last.year!, last.month), also: [], days: "whole", until: last }
         : endsOn(last),
     );
   } else if (END.test(words)) claims.push(endsOn(last));
   else claims.push({ date: last });
-  return { claims, rest };
+  return out;
 }
 
 /** The period a column heading names and nothing else ("Dec 2026 Budget" is not December). */
-export function periodOfHeading(cell: string): OneMonth | Longer | null {
-  const { claims, rest } = readText(cell);
-  if (rest !== "" || claims.length === 0) return null;
-  const longer = claims.find((c) => "longer" in c);
-  const one = claims.find((c) => "month" in c);
-  if (longer?.longer === "toDate" || (longer && !one)) return longer;
-  if (one) return { month: one.month, also: one.also, why: longer ? "longer" : one.why };
-  const alone = claims[0];
-  if (!("date" in alone)) return null;
+export function periodOfHeading(cell: string): Period | null {
+  const { claims, rest, words } = readText(cell);
+  if (rest !== "") return null;
+  if (words || claims.some((c) => "long" in c)) return words ?? "longer";
+  const [one] = claims;
+  if (!one) return null;
+  if ("month" in one) return { month: one.month, also: one.also, days: one.days };
+  if (!("date" in one)) return null;
   // A spreadsheet keeps "Dec 2026" as 01/12/2026. Any other day is where something ends.
-  const { day, month, year } = alone.date;
-  if (day === 1) return { month: first(year!, month), also: [], why: null };
-  const end = endsOn(alone.date) as OneMonth;
-  return { month: end.month, also: end.also, why: end.why };
+  const { day, month, year } = one.date;
+  if (day === 1) return { month: first(year!, month), also: [], days: "whole" };
+  const end = endsOn(one.date) as OneMonth;
+  return { month: end.month, also: end.also, days: "end" };
 }
+/** "Budget YTD", "Full year": no month, whatever else it is. */
+export const longerWords = (cell: string) => readText(cell).words;
 
 /** When the report was made, not what it covers. */
 const MADE =
@@ -343,18 +310,31 @@ const MADE =
 const LABEL =
   /:$|^(?:date )?(?:from|to)$|\b(?:ended|ending|as at|as of|to|from|month|period|year|for|date|starts?|ends?)$/i;
 
+type Said = { text: string };
 /** What the rows above the table say. `dates`: a last day of a month alone, which may be when it was printed. */
 export type Titles = {
-  months: OneMonth[];
-  longer: Longer[];
-  dates: OneMonth[];
+  months: (OneMonth & Said)[];
+  longer: ({ long: string | null } & Said)[];
+  dates: (OneMonth & Said)[];
+  /** The cells that speak of a longer period. */
+  signs: string[];
   /** A numbered period of a year, without a date. */
   isOnePeriod: boolean;
+  year: number | null;
+  bare: ({ month: number } & Said) | null;
 };
 
 export function readTitles(rows: string[][]): Titles {
   const claims: { claim: Claim; text: string }[] = [];
-  let isOnePeriod = false;
+  const out: Titles = {
+    months: [],
+    longer: [],
+    dates: [],
+    signs: [],
+    isOnePeriod: false,
+    year: null,
+    bare: null,
+  };
   for (const row of rows) {
     // A merged title is there once for each of its columns.
     const cells = row.map((c) => c.trim()).filter((c, i, all) => c && c !== all[i - 1]);
@@ -364,17 +344,16 @@ export function readTitles(rows: string[][]): Titles {
         cells.splice(i - 1, 3, cells.slice(i - 1, i + 2).join(" "));
     for (let i = 0; i < cells.length; i++) {
       let text = cells[i];
-      const alone = !/\d/.test(text);
-      if (alone && LABEL.test(text) && i + 1 < cells.length) text = `${text} ${cells[++i]}`;
-      else if (alone && MADE.test(text)) i++;
+      const isLabel = !/\d/.test(text) && (LABEL.test(text) || MADE.test(text));
+      if (isLabel && i + 1 < cells.length) text = `${text} ${cells[++i]}`;
+      const read = readText(text);
+      if (read.words) out.signs.push(text);
       if (MADE.test(text)) continue;
-      const read = readText(text).claims;
-      claims.push(...read.map((claim) => ({ claim, text })));
-      if (
-        ONE_PERIOD.test(text) &&
-        read.every((c) => "longer" in c && c.longer === "months" && !c.end)
-      )
-        isOnePeriod = true;
+      claims.push(...read.claims.map((claim) => ({ claim, text })));
+      out.year ??= read.year;
+      if (read.bare) out.bare ??= { month: read.bare, text };
+      if (ONE_PERIOD.test(text) && read.claims.every((c) => "long" in c && !c.long))
+        out.isOnePeriod = true;
     }
   }
   // "From" and "To" on two rows or in two cells are one range.
@@ -382,47 +361,36 @@ export function readTitles(rows: string[][]): Titles {
   if (start >= 0) {
     const { claim, text } = claims[start] as { claim: { start: Mention }; text: string };
     const ends = ({ claim: c }: { claim: Claim }) =>
-      "date" in c || ("month" in c && c.why !== null);
+      "date" in c || ("month" in c && c.days !== "whole");
     const end = claims.findIndex((c, i) => i > start && ends(c));
-    const until = end < 0 ? null : claims[end].claim;
-    const both = until ? `${text}, ${claims[end].text}` : text;
-    const joined: Claim = !until
-      ? { longer: "months", text, end: null }
-      : range(
-          claim.start,
-          "date" in until ? until.date : (until as { until: Mention }).until,
-          both,
-        );
+    const until = end < 0 ? null : (claims[end].claim as { date: Mention } | { until: Mention });
+    const joined = until
+      ? {
+          claim: range(claim.start, "date" in until ? until.date : until.until),
+          text: `${text}, ${claims[end].text}`,
+        }
+      : { claim: { long: null }, text };
     if (end >= 0) claims.splice(end, 1);
-    claims.splice(start, 1, { claim: joined, text: both });
+    claims.splice(start, 1, joined);
   }
-  const list = claims.map((c) => c.claim);
-  return {
-    months: list.filter((c) => "month" in c),
-    longer: list.filter((c) => "longer" in c),
-    dates: list.flatMap((c) =>
-      "date" in c && c.date.day === lastDay(c.date.year!, c.date.month)
-        ? [endsOn(c.date) as OneMonth]
-        : [],
-    ),
-    isOnePeriod,
-  };
+  for (const { claim: c, text } of claims) {
+    if ("month" in c) out.months.push({ ...c, text });
+    else if ("long" in c) out.longer.push({ ...c, text });
+    else if ("date" in c && c.date.day === lastDay(c.date.year!, c.date.month))
+      out.dates.push({ ...(endsOn(c.date) as OneMonth), text });
+  }
+  return out;
 }
 
 // The verdict --------------------------------------------------------------------------
 
-/** Two or more months in a row: then each column is one of them. */
-function sideBySide(months: string[]) {
-  const all = [...new Set(months)].sort();
-  return all.length > 1 && all.every((m, i) => i === 0 || addMonths(all[i - 1], 1) === m);
-}
 const means = (p: OneMonth, month: string) => p.month === month || p.also.includes(month);
 
 export type Verdict =
   /** `month`: the month of a column of amounts without one, if the file or the person names it. */
-  | { ask: Unproved | null; month: string | null }
+  | { month: string | null; signs: string[] }
   | {
-      refuse: "notOneMonth" | "titleMonth" | "titleColumn";
+      refuse: "notOneMonth" | "onlyTotal" | "titleMonth" | "titleColumn";
       /** The words of the longer period, or the two months. */
       names: string[];
     };
@@ -430,65 +398,60 @@ export type Verdict =
 export function periodVerdict({
   titles,
   columns,
-  isMonthColumn,
-  isTrialBalance,
+  column,
   chosen,
 }: {
   titles: Titles;
   /** The columns that name a month. None: one column of amounts, or debit and credit. */
-  columns: OneMonth[];
-  /** The one column is called "Month" or "This month". */
-  isMonthColumn: boolean;
-  isTrialBalance: boolean;
+  columns: (OneMonth & { name: string })[];
+  /** The one column is called "This month", or only "Total". */
+  column: "month" | "total" | null;
   chosen: string | null;
 }): Verdict {
-  const { months: named, longer, dates } = titles;
-  const isToDate = longer.some((l) => l.longer === "toDate");
+  const { longer, dates, bare, year } = titles;
   const tooLong = (): Verdict => ({
     refuse: "notOneMonth",
     names: [...new Set(longer.map((l) => l.text))],
   });
+  const unclear = (list: (OneMonth & Said)[]) =>
+    list.filter((m) => m.days !== "whole").map((m) => m.text);
+  const signs = [...titles.signs, ...longer.map((l) => l.text), ...unclear(titles.months)];
+  const said = (more: string[] = []) => [...new Set([...signs, ...more])];
 
   if (columns.length) {
     const months = [...new Set(columns.map((c) => c.month))];
     // "Year ended 31 December 2026" above "31 Dec 2026": where the year ends, not a month.
     const isYearEnd = (c: OneMonth) =>
-      c.why === "end" && longer.some((l) => l.end?.slice(4) === c.month.slice(4));
+      c.days === "end" && longer.some((l) => l.long?.slice(4) === c.month.slice(4));
     if (columns.every(isYearEnd)) return tooLong();
-    const isNamed = (month: string) => named.some((n) => means(n, month));
-    if (months.length === 1 && named.length && !columns.some((c) => isNamed(c.month)))
-      return { refuse: "titleColumn", names: [named[0].month, months[0]] };
-    const settled = (c: OneMonth) => named.some((n) => n.why === null && n.month === c.month);
-    const open = columns.find((c) => c.why !== null && !settled(c));
-    const clear = sideBySide(months);
-    const ask = isToDate
-      ? "toDate"
-      : open
-        ? open.why
-        : longer.length && !clear
-          ? "longer"
-          : months.length === 1 && named.length && named.every((n) => n.why)
-            ? named[0].why
-            : null;
-    return { ask, month: null };
+    if (
+      months.length === 1 &&
+      titles.months.length &&
+      !titles.months.some((n) => means(n, months[0]))
+    )
+      return { refuse: "titleColumn", names: [titles.months[0].month, months[0]] };
+    const isSettled = (c: OneMonth) =>
+      titles.months.some((n) => n.days === "whole" && n.month === c.month);
+    const open = columns.filter((c) => !isSettled(c)).map((c) => ({ ...c, text: c.name }));
+    return { month: null, signs: said(unclear(open)) };
   }
 
-  const could = named.length ? named : dates;
-  if (named.length === 0 && longer.length && !isMonthColumn && !titles.isOnePeriod)
-    return tooLong();
+  const of = year ?? (chosen ? +chosen.slice(0, 4) : null);
+  const named =
+    titles.months.length || !bare || !of
+      ? titles.months
+      : [{ month: first(of, bare.month), also: [], days: "whole" as const, text: bare.text }];
+  const isNamed = named.length > 0 || bare !== null || titles.isOnePeriod || column === "month";
+  if (!isNamed && longer.length) return tooLong();
+  if (!isNamed && !dates.length && column === "total") return { refuse: "onlyTotal", names: [] };
   if (named.length && chosen && !named.some((n) => means(n, chosen)))
     return { refuse: "titleMonth", names: [named[0].month, chosen] };
+  const could = named.length ? named : dates;
   const months = [...new Set(could.map((n) => n.month))];
   const month = chosen ?? (months.length === 1 ? months[0] : null);
-  const one = could.find((n) => month !== null && means(n, month));
-  const ask = isTrialBalance
-    ? "trialBalance"
-    : isToDate
-      ? "toDate"
-      : longer.length
-        ? "longer"
-        : isMonthColumn || (months.length === 1 && could.some((n) => n.why === null))
-          ? null
-          : (one?.why ?? (months.length > 1 ? "longer" : "notSaid"));
-  return { ask, month };
+  const used = could.filter((n) => month !== null && means(n, month));
+  return {
+    month,
+    signs: said(named.length > 1 && months.length > 1 ? named.map((n) => n.text) : unclear(used)),
+  };
 }

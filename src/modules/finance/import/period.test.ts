@@ -7,8 +7,7 @@ const title = (...rows: string[]) =>
   periodVerdict({
     titles: readTitles(rows.map((r) => r.split("|"))),
     columns: [],
-    isMonthColumn: false,
-    isTrialBalance: false,
+    column: null,
     chosen: null,
   });
 
@@ -28,7 +27,7 @@ describe("a heading", () => {
     "Dec 2026 Actual",
     "Dec 2026 (£)",
   ])("%s proves December 2026", (text) =>
-    expect(periodOfHeading(text)).toEqual({ month: DEC, also: [], why: null }),
+    expect(periodOfHeading(text)).toEqual({ month: DEC, also: [], days: "whole" }),
   );
   it.each([
     "31 Dec 2026",
@@ -39,21 +38,17 @@ describe("a heading", () => {
     "To 31/12/26",
     "4 weeks ended 27 December 2026",
   ])("%s ends in December 2026 and does not say where it starts", (text) =>
-    expect(periodOfHeading(text)).toMatchObject({ month: DEC, why: "end" }),
+    expect(periodOfHeading(text)).toMatchObject({ month: DEC, days: "end" }),
   );
-  it.each([
-    "YTD",
-    "Year to date",
-    "Dec 2026 YTD",
-    "YTD Dec 2026",
-    "Yr to date",
-    "Cumulative",
-    "Year to 31 Dec 2026",
-  ])("%s is a year so far", (text) =>
-    expect(periodOfHeading(text)).toMatchObject({ longer: "toDate" }),
+  it.each(["YTD", "Year to date", "Dec 2026 YTD", "YTD Dec 2026", "Yr to date", "Cumulative"])(
+    "%s is a year so far",
+    (text) => expect(periodOfHeading(text)).toBe("toDate"),
   );
   it.each([
     "Jan - Dec 2026",
+    "Year to 31 Dec 2026",
+    "Nov/Dec 2026",
+    "Oct Nov Dec 2026",
     "Jan-Dec 2026",
     "Jan 26 - Dec 26",
     "1 April 2025 to 31 March 2026",
@@ -66,9 +61,7 @@ describe("a heading", () => {
     "2025-26",
     "2026",
     "52 weeks ended 27 December 2026",
-  ])("%s is more than one month", (text) =>
-    expect(periodOfHeading(text)).toMatchObject({ longer: "months" }),
-  );
+  ])("%s is more than one month", (text) => expect(periodOfHeading(text)).toBe("longer"));
   it.each(["Dec", "Total", "Dec 2026 Budget", "13/2026", "Hotel A", "Amount", ""])(
     "%s names no month",
     (text) => expect(periodOfHeading(text)).toBeNull(),
@@ -86,7 +79,7 @@ describe("the rows above the table", () => {
     ["Period: 1st December 2026 to 31st December 2026", "Printed on 05/01/2027"],
     ["Printed:|05 January 2027", "For the month of December 2026"],
     ["December 2026 compared with December 2025"],
-  ])("%s: one month", (...rows) => expect(title(...rows)).toEqual({ month: DEC, ask: null }));
+  ])("%s: one month", (...rows) => expect(title(...rows)).toEqual({ month: DEC, signs: [] }));
   it.each([
     [["January - December 2026"], "January - December 2026"],
     [
@@ -115,7 +108,7 @@ describe("the rows above the table", () => {
     ["31 December 2026"],
     ["Balance to|31/12/2026"],
   ])("%s: an end without a start", (...rows) =>
-    expect(title(...rows)).toEqual({ month: DEC, ask: "end" }),
+    expect(title(...rows)).toEqual({ month: DEC, signs: [rows.at(-1)!.replace("|", " ")] }),
   );
   it.each([
     ["Example Hotel", "Profit and Loss"],
@@ -125,9 +118,10 @@ describe("the rows above the table", () => {
     ["May Hotel"],
     ["05/01/2027"],
   ])("%s: nothing about the period", (...rows) =>
-    expect(title(...rows)).toEqual({ month: null, ask: "notSaid" }),
+    expect(title(...rows)).toEqual({ month: null, signs: [] }),
   );
-  it("two rows with a month each: the person chooses, and has to say it", () => {
-    expect(title("November 2026", "December 2026")).toEqual({ month: null, ask: "longer" });
+  it("two rows with a month each: the person chooses, and sees both", () => {
+    const signs = ["November 2026", "December 2026"];
+    expect(title(...signs)).toEqual({ month: null, signs });
   });
 });

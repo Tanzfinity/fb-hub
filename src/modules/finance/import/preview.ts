@@ -1,5 +1,5 @@
 import { LEFT_OUT, matchOf, suggest, type Match, type MatchLine } from "./match";
-import { readAmounts, type Answer, type MonthSum, type ParsedAccounts } from "./parse";
+import { readAmounts, readEffect, type Answer, type MonthSum, type ParsedAccounts } from "./parse";
 
 /** What the preview shows and what is then saved: the page and the server work it out with the same functions. */
 
@@ -90,6 +90,19 @@ export function monthsOf(p: ParsedAccounts, check: ImportCheck, choices: Choices
     }),
   };
 }
+
+/** What each account does to the profit, all months together. */
+export const effectsOf = (rows: ReturnType<typeof readAmounts>["rows"], choices: Choices) =>
+  Object.fromEntries(
+    rows.map(({ key, amounts, assumed }) => [
+      key,
+      readEffect(
+        Object.values(amounts).reduce((a, b) => a + b, 0),
+        assumed,
+        choices[key]?.line ?? null,
+      ),
+    ]),
+  );
 
 /** Months that can be saved. A locked month, and one after the property closed, stay as they are. */
 export const canSave = (m: { state: MonthState }) => m.state !== "locked" && m.state !== "closed";

@@ -5,10 +5,10 @@ import { parseAccounts, type AccountRow } from "./parse";
 
 /**
  * Every title and heading that a review or an accounting package has shown us, with what the file must lead to:
- *  - `proved`: each column that is read is clearly one month;
- *  - `ask`: the person has to say that it is, and the server insists;
+ *  - `none`: nothing in the file speaks of a longer period. The person still has to say that it is one month;
+ *  - `warn`: the same, with the words of the file above the tick;
  *  - anything else: refused, with that problem.
- * Add to this table; do not take out of it. A year that is saved as a month still "agrees".
+ * Add to this table; do not take out of it.
  */
 const DEC = "2026-12-01";
 const NOV = "2026-11-01";
@@ -17,8 +17,13 @@ const JAN = "2027-01-01";
 
 const read = (csv: string, month: string | null) =>
   parseAccounts(parseCsv(csv), { today: "2027-02-10", month, unquoted: isUnquoted(csv) });
+const ok = (csv: string, month: string | null = null) => {
+  const p = read(csv, month);
+  if ("problem" in p) throw new Error(p.problem);
+  return p;
+};
 
-/** Rows that agree, for a table with this many columns of amounts. They fall, so they do not look added up. */
+/** Rows for a table with this many columns of amounts. Sales fall and rent rises, so they do not look added up. */
 function body(top: string) {
   const heads = top.trimEnd().split("\n").at(-1)!;
   if (/debit/i.test(heads)) return "4000,Sales,,500\n7000,Rent,100,\n";
@@ -31,7 +36,8 @@ function body(top: string) {
 type Row = [top: string, chosen: string | null, verdict: string, months?: string[]];
 const check = ([top, chosen, verdict, months]: Row) => {
   const p = read(top + body(top), chosen);
-  const got = "problem" in p ? p.problem : p.unproved ? "ask" : "proved";
+  const got =
+    "problem" in p ? p.problem : p.signs.length || p.addedUp || p.debitCredit ? "warn" : "none";
   expect(got).toBe(verdict);
   if (months && !("problem" in p)) expect(p.months).toEqual(months);
 };
@@ -50,9 +56,6 @@ describe("no month in the file: refused", () => {
     ["Year to 31 December 2026\nAccount,Amount\n", DEC, "notOneMonth"],
     ["Y/E 31.12.2026\nAccount,Amount\n", DEC, "notOneMonth"],
     ["Financial year 2025/26\nAccount,Amount\n", DEC, "notOneMonth"],
-    ["Year to date\nAccount,Amount\n", DEC, "notOneMonth"],
-    ["Year to date December 2026\nAccount,Amount\n", DEC, "notOneMonth"],
-    ["December 2026 YTD\nAccount,Total\n", DEC, "notOneMonth"],
     [",Year to date\nAccount,Amount\n", DEC, "onlyYearToDate"],
     ["From:,01/01/2026\nTo:,31/12/2026\nAccount,Balance\n", DEC, "notOneMonth"],
     [
@@ -71,6 +74,17 @@ describe("no month in the file: refused", () => {
     ["Account,Jan - Dec 2026\n", DEC, "notOneMonth"],
     ["Account,Year ended 31 December 2026\n", DEC, "notOneMonth"],
     ["Account,2026\n", DEC, "notOneMonth"],
+    ["Account,Full year\n", DEC, "notOneMonth"],
+    ["Account,Budget YTD\n", DEC, "onlyYearToDate"],
+    ["Account,Total\n", DEC, "onlyTotal"],
+    ["Year to date\nAccount,Total\n", DEC, "onlyTotal"],
+    // months joined in one title
+    ["Nov/Dec 2026\nAccount,Amount\n", DEC, "notOneMonth"],
+    ["Nov 2026 / Dec 2026\nAccount,Amount\n", DEC, "notOneMonth"],
+    ["Oct Nov Dec 2026\nAccount,Amount\n", DEC, "notOneMonth"],
+    ['"Oct, Nov & Dec 2026"\nAccount,Total\n', DEC, "notOneMonth"],
+    ["Dec/Jan 2027\nAccount,Amount\n", null, "notOneMonth"],
+    ["Nov/Dec 2026,Amount\n", DEC, "notOneMonth"],
     ["1 January 2026 to 31 December 2026\nN/C,Name,Debit,Credit\n", DEC, "notOneMonth"],
   ])("%j, chosen %s: %s", (...row) => check(row));
 });
@@ -85,141 +99,202 @@ describe("another month than the chosen one: refused", () => {
     ["December 2026\nN/C,Name,Debit,Credit\n", NOV, "titleMonth"],
     ["December 2026\nAccount,Nov 2026\n", null, "titleColumn"],
     ["Account,Dec 2026\n", NOV, "monthNotInFile"],
+    ["Month 9 December 2026\nAccount,Amount\n", NOV, "titleMonth"],
+    ["Year 2026 Month December\nAccount,Amount\n", NOV, "titleMonth"],
+    ["YTD December 2026\nAccount,Amount\n", NOV, "titleMonth"],
   ])("%j, chosen %s: %s", (...row) => check(row));
 });
 
-describe("the person has to say that it is one month", () => {
+describe("a sign of a longer period: a warning", () => {
   it.each<Row>([
+    // the top left cell of the table
+    ["Profit and loss - year to date,Dec 2026\n", null, "warn", [DEC]],
+    ["Year ended,Dec 2026\n", null, "warn", [DEC]],
+    ["For the year ended 31 December 2026,Dec 2026\n", null, "warn", [DEC]],
+    ["Cumulative,Oct 2026,Nov 2026,Dec 2026\n", null, "warn", [OCT, NOV, DEC]],
+    ["YTD December 2026,Dec 2026\n", null, "warn", [DEC]],
+    // what it is compared with, and when it was printed
+    ["P&L vs budget year to date\nAccount,Dec 2026\n", null, "warn", [DEC]],
+    ["December 2026 vs budget - YTD\nAccount,Amount\n", null, "warn", [DEC]],
+    ["Actual v budget for the year to date\nAccount,Dec 2026\n", null, "warn", [DEC]],
+    ["December 2026 against previous year to date\nAccount,Amount\n", null, "warn", [DEC]],
+    ["Printed 05/01/2027 - Year to date\nAccount,Dec 2026\n", null, "warn", [DEC]],
+    ["Printed: 05/01/2027 (year to date)\nAccount,Amount\n", DEC, "warn", [DEC]],
+    // longer periods in words
+    ...["Periods 1-12", "Month 1 to 12", "Last 12 months", "Full year", "52 weeks"].flatMap(
+      (words): Row[] => [
+        [`${words}\nAccount,Dec 2026\n`, null, "warn", [DEC]],
+        [`${words}\nDecember 2026\nAccount,Amount\n`, null, "warn", [DEC]],
+        [`${words}\nAccount,Amount\n`, DEC, "warn", [DEC]],
+      ],
+    ),
+    ["P&L for the 11 months\nAccount,Dec 2026\n", null, "warn", [DEC]],
+    ["Periods 1-12 December 2026\nAccount,Amount\n", null, "warn", [DEC]],
+    ["Month 1 to 12 December 2026\nAccount,Amount\n", null, "warn", [DEC]],
+    ["Year to date\nAccount,Amount\n", DEC, "warn", [DEC]],
+    ["Year to date December 2026\nAccount,Amount\n", null, "warn", [DEC]],
+    ["December 2026 YTD\nAccount,Total\n", DEC, "warn", [DEC]],
+    ["Nov/Dec 2026\nAccount,Dec 2026\n", null, "warn", [DEC]],
+    ["For the year ended 31 December 2026\nAccount,Oct 2026,Nov 2026,Dec 2026\n", null, "warn"],
+    // the year and the month apart
+    ["Year 2026 Month December\nAccount,Amount\n", null, "warn", [DEC]],
+    ["Year,2026,Month,December\nAccount,Amount\n", null, "warn", [DEC]],
+    ["Year: 2026\nMonth: December\nAccount,Total\n", null, "warn", [DEC]],
+    ["Financial year 2026/27\nMonth: December\nAccount,Amount\n", DEC, "warn", [DEC]],
     // figures of the year so far under the names of months
-    ["Year to date 2025/26\nAccount,Oct 2026,Nov 2026,Dec 2026\n", null, "ask", [OCT, NOV, DEC]],
-    ["Cumulative profit and loss\nAccount,Nov 2026,Dec 2026\n", null, "ask", [NOV, DEC]],
-    ["Cumulative figures 2026\nAccount,Nov 2026,Dec 2026\n", null, "ask"],
-    ["Account,To 31 Oct 2026,To 30 Nov 2026\n", null, "ask", [OCT, NOV]],
-    ["Account,Period ended 31 Oct 2026,Period ended 30 Nov 2026\n", null, "ask", [OCT, NOV]],
-    ["Account,31 Oct 2026,30 Nov 2026,31 Dec 2026\n", null, "ask"],
-    ["Account,30 Jun 2026,30 Sep 2026,31 Dec 2026\n", null, "ask"],
-    [",Year to date\nAccount,Dec 2026\n", null, "ask", [DEC]],
-    [",Year to date,\nAccount,Nov 2026,Dec 2026\n", null, "ask", [NOV, DEC]],
-    [",Year to date,Year to date\nAccount,Nov 2026,Dec 2026\n", null, "ask", [NOV, DEC]],
-    ["Year to date\nDecember 2026\nAccount,Amount\n", null, "ask", [DEC]],
+    ["Year to date 2025/26\nAccount,Oct 2026,Nov 2026,Dec 2026\n", null, "warn", [OCT, NOV, DEC]],
+    ["Cumulative profit and loss\nAccount,Nov 2026,Dec 2026\n", null, "warn", [NOV, DEC]],
+    ["Cumulative figures 2026\nAccount,Nov 2026,Dec 2026\n", null, "warn"],
+    ["Account,To 31 Oct 2026,To 30 Nov 2026\n", null, "warn", [OCT, NOV]],
+    ["Account,Period ended 31 Oct 2026,Period ended 30 Nov 2026\n", null, "warn", [OCT, NOV]],
+    ["Account,31 Oct 2026,30 Nov 2026,31 Dec 2026\n", null, "warn"],
+    ["Account,30 Jun 2026,30 Sep 2026,31 Dec 2026\n", null, "warn"],
+    [",Year to date\nAccount,Dec 2026\n", null, "warn", [DEC]],
+    [",Year to date,\nAccount,Nov 2026,Dec 2026\n", null, "warn", [NOV, DEC]],
+    [",Year to date,Year to date\nAccount,Nov 2026,Dec 2026\n", null, "warn", [NOV, DEC]],
+    ["Year to date\nDecember 2026\nAccount,Amount\n", null, "warn", [DEC]],
     // a year or a longer period, and one month in it
-    ["Financial year 2026/27\nDecember 2026\nAccount,Amount\n", null, "ask", [DEC]],
-    ["Financial year 2026/27\nDecember 2026\nAccount,Amount\n", DEC, "ask", [DEC]],
-    ["Financial year 2026/27\nAccount,Dec 2026\n", null, "ask", [DEC]],
-    ["Financial year 2026/27\nAccount,31 Dec 2026\n", null, "ask", [DEC]],
-    ["Financial year 2026/27 - December 2026\nAccount,Amount\n", null, "ask", [DEC]],
-    ["FY27 December 2026\nAccount,Amount\n", null, "ask", [DEC]],
+    ["Financial year 2026/27\nDecember 2026\nAccount,Amount\n", null, "warn", [DEC]],
+    ["Financial year 2026/27\nDecember 2026\nAccount,Amount\n", DEC, "warn", [DEC]],
+    ["Financial year 2026/27\nAccount,Dec 2026\n", null, "warn", [DEC]],
+    ["Financial year 2026/27\nAccount,31 Dec 2026\n", null, "warn", [DEC]],
+    ["Financial year 2026/27 - December 2026\nAccount,Amount\n", null, "warn", [DEC]],
+    ["FY27 December 2026\nAccount,Amount\n", null, "warn", [DEC]],
     [
       "Accounting year: 01/04/2026 - 31/03/2027\nPeriod: December 2026\nAccount,Amount\n",
       null,
-      "ask",
+      "warn",
       [DEC],
     ],
-    ["December 2026\nYear end 31 March 2027\nAccount,Amount\n", null, "ask", [DEC]],
-    ["Year end: 31 March 2027\nAccount,Dec 2026\n", null, "ask", [DEC]],
-    ["Financial year 2026\nMonth: December 2026\nAccount,Amount\n", null, "ask", [DEC]],
-    ["For the year ended 31 December 2026\nAccount,Dec 2026\n", null, "ask", [DEC]],
-    ["January - December 2026\nAccount,Dec 2026\n", null, "ask", [DEC]],
-    ["Year ended 31 December 2026\nAccount,Oct 2026,Dec 2026\n", null, "ask", [OCT, DEC]],
-    ["Financial year 2026/27\nAccount,Dec 2026,Dec 2025\n", null, "ask"],
-    ["December 2026 with year to date\nAccount,Dec 2026,Year to date\n", null, "ask", [DEC]],
-    ["December 2026 with year to date\nAccount,Month,Year to date\n", null, "ask", [DEC]],
-    ["Month and year to date December 2026\nAccount,Month,YTD\n", null, "ask", [DEC]],
-    ["Financial year 2026/27\nPeriod 9\nAccount,Amount\n", DEC, "ask", [DEC]],
-    ["Period 9 2026/27\nAccount,Amount\n", DEC, "ask", [DEC]],
+    ["December 2026\nYear end 31 March 2027\nAccount,Amount\n", null, "warn", [DEC]],
+    ["Year end: 31 March 2027\nAccount,Dec 2026\n", null, "warn", [DEC]],
+    ["Financial year 2026\nMonth: December 2026\nAccount,Amount\n", null, "warn", [DEC]],
+    ["For the year ended 31 December 2026\nAccount,Dec 2026\n", null, "warn", [DEC]],
+    ["January - December 2026\nAccount,Dec 2026\n", null, "warn", [DEC]],
+    ["Year ended 31 December 2026\nAccount,Oct 2026,Dec 2026\n", null, "warn", [OCT, DEC]],
+    ["Financial year 2026/27\nAccount,Dec 2026,Dec 2025\n", null, "warn"],
+    ["December 2026 with year to date\nAccount,Dec 2026,Year to date\n", null, "warn", [DEC]],
+    ["December 2026 with year to date\nAccount,Month,Year to date\n", null, "warn", [DEC]],
+    ["Month and year to date December 2026\nAccount,Month,YTD\n", null, "warn", [DEC]],
+    ["Financial year 2026/27\nPeriod 9\nAccount,Amount\n", DEC, "warn", [DEC]],
+    ["Period 9 2026/27\nAccount,Amount\n", DEC, "warn", [DEC]],
     ["Financial year 2026/27 Period 9\nAccount,Amount\n", null, "noMonth"],
     [
       "Profit and loss for the period 1 April 2026 to 31 December 2026\nAccount,Dec 2026\n",
       null,
-      "ask",
+      "warn",
       [DEC],
     ],
-    ["Financial year starts 1 April 2026\nDecember 2026\nAccount,Amount\n", null, "ask", [DEC]],
-    ["Year end,31/03/2027\nPeriod end,31/12/2026\nAccount,Amount\n", null, "ask", [DEC]],
-    ["Rolling 12 months\nAccount,Nov 2026,Dec 2026\n", null, "ask", [NOV, DEC]],
-    ["Period to date December 2026\nAccount,Amount\n", null, "ask", [DEC]],
-    ["Hotel report 05/01/2027 December 2026\nAccount,Amount\n", null, "ask", [DEC]],
-    ["Account,Period,Year to date\n", DEC, "ask", [DEC]],
+    ["Financial year starts 1 April 2026\nDecember 2026\nAccount,Amount\n", null, "warn", [DEC]],
+    ["Year end,31/03/2027\nPeriod end,31/12/2026\nAccount,Amount\n", null, "warn", [DEC]],
+    ["Rolling 12 months\nAccount,Nov 2026,Dec 2026\n", null, "warn", [NOV, DEC]],
+    ["Period to date December 2026\nAccount,Amount\n", null, "warn", [DEC]],
+    ["Hotel report 05/01/2027 December 2026\nAccount,Amount\n", null, "warn", [DEC]],
     // four or five weeks: the month of most of its days, or the one that was chosen
-    ["Period 12: 29 Nov 2026 to 26 Dec 2026\nAccount,Amount\n", null, "ask", [DEC]],
-    ["Period 12: 29 Nov 2026 to 26 Dec 2026\nAccount,Amount\n", NOV, "ask", [NOV]],
-    ["Period 9,29/11/2026,to,02/01/2027\nAccount,Amount\n", null, "ask", [DEC]],
-    ["From:,29/11/2026\nTo:,26/12/2026\nAccount,Amount\n", null, "ask", [DEC]],
-    ["26 December 2026 to 25 January 2027\nAccount,Amount\n", null, "ask", [JAN]],
-    ["Account,29 Nov 2026 to 26 Dec 2026\n", null, "ask", [DEC]],
-    ["Account,29 Nov 2026 to 26 Dec 2026\n", NOV, "ask", [NOV]],
-    ["4 weeks ended 27 December 2026\nAccount,Amount\n", null, "ask", [DEC]],
-    ["1 December 2026 to 24 December 2026\nAccount,Amount\n", null, "ask", [DEC]],
+    ["Period 12: 29 Nov 2026 to 26 Dec 2026\nAccount,Amount\n", null, "warn", [DEC]],
+    ["Period 12: 29 Nov 2026 to 26 Dec 2026\nAccount,Amount\n", NOV, "warn", [NOV]],
+    ["Period 9,29/11/2026,to,02/01/2027\nAccount,Amount\n", null, "warn", [DEC]],
+    ["From:,29/11/2026\nTo:,26/12/2026\nAccount,Amount\n", null, "warn", [DEC]],
+    ["26 December 2026 to 25 January 2027\nAccount,Amount\n", null, "warn", [JAN]],
+    ["Account,29 Nov 2026 to 26 Dec 2026\n", null, "warn", [DEC]],
+    ["Account,29 Nov 2026 to 26 Dec 2026\n", NOV, "warn", [NOV]],
+    ["4 weeks ended 27 December 2026\nAccount,Amount\n", null, "warn", [DEC]],
+    ["1 December 2026 to 24 December 2026\nAccount,Amount\n", null, "warn", [DEC]],
     // an end without a start, or nothing at all
-    ["Account,Period ended 31 December 2026\n", null, "ask", [DEC]],
-    ["Account,31 Dec 2026\n", null, "ask", [DEC]],
-    ["Period ended 31 December 2026\nAccount,Amount\n", DEC, "ask"],
-    ["Period ended 31 December 2026\nAccount,Dec 2026\n", null, "ask"],
-    ["As at 31 December 2026\nAccount,Total\n", null, "ask"],
-    ["31 December 2026\nAccount,Total\n", null, "ask", [DEC]],
-    ["31/01/2027\nAccount,Amount\n", DEC, "ask", [DEC]],
-    ["Account,Amount\n", DEC, "ask"],
-    ["Account,Total\n", DEC, "ask"],
-    ["Prepared 31/01/2027\nAccount,Amount\n", DEC, "ask", [DEC]],
+    ["Account,Period ended 31 December 2026\n", null, "warn", [DEC]],
+    ["Account,31 Dec 2026\n", null, "warn", [DEC]],
+    ["Period ended 31 December 2026\nAccount,Amount\n", DEC, "warn"],
+    ["Period ended 31 December 2026\nAccount,Dec 2026\n", null, "warn"],
+    ["As at 31 December 2026\nAccount,Total\n", null, "warn"],
+    ["31 December 2026\nAccount,Total\n", null, "warn", [DEC]],
     // a trial balance runs from the start of the year
-    ["December 2026\nN/C,Name,Debit,Credit\n", DEC, "ask"],
-    ["N/C,Name,Debit,Credit\n", DEC, "ask"],
-    ["Financial year 2026/27\nDecember 2026\nN/C,Name,Debit,Credit\n", null, "ask", [DEC]],
+    ["December 2026\nN/C,Name,Debit,Credit\n", DEC, "warn"],
+    ["N/C,Name,Debit,Credit\n", DEC, "warn"],
+    ["Financial year 2026/27\nDecember 2026\nN/C,Name,Debit,Credit\n", null, "warn", [DEC]],
   ])("%j, chosen %s", (...row) => check(row));
 });
 
-describe("clearly one month in each column", () => {
+describe("nothing that speaks of a longer period", () => {
   it.each<Row>([
-    ["Account,Dec 2026\n", null, "proved", [DEC]],
-    ["Account,Nov 2026,Dec 2026\n", null, "proved", [NOV, DEC]],
-    ["Account,Oct 2026,Dec 2026\n", null, "proved", [OCT, DEC]],
-    ["Account,Dec 2026,Year to date\n", null, "proved", [DEC]],
-    ["Account,Dec 2026,YTD December 2026\n", null, "proved", [DEC]],
-    ["Account,YTD December 2026,Dec 2026\n", null, "proved", [DEC]],
-    [",YTD December 2026,Dec 2026\nAccount,Amount,Amount\n", null, "proved", [DEC]],
-    [",Month,Year to date\nAccount,Dec 2026,Dec 2026\n", null, "proved", [DEC]],
-    [",,Year to date\nAccount,Dec 2026,Dec 2026\n", null, "proved", [DEC]],
-    ["Account,1 Dec 2026 - 31 Dec 2026\n", null, "proved", [DEC]],
-    ["Account,Month ended 31 December 2026\n", null, "proved", [DEC]],
-    ["Account,This month\n", DEC, "proved", [DEC]],
-    ["December 2026\nAccount,Amount\n", null, "proved", [DEC]],
-    ["Start date,01/12/2026\nEnd date,31/12/2026\nAccount,Amount\n", null, "proved", [DEC]],
-    ["Month to date December 2026\nAccount,Amount\n", null, "proved", [DEC]],
-    ["P&L December 2026 v December 2025\nAccount,Amount\n", null, "proved", [DEC]],
-    ["December 2026\nPrior year December 2025\nAccount,Amount\n", null, "proved", [DEC]],
-    ["Account,Year to 31 Dec 2026,Month of Dec 2026\n", null, "proved", [DEC]],
-    ["December 2026\nAccount,Total,YTD\n", DEC, "proved", [DEC]],
-    ["Month ended 31 December 2026\nAccount,Total\n", DEC, "proved", [DEC]],
-    ["1 December to 31 December 2026\n,Total\n", DEC, "proved", [DEC]],
-    ["From:,01/12/2026\nTo:,31/12/2026\nAccount,Amount\n", null, "proved", [DEC]],
-    ["For the month ended 31 December 2026\nAccount,31 Dec 2026\n", null, "proved", [DEC]],
-    ["For the year ended 31 December 2026\nAccount,Oct 2026,Nov 2026,Dec 2026\n", null, "proved"],
-    ["Prepared 31/01/2027\nDecember 2026\nAccount,Amount\n", null, "proved", [DEC]],
-    ["Printed 31/01/2027\nAccount,Dec 2026\n", null, "proved", [DEC]],
-    ["31/01/2027\nDecember 2026\nAccount,Amount\n", null, "proved", [DEC]],
-    ["31/01/2027\nAccount,Dec 2026\n", null, "proved", [DEC]],
+    ["Account,Dec 2026\n", null, "none", [DEC]],
+    ["Month 9 December 2026\nAccount,Amount\n", null, "none", [DEC]],
+    ["Month 12 December 2026\nAccount,Amount\n", null, "none", [DEC]],
+    ["Month 09 Dec-26\nAccount,Amount\n", null, "none", [DEC]],
+    ["Period 6 April 2026 to 5 May 2026\nAccount,Amount\n", null, "warn", ["2026-04-01"]],
+    ["Period 9 December 2026\nAccount,Amount\n", null, "none", [DEC]],
+    ["December 2026 vs prior year\nAccount,Amount\n", null, "none", [DEC]],
+    ["Account,Amount\n", DEC, "none", [DEC]],
+    ["31/01/2027\nAccount,Amount\n", DEC, "none", [DEC]],
+    ["Prepared 31/01/2027\nAccount,Amount\n", DEC, "none", [DEC]],
+    ["Account,Nov 2026,Dec 2026\n", null, "none", [NOV, DEC]],
+    ["Account,Oct 2026,Dec 2026\n", null, "none", [OCT, DEC]],
+    ["Account,Dec 2026,Year to date\n", null, "none", [DEC]],
+    ["Account,Dec 2026,YTD December 2026\n", null, "none", [DEC]],
+    ["Account,YTD December 2026,Dec 2026\n", null, "none", [DEC]],
+    [",YTD December 2026,Dec 2026\nAccount,Amount,Amount\n", null, "none", [DEC]],
+    [",Month,Year to date\nAccount,Dec 2026,Dec 2026\n", null, "none", [DEC]],
+    [",,Year to date\nAccount,Dec 2026,Dec 2026\n", null, "none", [DEC]],
+    ["Account,1 Dec 2026 - 31 Dec 2026\n", null, "none", [DEC]],
+    ["Account,Month ended 31 December 2026\n", null, "none", [DEC]],
+    ["Account,This month\n", DEC, "none", [DEC]],
+    ["Account,Period,Year to date\n", DEC, "none", [DEC]],
+    ["December 2026\nAccount,Amount\n", null, "none", [DEC]],
+    ["Start date,01/12/2026\nEnd date,31/12/2026\nAccount,Amount\n", null, "none", [DEC]],
+    ["Month to date December 2026\nAccount,Amount\n", null, "none", [DEC]],
+    ["P&L December 2026 v December 2025\nAccount,Amount\n", null, "none", [DEC]],
+    ["December 2026\nPrior year December 2025\nAccount,Amount\n", null, "none", [DEC]],
+    ["Account,Year to 31 Dec 2026,Month of Dec 2026\n", null, "none", [DEC]],
+    ["December 2026\nAccount,Total,YTD\n", DEC, "none", [DEC]],
+    ["Month ended 31 December 2026\nAccount,Total\n", DEC, "none", [DEC]],
+    ["1 December to 31 December 2026\n,Total\n", DEC, "none", [DEC]],
+    ["From:,01/12/2026\nTo:,31/12/2026\nAccount,Amount\n", null, "none", [DEC]],
+    ["For the month ended 31 December 2026\nAccount,31 Dec 2026\n", null, "none", [DEC]],
+    ["Prepared 31/01/2027\nDecember 2026\nAccount,Amount\n", null, "none", [DEC]],
+    ["Printed 31/01/2027\nAccount,Dec 2026\n", null, "none", [DEC]],
+    ["31/01/2027\nDecember 2026\nAccount,Amount\n", null, "none", [DEC]],
+    ["31/01/2027\nAccount,Dec 2026\n", null, "none", [DEC]],
   ])("%j, chosen %s", (...row) => check(row));
+});
+
+it("the warning quotes the file, each cell once", () => {
+  const top = "Example Hotel\nYear to date\nProfit and loss - year to date,To 31 Dec 2026\n";
+  expect(ok(top + body(top)).signs).toEqual([
+    "Year to date",
+    "Profit and loss - year to date",
+    "To 31 Dec 2026",
+  ]);
+  expect(ok(",Year to date\nAccount,Dec 2026\nSales,5\n").signs).toEqual(["Year to date"]);
 });
 
 describe("figures that look added up", () => {
   const top = "Account,Oct 2026,Nov 2026,Dec 2026\n";
   it.each([
-    ["Sales,100,210,330\nRent,50,100,150\n", "addedUp"],
+    ["Sales,100,210,330\nRent,50,100,150\n", true],
     // one of them stands still
-    ["Sales,100,210,330\nLicence,50,50,50\n", "addedUp"],
+    ["Sales,100,210,330\nLicence,50,50,50\n", true],
     // costs with minus signs, and an account that starts later
-    ["Sales,100,210,330\nRent,-50,-100,-150\nLift,,,20\n", "addedUp"],
-    ["Sales,100,210,200\nRent,50,100,150\n", null],
-    ["Rent,50,50,50\nLift,20,20,20\n", null],
-    ["Sales,100,210,330\n", null],
-  ])("%j: %s", (rows, unproved) => {
-    const p = read(top + rows, null);
-    if ("problem" in p) throw new Error(p.problem);
-    expect(p.unproved).toBe(unproved);
+    ["Sales,100,210,330\nRent,-50,-100,-150\nLift,,,20\n", true],
+    // the year starts again: every account drops at once
+    ["Sales,900,100,210\nRent,600,50,100\n", true],
+    ["Sales,900,1000,90\nRent,600,650,50\n", true],
+    ["Sales,100,210,200\nRent,50,100,150\n", false],
+    ["Rent,50,50,50\nLift,20,20,20\n", false],
+    ["Sales,100,210,330\n", false],
+    ["Sales,330,210,100\n", false],
+  ])("%j: %s", (rows, addedUp) => expect(ok(top + rows).addedUp).toBe(addedUp));
+  it("looks at every month in the file, not only the chosen one", () => {
+    const rows = "Sales,100,200,300\nWages,40,80,120\n";
+    expect(ok(top + rows, DEC)).toMatchObject({ months: [DEC], addedUp: true });
   });
-  it("two months say nothing about it", () => {
-    const p = read("Account,Nov 2026,Dec 2026\nSales,100,210\nRent,50,100\n", null);
-    expect(p).toMatchObject({ unproved: null });
+  it("a month without amounts is no drop", () => {
+    expect(ok(top + "Sales,210,200,\nRent,50,60,\n").addedUp).toBe(false);
+  });
+  it("two months: only a drop of every account says something", () => {
+    const two = "Account,Mar 2026,Apr 2026\n";
+    expect(ok(two + "Sales,100,210\nRent,50,100\n").addedUp).toBe(false);
+    expect(ok(two + "Sales,1200,100\nRent,600,50\n").addedUp).toBe(true);
+    const years = "Account,Dec 2025,Dec 2026\n";
+    expect(ok(years + "Sales,1200,1100\nRent,600,550\n").addedUp).toBe(false);
   });
 });
 
@@ -248,8 +323,7 @@ describe("amounts cut at their comma, in a file without quotes", () => {
 
 describe("a row that may be a total of the one row above it", () => {
   const of = (rows: string) => {
-    const p = read(`Account,Dec 2026\n${rows}`, null);
-    if ("problem" in p) throw new Error(p.problem);
+    const p = ok(`Account,Dec 2026\n${rows}`);
     return { questions: p.questions, names: p.accounts.map((a: AccountRow) => a.name) };
   };
   it.each([
@@ -275,8 +349,7 @@ describe("percentages are not money", () => {
     ["December 2026\nAccount,Amount,Wages %\nWages,300,1\nRent,200,2\n"],
     ["December 2026\nAccount,Total,% of sales\nWages,300,1\nRent,200,2\n"],
   ])("%j", (csv) => {
-    const p = read(csv, null);
-    if ("problem" in p) throw new Error(p.problem);
+    const p = ok(csv);
     expect(p.accounts.map((a) => [a.code, a.name, a.amounts[DEC]])).toEqual([
       ["", "Wages", 30000],
       ["", "Rent", 20000],

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseCsv } from "@/lib/spreadsheet-parse";
 import { LEFT_OUT, matchOf } from "./match";
 import { parseAccounts, type ParsedAccounts } from "./parse";
-import { linesNotMine, monthsOf, startingChoices, type ImportCheck } from "./preview";
+import { effectsOf, linesNotMine, monthsOf, startingChoices, type ImportCheck } from "./preview";
 
 const DEC = "2026-12-01";
 const parsed = (csv: string) =>
@@ -41,6 +41,14 @@ describe("startingChoices", () => {
     };
     expect(startingChoices(p, saved, ["wages"])["depreciation"]?.line).toBe("depreciation");
   });
+});
+
+it("an account without a heading shows what its line makes of it", () => {
+  const p = parsed("Account,Dec 2026\nRoom sales,500\nWages,200\nBank,20\n");
+  const choices = { "room sales": matchOf("sales_rooms"), bank: matchOf(LEFT_OUT) };
+  const { rows } = monthsOf(p, check, choices);
+  expect(effectsOf(rows, choices)).toEqual({ "room sales": 50000, wages: -20000, bank: -2000 });
+  expect(effectsOf(monthsOf(p, check, {}).rows, {})["room sales"]).toBe(-50000);
 });
 
 describe("what is left out is said", () => {

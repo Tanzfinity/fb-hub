@@ -19,6 +19,7 @@ import { ACCOUNTS_MAX_BYTES, answered, type AccountRow, type Answer } from "../i
 import {
   canSave,
   changedMatches,
+  effectsOf,
   linesNotMine,
   monthsOf,
   same,
@@ -38,6 +39,7 @@ type Place = { orgSlug: string; locationId: string; name: string };
 /** What one request can hold, with room for the other fields. */
 const REQUEST_MAX = 960 * 1024;
 const GONE_SHOWN = 20;
+const SIGNS_SHOWN = 5;
 
 /**
  * Upload, preview, match, save. The file stays in the browser until "Save", and is sent a second time then: the
@@ -198,11 +200,12 @@ function CheckedAccounts({
         : t("match.notMine", { line: tf(`lines.${line}` as "lines.rent") }),
     ]),
   );
+  const effects = effectsOf(rows, choices);
   const accounts = rows.map((r): AccountToMatch & { key: string } => ({
     key: r.key,
     code: r.code,
     name: r.name,
-    pence: Object.values(r.amounts).reduce((a, b) => a + b, 0),
+    pence: effects[r.key],
   }));
   // The groups are those of the check, so a row does not jump away while its line is being chosen.
   const isSaved = (key: string) => !same(saved[key], null);
@@ -219,6 +222,14 @@ function CheckedAccounts({
   const fresh = open.filter((m) => m.state !== "same");
   const matches = changedMatches(choices, saved);
   const wrong = open.filter((m) => m.difference !== null && m.difference !== 0);
+  const quoted = parsed.signs
+    .slice(0, SIGNS_SHOWN)
+    .map((x) => `\u201c${x.length > 120 ? `${x.slice(0, 120)}\u2026` : x}\u201d`);
+  const warnings = [
+    quoted.length ? t("sign.words", { words: quoted.join(", ") }) : "",
+    parsed.addedUp ? t("sign.addedUp") : "",
+    parsed.debitCredit ? t("sign.trialBalance") : "",
+  ].filter(Boolean);
   const noOwn = open.some((m) => m.own === null);
   const send = (fd: FormData) => {
     fd.set("orgSlug", place.orgSlug);
@@ -239,7 +250,6 @@ function CheckedAccounts({
             {t(`read.${parsed.debitCredit ? "debitCredit" : mode}`)}
           </p>
         </div>
-        {parsed.unproved ? <Alert tone="warning">{t(`unproved.${parsed.unproved}`)}</Alert> : null}
         {wrong.length ? <Alert tone="warning">{t("differs")}</Alert> : null}
         {noOwn ? <Alert tone="warning">{t("noOwnTitle")}</Alert> : null}
       </BoxBody>
@@ -275,16 +285,11 @@ function CheckedAccounts({
                   ? t("apart", { amount: formatPence(Math.abs(m.difference)) })
                   : unanswered
                     ? t("answerWord")
-                    : parsed.unproved
-                      ? t("checkPeriod")
-                      : m.isLeftOut
-                        ? t("leftOutWord", { amount: formatPence(Math.abs(m.leftOut)) })
-                        : t("agrees")
+                    : m.isLeftOut
+                      ? t("leftOutWord", { amount: formatPence(Math.abs(m.leftOut)) })
+                      : t("addsUp")
             }
-            alert={
-              m.difference !== null &&
-              (m.difference !== 0 || unanswered || parsed.unproved !== null || m.isLeftOut)
-            }
+            alert={m.difference !== null && (m.difference !== 0 || unanswered || m.isLeftOut)}
           />
         ))}
         {gone.slice(0, GONE_SHOWN).map((a) => (
@@ -386,20 +391,22 @@ function CheckedAccounts({
           >
             <input type="hidden" name="seen" value={checked.seen} />
             {fresh.length ? <p className="max-w-3xl">{t("replacesNote")}</p> : null}
-            {parsed.unproved ? (
-              <CheckboxTile
-                name="onlyMonth"
-                value="on"
-                label={
-                  parsed.months.length > 1
-                    ? t("onlyEachMonth", {
-                        months: open.map((m) => formatMonth(m.month)).join(", "),
-                      })
-                    : t("onlyMonth", { month: formatMonth(open[0].month) })
-                }
-                className="self-start"
-              />
-            ) : null}
+            <p className="max-w-3xl">{t("onlyMonthHint")}</p>
+            {warnings.map((text) => (
+              <Alert key={text} tone="warning" live={false}>
+                {text}
+              </Alert>
+            ))}
+            <CheckboxTile
+              name="onlyMonth"
+              value="on"
+              label={
+                open.length > 1
+                  ? t("onlyEachMonth", { months: open.map((m) => formatMonth(m.month)).join(", ") })
+                  : t("onlyMonth", { month: formatMonth(open[0].month) })
+              }
+              className="self-start"
+            />
             {wrong.length || noOwn ? (
               <CheckboxTile name="accept" value="on" label={t("accept")} className="self-start" />
             ) : null}

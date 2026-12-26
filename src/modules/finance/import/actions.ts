@@ -105,6 +105,8 @@ export async function importAccounts(_: ActionResult, fd: FormData): Promise<Act
   return finance(fd, [...NEEDS], async (ctx) => {
     const { ws, supabase, t } = ctx;
     const form = await read(fd, importSchema, t);
+    // Nobody can see in the numbers whether a column is a month or the year so far.
+    if (!form.onlyMonth) throw new ActionError(t("import.confirmMonth"));
     const parsed = answered(await readFile(t, form.file, form.month), form.answers);
     if (parsed.questions.length) throw new ActionError(t("import.answerFirst"));
     const sent = Object.fromEntries(
@@ -125,7 +127,6 @@ export async function importAccounts(_: ActionResult, fd: FormData): Promise<Act
     if (open.every((m) => m.state === "same") && matches.length === 0)
       return { message: t("import.nothingChanged") };
     if (now.seen !== form.seen) throw new ActionError(t("import.changedSince"));
-    if (parsed.unproved && !form.onlyMonth) throw new ActionError(t("import.confirmMonth"));
     if (!form.accept && open.some((m) => m.difference !== 0))
       throw new ActionError(t("import.confirmDifference"));
     const { error } = await supabase.rpc("fin_import", {

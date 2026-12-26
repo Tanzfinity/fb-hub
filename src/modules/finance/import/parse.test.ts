@@ -133,7 +133,7 @@ describe("a year is never one month", () => {
     const p = ok("Account,Dec 2026,Year to date\nSales,100,1200\nNet profit,100,1200\n");
     expect(p.months).toEqual([DEC]);
     expect(p.leftOutColumns).toEqual([{ name: "Year to date", why: "yearToDate" }]);
-    expect(p.unproved).toBeNull();
+    expect(p.signs).toEqual([]);
     const q = ok("December 2026\nAccount,Total,YTD\nSales,100,1200\nNet profit,100,1200\n", DEC);
     expect(q.leftOutColumns).toEqual([{ name: "YTD", why: "yearToDate" }]);
     expect(sums(q)[0].total).toBe(10000);
@@ -145,39 +145,10 @@ describe("a year is never one month", () => {
     expect(sums(p)[0]).toMatchObject({ total: 10000, difference: 0 });
     expect(p.leftOutColumns).toEqual([{ name: "Dec 2026", why: "yearToDate" }]);
   });
-  it.each([
-    ["December 2026\nAccount,Amount\n", null],
-    ["Month ended 31 December 2026\nAccount,Total\n", DEC],
-    ["1 December to 31 December 2026\n,Total\n", DEC],
-    ["Account,Dec 2026\n", null],
-    ["Account,1 Dec 2026 - 31 Dec 2026\n", null],
-    ["For the month ended 31 December 2026\nAccount,31 Dec 2026\n", null],
-    ["Account,This month\n", DEC],
-  ])("%j proves one month", (top, month) => {
-    const p = ok(top + BODY, month);
-    expect(p).toMatchObject({ months: [DEC], unproved: null });
-  });
-  it.each([
-    ["Account,Period ended 31 December 2026\n", null, "end"],
-    ["Account,31 Dec 2026\n", null, "end"],
-    ["Period ended 31 December 2026\nAccount,Amount\n", DEC, "end"],
-    ["Period ended 31 December 2026\nAccount,Dec 2026\n", null, "end"],
-    ["As at 31 December 2026\nAccount,Total\n", null, "end"],
-    ["Account,Amount\n", DEC, "notSaid"],
-    ["Account,Total\n", DEC, "notSaid"],
-  ])("%j does not, so the person has to say it", (top, month, unproved) => {
-    expect(ok(top + BODY, month)).toMatchObject({ months: [DEC], unproved });
-  });
-  it("months in a row prove themselves, also under the title of a year; ends do not", () => {
-    const three = "Sales,1,2,3\nNet profit,1,2,3\n";
-    const year = "For the year ended 31 December 2026\n";
-    expect(ok(year + "Account,Oct 2026,Nov 2026,Dec 2026\n" + three).unproved).toBeNull();
-    expect(ok("Account,31 Oct 2026,30 Nov 2026,31 Dec 2026\n" + three).unproved).toBe("end");
-    expect(ok("Account,30 Jun 2026,30 Sep 2026,31 Dec 2026\n" + three).unproved).toBe("end");
-  });
-  it("a trial balance never says since when", () => {
+  it("a title that ends in the month, and a trial balance, are read", () => {
+    expect(ok("As at 31 December 2026\nAccount,Total\n" + BODY).months).toEqual([DEC]);
     const p = ok("December 2026\nN/C,Name,Debit,Credit\n4000,Sales,,500\n7000,Rent,100,\n", DEC);
-    expect(p.unproved).toBe("trialBalance");
+    expect(p).toMatchObject({ debitCredit: true, months: [DEC] });
   });
 });
 

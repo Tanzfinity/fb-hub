@@ -50,7 +50,15 @@ const NOV = "2026-11-01";
 
 const form = (values: Record<string, string> = {}, csv = CSV, name = "accounts.csv") => {
   const fd = new FormData();
-  const all = { orgSlug: "acme", locationId: ID, choices: "[]", seen: SEEN, id: ID, ...values };
+  const all = {
+    orgSlug: "acme",
+    locationId: ID,
+    choices: "[]",
+    seen: SEEN,
+    id: ID,
+    onlyMonth: "on",
+    ...values,
+  };
   for (const [k, v] of Object.entries(all)) fd.set(k, v);
   fd.set("file", new File([csv], name));
   return fd;
@@ -185,27 +193,18 @@ describe("importAccounts", () => {
       state.rpc.mockClear();
     }
   });
-  it("a file that does not prove one month needs its own tick", async () => {
-    const csv = CSV.replace("Account,Nov 2026", "Account,Period ended 30 November 2026");
-    for (const more of [{}, { accept: "on" }] as Record<string, string>[])
-      expect(await actions.importAccounts({}, form(more, csv))).toMatchObject({
-        status: "error",
-        message: words.confirmMonth,
-      });
-    expect(saves()).toEqual([]);
-    expect(await actions.importAccounts({}, form({ onlyMonth: "on" }, csv))).toMatchObject({
-      status: "success",
-    });
-  });
-  it("so does a file under the title of a year, or one whose months look added up", async () => {
-    const top = "Account,Sep 2026,Oct 2026,Nov 2026\nIncome\n";
-    for (const csv of [
-      `Cumulative\n${CSV}`,
-      `Financial year 2026/27\n${CSV}`,
-      `${top}Room sales,500,900,1400\nSpa sales,100,200,300\n`,
-    ])
-      expect(await actions.importAccounts({}, form({ accept: "on" }, csv))).toMatchObject({
-        status: "error",
+  it("no upload at all is saved without the tick that it is one month", async () => {
+    const two = "Account,Oct 2026,Nov 2026\nRoom sales,500,400\nWages,200,210\n";
+    const files = [CSV, `Year to date\n${CSV}`, "November 2026\nAccount,Amount\nSales,5\n", two];
+    for (const csv of files)
+      for (const onlyMonth of ["", "off"])
+        expect(
+          await actions.importAccounts({}, form({ onlyMonth, accept: "on" }, csv)),
+        ).toMatchObject({ status: "error", message: words.confirmMonth });
+    // only the matches are new, or nothing at all
+    state.check.months = [{ month: NOV, state: "same", imported_at: "2026-12-01T10:00:00Z" }];
+    for (const choices of [matches, "[]"])
+      expect(await actions.importAccounts({}, form({ onlyMonth: "", choices }))).toMatchObject({
         message: words.confirmMonth,
       });
     expect(saves()).toEqual([]);

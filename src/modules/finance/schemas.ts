@@ -323,7 +323,7 @@ export const importSchema = checkFileSchema.extend({
   seen,
   /** "I have checked the difference." */
   accept: tick,
-  /** "These figures are for that month only": needed when the file does not prove it. */
+  /** "These figures are for that month only, not the year so far": always needed. */
   onlyMonth: tick,
 });
 export const matchesSchema = z.object({ locationId: place, choices: matches, seen });
