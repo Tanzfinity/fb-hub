@@ -161,6 +161,21 @@ begin
 end;
 $$;
 
+-- A property that closed for good is worked out up to the month it closed: a later amount would never be seen.
+-- p_to: the last month it would count (null: no end).
+create function private.fin_check_closed(p_org uuid, p_location uuid, p_to date)
+returns void
+language plpgsql stable security definer set search_path = '' as $$
+declare x record;
+begin
+  select l.name, to_char(l.archived_at, 'FMMonth YYYY') as month into x from public.locations l
+  where l.id = p_location and l.organisation_id = p_org and coalesce(p_to, 'infinity'::date) > date_trunc('month', l.archived_at);
+  if found then
+    raise exception '% closed in %. Nothing can count there after that. Choose % or earlier as the last month.', x.name, x.month, x.month using errcode = '22023';
+  end if;
+end;
+$$;
+
 -- What every bill and regular cost must respect. p_counts false: a purchase kept out of profit.
 -- p_from, p_to: the months it covers (p_to null: no end).
 create function private.fin_check_cost(p_org uuid, p_location uuid, p_line text, p_area text, p_counts boolean, p_credit boolean, p_from date, p_to date)
@@ -172,6 +187,7 @@ declare
   x record;
 begin
   perform private.require_finance(p_org, 'finance.bills', p_location);
+  perform private.fin_check_closed(p_org, p_location, p_to);
   select * into l from private.fin_lines f where f.key = p_line and f.section not in ('sales', 'memo');
   if l.key is null then raise exception 'Choose a cost line.' using errcode = '22023'; end if;
   if l.section = 'below' and not private.fin_whole_business(p_org) then
@@ -455,7 +471,8 @@ begin
 end;
 $$;
 
--- p_to_month: the last month it counts. The month before it starts means it never counted.
+-- p_to_month: the last month it counts. The month before it starts means it never counted. Only the newest amount can be ended:
+-- ending an earlier one would leave months without a cost while the newer one goes on.
 create function public.fin_end_regular_cost(p_org uuid, p_id uuid, p_to_month date)
 returns void
 language plpgsql security definer set search_path = '' as $$
@@ -469,6 +486,11 @@ begin
   perform private.fin_lock(p_org);
   select * into o from private.fin_regular_costs c where c.id = p_id and c.organisation_id = p_org for update;
   if o.id is null then raise exception 'That cost was not found.' using errcode = '22023'; end if;
+  perform private.require_finance(p_org, 'finance.bills', o.location_id);
+  if o.replaced_by is not null then
+    raise exception 'This cost was already changed. Nothing was saved. Open it again in the list and end the newest amount.' using errcode = '22023';
+  end if;
+  perform private.fin_check_closed(p_org, o.location_id, v_last);
   if v_last is null or v_last < o.from_month - interval '1 month' then
     raise exception 'Choose the last month it counts.' using errcode = '22023';
   end if;
@@ -551,8 +573,9 @@ begin
   perform private.fin_check_open(p_org, p_location, m0, m0);
   select true, x.net_pence into v_found, v_now from private.fin_sales x where x.location_id = p_location and x.figure = p_figure and x.month = m0;
   if v_now is distinct from p_was_pence and v_now is distinct from p_net_pence then
-    raise exception 'Someone changed this amount after you opened the page. Open the month again to see it, then make your change.' using errcode = '22023';
+    raise exception 'Someone changed this amount after you opened the page. Look at what is saved now, then save again.' using errcode = '22023';
   end if;
+  if p_net_pence is not null then perform private.fin_check_closed(p_org, p_location, m0); end if;
   if p_net_pence is null then
     if v_found is null then return; end if;
     delete from private.fin_sales x where x.location_id = p_location and x.figure = p_figure and x.month = m0;

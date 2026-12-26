@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 3/6: bills and regular monthly costs.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 3.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE COSTS TESTS PASSED (20/20)". Development database only.
+-- Self-rolling-back. success → "FINANCE COSTS TESTS PASSED (22/22)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -363,7 +363,46 @@ begin
   end loop;
   if v = '' then passed := passed + 1; else fails := fails || ('C20' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE COSTS TESTS FAILED (%/20): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE COSTS TESTS PASSED (%/20)', passed;
+  -- C21 a cost that was changed is ended from its newest amount: an old page never leaves a month without a cost
+  v := '';
+  delete from private.fin_regular_costs where organisation_id = org;
+  c1 := pg_temp.rent(uo, org, loc, null, 100, '2026-06-01')::uuid;
+  c2 := pg_temp.rent(uo, org, loc, c1::text, 200, '2026-09-01')::uuid;
+  foreach k in array array['2026-05-01', '2026-07-01', '2026-08-01', '2026-12-01'] loop
+    r := pg_temp.as_user(ug, format('select public.fin_end_regular_cost(%L, %L, %L)', org, c1, k));
+    if r not like 'ERR:22023%already changed%' then v := v || ' old row ' || k || ' ' || r; end if;
+  end loop;
+  if (select to_month from private.fin_regular_costs where id = c1) is distinct from '2026-08-01' then v := v || ' old row moved;'; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_end_regular_cost(%L, %L, %L)', org, c2, '2026-10-01')); if r <> '' then v := v || ' newest ' || r; end if;
+  if (select to_month from private.fin_regular_costs where id = c2) is distinct from '2026-10-01' then v := v || ' newest kept;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C21' || v); end if;
+
+  -- C22 nothing can be entered at a closed property for the months after it closed
+  v := '';
+  c1 := pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc2, 'name', 'Broadband', 'line', 'it', 'net_pence', 5, 'from_month', '2026-01-01')))::uuid;
+  b1 := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc2, 'from_month', '2026-01-01', 'to_month', '2026-12-01', 'supplier_name', 'Year Ltd'))::uuid;
+  update public.locations set archived_at = '2026-10-20' where id = loc2;
+  foreach k in array array['{"from_month": "2026-10-01"}', '{"from_month": "2026-08-01", "to_month": "2026-10-01"}', '{"bill_date": "2026-11-05", "from_month": "2026-10-01"}'] loop
+    r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc2) || k::jsonb); if r like 'ERR%' then v := v || ' bill ' || k || r; end if;
+  end loop;
+  foreach k in array array['{"from_month": "2026-11-01"}', '{"from_month": "2026-08-01", "to_month": "2026-11-01"}', '{"bill_date": "2026-11-05"}', '{"bill_date": "2026-11-05", "is_capital": true}'] loop
+    r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc2) || k::jsonb); if r not like 'ERR:22023%closed in October 2026%' then v := v || ' bill ' || k || r; end if;
+  end loop;
+  for k, n in select * from (values ('{"from_month": "2026-09-01", "to_month": "2026-10-01"}', 1), ('{"from_month": "2026-09-01"}', 0), ('{"from_month": "2026-11-01", "to_month": "2026-11-01"}', 0)) x(k, n) loop
+    r := pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc2, 'name', 'Final', 'line', 'it', 'net_pence', 5) || k::jsonb));
+    if (r like 'ERR:22023%closed in October 2026%') is distinct from (n = 0) then v := v || ' cost ' || k || r; end if;
+  end loop;
+  -- what was there before it closed: only a month up to the closing one, and a bill can still be voided
+  if pg_temp.as_user(uo, format('select public.fin_end_regular_cost(%L, %L, %L)', org, c1, '2026-12-01')) not like 'ERR:22023%closed in October 2026%' then v := v || ' end after;'; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_end_regular_cost(%L, %L, %L)', org, c1, '2026-10-01')); if r <> '' then v := v || ' end ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_void_bill(%L, %L, %L)', org, b1, 'Closed')); if r <> '' then v := v || ' void ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 100)', org, loc2, 'sales_other', '2026-10-01')); if r <> '' then v := v || ' sales ' || r; end if;
+  if pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 100)', org, loc2, 'sales_other', '2026-11-01')) not like 'ERR:22023%closed in October 2026%' then v := v || ' sales after;'; end if;
+  -- the business itself and open properties are not held back
+  r := pg_temp.bill(uo, org, jsonb_build_object('location_id', null, 'from_month', '2026-11-01')); if r like 'ERR%' then v := v || ' whole business ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C22' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE COSTS TESTS FAILED (%/22): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE COSTS TESTS PASSED (%/22)', passed;
 end;
 $t$;

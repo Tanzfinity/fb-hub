@@ -12,6 +12,7 @@
 #   R6 one visitor starts the public demo twice (both get the same demo)
 #   R7 the demo clean-up runs while a visitor with an old anonymous account starts a demo
 #   R8 two people change one monthly cost          R9 two people save one bill
+#   R10 one person changes a monthly cost as another ends it
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -110,6 +111,11 @@ race "R8 two people change one monthly cost" \
   "$o1" "$(rent "\"id\": \"$r1\", \"net_pence\": 200, \"from_month\": \"2026-03-01\"")" \
   "$o2" "$(rent "\"id\": \"$r1\", \"net_pence\": 300, \"from_month\": \"2026-03-01\"")" \
   "select string_agg(net_pence::text, ',') from private.fin_regular_costs where organisation_id = '$org' and to_month is null" 200
+r2="$(q "$(as "$o1") $(rent '"net_pence": 100, "from_month": "2026-01-01"')" | tail -1)"
+race "R10 one person changes a monthly cost as another ends it" \
+  "$o1" "$(rent "\"id\": \"$r2\", \"net_pence\": 200, \"from_month\": \"2026-06-01\"")" \
+  "$o2" "select public.fin_end_regular_cost('$org', '$r2', '2026-03-01')" \
+  "select to_month from private.fin_regular_costs where id = '$r2'" 2026-05-01
 bill() { echo "select public.fin_save_bill('$org', '{\"location_id\": \"$loc\", \"supplier_name\": \"Printer\", \"bill_date\": \"2026-01-05\", \"line\": \"marketing\", $1}')"; }
 b1="$(q "$(as "$o1") $(bill '"net_pence": 100')" | tail -1)"
 seen="$(q "select updated_at from private.fin_bills where id = '$b1'")"
@@ -159,4 +165,4 @@ if ((fails > 0)); then
   echo "$fails of 7 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (9/9)"
+echo "RACE CHECKS PASSED (10/10)"
