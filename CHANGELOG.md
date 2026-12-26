@@ -2,10 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Wage totals stay with their property (26/12/2026, not live yet)
+## Wage totals stay with their property (26/12/2026)
 
 - **Fixed a privacy gap:** somebody with pay access and two-step sign-in, but only one property, could ask the database for another property's daily wage totals. The screens never offered it. Individual pay was not in those totals. Both functions now refuse a property the person cannot open.
-- One database change, not live yet: `20270107100100_labour_cost_property.sql`.
+- One database change, live since 26/12/2026: `20270107100100_labour_cost_property.sql`.
 
 ## The demo tries again by itself (26/12/2026)
 
