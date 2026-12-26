@@ -84,6 +84,11 @@ export const PERMISSIONS = [
   "regulatory.assess",
   "regulatory.licences",
   "regulatory.protect",
+  "finance.view",
+  "finance.bills",
+  "finance.budget",
+  "finance.approve_budget",
+  "finance.manage",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];
