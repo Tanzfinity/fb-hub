@@ -2,6 +2,14 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /**
+ * On a phone, words wider than what is left beside 10 rem of text go under it: beside them the text would be broken
+ * in the middle of its words.
+ */
+const ROW = "flex flex-wrap items-center gap-x-3 gap-y-0.5 md:flex-nowrap";
+const ROW_TEXT = "min-w-0 flex-1 basis-40 md:basis-0";
+const ROW_WORD = "max-w-full min-w-0 font-bold break-words md:shrink-0";
+
+/**
  * A row that opens in place (design 2026-12-23, section 7): bold words, a quiet line, and Open or
  * Close on the right. What is inside stays in the page when it is closed, so typed words are kept
  * and a form sends the same fields. Put rows inside `OpenRows`, in a tinted box.
@@ -37,17 +45,24 @@ export function OpenRow({
   const t = useTranslations("common");
   return (
     <details id={id} open={open} className={cn("scroll-mt-24", className)}>
-      <summary className="hover:bg-surface-muted flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-2 focus-visible:outline-offset-[-3px] [&::-webkit-details-marker]:hidden">
-        <span className="flex min-w-0 flex-1 flex-col">
+      <summary
+        className={cn(
+          "hover:bg-surface-muted min-h-14 cursor-pointer list-none px-5 py-2 focus-visible:outline-offset-[-3px] [&::-webkit-details-marker]:hidden",
+          ROW,
+        )}
+      >
+        <span className={cn("flex flex-col", ROW_TEXT)}>
           <span className="leading-[1.45] font-semibold break-words">{title}</span>
           {meta ? <span className="text-muted-foreground text-sm break-words">{meta}</span> : null}
         </span>
-        {word ? (
-          <span className={cn("shrink-0 font-bold", alert && "text-(--danger-text)")}>{word}</span>
-        ) : null}
-        <span aria-hidden className="text-accent-text shrink-0 font-bold print:hidden">
-          <span className="[details[open]>summary_&]:hidden">{openLabel ?? t("openRow")}</span>
-          <span className="hidden [details[open]>summary_&]:inline">{t("closeRow")}</span>
+        <span className="flex max-w-full min-w-0 items-center gap-3 md:shrink-0">
+          {word ? (
+            <span className={cn(ROW_WORD, alert && "text-(--danger-text)")}>{word}</span>
+          ) : null}
+          <span aria-hidden className="text-accent-text shrink-0 font-bold print:hidden">
+            <span className="[details[open]>summary_&]:hidden">{openLabel ?? t("openRow")}</span>
+            <span className="hidden [details[open]>summary_&]:inline">{t("closeRow")}</span>
+          </span>
         </span>
       </summary>
       <div
@@ -137,13 +152,13 @@ export function ActionRow({
 }) {
   return (
     <div className="flex min-h-14 flex-col gap-2 px-5 py-2.5 md:flex-row md:items-center md:gap-4">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <div className="min-w-0 flex-1">
+      <div className={cn("min-w-0 md:flex-1", ROW)}>
+        <div className={ROW_TEXT}>
           <p className="leading-[1.45] font-semibold break-words">{title}</p>
           {meta ? <div className="text-muted-foreground text-sm break-words">{meta}</div> : null}
         </div>
         {word ? (
-          <span className={cn("shrink-0 font-bold", alert && "text-(--danger-text)")}>{word}</span>
+          <span className={cn(ROW_WORD, alert && "text-(--danger-text)")}>{word}</span>
         ) : null}
       </div>
       {children}
