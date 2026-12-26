@@ -4,7 +4,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## Finance: "See wage totals" (26/12/2026, not live yet)
 
-- **A new permission, "See wage totals"** (`finance.wage_totals`). Only the Owner role has it to start with. Only somebody with full owner access can add it to a role, or invite or move somebody into a role that has it. The database checks this. A new role that starts from another one does not take it along.
+- **A new permission, "See wage totals"** (`finance.wage_totals`). Only the Owner role has it to start with. Only somebody with full owner access can add it to a role, or invite or move somebody into a role that has it. The database checks this. Somebody who manages roles and has it can take it off. The warning beside it says that it also reaches people already invited to the role. A new role that starts from another one does not take it along.
 - **The page of a role warns** that by comparing wage totals over time, somebody could work out what one person is paid.
 - **Without it, and without pay access:** wages and every figure that holds them (staff cost, GOP, EBITDA, net profit and their percentages) are hidden, with the reason. Sales, purchases, gross profit and other costs still show.
 - **With it:** totals show straight away, not only for locked months. A part of the business with fewer than five paid people stays hidden, and so does every total its pay could be worked out from. The set-up has a new question to raise that number. Only somebody who can see pay can bring it back down, never below 5.

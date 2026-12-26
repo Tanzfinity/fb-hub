@@ -1509,8 +1509,8 @@
       "permissionsTitle": "Permissions",
       "permissionsDescription": "Tick what people with this role can do. New modules will add their own permissions here.",
       "youLack": "You don't have this permission, so you can't grant it.",
-      "wageTotalsWarning": "By comparing wage totals over time, somebody could work out what one person is paid. Only give this to people you'd trust with that.",
-      "ownerOnly": "Only somebody with full owner access can change this.",
+      "wageTotalsWarning": "By comparing wage totals over time, somebody could work out what one person is paid. Only give this to people you'd trust with that. It also reaches everyone who has this role, and people already invited to it.",
+      "ownerOnly": "Only somebody with full owner access can give this.",
       "save": "Save role",
       "archiveTitle": "Archive this role",
       "archiveDescription": "Archived roles can't be assigned. Move everyone to another role first.",
@@ -8221,7 +8221,7 @@
           },
           "permissions": {
             "title": "Tick what the role can do",
-            "body": "Open the role. Its name <m>1</m> is at the top. Permissions are in groups; open a group such as <b>Daily briefings</b> <m>2</m>, then tick what the role may do <m>3</m>. Save when you finish. Everyone with the role gets the change. Only somebody with full owner access can tick <b>See wage totals</b> under Finance, or give a role that has it.",
+            "body": "Open the role. Its name <m>1</m> is at the top. Permissions are in groups; open a group such as <b>Daily briefings</b> <m>2</m>, then tick what the role may do <m>3</m>. Save when you finish. Everyone with the role gets the change. Only somebody with full owner access can give <b>See wage totals</b> under Finance, or a role that has it. Somebody who manages roles and has it themselves can take it off.",
             "alt": "A role's page, with the role name, an open group of permissions and a tick box highlighted.",
             "tip": "You can only give a role permissions you have yourself."
           },

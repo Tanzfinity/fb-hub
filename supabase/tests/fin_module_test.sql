@@ -164,6 +164,11 @@ begin
          or exists (select 1 from public.invitations where role_id = r_money) or exists (select 1 from public.memberships where role_id = r_money) then v := v || ' ' || t || ' went in: ' || left(q, 60); end if;
     end loop;
   end loop;
+  -- a role manager who holds it can take it off a role, and then cannot put it back
+  r := pg_temp.as_user(ug, format('select public.role_save(%L, %L, null, %L)', r_money, 'Money X', array['finance.view'])); if r like 'ERR%' then v := v || ' take off ' || r; end if;
+  if exists (select 1 from public.role_permissions where role_id = r_money and permission_key = 'finance.wage_totals') then v := v || ' still there;'; end if;
+  r := pg_temp.as_user(ug, format('select public.role_save(%L, %L, null, %L)', r_money, 'Money X', array['finance.view', 'finance.wage_totals'])); if r <> 'ERR:P0001:' || k then v := v || ' put back ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.role_save(%L, %L, null, %L)', r_money, 'Money X', array['finance.view', 'finance.wage_totals'])); if r like 'ERR%' then v := v || ' owner puts back ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('M7' || v); end if;
 
   -- M8 the owner gives the role in the same ways, and the person who was invited can take it up; somebody whose access was

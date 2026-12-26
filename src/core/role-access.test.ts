@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { copiedPermissions, roleAccess } from "./role-access";
+import { copiedPermissions, mayTick, roleAccess } from "./role-access";
 
 const role = (id: string, key = id, is_system = false) => ({
   id,
@@ -57,4 +57,24 @@ it("a new role that starts from another one never brings wage totals along unsee
       new Set(["finance.view", "finance.wage_totals"]),
     ),
   ).toEqual(["finance.view"]);
+});
+
+it("somebody who holds wage totals can take them off a role, but only full owner access can give them", () => {
+  const may = (granted: string[], held: string[], owner = false) =>
+    mayTick(
+      "finance.wage_totals",
+      { permissionKeys: granted, mayGiveOwnerOnly: owner },
+      new Set(held),
+    );
+  expect(may(["finance.wage_totals"], ["finance.wage_totals"])).toBe(true);
+  expect(may([], ["finance.wage_totals"])).toBe(false);
+  expect(may([], ["finance.wage_totals"], true)).toBe(true);
+  expect(may(["finance.wage_totals"], [])).toBe(false);
+  expect(
+    mayTick(
+      "finance.view",
+      { permissionKeys: [], mayGiveOwnerOnly: false },
+      new Set(["finance.view"]),
+    ),
+  ).toBe(true);
 });

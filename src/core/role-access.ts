@@ -43,3 +43,16 @@ export const copiedPermissions = (
   keys.filter(
     (k): k is PermissionKey => isPermissionKey(k) && held.has(k) && !OWNER_ONLY_TO_GIVE.has(k),
   );
+
+/**
+ * Whether you may change this tick on a role: you hold the permission, and one that only full owner access can give is
+ * open to you if you have that access, or to take it off a role that has it.
+ */
+export const mayTick = (
+  key: string,
+  role: { permissionKeys: readonly string[]; mayGiveOwnerOnly: boolean },
+  held: ReadonlySet<string>,
+) =>
+  isPermissionKey(key) &&
+  held.has(key) &&
+  (!OWNER_ONLY_TO_GIVE.has(key) || role.mayGiveOwnerOnly || role.permissionKeys.includes(key));
