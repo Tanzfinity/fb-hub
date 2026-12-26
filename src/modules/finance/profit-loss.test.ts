@@ -5,6 +5,7 @@ import {
   lateRows,
   shownRows,
   findRow,
+  PARTS,
   periodOf,
   PL_ROWS,
   placeFrom,
@@ -12,7 +13,7 @@ import {
   type PlView,
 } from "./profit-loss";
 import type { FinanceSetup } from "./setup";
-import type { FinRow } from "./statement";
+import { AREAS, type FinRow } from "./statement";
 
 const P = "11111111-1111-4111-8111-111111111111";
 const Q = "22222222-2222-4222-8222-222222222222";
@@ -64,6 +65,48 @@ const cell = (v: PlView, key: string) => findRow(v, key)!.cell;
 
 /** Every figure with wages in it. */
 const WITH_PAY = ["pay", "gop", "ebitda", "profitBeforeTax", "netProfit"];
+
+/** What somebody with wage totals gets for a place whose month is not released, whatever its pay (migration 20270110100060). */
+const notReleased = (over: Partial<FinRow> = {}): FinRow[] =>
+  (["all", ...AREAS] as const).map((area) =>
+    row(area, "wages", null, { status: "hidden", source: "not_released", ...over }),
+  );
+
+describe("a place that is not released", () => {
+  const at = { locationId: Q } as const;
+  // P is released and tells its wages by part. Q has rooms staff and no other cost or sale of rooms.
+  const told = [
+    ...BASE,
+    row("rooms", "wages", 12_345, { source: "pay_combined" }),
+    row("food_drink", "wages", 25_801, { source: "pay_combined" }),
+  ];
+  const kitchen = row("food_drink", "sales_food_drink", 9_000, at);
+  const owner = view([...BASE, ...PAY, kitchen, row("rooms", "wages", 5_000, at)]);
+  const reader = view([...told, kitchen, ...notReleased(at)], { seesPay: false });
+
+  it("hides the profit of every part of the business, also one it has only wages of", () => {
+    for (const part of PARTS) {
+      expect(cell(reader, part), part).toMatchObject({
+        pence: null,
+        marginBp: null,
+        word: "hidden",
+        reasons: ["not_released"],
+      });
+      const alone = view([...told, kitchen, ...notReleased(at)], { seesPay: false, part });
+      expect(cell(alone, "partProfit"), part).toMatchObject({ pence: null, word: "hidden" });
+    }
+    for (const r of [...owner.parts, ...owner.sections.flatMap((s) => s.rows)]) {
+      const same = findRow(reader, r.key)?.cell;
+      if (same && same.word !== "hidden") expect(same.pence, r.key).toBe(r.cell.pence);
+    }
+  });
+
+  it("does the same for that place alone", () => {
+    const v = view([kitchen, ...notReleased(at)], { seesPay: false, place: Q, part: "rooms" });
+    expect(cell(v, "sales").pence).toBe(0);
+    expect(cell(v, "partProfit")).toMatchObject({ pence: null, word: "hidden" });
+  });
+});
 
 describe("the profit and loss", () => {
   it("shows each profit as an amount and as a share of sales", () => {

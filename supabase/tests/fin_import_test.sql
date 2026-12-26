@@ -437,15 +437,15 @@ begin
   insert into public.organisation_modules (organisation_id, module_key) select org, x from unnest(array['time_attendance', 'hr_pay']) x on conflict do nothing;
   perform pg_temp.staff(org, loc, 4);
   r := pg_temp.go(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, pay -500000, other -4321'), pg_temp.matches('rooms sales_rooms, pay wages rooms')); if r like 'ERR%' then v := v || ' ' || r; end if;
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all not_released, rooms not_released, shared accounts_not_matched' then v := v || ' not matched: ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all not_released, events not_released, food_drink not_released, other not_released, rooms not_released, shared accounts_not_matched, shared not_released, spa not_released' then v := v || ' not matched: ' || r; end if;
   r := pg_temp.as_user(uo, format('select public.fin_match_accounts(%L, %L, %L, %L)', org, loc, pg_temp.matches('other energy'), pg_temp.look(uo, org, loc))); if r like 'ERR%' then v := v || ' match ' || r; end if;
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all not_released, rooms not_released, shared not_released' then v := v || ' open: ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all not_released, events not_released, food_drink not_released, other not_released, rooms not_released, shared not_released, spa not_released' then v := v || ' open: ' || r; end if;
   r := pg_temp.given(ug, org, loc, m3); if r <> 'all people_not_entered, rooms accounts_pay' then v := v || ' four: ' || r; end if;
   -- five people known from the records say nothing about who is in the account
   perform pg_temp.staff(org, loc, 1);
   r := pg_temp.given(ug, org, loc, m3); if r <> 'all people_not_entered, rooms accounts_pay' then v := v || ' five known: ' || r; end if;
   r := pg_temp.go_for(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, pay -500000, other -4321'), '[]', 5); if r like 'ERR%' then v := v || ' ' || r; end if;
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all not_released, rooms not_released, shared not_released' then v := v || ' five, open: ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all not_released, events not_released, food_drink not_released, other not_released, rooms not_released, shared not_released, spa not_released' then v := v || ' five, open: ' || r; end if;
   r := pg_temp.given(ug, org, loc, m3); if r <> 'all 500000, rooms accounts_pay' then v := v || ' five: ' || r; end if;
   if pg_temp.imp(ug, org, loc, '[]', '[]', null, true) not like 'ERR:42501%' then v := v || ' import opened;'; end if;
   select id into b1 from private.fin_imports where location_id = loc and month = m3 and ended_at is null;
@@ -532,7 +532,7 @@ begin
   insert into private.fin_months (organisation_id, location_id, month, version, status, reason) values (org, loc, m3, 2, 'open', 'again');
   r := pg_temp.pay_of(ug, org, loc, m3); if r not like 'all reopened%' or r ~ '[0-9]{4}' then v := v || ' open again ' || r; end if;
   -- a file uploaded again starts nothing afresh. (What follows asks as if this month had never been given out.)
-  r := pg_temp.given(ug, org, loc, m3); if r <> 'all reopened, rooms reopened, shared reopened' then v := v || ' closed again ' || r; end if;
+  r := pg_temp.given(ug, org, loc, m3); if r <> 'all reopened, events reopened, food_drink reopened, other reopened, rooms reopened, shared reopened, spa reopened' then v := v || ' closed again ' || r; end if;
   perform set_config('request.jwt.claims', '', true); delete from private.fin_releases w using private.fin_months m where m.id = w.month_id and m.location_id = loc and m.month = m3;
   r := pg_temp.given(ug, org, loc, m3); if r <> 'all people_not_entered, shared accounts_pay' then v := v || ' reopened ' || r; end if;
   -- a new file starts without a number; one without wages has nothing to give a number for

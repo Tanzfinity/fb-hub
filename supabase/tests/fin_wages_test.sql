@@ -210,10 +210,10 @@ begin
   insert into public.role_permissions (organisation_id, role_id, permission_key) select org, id, 'finance.wage_totals' from public.roles where organisation_id = org and key = 'general_manager';
   foreach k in array array['open', 'locked', 'reopened'] loop
     if k <> 'open' then r := pg_temp.lock(uo, org, sp, '2026-06-01', case k when 'locked' then 'locked' else 'open' end); if r <> '' then v := v || ' lock ' || r; end if; end if;
-    r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> (case k when 'locked' then 'all:wages=991665 food_drink:wages=1322220 rooms:wages=hidden shared:wages=hidden' else 'all:wages=hidden' end) then v := v || ' ' || k || ' ' || r; end if;
+    r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> (case k when 'locked' then 'all:wages=991665 food_drink:wages=1322220 rooms:wages=hidden shared:wages=hidden' else 'all:wages=hidden events:wages=hidden food_drink:wages=hidden other:wages=hidden rooms:wages=hidden shared:wages=hidden spa:wages=hidden' end) then v := v || ' ' || k || ' ' || r; end if;
     r := pg_temp.why(ug, org, sp, '2026-06-01'); if r <> (case k when 'locked' then 'few_people,hidden_with_others' when 'open' then 'not_released' else 'reopened' end) then v := v || ' why ' || k || ' ' || r; end if;
   end loop;
-  perform pg_temp.lock(uo, org, sp, '2026-06-01'); r := pg_temp.seen(ug, org, sp, '2026-06-01') || ' ' || pg_temp.why(ug, org, sp, '2026-06-01'); if r <> 'all:wages=hidden reopened' then v := v || ' closed again ' || r; end if;
+  perform pg_temp.lock(uo, org, sp, '2026-06-01'); r := pg_temp.seen(ug, org, sp, '2026-06-01') || ' ' || pg_temp.why(ug, org, sp, '2026-06-01'); if r <> 'all:wages=hidden events:wages=hidden food_drink:wages=hidden other:wages=hidden rooms:wages=hidden shared:wages=hidden spa:wages=hidden reopened' then v := v || ' closed again ' || r; end if;
   r := pg_temp.give(uo, ug, org, sq, '2026-06-01'); if r <> 'all:wages=hidden food_drink:wages=hidden' then v := v || ' four ' || r; end if;
   perform pg_temp.person(org, sq, pg_temp.dep(sq, 'kitchen'), 'salary', 1200000);
   r := pg_temp.give(uo, ug, org, sq, '2026-06-01'); if r <> 'food_drink:wages=550925' then v := v || ' five ' || r; end if;
@@ -223,7 +223,7 @@ begin
   perform pg_temp.worked(nr, sq, '2026-06-02 09:00+01', 8);
   r := pg_temp.seen(ug, org, sq, '2026-06-01'); if r <> 'food_drink:wages=550925' then v := v || ' no rate ' || r; end if;
   r := pg_temp.give(uo, ug, org, sq, '2026-06-01'); if r not like 'ERR:22023:This month cannot be closed yet%' then v := v || ' closed without a rate ' || r; end if;
-  r := pg_temp.seen(ug, org, sq, '2026-06-01'); if r <> 'all:wages=hidden rooms:employer_costs=missing rooms:wages=missing' then v := v || ' reopened without a rate ' || r; end if;
+  r := pg_temp.seen(ug, org, sq, '2026-06-01'); if r <> 'all:wages=hidden events:wages=hidden food_drink:wages=hidden other:wages=hidden rooms:employer_costs=missing rooms:wages=missing rooms:wages=hidden shared:wages=hidden spa:wages=hidden' then v := v || ' reopened without a rate ' || r; end if;
   -- two-step sign-in and the property still count
   r := pg_temp.as_user(ug, format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org, sq, '2026-06-01', '2026-06-01'), 'aal1'); if r not like 'ERR:42501%' then v := v || ' aal1 ' || r; end if;
   r := pg_temp.as_user(ug, format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org, loc2, '2026-06-01', '2026-06-01')); if r not like 'ERR:42501%' then v := v || ' other property ' || r; end if;
@@ -295,7 +295,7 @@ begin
   if pg_temp.as_user(uo, format('select public.fin_set_nothing_spent(%L, %L, %L, %L)', org, sp, 'wages', '2026-07-01')) not like 'ERR:22023:Something is entered%' then v := v || ' nothing beside pay;'; end if;
   sp := pg_temp.site(org, ug, 'Agency bill');
   perform pg_temp.as_user(ug, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', sp, 'supplier_name', 'Any Agency', 'bill_date', '2026-06-02', 'line', 'agency', 'area', 'spa', 'net_pence', 4300)));
-  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'all:wages=hidden shared:wages=missing spa:agency=4300 spa:wages=hidden' then v := v || ' bill ' || r; end if;
+  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'all:wages=hidden events:wages=hidden food_drink:wages=hidden other:wages=hidden rooms:wages=hidden shared:wages=hidden shared:wages=missing spa:agency=4300 spa:wages=hidden' then v := v || ' bill ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W8' || v); end if;
 
   -- W9 typed wages say how many people they are for. The largest number of one entry that counts that month opens the one total;

@@ -18,7 +18,7 @@
 --    total that holds them. An agency's own bill is a bill, and shows.
 --  * With finance.wage_totals: the release of a closed month (private.fin_releases) and nothing else. Closing a month with pay access
 --    makes it, in the same transaction. When somebody without pay access closed the month, public.fin_release_wages() makes it later.
---    Until then every place and month has the same row, "not_released", whether it has pay or not.
+--    Until then every place and month has the same rows, "not_released", for the whole and for every part, whether it has pay or not.
 --  * One release for each place and month, for ever. Once that month is reopened, its wages stay hidden from these readers, also after it is
 --    closed again ("reopened"): two totals of the same month, before and after a change, give away whose pay changed. Only somebody with pay access can
 --    reopen or close such a month. Releases are never removed, so archiving, other sources and switching the module off start nothing afresh.
@@ -295,10 +295,9 @@ begin
     union all
     select k.* from jsonb_populate_recordset(null::private.fin_row, c.cells) k where not v_pay and v_totals and c.released
     union all
-    -- no release: the same for every place and month. The parts are those with something else in them, so that none shows a profit without wages.
+    -- no release: the whole and every part are hidden, by place and month alone. Never by what is in them: a part with wages and nothing else would seem to have none.
     select c.location_id, c.month, a.a, 'wages', null, 'hidden', case when c.given_out then 'reopened' else 'not_released' end
-    from (select 'all' as a union (select b.area from unnest(coalesce(c.kept, c.live)) b where not private.fin_is_pay(b) and b.line !~ '^memo'
-          except select b.area from unnest(coalesce(c.kept, c.live)) b where b.line = 'wages' and b.amount_pence is null)) a where not v_pay and v_totals and not c.released
+    from unnest(array['all', 'rooms', 'food_drink', 'events', 'spa', 'other', 'shared']) a(a) where not v_pay and v_totals and not c.released
     union all
     select c.location_id, c.month, a.a, 'wages', null, 'hidden', 'no_wage_totals'
     from (select b.area as a from unnest(coalesce(c.kept, c.live)) b where private.fin_is_pay(b) union select 'all' from unnest(coalesce(c.kept, c.live)) b where private.fin_is_pay(b)) a where not v_pay and not v_totals
@@ -306,7 +305,7 @@ begin
   left join private.fin_lines l on l.key = f.line
   -- the accounts of the whole business are the whole business: nothing of its properties is added
   where p_location is not null or c.location_id is null or not exists (select 1 from c b where b.location_id is null and b.month = c.month and b.accounts)
-  order by c.month, c.location_id nulls last, l.sort, f.area;
+  order by c.month, c.location_id nulls last, l.sort, f.area, f.status;
 end;
 $$;
 

@@ -1,12 +1,12 @@
 -- Taventra Hub · Finance 6/6: reading the profit and loss, and closing a month.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 6.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (18/18)". Development database only.
+-- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (18/19)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
   org uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; d_kt uuid; d_rc uuid;
-  v text; r text; k text; n bigint; b1 uuid; was text[]; passed int := 0; fails text[] := '{}';
+  v text; r text; k text; n bigint; at record; b1 uuid; was text[]; passed int := 0; fails text[] := '{}';
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
 begin
   execute $f$
@@ -170,7 +170,7 @@ begin
     r := pg_temp.pl(ug, org, loc, split_part(k, ' ', 1)::date, 'employer_costs'); if r <> 'none' then v := v || ' employer costs ' || r; end if;
     -- 6 x (100,000 + 10,185) = 661,110; 800,000 of wages and 5 x 10,185 + (300,000 - 41,700) x 15% + (300,000 - 52,000) x 3% = 97,110
     r := pg_temp.pl(ug, org, loc, split_part(k, ' ', 1)::date, 'wages');
-    if r <> (case when k like '%open' then 'all hidden open, rooms hidden open, shared hidden open' else 'all 897110 locked, food_drink 661110 locked, rooms hidden locked, shared hidden locked' end) then v := v || ' ' || k || ' ' || r; end if;
+    if r <> (case when k like '%open' then 'all hidden open, events hidden open, food_drink hidden open, other hidden open, rooms hidden open, shared hidden open, spa hidden open' else 'all 897110 locked, food_drink 661110 locked, rooms hidden locked, shared hidden locked' end) then v := v || ' ' || k || ' ' || r; end if;
   end loop;
   if v = '' then passed := passed + 1; else fails := fails || ('P5' || v); end if;
 
@@ -185,7 +185,7 @@ begin
   insert into public.role_permissions (organisation_id, role_id, permission_key)
   select org, id, 'locations.access_all' from public.roles where organisation_id = org and key = 'general_manager';
   r := pg_temp.pl(ug, org, null, '2026-05-01', 'wages');
-  if r <> 'all 897110 locked, all hidden open, all hidden open, food_drink 661110 locked, rooms hidden locked, rooms hidden open, shared hidden locked, shared hidden open' then v := v || ' business ' || r; end if;
+  if r <> 'all 897110 locked, all hidden open, all hidden open, events hidden open, events hidden open, food_drink 661110 locked, food_drink hidden open, food_drink hidden open, other hidden open, other hidden open, rooms hidden locked, rooms hidden open, rooms hidden open, shared hidden locked, shared hidden open, shared hidden open, spa hidden open, spa hidden open' then v := v || ' business ' || r; end if;
   perform pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 7}'));
   r := pg_temp.pl(ug, org, loc, '2026-05-01', 'wages'); if r <> 'all 897110 locked, food_drink 661110 locked, rooms hidden locked, shared hidden locked' then v := v || ' limit raised ' || r; end if;
   update private.fin_settings set min_pay_group = 5 where organisation_id = org;
@@ -342,6 +342,22 @@ begin
   r := pg_temp.close(uo, org, loc, '2026-08-01', 'open', repeat('x', 300)); if r <> '' then v := v || ' 300 ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P15' || v); end if;
 
+  -- P19 the profit of every part, at each property and together, in each month: the reader reads the owner's or nothing. Site Two has six people in events that have
+  -- no other row, and is open; Site A is closed and given out in May. A place that is not given out hides every part, whatever is in it.
+  v := '';
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc2, 'Fin events', 'events') returning id into d_kt;
+  perform pg_temp.person(org, loc2, d_kt, 'salary', 1200000) from generate_series(1, 6);
+  for at in select l, m::date as m from unnest(array[loc, loc2, null]) l, generate_series('2026-01-01'::timestamp, '2026-11-01', interval '1 month') m loop
+    k := $q$ select string_agg(a || ' ' || case when h then 'hidden' else t::text end, ', ' order by a) from (select a, coalesce(bool_or(p.status = 'hidden'), false) as h,
+        coalesce(sum(case when p.line like 'sales\_%%' then p.amount_pence else -p.amount_pence end) filter (where p.line !~ '^memo'), 0) as t
+      from unnest(array['rooms', 'food_drink', 'events', 'spa', 'other', 'shared']) a left join public.fin_profit_and_loss(%L, %L, %L, %L) p on p.area = a group by a) q $q$;
+    r := pg_temp.as_user(ug, format(k, org, at.l, at.m, at.m)); was := string_to_array(pg_temp.as_user(uo, format(k, org, at.l, at.m, at.m)), ', ');
+    if r like 'ERR%' then v := v || r; end if;
+    if exists (select 1 from unnest(string_to_array(r, ', '), was) u(a, b) where a !~ ' hidden$' and a <> b) then v := v || format(' %s %s: %s for %s;', coalesce(at.l::text, 'all'), at.m, r, was::text); end if;
+    if pg_temp.as_user(ug, format('select bool_or(p.wage_totals <> %L) from public.fin_profit_and_loss(%L, %L, %L, %L) p', 'shown', org, at.l, at.m, at.m)) = 'true' and (select count(*) from regexp_matches(r, ' hidden', 'g')) <> 6 then v := v || ' not all hidden ' || at.m || ' ' || r; end if;
+  end loop;
+  if v = '' then passed := passed + 1; else fails := fails || ('P19' || v); end if;
+
   -- P16 Finance on its own, from nothing to a locked month: refused without sales, or with a module that is not there
   v := '';
   perform pg_temp.as_user(ub, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org_b, loc_b, x)) from unnest(array['energy', 'rent', 'business_rates', 'insurance']) x;
@@ -355,7 +371,7 @@ begin
   r := pg_temp.as_user(ub, format('select public.fin_save_sales(%L, %L, %L, %L, 1)', org_b, loc_b, 'sales_rooms', '2026-03-01')); if r not like 'ERR:22023%closed%' then v := v || ' into a locked month ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P16' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/18): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE PERIODS TESTS PASSED (%/18)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/19): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE PERIODS TESTS PASSED (%/19)', passed;
 end;
 $t$;
