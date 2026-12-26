@@ -5,9 +5,9 @@
 --    worked out or is out of date before it answers, so an empty answer never looks like £0, and says when each month was
 --    worked out. A first read of many months takes a while: a page should call fin_refresh() a month at a time first.
 --  * A month is open, provisional or locked. Locking keeps a copy of the rows; the month then shows that copy, and
---    "changed since locking" if its records would now give something else. A month with something missing, with a
---    source still to choose, or that has not ended cannot be locked. Days without takings must be confirmed, and are kept
---    with the lock. Reopening needs finance.manage and a reason. Every change is a new version; none is removed.
+--    "changed since locking" if its records would now give something else. A month with something missing or not connected,
+--    with a source still to choose, or that has not ended cannot be locked. Days without takings of a type of sales that is
+--    normally sold on them must be confirmed, and are kept with the lock. Reopening needs finance.manage and a reason. Every change is a new version; none is removed.
 --    The business's own costs are locked apart from the properties'.
 --  * The database returns at most 1,000 rows at a time to a browser: a year for several properties can pass that, so
 --    callers read it in pages. The order is fixed (month, property, line, part of the business).
@@ -264,7 +264,8 @@ $$;
 -- p_location null: the business itself and every property, for somebody who covers them all.
 -- source says where an amount comes from, or why there is none. month_status and the columns after it are the same on every row of a property and month.
 -- worked_out_at: when the amounts were taken from the records (for a locked month: when it was locked).
--- lock_missing_days: how many days without takings were confirmed when the month was locked.
+-- lock_missing_days: how many days without takings were confirmed when the month was locked. Null for a month that is not
+-- locked (ask fin_missing_days) and for the business itself, which has no takings.
 create function public.fin_profit_and_loss(p_org uuid, p_location uuid default null, p_from date default null, p_to date default null)
 returns table (location_id uuid, month date, area text, line text, amount_pence bigint, status text, source text,
                month_status text, changed_since_lock boolean, worked_out_at timestamptz, lock_missing_days integer)
@@ -307,7 +308,8 @@ begin
     from w
   )
   select c.location_id, c.month, f.area, f.line, f.amount_pence, f.status, f.source, c.status, c.changed,
-    case when c.status = 'locked' then c.closed_at else c.run_at end, coalesce(cardinality(c.missing_days), 0)
+    case when c.status = 'locked' then c.closed_at else c.run_at end,
+    case when c.status = 'locked' and c.location_id is not null then coalesce(cardinality(c.missing_days), 0) end
   from c cross join lateral (
     select a.* from unnest(coalesce(c.kept, c.live)) a where v_pay
     union all
@@ -330,6 +332,7 @@ declare
   v_rows jsonb;
   v_days date[];
   v_id uuid;
+  v_reason constant text := nullif(btrim(p_reason), '');
 begin
   perform private.require_finance(p_org, 'finance.bills', p_location);
   if m0 is null or p_status is null or p_status not in ('open', 'provisional', 'locked') then
@@ -344,23 +347,23 @@ begin
   if v_from = p_status then raise exception 'The month already has this status.' using errcode = '22023'; end if;
   if v_from = 'locked' then
     perform private.require_finance(p_org, 'finance.manage', p_location);
-    if char_length(btrim(coalesce(p_reason, ''))) not between 2 and 300 then
-      raise exception 'Say why the month is reopened.' using errcode = '22023';
-    end if;
+    if v_reason is null then raise exception 'Say why the month is reopened.' using errcode = '22023'; end if;
   end if;
+  if char_length(v_reason) < 2 then raise exception 'Give a reason of at least 2 letters.' using errcode = '22023'; end if;
+  if char_length(v_reason) > 300 then raise exception 'The reason can have up to 300 letters.' using errcode = '22023'; end if;
   if p_status = 'locked' then
     if m0 >= date_trunc('month', private.org_today(p_org)) then
       raise exception 'A month can be locked once it has ended.' using errcode = '22023';
     end if;
     perform private.fin_work_out_month(p_org, p_location, m0);
-    select string_agg(distinct r.line, ', ') into v_missing from private.fin_rows_of(p_org, p_location, m0) r where r.status in ('choose_source', 'missing');
+    select string_agg(distinct r.line, ', ') into v_missing from private.fin_rows_of(p_org, p_location, m0) r where r.status in ('choose_source', 'missing', 'not_connected');
     if v_missing is not null then
-      raise exception 'This month cannot be locked yet: some figures are missing or need a choice.' using errcode = '22023', detail = v_missing;
+      raise exception 'This month cannot be locked yet: some figures are missing, not connected or need a choice.' using errcode = '22023', detail = v_missing;
     end if;
     if p_location is not null then
-      v_days := nullif(array(select d from private.fin_days_without_takings(p_org, p_location, m0) d), '{}');
+      v_days := nullif(array(select d.day from private.fin_days_without_takings(p_org, p_location, m0) d), '{}');
       if v_days is not null and not coalesce(p_confirm_missing_days, false) then
-        raise exception 'Some days have no takings. Add them, mark the days as closed, or confirm that the month is right without them.'
+        raise exception 'Some days have no takings for sales that are usually made on them. Add them, mark the days as closed, or confirm that the month is right without them.'
           using errcode = '22023', detail = array_to_string(v_days, ', ');
       end if;
     end if;
@@ -368,7 +371,7 @@ begin
   end if;
   insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay_shown, missing_days, closed_by, reason)
   values (p_org, p_location, m0, coalesce(o.version, 0) + 1, p_status, v_rows, case when p_status = 'locked' then '{}'::jsonb end, v_days,
-          (select auth.uid()), nullif(btrim(p_reason), ''))
+          (select auth.uid()), v_reason)
   returning id into v_id;
   if p_status = 'locked' then
     insert into private.fin_lock_people (month_id, person_id, part, cost_pence)
@@ -390,8 +393,6 @@ begin
 exception
   when lock_not_available then
     raise exception 'Finance is working out months for this business. Try again in a moment.' using errcode = '55P03';
-  when check_violation then
-    raise exception 'The reason can have up to 300 letters.' using errcode = '22023';
 end;
 $$;
 

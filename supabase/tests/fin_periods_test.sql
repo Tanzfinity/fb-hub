@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 6/6: reading the profit and loss, and closing a month.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 6.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (14/14)". Development database only.
+-- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (16/16)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -206,7 +206,7 @@ begin
   perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, '{"supplier_name": "Insurer", "bill_date": "2026-04-02", "line": "insurance", "net_pence": 700}'));
   r := pg_temp.pl(uo, org, null, '2026-04-01', 'insurance'); if r <> 'shared 700 open, shared missing open, shared missing open' then v := v || ' business ' || r; end if;
   perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''business_wide'')', org, loc, 'insurance'));
-  r := pg_temp.pl(uo, org, null, '2026-04-01', 'insurance'); if r <> 'shared 700 open, shared missing open' then v := v || ' one covered ' || r; end if;
+  r := pg_temp.pl(uo, org, null, '2026-04-01', 'insurance'); if r <> 'shared 700 open, shared missing open, shared held_by_business open' then v := v || ' one covered ' || r; end if;
   if pg_temp.close(uo, org, loc2, '2026-04-01', 'locked') not like 'ERR:22023%' then v := v || ' locked with insurance missing;'; end if;
   r := pg_temp.close(uo, org, loc, '2026-04-01', 'locked'); if r <> '' then v := v || ' covered but refused ' || r; end if;
   r := pg_temp.pl(uo, org, loc, '2026-03-01', 'insurance'); if r <> 'shared missing open' then v := v || ' March has no such bill ' || r; end if;
@@ -214,7 +214,7 @@ begin
 
   -- P10 months that never were worked out are worked out before reading, future months and long periods refused
   v := '';
-  r := pg_temp.pl(ub, org_b, loc_b, '2026-03-01', 'sales_rooms'); if r <> 'rooms not_connected open' then v := v || ' first read ' || r; end if;
+  r := pg_temp.pl(ub, org_b, loc_b, '2026-03-01', 'sales_rooms'); if r <> 'rooms missing open' then v := v || ' first read ' || r; end if;
   if pg_temp.pl(ub, org_b, loc_b, '2040-03-01', 'sales_rooms') not like 'ERR:22023%' then v := v || ' future;'; end if;
   if pg_temp.as_user(ub, format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org_b, loc_b, '2025-01-01', '2026-02-01')) not like 'ERR:22023%' then v := v || ' 14 months;'; end if;
   if pg_temp.as_user(ub, format('select count(*) from public.fin_profit_and_loss(%L)', org_b)) not like 'ERR:22023%' then v := v || ' no months;'; end if;
@@ -241,11 +241,12 @@ begin
   r := pg_temp.close(uo, org, loc, '2026-07-01', 'locked', null, true); if r <> '' then v := v || ' confirmed ' || r; end if;
   select cardinality(missing_days) || ' ' || (closed_by = uo) || ' ' || missing_days[1] into r from private.fin_months where location_id = loc and month = '2026-07-01' and status = 'locked';
   if r is distinct from '30 true 2026-07-01' then v := v || ' kept ' || coalesce(r, 'none'); end if;
-  r := pg_temp.as_user(uo, format('select string_agg(distinct lock_missing_days || %L || (worked_out_at is not null), %L) from public.fin_profit_and_loss(%L, %L, %L, %L)', ' ', ',', org, loc, '2026-07-01', '2026-08-01'));
-  if r <> '0 true,30 true' then v := v || ' read ' || r; end if;
+  r := pg_temp.as_user(uo, format('select string_agg(distinct coalesce(lock_missing_days::text, %L) || %L || (worked_out_at is not null), %L) from public.fin_profit_and_loss(%L, %L, %L, %L)', 'not locked', ' ', ',', org, loc, '2026-07-01', '2026-08-01'));
+  if r <> '30 true,not locked true' then v := v || ' read ' || r; end if;
   -- closed days need no confirmation
   perform pg_temp.as_user(uo, format('select public.fin_set_closed_day(%L, %L, %L, %L)', org, loc, d::date, 'Closed for winter')) from generate_series(date '2026-08-01', '2026-08-31', interval '1 day') d;
   r := pg_temp.close(uo, org, loc, '2026-08-01', 'locked', null, false); if r <> '' then v := v || ' closed days ' || r; end if;
+  r := pg_temp.as_user(uo, format('select string_agg(distinct lock_missing_days::text, %L) from public.fin_profit_and_loss(%L, %L, %L, %L)', ',', org, loc, '2026-08-01', '2026-08-01')); if r <> '0' then v := v || ' closed days read ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P12' || v); end if;
 
   -- P13 months that are not real or not here yet have no status
@@ -266,7 +267,29 @@ begin
   if pg_temp.as_user(ug, format('select string_agg(to_jsonb(x)::text, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x', ' ', org, loc, '2026-05-01', '2026-05-01')) ~ 'person|people":|"why"|pay_shown' then v := v || ' answer;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P14' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/14): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE PERIODS TESTS PASSED (%/14)', passed;
+  -- P15 a reason of one letter, of 300 and of 301
+  v := '';
+  if pg_temp.close(uo, org, loc, '2026-08-01', 'open', 'x') not like 'ERR:22023:%at least 2 letters%' then v := v || ' reopening: ' || pg_temp.close(uo, org, loc, '2026-08-01', 'open', 'x'); end if;
+  if pg_temp.close(uo, org, loc, '2026-09-01', 'provisional', 'x') not like 'ERR:22023:%at least 2 letters%' then v := v || ' closing;'; end if;
+  if pg_temp.close(uo, org, loc, '2026-08-01', 'open', repeat('x', 301)) not like 'ERR:22023:%up to 300 letters%' then v := v || ' 301;'; end if;
+  if pg_temp.close(uo, org, loc, '2026-08-01', 'open', null) not like 'ERR:22023:Say why%' then v := v || ' none;'; end if;
+  r := pg_temp.close(uo, org, loc, '2026-08-01', 'open', repeat('x', 300)); if r <> '' then v := v || ' 300 ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P15' || v); end if;
+
+  -- P16 Finance on its own, from nothing to a locked month: refused without sales, or with a module that is not there
+  v := '';
+  perform pg_temp.as_user(ub, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org_b, loc_b, x)) from unnest(array['energy', 'rent', 'business_rates', 'insurance']) x;
+  r := pg_temp.close(ub, org_b, loc_b, '2026-03-01', 'locked'); if r not like 'ERR:22023:This month cannot be locked yet%' then v := v || ' without sales ' || r; end if;
+  r := pg_temp.as_user(ub, format('select public.fin_save_sales(%L, %L, %L, %L, 5000000)', org_b, loc_b, 'sales_rooms', '2026-03-01')); if r <> '' then v := v || ' type ' || r; end if;
+  perform pg_temp.as_user(ub, format('select public.fin_set_source(%L, %L, %L, %L, null)', org_b, loc_b, 'repairs', 'maintenance'));
+  r := pg_temp.close(ub, org_b, loc_b, '2026-03-01', 'locked'); if r not like 'ERR:22023:This month cannot be locked yet%' then v := v || ' not connected ' || r; end if;
+  perform pg_temp.as_user(ub, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org_b, loc_b, 'repairs'));
+  r := pg_temp.close(ub, org_b, loc_b, '2026-03-01', 'locked', null, false); if r <> '' then v := v || ' complete ' || r; end if;
+  r := pg_temp.pl(ub, org_b, loc_b, '2026-03-01', 'sales_rooms'); if r <> 'rooms 5000000 locked' then v := v || ' read ' || r; end if;
+  r := pg_temp.as_user(ub, format('select public.fin_save_sales(%L, %L, %L, %L, 1)', org_b, loc_b, 'sales_rooms', '2026-03-01')); if r not like 'ERR:22023%locked%' then v := v || ' into a locked month ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P16' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/16): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE PERIODS TESTS PASSED (%/16)', passed;
 end;
 $t$;
