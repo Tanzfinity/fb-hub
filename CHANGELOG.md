@@ -17,6 +17,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Deliveries no longer ask for a frozen temperature.** Frozen readings are logged in the kitchen's checks (Temperatures and checklists). Readings on older deliveries still show; the report leaves the column out when there are none. The suggested HACCP plan and the help guide say the same. Published plans and SOPs are not changed.
 - One database change, not live yet: `20270107100000_other_property_staff.sql`. Apply it before the app: the People, rota and timesheet pages read what it adds.
 
+## Wage totals stay with their property (26/12/2026)
+
+- **Fixed a privacy gap:** somebody with pay access and two-step sign-in, but only one property, could ask the database for another property's daily wage totals. The screens never offered it. Individual pay was not in those totals. Both functions now refuse a property the person cannot open.
+- One database change, live since 26/12/2026: `20270107100100_labour_cost_property.sql`.
+
 ## The demo tries again by itself (26/12/2026)
 
 - **Starting the public demo** is tried up to three times when the database is too busy to finish, and the visitor is told. Before, one slow start showed "The demo isn't available right now".

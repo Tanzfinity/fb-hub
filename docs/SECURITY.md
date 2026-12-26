@@ -165,7 +165,7 @@ _Last updated: 01/12/2026_
 ## 1p. Leave types, payroll checks and automatic approval (Stage H3a–b, 03/12/2026)
 - `leave_types` and `bank_holidays`: rota members read; only managers with `rota.manage` **and** `locations.access_all` change them (organisation-wide). `record_leave()` checks `can_manage_member` and refuses your own leave; leave a manager recorded can only be withdrawn by a manager of that person.
 - No sickness type and no reason field for absences: health information is special category data and is not collected (owner decision "collect less").
-- `payroll_checks()`, `labour_cost_actual()` and the new `payroll_export()` need `pay.manage` with an `aal2` session (`private.hr_can()`); figures are totals or per person for the payroll provider only. The CSV route refuses (409) while any blocking check remains.
+- `payroll_checks()`, `labour_cost_actual()` and the new `payroll_export()` need `pay.manage` with an `aal2` session (`private.hr_can()`); `labour_cost()` and `labour_cost_actual()` also need access to the property (`can_access_location`, from 26/12/2026); figures are totals or per person for the payroll provider only. The CSV route refuses (409) while any blocking check remains.
 - `time_entries.auto_approved` has no client grant; only the clock-out path of the timesheet trigger sets it, and only when the property has switched automatic approval on. `add_time_for_shift()` needs `time.manage` for the property and `can_manage_member`, refuses your own shift and shifts already timed.
 
 ## 1q. Availability approval, workforce reports and birthdays (Stage H3c, 03/12/2026)
