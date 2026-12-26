@@ -10,7 +10,7 @@ It is based on three research jobs finished today: business figures and CAPEX; h
 - **How it works:** Taventra gathers its own records, adds bills and costs it does not hold today, and checks the month against Xero, Sage or QuickBooks. Those packages keep the official accounts.
 - **Biggest finding:** Taventra already holds sales, hours, stock, events, spa and repairs, but no supplier bills, rent, energy, insurance, loans or tax. EBITDA cannot be real until those go in, so they come early.
 - **Biggest risks:** counting the same money twice, and showing one person's pay by accident. Both get their own rules and tests before any screen is drawn.
-- **Order:** seven parts. You see and approve each one before it goes live.
+- **Order:** seven parts. Part 1 is bigger than in the earlier design, because profit needs costs from day one. You see and approve each one before it goes live.
 
 ## 2. The figures
 
@@ -29,10 +29,10 @@ All without VAT. Each profit figure shows **pounds and margin side by side**, an
 | CAPEX, from the accounts | Closing − opening net fixed assets + depreciation + book value of items sold | Must equal the line above, leaving out new leases and revaluations |
 | Free cash flow | Cash from operations − CAPEX | |
 
-Also: prime cost, wages %, RevPAR, TRevPAR, GOPPAR, spend per head, break-even sales, flow-through, payback, return on investment, debtors, creditors, net debt and like-for-like sales.
+Also: prime cost, wages %, RevPAR, TRevPAR, GOPPAR, spend per head, break-even sales, flow-through, payback, return on investment, debtors, creditors, net debt, loan cover, rent cover, CAPEX % of sales and like-for-like sales.
 
 Three choices from the research:
-- **Rent stays above EBITDA.** New UK accounting rules can move rent below it, which makes EBITDA look higher with no extra cash. Taventra uses "after rent" and never mixes the two.
+- **Rent stays above EBITDA, and the label says so.** New UK accounting rules can move rent below it, which makes EBITDA look higher with no extra cash. Taventra uses "after rent" and never mixes the two.
 - **Tax is for the company, not a property.** Property screens stop at profit before tax.
 - **A missing cost says "missing", never £0,** and the profit is marked incomplete.
 
@@ -69,7 +69,7 @@ Three choices from the research:
 
 **Protect pay**
 1. Finance needs its own permission and two-step sign-in.
-2. Wages show by month and by group. If a group is too small, it is hidden, and so is any other figure that would let someone work it out.
+2. Wages show by month and by group. If a group is too small, its wages are hidden. So is any other figure that would reveal them, including that department's profit.
 3. The database applies these rules, not only the screen.
 
 **Protect the records**
@@ -83,16 +83,18 @@ Three choices from the research:
 ### Part 1: Profit and loss, and next year's budget
 - Finance menu, permissions, cost lines and the "who owns this sale" settings.
 - Links to takings, wages, events, spa, stock and repairs, with the fixes in section 3 that they need.
-- Regular monthly costs typed in, so EBITDA is possible from the first part.
+- **Simple bills and regular monthly costs** typed in, plus employer wage costs. Without these, EBITDA would look exact but be wrong.
+- **"Day complete" check,** so a missing day of sales always shows. The full cash-up comes in Part 3.
+- **Company record.** One business can hold several companies, and tax belongs to the company.
 - Spreadsheet import from any accounting package, with matching.
 - Profit and loss from sales to net profit; key figures; overview.
 - **Budgets:** start from this year, a spreadsheet or zero; set rates, covers, pay rises and costs by month; departments fill in their part; compare drafts; approve and lock.
 - **Finished when** a full example month adds up from both directions and matches a hand-worked answer to the penny.
 
 ### Part 2: Bills, suppliers and full wage cost
-- Bills with photo, VAT, department and due date; checked against the delivery; credit notes; approval limits.
+- Full bills: photo, checked against the delivery, credit notes, approval limits, payments.
 - Approved orders and deliveries not yet billed, so managers see cost before the bill comes.
-- Employer costs, agency bills, and payroll results that replace the estimate.
+- Agency bills, and payroll results that replace the wage estimate.
 - **Finished when** no bill can be entered twice, paid twice or approved by the person who added it.
 
 ### Part 3: Daily close and gross profit
@@ -164,7 +166,7 @@ Suggested answers are in the last column. "Use your suggestions" is enough.
 | 01/01/2027 | First-year tax allowance planned to rise from 40% to 50%. Announced, not yet law |
 | 01/01/2027 | Employers must consult staff on tipping policies |
 | 01/04/2027 | Minimum wage for people aged 21 and over becomes £13.21. A 2027 budget needs both rates |
-| 01/04/2027 | More business rates relief for pubs and small hospitality in England |
+| 01/04/2027 | More business rates relief for pubs, live music venues and small hospitality properties in England |
 | April 2027 | Main yearly tax allowance planned to fall from 14% to 12%. Announced, not yet law |
 | 01/04/2029 | VAT invoices must be electronic |
 
