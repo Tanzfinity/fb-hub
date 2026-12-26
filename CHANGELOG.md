@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Staff from another property, and frozen temperatures (26/12/2026, not live yet)
+## Staff from another property, and frozen temperatures (26/12/2026)
 
 - **A manager can add someone who works at another property of the business to their own.** People has a button, **Add from another property**: find the person by name, choose the whole property or departments, and add them. It shows a name, a job and where they work, never an email address.
 - **Adding someone gives no authority over them.** The manager plans the person's work and times at their own property, and can change or end only that work. Role, access, dates, leave, contract, certificates and records stay with the managers of the person's own property. The rota shows the days the person cannot work, without the reason.
@@ -17,7 +17,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - The rota, its review before saving or publishing, and the suggestions for a shift say **"Hours at other properties are not included in the rest and weekly-hours checks"** when someone also works where the manager does not see the shifts. This includes the checks for under-18s.
 - People whom somebody with access to all properties placed at two properties are unchanged: both managers look after them.
 - **Deliveries no longer ask for a frozen temperature.** Frozen readings are logged in the kitchen's checks (Temperatures and checklists). Readings on older deliveries still show; the report leaves the column out when there are none. The suggested HACCP plan and the help guide say the same. Published plans and SOPs are not changed.
-- One database change, not live yet: `20270107100000_other_property_staff.sql`. Apply it before the app: the People, rota and timesheet pages read what it adds.
+- One database change, live since 26/12/2026: `20270107100000_other_property_staff.sql`. It went live before the app, because the People, rota and timesheet pages read what it adds.
 
 ## Wage totals stay with their property (26/12/2026)
 
