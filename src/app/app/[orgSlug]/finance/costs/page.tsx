@@ -292,7 +292,7 @@ export default async function FinanceCostsPage({
                     </Button>
                   </BoxBody>
                   <OpenRows>
-                    <OpenRow title={t("costs.void.title")}>
+                    <OpenRow phoneFit title={t("costs.void.title")}>
                       <VoidBillForm orgSlug={slug} id={open.id} />
                     </OpenRow>
                   </OpenRows>
@@ -509,6 +509,7 @@ async function BillDetail({
   return (
     <>
       <FactRows
+        phoneFit
         facts={[
           !!b.voided_at && { label: f("voided"), value: b.void_reason, alert: true },
           { label: f("reference"), value: b.reference ?? t("costs.none") },
@@ -565,6 +566,7 @@ async function CostList({
       <OpenRows>
         {[...current, ...costs.filter(ended)].map((c) => (
           <OpenRow
+            phoneFit
             key={c.id}
             id={`cost-${c.id}`}
             open={c.id === open}
@@ -585,6 +587,7 @@ async function CostList({
             }
           >
             <FactRows
+              phoneFit
               className="border-border rounded-(--radius-box) border"
               facts={[
                 { label: t("costs.col.amount"), value: formatPence(c.net_pence) },

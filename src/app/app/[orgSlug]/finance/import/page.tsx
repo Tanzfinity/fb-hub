@@ -185,6 +185,7 @@ async function ImportDetail({
       count={t(`status.${record.status as "counts"}`)}
     >
       <FactRows
+        phoneFit
         facts={[
           record.file_name ? { label: t("facts.file"), value: record.file_name } : null,
           {
@@ -224,7 +225,7 @@ async function ImportDetail({
           />
           {record.month_locked ? null : (
             <OpenRows>
-              <OpenRow title={t("remove.title")}>
+              <OpenRow phoneFit title={t("remove.title")}>
                 <RemoveAccounts
                   orgSlug={ws.organisation.slug}
                   id={record.id}
@@ -248,6 +249,7 @@ async function ImportDetail({
                 return (
                   <li key={a.account_key}>
                     <ActionRow
+                      phoneFit
                       title={[a.code, a.name].filter(Boolean).join(" ")}
                       meta={
                         !m

@@ -121,6 +121,7 @@ export default async function FinanceSalesPage({
           <OpenRows className="rounded-none">
             {here.map((f) => (
               <ActionRow
+                phoneFit
                 key={f.figure}
                 title={t(`figures.${f.figure}`)}
                 word={f.pence === null ? t("sales.notEntered") : formatPence(f.pence)}
@@ -132,6 +133,7 @@ export default async function FinanceSalesPage({
           <OpenRows>
             {elsewhere.map((f) => (
               <ActionRow
+                phoneFit
                 key={f.figure}
                 title={t(`figures.${f.figure}`)}
                 meta={[

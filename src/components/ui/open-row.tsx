@@ -2,12 +2,12 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /**
- * On a phone, words wider than what is left beside 10 rem of text go under it: beside them the text would be broken
- * in the middle of its words.
+ * `phoneFit` (Finance): on a phone, words wider than what is left beside 10 rem of text go under it, because beside
+ * them the text would be broken in the middle of its words. Without it a row looks as it always did.
  */
-const ROW = "flex flex-wrap items-center gap-x-3 gap-y-0.5 md:flex-nowrap";
-const ROW_TEXT = "min-w-0 flex-1 basis-40 md:basis-0";
-const ROW_WORD = "max-w-full min-w-0 font-bold break-words md:shrink-0";
+const FIT_ROW = "flex-wrap gap-y-0.5 md:flex-nowrap";
+const FIT_TEXT = "basis-40 md:basis-0";
+const FIT_WORD = "max-w-full min-w-0 shrink break-words md:shrink-0";
 
 /**
  * A row that opens in place (design 2026-12-23, section 7): bold words, a quiet line, and Open or
@@ -23,6 +23,7 @@ export function OpenRow({
   openLabel,
   open,
   flush = false,
+  phoneFit = false,
   className,
   children,
 }: {
@@ -39,31 +40,48 @@ export function OpenRow({
   open?: boolean;
   /** Holds more rows, not a form: no padding, and a line between them. */
   flush?: boolean;
+  /** On a phone, long words go under the text. */
+  phoneFit?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
   const t = useTranslations("common");
+  const end = (
+    <>
+      {word ? (
+        <span
+          className={cn(
+            "shrink-0 font-bold",
+            phoneFit && FIT_WORD,
+            alert && "text-(--danger-text)",
+          )}
+        >
+          {word}
+        </span>
+      ) : null}
+      <span aria-hidden className="text-accent-text shrink-0 font-bold print:hidden">
+        <span className="[details[open]>summary_&]:hidden">{openLabel ?? t("openRow")}</span>
+        <span className="hidden [details[open]>summary_&]:inline">{t("closeRow")}</span>
+      </span>
+    </>
+  );
   return (
     <details id={id} open={open} className={cn("scroll-mt-24", className)}>
       <summary
         className={cn(
-          "hover:bg-surface-muted min-h-14 cursor-pointer list-none px-5 py-2 focus-visible:outline-offset-[-3px] [&::-webkit-details-marker]:hidden",
-          ROW,
+          "hover:bg-surface-muted flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-2 focus-visible:outline-offset-[-3px] [&::-webkit-details-marker]:hidden",
+          phoneFit && FIT_ROW,
         )}
       >
-        <span className={cn("flex flex-col", ROW_TEXT)}>
+        <span className={cn("flex min-w-0 flex-1 flex-col", phoneFit && FIT_TEXT)}>
           <span className="leading-[1.45] font-semibold break-words">{title}</span>
           {meta ? <span className="text-muted-foreground text-sm break-words">{meta}</span> : null}
         </span>
-        <span className="flex max-w-full min-w-0 items-center gap-3 md:shrink-0">
-          {word ? (
-            <span className={cn(ROW_WORD, alert && "text-(--danger-text)")}>{word}</span>
-          ) : null}
-          <span aria-hidden className="text-accent-text shrink-0 font-bold print:hidden">
-            <span className="[details[open]>summary_&]:hidden">{openLabel ?? t("openRow")}</span>
-            <span className="hidden [details[open]>summary_&]:inline">{t("closeRow")}</span>
-          </span>
-        </span>
+        {phoneFit ? (
+          <span className="flex max-w-full min-w-0 items-center gap-3 md:shrink-0">{end}</span>
+        ) : (
+          end
+        )}
       </summary>
       <div
         className={cn(
@@ -104,12 +122,15 @@ export function BoxBody({ className, ...props }: React.ComponentProps<"div">) {
 /** Facts about one record: the name on the left, the fact in bold on the right. */
 export function FactRows({
   facts,
+  phoneFit = false,
   className,
 }: {
   /** Empty places are left out. */
   facts: (
     { label: React.ReactNode; value: React.ReactNode; alert?: boolean } | null | false | undefined
   )[];
+  /** The fact gets narrower first, never narrower than its longest word: an amount stays in one piece. */
+  phoneFit?: boolean;
   className?: string;
 }) {
   return (
@@ -117,11 +138,11 @@ export function FactRows({
       {facts.map((f, i) =>
         f ? (
           <div key={i} className="flex items-start justify-between gap-6 px-5 py-2.5">
-            {/* The fact gets narrower first, never narrower than its longest word: an amount stays in one piece. */}
-            <dt className="break-words">{f.label}</dt>
+            <dt className={phoneFit ? "break-words" : "shrink-0"}>{f.label}</dt>
             <dd
               className={cn(
-                "max-w-[70%] min-w-min shrink-[999] text-right font-semibold break-words",
+                "min-w-0 text-right font-semibold break-words",
+                phoneFit && "max-w-[70%] min-w-min shrink-[999]",
                 f.alert && "text-(--danger-text)",
               )}
             >
@@ -143,23 +164,39 @@ export function ActionRow({
   meta,
   word,
   alert = false,
+  phoneFit = false,
   children,
 }: {
   title: React.ReactNode;
   meta?: React.ReactNode;
   word?: React.ReactNode;
   alert?: boolean;
+  /** On a phone, long words go under the text. */
+  phoneFit?: boolean;
   children?: React.ReactNode;
 }) {
   return (
     <div className="flex min-h-14 flex-col gap-2 px-5 py-2.5 md:flex-row md:items-center md:gap-4">
-      <div className={cn("min-w-0 md:flex-1", ROW)}>
-        <div className={ROW_TEXT}>
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-3",
+          phoneFit && cn(FIT_ROW, "flex-none md:flex-1"),
+        )}
+      >
+        <div className={cn("min-w-0 flex-1", phoneFit && FIT_TEXT)}>
           <p className="leading-[1.45] font-semibold break-words">{title}</p>
           {meta ? <div className="text-muted-foreground text-sm break-words">{meta}</div> : null}
         </div>
         {word ? (
-          <span className={cn(ROW_WORD, alert && "text-(--danger-text)")}>{word}</span>
+          <span
+            className={cn(
+              "shrink-0 font-bold",
+              phoneFit && FIT_WORD,
+              alert && "text-(--danger-text)",
+            )}
+          >
+            {word}
+          </span>
         ) : null}
       </div>
       {children}

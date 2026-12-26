@@ -260,6 +260,7 @@ function CheckedAccounts({
       <OpenRows className="rounded-none">
         {months.map((m) => (
           <ActionRow
+            phoneFit
             key={m.month}
             title={formatMonth(m.month)}
             meta={
@@ -298,6 +299,7 @@ function CheckedAccounts({
         ))}
         {gone.slice(0, GONE_SHOWN).map((a) => (
           <ActionRow
+            phoneFit
             key={a.key}
             title={[a.code, a.name].filter(Boolean).join(" ")}
             meta={t("goneMeta")}
@@ -306,10 +308,11 @@ function CheckedAccounts({
           />
         ))}
         {gone.length > GONE_SHOWN ? (
-          <ActionRow title={t("goneMore", { count: gone.length - GONE_SHOWN })} alert />
+          <ActionRow phoneFit title={t("goneMore", { count: gone.length - GONE_SHOWN })} alert />
         ) : null}
         {parsed.leftOut.length ? (
           <OpenRow
+            phoneFit
             title={t("leftOutTitle")}
             meta={t("leftOutHint")}
             word={t("leftOutCount", { count: parsed.leftOut.length })}
@@ -324,6 +327,7 @@ function CheckedAccounts({
         ) : null}
         {parsed.leftOutColumns.length ? (
           <OpenRow
+            phoneFit
             title={t("columnsTitle")}
             word={t("columnsCount", { count: parsed.leftOutColumns.length })}
           >
