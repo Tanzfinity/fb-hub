@@ -8,6 +8,7 @@ import {
   locationsIn,
   nextStep,
   ownerChoices,
+  payLines,
   parseStops,
   setupSteps,
   sourceAt,
@@ -130,6 +131,17 @@ describe("cost lines", () => {
       "laundry",
       "rent",
     ]);
+  });
+  it("offers the pay lines in the set-up of a property only to somebody who sees pay", () => {
+    const pay = [
+      { key: "wages", section: "wages", by_area: true, needed: true },
+      { key: "agency", section: "wages", by_area: true, needed: false },
+    ];
+    const s = { ...setup(), lines: [...setup().lines, ...pay] };
+    expect(payLines(s).map((l) => l.key)).toContain("wages");
+    expect(payLines(s).map((l) => l.key)).toContain("agency");
+    expect(payLines(s).every((l) => l.section === "wages")).toBe(true);
+    expect(payLines({ ...s, sees_pay: false })).toEqual([]);
   });
   it("asks for the part of the business only where a line has one", () => {
     expect(areaChoices(true)).toContain("food_drink");

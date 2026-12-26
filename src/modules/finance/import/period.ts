@@ -332,8 +332,8 @@ export function periodOfHeading(cell: string): OneMonth | Longer | null {
   // A spreadsheet keeps "Dec 2026" as 01/12/2026. Any other day is where something ends.
   const { day, month, year } = alone.date;
   if (day === 1) return { month: first(year!, month), also: [], why: null };
-  const { until: _, ...end } = endsOn(alone.date) as OneMonth & { until: Mention };
-  return end;
+  const end = endsOn(alone.date) as OneMonth;
+  return { month: end.month, also: end.also, why: end.why };
 }
 
 /** When the report was made, not what it covers. */

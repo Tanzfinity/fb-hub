@@ -231,6 +231,16 @@ export const costLines = (s: FinanceSetup): SetupLine[] =>
   );
 
 /**
+ * Pay in the set-up of a property, for somebody who can see it. Where pay comes from is a source; the only question here
+ * is whether the property and the whole business both pay it (`both`).
+ */
+export const payLines = (s: FinanceSetup): SetupLine[] =>
+  s.sees_pay ? s.lines.filter((l) => isPayLine(l.key)) : [];
+/** What can be said about a cost at a place. */
+export const lineStates = (line: string, isBusiness: boolean): readonly LineState[] =>
+  isBusiness ? ["used", "not_used"] : isPayLine(line) ? ["used", "both"] : LINE_STATES;
+
+/**
  * The lines an account can be matched to, for somebody who can see pay. Company tax belongs to the company, so it is
  * never in the accounts of one property.
  */

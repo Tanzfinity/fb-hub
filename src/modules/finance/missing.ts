@@ -146,7 +146,8 @@ export function reasonFor(
     return can.everywhere && !isBelowEbitda(m.line) ? "accountsNoneAll" : "accountsNone";
   }
   if (m.source === "accounts_and_business") return inSetup("accountsBusiness");
-  if (m.source === BESIDE_ACCOUNTS) return inSetup("businessAccounts");
+  if (m.source === BESIDE_ACCOUNTS)
+    return isPayLine(m.line) && !can.match ? "businessAccountsPay" : inSetup("businessAccounts");
   if (m.status === "choose_source") return inSetup("choose_source");
   if (m.fix === "sources") return inSetup(isPayLine(m.line) ? "payConnect" : "connect");
   if (m.source === "stock_not_entered") return "stockNone";

@@ -346,7 +346,42 @@ begin
   if r not like 'ERR:22023%odd%' then v := v || ' area ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I22' || v); end if;
 
-  if cardinality(fails) = 0 then raise exception 'FINANCE IMPORT TESTS PASSED (%/22)', passed;
-  else raise exception 'FINANCE IMPORT: %/22 passed. FAILED: %', passed, array_to_string(fails, ' || '); end if;
+  -- I23 the same question for pay: answered only by somebody who sees pay, and the answer shows no pay to the others
+  v := '';
+  m3 := (m1 - interval '4 months')::date;
+  foreach r in array array['wages 41234', 'agency 5678'] loop
+    k := pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org,
+      jsonb_build_object('location_id', null, 'name', 'Head office', 'line', split_part(r, ' ', 1), 'area', 'shared', 'net_pence', split_part(r, ' ', 2)::int, 'from_month', m3, 'to_month', m3)));
+    if k like 'ERR%' then v := v || ' cost ' || k; end if;
+  end loop;
+  r := pg_temp.go(uo, org, loc2, pg_temp.accounts(m3, 'rooms 1000, staff -500, temps -90'), pg_temp.matches('rooms sales_rooms, staff wages shared, temps agency shared'));
+  if r like 'ERR%' then v := v || ' import ' || r; end if;
+  perform pg_temp.pl(uo, org, null, m3);
+  if (select count(*) from private.fin_month_rows b where b.organisation_id = org and b.location_id is null and b.month = m3
+      and b.line in ('wages', 'agency') and b.source = 'business_and_accounts') <> 2 then v := v || ' not asked;'; end if;
+  -- the same person, without the permission to see pay
+  delete from public.role_permissions p using public.memberships m where m.user_id = uo and p.role_id = m.role_id and p.permission_key = 'pay.manage';
+  foreach k in array array['wages', 'employer_costs', 'agency'] loop
+    r := pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''both'')', org, loc2, k));
+    if r not like 'ERR:42501%' then v := v || ' without pay access ' || k || ' ' || r; end if;
+  end loop;
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, m.role_id, 'pay.manage' from public.memberships m where m.user_id = uo and m.organisation_id = org;
+  foreach k in array array['wages', 'employer_costs', 'agency'] loop
+    r := pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org, loc2, k));
+    if r not like 'ERR:22023%' then v := v || ' not used ' || k || ' ' || r; end if;
+    r := pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''both'')', org, loc2, k));
+    if r like 'ERR%' then v := v || ' ' || k || ' ' || r; end if;
+  end loop;
+  perform pg_temp.pl(uo, org, null, m3);
+  if (select string_agg(b.line || ' ' || coalesce(b.amount_pence::text, b.status), ', ' order by b.line) from private.fin_month_rows b
+      where b.organisation_id = org and b.location_id is null and b.month = m3 and b.line in ('wages', 'agency')) is distinct from 'agency 5678, wages 41234' then v := v || ' both do not count;'; end if;
+  delete from public.role_permissions p using public.memberships m where m.user_id = uo and p.role_id = m.role_id and p.permission_key = 'pay.manage';
+  r := pg_temp.as_user(uo, format('select string_agg(x::text, %L) from public.fin_profit_and_loss(%L, null, %L, %L) x', ' ', org, m3, m3));
+  if r !~ 'wages' or r !~ 'hidden' then v := v || ' statement ' || r; end if;
+  if regexp_replace(r, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') ~ '(41234|46912|42234|500[^0-9])' then v := v || ' pay in ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('I23' || v); end if;
+
+  if cardinality(fails) = 0 then raise exception 'FINANCE IMPORT TESTS PASSED (%/23)', passed;
+  else raise exception 'FINANCE IMPORT: %/23 passed. FAILED: %', passed, array_to_string(fails, ' || '); end if;
 end;
 $t$;

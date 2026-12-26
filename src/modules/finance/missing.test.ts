@@ -114,6 +114,11 @@ describe("missingByProperty", () => {
     expect(list({ a: "both" })![0].places).toEqual(["b"]);
     expect(reasonFor(m, { manage: true, whole: true })).toBe("businessAccounts");
     expect(reasonFor(m, { manage: false, whole: true })).toBe("businessAccountsAsk");
+    // Pay is answered by somebody who can see it.
+    const pay = { ...m, line: "wages" as const };
+    expect(reasonFor(pay, { manage: true, whole: true, match: true })).toBe("businessAccounts");
+    expect(reasonFor(pay, { manage: true, whole: true, match: false })).toBe("businessAccountsPay");
+    expect(reasonFor(pay, { manage: false, whole: true })).toBe("businessAccountsPay");
     // It is not a month that comes from accounts of the whole business.
     expect(usesAccounts(rows, null)).toBe(false);
   });

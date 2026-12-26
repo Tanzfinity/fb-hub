@@ -31,6 +31,7 @@ import { formatMonth, monthOf, parseMonth } from "@/modules/finance/months";
 import { financeGate } from "@/modules/finance/open";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
 import {
+  isPayLine,
   lineStateAt,
   locationsIn,
   nextStep,
@@ -251,7 +252,7 @@ async function Missing({
     if (m.source === "accounts_and_business")
       return manage ? `${base}/finance/setup?step=costs&property=${at}` : undefined;
     if (m.source === BESIDE_ACCOUNTS)
-      return manage && m.places?.length
+      return manage && m.places?.length && (setup.sees_pay || !isPayLine(m.line))
         ? `${base}/finance/setup?step=costs&property=${m.places[0]}`
         : undefined;
     if (m.fix === "sources")

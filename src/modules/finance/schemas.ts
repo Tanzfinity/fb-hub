@@ -8,6 +8,7 @@ import {
   DATA_IN,
   FIGURES,
   isPayLine,
+  lineStates,
   LINE_STATES,
   OWNERS,
   SALES_FIGURES,
@@ -230,7 +231,7 @@ export const lineSchema = z
     from: optional(month("month")),
     confirm: tick,
   })
-  .refine((v) => v.locationId !== null || v.state === "used" || v.state === "not_used")
+  .refine((v) => lineStates(v.line, v.locationId === null).includes(v.state))
   .transform((v) => ({
     location_id: v.locationId,
     line: v.line,

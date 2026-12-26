@@ -207,6 +207,13 @@ describe("the other forms", () => {
         .success,
     ).toBe(true);
     expect(parse(lineSchema, { ...base, line: "sales_rooms" }).success).toBe(false);
+    // Pay: only whether both count
+    for (const line of ["wages", "employer_costs", "agency"])
+      expect(
+        ["used", "both", "not_used", "business_wide"].map(
+          (state) => parse(lineSchema, { ...base, line, state }).success,
+        ),
+      ).toEqual([true, true, false, false]);
   });
 
   it("each step sends its own answer and nothing else", () => {

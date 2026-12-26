@@ -29,6 +29,7 @@ import {
   locationsFor,
   nextStep,
   ownerChoices,
+  payLines,
   setupSteps,
   sourceAt,
   type FinanceLocation,
@@ -228,15 +229,19 @@ async function Costs({
     ? [
         { key: "needed", title: t("costsNeeded"), lines: lines.filter((l) => l.needed) },
         { key: "other", title: t("costsOther"), lines: lines.filter((l) => !l.needed) },
+        { key: "pay", title: t("costsPay"), lines: payLines(setup) },
       ]
     : [{ key: "business", title: t("costsBusiness"), lines }];
-  return groups.map((group) => (
+  const shown = groups.filter((g) => g.lines.length > 0);
+  return shown.map((group) => (
     <TintBox
       key={`${place}-${group.key}`}
       heading="h2"
-      tone={group.key === "other" ? "cream" : "peach"}
+      tone={group.key === "other" || group.key === "pay" ? "cream" : "peach"}
       title={location ? t("costsAt", { group: group.title, property: location.name }) : group.title}
-      description={location ? undefined : t("costsBusinessHint")}
+      description={
+        group.key === "pay" ? t("costsPayHint") : location ? undefined : t("costsBusinessHint")
+      }
     >
       <OpenRows>
         {group.lines.map((line) => {
@@ -247,7 +252,11 @@ async function Costs({
               key={`${line.key}-${JSON.stringify(history)}`}
               title={tf(`lines.${line.key as LineKey}` as "lines.rent")}
               meta={state === "used" ? undefined : t(`states.${state}`)}
-              word={state === "used" && group.key !== "other" ? t("states.used") : undefined}
+              word={
+                state === "used" && ["needed", "business"].includes(group.key)
+                  ? t("states.used")
+                  : undefined
+              }
             >
               <LineForm
                 orgSlug={orgSlug}

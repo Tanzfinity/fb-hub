@@ -9757,7 +9757,7 @@
           },
           "check": {
             "title": "Check it against the file",
-            "body": "Under <b>Check before you save</b> <m>1</m>, each month shows its profit beside the file's own profit, and says whether they agree. Open <b>Rows left out</b> <m>2</m> to see every total that wasn't counted. If the two differ, look for a missing row or a wrong sign, correct the file and check it again. When the file doesn't prove that it covers one month, or a row could be an account or a total, you are asked before you can save.",
+            "body": "Under <b>Check before you save</b> <m>1</m>, each month shows its profit beside the file's own profit, and says whether they agree. Open <b>Rows left out</b> <m>2</m> to see every total that wasn't counted. If the two differ, look for a missing row or a wrong sign, correct the file and check it again. When the file could cover more than one month, or a row could be an account or a total, you are asked before you can save.",
             "alt": "The check of a file that agrees, with the heading and the rows left out highlighted."
           },
           "match": {
@@ -18056,7 +18056,8 @@
         "accountsBusinessAsk": "The accounts have it, and the business pays it for the property too. Someone who manages Finance needs to say who pays it.",
         "accountsNoneAll": "The accounts have no amount for it. Match an account to it, or say in the set-up of each property that it isn't used.",
         "businessAccounts": "The accounts of {places} have it too, so it could count twice. Say in the set-up of each property who pays it, or leave the account out.",
-        "businessAccountsAsk": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance needs to say who pays it."
+        "businessAccountsAsk": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance needs to say who pays it.",
+        "businessAccountsPay": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance and can see pay needs to say who pays it."
       },
       "goTitle": "Where to go",
       "salesTitle": "Monthly sales",
@@ -18353,7 +18354,9 @@
         "body": "Finance keeps figures for each property, so the set-up can't be finished without one. You can already answer the questions about the whole business.",
         "action": "Add a property",
         "ask": "Finance keeps figures for each property, so the set-up can't be finished without one. Ask someone who can add properties."
-      }
+      },
+      "costsPay": "Pay",
+      "costsPayHint": "Only needed when the accounts of this property and the whole business both have pay. Where pay comes from is under \"Where each figure comes from\"."
     },
     "errors": {
       "twoStep": "Finance needs two-step sign-in. Sign in again with your code, then save.",

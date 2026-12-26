@@ -17,7 +17,7 @@ import {
   ACCOUNTS_IN,
   DATA_IN,
   FROM_THE_BEGINNING,
-  LINE_STATES,
+  lineStates,
   type Figure,
   type FinanceSetup,
   type LineState,
@@ -458,13 +458,11 @@ export function LineForm({
         legend={t("stateLegend")}
         value={state}
         className="sm:grid-cols-2"
-        options={LINE_STATES.filter((s) => !whole || s === "used" || s === "not_used").map(
-          (value) => ({
-            value,
-            label: t(`states.${value}`),
-            hint: whole ? undefined : t(`stateHint.${value}`),
-          }),
-        )}
+        options={lineStates(line, whole).map((value) => ({
+          value,
+          label: t(`states.${value}`),
+          hint: whole ? undefined : t(`stateHint.${value}`),
+        }))}
       />
       <div className="max-w-sm">
         <Field id={`line-${line}-from`} label={t("from")} hint={t("fromHint")}>

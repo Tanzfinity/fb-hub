@@ -629,6 +629,15 @@ begin
   if p_state is null or p_state not in ('used', 'not_used', 'business_wide', 'both') then
     raise exception 'Choose used, not used, paid by the whole business, or paid by both.' using errcode = '22023';
   end if;
+  if p_line in ('wages', 'employer_costs', 'agency') then
+    if not coalesce(private.fin_sees_pay(p_org), false) then
+      raise exception 'Only someone who can see pay can say who pays wages.' using errcode = '42501';
+    end if;
+    -- where pay comes from is a source (fin_set_source); this only settles accounts beside a cost of the whole business
+    if p_state not in ('used', 'both') then
+      raise exception 'For pay, choose used or paid by both.' using errcode = '22023';
+    end if;
+  end if;
   perform private.fin_check_day(p_from);
   if extract(day from v_from) <> 1 then raise exception 'Choose the first day of a month.' using errcode = '22023'; end if;
   perform private.fin_lock(p_org);
