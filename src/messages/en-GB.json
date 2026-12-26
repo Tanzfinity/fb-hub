@@ -1536,7 +1536,7 @@
       "permissionsTitle": "Permissions",
       "permissionsDescription": "Tick what people with this role can do. New modules will add their own permissions here.",
       "youLack": "You don't have this permission, so you can't grant it.",
-      "wageTotalsWarning": "By comparing wage totals over time, somebody could work out what one person is paid. Only give this to people you'd trust with that. It also reaches everyone who has this role, and people already invited to it.",
+      "wageTotalsWarning": "By comparing wage totals over time, somebody could work out what one person is paid. Somebody who can also change departments, staff or rotas could do it by comparing months before and after a change. Only give this to people you'd trust with pay. It also reaches everyone who has this role, and people already invited to it.",
       "ownerOnly": "Only somebody with full owner access can give this.",
       "save": "Save role",
       "archiveTitle": "Archive this role",
