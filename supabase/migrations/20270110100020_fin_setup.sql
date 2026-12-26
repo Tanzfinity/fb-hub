@@ -57,6 +57,9 @@ create table private.fin_settings (
   min_pay_group integer not null default 5 check (min_pay_group between 5 and 1000),
   pension_bp integer not null default 300 check (pension_bp between 0 and 10000),
   set_up_at timestamptz,
+  -- the steps of the set-up somebody has answered: a value that is still as it starts does not say whether it was looked at
+  steps_done text[] not null default '{}'
+    check (steps_done <@ array['accounts', 'figures', 'year', 'day', 'sources', 'costs', 'capex', 'people']),
   updated_by uuid references public.profiles (id) on delete set null,
   updated_at timestamptz not null default now()
 );
@@ -246,7 +249,7 @@ begin
   select * into s from private.fin_settings x where x.organisation_id = p_org;
   if not found then
     s.organisation_id := p_org; s.data_in := 'typed'; s.year_start_month := 1; s.day_ends_at := '05:00';
-    s.min_pay_group := 5; s.pension_bp := 300;
+    s.min_pay_group := 5; s.pension_bp := 300; s.steps_done := '{}';
   end if;
   return s;
 end;
@@ -393,7 +396,7 @@ returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   s private.fin_settings;
-  v_keys constant text[] := array['accounts_in', 'data_in', 'year_start_month', 'day_ends_at', 'capex_min_pence', 'min_pay_group', 'pension_bp', 'set_up'];
+  v_keys constant text[] := array['accounts_in', 'data_in', 'year_start_month', 'day_ends_at', 'capex_min_pence', 'min_pay_group', 'pension_bp', 'set_up', 'step_done'];
   v_changed text[];
 begin
   perform private.require_finance(p_org, 'finance.manage', null);
@@ -415,6 +418,7 @@ begin
       min_pay_group = case when p ? 'min_pay_group' then (p ->> 'min_pay_group')::integer else x.min_pay_group end,
       pension_bp = case when p ? 'pension_bp' then (p ->> 'pension_bp')::integer else x.pension_bp end,
       set_up_at = case when coalesce((p ->> 'set_up')::boolean, false) then coalesce(x.set_up_at, now()) else x.set_up_at end,
+      steps_done = case when p ? 'step_done' and p ->> 'step_done' <> all (x.steps_done) then x.steps_done || (p ->> 'step_done') else x.steps_done end,
       updated_by = (select auth.uid()), updated_at = now()
     where x.organisation_id = p_org;
   exception

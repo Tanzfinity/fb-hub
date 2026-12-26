@@ -221,7 +221,7 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | Table | What it holds |
 |---|---|
 | `fin_lines` | The lines of the profit and loss and their section; `memo_waste` and `memo_one_off` are shown beside it, never added |
-| `fin_settings` | Per business: employer pension per cent, smallest group whose pay may be shown (default 5), when the trading day ends |
+| `fin_settings` | Per business: employer pension per cent, smallest group whose pay may be shown (default 5), when the trading day ends, and which set-up questions have an answer (`steps_done`) |
 | `fin_companies`, `fin_location_companies` | The companies of a business and which one runs each property |
 | `fin_department_areas` | The part of the business (rooms, food and drink, events, spa, other, shared) a department belongs to |
 | `fin_sources`, `fin_not_used` | Who counts each figure (a module, the clock, bills, or sales typed for the month) from which day; from which month a property does not have a cost, or a cost of the whole business covers it; depreciation, interest and tax the business does not have |
@@ -236,7 +236,7 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 
 - **Rows without an amount:** `missing`, `not_connected` and `choose_source` stop a month from being locked. `held_by_business` does not: the business pays that cost for the property, and the property's profit is before it.
 - **Reading:** `fin_profit_and_loss()` only. It can return more than 1,000 rows, so use `fetchAll()`. Readers without pay access get pay only from locked months: `private.fin_decide_pay()` decides once, when locking, and `private.fin_hide_pay()` applies it. The stored rows are whole.
-- **Tests:** `fin_module_test.sql` 6/6, `fin_setup_test.sql` 9/9, `fin_costs_test.sql` 17/17, `fin_month_test.sql` 25/25, `fin_wages_test.sql` 20/20, `fin_periods_test.sql` 16/16.
+- **Tests:** `fin_module_test.sql` 6/6, `fin_setup_test.sql` 10/10, `fin_costs_test.sql` 17/17, `fin_month_test.sql` 25/25, `fin_wages_test.sql` 20/20, `fin_periods_test.sql` 16/16.
 
 ## 3. Later phases (outline only)
 

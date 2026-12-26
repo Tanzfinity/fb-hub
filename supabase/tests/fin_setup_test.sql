@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 2/6: set-up, companies, cost lines and who counts each figure.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 2.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (9/9)". Development database only.
+-- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (10/10)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -218,7 +218,20 @@ begin
   if pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L, %L)', org, loc2, 'rent', 'not_used', '2026-02-15')) not like 'ERR:22023%' then v := v || ' from the 15th;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S9' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/9): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE SETUP TESTS PASSED (%/9)', passed;
+  -- S10 the set-up can be left and continued: the steps already answered are kept, each once, whoever answers them
+  v := '';
+  j := pg_temp.as_user(ub, format('select public.fin_setup(%L)', org_b))::jsonb;
+  if j #> '{settings,steps_done}' is distinct from '[]' then v := v || ' before the start ' || coalesce(j #>> '{settings,steps_done}', 'none'); end if;
+  foreach r in array array['{"year_start_month": 4, "step_done": "year"}', '{"step_done": "sources"}', '{"step_done": "year"}'] loop
+    r := pg_temp.as_user(ub, format('select public.fin_save_settings(%L, %L)', org_b, r));
+    if r like 'ERR%' then v := v || ' step ' || r; end if;
+  end loop;
+  j := pg_temp.as_user(ub, format('select public.fin_setup(%L)', org_b))::jsonb;
+  if j #> '{settings,steps_done}' is distinct from '["year", "sources"]' or j #>> '{settings,year_start_month}' <> '4' then v := v || ' kept ' || (j -> 'settings')::text; end if;
+  if pg_temp.as_user(ub, format('select public.fin_save_settings(%L, %L)', org_b, '{"step_done": "tea"}')) not like 'ERR:22023%' then v := v || ' unknown step;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S10' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/10): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE SETUP TESTS PASSED (%/10)', passed;
 end;
 $t$;
