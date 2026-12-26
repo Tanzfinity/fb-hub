@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: the database side of Part 1 (26/12/2026, not live yet)
+
+- **A monthly profit and loss for each property and for the whole business**, worked out from what Taventra already holds (sales, events, spa, stock, repairs, clocked hours and pay rates) plus the bills and regular costs a business types in. There are no screens yet.
+- **It works for a business with Finance and nothing else:** every figure can be typed. Anything not recorded says it is missing or not connected. It never counts as £0.
+- **One source for each figure**, so a bill and Taventra's own record are never added together.
+- **Employer costs** use the published 2026 to 2027 National Insurance and pension figures. The Employment Allowance and the apprenticeship levy are left out. Months from April 2027 say missing until the new rates are published and added.
+- **Small groups' pay is hidden** from people without pay access, in a way that cannot be undone by subtracting one figure from another within a month.
+- **A month can be locked.** It keeps its figures, says when its records changed afterwards, and needs a reason to reopen.
+- Six database changes, **not live yet**: `20270110100010_fin_module.sql` to `20270110100060_fin_periods.sql`.
+
 ## The demo tries again by itself (26/12/2026)
 
 - **Starting the public demo** is tried up to three times when the database is too busy to finish, and the visitor is told. Before, one slow start showed "The demo isn't available right now".
