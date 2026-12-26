@@ -1,6 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildStatement, LINE_KEYS, marginBp, type FinRow } from "./statement";
+import messages from "@/messages/en-GB.json";
+import {
+  buildStatement,
+  HIDDEN_REASONS,
+  LINE_KEYS,
+  marginBp,
+  NOTES,
+  type FinRow,
+} from "./statement";
 
 const P = "11111111-1111-4111-8111-111111111111";
 const Q = "22222222-2222-4222-8222-222222222222";
@@ -20,6 +28,7 @@ function row(
     line,
     amountPence: pounds === null ? null : pounds * 100,
     status,
+    source: "bills",
     ...over,
   };
 }
@@ -68,7 +77,7 @@ describe("buildStatement", () => {
   it("matches the hand-worked Example Hotel, from the top and from the bottom", () => {
     const s = buildStatement(EXAMPLE);
     expect(s.sales).toEqual(ok(2_000_000, 10_000));
-    expect(s.stockUsed).toEqual(ok(222_500, 1_113));
+    expect(s.purchases).toEqual(ok(222_500, 1_113));
     expect(s.grossProfit).toEqual(ok(1_777_500, 8_888));
     expect(s.areas.rooms.profit).toEqual(ok(720_000, 6_545));
     expect(s.areas.rooms.wages.pence).toBe(26_000_000);
@@ -112,7 +121,7 @@ describe("buildStatement", () => {
     ]) {
       expect(f).toEqual({ pence: null, marginBp: null, state: "incomplete" });
     }
-    expect(s.agrees).toBe(false);
+    expect(s.agrees).toBeNull();
     expect(s.missing).toEqual(["rent"]);
   });
 
@@ -127,7 +136,7 @@ describe("buildStatement", () => {
         expect(s.netProfit.pence, target.line).toBeNull();
         expect(s.netProfit.marginBp, target.line).toBeNull();
         expect(s.netProfit.state, target.line).toBe(status === "hidden" ? "hidden" : "incomplete");
-        expect(s.agrees, target.line).toBe(false);
+        expect(s.agrees, target.line).toBeNull();
         expect(s.missing, target.line).toEqual(status === "hidden" ? [] : [target.line]);
       }
     },
@@ -178,13 +187,13 @@ describe("buildStatement", () => {
       expect(s.netProfit.pence).toBeNull();
       expect(s.grossProfit.state).toBe("ok");
     }
-    // one total for the whole business covers every property
+    // nor does one of the business itself
     const whole = buildStatement([
       ...spa,
       row("spa", "wages", null, "hidden"),
       row("all", "wages", 45_000, "ok", { locationId: null }),
     ]);
-    expect(whole.gop).toEqual(ok(520_000, 2_600));
+    expect(whole.gop.state).toBe("hidden");
   });
 
   it("gives margins of null, never 0%, when nothing was sold", () => {
@@ -219,14 +228,90 @@ describe("buildStatement", () => {
     expect(s.ebitda).toEqual(ok(270_000, 1_350));
     expect(s.adjustedEbitda).toEqual(ok(290_000, 1_450));
     expect(s.netProfit).toEqual(ok(106_650, 533));
-    expect(s.stockUsed.pence).toBe(22_250_000);
+    expect(s.purchases.pence).toBe(22_250_000);
   });
 
   it("says nothing is known when there are no rows at all", () => {
     const s = buildStatement([]);
     expect(s.sales).toEqual({ pence: null, marginBp: null, state: "incomplete" });
     expect(s.netProfit.pence).toBeNull();
+    expect(s.agrees).toBeNull();
+  });
+
+  it("has no net profit until depreciation, interest and tax are entered or marked as none", () => {
+    const s = buildStatement(without("depreciation", "interest_paid", "tax"));
+    expect(s.ebitda).toEqual(ok(270_000, 1_350));
+    for (const f of [s.depreciationAmortisation, s.interest, s.profitBeforeTax, s.tax]) {
+      expect(f.state).toBe("incomplete");
+    }
+    expect(s.netProfit).toEqual({ pence: null, marginBp: null, state: "incomplete" });
+    expect(s.missing).toEqual(["depreciation", "interest_paid", "tax"]);
+    expect(s.agrees).toBeNull();
+
+    const noTax = buildStatement(without("tax"));
+    expect(noTax.profitBeforeTax).toEqual(ok(140_000, 700));
+    expect(noTax.netProfit.state).toBe("incomplete");
+    expect(noTax.missing).toEqual(["tax"]);
+
+    const none = { locationId: null, source: "not_used" };
+    const t = buildStatement([
+      ...without("depreciation", "amortisation", "interest_paid", "tax"),
+      row("shared", "depreciation", 0, "ok", none),
+      row("shared", "interest_paid", 0, "ok", none),
+      row("shared", "tax", 0, "ok", none),
+    ]);
+    expect(t.netProfit.pence).toBe(27_100_000);
+    expect(t.missing).toEqual([]);
+  });
+
+  it("needs them in every month", () => {
+    const s = buildStatement([
+      ...EXAMPLE,
+      ...without("tax").map((r) => ({ ...r, month: "2026-07-01" })),
+    ]);
+    expect(s.profitBeforeTax.pence).toBe(28_000_000);
+    expect(s.netProfit.state).toBe("incomplete");
+    expect(s.missing).toEqual(["tax"]);
+  });
+
+  it("disagrees when a row is on a line the statement above does not know", () => {
+    const s = buildStatement([
+      ...EXAMPLE,
+      row("shared", "ground_rent" as FinRow["line"], 1_000, "ok"),
+    ]);
+    expect(s.ebitda.pence).toBe(27_000_000);
+    expect(s.ebitdaFromBottom.pence).toBe(26_900_000);
     expect(s.agrees).toBe(false);
+  });
+
+  it("notes the assumptions behind the figures it shows", () => {
+    expect(buildStatement(EXAMPLE).notes).toEqual(["purchases_not_stock_used"]);
+    const s = buildStatement([
+      row("rooms", "wages", 100, "estimate", { source: "clock_no_department" }),
+      row("events", "sales_events", 100, "estimate", { source: "events_not_completed" }),
+    ]);
+    expect(s.notes).toEqual([
+      "employer_costs_assumed",
+      "employment_allowance_left_out",
+      "events_not_completed",
+    ]);
+    const t = buildStatement([
+      row("food_drink", "stock_food", 1, "estimate", { source: "stock_some_costs_missing" }),
+      row("spa", "sales_spa", 1, "estimate", { source: "spa_not_completed" }),
+      row("all", "wages", 1, "estimate", { source: "pay_combined" }),
+    ]);
+    expect(t.notes).toEqual(NOTES.filter((n) => n !== "events_not_completed"));
+  });
+});
+
+describe("labels", () => {
+  it("has a message for every note and every reason pay is hidden", () => {
+    expect(Object.keys(messages.finance.notes)).toEqual([...NOTES]);
+    expect(Object.keys(messages.finance.hidden)).toEqual([...HIDDEN_REASONS]);
+  });
+  it("knows every reason the database gives", () => {
+    const sql = readFileSync("supabase/migrations/20270110100060_fin_periods.sql", "utf8");
+    for (const reason of HIDDEN_REASONS) expect(sql).toContain(`'${reason}'`);
   });
 });
 

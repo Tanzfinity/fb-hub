@@ -3,7 +3,9 @@
  * Pure: no database and no rounding of amounts (every row is already whole pence without VAT).
  *
  * A figure that is missing, not connected, waiting for a choice or hidden never counts as £0: whatever
- * it belongs to has no amount and says why. EBITDA here is after rent.
+ * it belongs to has no amount and says why. EBITDA here is after rent. Profit before tax needs depreciation
+ * and interest, and net profit needs tax: entered, or marked as "none" by the business (a £0 row). Without a
+ * row in every month they are incomplete, and named in "missing".
  */
 
 export const AREAS = ["rooms", "food_drink", "events", "spa", "other", "shared"] as const;
@@ -52,18 +54,58 @@ const LINE_SECTIONS = {
 export type LineKey = keyof typeof LINE_SECTIONS;
 export const LINE_KEYS = Object.keys(LINE_SECTIONS) as LineKey[];
 
+/**
+ * Whether a line adds to the net profit or takes from it. Kept apart from the sections on purpose: the bottom
+ * figure is one sum over this list, so a line the statement above forgets makes the two disagree.
+ */
+const ADDS: ReadonlySet<string> = new Set<LineKey>([
+  "sales_rooms",
+  "sales_food_drink",
+  "sales_events",
+  "sales_spa",
+  "sales_other",
+  "interest_received",
+]);
+const BESIDE: ReadonlySet<string> = new Set<LineKey>(["memo_waste", "memo_one_off"]);
+
+/** What a reader must know beside the figures; messages: finance.notes. */
+export const NOTES = [
+  "purchases_not_stock_used",
+  "employer_costs_assumed",
+  "employment_allowance_left_out",
+  "stock_some_costs_missing",
+  "events_not_completed",
+  "spa_not_completed",
+] as const;
+export type Note = (typeof NOTES)[number];
+
+/** Why pay is hidden (the source of a hidden row); messages: finance.hidden. */
+export const HIDDEN_REASONS = [
+  "shown_when_locked",
+  "shown_when_locked_by_pay_access",
+  "locked_without_pay_access",
+  "few_people",
+  "few_people_changed",
+  "hidden_with_others",
+  "clocked_agency",
+  "typed_pay",
+  "limit_raised",
+] as const;
+
 export type RowStatus =
   "ok" | "estimate" | "missing" | "not_connected" | "choose_source" | "hidden";
 
 export type FinRow = {
-  /** null: a cost of the business itself, or (area "all") of every property together. */
+  /** null: a cost of the business itself. */
   locationId: string | null;
   month: string;
-  /** "all": the wages of the groups hidden to protect one person's pay, as one amount. */
+  /** "all": the pay of the groups hidden at this property in this month, as one amount. */
   area: Area | "all";
   line: LineKey;
   amountPence: number | null;
   status: RowStatus;
+  /** Where the amount comes from, or why there is none. */
+  source: string;
 };
 
 export type FigureState = "ok" | "estimate" | "incomplete" | "hidden";
@@ -85,7 +127,8 @@ export type AreaStatement = {
 
 export type Statement = {
   sales: Figure;
-  stockUsed: Figure;
+  /** What was bought, not what was used: there is no month-end count yet. */
+  purchases: Figure;
   grossProfit: Figure;
   /** "shared" holds what belongs to no single part; its profit is minus the shared costs. */
   areas: Record<Area, AreaStatement>;
@@ -102,9 +145,10 @@ export type Statement = {
   tax: Figure;
   netProfit: Figure;
   ebitdaFromBottom: Figure;
-  /** True only when EBITDA is known from both directions and the two are equal. */
-  agrees: boolean;
+  /** EBITDA from the top equals EBITDA from the bottom; null when either is not known. */
+  agrees: boolean | null;
   missing: LineKey[];
+  notes: Note[];
 };
 
 /** Hundredths of a per cent, half away from zero. null without an amount or without sales. */
@@ -138,13 +182,11 @@ export function buildStatement(rows: FinRow[]): Statement {
       .reduce<Sum>((t, r) => plus(t, { pence: r.amountPence ?? 0, state: state(r) }), nothing);
   const section = (r: FinRow) => LINE_SECTIONS[r.line];
 
-  // Hidden wages are inside a total when one amount covers them (same month; same property or the
-  // whole business). That amount then decides the state, and the hidden rows add nothing.
+  // Hidden pay is inside a total when one amount covers it (same month and property). That amount then
+  // decides the state, and the hidden rows add nothing.
   const totals = rows.filter((r) => r.area === "all");
   const inTotal = (r: FinRow) =>
-    totals.some(
-      (t) => t.month === r.month && (t.locationId === null || t.locationId === r.locationId),
-    );
+    totals.some((t) => t.month === r.month && t.locationId === r.locationId);
   const totalState = (r: FinRow) =>
     r.status === "hidden" && r.area !== "all" && inTotal(r) ? "ok" : rowState(r);
 
@@ -191,23 +233,54 @@ export function buildStatement(rows: FinRow[]): Statement {
   const direct = sum((r) => section(r) === "direct");
   const gop = minus(sales, stock, wages, direct, sharedLines);
   const line = (key: LineKey) => sum((r) => r.line === key);
+  // Lines that nobody can assume to be £0: every month must have a row for them.
+  const months = [...new Set(rows.map((r) => r.month))];
+  const unentered = (["depreciation", "interest_paid", "tax"] as const).filter((key) =>
+    months.some((m) => !rows.some((r) => r.line === key && r.month === m)),
+  );
+  const needed = (key: (typeof unentered)[number]): Sum => {
+    const s = line(key);
+    return unentered.includes(key) ? { ...s, state: worse(s.state, "incomplete") } : s;
+  };
   const ebitdaBeforeRent = minus(
     gop,
     sum((r) => section(r) === "property" && r.line !== "rent"),
   );
   const ebitda = minus(ebitdaBeforeRent, line("rent"));
-  const writtenOff = plus(line("depreciation"), line("amortisation"));
-  const interest = minus(line("interest_paid"), line("interest_received"));
+  const writtenOff = plus(needed("depreciation"), line("amortisation"));
+  const interest = minus(needed("interest_paid"), line("interest_received"));
   const beforeTax = minus(ebitda, writtenOff, interest);
-  const tax = line("tax");
+  const tax = needed("tax");
   const net = minus(beforeTax, tax);
-  const fromBottom = [tax, interest, writtenOff].reduce((t, b) => plus(t, b), net);
+  // The bottom figure does not use anything above: every row once, by its sign.
+  const bottom = minus(
+    sum((r) => ADDS.has(r.line)),
+    sum((r) => !ADDS.has(r.line) && !BESIDE.has(r.line), totalState),
+  );
+  const fromBottom = [tax, interest, writtenOff].reduce((t, b) => plus(t, b), bottom);
 
-  const absent = new Set(rows.filter((r) => rowState(r) === "incomplete").map((r) => r.line));
+  const absent = new Set<LineKey>([
+    ...rows.filter((r) => rowState(r) === "incomplete").map((r) => r.line),
+    ...unentered,
+  ]);
+  const fromClock = rows.some(
+    (r) =>
+      section(r) === "wages" &&
+      r.line !== "agency" &&
+      (r.source.startsWith("clock") || r.source === "pay_combined"),
+  );
+  const noted: Record<Note, boolean> = {
+    purchases_not_stock_used: rows.some((r) => section(r) === "stock" && r.amountPence !== null),
+    employer_costs_assumed: fromClock,
+    employment_allowance_left_out: fromClock,
+    stock_some_costs_missing: rows.some((r) => r.source === "stock_some_costs_missing"),
+    events_not_completed: rows.some((r) => r.source === "events_not_completed"),
+    spa_not_completed: rows.some((r) => r.source === "spa_not_completed"),
+  };
 
   return {
     sales: figure(sales),
-    stockUsed: figure(stock),
+    purchases: figure(stock),
     grossProfit: figure(minus(sales, stock)),
     areas,
     shared: figure(shared),
@@ -221,8 +294,9 @@ export function buildStatement(rows: FinRow[]): Statement {
     tax: figure(tax),
     netProfit: figure(net),
     ebitdaFromBottom: figure(fromBottom),
-    agrees: isKnown(ebitda) && isKnown(fromBottom) && ebitda.pence === fromBottom.pence,
+    agrees: isKnown(ebitda) && isKnown(fromBottom) ? ebitda.pence === fromBottom.pence : null,
     missing: LINE_KEYS.filter((key) => absent.has(key)),
+    notes: NOTES.filter((note) => noted[note]),
   };
 }
 

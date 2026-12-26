@@ -17754,5 +17754,26 @@
     "assets": "Your equipment is at {properties}.",
     "equipment": "Your food safety equipment is at {properties}.",
     "change": "Change to {property}"
+  },
+  "finance": {
+    "notes": {
+      "purchases_not_stock_used": "Stock is what was bought in the month, not what was used. There is no month-end count yet.",
+      "employer_costs_assumed": "Employer National Insurance and pension are worked out from pay, as if everyone were in the pension scheme. Payroll may differ.",
+      "employment_allowance_left_out": "The Employment Allowance is not taken off. If your business claims it, employer costs are lower than shown.",
+      "stock_some_costs_missing": "Some deliveries have no cost, so purchases are higher than shown.",
+      "events_not_completed": "Some past events are not marked as completed. Their sales may be missing.",
+      "spa_not_completed": "Some past treatments are not marked as completed. Their price is included."
+    },
+    "hidden": {
+      "shown_when_locked": "Shown when the month is locked.",
+      "shown_when_locked_by_pay_access": "This month was reopened. Shown when someone who can see pay locks it again.",
+      "locked_without_pay_access": "This month was reopened, then locked by someone who can't see pay. Someone who can see pay needs to lock it.",
+      "few_people": "Hidden because the pay of too few people is in it.",
+      "few_people_changed": "Hidden because too few people changed since another locked month.",
+      "hidden_with_others": "Hidden to protect the pay in another part of the business.",
+      "clocked_agency": "The cost of agency workers from their hours is always hidden.",
+      "typed_pay": "Wages that were typed in are only shown to people who can see pay.",
+      "limit_raised": "Hidden because the smallest group was raised after this month was locked."
+    }
   }
 }
