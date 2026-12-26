@@ -3267,12 +3267,17 @@ export type Database = {
           p_seen?: string | null;
           p_check?: boolean;
           p_own?: Json;
+          p_people?: number | null;
         };
         Returns: Json;
       };
       fin_match_accounts: {
         Args: { p_org: string; p_location: string | null; p_matches: Json; p_seen: string | null };
         Returns: number;
+      };
+      fin_set_import_people: {
+        Args: { p_org: string; p_import: string; p_people: number | null; p_seen: string };
+        Returns: undefined;
       };
       fin_remove_import: { Args: { p_org: string; p_import: string }; Returns: undefined };
       fin_imports: {
@@ -3291,6 +3296,7 @@ export type Database = {
           total_pence: number | null;
           own_pence: number | null;
           hidden: boolean;
+          people: number | null;
         }[];
       };
       fin_accounts_places: {

@@ -208,7 +208,7 @@ $$;
 
 -- [1] to [63]: people other than agency staff in each set of parts of the business (rooms 1, food_drink 2, events 4, spa 8,
 -- other 16, shared 32; 63 is all of them). Somebody who works in two parts is one person of the set. [64]: agency staff.
--- [65]: for the business itself, everybody but agency staff at every property and at none. [66]: private.fin_typed_people().
+-- [65]: private.fin_account_people(). [66]: private.fin_typed_people(). Both are numbers that somebody entered, and null when nobody did.
 -- Somebody whose pay is known to be £0 is not paid; somebody whose pay is not known is counted.
 create or replace function private.fin_pay_people(p_org uuid, p_location uuid, p_month date)
 returns integer[]
@@ -221,9 +221,7 @@ language sql stable security definer set search_path = '' set jit = 'off' as $$
   )
   select array(select (select count(*) from p where p.parts & s.s <> 0)::integer from generate_series(1, 63) s(s) order by s.s)
     || (select count(distinct w.membership_id) from w where w.agency)::integer
-    || case when p_location is null and private.fin_has_accounts(p_org, null, p_month) then
-         (select count(distinct x.membership_id) from private.fin_scope(p_org, null, p_month, p_month) z
-          cross join lateral private.fin_wage_people(p_org, z.location_id, p_month) x where not x.agency)::integer end
+    || private.fin_account_people(p_org, p_location, p_month)
     || private.fin_typed_people(p_org, p_location, date_trunc('month', p_month)::date);
 $$;
 

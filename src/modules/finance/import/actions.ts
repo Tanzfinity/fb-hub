@@ -8,8 +8,14 @@ import { readAmountSheet, SpreadsheetError } from "@/lib/spreadsheet";
 import { finance, read, refuse } from "../action-tools";
 import { formatMonth } from "../months";
 import { loadSetup } from "../data";
-import { checkFileSchema, importSchema, matchesSchema, removeImportSchema } from "../schemas";
-import { accountLines } from "../setup";
+import {
+  checkFileSchema,
+  importPeopleSchema,
+  importSchema,
+  matchesSchema,
+  removeImportSchema,
+} from "../schemas";
+import { accountLines, isTypedPay } from "../setup";
 import { matchOf } from "./match";
 import {
   ACCOUNTS_MAX_BYTES,
@@ -144,7 +150,8 @@ export async function importAccounts(_: ActionResult, fd: FormData): Promise<Act
     if (form.onlyMonth !== confirmation(print, months))
       throw new ActionError(t("import.changedSince"));
     const matches = changedMatches(choices, savedChoices(now));
-    if (open.every((m) => m.state === "same") && matches.length === 0)
+    const people = Object.values(choices).some((m) => m && isTypedPay(m.line)) ? form.people : null;
+    if (open.every((m) => m.state === "same") && matches.length === 0 && people === null)
       return { message: t("import.nothingChanged") };
     if (now.seen !== form.seen) throw new ActionError(t("import.changedSince"));
     if (!form.accept && open.some((m) => m.difference !== 0))
@@ -157,6 +164,7 @@ export async function importAccounts(_: ActionResult, fd: FormData): Promise<Act
       p_matches: matches,
       p_seen: form.seen,
       p_own: Object.fromEntries(open.flatMap((m) => (m.own === null ? [] : [[m.month, m.own]]))),
+      p_people: people,
     });
     if (error) return refuse(error, t);
     const done = open.filter((m) => m.state !== "same").map((m) => formatMonth(m.month));
@@ -180,6 +188,21 @@ export async function saveMatches(_: ActionResult, fd: FormData): Promise<Action
     });
     if (error) return refuse(error, t);
     return { message: t(data ? "import.matchesSaved" : "import.nothingChanged") };
+  });
+}
+
+/** How many people the wages of accounts that are already in are for. */
+export async function savePeople(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, [...NEEDS], async ({ ws, supabase, t }) => {
+    const form = await read(fd, importPeopleSchema, t);
+    const { error } = await supabase.rpc("fin_set_import_people", {
+      p_org: ws.organisation.id,
+      p_import: form.id,
+      p_people: form.people,
+      p_seen: form.seen,
+    });
+    if (error) return refuse(error, t);
+    return { message: t("import.peopleSaved") };
   });
 }
 

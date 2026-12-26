@@ -9771,6 +9771,10 @@
             "body": "Choose a line for each account that isn't matched <m>1</m>, and check the ones that are suggested <m>2</m>. Finance remembers them for next time. An account you leave as <b>Not matched</b> still counts in the profit, but the other figures stay open.",
             "alt": "The list of accounts, with an account that isn't matched and a suggested one highlighted."
           },
+          "people": {
+            "title": "Say how many people the wages are for",
+            "body": "When an account is matched to wages or employer costs, you are asked <b>How many people are the wages in these accounts for?</b> Count only the people these wages pay, without agency staff. If you save several months at once, give the number for the month with the fewest people. It decides whether people who see wage totals, but not pay, see the total. If you leave it empty, the wages stay hidden from them. To add or correct the number later, open the month under <b>Accounts uploaded</b>. A new file for the month needs the number again, and so does a month where an account no longer counts as wages."
+          },
           "month": {
             "title": "Say that it is one month, and save",
             "body": "Taventra Hub can't see from the numbers alone whether a column is a month or the year so far: both add up. So look at the dates on the report. If they start before the month, export it again. In a report with a column for each month, sales go up and down from month to month; figures that only grow are often the year so far. Any words in the file that speak of a longer period are shown above the box. Then tick the box <m>1</m> and save <m>2</m>.",
@@ -17912,7 +17916,8 @@
       "typed_pay": "Wages that were typed in only show as one total for the property.",
       "accounts_pay": "Wages from the accounts only show as one total.",
       "people_not_typed": "Hidden because the wages typed for this month don't say how many people they are for. Somebody who can see pay can fill in \"How many people is this for?\" under Bills and monthly costs.",
-      "people_not_known": "Hidden because Taventra Hub knows of too few paid people here this month, so the total could show what somebody is paid. To see it, add everyone who works here under People, with their pay rate, and record their hours for the month. Somebody who can see pay may need to do this.",
+      "people_not_entered": "Hidden because the accounts don't say how many people their wages are for. Somebody who manages Finance and can see pay can open the month under Accounts and fill in \"How many people are the wages in these accounts for?\".",
+      "accounts_agency": "Hidden because the accounts have agency staff but no wages, so there is no number of people to go by. Only people who can see pay see it.",
       "small_place": "Hidden because one property, or the people who work at no property, has too few paid people. The wages and profit of the whole business would show what those few people are paid: anybody could take the other properties away from the total.",
       "missing_at_place": "Hidden because pay is missing or not known at a property. The wages of the whole business beside those of the other properties would show it. Fill in what is missing at each property first.",
       "accounts_not_matched": "Some accounts aren't matched yet. They could hold wages, so only people who can see pay see them."
@@ -18593,7 +18598,15 @@
         "words": "The file says {words}. That can mean more or less than one full month.",
         "addedUp": "The figures look added up through the year: either no account ever falls from month to month, or every account drops at once, as when a new year starts.",
         "trialBalance": "A trial balance often runs from the start of the year. Check that this one covers one month."
-      }
+      },
+      "people": {
+        "label": "How many people are the wages in these accounts for?",
+        "fact": "People the wages are for",
+        "several": "Give the number for the month with the fewest people: it is used for each month you save.",
+        "hint": "Count only the people these wages pay, without agency staff. Leave it empty if you don't know. People who see wage totals, but not pay, then see no total.",
+        "save": "Save the number"
+      },
+      "peopleSaved": "Number of people saved"
     }
   }
 }

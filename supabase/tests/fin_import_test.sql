@@ -74,6 +74,12 @@ begin
       select pg_temp.imp(p_uid, p_org, p_loc, '[]', '[]', null, true)::jsonb ->> 'seen'; $b$;
     create function pg_temp.go(p_uid uuid, p_org uuid, p_loc uuid, p_accounts jsonb, p_matches jsonb default '[]') returns text language sql as $b$
       select pg_temp.imp(p_uid, p_org, p_loc, p_accounts, p_matches, pg_temp.look(p_uid, p_org, p_loc)); $b$;
+    -- The number of people the wages are for: with an upload, and on what is already in.
+    create function pg_temp.go_for(p_uid uuid, p_org uuid, p_loc uuid, p_accounts jsonb, p_matches jsonb, p_people integer) returns text language sql as $b$
+      select pg_temp.as_user(p_uid, format('select public.fin_import(p_org => %L, p_location => %L, p_file_name => %L, p_accounts => %L, p_matches => %L, p_seen => %L, p_people => %L)',
+        p_org, p_loc, 'accounts.xlsx', p_accounts, p_matches, pg_temp.look(p_uid, p_org, p_loc), p_people)); $b$;
+    create function pg_temp.people(p_uid uuid, p_org uuid, p_import uuid, p_people integer, p_seen text, p_aal text default 'aal2') returns text language sql as $b$
+      select pg_temp.as_user(p_uid, format('select public.fin_set_import_people(%L, %L, %L, %L)', p_org, p_import, p_people, p_seen), p_aal); $b$;
     -- The profit and loss as this person reads it: "line amount-or-status", in order.
     create function pg_temp.pl(p_uid uuid, p_org uuid, p_loc uuid, p_month date, p_only text default '%') returns text language sql as $b$
       select pg_temp.as_user(p_uid, format('select coalesce(string_agg(x.line || %L || coalesce(x.amount_pence::text, x.status), %L order by l.sort, x.area, x.location_id nulls first), %L)
@@ -414,15 +420,18 @@ begin
   r := pg_temp.go(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, pay -500000, other -4321'), pg_temp.matches('rooms sales_rooms, pay wages rooms')); if r like 'ERR%' then v := v || ' ' || r; end if;
   r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all accounts_not_matched, rooms accounts_not_matched, shared accounts_not_matched' then v := v || ' not matched: ' || r; end if;
   r := pg_temp.as_user(uo, format('select public.fin_match_accounts(%L, %L, %L, %L)', org, loc, pg_temp.matches('other energy'), pg_temp.look(uo, org, loc))); if r like 'ERR%' then v := v || ' match ' || r; end if;
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all people_not_known, rooms accounts_pay' then v := v || ' four: ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all people_not_entered, rooms accounts_pay' then v := v || ' four: ' || r; end if;
+  -- five people known from the records say nothing about who is in the account
   perform pg_temp.staff(org, loc, 1);
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all people_not_entered, rooms accounts_pay' then v := v || ' five known: ' || r; end if;
+  r := pg_temp.go_for(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, pay -500000, other -4321'), '[]', 5); if r like 'ERR%' then v := v || ' ' || r; end if;
   r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all 500000, rooms accounts_pay' then v := v || ' five: ' || r; end if;
   if pg_temp.imp(ug, org, loc, '[]', '[]', null, true) not like 'ERR:42501%' then v := v || ' import opened;'; end if;
   select id into b1 from private.fin_imports where location_id = loc and month = m3 and ended_at is null;
   r := pg_temp.as_user(ug, format('select string_agg(x::text, %L) from public.fin_import_accounts(%L, %L) x', ' ', org, b1)) || pg_temp.as_user(ug, format('select string_agg(x::text, %L) from public.fin_imports(%L, %L) x', ' ', org, loc));
   if r ~ '500000' or r ~ '395679' then v := v || ' amount in the import list;'; end if;
   -- the whole business: 3 people at the other property, then 5, then one who belongs to none
-  r := pg_temp.go(uo, org, null, pg_temp.accounts(m3, 'sales 2000000, pay -900000'), pg_temp.matches('sales sales_rooms, pay wages shared')); if r like 'ERR%' then v := v || ' ' || r; end if;
+  r := pg_temp.go_for(uo, org, null, pg_temp.accounts(m3, 'sales 2000000, pay -900000'), pg_temp.matches('sales sales_rooms, pay wages shared'), 11); if r like 'ERR%' then v := v || ' ' || r; end if;
   delete from public.role_permissions p using public.memberships m where m.user_id = uo and p.role_id = m.role_id and p.permission_key = 'pay.manage';
   update public.locations set archived_at = '2026-01-15' where id = loc3;
   perform pg_temp.staff(org, loc2, 3);
@@ -450,7 +459,61 @@ begin
   r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all small_place, shared accounts_pay' then v := v || ' one at the head office: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I24' || v); end if;
 
-  if cardinality(fails) = 0 then raise exception 'FINANCE IMPORT TESTS PASSED (%/24)', passed;
-  else raise exception 'FINANCE IMPORT: %/24 passed. FAILED: %', passed, array_to_string(fails, ' || '); end if;
+  -- I25 the number of people belongs to the import: who may give it, what refuses it, and what takes it away again
+  v := '';
+  m3 := '2026-05-01';
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, m.role_id, 'pay.manage' from public.memberships m where m.user_id = uo and m.organisation_id = org;
+  -- the director's account alone, at a property with five known people
+  r := pg_temp.go(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, director -313131, cooks -800000'), pg_temp.matches('director wages shared, cooks left_out')); if r like 'ERR%' then v := v || ' ' || r; end if;
+  select id into b1 from private.fin_imports where location_id = loc and month = m3 and ended_at is null;
+  k := pg_temp.look(uo, org, loc);
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all people_not_entered, shared accounts_pay' then v := v || ' empty: ' || r; end if;
+  r := pg_temp.people(ug, org, b1, 9, k); if r not like 'ERR:42501%' then v := v || ' without pay access ' || r; end if;
+  r := pg_temp.people(uo, org, b1, 9, k, 'aal1'); if r not like 'ERR:42501%' then v := v || ' aal1 ' || r; end if;
+  r := pg_temp.people(ub, org, b1, 9, k); if r not like 'ERR:42501%' then v := v || ' other business ' || r; end if;
+  if pg_temp.people(ub, org_b, b1, 9, k) not like 'ERR:22023%' then v := v || ' other business''s import;'; end if;
+  foreach n in array array[0, -1, 100001] loop
+    if pg_temp.people(uo, org, b1, n::integer, k) not like 'ERR:22023%' then v := v || ' ' || n || ' people;'; end if;
+    if pg_temp.go_for(uo, org, loc, pg_temp.accounts(m3, 'rooms 1'), '[]', n::integer) not like 'ERR:22023%' then v := v || ' upload for ' || n || ';'; end if;
+  end loop;
+  if pg_temp.people(uo, org, b1, 9, 'an old page') not like 'ERR:22023%' then v := v || ' old page;'; end if;
+  r := pg_temp.people(uo, org, b1, 1, k); if r like 'ERR%' then v := v || ' one ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all few_people, shared accounts_pay' then v := v || ' one: ' || r; end if;
+  if pg_temp.people(uo, org, b1, 9, k) not like 'ERR:22023%' then v := v || ' somebody else saved a number first;'; end if;
+  -- the cooks go in as wages too, and the number is corrected; it is read back by pay access only, and the audit has no amounts
+  r := pg_temp.as_user(uo, format('select public.fin_match_accounts(%L, %L, %L, %L)', org, loc, pg_temp.matches('cooks wages food_drink'), pg_temp.look(uo, org, loc))); if r like 'ERR%' then v := v || ' cooks ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all few_people, food_drink accounts_pay, shared accounts_pay' then v := v || ' still one: ' || r; end if;
+  r := pg_temp.people(uo, org, b1, 9, pg_temp.look(uo, org, loc)); if r like 'ERR%' then v := v || ' nine ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all 1113131, food_drink accounts_pay, shared accounts_pay' then v := v || ' nine: ' || r; end if;
+  r := pg_temp.as_user(uo, format('select people from public.fin_imports(%L, %L) where id = %L', org, loc, b1)) || '/' || pg_temp.as_user(ug, format('select people from public.fin_imports(%L, %L) where id = %L', org, loc, b1)); if r <> '9/' then v := v || ' read back ' || r; end if;
+  if (select string_agg(a.changes::text, ' ') from public.audit_logs a where a.entity_id = b1 and a.changes::text ~ 'people') <> '{"fields": ["people"]} {"fields": ["people"]}' then v := v || ' audit;'; end if;
+  -- the same file again keeps it; a new number with the same file is saved
+  r := pg_temp.go(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, director -313131, cooks -800000')); if (select people from private.fin_imports where id = b1) is distinct from 9 then v := v || ' same file ' || r; end if;
+  r := pg_temp.go_for(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, director -313131, cooks -800000'), '[]', 8); if (select people from private.fin_imports where id = b1) is distinct from 8 then v := v || ' same file, eight ' || r; end if;
+  -- a locked month keeps the count that was locked, and refuses another one
+  perform private.fin_work_out_month(org, loc, m3);
+  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay_people)
+  select org, loc, m3, 1, 'locked', (select jsonb_agg(to_jsonb(x)) from private.fin_rows_of(org, loc, m3) x), run.pay_people from private.fin_month_runs run where run.organisation_id = org and run.location_id = loc and run.month = m3;
+  r := pg_temp.people(uo, org, b1, 2, pg_temp.look(uo, org, loc)); if r not like 'ERR:22023%' then v := v || ' locked ' || r; end if;
+  -- taken away from the wages, the cooks no longer cover for the director: the number goes, the locked month stays
+  r := pg_temp.as_user(uo, format('select public.fin_match_accounts(%L, %L, %L, %L)', org, loc, pg_temp.matches('cooks other_shared'), pg_temp.look(uo, org, loc))); if r like 'ERR%' then v := v || ' away ' || r; end if;
+  if (select people from private.fin_imports where id = b1) is not null then v := v || ' number kept;'; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all 1113131, food_drink accounts_pay, shared accounts_pay' then v := v || ' locked shows ' || r; end if;
+  insert into private.fin_months (organisation_id, location_id, month, version, status, reason) values (org, loc, m3, 2, 'open', 'again');
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all people_not_entered, shared accounts_pay' then v := v || ' reopened ' || r; end if;
+  -- a new file starts without a number; one without wages has nothing to give a number for
+  r := pg_temp.people(uo, org, b1, 9, pg_temp.look(uo, org, loc)); if r like 'ERR%' then v := v || ' again ' || r; end if;
+  r := pg_temp.go(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, director -313132')); if r like 'ERR%' then v := v || ' new file ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all people_not_entered, shared accounts_pay' then v := v || ' new file: ' || r; end if;
+  r := pg_temp.go_for(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, temps -5000'), pg_temp.matches('temps agency shared'), 9); if r like 'ERR%' then v := v || ' temps ' || r; end if;
+  select id into b1 from private.fin_imports where location_id = loc and month = m3 and ended_at is null;
+  if (select people from private.fin_imports where id = b1) is not null then v := v || ' a number without wages;'; end if;
+  if pg_temp.people(uo, org, b1, 9, pg_temp.look(uo, org, loc)) not like 'ERR:22023%' then v := v || ' nothing to give it for;'; end if;
+  r := pg_temp.as_user(ug, format('select string_agg(line || %L || source, %L order by area) from public.fin_profit_and_loss(%L, %L, %L, %L) where status = %L', ' ', ', ', org, loc, m3, m3, 'hidden')); if r <> 'wages accounts_agency, agency accounts_pay' then v := v || ' agency only: ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('I25' || v); end if;
+
+  if cardinality(fails) = 0 then raise exception 'FINANCE IMPORT TESTS PASSED (%/25)', passed;
+  else raise exception 'FINANCE IMPORT: %/25 passed. FAILED: %', passed, array_to_string(fails, ' || '); end if;
 end;
 $t$;

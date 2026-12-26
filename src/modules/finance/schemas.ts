@@ -338,6 +338,9 @@ export const importSchema = checkFileSchema.extend({
   accept: tick,
   /** "These figures are for that month only, not the year so far": always needed. What it holds: confirmation(). */
   onlyMonth: z.string().trim().max(400, "matches").default(""),
+  people,
 });
+/** How many people the wages of an import are for, without a new upload. */
+export const importPeopleSchema = z.object({ id: z.uuid(), seen, people });
 export const matchesSchema = z.object({ locationId: place, choices: matches, seen });
 export const removeImportSchema = z.object({ id: z.uuid() });

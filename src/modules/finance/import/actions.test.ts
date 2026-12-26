@@ -98,27 +98,30 @@ beforeEach(() => {
   }));
 });
 
-describe.each(["checkAccounts", "importAccounts", "saveMatches", "removeAccounts"] as const)(
-  "%s",
-  (name) => {
-    it.each(["finance.manage", "pay.manage"])("needs %s", async (gone) => {
-      state.permissions.delete(gone);
-      expect(await actions[name]({}, form())).toMatchObject({ status: "error" });
-      expect(state.rpc).not.toHaveBeenCalled();
+describe.each([
+  "checkAccounts",
+  "importAccounts",
+  "saveMatches",
+  "savePeople",
+  "removeAccounts",
+] as const)("%s", (name) => {
+  it.each(["finance.manage", "pay.manage"])("needs %s", async (gone) => {
+    state.permissions.delete(gone);
+    expect(await actions[name]({}, form())).toMatchObject({ status: "error" });
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+  it("needs the module and two-step sign-in", async () => {
+    state.aal = "aal1";
+    expect(await actions[name]({}, form())).toMatchObject({
+      status: "error",
+      message: messages.finance.errors.twoStep,
     });
-    it("needs the module and two-step sign-in", async () => {
-      state.aal = "aal1";
-      expect(await actions[name]({}, form())).toMatchObject({
-        status: "error",
-        message: messages.finance.errors.twoStep,
-      });
-      state.aal = "aal2";
-      state.modules = new Set();
-      expect(await actions[name]({}, form())).toMatchObject({ status: "error" });
-      expect(state.rpc).not.toHaveBeenCalled();
-    });
-  },
-);
+    state.aal = "aal2";
+    state.modules = new Set();
+    expect(await actions[name]({}, form())).toMatchObject({ status: "error" });
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+});
 
 describe("checkAccounts", () => {
   it("shows the accounts and saves nothing", async () => {
@@ -191,6 +194,30 @@ describe("importAccounts", () => {
         { key: "wages", line: "wages", area: "rooms" },
       ],
     });
+  });
+  it("the number of people goes with accounts for wages, and only with those", async () => {
+    await save({ choices: matches, people: "12" });
+    expect(saves()[0][1].p_people).toBe(12);
+    await save({ choices: matches, people: "" });
+    expect(saves()[1][1].p_people).toBeNull();
+    await save({ choices: "[]", people: "12" });
+    expect(saves()[2][1].p_people).toBeNull();
+    expect(await save({ choices: matches, people: "0" })).toMatchObject({
+      status: "error",
+      message: messages.finance.errors.people,
+    });
+  });
+  it("the number can be saved later, or taken away", async () => {
+    state.rpc.mockClear();
+    expect(await actions.savePeople({}, form({ people: "7" }))).toMatchObject({
+      status: "success",
+      message: words.peopleSaved,
+    });
+    await actions.savePeople({}, form({ people: "" }));
+    expect(state.rpc.mock.calls).toEqual([
+      ["fin_set_import_people", { p_org: "org-1", p_import: ID, p_people: 7, p_seen: SEEN }],
+      ["fin_set_import_people", { p_org: "org-1", p_import: ID, p_people: null, p_seen: SEEN }],
+    ]);
   });
   it("the whole business has no property", async () => {
     await save({ choices: matches, locationId: "business" });

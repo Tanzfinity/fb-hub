@@ -19,6 +19,10 @@
 --    (private.fin_import_seen). Whoever saves from a page that is out of date is refused. The same accounts again are not.
 --  * Thousands of rows can be new since the database last counted its tables, and it then expects a handful and compares every
 --    row with every match. The functions that join them therefore run without nested loops (enable_nestloop = off).
+--  * people: how many people the wages of an import are for, as somebody who may import says. It alone decides whether
+--    somebody with finance.wage_totals sees them (6/7). Empty is hidden. It is not carried over to a new file, and it goes
+--    when an account that was matched to wages no longer is: what is left could be one person's pay. A locked month
+--    keeps the number that it was locked with (fin_months.pay_people).
 --  * The audit log gets no names and no amounts.
 -- Tests: supabase/tests/fin_import_test.sql.
 
@@ -29,6 +33,7 @@ create table private.fin_imports (
   month date not null check (extract(day from month) = 1),
   file_name text not null check (char_length(file_name) between 1 and 120),
   own_pence bigint,                       -- the profit the file itself gives, if it gives one
+  people integer check (people between 1 and 100000),   -- how many people its wages are for
   imported_by uuid references public.profiles (id) on delete set null,
   imported_at timestamptz not null default now(),
   ended_at timestamptz,                   -- null: these are the accounts that count
@@ -94,6 +99,32 @@ language sql stable security definer set search_path = '' as $$
                  and i.month = date_trunc('month', p_month)::date and i.ended_at is null);
 $$;
 
+create or replace function private.fin_account_people(p_org uuid, p_location uuid, p_month date)
+returns integer
+language sql stable security definer set search_path = '' as $$
+  select i.people from private.fin_imports i where i.organisation_id = p_org and i.location_id is not distinct from p_location
+    and i.month = date_trunc('month', p_month)::date and i.ended_at is null;
+$$;
+
+-- Whether an account of this import is matched to wages or employer costs now. Agency staff are not counted as people here.
+create function private.fin_import_has_wages(p_import uuid)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from private.fin_imports i join private.fin_import_rows r on r.import_id = i.id
+                 join private.fin_account_map m on m.organisation_id = i.organisation_id and m.location_id is not distinct from i.location_id and m.account_key = r.account_key
+                 where i.id = p_import and m.line in ('wages', 'employer_costs'));
+$$;
+
+create function private.fin_check_people(p_people integer)
+returns void
+language plpgsql immutable set search_path = '' as $$
+begin
+  if p_people not between 1 and 100000 then
+    raise exception 'Type a whole number of people, 1 or more, or leave it empty.' using errcode = '22023';
+  end if;
+end;
+$$;
+
 -- The accounts that count in a month, added up by line. Each line in its own way up: sales and costs are both positive.
 create or replace function private.fin_account_rows(p_org uuid, p_location uuid, p_month date)
 returns setof private.fin_row
@@ -112,7 +143,7 @@ create function private.fin_import_seen(p_org uuid, p_location uuid)
 returns text
 language sql stable security definer set search_path = '' as $$
   select md5(concat_ws('/',
-    (select string_agg(i.id::text, ',' order by i.id) from private.fin_imports i
+    (select string_agg(concat_ws('=', i.id, i.people), ',' order by i.id) from private.fin_imports i
      where i.organisation_id = p_org and i.location_id is not distinct from p_location and i.ended_at is null),
     (select string_agg(concat_ws('=', m.account_key, m.line, m.area), ',' order by m.account_key) from private.fin_account_map m
      where m.organisation_id = p_org and m.location_id is not distinct from p_location),
@@ -177,8 +208,21 @@ $$;
 create function private.fin_save_matches(p_org uuid, p_location uuid, p jsonb)
 returns integer
 language plpgsql security definer set search_path = '' set enable_nestloop = 'off' as $$
-declare n integer;
+declare n integer; v_import uuid;
 begin
+  -- an account that is taken away from the wages takes the number of people with it
+  for v_import in
+    with away as materialized (
+      select r.account_key from private.fin_read_matches(p_org, p_location, p) r
+      join private.fin_account_map m on m.organisation_id = p_org and m.location_id is not distinct from p_location and m.account_key = r.account_key
+      where m.line in ('wages', 'employer_costs') and coalesce(r.line, '') not in ('wages', 'employer_costs'))
+    update private.fin_imports i set people = null
+    where i.organisation_id = p_org and i.location_id is not distinct from p_location and i.ended_at is null and i.people is not null
+      and exists (select 1 from private.fin_import_rows r join away on away.account_key = r.account_key where r.import_id = i.id)
+    returning i.id
+  loop
+    perform private.fin_audit(p_org, 'update', 'fin_imports', v_import, array['people']);
+  end loop;
   with x as materialized (
     select r.* from private.fin_read_matches(p_org, p_location, p) r
   ), gone as (
@@ -211,8 +255,9 @@ $$;
 -- p_check true: nothing is saved. Answers what each month would be ("new", "replaces", "same", "locked", "closed"), the
 -- matches the accounts already have, and "seen", which saving needs. The app shows that before anything is confirmed.
 -- p_own: the profit the file gives for each month, {"2026-12-01": pence}.
+-- p_people: how many people the wages are for; for several months, the smallest number. Null leaves what is saved for the same accounts.
 create function public.fin_import(p_org uuid, p_location uuid, p_file_name text, p_accounts jsonb, p_matches jsonb default '[]',
-                                  p_seen text default null, p_check boolean default false, p_own jsonb default '{}')
+                                  p_seen text default null, p_check boolean default false, p_own jsonb default '{}', p_people integer default null)
 returns jsonb
 language plpgsql security definer set search_path = '' set enable_nestloop = 'off' as $$
 declare
@@ -226,6 +271,7 @@ declare
   x record;
 begin
   perform private.fin_require_accounts(p_org, p_location);
+  perform private.fin_check_people(p_people);
   if p_accounts is null or jsonb_typeof(p_accounts) <> 'array' or jsonb_array_length(p_accounts) > 5000 or jsonb_typeof(coalesce(p_own, '{}')) <> 'object' then
     raise exception 'The accounts could not be read, or there are more than 5,000 of them.' using errcode = '22023';
   end if;
@@ -263,7 +309,9 @@ begin
   if v_months = '[]' then raise exception 'The file has no accounts to import.' using errcode = '22023'; end if;
 
   -- the same accounts and matches again: there is nothing to do, whatever has happened since
-  if v_changed = 0 and not exists (select 1 from jsonb_array_elements(v_months) m where m ->> 'state' <> 'same') then
+  if v_changed = 0 and not exists (select 1 from jsonb_array_elements(v_months) m where m ->> 'state' <> 'same')
+     and (p_people is null or not exists (select 1 from jsonb_array_elements(v_months) m
+            where private.fin_account_people(p_org, p_location, (m ->> 'month')::date) is distinct from p_people)) then
     return jsonb_build_object('imported', 0, 'unchanged', jsonb_array_length(v_months), 'matched', 0);
   end if;
   for x in select (m ->> 'month')::date as month from jsonb_array_elements(v_months) m where m ->> 'state' <> 'same' order by 1 loop
@@ -293,6 +341,15 @@ begin
   insert into private.fin_import_rows (import_id, account_key, code, name, amount_pence, assumed)
   select i.id, a.account_key, a.code, a.name, a.amount_pence, a.assumed
   from private.fin_read_accounts(p_accounts) a join private.fin_imports i on i.id = any (v_ids) and i.month = a.month;
+  if p_people is not null then
+    for x in update private.fin_imports i set people = p_people
+             where i.organisation_id = p_org and i.location_id is not distinct from p_location and i.ended_at is null and i.people is distinct from p_people
+               and i.month in (select (m ->> 'month')::date from jsonb_array_elements(v_months) m) and private.fin_import_has_wages(i.id)
+             returning i.id, i.month loop
+      perform private.fin_mark_stale(p_org, true, null, x.month, x.month);
+      perform private.fin_audit(p_org, 'update', 'fin_imports', x.id, array['people']);
+    end loop;
+  end if;
   return jsonb_build_object('imported', n, 'unchanged', jsonb_array_length(v_months) - n, 'matched', v_changed);
 exception
   -- a shape or a number that is not one
@@ -320,6 +377,33 @@ begin
 end;
 $$;
 
+-- How many people the wages of an import are for, without a new upload. p_people null: nobody knows. p_seen: as above.
+create function public.fin_set_import_people(p_org uuid, p_import uuid, p_people integer, p_seen text)
+returns void
+language plpgsql security definer set search_path = '' as $$
+declare i private.fin_imports;
+begin
+  select * into i from private.fin_imports x where x.id = p_import and x.organisation_id = p_org;
+  if i.id is null then raise exception 'Those accounts were not found.' using errcode = '22023'; end if;
+  perform private.require_finance(p_org, 'finance.manage', i.location_id);
+  perform private.fin_require_accounts(p_org, i.location_id);
+  perform private.fin_check_people(p_people);
+  perform private.fin_lock(p_org);
+  perform private.fin_check_open(p_org, i.location_id, i.month, i.month);
+  if i.ended_at is not null or p_seen is distinct from private.fin_import_seen(p_org, i.location_id) then
+    raise exception 'Someone changed these accounts, their matches or a locked month after you opened the page. Look at what is saved now, then save again.' using errcode = '22023';
+  end if;
+  if not private.fin_import_has_wages(i.id) then
+    raise exception 'None of these accounts is matched to wages or employer costs, so there is no number to give.' using errcode = '22023';
+  end if;
+  update private.fin_imports x set people = p_people where x.id = i.id and x.people is distinct from p_people;
+  if found then
+    perform private.fin_mark_stale(p_org, true, null, i.month, i.month);
+    perform private.fin_audit(p_org, 'update', 'fin_imports', i.id, array['people']);
+  end if;
+end;
+$$;
+
 -- The month goes back to Taventra's own records. The accounts stay on record.
 create function public.fin_remove_import(p_org uuid, p_import uuid)
 returns void
@@ -342,7 +426,7 @@ $$;
 -- status: 'counts', 'replaced' or 'removed'. Without pay access: hidden, without the file's name, counts or totals.
 create function public.fin_imports(p_org uuid, p_location uuid)
 returns table (id uuid, month date, status text, month_locked boolean, file_name text, imported_by text, imported_at timestamptz, ended_at timestamptz,
-               accounts integer, not_matched integer, total_pence bigint, own_pence bigint, hidden boolean)
+               accounts integer, not_matched integer, total_pence bigint, own_pence bigint, hidden boolean, people integer)
 language plpgsql stable security definer set search_path = '' set enable_nestloop = 'off' as $$
 #variable_conflict use_column
 declare v_pay boolean;
@@ -361,7 +445,7 @@ begin
   select i.id, i.month, case when i.ended_at is null then 'counts' when i.replaced_by is null then 'removed' else 'replaced' end,
          private.fin_month_locked(p_org, p_location, i.month, i.month),
          case when v_pay then i.file_name end, p.full_name, i.imported_at, i.ended_at,
-         case when v_pay then coalesce(t.n, 0) end, case when v_pay then coalesce(t.open, 0) end, case when v_pay then coalesce(t.total, 0) end, case when v_pay then i.own_pence end, not v_pay
+         case when v_pay then coalesce(t.n, 0) end, case when v_pay then coalesce(t.open, 0) end, case when v_pay then coalesce(t.total, 0) end, case when v_pay then i.own_pence end, not v_pay, case when v_pay then i.people end
   from private.fin_imports i
   left join public.profiles p on p.id = i.imported_by
   left join t on t.import_id = i.id
@@ -417,13 +501,13 @@ do $g$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname in ('public', 'private') and p.proname in ('fin_account_effect', 'fin_is_pay_line', 'fin_has_accounts', 'fin_account_rows',
+           where n.nspname in ('public', 'private') and p.proname in ('fin_account_effect', 'fin_is_pay_line', 'fin_account_people', 'fin_import_has_wages', 'fin_check_people', 'fin_set_import_people', 'fin_has_accounts', 'fin_account_rows',
              'fin_import_seen', 'fin_require_accounts', 'fin_read_matches', 'fin_save_matches', 'fin_read_accounts', 'fin_import', 'fin_match_accounts',
              'fin_remove_import', 'fin_imports', 'fin_import_accounts', 'fin_accounts_places') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
 end;
 $g$;
-grant execute on function public.fin_import(uuid, uuid, text, jsonb, jsonb, text, boolean, jsonb), public.fin_match_accounts(uuid, uuid, jsonb, text),
+grant execute on function public.fin_import(uuid, uuid, text, jsonb, jsonb, text, boolean, jsonb, integer), public.fin_match_accounts(uuid, uuid, jsonb, text), public.fin_set_import_people(uuid, uuid, integer, text),
   public.fin_remove_import(uuid, uuid), public.fin_imports(uuid, uuid), public.fin_import_accounts(uuid, uuid),
   public.fin_accounts_places(uuid, date) to authenticated;

@@ -13,7 +13,11 @@ import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { formatDateTime, londonToday } from "@/core/time";
-import { RemoveAccounts, SavedMatches } from "@/modules/finance/components/account-matches";
+import {
+  RemoveAccounts,
+  SavedMatches,
+  SavedPeople,
+} from "@/modules/finance/components/account-matches";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { UploadAccounts } from "@/modules/finance/components/upload-accounts";
 import {
@@ -27,7 +31,7 @@ import { LEFT_OUT, matchOf, type MatchLine } from "@/modules/finance/import/matc
 import { formatMonth, monthOf, monthOptions } from "@/modules/finance/months";
 import { financeGate } from "@/modules/finance/open";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
-import { accountLines, locationsFor, type FinanceSetup } from "@/modules/finance/setup";
+import { accountLines, isTypedPay, locationsFor, type FinanceSetup } from "@/modules/finance/setup";
 import type { Area } from "@/modules/finance/statement";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -172,6 +176,7 @@ async function ImportDetail({
     loadImportAccounts(ws, record.id),
     edit ? loadMatchesSeen(ws, location) : "",
   ]);
+  const hasWages = accounts.some((a) => a.line && isTypedPay(a.line));
   const profit = (pence: number) =>
     pence < 0 ? t("lossOf", { amount: formatPence(-pence) }) : formatPence(pence);
   const when = formatDateTime(record.imported_at);
@@ -198,6 +203,9 @@ async function ImportDetail({
           record.own_pence !== null
             ? { label: t("facts.own"), value: profit(record.own_pence) }
             : null,
+          setup.sees_pay && hasWages
+            ? { label: t("people.fact"), value: record.people ?? tf("costs.noPeople") }
+            : null,
           record.month_locked ? { label: t("facts.status"), value: t("locked") } : null,
         ]}
       />
@@ -207,6 +215,15 @@ async function ImportDetail({
             <BoxBody>
               <p>{t("lockedMatches")}</p>
             </BoxBody>
+          ) : null}
+          {hasWages && !record.month_locked ? (
+            <SavedPeople
+              key={`people-${seen}`}
+              orgSlug={ws.organisation.slug}
+              id={record.id}
+              seen={seen}
+              people={record.people}
+            />
           ) : null}
           {/* A new form whenever what is saved has changed. */}
           <SavedMatches

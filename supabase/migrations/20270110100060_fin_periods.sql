@@ -25,9 +25,9 @@
 --    tell what they cost.
 --  * Typed wages show as one amount for the property, and only when one of them says that it is for enough people
 --    (private.fin_typed_people). Known people do not open it: they need not be the ones who were typed.
---  * Wages from accounts do not say who they are for. They show as one amount for the property, and only when Taventra knows
---    of enough people who were paid there that month. Accounts that nobody has matched could be wages: until they are
---    matched, every total stays hidden.
+--  * Wages from accounts show as one amount for the property, and only when the import says that they are for enough people
+--    (private.fin_account_people). Known people do not open them either: an account can hold one director. Accounts that
+--    nobody has matched could be wages: until they are matched, every total stays hidden.
 --  * The accounts of the whole business are read beside the properties' own months, and the difference is pay too. Their pay
 --    shows only when no property, and no group of people without a property, is too small; and when a property shows its
 --    pay, only when none has pay that is missing or not known. "Missing" is never read as £0.
@@ -97,14 +97,14 @@ returns setof private.fin_row
 language plpgsql immutable set search_path = '' as $$
 declare
   v_parts constant text[] := array['rooms', 'food_drink', 'events', 'spa', 'other', 'shared'];
-  v_unmatched boolean; v_accounts boolean; v_typed boolean; v_agency boolean; v_business boolean;
+  v_unmatched boolean; v_wages boolean; v_accounts boolean; v_typed boolean; v_agency boolean; v_business boolean;
   v_shown integer := 0; v_hidden integer := 0; v_people integer; v_smallest integer;
   v_total boolean; v_why text;
 begin
-  select bool_or(u.line = 'accounts_not_matched'), bool_or(u.source like 'accounts%'), bool_or(u.line <> 'agency' and u.source not like 'clock%'),
+  select bool_or(u.line = 'accounts_not_matched'), bool_or(u.line in ('wages', 'employer_costs')), bool_or(u.source like 'accounts%'), bool_or(u.line <> 'agency' and u.source not like 'clock%'),
     bool_or(u.line = 'agency'), bool_or(u.location_id is null),
     coalesce(bit_or(1 << (array_position(v_parts, u.area) - 1)) filter (where u.line in ('wages', 'employer_costs')), 0)
-  into v_unmatched, v_accounts, v_typed, v_agency, v_business, v_hidden
+  into v_unmatched, v_wages, v_accounts, v_typed, v_agency, v_business, v_hidden
   from unnest(p_rows) u where private.fin_is_pay(u);
   if v_unmatched is null then return query select * from unnest(p_rows); return; end if;
 
@@ -113,9 +113,8 @@ begin
   elsif v_unmatched then
     v_total := false; v_why := 'accounts_not_matched';
   elsif v_accounts then
-    v_people := case when v_business then p_people[65] else p_people[63] end;
-    v_total := coalesce(v_people >= p_limit, false);
-    v_why := 'people_not_known';
+    v_total := v_wages and coalesce(p_people[65] >= p_limit, false);
+    v_why := case when not v_wages then 'accounts_agency' when p_people[65] is null then 'people_not_entered' else 'few_people' end;
     if v_total and v_business and p_beside is not null then v_total := false; v_why := p_beside; end if;
   elsif v_typed then
     v_total := coalesce(p_people[66] >= p_limit, false);

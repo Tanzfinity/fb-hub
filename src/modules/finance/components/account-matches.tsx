@@ -5,10 +5,10 @@ import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/form-controls";
+import { Field, Input, Select } from "@/components/ui/form-controls";
 import { BoxBody, OpenRows } from "@/components/ui/open-row";
 import { formatPence } from "@/core/money";
-import { removeAccounts, saveMatches } from "../import/actions";
+import { removeAccounts, saveMatches, savePeople } from "../import/actions";
 import { hasArea, LEFT_OUT, matchOf, type MatchLine } from "../import/match";
 import { changedMatches, same, type Choices } from "../import/preview";
 import { formatMonth } from "../months";
@@ -232,6 +232,62 @@ export function SavedMatches({
           {t("saveMatches")}
         </SubmitButton>
       </BoxBody>
+    </ActionForm>
+  );
+}
+
+/** How many people the wages in the accounts are for: it decides who else sees them. */
+export function PeopleField({
+  several = false,
+  value,
+}: {
+  /** The file has several months: one number for all of them. */
+  several?: boolean;
+  value?: number | null;
+}) {
+  const t = useTranslations("finance.import.people");
+  return (
+    <div className="max-w-xl">
+      <Field
+        id="accounts-people"
+        label={t("label")}
+        hint={several ? `${t("several")} ${t("hint")}` : t("hint")}
+      >
+        <Input
+          type="number"
+          name="people"
+          inputMode="numeric"
+          min={1}
+          max={100_000}
+          defaultValue={value ?? ""}
+        />
+      </Field>
+    </div>
+  );
+}
+
+/** The number for accounts that are already in: added or corrected without uploading again. */
+export function SavedPeople({
+  orgSlug,
+  id,
+  seen,
+  people,
+}: {
+  orgSlug: string;
+  id: string;
+  seen: string;
+  people: number | null;
+}) {
+  const t = useTranslations("finance.import.people");
+  return (
+    <ActionForm action={savePeople} className="border-border border-t px-5 pt-4 pb-5">
+      <input type="hidden" name="orgSlug" value={orgSlug} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="seen" value={seen} />
+      <PeopleField value={people} />
+      <SubmitButton variant="secondary" className="self-start">
+        {t("save")}
+      </SubmitButton>
     </ActionForm>
   );
 }

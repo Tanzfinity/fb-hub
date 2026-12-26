@@ -640,6 +640,7 @@ export const helpGuides: HelpGuide[] = [
       { key: "upload", shot: "finance-accounts" },
       { key: "check", shot: "finance-accounts-check" },
       { key: "match", shot: "finance-accounts-match" },
+      { key: "people" },
       { key: "month", shot: "finance-accounts-month" },
       { key: "again" },
       { key: "pay", guide: "turn-on-two-step-sign-in" },

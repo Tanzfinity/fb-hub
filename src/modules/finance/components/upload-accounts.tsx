@@ -33,8 +33,14 @@ import {
 } from "../import/preview";
 import { formatMonth } from "../months";
 import { WHOLE_BUSINESS } from "../schemas";
-import type { SetupLine } from "../setup";
-import { chosen, MatchRows, useEffectWords, type AccountToMatch } from "./account-matches";
+import { isTypedPay, type SetupLine } from "../setup";
+import {
+  chosen,
+  MatchRows,
+  PeopleField,
+  useEffectWords,
+  type AccountToMatch,
+} from "./account-matches";
 import { MonthSelect } from "./cost-fields";
 
 type Place = { orgSlug: string; locationId: string; name: string };
@@ -405,6 +411,9 @@ function CheckedAccounts({
                 {text}
               </Alert>
             ))}
+            {Object.values(choices).some((m) => m && isTypedPay(m.line)) ? (
+              <PeopleField several={open.length > 1} />
+            ) : null}
             <CheckboxTile
               name="onlyMonth"
               value={confirmation(
