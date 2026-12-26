@@ -183,8 +183,18 @@ Where this differs from the section above, this is right. The rule for showing p
 
 **Consumes:** functions from Tasks 2–4. The layout calls the existing two-step gate used by `staff/pay`.
 
-- [ ] Tests first for Zod schemas, action permissions, menu visibility (hidden without `finance.view`). Set-up asks the seven questions in `FINANCE_BUILD_REPORT.md` §7 one step at a time with the "starts as" values; works on a phone; can be left and continued. Costs has tabs Bills and Monthly costs.
-- [ ] Browser: 360 and 1440, light and dark, 0 axe violations, no sideways scroll. Commit.
+- [x] Tests first for Zod schemas, action permissions, menu visibility (hidden without `finance.view`). Set-up asks the seven questions in `FINANCE_BUILD_REPORT.md` §7 one step at a time with the "starts as" values; works on a phone; can be left and continued. Costs has tabs Bills and Monthly costs.
+- [x] Browser: 360 and 1440, light and dark, 0 axe violations, no sideways scroll. Commit.
+
+**As built (26/12/2026):**
+
+- Four pages: `/finance` (set-up progress, what is missing in a month, links; no amounts), `/finance/sales` (monthly sales typed in), `/finance/costs` (Bills and Monthly costs) and `/finance/setup`.
+- The set-up has eight steps, not seven: "Costs you use" (used, not used, paid by the whole business, each from a month) was added. `fin_settings.steps_done` records which are answered, so the set-up can be continued on another device.
+- "Who can approve bills?" only says who can add bills: Part 1 has no approval of bills.
+- **Place kept for the wage-hiding question:** "Hide wages for groups smaller than…" (`min_pay_group`) is not asked. When the owner has decided on the pay rules it goes in as its own step, before "Bills" (`STEPS` in `src/modules/finance/setup.ts`).
+- Wages, employer costs and agency lines are not offered or listed on the costs page. Where pay comes from can be chosen, with no amounts.
+
+**Moved to Task 8:** confirming days without takings, closing and reopening a month, typing wages, and any wage or profit figure. **Later:** screens for more than one company and for which part of the business a department belongs to.
 
 ### Task 8: Profit and loss screen
 

@@ -2,9 +2,19 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: the first screens (26/12/2026, not live yet)
+
+- **A Finance menu**, seen only with permission to see finance and where the module is on. It is off for every business. Its pages ask for two-step sign-in.
+- **The start of Finance** shows how far the set-up is and what is missing at each property in a month. Each line opens the page where it is entered. It shows no wages and no profit.
+- **Set-up:** eight short questions that can be left and continued on another device. For each figure the business chooses where it comes from and from which month. If typed amounts would stop counting, they are listed first and the change must be confirmed. A cost can be marked as not used, or as paid by the whole business.
+- **Monthly sales:** one amount without VAT for each type of sales, for businesses with no till link. An empty box means not entered, never £0.
+- **Bills and monthly costs:** add, change and void bills (with a reason), share a bill over its months, credit notes, CAPEX and one-off costs; monthly costs that change or end from a month.
+- Three help guides with pictures.
+- The main menu is slightly tighter between 1024 and 1280 px, so that ten menus fit.
+
 ## Finance: the database side of Part 1 (26/12/2026, not live yet)
 
-- **A monthly profit and loss for each property and for the whole business**, worked out from what Taventra already holds (sales, events, spa, stock, repairs, clocked hours and pay rates) plus the bills and regular costs a business types in. There are no screens yet.
+- **A monthly profit and loss for each property and for the whole business**, worked out from what Taventra already holds (sales, events, spa, stock, repairs, clocked hours and pay rates) plus the bills and regular costs a business types in.
 - **It works for a business with Finance and nothing else:** costs are typed as bills or monthly costs, and sales as one amount without VAT for each property, type of sales and month. Typed sales are one more source: they are never added to takings, events or treatments, and when a month has both the business chooses. Sales by day still need the Rota module. Anything not recorded says it is missing or not connected. It never counts as £0, and the month cannot be locked until it is entered, connected or marked as not used.
 - **Costs held by the business are named at the property:** when the business pays the rent, the property's profit says that it is before that cost.
 - **Changing who counts a figure never drops a bill quietly:** the bills, monthly costs and typed sales that would stop counting are listed, and must be confirmed.
