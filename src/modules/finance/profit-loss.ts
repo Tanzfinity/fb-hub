@@ -400,6 +400,12 @@ export function buildView(
   };
 }
 
+/** The lines without an amount that a figure of this view needs: a property is not asked for the company's tax. */
+export function gapsOf(v: PlView): LineKey[] {
+  const open = new Set(allRows(v).flatMap((r) => r.cell.missing));
+  return LINE_KEYS.filter((k) => open.has(k));
+}
+
 const isOneOf =
   (...keys: LineKey[]) =>
   (r: FinRow) =>

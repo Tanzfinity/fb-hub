@@ -57,8 +57,6 @@ const input = (
   return {
     view,
     before: view,
-    period: "January 2026",
-    beforePeriod: "January 2025",
     several: false,
     ...rest,
   };
@@ -72,16 +70,24 @@ const file = (inputs: FileInput[]): ReportFile => ({
   glossary: profitLossGlossary(t),
   generatedAt: new Date("2026-12-26T10:00:00Z"),
 });
-const line = (f: ReportFile, name: string) =>
-  f.sections[0].rows.find((r) => r[1] === name && r[0] !== undefined)!;
+const line = (f: ReportFile, name: string) => f.sections[0].rows.find((r) => r[0] === name)!;
 
 describe("the profit and loss as a file", () => {
   it("has the amount, the share and the year before for every figure", () => {
     const f = file([input([...BASE, ...PAY])]);
     // 100,000 − 10,000 − 35,801 − 8,000 = 46,199
-    expect(line(f, "EBITDA").slice(2, 6)).toEqual([4_619_900, 46.2, 4_619_900, 46.2]);
-    expect(line(f, "EBITDA")[6]).toContain("EBITDA margin: 46.2%.");
-    expect(line(f, "Net profit").slice(2, 4)).toEqual([4_399_900, 44]);
+    expect(line(f, "EBITDA").slice(1, 5)).toEqual([4_619_900, 46.2, 4_619_900, 46.2]);
+    expect(line(f, "EBITDA")[5]).toContain("EBITDA margin: 46.2%.");
+    expect(line(f, "Net profit").slice(1, 3)).toEqual([4_399_900, 44]);
+    // The same rounding as on the screen, below zero too: −125 hundredths are −1.3%.
+    const loss = file([
+      input([
+        row("rooms", "sales_rooms", 100_000),
+        row("shared", "energy", 101_250),
+        ...BASE.slice(4),
+      ]),
+    ]);
+    expect(line(loss, "Operating profit (GOP)")[2]).toBe(-1.3);
     expect(f.sections[1].rows.map((r) => r[0])).toEqual(["Rooms", "Food and drink"]);
   });
 
@@ -94,7 +100,7 @@ describe("the profit and loss as a file", () => {
     for (const s of f.sections)
       for (const r of s.rows)
         for (const c of r.slice(0, -1)) expect(c, r.join("|")).not.toBeOneOf(["", null, 0]);
-    expect(line(f, "EBITDA").slice(2, 6)).toEqual([
+    expect(line(f, "EBITDA").slice(1, 5)).toEqual([
       "Not complete",
       "Not known",
       "Didn't load",
@@ -113,7 +119,7 @@ describe("the profit and loss as a file", () => {
     for (const n of known)
       expect([...allowed.map((p) => p * 100), ...allowed.map((p) => p / 1_000)]).toContain(n);
     for (const name of ["Operating profit (GOP)", "EBITDA", "Profit before tax", "Net profit"])
-      expect(line(f, name).slice(2, 6)).toEqual(["Hidden", "Hidden", "Hidden", "Hidden"]);
+      expect(line(f, name).slice(1, 5)).toEqual(["Hidden", "Hidden", "Hidden", "Hidden"]);
     for (const r of f.sections[1].rows) expect(r.slice(1, 5)).toEqual(Array(4).fill("Hidden"));
     expect(f.findings?.map((x) => x.text)).toContain(messages.finance.pl.file.findHidden);
   });
@@ -121,12 +127,17 @@ describe("the profit and loss as a file", () => {
   it("names a line that only the year before had, and never leaves its amount out", () => {
     const now = input(BASE);
     const f = file([{ ...now, before: input([...BASE, row("shared", "energy", 321)]).view }]);
-    expect(line(f, "Energy and water").slice(2, 6)).toEqual([
-      "None entered",
-      "None entered",
-      32_100,
-      0.3,
-    ]);
+    expect(line(f, "Energy and water").slice(1, 5)).toEqual(["None entered", "n/a", 32_100, 0.3]);
+  });
+
+  it("a property is not said to miss what only the whole business has", () => {
+    const view = buildView(BASE.slice(0, 4), { place: P, seesPay: true, inUse: () => [P] });
+    expect(profitLossFindings(t, [{ ...input(BASE), view }]).filter((f) => f.problem)).toEqual([]);
+    const whole = buildView(BASE.slice(0, 6), { place: null, seesPay: true, inUse: () => [P] });
+    expect(profitLossFindings(t, [{ ...input(BASE), view: whole }])[0]).toEqual({
+      text: "Missing: Company tax.",
+      problem: true,
+    });
   });
 
   it("each property has its own tables, by name", () => {

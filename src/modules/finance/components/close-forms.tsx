@@ -74,7 +74,8 @@ export function ClosedDaysForm({ days, ...at }: At & { days: string[] }) {
     <ActionForm action={saveClosedDays}>
       <Hidden {...at} />
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 font-semibold">{t("legend")}</legend>
+        <legend className="mb-1 font-semibold">{t("legend")}</legend>
+        <p className="text-muted-foreground text-sm">{t("add")}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
           {days.map((day) => (
             <CheckboxTile key={day} name={`day_${day}`} value="1" label={formatDate(day)} />

@@ -5,11 +5,9 @@ import { PARTS, type Cell, type PlRow, type Term } from "./profit-loss";
 /** The words of the profit and loss, the same on the screen and in a download. `t` is the "finance" namespace. */
 export type Say = (key: string, values?: Record<string, string | number>) => string;
 
-/** One decimal, half away from zero: 2005 → "20.1%". */
-export function formatShare(bp: number): string {
-  const tenths = Math.round(Math.abs(bp) / 10);
-  return `${bp < 0 && tenths ? "-" : ""}${(tenths / 10).toFixed(1)}%`;
-}
+/** One decimal, half away from zero, the same in a file as on the screen: 2005 → 20.1. */
+export const shareOf = (bp: number) => (Math.sign(bp) * Math.round(Math.abs(bp) / 10)) / 10 || 0;
+export const formatShare = (bp: number) => `${shareOf(bp).toFixed(1)}%`;
 
 export const amountWords = (t: Say, c: Cell) =>
   c.pence === null ? t(`pl.words.${c.word}`) : formatPence(c.pence);
@@ -36,6 +34,10 @@ const EXPLAINED = new Set([
   "held_by_business",
   "not_matched",
 ]);
+/** What stands for an amount that only the other period has. A figure is worked out, so nobody could have entered it. */
+export const noneWords = (t: Say, kind: PlRow["kind"]) =>
+  t(kind === "line" ? "pl.none" : "pl.marginWords.no_sales");
+
 /** What has to be said about a row besides its amount. `months`: name them, when the page shows more than one. */
 export function rowNotes(t: Say, row: PlRow, months = false): string[] {
   const c = row.cell;

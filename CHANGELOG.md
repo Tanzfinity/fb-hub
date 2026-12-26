@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: the profit and loss (26/12/2026, not live yet)
+
+- **A page for the profit and loss**, for one month or the year so far, one property or the whole business, and one part of the business (rooms, food and drink, events, spa, other). Every line has its amount, its share of sales, and the same months a year before. EBITDA always shows its amount and its margin; gross profit, GOP, profit before tax and net profit do too.
+- **Never a blank or £0 for something unknown.** The page says Missing, Not connected, Choose a source, Paid by the business, Not matched, Not complete, Estimate or Hidden, with the reason. A profit names the lines it still needs. Without sales the margin is "n/a".
+- **"How this is worked out"** under each profit shows what it is made of and how its margin is worked out.
+- **One property ends at EBITDA**, because company tax and net profit belong to the whole business.
+- **Closing a month** for the business and for each property: what still stops it, days without takings, confirming that the month is right without them, and closing. Reopening needs a reason and somebody who manages Finance. A closed month says when a record has changed since.
+- **Days you were closed** can be marked with a reason, so nobody asks for their takings. This replaces typing £0.
+- **Downloads** as Excel, CSV and PDF, from the page and under Reports (a new group, Finance). They are made from the same rows as the page, for the person who downloads them, so they hide the same. Each one is recorded, without amounts.
+- **The year before comes after the rest**, so a slow answer never holds the page back; if it fails, the page says so.
+- A help guide with pictures. One database change, **not live yet**: `20270110100080_fin_report_export` (`log_export()` knows the profit and loss).
+
 ## Finance: "See wage totals" (26/12/2026, not live yet)
 
 - **A new permission, "See wage totals"** (`finance.wage_totals`). Only the Owner role has it to start with. Only somebody with full owner access can add it to a role, or invite or move somebody into a role that has it. The database checks this. Somebody who manages roles and has it can take it off. The warning beside it says that it also reaches people already invited to the role. A new role that starts from another one does not take it along.

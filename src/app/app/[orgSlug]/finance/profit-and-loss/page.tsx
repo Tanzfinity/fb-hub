@@ -236,7 +236,8 @@ async function Figures({ ws, setup, place, month, span, part, now }: View) {
         view={view}
         groups={view.sections.map((s) => ({
           key: s.key,
-          heading: t(`pl.sections.${s.key}`),
+          // A part without such costs has only its profit there.
+          heading: s.rows.some((r) => r.kind === "line") ? t(`pl.sections.${s.key}`) : undefined,
           rows: s.rows,
         }))}
       />

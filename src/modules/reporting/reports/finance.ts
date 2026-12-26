@@ -6,7 +6,7 @@ import type { ReportFile } from "@/lib/report-file/model";
 import { loadSetup } from "@/modules/finance/data";
 import { addMonths, formatMonth, monthOf, monthsBetween } from "@/modules/finance/months";
 import type { Say } from "@/modules/finance/pl-words";
-import type { Part } from "@/modules/finance/profit-loss";
+import { gapsOf, type Part } from "@/modules/finance/profit-loss";
 import {
   profitLossFindings,
   profitLossGlossary,
@@ -58,8 +58,6 @@ export async function profitLossFile(
       name: o.places.length > 1 ? place.name : undefined,
       view: now.view,
       before: before?.view ?? null,
-      period: words(from, to),
-      beforePeriod: words(year.from, year.to),
       several: from !== to,
       part: !!part,
     });
@@ -95,7 +93,7 @@ export async function profitLossFile(
         : []),
     ],
     findings: current ? findings : [{ text: t("pl.file.findStale"), problem: true }, ...findings],
-    problemCount: inputs.reduce((n, i) => n + i.view.statement.missing.length, 0),
+    problemCount: inputs.reduce((n, i) => n + gapsOf(i.view).length, 0),
     sections: inputs.flatMap((i) => profitLossSections(t, i)),
     footnote: t("footNote"),
   };

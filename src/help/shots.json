@@ -2400,6 +2400,28 @@
       }
     ]
   },
+  "finance-closed-days": {
+    "src": "/help/finance-closed-days.e65e889a.webp",
+    "width": 2880,
+    "height": 1462,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 19.14,
+        "w": 14.98,
+        "h": 6.57
+      },
+      {
+        "n": 2,
+        "x": 3.68,
+        "y": 74.25,
+        "w": 13.45,
+        "h": 6.57
+      }
+    ]
+  },
   "finance-costs-used": {
     "src": "/help/finance-costs-used.05535b2a.webp",
     "width": 2880,
@@ -2456,6 +2478,50 @@
         "y": 26.68,
         "w": 12.97,
         "h": 7.86
+      }
+    ]
+  },
+  "finance-profit": {
+    "src": "/help/finance-profit.d20ff1cf.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 7.68,
+        "y": 51.21,
+        "w": 5.73,
+        "h": 8.21
+      },
+      {
+        "n": 2,
+        "x": 56.35,
+        "y": 40.5,
+        "w": 41.43,
+        "h": 7.86
+      }
+    ]
+  },
+  "finance-profit-how": {
+    "src": "/help/finance-profit-how.4164700e.webp",
+    "width": 2880,
+    "height": 1234,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 2.29,
+        "y": 22.62,
+        "w": 95.42,
+        "h": 7.86
+      },
+      {
+        "n": 2,
+        "x": 2.29,
+        "y": 30.48,
+        "w": 95.42,
+        "h": 46.7
       }
     ]
   },

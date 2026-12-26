@@ -8,6 +8,7 @@ import {
   howShare,
   howWords,
   marginName,
+  noneWords,
   rowName,
   rowNotes,
   shareWords,
@@ -22,9 +23,12 @@ type Group = { key: PlSection | "parts"; heading?: string; rows: PlRow[] };
 
 const NAME = "px-5 py-2.5 text-left max-md:p-0";
 const NUMBER = "px-3 py-2.5 text-right align-top tabular-nums max-md:p-0";
-/** On a phone each row is a small grid: the name beside its amount, the year before under them. */
+/** On a phone a row is three short lines: the name with its amount, the share of sales, and the year before. */
 const ROW =
-  "border-border max-md:grid max-md:grid-cols-[minmax(0,1fr)_minmax(0,auto)] max-md:gap-x-4 max-md:gap-y-0.5 max-md:border-t max-md:px-5 max-md:py-2.5 md:[&>*]:border-t md:[&>*]:border-border";
+  "max-md:flex max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-0.5 max-md:border-t max-md:border-border max-md:px-5 max-md:py-2.5 md:[&>*]:border-t md:[&>*]:border-border";
+/** The name takes what the amount leaves; the share stands under both. */
+const PHONE_NAME = "max-md:min-w-0 max-md:flex-[1_1_50%]";
+const PHONE_SHARE = "max-md:basis-full max-md:text-left max-md:text-sm";
 const STRONG = new Set(["ebitda", "netProfit"]);
 const tint = (row: PlRow) =>
   STRONG.has(row.key) ? "bg-box-mauve" : row.kind === "line" ? "" : "bg-surface-muted";
@@ -62,61 +66,62 @@ export async function ProfitLossTable({
   const head = "bg-table-head px-3 py-2 text-right text-sm font-semibold";
   return (
     <TintBox id={id} heading="h2" tone={tone} title={title} description={description}>
-      <table role="table" aria-label={title} className="w-full border-collapse max-md:block">
-        <thead role="rowgroup" className="max-md:sr-only">
-          <tr role="row">
-            <th role="columnheader" scope="col" className={cn(head, "pl-5 text-left")}>
-              {t("pl.line")}
-            </th>
-            <th role="columnheader" scope="col" className={head}>
-              {period}
-            </th>
-            <th role="columnheader" scope="col" className={head}>
-              {t("pl.ofSales")}
-            </th>
-            <th role="columnheader" scope="col" className={head}>
-              {beforePeriod}
-            </th>
-            <th role="columnheader" scope="col" className={cn(head, "pr-5")}>
-              <span className="sr-only">{t("pl.beforeShare", { period: beforePeriod })}</span>
-              <span aria-hidden>{t("pl.ofSales")}</span>
-            </th>
-          </tr>
-        </thead>
-        {groups.map((g) => (
-          <tbody key={g.key} role="rowgroup" className="max-md:block">
-            {g.heading ? (
-              <tr role="row" className="border-border border-t max-md:block">
-                <th
-                  role="rowheader"
-                  scope="rowgroup"
-                  colSpan={5}
-                  className="px-5 pt-4 pb-1.5 text-left font-bold max-md:block"
-                >
-                  {g.heading}
-                </th>
-              </tr>
-            ) : null}
-            {g.rows.map((row, i) => (
-              <Rows
-                key={row.key}
-                t={t}
-                row={row}
-                view={view}
-                before={before}
-                beforePeriod={beforePeriod}
-                several={several}
-                extra={i === g.rows.length - 1 ? g.key : null}
-              />
-            ))}
-            {g.rows.length === 0 ? (
-              <Suspense fallback={null}>
-                <Extra t={t} group={g.key} {...{ view, before, beforePeriod, several }} />
-              </Suspense>
-            ) : null}
-          </tbody>
-        ))}
-      </table>
+      <div className="overflow-hidden rounded-b-(--radius-box)">
+        <table role="table" aria-label={title} className="w-full border-collapse max-md:block">
+          <thead role="rowgroup" className="max-md:sr-only">
+            <tr role="row">
+              <th role="columnheader" scope="col" className={cn(head, "pl-5 text-left")}>
+                {t("pl.line")}
+              </th>
+              <th role="columnheader" scope="col" className={head}>
+                {period}
+              </th>
+              <th role="columnheader" scope="col" className={head}>
+                {t("pl.ofSales")}
+              </th>
+              <th role="columnheader" scope="col" className={head}>
+                {beforePeriod}
+              </th>
+              <th role="columnheader" scope="col" className={cn(head, "pr-5")}>
+                <span className="sr-only">{t("pl.beforeShare", { period: beforePeriod })}</span>
+                <span aria-hidden>{t("pl.ofSales")}</span>
+              </th>
+            </tr>
+          </thead>
+          {groups.map((g) => (
+            <tbody key={g.key} role="rowgroup" className="max-md:block">
+              {g.heading ? (
+                <tr role="row" className="border-border border-t max-md:block">
+                  <th
+                    role="rowheader"
+                    scope="rowgroup"
+                    colSpan={5}
+                    className="px-5 pt-4 pb-1.5 text-left font-bold max-md:block"
+                  >
+                    {g.heading}
+                  </th>
+                </tr>
+              ) : null}
+              {g.rows.map((row, i) => (
+                <Rows
+                  key={row.key}
+                  t={t}
+                  row={row}
+                  view={view}
+                  before={before}
+                  several={several}
+                  extra={i === g.rows.length - 1 ? g.key : null}
+                />
+              ))}
+              {g.rows.length === 0 ? (
+                <Suspense fallback={null}>
+                  <Extra t={t} group={g.key} {...{ view, before, several }} />
+                </Suspense>
+              ) : null}
+            </tbody>
+          ))}
+        </table>
+      </div>
     </TintBox>
   );
 }
@@ -125,7 +130,6 @@ type Shared = {
   t: Say;
   view: PlView;
   before: Before;
-  beforePeriod: string;
   several: boolean;
 };
 
@@ -134,7 +138,7 @@ function Rows({
   extra,
   ...shared
 }: Shared & { row: PlRow; extra: PlSection | "parts" | null }) {
-  const { t, view, before, beforePeriod, several } = shared;
+  const { t, view, before, several } = shared;
   const share = row.kind === "profit";
   const name = rowName(t, row);
   const notes = rowNotes(t, row, several);
@@ -153,7 +157,8 @@ function Rows({
           scope="row"
           className={cn(
             NAME,
-            "max-md:row-span-2 md:align-top",
+            PHONE_NAME,
+            "md:align-top",
             strong ? "font-bold" : "font-normal md:pl-9",
           )}
         >
@@ -175,17 +180,21 @@ function Rows({
         >
           {amountWords(t, row.cell)}
         </td>
-        <td role="cell" className={cn(NUMBER, "max-md:col-start-2 max-md:text-sm")}>
-          {share ? (
+        <td role="cell" className={cn(NUMBER, PHONE_SHARE)}>
+          {share || row.cell.margin !== "known" ? (
             <span className="text-muted-foreground text-sm font-normal md:sr-only">
-              {marginName(t, row)}{" "}
+              {share ? marginName(t, row) : t("pl.ofSales")}{" "}
             </span>
           ) : null}
           {shareWords(t, row.cell)}
-          {share ? null : <span className="md:hidden"> {t("pl.ofSalesShort")}</span>}
+          {share || row.cell.margin !== "known" ? null : (
+            <span className="md:hidden"> {t("pl.ofSalesShort")}</span>
+          )}
         </td>
-        <Suspense fallback={<BeforeWords period={beforePeriod} amount={t("pl.loading")} />}>
-          <BeforeCells t={t} name={row.key} before={before} period={beforePeriod} />
+        <Suspense
+          fallback={<BeforeWords yearBefore={t("pl.yearBefore")} amount={t("pl.loading")} />}
+        >
+          <BeforeCells t={t} of={row} before={before} />
         </Suspense>
       </tr>
       {row.terms ? (
@@ -200,11 +209,11 @@ function Rows({
 }
 
 function BeforeWords({
-  period,
+  yearBefore,
   amount,
   share = "",
 }: {
-  period: string;
+  yearBefore: string;
   amount: string;
   share?: string;
 }) {
@@ -212,7 +221,7 @@ function BeforeWords({
   return (
     <>
       <td role="cell" className={cn(NUMBER, quiet, "max-md:text-left")}>
-        <span className="md:hidden">{period}: </span>
+        <span className="md:hidden">{yearBefore}: </span>
         {amount}
       </td>
       <td role="cell" className={cn(NUMBER, quiet, "md:pr-5")}>
@@ -222,24 +231,21 @@ function BeforeWords({
   );
 }
 
-async function BeforeCells({
-  t,
-  name,
-  before,
-  period,
-}: {
-  t: Say;
-  name: string;
-  before: Before;
-  period: string;
-}) {
+async function BeforeCells({ t, of, before }: { t: Say; of: PlRow; before: Before }) {
   const view = await before;
-  if (!view) return <BeforeWords period={period} amount={t("pl.failed")} />;
-  const row = findRow(view, name);
-  if (!row) return <BeforeWords period={period} amount={t("pl.none")} />;
+  if (!view) return <BeforeWords yearBefore={t("pl.yearBefore")} amount={t("pl.failed")} />;
+  const row = findRow(view, of.key);
+  if (!row)
+    return (
+      <BeforeWords
+        yearBefore={t("pl.yearBefore")}
+        amount={noneWords(t, of.kind)}
+        share={t("pl.marginWords.no_sales")}
+      />
+    );
   return (
     <BeforeWords
-      period={period}
+      yearBefore={t("pl.yearBefore")}
       amount={amountWords(t, row.cell)}
       share={shareWords(t, row.cell)}
     />
@@ -247,13 +253,7 @@ async function BeforeCells({
 }
 
 /** What the year before had and this one has not, so its total never holds a line that is not there. */
-async function Extra({
-  t,
-  group,
-  view,
-  before,
-  beforePeriod,
-}: Shared & { group: PlSection | "parts" }) {
+async function Extra({ t, group, view, before }: Shared & { group: PlSection | "parts" }) {
   const other = await before;
   if (!other) return null;
   return extraRows(view, other, group).map((row) => (
@@ -261,18 +261,18 @@ async function Extra({
       <th
         role="rowheader"
         scope="row"
-        className={cn(NAME, "font-normal max-md:row-span-2 md:pl-9 md:align-top")}
+        className={cn(NAME, PHONE_NAME, "font-normal md:pl-9 md:align-top")}
       >
         {rowName(t, row)}
       </th>
       <td role="cell" className={NUMBER}>
-        {t("pl.none")}
+        {noneWords(t, row.kind)}
       </td>
-      <td role="cell" className={cn(NUMBER, "max-md:col-start-2")}>
-        <span className="sr-only">{t("pl.none")}</span>
+      <td role="cell" className={cn(NUMBER, "max-md:sr-only")}>
+        {t("pl.marginWords.no_sales")}
       </td>
       <BeforeWords
-        period={beforePeriod}
+        yearBefore={t("pl.yearBefore")}
         amount={amountWords(t, row.cell)}
         share={shareWords(t, row.cell)}
       />
@@ -286,7 +286,7 @@ function How({ t, row, view, name }: { t: Say; row: PlRow; view: PlView; name: s
   const sales = own ?? findRow(view, "sales")!.cell;
   return (
     <details className="group">
-      <summary className="text-accent-text flex min-h-11 cursor-pointer list-none items-center px-5 text-sm font-semibold underline-offset-4 group-open:underline hover:underline focus-visible:outline-offset-[-3px] print:hidden [&::-webkit-details-marker]:hidden">
+      <summary className="text-accent-text flex min-h-11 cursor-pointer list-none items-center px-5 text-sm font-semibold underline-offset-4 group-open:underline hover:underline focus-visible:outline-offset-[-3px] md:min-h-8 md:pb-1.5 print:hidden [&::-webkit-details-marker]:hidden">
         {t("pl.how.title")}
         <span className="sr-only">: {name}</span>
       </summary>

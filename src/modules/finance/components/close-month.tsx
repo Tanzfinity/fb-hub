@@ -84,6 +84,7 @@ export async function CloseMonth({
                 title={name}
                 meta={meta}
                 word={word}
+                closeLabel={t("hide")}
                 openLabel={t("openLabel")}
               >
                 <ReopenMonthForm {...at} />
@@ -138,7 +139,8 @@ export async function CloseMonth({
               title={name}
               meta={meta}
               word={word}
-              openLabel={mayClose ? t("closeLabel") : undefined}
+              closeLabel={t("hide")}
+              openLabel={mayClose ? t("closeLabel") : t("daysLabel")}
             >
               <div className="flex flex-col gap-6">
                 {mayClose ? <CloseMonthForm {...at} askDays={free.length > 0} /> : null}

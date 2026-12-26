@@ -1088,6 +1088,32 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         ...two,
         wide: true,
       }),
+      shot(
+        "finance-profit",
+        "/finance/profit-and-loss?month=2026-11",
+        [css("a[href*='view=year']"), css("form:has(#finance-part)")],
+        { ...two, wide: true, view: "first" },
+      ),
+      shot(
+        "finance-profit-how",
+        "/finance/profit-and-loss?month=2026-11",
+        [css("tr[data-pl=ebitda]"), css("tr[data-pl=ebitda] + tr details")],
+        {
+          ...two,
+          wide: true,
+          run: (page) => css("tr[data-pl=ebitda] + tr summary")(page).click(),
+        },
+      ),
+      shot(
+        "finance-closed-days",
+        "/finance/profit-and-loss?month=2026-11",
+        [css("label:has(input[name^=day_])"), button("Save closed days")],
+        {
+          ...two,
+          wide: true,
+          run: (page) => css("summary:has-text('Oakmere House')")(page).click(),
+        },
+      ),
       shot("finance-sales-month", "/finance/sales", [link("Previous")], two),
       shot(
         "finance-sales",

@@ -218,8 +218,19 @@ Where this differs from the section above, this is right. The rule for showing p
 
 **Files:** `finance/profit-and-loss/page.tsx`, components, tests.
 
-- [ ] Follow the approved picture 2: amount and margin side by side; month and year to date; last year; property and department; every state in words ("Missing: rent", "Hidden to protect one person's pay", "Not connected"); "How this is worked out" on each profit figure; close and reopen a month. CSV, Excel and PDF through the report registry with a new `finance` group and `log_export` kind.
-- [ ] Tests first, then browser checks as Task 7. Commit. **Stage 1B review; send pictures to the owner.**
+- [x] Follow the approved picture 2: amount and margin side by side; month and year to date; last year; property and department; every state in words ("Missing: rent", "Hidden to protect one person's pay", "Not connected"); "How this is worked out" on each profit figure; close and reopen a month. CSV, Excel and PDF through the report registry with a new `finance` group and `log_export` kind.
+- [x] Tests first, then browser checks as Task 7. Commit.
+- [ ] **Stage 1B review; send pictures to the owner.**
+
+**As built (26/12/2026):**
+
+- `profit-loss.ts` (pure) turns the rows into sections, rows and cells; `pl-words.ts` has their words; `profit-loss-load.ts` is the only way to the figures, for the page, the hub and the downloads. `profit-loss-file.ts` makes the report from the same view.
+- `loadRows()` calls `fin_refresh()` for each month in turn, then reads up to 12 months at once. The year before is loaded after the current period and streams in.
+- One property ends at EBITDA. Tax, net profit and accounts that aren't matched are for the whole business.
+- Without pay access all pay is one row, "Wages and employer costs"; an agency's own bill keeps its row.
+- Closing, reopening and closed days are in the box "Close the month" (`close-month.tsx`), only in the month view of the whole statement.
+- The page has its own download route, because the hub's period starts when the business joined Taventra Hub and it doesn't offer closed properties. The hub's report (group `finance`, key `profit-and-loss`) uses whole months, at most 12, and shows no problem count.
+- `log_export()` is patched in `20270110100080`, as the live migrations do. Suite: `fin_export_test.sql` 5/5.
 
 ### Task 9: Spreadsheet from any accounting package
 

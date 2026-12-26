@@ -757,6 +757,7 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `20270110100050_fin_wages` | 26/12/2026 (**Not live yet**) | `fin_employer_rates` (06/04/2026 to 05/04/2027 only); wages and employer costs from the clock |
 | `20270110100060_fin_periods` | 26/12/2026 (**Not live yet**) | `fin_months`; pay privacy; `fin_profit_and_loss()`, `fin_set_month_status()` |
 | `20270110100070_fin_import` | 26/12/2026 (**Not live yet**) | `fin_imports`, `fin_import_rows`, `fin_account_map`; checking, importing, matching and taking away accounts from a spreadsheet; completes `private.fin_has_accounts()` and `private.fin_account_rows()` |
+| `20270110100080_fin_report_export` | 26/12/2026 (**Not live yet**) | `log_export()` knows `profit_loss`: Finance on, `finance.view`, two-step sign-in and a property the person covers. Suite: `fin_export_test.sql` 5/5 |
 | `20270104100000_people_manage_own_places` | 25/12/2026 (live) | The UPDATE policy on `memberships` also needs the person to be in `private.rls_manageable_members('people.manage')`. |
 | `20270104100010_role_reassign_own_people` | 25/12/2026 (live) | `role_reassign_members` refuses when somebody on the role is outside the caller's reach. |
 | `20270104100020_invitations_own_places` | 25/12/2026 (live) | The INSERT, SELECT and UPDATE policies on `invitations` follow the assignment rule: `locations.access_all`, or a whole property, or the person's own department there. |

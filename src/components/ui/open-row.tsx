@@ -21,6 +21,7 @@ export function OpenRow({
   word,
   alert = false,
   openLabel,
+  closeLabel,
   open,
   flush = false,
   phoneFit = false,
@@ -36,6 +37,8 @@ export function OpenRow({
   alert?: boolean;
   /** Says what opening it does, in place of "Open": "Start a plan". */
   openLabel?: string;
+  /** Instead of "Close", where that word would mean something else. */
+  closeLabel?: string;
   /** Open to start with. */
   open?: boolean;
   /** Holds more rows, not a form: no padding, and a line between them. */
@@ -61,7 +64,9 @@ export function OpenRow({
       ) : null}
       <span aria-hidden className="text-accent-text shrink-0 font-bold print:hidden">
         <span className="[details[open]>summary_&]:hidden">{openLabel ?? t("openRow")}</span>
-        <span className="hidden [details[open]>summary_&]:inline">{t("closeRow")}</span>
+        <span className="hidden [details[open]>summary_&]:inline">
+          {closeLabel ?? t("closeRow")}
+        </span>
       </span>
     </>
   );

@@ -9698,7 +9698,7 @@
           },
           "missing": {
             "title": "See what a month still needs",
-            "body": "The start of <b>Finance</b> lists what is missing at each property <m>1</m>. Use <b>Previous</b> to look at an earlier month <m>2</m>, and select a line to go to the page where you enter it. Days without takings are listed too: for a day you were closed, enter £0 takings. The note under the list says when it was worked out. A missing amount is never shown as £0.",
+            "body": "The start of <b>Finance</b> lists what is missing at each property <m>1</m>. Use <b>Previous</b> to look at an earlier month <m>2</m>, and select a line to go to the page where you enter it. Days without takings are listed too: mark a day you were closed under <b>Profit and loss</b>. The note under the list says when it was worked out. A missing amount is never shown as £0.",
             "alt": "What a month still needs, with one property's list and the month buttons highlighted."
           }
         }
@@ -9750,6 +9750,43 @@
           "pay": {
             "title": "Enter wages, if you can see pay",
             "body": "Without Taventra Hub's own hours and pay, somebody who can see pay can enter wages here, as a bill or a monthly cost. Fill in <b>How many people is this for?</b> and count only the people this amount pays. It decides whether people who see wage totals, but not pay, see the month's total. If you can't see pay, leave wages out and don't put them under another cost, or others would see them. Agency staff are not entered here yet."
+          }
+        }
+      },
+      "read-the-profit-and-loss": {
+        "title": "Read the profit and loss, and close a month",
+        "summary": "See sales, costs, EBITDA and net profit for a month or the year so far, find what is missing, and lock a month when it is right.",
+        "steps": {
+          "open": {
+            "title": "Choose what to look at",
+            "body": "Open <b>Finance</b>, then <b>Profit and loss</b>. Choose <b>Month</b> or <b>Year so far</b> <m>1</m>, the property and the part of the business <m>2</m>. <b>Previous</b> goes a month back. The same months a year before stand beside every amount. Amounts are without VAT.",
+            "alt": "The profit and loss, with Month and Year so far, and the property and part, highlighted."
+          },
+          "read": {
+            "title": "Read an amount and its share of sales",
+            "body": "Every line shows its amount and its share of sales. For EBITDA the share is the <b>EBITDA margin</b> <m>1</m>: EBITDA ÷ sales × 100. Open <b>How this is worked out</b> <m>2</m> under a profit to see what it is made of. For one property the page ends at EBITDA, because company tax belongs to the whole business.",
+            "alt": "EBITDA with its margin and How this is worked out highlighted."
+          },
+          "words": {
+            "title": "When there are words instead of an amount",
+            "body": "<b>Missing</b>: nobody has entered it. <b>Not connected</b>: the part of Taventra Hub that counts it is off. <b>Choose a source</b>: two places have an amount. <b>Estimate</b>: worked out, such as wages from hours. <b>Hidden</b>: it holds wages that you can't see, and the reason stands beside it. A profit that needs a missing amount says what is missing. Nothing unknown is ever shown as £0. Changes to hours or pay can take up to 15 minutes to show."
+          },
+          "days": {
+            "title": "Say which days you were closed",
+            "body": "Under <b>Close the month</b>, open the property. Tick the days without takings on which you were closed <m>1</m>, say why, and save <m>2</m>. If you were open, add the takings of that day instead.",
+            "alt": "The days without takings, with a day and Save closed days highlighted."
+          },
+          "close": {
+            "title": "Close the month",
+            "body": "When the month has ended and nothing is missing, open the property and choose <b>Close</b>. If days without takings are left, confirm that the month is right without them. The figures then stay as they are, also when a record changes later, and the page says that something has changed."
+          },
+          "reopen": {
+            "title": "Reopen it to correct something",
+            "body": "Somebody who manages Finance can reopen a closed month, and has to say why. The figures are worked out again from the records. Close it again when it is right."
+          },
+          "download": {
+            "title": "Download it",
+            "body": "Choose <b>Download</b> for Excel, CSV or PDF. The file holds what you see and hides what your screen hides. The profit and loss is also under <b>Reports</b>, with the other reports. These are estimates for managing the business, not statutory accounts."
           }
         }
       },
@@ -12982,7 +13019,6 @@
       "history": "History",
       "noHistory": "Nothing recorded yet.",
       "detailsTitle": "Details",
-      "state": "State",
       "changeTitle": "Change this room"
     },
     "assign": {
@@ -18638,6 +18674,7 @@
       "ofSalesShort": "of sales",
       "before": "{period}",
       "beforeShare": "Share of sales, {period}",
+      "yearBefore": "The year before",
       "period": "{from} to {to}",
       "sections": {
         "sales": "Sales, without VAT",
@@ -18733,14 +18770,13 @@
       "openNow": "{month} hasn't ended, so its figures will still change.",
       "stale": "These figures could not be brought up to date just now. Something new may be missing. Try again in a few minutes.",
       "empty": "There are no figures for {period} yet.",
-      "beforeFailed": "The year before didn't load. The other figures are complete without it.",
       "close": {
         "title": "Close the month",
         "description": "A closed month keeps its figures, also when a record changes later. Close it when you have checked it.",
         "titleYear": "Closed months",
         "yearCount": "{closed, plural, =0 {No month of this period is closed.} other {# of {all} months are closed.}}",
         "status": {
-          "open": "Open",
+          "open": "Not closed",
           "provisional": "Provisional",
           "locked": "Closed"
         },
@@ -18750,7 +18786,7 @@
         "notEnded": "You can close it when the month has ended.",
         "gaps": "Can't be closed yet. {lines}.",
         "gapWord": "{line}: {word}",
-        "ready": "Nothing is missing.",
+        "ready": "Ready to close.",
         "days": "{count, plural, one {# day has} other {# days have}} no takings: {days}.",
         "daysMore": "{days} and {count} more",
         "confirmDays": "The month is right without takings on these days",
@@ -18761,6 +18797,8 @@
         "button": "Close {month}",
         "reopen": "Reopen {month}",
         "openLabel": "Reopen",
+        "daysLabel": "Closed days",
+        "hide": "Hide",
         "closeLabel": "Close the month",
         "closed": "The month is closed.",
         "reopened": "The month is open again.",
@@ -18776,7 +18814,6 @@
         "saved": "The closed days are saved.",
         "partly": "{saved} saved. {day} wasn't: {reason}",
         "add": "Were you open? Add the takings of that day.",
-        "addLink": "Add takings",
         "undoTitle": "A day was open after all",
         "undoDay": "Day",
         "undo": "Mark as open",
@@ -18785,11 +18822,9 @@
       "file": {
         "name": "Profit and loss",
         "about": "Sales, costs and profit without VAT, from Taventra Hub's own records or uploaded accounts. A figure that is missing or hidden says so in words and is never shown as £0.",
-        "period": "Months",
         "before": "Compared with",
-        "part": "Section",
+        "beforeShare": "Share, year before",
         "note": "Note",
-        "state": "State",
         "findGaps": "Missing: {lines}.",
         "findHidden": "Some figures are hidden because they hold wages that the person who made this file can't see.",
         "findStale": "The figures could not be brought up to date when this file was made.",

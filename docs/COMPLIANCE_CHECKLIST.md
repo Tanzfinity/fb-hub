@@ -410,6 +410,7 @@ Built on the local harness only; the migrations are not yet on the live database
 - [x] Wages from uploaded accounts are judged by the number of people somebody with pay access gave for them, not by the people Taventra Hub knows. Without a number they stay hidden. Evidence: `fin_import_test.sql` I24 and I25. [V]
 - [ ] A business that gives this permission shows staff cost to more people. Say so in the template staff privacy notice. [A]
 - [ ] Employer costs are an estimate: everyone is counted as in the pension scheme, the Employment Allowance and the apprenticeship levy are left out. The screens must show these notes (`finance.notes`). [V]
+- [x] The profit and loss and its Excel, CSV and PDF files hide the same for the same person, show those notes, and say that they are estimates and not statutory accounts. Each download is recorded without amounts. Evidence: `profit-loss-file.test.ts`, `fin_export_test.sql` 5/5. [V]
 
 ### Accounts from a spreadsheet (26/12/2026, not live yet)
 
