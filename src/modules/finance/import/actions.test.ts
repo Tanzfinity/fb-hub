@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTranslator } from "next-intl";
 import messages from "@/messages/en-GB.json";
+import type { Preview } from "./preview";
 
 /**
  * The real actions, file reader and matching, with the workspace and the database faked. What the database
@@ -10,6 +11,7 @@ const state = vi.hoisted(() => ({
   permissions: new Set<string>(),
   modules: new Set<string>(["finance"]),
   aal: "aal2",
+  today: "2026-12-26",
   rpc: vi.fn(),
   check: {} as Record<string, unknown>,
   setup: { whole_business: true, lines: [{ key: "wages", section: "wages" }] },
@@ -22,7 +24,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/core/time", async (original) => ({
   ...(await original<typeof import("@/core/time")>()),
-  londonToday: () => "2026-12-26",
+  londonToday: () => state.today,
 }));
 vi.mock("@/core/tenancy", async () => {
   const { ForbiddenError } = await import("@/core/permissions");
@@ -41,6 +43,7 @@ vi.mock("@/core/tenancy", async () => {
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: state.rpc }) }));
 
 const actions = await import("./actions");
+const { canSave, confirmation, monthsOf } = await import("./preview");
 const ID = "7d3f1c52-8f0e-4c5f-9a1b-2f6f0c1d2e3f";
 const SEEN = "0123456789abcdef";
 const words = messages.finance.import;
@@ -56,13 +59,25 @@ const form = (values: Record<string, string> = {}, csv = CSV, name = "accounts.c
     choices: "[]",
     seen: SEEN,
     id: ID,
-    onlyMonth: "on",
+    onlyMonth: "not ticked against anything",
     ...values,
   };
   for (const [k, v] of Object.entries(all)) fd.set(k, v);
   fd.set("file", new File([csv], name));
   return fd;
 };
+/** The preview, its tick, and the save: what a person does. */
+const ticked = async (values: Record<string, string> = {}, csv = CSV) => {
+  const { data } = await actions.checkAccounts({}, form(values, csv));
+  const { parsed, check, print } = data as Preview;
+  const months = monthsOf(parsed, check, {}).months.filter(canSave);
+  return confirmation(
+    print,
+    months.map((m) => m.month),
+  );
+};
+const save = async (values: Record<string, string> = {}, csv = CSV) =>
+  actions.importAccounts({}, form({ onlyMonth: await ticked(values, csv), ...values }, csv));
 const saves = () =>
   state.rpc.mock.calls.filter(([f, a]) => f !== "fin_setup" && (f !== "fin_import" || !a.p_check));
 
@@ -70,6 +85,7 @@ beforeEach(() => {
   state.permissions = new Set(["finance.view", "finance.manage", "pay.manage"]);
   state.modules = new Set(["finance"]);
   state.aal = "aal2";
+  state.today = "2026-12-26";
   state.check = {
     seen: SEEN,
     months: [{ month: NOV, state: "new", imported_at: null }],
@@ -156,7 +172,7 @@ describe("importAccounts", () => {
     { key: "not in the file", line: "rent", area: "shared" },
   ]);
   it("saves what each account does to the profit, the matches and what was seen", async () => {
-    expect(await actions.importAccounts({}, form({ choices: matches }))).toMatchObject({
+    expect(await save({ choices: matches })).toMatchObject({
       status: "success",
       message: "Accounts saved for November 2026",
     });
@@ -177,17 +193,17 @@ describe("importAccounts", () => {
     });
   });
   it("the whole business has no property", async () => {
-    await actions.importAccounts({}, form({ choices: matches, locationId: "business" }));
+    await save({ choices: matches, locationId: "business" });
     expect(saves()[0][1].p_location).toBeNull();
   });
   it("a difference, or no total to compare with, has to be confirmed", async () => {
     for (const csv of [CSV.replace("290", "300"), CSV.replace("Net profit,290\n", "")]) {
-      expect(await actions.importAccounts({}, form({}, csv))).toMatchObject({
+      expect(await save({}, csv)).toMatchObject({
         status: "error",
         message: words.confirmDifference,
       });
       expect(saves()).toEqual([]);
-      expect(await actions.importAccounts({}, form({ accept: "on" }, csv))).toMatchObject({
+      expect(await save({ accept: "on" }, csv)).toMatchObject({
         status: "success",
       });
       state.rpc.mockClear();
@@ -197,7 +213,7 @@ describe("importAccounts", () => {
     const two = "Account,Oct 2026,Nov 2026\nRoom sales,500,400\nWages,200,210\n";
     const files = [CSV, `Year to date\n${CSV}`, "November 2026\nAccount,Amount\nSales,5\n", two];
     for (const csv of files)
-      for (const onlyMonth of ["", "off"])
+      for (const onlyMonth of ["", " "])
         expect(
           await actions.importAccounts({}, form({ onlyMonth, accept: "on" }, csv)),
         ).toMatchObject({ status: "error", message: words.confirmMonth });
@@ -209,6 +225,69 @@ describe("importAccounts", () => {
       });
     expect(saves()).toEqual([]);
   });
+  describe("the tick holds for what the preview named, and nothing else", () => {
+    const DEC = "2026-12-01";
+    const two = "Account,Nov 2026,Dec 2026\nIncome\nSales,100,300\nNet profit,100,300\n";
+    const both = {
+      seen: SEEN,
+      months: [NOV, DEC].map((month) => ({ month, state: "new", imported_at: null })),
+      matches: [],
+    };
+    const refused = { status: "error", message: words.changedSince };
+    it("not another month, file or place", async () => {
+      state.check = both;
+      const onlyMonth = await ticked({ month: NOV }, two);
+      const other = `Year to date\n${two}`;
+      for (const [values, csv] of [
+        [{ month: DEC }, two],
+        [{ month: "" }, two],
+        [{ month: NOV }, other],
+        [{ month: NOV, locationId: "business" }, two],
+        [{ month: NOV, locationId: "1d3f1c52-8f0e-4c5f-9a1b-2f6f0c1d2e3f" }, two],
+      ] as const)
+        expect(await actions.importAccounts({}, form({ ...values, onlyMonth }, csv))).toMatchObject(
+          refused,
+        );
+      expect(saves()).toEqual([]);
+      expect(await actions.importAccounts({}, form({ month: NOV, onlyMonth }, two))).toMatchObject({
+        status: "success",
+        message: "Accounts saved for November 2026",
+      });
+      expect(saves()[0][1].p_accounts[0].amounts).toEqual({ [NOV]: 10000 });
+    });
+    it("not a month that started after the check", async () => {
+      const csv = "Account,Dec 2026,Jan 2027\nIncome\nSales,1,2\nNet profit,1,2\n";
+      state.today = "2026-12-31";
+      state.check = { ...both, months: [{ month: DEC, state: "new", imported_at: null }] };
+      const onlyMonth = await ticked({}, csv);
+      state.today = "2027-01-01";
+      expect(await actions.importAccounts({}, form({ onlyMonth }, csv))).toMatchObject(refused);
+      expect(saves()).toEqual([]);
+    });
+    it("not when a month was unlocked or locked since", async () => {
+      const locked = [{ ...both.months[0], state: "locked" }, both.months[1]];
+      for (const [then, now] of [
+        [both.months, locked],
+        [locked, both.months],
+      ]) {
+        state.check = { ...both, months: then };
+        const onlyMonth = await ticked({}, two);
+        state.check = { ...both, months: now };
+        expect(await actions.importAccounts({}, form({ onlyMonth }, two))).toMatchObject(refused);
+      }
+      expect(saves()).toEqual([]);
+    });
+    it("not a value that says nothing", async () => {
+      const onlyMonth = await ticked();
+      for (const bad of ["on", "1", "x", NOV, `:${NOV}`, onlyMonth.split(":")[0], `${onlyMonth},`])
+        expect(await actions.importAccounts({}, form({ onlyMonth: bad }))).toMatchObject(refused);
+      expect(await actions.importAccounts({}, form({ onlyMonth: "" }))).toMatchObject({
+        status: "error",
+        message: words.confirmMonth,
+      });
+      expect(saves()).toEqual([]);
+    });
+  });
   it("amounts cut at their comma stop the file, by name", async () => {
     const csv = "Account,Oct 2026,Nov 2026\nRoom sales,1,200,1,300\n";
     expect(await actions.checkAccounts({}, form({}, csv))).toMatchObject({
@@ -218,11 +297,12 @@ describe("importAccounts", () => {
   });
   it("a row that may be a total has to be answered, and only such a row can be taken out", async () => {
     const csv = CSV.replace("Odd,10\nNet profit,290\n", "Odd,10\nTotal Gas & Power,40\n");
-    const send = (answers: string) =>
-      actions.importAccounts({}, form({ accept: "on", answers }, csv));
+    const send = (answers: string) => save({ accept: "on", answers }, csv);
     for (const bad of ["{}", '{"odd":"total"}'])
       expect(await send(bad)).toMatchObject({ status: "error", message: words.answerFirst });
-    expect(await send('{"total gas & power":"maybe"}')).toMatchObject({ status: "error" });
+    expect(
+      await actions.importAccounts({}, form({ answers: '{"total gas & power":"maybe"}' }, csv)),
+    ).toMatchObject({ status: "error" });
     expect(saves()).toEqual([]);
     expect(await send('{"total gas & power":"total","odd":"total"}')).toMatchObject({
       status: "success",
@@ -235,7 +315,7 @@ describe("importAccounts", () => {
   });
   it("is refused when something changed since the check", async () => {
     state.check.seen = "fedcba9876543210";
-    expect(await actions.importAccounts({}, form({ choices: matches }))).toMatchObject({
+    expect(await save({ choices: matches })).toMatchObject({
       status: "error",
       message: words.changedSince,
     });
@@ -244,7 +324,7 @@ describe("importAccounts", () => {
   it("the same accounts again change nothing", async () => {
     state.check.months = [{ month: NOV, state: "same", imported_at: "2026-12-01T10:00:00Z" }];
     state.check.seen = "fedcba9876543210";
-    expect(await actions.importAccounts({}, form())).toMatchObject({
+    expect(await save()).toMatchObject({
       status: "success",
       message: words.nothingChanged,
     });
@@ -252,7 +332,7 @@ describe("importAccounts", () => {
   });
   it("leaves a locked month out, and says so when there is no other", async () => {
     state.check.months = [{ month: NOV, state: "locked", imported_at: null }];
-    expect(await actions.importAccounts({}, form())).toMatchObject({
+    expect(await save()).toMatchObject({
       status: "error",
       message: words.noneOpen,
     });
@@ -261,7 +341,7 @@ describe("importAccounts", () => {
       { month: "2026-10-01", state: "locked", imported_at: null },
       { month: NOV, state: "replaces", imported_at: null },
     ];
-    await actions.importAccounts({}, form({}, two));
+    await save({}, two);
     expect(saves()[0][1].p_accounts[0].amounts).toEqual({ [NOV]: 200 });
   });
   it("refuses matches that are not real, before the database", async () => {

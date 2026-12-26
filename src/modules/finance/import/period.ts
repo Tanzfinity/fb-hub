@@ -100,7 +100,7 @@ const NUMBERED = new RegExp(
 );
 /** The year so far, and totals that run on. Not "month to date" or "period to date": those are in one period. */
 const TO_DATE =
-  /\b(?:ytd|(?:year|yr)[\s-]?to[\s-]?date|(?<!\b(?:month|period)[\s-])to[\s-]date|cumulative|accumulated|running totals?|ltm|(?:rolling|moving|trailing) (?:\d|twelve|annual|year|total)\w*)\b/i;
+  /\b(?:ytd\d*|y\.t\.d|ttm|(?:year|yr)[\s-]?to[\s-]?date|(?<!\b(?:month|period)[\s-])to[\s-]date|cumulative|accumulat(?:ed|ive)|running totals?|ltm|(?:rolling|moving|trailing) (?:\d|twelve|annual|year|total)\w*)\b/i;
 /** A year and the dates that belong to it: "Year ended #", "Accounting year: # - #", "Financial year ~". */
 const YEAR_OF =
   /\b(?:years?|yrs?|y\/e|ye)\b\W*(?:(ended|ending|ends?|to|from|starts?|starting|beginning)\b\W*)?(?:~|#(\s*(?:-|to|until|through)\s*#)?)/i;

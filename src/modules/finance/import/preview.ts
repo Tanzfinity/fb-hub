@@ -12,7 +12,8 @@ export type ImportCheck = {
 };
 /** null: not matched. */
 export type Choices = Record<string, Match | null>;
-export type Preview = { file: string; parsed: ParsedAccounts; check: ImportCheck };
+/** `print` stands for the file's contents, the place and the chosen month. */
+export type Preview = { file: string; print: string; parsed: ParsedAccounts; check: ImportCheck };
 
 /** The matches saved for these accounts. */
 export const savedChoices = (check: ImportCheck): Choices =>
@@ -106,6 +107,10 @@ export const effectsOf = (rows: ReturnType<typeof readAmounts>["rows"], choices:
 
 /** Months that can be saved. A locked month, and one after the property closed, stay as they are. */
 export const canSave = (m: { state: MonthState }) => m.state !== "locked" && m.state !== "closed";
+
+/** What the tick "for that month only" confirms: what was checked, and the months the preview named. */
+export const confirmation = (print: string, months: readonly string[]) =>
+  `${print}:${[...months].sort().join(",")}`;
 
 /** The rows as public.fin_import() takes them, for these months only. */
 export function rowsToSend(

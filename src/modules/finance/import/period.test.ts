@@ -40,10 +40,18 @@ describe("a heading", () => {
   ])("%s ends in December 2026 and does not say where it starts", (text) =>
     expect(periodOfHeading(text)).toMatchObject({ month: DEC, days: "end" }),
   );
-  it.each(["YTD", "Year to date", "Dec 2026 YTD", "YTD Dec 2026", "Yr to date", "Cumulative"])(
-    "%s is a year so far",
-    (text) => expect(periodOfHeading(text)).toBe("toDate"),
-  );
+  it.each([
+    "YTD",
+    "Year to date",
+    "Dec 2026 YTD",
+    "YTD Dec 2026",
+    "Yr to date",
+    "Cumulative",
+    "Y.T.D.",
+    "YTD26",
+    "TTM",
+    "Accumulative",
+  ])("%s is a year so far", (text) => expect(periodOfHeading(text)).toBe("toDate"));
   it.each([
     "Jan - Dec 2026",
     "Year to 31 Dec 2026",

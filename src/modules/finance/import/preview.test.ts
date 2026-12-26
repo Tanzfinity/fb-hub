@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { parseCsv } from "@/lib/spreadsheet-parse";
 import { LEFT_OUT, matchOf } from "./match";
 import { parseAccounts, type ParsedAccounts } from "./parse";
-import { effectsOf, linesNotMine, monthsOf, startingChoices, type ImportCheck } from "./preview";
+import {
+  confirmation,
+  effectsOf,
+  linesNotMine,
+  monthsOf,
+  startingChoices,
+  type ImportCheck,
+} from "./preview";
 
 const DEC = "2026-12-01";
 const parsed = (csv: string) =>
@@ -66,4 +73,8 @@ describe("what is left out is said", () => {
     const choices = { "bank current account": matchOf(LEFT_OUT), "vat control": matchOf(LEFT_OUT) };
     expect(monthsOf(both, check, choices).months[0]).toMatchObject({ leftOut: 0, isLeftOut: true });
   });
+});
+
+it("a confirmation names its months in one way only", () => {
+  expect(confirmation("abc", [DEC, "2026-11-01"])).toBe("abc:2026-11-01,2026-12-01");
 });

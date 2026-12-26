@@ -323,8 +323,8 @@ export const importSchema = checkFileSchema.extend({
   seen,
   /** "I have checked the difference." */
   accept: tick,
-  /** "These figures are for that month only, not the year so far": always needed. */
-  onlyMonth: tick,
+  /** "These figures are for that month only, not the year so far": always needed. What it holds: confirmation(). */
+  onlyMonth: z.string().trim().max(400, "matches").default(""),
 });
 export const matchesSchema = z.object({ locationId: place, choices: matches, seen });
 export const removeImportSchema = z.object({ id: z.uuid() });

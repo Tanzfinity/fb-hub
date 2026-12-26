@@ -19,6 +19,7 @@ import { ACCOUNTS_MAX_BYTES, answered, type AccountRow, type Answer } from "../i
 import {
   canSave,
   changedMatches,
+  confirmation,
   effectsOf,
   linesNotMine,
   monthsOf,
@@ -153,7 +154,7 @@ function CheckedAccounts({
   place,
   file,
   month,
-  preview: { parsed: read, check: checked, file: name },
+  preview: { parsed: read, check: checked, file: name, print },
   now,
   lines,
   choices,
@@ -399,7 +400,10 @@ function CheckedAccounts({
             ))}
             <CheckboxTile
               name="onlyMonth"
-              value="on"
+              value={confirmation(
+                print,
+                open.map((m) => m.month),
+              )}
               label={
                 open.length > 1
                   ? t("onlyEachMonth", { months: open.map((m) => formatMonth(m.month)).join(", ") })

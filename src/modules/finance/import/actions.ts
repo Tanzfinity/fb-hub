@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, type ActionContext, type Translate } from "@/core/server-action";
 import { londonToday } from "@/core/time";
@@ -21,6 +22,7 @@ import {
 import {
   canSave,
   changedMatches,
+  confirmation,
   monthsOf,
   rowsToSend,
   savedChoices,
@@ -54,6 +56,13 @@ async function readFile(t: Translate, file: File, month: string | null): Promise
   if ("problem" in parsed) throw say(parsed.problem, parsed.names);
   return parsed;
 }
+
+/** What was checked: the file's contents, the place and the chosen month. The file's name may change. */
+const printOf = async (form: { file: File; locationId: string | null; month: string | null }) =>
+  createHash("sha256")
+    .update(JSON.stringify([form.locationId, form.month]))
+    .update(Buffer.from(await form.file.arrayBuffer()))
+    .digest("hex");
 
 /**
  * What saving these accounts would do; nothing is saved. `choicesOf` gives the matches, once the saved ones are
@@ -94,7 +103,11 @@ export async function checkAccounts(_: ActionResult, fd: FormData): Promise<Acti
       const now = answered(parsed, form.answers);
       const lines = accountLines(await loadSetup(ctx.ws), form.locationId).map((l) => l.key);
       const check = await look(ctx, form.locationId, now, (c) => startingChoices(now, c, lines));
-      return { message: "", data: { file: form.file.name, parsed, check } satisfies Preview };
+      const print = await printOf(form);
+      return {
+        message: "",
+        data: { file: form.file.name, print, parsed, check } satisfies Preview,
+      };
     },
     false,
   );
@@ -107,6 +120,7 @@ export async function importAccounts(_: ActionResult, fd: FormData): Promise<Act
     const form = await read(fd, importSchema, t);
     // Nobody can see in the numbers whether a column is a month or the year so far.
     if (!form.onlyMonth) throw new ActionError(t("import.confirmMonth"));
+    const print = await printOf(form);
     const parsed = answered(await readFile(t, form.file, form.month), form.answers);
     if (parsed.questions.length) throw new ActionError(t("import.answerFirst"));
     const sent = Object.fromEntries(
@@ -123,6 +137,12 @@ export async function importAccounts(_: ActionResult, fd: FormData): Promise<Act
     const preview = monthsOf(parsed, now, choices);
     const open = preview.months.filter(canSave);
     if (open.length === 0) throw new ActionError(t("import.noneOpen"));
+    const months = open.map((m) => m.month);
+    // The tick is for the file, place and months that the preview named: midnight, another tab or a new lock can
+    // change them. It guards against an old screen, not against the person, who could tick for another file anyway:
+    // so it isn't a signed secret.
+    if (form.onlyMonth !== confirmation(print, months))
+      throw new ActionError(t("import.changedSince"));
     const matches = changedMatches(choices, savedChoices(now));
     if (open.every((m) => m.state === "same") && matches.length === 0)
       return { message: t("import.nothingChanged") };
@@ -133,10 +153,7 @@ export async function importAccounts(_: ActionResult, fd: FormData): Promise<Act
       p_org: ws.organisation.id,
       p_location: form.locationId,
       p_file_name: form.file.name,
-      p_accounts: rowsToSend(
-        preview,
-        open.map((m) => m.month),
-      ),
+      p_accounts: rowsToSend(preview, months),
       p_matches: matches,
       p_seen: form.seen,
       p_own: Object.fromEntries(open.flatMap((m) => (m.own === null ? [] : [[m.month, m.own]]))),
