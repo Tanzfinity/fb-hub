@@ -6,7 +6,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 - **Starting the public demo** is tried up to three times when the database is too busy to finish, and the visitor is told. Before, one slow start showed "The demo isn't available right now".
 - When the connection drops, the button no longer stays on "Preparing your demo…".
-- No database change.
+- **Expired demos are deleted by a job four times an hour**, not by the next visitor who starts one. With 20 waiting, that visitor's start took seven times as long.
+- **Two starts at once open the same demo.** Before, one visitor could get two.
+- **A visitor who comes back after a day gets a new demo.** Before, they could get an error.
+- One database change, not live yet: `20270106100060_demo_start_cleanup.sql`.
 
 ## Look and wording fixes from the full check (25/12/2026)
 

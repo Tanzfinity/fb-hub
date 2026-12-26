@@ -45,7 +45,7 @@ _Prepared 05/12/2026. **Published on the website 05/12/2026 at the owner's reque
 - **Choices for preferences:** a way to object for the rota stats panel preference (`rota.statsOpen`) and the property cookie, and a "don't remember my display settings" switch.
 - **Complaints:** a complaint form and a log, to show the 30-day acknowledgement is met.
 - **Whole-business data:** a full export and self-service deletion at the end of a contract. Today these would be done by hand.
-- **Demo clean-up:** a daily job so the demo really is deleted after 24 hours. Today clean-up runs only when a new demo starts.
+- **Demo clean-up:** built 26/12/2026, not live yet: a job four times an hour deletes demos that have passed 24 hours (migration `20270106100060`). Until it is live, clean-up runs only when a new demo starts.
 - **Retention:** deletion jobs for access requests, complaints and the platform audit log. The 10-year keep period for deleted people should be the customer's choice.
 - **Clocking without location:** a fallback for clocking in on a phone when location is refused.
 - **Live AI location:** pin it to `"us"` in `src/modules/assistant/live.ts`, or change the AI notice wording. Live AI stays off until the owner approves it.
