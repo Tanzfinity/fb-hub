@@ -171,6 +171,8 @@ export function differenceOf(
   const open = view.empty || gapsOf(view).some((k) => wages.includes(k));
   const amount = now ? (now.word === "held_by_business" ? 0 : now.pence) : open ? null : 0;
   if (amount === null || plan?.pence === null) return none(t("pl.budget.unknown"));
+  // Neither has any of it, and "on budget" would say that there is a budget.
+  if (!plan && amount === 0) return none(t("pl.budget.notCompared"));
   const pence = amount - (plan?.pence ?? 0);
   const cost = row.kind === "line" && (row.key === "pay" || !addsToProfit(row.key as LineKey));
   const neutral =

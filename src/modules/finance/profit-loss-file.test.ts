@@ -328,7 +328,8 @@ describe("every line is there, so the rows add up to the figures", () => {
           }),
         ];
       });
-    const none = new Set(["None entered", "None", "Not in the budget"]);
+    // "Not compared" is a line that neither has: it adds nothing.
+    const none = new Set(["None entered", "None", "Not in the budget", "Not compared"]);
     let totals = 0;
     for (let i = 0; i < 400; i++) {
       const place = i % 2 ? P : null;

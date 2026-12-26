@@ -155,6 +155,32 @@ describe("a budgeted cost that nobody entered", () => {
     expect(monthList(t, [OCT, NOV])).toBe("October 2026, November 2026");
   });
 
+  it("what neither the records nor the budget have is not on budget", () => {
+    // The year before has the row, so it is on the page.
+    for (const r of [
+      { key: "spa", kind: "profit" },
+      { key: "laundry", kind: "line" },
+    ] as const) {
+      expect(findRow(plan, r.key), r.key).toBeUndefined();
+      expect(differenceOf(t, plan, null, plan, r), r.key).toEqual({
+        pence: null,
+        words: "Not compared",
+        verdict: "Not compared",
+      });
+    }
+    // £0 in the records is nothing to compare either; an amount without a budget still is.
+    const zero = view([...KITCHEN, row("laundry", 0)]);
+    expect(
+      differenceOf(t, zero, findRow(zero, "laundry")!.cell, plan, { key: "laundry", kind: "line" })
+        .pence,
+    ).toBeNull();
+    const more = view([...KITCHEN, row("laundry", 500)]);
+    expect(
+      differenceOf(t, more, findRow(more, "laundry")!.cell, plan, { key: "laundry", kind: "line" })
+        .pence,
+    ).toBe(500);
+  });
+
   it("a missing wage bill makes no good news of its employer costs", () => {
     const rows = [
       ...without(KITCHEN, "employer_costs").filter((r) => r.line !== "wages"),
