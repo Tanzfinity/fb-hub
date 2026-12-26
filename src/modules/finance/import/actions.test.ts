@@ -111,6 +111,12 @@ describe("checkAccounts", () => {
   it.each([
     ["Account,Amount\nSales,1\n", "a.csv", words.file.noMonth],
     ["Account,Nov 2026\nSales,abc\n", "a.csv", /Sales/],
+    [
+      "January - December 2026\n,Total\nSales,1\n",
+      "a.csv",
+      /January - December 2026.*a file with one month/,
+    ],
+    ["Account,YTD\nSales,1\n", "a.csv", words.file.onlyYearToDate],
     ["x", "a.pdf", words.file.type],
     ["x", "a.xlsx", words.file.unreadable],
     ["", "a.csv", words.file.tooBig],
@@ -121,6 +127,15 @@ describe("checkAccounts", () => {
       message: message instanceof RegExp ? expect.stringMatching(message) : message,
     });
     expect(state.rpc).not.toHaveBeenCalled();
+  });
+});
+
+it("the title's month and the chosen month are both named", async () => {
+  const csv = "December 2026\nAccount,Amount\nSales,1\n";
+  expect(await actions.checkAccounts({}, form({ month: NOV }, csv))).toMatchObject({
+    status: "error",
+    message:
+      "The file says December 2026, and you chose November 2026. Choose the right month, or export the other one.",
   });
 });
 
@@ -167,6 +182,18 @@ describe("importAccounts", () => {
       });
       state.rpc.mockClear();
     }
+  });
+  it("a file that does not prove one month needs its own tick", async () => {
+    const csv = CSV.replace("Account,Nov 2026", "Account,Period ended 30 November 2026");
+    for (const more of [{}, { accept: "on" }] as Record<string, string>[])
+      expect(await actions.importAccounts({}, form(more, csv))).toMatchObject({
+        status: "error",
+        message: words.confirmMonth,
+      });
+    expect(saves()).toEqual([]);
+    expect(await actions.importAccounts({}, form({ onlyMonth: "on" }, csv))).toMatchObject({
+      status: "success",
+    });
   });
   it("is refused when something changed since the check", async () => {
     state.check.seen = "fedcba9876543210";

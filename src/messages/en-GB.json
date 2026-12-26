@@ -18387,7 +18387,7 @@
       "uploadTitle": "Upload accounts",
       "noManage": "You can see what was uploaded. Someone who manages Finance and can see pay can upload accounts.",
       "noPay": "Accounts usually hold wages, so only someone who can see pay can upload or match them.",
-      "steps": "Export a profit and loss by month, or for one month, as Excel (.xlsx) or CSV. The first sheet is read. Nothing is saved until you confirm, and the file isn't kept.",
+      "steps": "Export a profit and loss for one month, or with a column for each month, as Excel (.xlsx) or CSV. The first sheet is read. Nothing is saved until you confirm, and the file isn't kept.",
       "fileLabel": "Spreadsheet",
       "fileHint": "Up to 5,000 rows and 700 KB.",
       "month": "Month",
@@ -18434,7 +18434,8 @@
         "later": "A month that hasn't started",
         "empty": "No amounts",
         "notMonth": "Not a month",
-        "otherMonth": "Not the month you chose"
+        "otherMonth": "Not the month you chose",
+        "yearToDate": "A year so far, not a month"
       },
       "noHeading": "No heading",
       "replacesNote": "From then on these months use the accounts only. Takings, bills, hours and other records are kept, but aren't added.",
@@ -18514,7 +18515,11 @@
         "onlyLater": "The file only has months that haven't started yet.",
         "unreadableAmount": "Some amounts aren't numbers: {names}. Correct them in the file, or save the formulas as values.",
         "noAccounts": "No accounts with amounts were found in the file.",
-        "tooMuch": "The file and its matches are too large to send together. Export fewer months."
+        "tooMuch": "The file and its matches are too large to send together. Export fewer months.",
+        "notOneMonth": "The file covers more than one month: {names}. Export a file with one month, or with a column for each month.",
+        "onlyYearToDate": "The file only has figures for the year so far. Export a file with one month, or with a column for each month.",
+        "titleMonth": "The file says {file}, and you chose {chosen}. Choose the right month, or export the other one.",
+        "titleColumn": "The title of the file says {file}, and its column says {chosen}. Export it again, or correct the heading."
       },
       "monthTotal": "Profit from the accounts: {amount}.",
       "monthOwn": "The file says {amount}.",
@@ -18526,7 +18531,15 @@
       "checkAgain": "Check the file again",
       "uploadedOn": "Uploaded on {when}",
       "lossOf": "Loss of {amount}",
-      "byWhen": "{name}, {when}"
+      "byWhen": "{name}, {when}",
+      "confirmMonth": "Tick the box to say that the figures are for that month only.",
+      "onlyMonth": "The figures for {month} are for that month only, not for a year or any longer period",
+      "unproved": {
+        "end": "The file says when its period ends, not when it starts. Check that it covers one month.",
+        "trialBalance": "A trial balance often runs from the start of the year. Check that this one covers one month.",
+        "notSaid": "The file doesn't say which period it covers. Check that it is one month."
+      },
+      "checkPeriod": "Check the period"
     }
   }
 }

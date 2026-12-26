@@ -32,7 +32,10 @@ const NEEDS = ["finance.manage", "pay.manage"] as const;
 
 /** Reads the file into accounts. Nothing of the file is kept. */
 async function readFile(t: Translate, file: File, month: string | null): Promise<ParsedAccounts> {
-  const say = (key: string, names = "") => new ActionError(t(`import.file.${key}`, { names }));
+  const say = (key: string, names: string[] = []) => {
+    const [file, chosen] = key.startsWith("title") ? names.map(formatMonth) : ["", ""];
+    return new ActionError(t(`import.file.${key}`, { names: names.join(", "), file, chosen }));
+  };
   if (file.size > ACCOUNTS_MAX_BYTES) throw say("tooBig");
   let cells: string[][];
   try {
@@ -41,7 +44,7 @@ async function readFile(t: Translate, file: File, month: string | null): Promise
     throw say(e instanceof SpreadsheetError ? e.code : "unreadable");
   }
   const parsed = parseAccounts(cells, { today: londonToday(), month });
-  if ("problem" in parsed) throw say(parsed.problem, parsed.names?.join(", "));
+  if ("problem" in parsed) throw say(parsed.problem, parsed.names);
   return parsed;
 }
 
@@ -112,6 +115,7 @@ export async function importAccounts(_: ActionResult, fd: FormData): Promise<Act
     if (open.every((m) => m.state === "same") && matches.length === 0)
       return { message: t("import.nothingChanged") };
     if (now.seen !== form.seen) throw new ActionError(t("import.changedSince"));
+    if (parsed.unproved && !form.onlyMonth) throw new ActionError(t("import.confirmMonth"));
     if (!form.accept && open.some((m) => m.difference !== 0))
       throw new ActionError(t("import.confirmDifference"));
     const { error } = await supabase.rpc("fin_import", {

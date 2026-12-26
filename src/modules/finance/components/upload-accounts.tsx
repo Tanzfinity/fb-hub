@@ -216,6 +216,7 @@ function CheckedAccounts({
         {parsed.suspects.length ? (
           <Alert tone="warning">{t("suspects", { names: names(parsed.suspects) })}</Alert>
         ) : null}
+        {parsed.unproved ? <Alert tone="warning">{t(`unproved.${parsed.unproved}`)}</Alert> : null}
         {wrong.length ? <Alert tone="warning">{t("differs")}</Alert> : null}
         {noOwn ? <Alert tone="warning">{t("noOwnTitle")}</Alert> : null}
       </BoxBody>
@@ -240,11 +241,13 @@ function CheckedAccounts({
             word={
               m.difference === null
                 ? t("notCompared")
-                : m.difference === 0
-                  ? t("agrees")
-                  : t("apart", { amount: formatPence(Math.abs(m.difference)) })
+                : m.difference !== 0
+                  ? t("apart", { amount: formatPence(Math.abs(m.difference)) })
+                  : parsed.unproved
+                    ? t("checkPeriod")
+                    : t("agrees")
             }
-            alert={m.difference !== null && m.difference !== 0}
+            alert={m.difference !== null && (m.difference !== 0 || parsed.unproved !== null)}
           />
         ))}
         {parsed.leftOut.length ? (
@@ -318,6 +321,14 @@ function CheckedAccounts({
           >
             <input type="hidden" name="seen" value={checked.seen} />
             {fresh.length ? <p className="max-w-3xl">{t("replacesNote")}</p> : null}
+            {parsed.unproved ? (
+              <CheckboxTile
+                name="onlyMonth"
+                value="on"
+                label={t("onlyMonth", { month: open.map((m) => formatMonth(m.month)).join(", ") })}
+                className="self-start"
+              />
+            ) : null}
             {wrong.length || noOwn ? (
               <CheckboxTile name="accept" value="on" label={t("accept")} className="self-start" />
             ) : null}

@@ -302,6 +302,13 @@ export const checkFileSchema = z.object({
   month: optional(month("month")),
   file: z.instanceof(File, { message: "file" }),
 });
-export const importSchema = checkFileSchema.extend({ choices: matches, seen, accept: tick });
+export const importSchema = checkFileSchema.extend({
+  choices: matches,
+  seen,
+  /** "I have checked the difference." */
+  accept: tick,
+  /** "These figures are for that month only": needed when the file does not prove it. */
+  onlyMonth: tick,
+});
 export const matchesSchema = z.object({ locationId: place, choices: matches, seen });
 export const removeImportSchema = z.object({ id: z.uuid() });

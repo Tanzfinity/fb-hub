@@ -3,7 +3,6 @@ import { parseCsv } from "@/lib/spreadsheet-parse";
 import { matchOf, type Match } from "./match";
 import {
   ACCOUNTS_MAX_ROWS,
-  monthOfText,
   parseAccounts,
   parseAmount,
   readAmounts,
@@ -75,25 +74,97 @@ describe("parseAmount", () => {
   );
 });
 
-describe("monthOfText", () => {
+describe("a year is never one month", () => {
+  const BODY = "Sales,1200\nRent,-600\nNet profit,600\n";
   it.each([
-    "Dec 2026",
-    "December 2026",
-    "Dec-26",
-    "31 Dec 2026",
-    "31/12/2026",
-    "01/12/2026",
-    "2026-12",
-    "12/2026",
-    "Month ended 31 December 2026",
-    "1 Dec 2026 - 31 Dec 2026",
-    "1 - 31 Dec 2026",
-    "Dec 2026 Actual",
-  ])("%s is December 2026", (text) => expect(monthOfText(text)).toBe(DEC));
-  it.each(["Dec", "Total", "2026", "Jan - Dec 2026", "Dec 2026 Budget", "YTD Dec 2026", "13/2026"])(
-    "%s is not a month",
-    (text) => expect(monthOfText(text)).toBeNull(),
-  );
+    ["Account,YTD\n" + BODY, "onlyYearToDate"],
+    ["Account,Year to date\n" + BODY, "onlyYearToDate"],
+    ["January - December 2026\n,Total\n" + BODY, "notOneMonth"],
+    ["Year to 31 December 2026\nAccount,Amount\n" + BODY, "notOneMonth"],
+    ["Financial year 2025/26\nAccount,Amount\n" + BODY, "notOneMonth"],
+    ["From:,01/01/2026\nTo:,31/12/2026\nAccount,Balance\n" + BODY, "notOneMonth"],
+    ["For the year ended 31 December 2026\nAccount,Dec 2026\n" + BODY, "notOneMonth"],
+    [
+      "For the year ended 31 December 2026\nAccount,31 Dec 2026,31 Dec 2025\nSales,1200,1100\nNet profit,1200,1100\n",
+      "notOneMonth",
+    ],
+    ["Account,Jan - Dec 2026\n" + BODY, "notOneMonth"],
+    ["Account,Year ended 31 December 2026\n" + BODY, "notOneMonth"],
+    ["Account,2026\n" + BODY, "notOneMonth"],
+    ["For the year ended 31 December 2026\n" + BODY, "notOneMonth"],
+    ["1 January 2026 to 31 December 2026\nN/C,Name,Debit,Credit\n4000,Sales,,5\n", "notOneMonth"],
+  ])("%j", (csv, problem) => {
+    for (const month of [DEC, null]) expect(read(csv, month)).toMatchObject({ problem });
+  });
+  it("names the period it read", () => {
+    expect(read("Example Hotel\nJanuary - December 2026\n,Total\n" + BODY, DEC)).toEqual({
+      problem: "notOneMonth",
+      names: ["January - December 2026"],
+    });
+  });
+  it("a title with another month than the chosen one is refused, with both", () => {
+    expect(read("December 2026\nAccount,Amount\n" + BODY, NOV)).toEqual({
+      problem: "titleMonth",
+      names: [DEC, NOV],
+    });
+    expect(read("December 2026\nAccount,Nov 2026\n" + BODY)).toEqual({
+      problem: "titleColumn",
+      names: [DEC, NOV],
+    });
+  });
+  it("a year-to-date column beside a month is left out by name", () => {
+    const p = ok("Account,Dec 2026,Year to date\nSales,100,1200\nNet profit,100,1200\n");
+    expect(p.months).toEqual([DEC]);
+    expect(p.leftOutColumns).toEqual([{ name: "Year to date", why: "yearToDate" }]);
+    expect(p.unproved).toBeNull();
+    const q = ok("December 2026\nAccount,Total,YTD\nSales,100,1200\nNet profit,100,1200\n", DEC);
+    expect(q.leftOutColumns).toEqual([{ name: "YTD", why: "yearToDate" }]);
+    expect(sums(q)[0].total).toBe(10000);
+  });
+  it("the words above a column count too", () => {
+    const p = ok(
+      ",Month,Year to date\nAccount,Dec 2026,Dec 2026\nSales,100,1200\nNet profit,100,1200\n",
+    );
+    expect(sums(p)[0]).toMatchObject({ total: 10000, difference: 0 });
+    expect(p.leftOutColumns).toEqual([{ name: "Dec 2026", why: "yearToDate" }]);
+  });
+  it.each([
+    ["December 2026\nAccount,Amount\n", null],
+    ["Month ended 31 December 2026\nAccount,Total\n", DEC],
+    ["1 December to 31 December 2026\n,Total\n", DEC],
+    ["Account,Dec 2026\n", null],
+    ["Account,1 Dec 2026 - 31 Dec 2026\n", null],
+    ["For the month ended 31 December 2026\nAccount,31 Dec 2026\n", null],
+    ["Account,This month\n", DEC],
+  ])("%j proves one month", (top, month) => {
+    const p = ok(top + BODY, month);
+    expect(p).toMatchObject({ months: [DEC], unproved: null });
+  });
+  it.each([
+    ["Account,Period ended 31 December 2026\n", null, "end"],
+    ["Account,31 Dec 2026\n", null, "end"],
+    ["Period ended 31 December 2026\nAccount,Amount\n", DEC, "end"],
+    ["Period ended 31 December 2026\nAccount,Dec 2026\n", null, "end"],
+    ["As at 31 December 2026\nAccount,Total\n", null, "end"],
+    ["Account,Amount\n", DEC, "notSaid"],
+    ["Account,Total\n", DEC, "notSaid"],
+  ])("%j does not, so the person has to say it", (top, month, unproved) => {
+    expect(ok(top + BODY, month)).toMatchObject({ months: [DEC], unproved });
+  });
+  it("months side by side prove themselves, also under the title of a year", () => {
+    const three = "Sales,1,2,3\nNet profit,1,2,3\n";
+    for (const top of [
+      "For the year ended 31 December 2026\nAccount,Oct 2026,Nov 2026,Dec 2026\n",
+      "Account,31 Oct 2026,30 Nov 2026,31 Dec 2026\n",
+    ])
+      expect(ok(top + three)).toMatchObject({ unproved: null });
+    // Quarter by quarter, or this year and last: each of them could be a longer period.
+    expect(ok("Account,30 Jun 2026,30 Sep 2026,31 Dec 2026\n" + three).unproved).toBe("end");
+  });
+  it("a trial balance never says since when", () => {
+    const p = ok("December 2026\nN/C,Name,Debit,Credit\n4000,Sales,,500\n7000,Rent,100,\n", DEC);
+    expect(p.unproved).toBe("trialBalance");
+  });
 });
 
 describe("a profit and loss by month", () => {

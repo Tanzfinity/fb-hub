@@ -1,6 +1,7 @@
 import { MAX_PENCE } from "../money";
-import { monthOf } from "../months";
+import { addMonths, monthOf } from "../months";
 import { effectOf, isIncome, kindOfHeading, kindOfName, type Match } from "./match";
+import { periodOfHeading, periodOfTitles, type Period } from "./period";
 
 /**
  * Reads a table of accounts from any accounting package: rows of text in, accounts by month out. Pure, and used
@@ -11,6 +12,8 @@ import { effectOf, isIncome, kindOfHeading, kindOfName, type Match } from "./mat
  *    and the last result is what the accounts must agree to.
  *  - The file says how it prints costs in its own total: plain amounts, minus signs, or sales with minus signs.
  *    Whichever agrees is used (readAmounts).
+ *  - A month is saved as a month, so a year must never pass for one: the headings and the rows above the table are
+ *    read (period.ts), a longer period is refused, and what cannot be proved is for the person to confirm.
  */
 
 export const ACCOUNTS_MAX_ROWS = 5000;
@@ -26,7 +29,12 @@ const LONGEST_GROUP = 200;
 
 export type LeftOutReason =
   "total" | "result" | "equalsRows" | "noName" | "noAmount" | "percent" | "headings";
-export type ColumnReason = "later" | "empty" | "notMonth" | "otherMonth";
+export type ColumnReason = "later" | "empty" | "notMonth" | "otherMonth" | "yearToDate";
+/**
+ * Why the file does not prove that its amounts are for one month: a date where they end and none where they start, a
+ * trial balance (which runs from the start of the year), or nothing at all.
+ */
+export type Unproved = "end" | "trialBalance" | "notSaid";
 export type AccountRow = {
   /** What a match is remembered by. */
   key: string;
@@ -49,6 +57,8 @@ export type ParsedAccounts = {
   own: { type: "result" | "sum"; amounts: Record<string, number> } | null;
   /** The columns say which way each amount goes. */
   debitCredit: boolean;
+  /** Not null: the person has to confirm that the amounts are for that month only. */
+  unproved: Unproved | null;
 };
 export type ParseProblem = {
   problem:
@@ -58,6 +68,12 @@ export type ParseProblem = {
     | "noAmounts"
     | "severalAmounts"
     | "noMonth"
+    | "notOneMonth"
+    | "onlyYearToDate"
+    /** `names`: the month of the title and the month that was chosen, as yyyy-mm-01. */
+    | "titleMonth"
+    /** `names`: the month of the title and that of the column. */
+    | "titleColumn"
     | "monthsWithoutYear"
     | "sameMonthTwice"
     | "monthNotInFile"
@@ -105,42 +121,6 @@ export function parseAmount(cell: string): { ok: true; pence: number | null } | 
   return { ok: true, pence: pence === 0 ? 0 : sign * pence };
 }
 
-const NAMES = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-const MONTH =
-  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
-const ONE = new RegExp(
-  `^(?:\\d{1,2}(?:st|nd|rd|th)?[\\s-])?${MONTH}[\\s\\-/.']*((?:20)?\\d{2})$`,
-  "i",
-);
-const BARE = new RegExp(`^${MONTH}$`, "i");
-
-function oneMonth(text: string): string | null {
-  const as = (y: string, m: number) =>
-    m >= 1 && m <= 12 ? `${y.length === 2 ? `20${y}` : y}-${String(m).padStart(2, "0")}-01` : null;
-  let m = ONE.exec(text);
-  if (m) return as(m[2], NAMES.indexOf(m[1].slice(0, 3).toLowerCase()) + 1);
-  m = /^(20\d{2})-(\d{1,2})(?:-\d{1,2})?$/.exec(text);
-  if (m) return as(m[1], +m[2]);
-  m = /^(?:(\d{1,2})[/.-])?(\d{1,2})[/.-](20\d{2}|\d{2})$/.exec(text);
-  // 12/26 alone could be a day and a month
-  if (m && (m[1] ? +m[1] >= 1 && +m[1] <= 31 : m[3].length === 4)) return as(m[3], +m[2]);
-  return null;
-}
-
-/** The month a column heading names, or null. A range counts only inside one month. */
-export function monthOfText(cell: string): string | null {
-  const text = clean(cell)
-    .replace(/[\u2012-\u2014]/g, "-")
-    .replace(/^(?:for )?(?:the )?(?:month|period)?\s*(?:ended|ending|to)?\s+/i, "")
-    .replace(/\s*(?:\(?£\)?|actuals?|gbp)$/i, "")
-    .trim();
-  const range = /^(.+?)\s+(?:-|to)\s+(.+)$/i.exec(text);
-  if (!range) return oneMonth(text);
-  const last = oneMonth(range[2]);
-  const first = /^\d{1,2}$/.test(range[1]) ? last : oneMonth(range[1]);
-  return first === last ? last : null;
-}
-
 // Rows ---------------------------------------------------------------------------------
 
 const TOTAL = /^(?:sub[\s-]?|grand\s+)?totals?\b|\b(?:sub[\s-]?)?totals?$/i;
@@ -156,11 +136,15 @@ type Layout = {
   from: number;
   amounts: { at: number; month: string | null; side?: "debit" | "credit" }[];
   other: Column[];
+  toDate: Column[];
   code: number | null;
   name: number | null;
   type: number | null;
   /** Columns before this one can hold the name. */
   labels: number;
+  unproved: Unproved | null;
+  /** The month the rows above the table name, for a file whose columns do not. */
+  month: string | null;
 };
 
 const LABEL = /\b(?:accounts?|name|description|nominal|category|code|n\/c|type)\b/i;
@@ -168,9 +152,23 @@ const CODE = /\bcode\b|^n\/c$|^nominal$|\bnumber\b|^no\.?$|^ref/i;
 const TYPE = /\b(?:type|class|group|category|section)\b/i;
 const AMOUNT =
   /^(?:amounts?|balance|value|net|actual|this (?:month|period)|month|period|£|\(£\))(?:\s*\(?£\)?)?$/i;
-const ANY_AMOUNT = /^total$|^(?:ytd|year to date)$/i;
+const ANY_AMOUNT = /^total$/i;
+const ONE_MONTH = /^(?:this |current )?month(?:\s*\(?£\)?)?$/i;
+const BARE_MONTH =
+  /^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)$/i;
+/** Words above the headings that belong to their columns ("Month", "Year to date") are looked for in this many rows. */
+const ABOVE = 3;
 
-function layoutOf(cells: string[][]): Layout | ParseProblem {
+const isMonth = (p: Period | null) => p !== null && "month" in p;
+const isToDate = (p: Period | null) => p !== null && "many" in p && p.many === "yearToDate";
+const isLonger = (p: Period | null) => p !== null && "many" in p && p.many === "months";
+/** Two or more months in a row: then each column is one of them. */
+function sideBySide(months: string[]) {
+  const all = [...new Set(months)].sort();
+  return all.length > 1 && all.every((m, i) => i === 0 || addMonths(all[i - 1], 1) === m);
+}
+
+function layoutOf(cells: string[][], chosen: string | null): Layout | ParseProblem {
   const isNumber = (v: string) => {
     const a = parseAmount(v);
     return a.ok && a.pence !== null && !/^20\d{2}$/.test(v);
@@ -178,13 +176,17 @@ function layoutOf(cells: string[][]): Layout | ParseProblem {
   let best = { score: 0, row: -1 };
   let bare = false;
   cells.slice(0, HEADINGS_WITHIN).forEach((row, i) => {
-    if (row.some((v) => isNumber(v) && !monthOfText(v))) return;
+    if (row.some((v) => isNumber(v) && !periodOfHeading(v))) return;
     const right = row.slice(1);
+    // "Sales, 2026" is an account with £2,026
+    const heads = !row[0] || LABEL.test(row[0]);
     const amounts =
-      right.filter((v) => monthOfText(v)).length +
+      right
+        .map((v) => (/^20\d{2}$/.test(v) ? (heads ? 0.5 : 0) : periodOfHeading(v) ? 1 : 0))
+        .reduce<number>((a, b) => a + b, 0) +
       right.filter((v) => /^(?:debits?|credits?|dr|cr)$/i.test(v)).length * 2 +
       right.filter((v) => AMOUNT.test(v) || ANY_AMOUNT.test(v)).length;
-    if (right.filter((v) => BARE.test(v)).length) bare = true;
+    if (right.filter((v) => BARE_MONTH.test(v)).length) bare = true;
     if (amounts === 0) return;
     const score = amounts + (row.some((v) => LABEL.test(v)) ? 1 : 0);
     if (score >= best.score) best = { score, row: i };
@@ -195,31 +197,82 @@ function layoutOf(cells: string[][]): Layout | ParseProblem {
   const width = Math.max(0, ...cells.map((r) => r.length));
   const holds = Array.from({ length: width }, () => 0);
   for (const row of body) row.forEach((v, i) => (holds[i] += isNumber(v) ? 1 : 0));
-  const titled = (at: number): Column => ({ at, name: head[at] ?? "" });
-  const columns = Array.from({ length: width }, (_, at) => titled(at));
 
-  const months = columns.filter((c) => c.at > 0 && monthOfText(c.name));
-  const debit = columns.filter((c) => /^(?:debits?|dr)$/i.test(c.name));
-  const credit = columns.filter((c) => /^(?:credits?|cr)$/i.test(c.name));
+  // What stands above: titles, and words that belong to the columns under them ("Month", "Year to date")
+  const toDateAbove = new Set<number>();
+  const firstAmount = cells.findIndex((r) => r.slice(1).some(isNumber));
+  const titles = cells
+    .slice(0, best.row >= 0 ? best.row : Math.max(0, firstAmount))
+    .map((row, i) => {
+      const right = row.flatMap((v, at) => (at > 0 && v ? [at] : []));
+      if (best.row - i > ABOVE || right.length < 2) return row;
+      right.forEach((at, n) => {
+        if (!isToDate(periodOfHeading(row[at]))) return;
+        for (let k = at; k < (right[n + 1] ?? width); k++) toDateAbove.add(k);
+      });
+      return row.map((v, at) => (toDateAbove.has(at) ? "" : v));
+    });
+  // "To:, 31/12/2026" straight above the amounts looks like a heading
+  if (/^(?:date )?(?:from|to|period|date)\b/i.test(head[0] ?? "")) titles.push(head);
+  const title = periodOfTitles(titles);
+
+  const columns = Array.from({ length: width }, (_, at) => ({
+    at,
+    name: head[at] ?? "",
+    period: at > 0 ? periodOfHeading(head[at] ?? "") : null,
+  }));
+  const toDate = columns.filter((c) => isToDate(c.period) || toDateAbove.has(c.at));
+  const usable = columns.filter((c) => !toDate.includes(c));
+  const months = usable.filter((c) => isMonth(c.period));
+  const longer = usable.filter((c) => isLonger(c.period));
+  const debit = usable.filter((c) => /^(?:debits?|dr)$/i.test(c.name));
+  const credit = usable.filter((c) => /^(?:credits?|cr)$/i.test(c.name));
+  const notOne = (names: string[]): ParseProblem => ({ problem: "notOneMonth", names });
   let amounts: Layout["amounts"];
+  let unproved: Unproved | null = null;
   if (debit.length || credit.length) {
     if (debit.length !== 1 || credit.length !== 1) return { problem: "severalAmounts" };
     amounts = [
       { at: debit[0].at, month: null, side: "debit" },
       { at: credit[0].at, month: null, side: "credit" },
     ];
+    unproved = "trialBalance";
   } else if (months.length) {
-    amounts = months.map((c) => ({ at: c.at, month: monthOfText(c.name) }));
+    const read = months.map((c) => ({
+      at: c.at,
+      ...(c.period as { month: string; proved: boolean }),
+    }));
+    amounts = read.map(({ at, month }) => ({ at, month }));
+    if (!sideBySide(read.map((c) => c.month))) {
+      const proved = read.every((c) => c.proved);
+      if (title && "many" in title) {
+        // "December 2026 | Year to date" under the title of the year: the two columns tell them apart.
+        if (!proved || !toDate.length) return notOne([title.text]);
+      } else if (title && !read.some((c) => c.month === title.month)) {
+        return { problem: "titleColumn", names: [title.month, read[0].month] };
+      } else if (title ? !title.proved : !proved) unproved = "end";
+    }
   } else {
     if (bare) return { problem: "monthsWithoutYear" };
-    const named = columns.filter((c) => AMOUNT.test(c.name));
-    const total = columns.filter((c) => ANY_AMOUNT.test(c.name));
-    const numbers = columns.filter((c) => c.at > 0 && holds[c.at] > 0 && !CODE.test(c.name));
+    const named = usable.filter((c) => AMOUNT.test(c.name));
+    const total = usable.filter((c) => ANY_AMOUNT.test(c.name));
+    const numbers = usable.filter(
+      (c) => c.at > 0 && holds[c.at] > 0 && !CODE.test(c.name) && !longer.includes(c),
+    );
+    if (longer.length && !named.length) return notOne(longer.map((c) => c.name));
     const pick = named.length ? named : total.length ? total : numbers;
-    if (pick.length === 0) return { problem: "noAmounts" };
+    if (pick.length === 0) return { problem: toDate.length ? "onlyYearToDate" : "noAmounts" };
     if (pick.length > 1) return { problem: "severalAmounts" };
     amounts = [{ at: pick[0].at, month: null }];
+    const says = ONE_MONTH.test(pick[0].name);
+    if (title && "many" in title) {
+      if (!says || !toDate.length) return notOne([title.text]);
+    } else if (!says && !title?.proved) unproved = title ? "end" : "notSaid";
   }
+  if (unproved === "trialBalance" && title && "many" in title) return notOne([title.text]);
+  const month = title && "month" in title ? title.month : null;
+  if (!amounts[0].month && month && chosen && month !== chosen)
+    return { problem: "titleMonth", names: [month, chosen] };
   const used = new Set(amounts.map((a) => a.at));
   const labels = Math.min(...used);
   const before = columns.filter((c) => c.at < labels);
@@ -238,13 +291,22 @@ function layoutOf(cells: string[][]): Layout | ParseProblem {
   return {
     from,
     amounts,
-    other: columns.filter((c) => c.at > labels && !used.has(c.at) && (c.name || holds[c.at] > 0)),
+    toDate: toDate.map(titled),
+    other: columns
+      .filter(
+        (c) =>
+          c.at > labels && !used.has(c.at) && !toDate.includes(c) && (c.name || holds[c.at] > 0),
+      )
+      .map(titled),
     code: code?.at ?? null,
     name: name?.at ?? null,
     type: type?.at ?? null,
     labels,
+    unproved,
+    month,
   };
 }
+const titled = ({ at, name }: Column): Column => ({ at, name });
 
 type Line = {
   row: number;
@@ -264,16 +326,17 @@ const add = (list: Record<string, number>, month: string, pence: number) => {
  */
 export function parseAccounts(
   input: string[][],
-  { today, month }: { today: string; month: string | null },
+  { today, month: chosen }: { today: string; month: string | null },
 ): ParsedAccounts | ParseProblem {
   const cells = input.map((r) => r.map(clean)).filter((r) => r.some((v) => v !== ""));
   if (cells.length === 0) return { problem: "empty" };
   if (cells.length > ACCOUNTS_MAX_ROWS + 1) return { problem: "tooManyRows" };
-  const layout = layoutOf(cells);
+  const layout = layoutOf(cells, chosen);
   if ("problem" in layout) return layout;
 
   const debitCredit = layout.amounts.some((a) => a.side);
   const named = layout.amounts.some((a) => a.month);
+  const month = chosen ?? (named ? null : layout.month);
   if (!named && !month) return { problem: "noMonth" };
   const now = monthOf(today);
   const notRead: { at: number; name: string; why: ColumnReason }[] = [];
@@ -306,9 +369,8 @@ export function parseAccounts(
     if (!name) [name, code] = [code, ""];
     const values = columns.map((c) => row[c.at] ?? "");
     // The headings again, at the top of a new page
-    if (values.some((v) => monthOfText(v) || /^(?:debit|credit)$/i.test(v))) {
-      if (values.every((v) => !v || monthOfText(v) || /^(?:debit|credit)$/i.test(v))) return;
-    }
+    const again = (v: string) => isMonth(periodOfHeading(v)) || /^(?:debit|credit)$/i.test(v);
+    if (values.some(again) && values.every((v) => !v || again(v))) return;
     if (values.some((v) => /%$/.test(v)) && values.every((v) => !v || /%$|^[-\u2013]$/.test(v))) {
       leftOut.push({ name, why: RESULT.test(name) ? "result" : "percent" });
       return;
@@ -335,6 +397,7 @@ export function parseAccounts(
       if (!kept.includes(at)) notRead.push({ at: c.at, name: head[c.at], why: "empty" });
     });
   notRead.push(...layout.other.map((c) => ({ ...c, why: "notMonth" as const })));
+  notRead.push(...layout.toDate.map((c) => ({ ...c, why: "yearToDate" as const })));
   const leftOutColumns = notRead
     .sort((a, b) => a.at - b.at)
     .map(({ name, why }) => ({ name, why }));
@@ -437,6 +500,7 @@ export function parseAccounts(
     suspects: [],
     own,
     debitCredit,
+    unproved: layout.unproved,
   });
   const agrees = (p: ParsedAccounts) =>
     readAmounts(p, () => null).months.every((m) => m.difference === 0);
