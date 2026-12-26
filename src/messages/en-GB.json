@@ -9789,7 +9789,7 @@
         "steps": {
           "open": {
             "title": "Choose what to look at",
-            "body": "Open <b>Finance</b>, then <b>Profit and loss</b>. Choose <b>Month</b> or <b>Year so far</b> <m>1</m>, the property and the part of the business <m>2</m>. <b>Previous</b> goes a month back. The same months a year before stand beside every amount. Amounts are without VAT.",
+            "body": "Open <b>Finance</b>, then <b>Profit and loss</b>. Choose <b>Month</b> or <b>Year so far</b> <m>1</m>, the property and the part of the business <m>2</m>. <b>Previous</b> goes a month back. The year so far ends with the last month that is over. The same months a year before stand beside every amount. Amounts are without VAT.",
             "alt": "The profit and loss, with Month and Year so far, and the property and part, highlighted."
           },
           "read": {
@@ -9799,7 +9799,7 @@
           },
           "words": {
             "title": "When there are words instead of an amount",
-            "body": "<b>Missing</b>: nobody has entered it. <b>Not connected</b>: the part of Taventra Hub that counts it is off. <b>Choose a source</b>: two places have an amount. <b>Estimate</b>: worked out, such as wages from hours. <b>Hidden</b>: it holds wages that you can't see, and the reason stands beside it. A profit that needs a missing amount says what is missing. Nothing unknown is ever shown as £0. Changes to hours or pay can take up to 15 minutes to show."
+            "body": "<b>Missing</b>: nobody has entered it. <b>None entered</b>: the same, for a cost that the budget has. It isn't compared with the budget, and neither is a total with it in. If it was £0, choose <b>Nothing was spent</b> on the Finance overview. <b>Not connected</b>: the part of Taventra Hub that counts it is off. <b>Choose a source</b>: two places have an amount. <b>Estimate</b>: worked out, such as wages from hours. <b>Hidden</b>: it holds wages that you can't see, and the reason stands beside it. A profit that needs a missing amount says what is missing. Nothing unknown is ever shown as £0. Changes to hours or pay can take up to 15 minutes to show."
           },
           "days": {
             "title": "Say which days you were closed",
@@ -9808,7 +9808,7 @@
           },
           "close": {
             "title": "Close the month",
-            "body": "When the month has ended and nothing is missing, open the property and choose <b>Close</b>. If days without takings are left, confirm that the month is right without them. The figures then stay as they are, also when a record changes later, and the page says that something has changed."
+            "body": "When the month has ended and nothing is missing, open the property and choose <b>Close</b>. If days without takings are left, confirm that the month is right without them. Budgeted costs without an amount are named, but don't stop you. The figures, and the counts of rooms, covers and hours, then stay as they are, also when a record changes later, and the page says that something has changed."
           },
           "reopen": {
             "title": "Reopen it to correct something",
@@ -9835,20 +9835,20 @@
           },
           "status": {
             "title": "Look at each property",
-            "body": "<b>Wages high</b>: wages take at least one percentage point more of the sales than the budget has. <b>Below budget</b>: EBITDA is lower than the budget. <b>Not complete</b>: an amount is missing."
+            "body": "<b>Wages over budget</b>: wages are more than planned, and take at least one percentage point more of the sales. <b>Wages share up</b>: wages are not over budget, but sales are lower than planned. <b>Below budget</b>: EBITDA is lower than the budget. <b>Not complete</b>: an amount is missing, or a cost in the budget isn't entered."
           },
           "needs": {
             "title": "See what needs you",
-            "body": "<b>Needs you</b> has missing figures, wages over budget, budgets that wait for your approval and a month that can be closed. <b>Coming up</b> has bills due in the next 30 days. Taventra Hub doesn't know which bills are paid."
+            "body": "<b>Needs you</b> has missing figures, wages over budget, budgets that wait for your approval and a month that can be closed. Further down, <b>Still needed</b> names each missing cost. Add it, or choose <b>Nothing was spent</b> if it was £0 this month. You can undo that there. <b>Coming up</b> has bills due in the next 30 days. Taventra Hub doesn't know which bills are paid."
           },
           "key": {
             "title": "Open the key figures",
-            "body": "Open <b>Key figures</b>. It starts with the last whole month. Each figure has its formula under its name <m>1</m>, with the budget beside it. Rooms sold come from the hotel system, covers from the takings and hours from clocking in. Choose <b>Download</b> <m>2</m> for Excel, CSV or PDF.",
+            "body": "Open <b>Key figures</b>. It starts with the last whole month. Each figure has its formula under its name <m>1</m>, with the budget beside it. Rooms sold come from the hotel system, covers from the takings and hours from clocking in. A closed month keeps the counts that it was closed with. Choose <b>Download</b> <m>2</m> for Excel, CSV or PDF.",
             "alt": "Key figures of rooms, food and drink and the whole business, with one formula and Download highlighted."
           },
           "left": {
             "title": "When a figure is left out",
-            "body": "<b>Left out, and why</b> names the figures that can't be worked out, with the reason: a night without a hotel figure, a day without covers, or a missing cost. A figure is never worked out from a part of the month. Figures that hold wages are hidden from anyone who can't see pay."
+            "body": "<b>Left out, and why</b> names the figures that can't be worked out, with the reason: a night without a hotel figure, a day without covers, or a missing cost. A figure without a budgeted cost says which one under its formula. TRevPAR and GOPPAR name a property without rooms, because its sales and costs are in them. A figure is never worked out from a part of the month. Figures that hold wages are hidden from anyone who can't see pay."
           }
         }
       },
@@ -12363,7 +12363,9 @@
       "cancel": "Cancel",
       "mfaTitle": "Confirm with two-step sign-in to save the password",
       "mfaVerifyHint": "The RezLynx password is protected. Enter a code from your authenticator app, then come back here to save it.",
-      "mfaSetupHint": "The RezLynx password is protected. Set up an authenticator app first; it takes about a minute."
+      "mfaSetupHint": "The RezLynx password is protected. Set up an authenticator app first; it takes about a minute.",
+      "roomsFrom": "Counts from",
+      "roomsFromHint": "For a new number of rooms: the day it starts. Leave it empty to start today. In Finance, the days before it keep the number they had."
     },
     "roomsSave": "Save rooms",
     "saved": {
@@ -12378,7 +12380,8 @@
       "rateLimited": "Wait a minute before syncing again",
       "conflict": "Someone else just saved this property; refresh and try again",
       "needsMfa": "Confirm with two-step sign-in to save the password",
-      "rooms": "Rooms to sell must be a whole number from 1 to 5,000."
+      "rooms": "Rooms to sell must be a whole number from 1 to 5,000.",
+      "roomsFrom": "Choose the day the number of rooms starts: today or earlier."
     },
     "today": {
       "title": "Rooms and guests",
@@ -18220,7 +18223,11 @@
         "accountsNoneAll": "The accounts have no amount for it. Match an account to it, or say in the set-up of each property that it isn't used.",
         "businessAccounts": "The accounts of {places} have it too, so it could count twice. Say in the set-up of each property who pays it, or leave the account out.",
         "businessAccountsAsk": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance needs to say who pays it.",
-        "businessAccountsPay": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance and can see pay needs to say who pays it."
+        "businessAccountsPay": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance and can see pay needs to say who pays it.",
+        "budgeted": "It is in the budget and nothing is entered. Add a bill or a monthly cost, or say that nothing was spent.",
+        "budgetedAsk": "It is in the budget and nothing is entered. Someone who can add bills in Finance can enter it.",
+        "budgetedAnywhere": "It is in the budget of the whole business and no property has entered it. Add it where it was spent, or say that nothing was spent.",
+        "budgetedClosed": "It is in the budget and nothing is entered. The month is closed: reopen it to add it."
       },
       "goTitle": "Where to go",
       "salesTitle": "Monthly sales",
@@ -18248,7 +18255,12 @@
       "goKey": "Room rate, spend per head, margins and break-even, each with its formula",
       "budgetsTitle": "Budgets",
       "goBudgets": "Plan a year, have it approved and compare it with what happens",
-      "goProfit": "Sales, costs and profit by month and for the year so far. Close a month here."
+      "goProfit": "Sales, costs and profit by month and for the year so far. Close a month here.",
+      "nothingSpent": "Nothing was spent",
+      "nothingSaved": "Saved: nothing was spent on {line} in {month}.",
+      "nothingUndone": "{line} is open again for {month}.",
+      "nothingTitle": "Nothing was spent on",
+      "nothingUndo": "Undo"
     },
     "sales": {
       "title": "Monthly sales",
@@ -18846,7 +18858,8 @@
         "held_by_business": "Paid by the business",
         "not_matched": "Not matched",
         "incomplete": "Not complete",
-        "hidden": "Hidden"
+        "hidden": "Hidden",
+        "not_entered": "None entered"
       },
       "marginWords": {
         "no_sales": "n/a",
@@ -18865,7 +18878,10 @@
         "months": "In {months}.",
         "missingLines": "Missing: {lines}.",
         "holdsPay": "Hidden because it holds wages that you can't see.",
-        "holdsAccounts": "Hidden because some accounts aren't matched yet and could hold wages."
+        "holdsAccounts": "Hidden because some accounts aren't matched yet and could hold wages.",
+        "unenteredLines": "Nothing entered for {lines}.",
+        "unenteredIn": "Nothing entered in {months}.",
+        "unenteredSome": "Nothing entered at one or more properties. The overview says which."
       },
       "how": {
         "title": "How this is worked out",
@@ -18925,7 +18941,8 @@
         "closed": "The month is closed.",
         "reopened": "The month is open again.",
         "noClose": "You can't close a month. Somebody who can add bills in Finance can.",
-        "noReopen": "Only somebody who manages Finance can reopen it."
+        "noReopen": "Only somebody who manages Finance can reopen it.",
+        "unentered": "In the budget and not entered: {lines}. Add it before you close the month, or say that nothing was spent."
       },
       "closedDays": {
         "title": "Days without takings",
@@ -18951,7 +18968,8 @@
         "findHidden": "Some figures are hidden because they hold wages that the person who made this file can't see.",
         "findStale": "The figures could not be brought up to date when this file was made.",
         "worked": "Worked out",
-        "budgetShare": "Share, budget"
+        "budgetShare": "Share, budget",
+        "findUnentered": "Nothing entered for {lines}. The budget has them, so nothing with them in is compared."
       },
       "budget": {
         "column": "Budget",
@@ -18959,8 +18977,8 @@
         "none": "There is no approved budget for this period.",
         "phone": "Budget: {amount}",
         "phoneDifference": "Difference: {amount}",
-        "from": "The budget is {name}, version {version}. The difference is the amount less the budget.",
-        "fromSeveral": "The budget comes from {names}, and {last}. The difference is the amount less the budget.",
+        "from": "The budget is {name}, version {version}.",
+        "fromSeveral": "The budget comes from {names}, and {last}.",
         "unknown": "Not known",
         "absent": "Not in the budget",
         "notAlike": "Can't be compared",
@@ -18970,8 +18988,14 @@
           "better": "Better than budget",
           "worse": "Worse than budget",
           "same": "On budget"
-        }
-      }
+        },
+        "notCompared": "Not compared",
+        "open": "Month not over",
+        "notOver": "The month isn't over. The budget is for the whole of it, so there is no difference, and nothing is called better or worse yet.",
+        "how": "The difference is the amount less the budget."
+      },
+      "nothing": "None",
+      "yearTo": "The year so far goes up to {month}. {open} isn't over yet, so it is left out."
     },
     "overview": {
       "profitTitle": "Profit in {month}",
@@ -18996,7 +19020,8 @@
         "over": "{amount} over",
         "less": "{amount} under",
         "same": "On budget",
-        "unknown": "Not known"
+        "unknown": "Not known",
+        "unentered": "Not compared"
       },
       "noBudget": "There is no approved budget for this month, so there is nothing to compare with.",
       "open": "This month isn't over. The budget is for the whole of it, so nothing is called better or worse yet.",
@@ -19015,9 +19040,10 @@
         "hidden": "Hidden",
         "incomplete": "Not complete",
         "no_budget": "No budget",
-        "wages_high": "Wages high",
+        "wages_high": "Wages over budget",
         "below": "Below budget",
-        "on_budget": "On budget"
+        "on_budget": "On budget",
+        "wages_share": "Wages share up"
       },
       "needsTitle": "Needs you",
       "needsNone": "Nothing needs you for {month}.",
@@ -19036,7 +19062,10 @@
       "comingNone": "No bill is due in the next 30 days.",
       "due": "Due {date}. {place}",
       "comingMore": "And {count, plural, one {# more bill} other {# more bills}}.",
-      "comingNote": "Bills by their due date, with VAT. Taventra Hub doesn't know yet which are paid."
+      "comingNote": "Bills by their due date, with VAT. Taventra Hub doesn't know yet which are paid.",
+      "wagesShare": "Wages are a higher share of sales",
+      "wagesShareMeta": "{place}, {month}. The wages are within the budget and the sales are below it.",
+      "wagesShareWord": "{share} of sales, budget {budget}"
     },
     "key": {
       "title": "Key figures",
@@ -19131,8 +19160,11 @@
         "no_hours": "No hours are clocked.",
         "no_margin": "Stock and department costs are as much as the sales, so more sales would not help.",
         "not_set": "It isn't set.",
-        "not_alike": "It can't be compared."
-      }
+        "not_alike": "It can't be compared.",
+        "not_split_at": "At {places} the records have this in one sum for several parts of the business: {lines}.",
+        "none_entered": "Nothing is entered for {lines} at {places}."
+      },
+      "noRooms": "{count, plural, one {{places} has no rooms, and its} other {{places} have no rooms, and their}} sales and costs are in this figure too."
     },
     "budgets": {
       "title": "Budgets",

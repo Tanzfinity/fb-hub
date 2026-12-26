@@ -1,7 +1,7 @@
 import { formatPence } from "@/core/money";
 import type { Section } from "@/lib/report-file/model";
 import type { KeyGroup, KeyRow, Unit, Value, Why } from "./key-figures";
-import { formatShare, type Say } from "./pl-words";
+import { formatShare, unenteredWords, type Say } from "./pl-words";
 
 /** The words of the key figures, the same on the screen and in a download. `t` is the "finance" namespace. Pure. */
 export type NameOf = (place: string) => string;
@@ -21,6 +21,22 @@ export function whyWords(t: Say, why: Why, nameOf: NameOf): string {
     days: why.days ?? 0,
   });
 }
+
+/** What to know beside a figure that is shown: costs that are not in it, and a property without rooms that is. */
+export const besideWords = (t: Say, r: KeyRow, nameOf: NameOf): string[] =>
+  r.now.value === null
+    ? []
+    : [
+        ...(r.unentered.length ? [unenteredWords(t, r.unentered)] : []),
+        ...(r.noRooms.length
+          ? [
+              t("key.noRooms", {
+                count: r.noRooms.length,
+                places: r.noRooms.map(nameOf).join(", "),
+              }),
+            ]
+          : []),
+      ];
 
 /** One word for the budget: its own reasons are on the page of the budget. */
 export const planWord = (t: Say, unit: Unit, plan: Value) =>
@@ -84,7 +100,7 @@ export function keySections(
         : unitWords(r.unit, r.now.value),
       ...(plan ? [r.plan ? planWord(t, r.unit, r.plan) : ""] : []),
       t(`key.formula.${r.key}`),
-      r.now.value === null ? whyWords(t, r.now.why, nameOf) : "",
+      r.now.value === null ? whyWords(t, r.now.why, nameOf) : besideWords(t, r, nameOf).join(" "),
     ]),
   }));
 }

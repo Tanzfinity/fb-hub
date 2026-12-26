@@ -116,10 +116,28 @@ create index fin_sales_location_idx on private.fin_sales (location_id, organisat
 create index fin_sales_org_idx on private.fin_sales (organisation_id, month);
 create index fin_sales_entered_by_idx on private.fin_sales (entered_by);
 
+-- "Nothing was spent": a cost of one month that somebody says was really £0. Something entered later counts instead. What a business
+-- never has is 'not_used' (fin_not_used), which goes on in every later month.
+create table private.fin_nothing_spent (
+  organisation_id uuid not null references public.organisations (id) on delete cascade,
+  location_id uuid,                       -- null = the business itself
+  line text not null references private.fin_lines (key),
+  month date not null check (extract(day from month) = 1),
+  said_by uuid references public.profiles (id) on delete set null,
+  said_at timestamptz not null default now(),
+  constraint fin_nothing_spent_once unique nulls not distinct (organisation_id, location_id, line, month),
+  constraint fin_nothing_spent_tax_check check (line <> 'tax' or location_id is null),
+  foreign key (location_id, organisation_id) references public.locations (id, organisation_id) on delete cascade
+);
+create index fin_nothing_spent_location_idx on private.fin_nothing_spent (location_id, organisation_id);
+create index fin_nothing_spent_line_idx on private.fin_nothing_spent (line);
+create index fin_nothing_spent_said_by_idx on private.fin_nothing_spent (said_by);
+
+alter table private.fin_nothing_spent enable row level security;
 alter table private.fin_sales enable row level security;
 alter table private.fin_bills enable row level security;
 alter table private.fin_regular_costs enable row level security;
-revoke all on private.fin_bills, private.fin_regular_costs, private.fin_sales from public, anon, authenticated;
+revoke all on private.fin_bills, private.fin_regular_costs, private.fin_sales, private.fin_nothing_spent from public, anon, authenticated;
 
 create function private.fin_spread(p_pence bigint, p_from date, p_to date)
 returns table (month date, pence bigint)
@@ -456,6 +474,46 @@ exception
 end;
 $$;
 
+-- One cost of one month was £0 (p_nothing), or that was a mistake. The month's own rules: open, begun, and the place counts then.
+create function public.fin_set_nothing_spent(p_org uuid, p_location uuid, p_line text, p_month date, p_nothing boolean default true)
+returns void
+language plpgsql security definer set search_path = '' as $$
+declare m0 constant date := date_trunc('month', p_month)::date; l private.fin_lines;
+begin
+  perform private.require_finance(p_org, 'finance.bills', p_location);
+  perform private.fin_check_day(p_month);
+  select * into l from private.fin_lines f where f.key = p_line and f.section not in ('sales', 'unmatched', 'memo');
+  -- wages are never nothing by accident: they come from hours, a bill or the accounts
+  if l.key is null or l.key = 'wages' or m0 is null then raise exception 'Choose a cost line and a month.' using errcode = '22023'; end if;
+  if l.key = 'tax' and p_location is not null then raise exception 'Tax belongs to the company, not to a property.' using errcode = '22023'; end if;
+  if l.section = 'below' and not private.fin_whole_business(p_org) then
+    raise exception 'Depreciation, interest and tax need access to the whole business.' using errcode = '42501';
+  end if;
+  if private.fin_line_figure(l.key) = 'wages' and not coalesce(private.fin_sees_pay(p_org), false) then
+    raise exception 'Only someone who can see pay can change wages.' using errcode = '42501';
+  end if;
+  if m0 > private.org_today(p_org) then raise exception 'This month has not begun.' using errcode = '22023'; end if;
+  perform private.fin_check_closed(p_org, p_location, m0);
+  perform private.fin_lock(p_org);
+  perform private.fin_check_open(p_org, p_location, m0, m0);
+  if coalesce(p_nothing, true) then
+    if private.fin_has_accounts(p_org, p_location, m0) then
+      raise exception 'The figures of this month come from the accounts.' using errcode = '22023';
+    end if;
+    if exists (select 1 from private.fin_cost_rows(p_org, p_location, m0) c where c.line = l.key) then
+      raise exception 'Something is entered for this cost in this month already.' using errcode = '22023';
+    end if;
+    insert into private.fin_nothing_spent (organisation_id, location_id, line, month, said_by) values (p_org, p_location, l.key, m0, (select auth.uid()))
+    on conflict on constraint fin_nothing_spent_once do nothing;
+  else
+    delete from private.fin_nothing_spent n
+    where n.organisation_id = p_org and n.location_id is not distinct from p_location and n.line = l.key and n.month = m0;
+  end if;
+  perform private.fin_mark_stale(p_org, false, p_location, m0, m0);
+  perform private.fin_audit(p_org, 'update', 'fin_nothing_spent', p_location, array[l.key]);
+end;
+$$;
+
 create function private.fin_end_cost(p_org uuid, o private.fin_regular_costs, p_last date)
 returns void
 language plpgsql security definer set search_path = '' as $$
@@ -699,11 +757,12 @@ declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('public', 'private') and p.proname like 'fin\_%'
-             and (n.nspname = 'private' or p.proname in ('fin_save_bill', 'fin_void_bill', 'fin_bills', 'fin_save_regular_cost', 'fin_end_regular_cost', 'fin_regular_costs', 'fin_save_sales', 'fin_sales')) loop
+             and (n.nspname = 'private' or p.proname in ('fin_save_bill', 'fin_void_bill', 'fin_bills', 'fin_save_regular_cost', 'fin_end_regular_cost', 'fin_regular_costs', 'fin_save_sales', 'fin_sales', 'fin_set_nothing_spent')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
 end;
 $g$;
 grant execute on function public.fin_save_bill(uuid, jsonb), public.fin_void_bill(uuid, uuid, text), public.fin_bills(uuid, uuid, date, date),
   public.fin_save_regular_cost(uuid, jsonb), public.fin_end_regular_cost(uuid, uuid, date), public.fin_regular_costs(uuid, uuid),
-  public.fin_save_sales(uuid, uuid, text, date, bigint, bigint), public.fin_sales(uuid, uuid, date, date) to authenticated;
+  public.fin_save_sales(uuid, uuid, text, date, bigint, bigint), public.fin_sales(uuid, uuid, date, date),
+  public.fin_set_nothing_spent(uuid, uuid, text, date, boolean) to authenticated;

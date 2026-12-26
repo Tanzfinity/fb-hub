@@ -61,6 +61,7 @@ create table private.fin_months (
   closed_at timestamptz not null default now(),
   reason text check (char_length(btrim(reason)) between 2 and 300),
   constraint fin_months_once unique nulls not distinct (organisation_id, location_id, month, version),
+  counts jsonb,                           -- private.fin_count_month() when it was locked; holds hours, so it follows the wages (100)
   constraint fin_months_rows_check check ((status = 'locked') = (rows is not null)),
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id) on delete cascade
 );
@@ -69,6 +70,11 @@ create index fin_months_closed_by_idx on private.fin_months (closed_by);
 
 alter table private.fin_months enable row level security;
 revoke all on private.fin_months from public, anon, authenticated;
+
+-- Rooms, covers and hours of one month at a property, as jsonb: kept with a closed month, like its amounts. Completed in 100.
+create function private.fin_count_month(p_org uuid, p_location uuid, p_month date)
+returns jsonb
+language sql stable security definer set search_path = '' as $$ select null::jsonb; $$;
 
 create function private.fin_latest_months(p_org uuid)
 returns setof private.fin_months
@@ -243,6 +249,7 @@ declare
   v_rows jsonb;
   v_days date[];
   v_people integer[];
+  v_counts jsonb;
   v_reason constant text := nullif(btrim(p_reason), '');
 begin
   perform private.require_finance(p_org, 'finance.bills', p_location);
@@ -281,9 +288,10 @@ begin
     select coalesce(jsonb_agg(to_jsonb(r)), '[]') into v_rows from private.fin_rows_of(p_org, p_location, m0) r;
     select run.pay_people into v_people from private.fin_month_runs run
     where run.organisation_id = p_org and run.location_id is not distinct from p_location and run.month = m0;
+    v_counts := case when p_location is not null then private.fin_count_month(p_org, p_location, m0) end;
   end if;
-  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay_people, missing_days, closed_by, reason)
-  values (p_org, p_location, m0, coalesce(o.version, 0) + 1, p_status, v_rows, v_people, v_days,
+  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay_people, counts, missing_days, closed_by, reason)
+  values (p_org, p_location, m0, coalesce(o.version, 0) + 1, p_status, v_rows, v_people, v_counts, v_days,
           (select auth.uid()), v_reason);
   perform private.fin_audit(p_org, 'update', 'fin_months', p_location, array['status'] || case when v_days is not null then array['missing_days'] end);
 exception
@@ -292,7 +300,7 @@ exception
 end;
 $$;
 
-revoke all on function private.fin_latest_months(uuid), private.fin_month_locked(uuid, uuid, date, date), private.fin_rows_of(uuid, uuid, date),
+revoke all on function private.fin_count_month(uuid, uuid, date), private.fin_latest_months(uuid), private.fin_month_locked(uuid, uuid, date, date), private.fin_rows_of(uuid, uuid, date),
   private.fin_hide_pay(private.fin_row[], integer[], integer, boolean, boolean), public.fin_profit_and_loss(uuid, uuid, date, date),
   public.fin_set_month_status(uuid, uuid, date, text, text, boolean) from public, anon, authenticated;
 grant execute on function public.fin_profit_and_loss(uuid, uuid, date, date), public.fin_set_month_status(uuid, uuid, date, text, text, boolean) to authenticated;

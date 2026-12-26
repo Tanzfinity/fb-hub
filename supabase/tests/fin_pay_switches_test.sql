@@ -146,6 +146,7 @@ begin
     'fin_void_bill select public.fin_void_bill(@org, @bill, ''not ours'')',
     'fin_end_regular_cost select public.fin_end_regular_cost(@org, @cost, ''2026-05-01'')',
     'fin_save_sales select public.fin_save_sales(@org, @loc, ''sales_food_drink'', ''2026-06-01'', 500000)',
+    'fin_set_nothing_spent select public.fin_set_nothing_spent(@org, @loc, ''laundry'', ''2026-06-01'')', 'fin_set_nothing_spent select public.fin_set_nothing_spent(@org, @loc, ''agency'', ''2026-06-01'')',
     'fin_set_closed_day select public.fin_set_closed_day(@org, @loc, ''2026-06-03'', ''closed'')',
     'fin_refresh select public.fin_refresh(@org, @loc, ''2026-06-01'', true)',
     'fin_save_settings select public.fin_save_settings(@org, ''{"min_pay_group": 6}'')', 'fin_save_settings select public.fin_save_settings(@org, ''{"min_pay_group": 7}'')',

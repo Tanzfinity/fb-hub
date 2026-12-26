@@ -37,7 +37,12 @@ export async function GET(
   const now = monthOf(londonToday());
   const month = parseMonth(sp.get("month"), closed && closed < now ? closed : now);
   const part = partFrom(sp.get("part"));
-  const { from, to } = periodOf(month, spanFrom(sp.get("view")), setup.settings.year_start_month);
+  const { from, to } = periodOf(
+    month,
+    spanFrom(sp.get("view")),
+    setup.settings.year_start_month,
+    now,
+  );
   const name =
     [...setup.locations, ...setup.closed_locations].find((l) => l.id === place)?.name ??
     t("wholeBusiness");

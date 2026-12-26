@@ -8,7 +8,7 @@ import { loadPlan } from "@/modules/finance/budget-load";
 import { planWords } from "@/modules/finance/budget-notes";
 import { addMonths, formatMonth, monthOf, monthsBetween } from "@/modules/finance/months";
 import type { Say } from "@/modules/finance/pl-words";
-import { gapsOf, type Part } from "@/modules/finance/profit-loss";
+import { gapsOf, unenteredOf, type Part } from "@/modules/finance/profit-loss";
 import {
   profitLossFindings,
   profitLossGlossary,
@@ -54,7 +54,7 @@ export async function profitLossFile(
     if (!now) throw new ReportBusy();
     const before = await loadView(ws, setup, place.id, year, part).catch(() => null);
     const plan = await loadPlan(ws, place.id, { from, to }, { seesPay: setup.sees_pay, part });
-    if (plan) plans.push(planWords(t, plan.budgets));
+    if (plan) plans.push(planWords(t, plan.budgets, now.view.open));
     current &&= now.data.current;
     if (now.data.workedOutAt) worked.push(now.data.workedOutAt);
     inputs.push({
@@ -104,7 +104,10 @@ export async function profitLossFile(
         : []),
     ],
     findings: current ? findings : [{ text: t("pl.file.findStale"), problem: true }, ...findings],
-    problemCount: inputs.reduce((n, i) => n + gapsOf(i.view).length, 0),
+    problemCount: inputs.reduce(
+      (n, i) => n + gapsOf(i.view).length + unenteredOf(i.view).length,
+      0,
+    ),
     sections: inputs.flatMap((i) => profitLossSections(t, i)),
     footnote: t("footNote"),
   };

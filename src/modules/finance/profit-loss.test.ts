@@ -270,17 +270,17 @@ describe("the year so far", () => {
   });
 
   it("starts in the month the business year starts, and compares with the same months a year before", () => {
-    expect(periodOf("2026-11-01", "month", 4)).toEqual({
+    expect(periodOf("2026-11-01", "month", 4, "2026-12-01")).toEqual({
       from: "2026-11-01",
       to: "2026-11-01",
       before: { from: "2025-11-01", to: "2025-11-01" },
     });
-    expect(periodOf("2026-02-01", "year", 4)).toEqual({
+    expect(periodOf("2026-02-01", "year", 4, "2026-12-01")).toEqual({
       from: "2025-04-01",
       to: "2026-02-01",
       before: { from: "2024-04-01", to: "2025-02-01" },
     });
-    expect(periodOf("2026-04-01", "year", 4).from).toBe("2026-04-01");
+    expect(periodOf("2026-04-01", "year", 4, "2026-12-01").from).toBe("2026-04-01");
   });
 
   it("a line that only last year had is not lost when it arrives later, and stands above the figure that it is in", () => {

@@ -10,6 +10,7 @@ import {
   closeSchema,
   endCostSchema,
   lineSchema,
+  nothingSpentSchema,
   openDaySchema,
   regularCostSchema,
   reopenSchema,
@@ -19,6 +20,7 @@ import {
   voidSchema,
 } from "./schemas";
 import { penceToInput } from "./money";
+import { formatMonth } from "./months";
 import { nextStep, parseStops, setupSteps, type FinanceSetup, type Step } from "./setup";
 
 export async function saveBill(_: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -271,5 +273,22 @@ export async function reopenDay(_: ActionResult, fd: FormData): Promise<ActionRe
     });
     if (error) return refuse(error, t);
     return { message: t("pl.closedDays.undone", { day: formatDate(day) }) };
+  });
+}
+
+/** A budgeted cost was really £0 this month, so that it counts as entered; or that was a mistake. */
+export async function sayNothingSpent(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
+    const { locationId, month, line, undo } = await read(fd, nothingSpentSchema, t);
+    const { error } = await supabase.rpc("fin_set_nothing_spent", {
+      p_org: ws.organisation.id,
+      p_location: locationId,
+      p_line: line,
+      p_month: month,
+      p_nothing: !undo,
+    });
+    if (error) return refuse(error, t);
+    const words = { line: t(`lines.${line}`), month: formatMonth(month) };
+    return { message: t(undo ? "start.nothingUndone" : "start.nothingSaved", words) };
   });
 }

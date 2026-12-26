@@ -54,8 +54,9 @@ const liveSchema = z.object({
 export const connectionSchema = z.discriminatedUnion("mode", [practiceSchema, liveSchema]);
 export type ConnectionInput = z.infer<typeof connectionSchema>;
 
-/** Rooms to sell on its own; empty clears it (occupancy is then not shown). */
+/** Rooms to sell on its own; empty clears it (occupancy is then not shown). `from`: the day it starts, empty for today. */
 export const roomsSchema = z.object({ roomsToSell: optional(rooms) });
+export const roomsFromSchema = optional(z.iso.date());
 
 export const locationSchema = z.object({ locationId: z.uuid() });
 

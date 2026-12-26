@@ -15,7 +15,14 @@ import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { loadSetup } from "@/modules/finance/data";
 import type { KeyGroup } from "@/modules/finance/key-figures";
 import { loadKeyFigures } from "@/modules/finance/key-load";
-import { boxTitle, budgetWords, leftOut, planWord, unitWords } from "@/modules/finance/key-words";
+import {
+  besideWords,
+  boxTitle,
+  budgetWords,
+  leftOut,
+  planWord,
+  unitWords,
+} from "@/modules/finance/key-words";
 import { addMonths, formatMonth, monthOf, parseMonth } from "@/modules/finance/months";
 import { financeGate } from "@/modules/finance/open";
 import type { Say } from "@/modules/finance/pl-words";
@@ -148,7 +155,10 @@ async function Figures({
                   rows={rows.map((r) => ({
                     key: r.key,
                     name: t(`key.names.${r.key}`),
-                    note: t(`key.formula.${r.key}`),
+                    note: [
+                      t(`key.formula.${r.key}`) + (besideWords(t, r, nameOf).length ? "." : ""),
+                      ...besideWords(t, r, nameOf),
+                    ].join(" "),
                     cells: [
                       { value: unitWords(r.unit, r.now.value!) },
                       ...(r.plan ? [{ value: planWord(t, r.unit, r.plan) }] : []),

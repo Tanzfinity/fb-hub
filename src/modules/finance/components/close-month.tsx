@@ -55,6 +55,14 @@ export async function CloseMonth({
         ),
     ),
   );
+  /** It can be closed without them, and then it goes on saying that nothing is entered. */
+  const unentered = (place: string | null) => [
+    ...new Set(
+      data.rows
+        .filter((r) => r.status === "not_entered" && r.locationId === place)
+        .map((r) => r.line),
+    ),
+  ];
   const last = addDays(addMonths(month, 1), -1);
   const finance = `/app/${ws.organisation.slug}/finance`;
 
@@ -123,6 +131,12 @@ export async function CloseMonth({
               : ended
                 ? free.length === 0 && t("ready")
                 : t("notEnded"),
+            unentered(p.place).length > 0 &&
+              t("unentered", {
+                lines: unentered(p.place)
+                  .map((l) => tf(`lines.${l as "rent"}`))
+                  .join(", "),
+              }),
             free.length > 0 &&
               t("days", {
                 count: free.length,

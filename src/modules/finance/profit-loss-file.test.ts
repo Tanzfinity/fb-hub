@@ -184,7 +184,7 @@ describe("the budget beside the amounts", () => {
   it("has no columns without an approved budget", () => {
     expect(table(BASE, null).labels).not.toContain("Budget");
   });
-  it("is the amount less the budget, with better or worse in words; a line without an entry counts as nothing spent, as in the profit", () => {
+  it("is the amount less the budget, with better or worse in words; a cost that isn't used counts as nothing spent, as in the profit", () => {
     const x = table(BASE, BUDGET);
     expect(x.of(messages.finance.lines.sales_rooms)).toEqual([
       5_000_000,
@@ -271,7 +271,7 @@ describe("every line is there, so the rows add up to the figures", () => {
     const names = s.rows.map((r) => r[0]);
     const at = names.indexOf(messages.finance.lines.laundry);
     expect(s.rows[at].slice(1, 7)).toEqual([
-      "None entered",
+      "None",
       "n/a",
       200_000,
       20,
@@ -328,7 +328,7 @@ describe("every line is there, so the rows add up to the figures", () => {
           }),
         ];
       });
-    const none = new Set(["None entered", "Not in the budget"]);
+    const none = new Set(["None entered", "None", "Not in the budget"]);
     let totals = 0;
     for (let i = 0; i < 400; i++) {
       const place = i % 2 ? P : null;

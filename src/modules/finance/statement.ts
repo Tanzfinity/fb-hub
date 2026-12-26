@@ -146,7 +146,15 @@ export const HIDDEN_REASONS = [
 ] as const;
 
 export type RowStatus =
-  "ok" | "estimate" | "missing" | "not_connected" | "choose_source" | "held_by_business" | "hidden";
+  | "ok"
+  | "estimate"
+  | "missing"
+  | "not_connected"
+  | "choose_source"
+  | "held_by_business"
+  | "hidden"
+  /** The budget has this cost and nobody entered anything (profit-loss.ts, unenteredRows): never a row of the database. */
+  | "not_entered";
 
 export type FinRow = {
   /** null: a cost of the business itself. */

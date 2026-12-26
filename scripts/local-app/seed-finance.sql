@@ -171,7 +171,7 @@ begin
   if down <> up or down <> (j #>> '{figures,business,ebitda}')::bigint then raise exception 'finance example: EBITDA is % from the sales down and % from the net profit up', down, up; end if;
   for r in select c.*, e.k, j -> 'counts' -> e.k as s from public.fin_key_counts(o, null, '2026-11-01') c join ex e on e.id = c.location_id loop
     if r.covers <> (r.s ->> 'covers')::bigint or r.covers_missing <> 0 or r.minutes <> (r.s ->> 'hours')::bigint * 60 or r.rooms_sold is distinct from (r.s ->> 'roomsSold')::bigint
-       or r.rooms_to_sell is distinct from (r.s ->> 'roomsToSell')::integer or coalesce(r.rooms_missing, 0) <> 0 then raise exception 'finance example: the counts of % are %', r.k, to_jsonb(r); end if;
+       or r.rooms_available is distinct from (r.s ->> 'roomsToSell')::integer * 30 or coalesce(r.rooms_missing, 0) <> 0 then raise exception 'finance example: the counts of % are %', r.k, to_jsonb(r); end if;
   end loop;
 end;
 $check$;

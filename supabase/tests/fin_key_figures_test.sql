@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance: what the key figures count (public.fin_key_counts).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 12.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE KEY FIGURES TESTS PASSED (7/7)". Development database only.
+-- Self-rolling-back. success → "FINANCE KEY FIGURES TESTS PASSED (8/8)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -74,7 +74,7 @@ begin
     end $b$;
     -- The counts as this person reads them: rooms | covers | hours, one property after another.
     create function pg_temp.counts(p_uid uuid, p_org uuid, p_loc uuid, p_month date, p_aal text default 'aal2') returns text language sql as $b$
-      select pg_temp.as_user(p_uid, format('select string_agg(concat_ws(%L, x.days, x.rooms_state, x.rooms_to_sell, x.rooms_sold, x.rooms_missing, %L, x.covers_state, x.covers, x.covers_missing, %L, x.hours_state, x.minutes), %L order by x.location_id)
+      select pg_temp.as_user(p_uid, format('select string_agg(concat_ws(%L, x.days, x.rooms_state, x.rooms_available, x.rooms_sold, x.rooms_missing, %L, x.covers_state, x.covers, x.covers_missing, %L, x.hours_state, x.minutes), %L order by x.location_id)
         from public.fin_key_counts(%L, %L, %L) x', ' ', '|', '|', ' / ', p_org, p_loc, p_month), p_aal);
     $b$ $f$;
 
@@ -99,16 +99,18 @@ begin
 
   -- K1 a whole month
   v := '';
-  r := pg_temp.counts(uo, org, loc, '2026-06-01'); if r <> '30 known 20 360 0 | known 1500 0 | known 4500' then v := v || ' ' || r; end if;
+  r := pg_temp.counts(uo, org, loc, '2026-06-01'); if r <> '30 known 600 360 0 | known 1500 0 | known 4500' then v := v || ' ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('K1' || v); end if;
 
   -- K2 rooms: a night without a figure is counted as missing, practice data is no record, and no number of rooms is no number
   v := '';
   delete from public.pms_daily_figures where location_id = loc and day = '2026-06-15';
-  r := pg_temp.counts(uo, org, loc, '2026-06-01'); if r not like '30 known 20 348 1 |%' then v := v || ' a day less ' || r; end if;
+  r := pg_temp.counts(uo, org, loc, '2026-06-01'); if r not like '30 known 600 348 1 |%' then v := v || ' a day less ' || r; end if;
   update public.pms_daily_figures set source = 'practice' where location_id = loc and day = '2026-06-16';
-  r := pg_temp.counts(uo, org, loc, '2026-06-01'); if r not like '30 known 20 336 2 |%' then v := v || ' practice ' || r; end if;
+  r := pg_temp.counts(uo, org, loc, '2026-06-01'); if r not like '30 known 600 336 2 |%' then v := v || ' practice ' || r; end if;
   update public.pms_connections set rooms_to_sell = null where location_id = loc;
+  r := pg_temp.counts(uo, org, loc, '2026-06-01'); if r not like '30 known 600 336 2 |%' then v := v || ' a month that is over lost its number ' || r; end if;
+  delete from private.fin_rooms_to_sell where location_id = loc;
   r := pg_temp.counts(uo, org, loc, '2026-06-01'); if r not like '30 no_rooms_to_sell 336 2 |%' then v := v || ' no number ' || r; end if;
   update public.pms_connections set rooms_to_sell = 20, mode = 'practice' where location_id = loc;
   r := pg_temp.counts(uo, org, loc, '2026-06-01'); if r not like '30 not_connected | known%' then v := v || ' a practice connection ' || r; end if;
@@ -194,7 +196,56 @@ begin
   end if;
   if v = '' then passed := passed + 1; else fails := fails || ('K7' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE KEY FIGURES TESTS FAILED (%/7): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE KEY FIGURES TESTS PASSED (%/7)', passed;
+  -- K8 rooms to sell have a start date, a month that is over keeps the number of then, and a closed month keeps all of its counts
+  v := '';
+  perform set_config('request.jwt.claims', '', true);
+  delete from public.sales_records where location_id = loc; delete from public.pms_daily_figures where location_id = loc;
+  insert into public.pms_daily_figures (organisation_id, location_id, day, inhouse_rooms, inhouse_guests, source)
+  select org, loc, g::date, 12, 20, 'rezlynx' from generate_series('2026-05-01'::date, '2026-05-31', '1 day') g;
+  insert into public.sales_records (organisation_id, location_id, day, stream, source, net_pence, covers)
+  select org, loc, g::date, 'food_drink', 'manual', 150000, 50 from generate_series('2026-05-01'::date, '2026-05-31', '1 day') g;
+  delete from private.fin_rooms_to_sell where location_id = loc; update public.pms_connections set rooms_to_sell = null where location_id = loc;
+  update public.pms_connections set rooms_to_sell = 20 where location_id = loc;
+  r := pg_temp.counts(uo, org, loc, '2026-05-01'); if r not like '31 known 620 372 0 | known 1550 0 |%' then v := v || ' the first number ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.pms_set_rooms(%L, 30)', loc)); if r <> '' then v := v || ' from today ' || r; end if;
+  r := pg_temp.counts(uo, org, loc, '2026-05-01'); if r not like '31 known 620 372 0 |%' then v := v || ' an old month changed ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.pms_set_rooms_from(%L, 25, %L)', loc, '2026-05-22')); if r <> '' then v := v || ' from a day ' || r; end if;
+  r := pg_temp.counts(uo, org, loc, '2026-05-01'); if r not like '31 known 670 372 0 |%' then v := v || ' 21 days of 20 and 10 of 25 ' || r; end if;
+  if (select rooms_to_sell from public.pms_connections where location_id = loc) <> 25 then v := v || ' the number of today;'; end if;
+  if pg_temp.as_user(uo, format('select public.pms_set_rooms_from(%L, 25, %L)', loc, private.org_today(org) + 1)) not like 'ERR:P0001%' then v := v || ' tomorrow;'; end if;
+  if pg_temp.as_user(ug, format('select public.pms_set_rooms_from(%L, 9, %L)', loc, '2026-05-01')) not like 'ERR%' and not (select bool_or(rp.permission_key = 'pms.manage') from public.role_permissions rp join public.roles q on q.id = rp.role_id where q.organisation_id = org and q.key = 'general_manager') then v := v || ' without permission;'; end if;
+  if pg_temp.as_user(ub, format('select public.pms_set_rooms_from(%L, 9, %L)', loc, '2026-05-01')) not like 'ERR%' then v := v || ' another business;'; end if;
+  perform pg_temp.as_user(uo, format('select public.pms_set_rooms_from(%L, 25, %L)', loc, '2026-05-22'));
+  -- a number typed for practice figures is no record
+  update public.pms_connections set mode = 'practice' where location_id = loc;
+  perform pg_temp.as_user(uo, format('select public.pms_set_rooms_from(%L, 7, %L)', loc, '2026-05-01'));
+  if exists (select 1 from private.fin_rooms_to_sell h where h.location_id = loc and h.rooms = 7) then v := v || ' practice rooms;'; end if;
+  perform set_config('request.jwt.claims', '', true);
+  update public.pms_connections set rooms_to_sell = 25 where location_id = loc; update public.pms_connections set mode = 'live' where location_id = loc;
+  -- closed: hours by the clock at that time
+  perform set_config('request.jwt.claims', '', true);
+  insert into private.fin_not_used (organisation_id, location_id, line, from_month, state) select org, loc, x.key, '2025-01-01', 'not_used' from private.fin_lines x where x.needed and x.key <> 'wages' or x.section = 'stock' or x.key = 'employer_costs'
+  on conflict do nothing;
+  delete from private.fin_sources where organisation_id = org and figure = 'wages';
+  p := (select m.id from public.memberships m join public.staff_profiles sp on sp.membership_id = m.id join private.pay_rates pr on pr.membership_id = m.id where m.organisation_id = org limit 1);
+  insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, status, break_minutes_override, method)
+  values (org, loc, p, '2026-05-05 09:00+01', '2026-05-05 11:00+01', 'approved', 0, 'manager');
+  k := pg_temp.counts(uo, org, loc, '2026-05-01'); if k not like '%| known 120' then v := v || ' before closing ' || k; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_set_month_status(%L, %L, %L, %L, %L, true)', org, loc, '2026-05-01', 'locked', 'Done')); if r <> '' then v := v || ' closing ' || r; end if;
+  perform set_config('request.jwt.claims', '', true);
+  update public.sales_records set covers = 90 where location_id = loc and day = '2026-05-03';
+  delete from public.pms_daily_figures where location_id = loc and day = '2026-05-04';
+  perform pg_temp.as_user(uo, format('select public.pms_set_rooms_from(%L, 50, %L)', loc, '2026-05-01'));
+  perform set_config('request.jwt.claims', '', true);
+  insert into private.fin_sources (organisation_id, location_id, figure, owner) values (org, loc, 'wages', 'bills');
+  r := pg_temp.counts(uo, org, loc, '2026-05-01'); if r <> k then v := v || ' a closed month changed ' || r; end if;
+  r := pg_temp.counts(ug, org, loc, '2026-05-01'); if r <> regexp_replace(k, 'known 120$', 'hidden') then v := v || ' hours of a closed month ' || r; end if;
+  -- opened again, it counts anew
+  r := pg_temp.as_user(uo, format('select public.fin_set_month_status(%L, %L, %L, %L, %L)', org, loc, '2026-05-01', 'provisional', 'Look')); if r <> '' then v := v || ' opening ' || r; end if;
+  r := pg_temp.counts(uo, org, loc, '2026-05-01'); if r <> '31 known 1550 360 1 | known 1590 0 | not_clocked' then v := v || ' opened ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('K8' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE KEY FIGURES TESTS FAILED (%/8): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE KEY FIGURES TESTS PASSED (%/8)', passed;
 end;
 $t$;

@@ -26,7 +26,7 @@ import {
   type OverviewRow,
   type PlaceStatus,
 } from "../overview";
-import { amountWords, formatShare, shareWords, type Say } from "../pl-words";
+import { amountWords, formatShare, shareWords, unenteredWords, type Say } from "../pl-words";
 import { buildView, type PlView } from "../profit-loss";
 import { loadView } from "../profit-loss-load";
 import { WHOLE_BUSINESS } from "../schemas";
@@ -45,6 +45,7 @@ const STATUS_TONE: Record<PlaceStatus, React.ComponentProps<typeof Badge>["tone"
   incomplete: "neutral",
   no_budget: "neutral",
   wages_high: "warning",
+  wages_share: "warning",
   below: "warning",
   on_budget: "success",
 };
@@ -98,7 +99,7 @@ export async function Overview({
           place === null
             ? buildView(
                 data.rows.filter((r) => r.locationId === l.id),
-                { place: l.id, seesPay, inUse: () => [l.id] },
+                { place: l.id, seesPay, open, inUse: () => [l.id] },
               )
             : view;
         const beside = (place === null ? plans[i]?.view : plan?.view) ?? null;
@@ -137,12 +138,25 @@ export async function Overview({
           title: t("overview.wagesOver"),
           meta: t("overview.wagesOverMeta", { place: p.name, month: words }),
           word:
-            pence !== null && pence > 0
+            pence !== null
               ? t("overview.against.over", { amount: formatPence(pence) })
               : t("overview.status.wages_high"),
           tone: "danger" as const,
         };
       }),
+    ...places
+      .filter((p) => p.status === "wages_share")
+      .map((p) => ({
+        key: `share-${p.id}`,
+        href: `${base}/profit-and-loss?month=${month.slice(0, 7)}&property=${p.id}`,
+        title: t("overview.wagesShare"),
+        meta: t("overview.wagesShareMeta", { place: p.name, month: words }),
+        word: t("overview.wagesShareWord", {
+          share: shareWords(t, groupOf(p.view, "wages")),
+          budget: shareWords(t, groupOf(p.plan!, "wages")),
+        }),
+        tone: "warning" as const,
+      })),
     ...budgets
       .filter((b) => b.status === "sent" && covered(b.location_id))
       .map((b) => ({
@@ -325,16 +339,22 @@ function Strip({
           label={t("overview.tiles.ebitda")}
           value={amountWords(t, ebitda)}
           footnote={
-            ebitda.margin === "known"
-              ? t("overview.ofSales", { share: formatShare(ebitda.marginBp!) })
-              : undefined
+            ebitda.unentered.length
+              ? unenteredWords(t, ebitda.unentered)
+              : ebitda.margin === "known"
+                ? t("overview.ofSales", { share: formatShare(ebitda.marginBp!) })
+                : undefined
           }
         />
         <StatTile
           icon={Users}
           label={t("overview.tiles.wages")}
           value={wages.word === "hidden" ? t("pl.words.hidden") : shareWords(t, wages)}
-          footnote={share(wagesPlan && { value: wagesPlan.marginBp })}
+          footnote={
+            wages.unentered.length
+              ? unenteredWords(t, wages.unentered)
+              : share(wagesPlan && { value: wagesPlan.marginBp })
+          }
         />
         {food.now.why?.key === "no_sales" ? null : (
           <StatTile
@@ -343,7 +363,11 @@ function Strip({
             value={
               food.now.value === null ? t("pl.words.incomplete") : unitWords("bp", food.now.value)
             }
-            footnote={share(food.plan)}
+            footnote={
+              food.now.value !== null && food.unentered.length
+                ? unenteredWords(t, food.unentered)
+                : share(food.plan)
+            }
           />
         )}
       </StatTileRow>
@@ -360,7 +384,9 @@ function againstCell(t: Say, r: OverviewRow): FigureCell {
       value: t(
         r.now.word === "hidden" || r.plan?.word === "hidden"
           ? "pl.words.hidden"
-          : "overview.against.unknown",
+          : r.now.unentered.length
+            ? "overview.against.unentered"
+            : "overview.against.unknown",
       ),
       tone: "quiet",
     };
@@ -401,11 +427,16 @@ function ProfitTable({
         name: t(`pl.rows.${r.key}`),
         strong: r.key === "ebitda",
         note:
-          r.key === "ebitda" && r.now.missing.length
-            ? t("pl.meta.missingLines", {
+          [
+            r.key === "ebitda" &&
+              r.now.missing.length &&
+              t("pl.meta.missingLines", {
                 lines: r.now.missing.map((k) => t(`lines.${k}`)).join(", "),
-              })
-            : undefined,
+              }),
+            r.now.unentered.length && unenteredWords(t, r.now.unentered),
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined,
         cells: [
           { value: amountWords(t, r.now) },
           ...(plan ? [{ value: r.plan ? amountWords(t, r.plan) : t("pl.budget.absent") }] : []),

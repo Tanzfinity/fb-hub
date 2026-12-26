@@ -9,7 +9,8 @@ import {
   throwDbError,
   type Translate,
 } from "@/core/server-action";
-import { connectionSchema, locationSchema, roomsSchema } from "./schemas";
+import { londonToday } from "@/core/time";
+import { connectionSchema, locationSchema, roomsFromSchema, roomsSchema } from "./schemas";
 
 const OPTIONS: Parameters<typeof runAction>[1] = {
   namespace: "pms",
@@ -65,10 +66,13 @@ export async function setRooms(_: ActionResult, fd: FormData): Promise<ActionRes
     const parsed = roomsSchema.safeParse({ roomsToSell: fd.get("roomsToSell") });
     if (!where.success) return invalidInput();
     if (!parsed.success) throw new ActionError(t("errors.rooms"));
-    const { error } = await supabase.rpc("pms_set_rooms", {
-      p_location: where.data.locationId,
-      p_rooms: parsed.data.roomsToSell,
-    });
+    const from = roomsFromSchema.safeParse(fd.get("roomsFrom"));
+    if (!from.success || (from.data && from.data > londonToday()))
+      throw new ActionError(t("errors.roomsFrom"));
+    const rooms = { p_location: where.data.locationId, p_rooms: parsed.data.roomsToSell };
+    const { error } = from.data
+      ? await supabase.rpc("pms_set_rooms_from", { ...rooms, p_from: from.data })
+      : await supabase.rpc("pms_set_rooms", rooms);
     if (error) await pmsDbError(error, t);
     return { message: t("saved.rooms") };
   });

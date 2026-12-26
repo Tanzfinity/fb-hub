@@ -36,7 +36,7 @@ const counts = (id: "house" | "kitchen", over: Partial<KeyCounts> = {}): KeyCoun
     location_id: id,
     days: 30,
     rooms_state: c.roomsToSell ? "known" : "not_connected",
-    rooms_to_sell: c.roomsToSell ?? null,
+    rooms_available: c.roomsToSell ? c.roomsToSell * 30 : null,
     rooms_sold: c.roomsSold ?? null,
     rooms_missing: c.roomsToSell ? 0 : null,
     covers_state: "known",
@@ -211,15 +211,16 @@ describe("a figure is left out, with the reason, when something it needs is not 
     expect(
       of(input(swap("stock_drink", { area: "shared" }, "house")), "fbGrossProfit").now.why,
     ).toEqual({
-      key: "not_split",
+      key: "not_split_at",
       lines: ["stock_drink"],
+      places: ["house"],
     });
     const rows = ROWS.map((r) =>
       lineSection(r.line) === "wages" ? { ...r, area: "shared" as const } : r,
     );
     expect(values(input(rows))).toMatchObject({
-      primeCost: "not_split",
-      costPerRoom: "not_split",
+      primeCost: "not_split_at",
+      costPerRoom: "not_split_at",
       wages: 3_820,
     });
   });
@@ -261,7 +262,8 @@ describe("beside the budget", () => {
   ];
   it("the budget's own rooms and covers, never the counted ones", () => {
     const o = input(ROWS, { plan, drivers });
-    expect(of(o, "roomsSold").plan).toEqual({ value: 6_875 });
+    // 68.75%, rounded once to what is shown.
+    expect(of(o, "roomsSold").plan).toEqual({ value: 6_880 });
     // £88,200.00 ÷ 825 rooms
     expect(of(o, "roomRate").plan).toEqual({ value: 10_691 });
     expect(of(o, "spendPerHead").plan).toEqual({ value: 3_026 });

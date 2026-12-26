@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { saveConnection, setRooms, syncNow } from "../actions";
 import type { PmsConnection } from "../queries";
@@ -151,6 +151,14 @@ export async function ConnectionCard({
               defaultValue={connection.rooms_to_sell ?? ""}
               className="sm:w-40"
             />
+          </Field>
+          <Field
+            id={`rooms-from-${property.id}`}
+            label={t("form.roomsFrom")}
+            optionalLabel={t("form.optional")}
+            hint={t("form.roomsFromHint")}
+          >
+            <Input name="roomsFrom" type="date" max={londonToday()} className="sm:w-48" />
           </Field>
           <div>
             <SubmitButton size="md" variant="secondary">

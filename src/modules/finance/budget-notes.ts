@@ -88,11 +88,16 @@ export function noteWords(t: Say, b: Noted): string[] {
 }
 
 /** Where the budget beside a profit and loss comes from: more than one when the year of the business changed. */
-export function planWords(t: Say, budgets: { name: string; version: number }[]): string {
-  if (budgets.length === 1) return t("pl.budget.from", budgets[0]);
+export function planWords(
+  t: Say,
+  budgets: { name: string; version: number }[],
+  open = false,
+): string {
+  // In a month that isn't over there is no difference to explain.
+  const how = open ? "" : ` ${t("pl.budget.how")}`;
+  if (budgets.length === 1) return t("pl.budget.from", budgets[0]) + how;
   const names = budgets.map((b) => t("budgets.compare.name", b));
-  return t("pl.budget.fromSeveral", {
-    names: names.slice(0, -1).join("; "),
-    last: names.at(-1)!,
-  });
+  return (
+    t("pl.budget.fromSeveral", { names: names.slice(0, -1).join("; "), last: names.at(-1)! }) + how
+  );
 }

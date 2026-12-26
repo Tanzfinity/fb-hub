@@ -1,4 +1,4 @@
-import { buildView, findRow, type Cell, type PlView } from "./profit-loss";
+import { ANYWHERE, buildView, findRow, type Cell, type PlView } from "./profit-loss";
 import type { FinRow } from "./statement";
 
 /** The overview of a month: the groups of the profit and loss beside the budget, and how each property does. Pure. */
@@ -14,7 +14,7 @@ export const OVERVIEW_ROWS = [
 export type OverviewKey = (typeof OVERVIEW_ROWS)[number];
 
 export type Against = {
-  /** The amount less the budget; null when one of them is not known, hidden or not whole. */
+  /** The amount less the budget; null when one of them is not known, hidden or not whole, or when a budgeted cost in it is not entered. */
   pence: number | null;
   verdict: "better" | "worse" | "same" | null;
 };
@@ -37,7 +37,7 @@ const counted = (c: Cell) => (c.word === "held_by_business" ? 0 : c.pence);
 
 export function againstOf(key: OverviewKey, now: Cell, plan: Cell): Against {
   const [a, b] = [counted(now), counted(plan)];
-  if (a === null || b === null) return { pence: null, verdict: null };
+  if (a === null || b === null || now.unentered.length) return { pence: null, verdict: null };
   const pence = a - b;
   const good = key === "sales" || key === "ebitda" ? pence : -pence;
   return { pence, verdict: pence === 0 ? "same" : good > 0 ? "better" : "worse" };
@@ -74,7 +74,7 @@ export function overviewRows(view: PlView, plan: PlView | null, open: boolean): 
  * null when there is nothing. Hidden pay stays hidden, as everywhere.
  */
 export function businessOwn(rows: FinRow[], seesPay: boolean): PlView | null {
-  const own = rows.filter((r) => r.locationId === null);
+  const own = rows.filter((r) => r.locationId === null && r.source !== ANYWHERE);
   if (!own.length) return null;
   const view = buildView(own, { place: null, seesPay, inUse: () => [] });
   const none = (["sales", "ebitda"] as const).every((k) => groupOf(view, k).pence === 0);
@@ -83,7 +83,14 @@ export function businessOwn(rows: FinRow[], seesPay: boolean): PlView | null {
 
 /** Messages: finance.overview.status. */
 export type PlaceStatus =
-  "not_over" | "hidden" | "incomplete" | "no_budget" | "wages_high" | "below" | "on_budget";
+  | "not_over"
+  | "hidden"
+  | "incomplete"
+  | "no_budget"
+  | "wages_high"
+  | "wages_share"
+  | "below"
+  | "on_budget";
 
 /** One percentage point, in hundredths of a per cent: less is noise. */
 const WAGES_OVER = 100;
@@ -94,10 +101,19 @@ export function placeStatus(view: PlView, plan: PlView | null, open: boolean): P
   if (ebitda.word === "hidden") return "hidden";
   if (ebitda.pence === null) return "incomplete";
   if (open) return "not_over";
+  if (ebitda.unentered.length) return "incomplete";
   const target = plan && groupOf(plan, "ebitda");
   if (!target || target.pence === null) return target?.word === "hidden" ? "hidden" : "no_budget";
-  const [share, planned] = [groupOf(view, "wages").marginBp, groupOf(plan, "wages").marginBp];
-  if (share !== null && planned !== null && share >= planned + WAGES_OVER) return "wages_high";
+  const [wages, budget] = [groupOf(view, "wages"), groupOf(plan, "wages")];
+  if (
+    wages.pence !== null &&
+    budget.pence !== null &&
+    wages.marginBp !== null &&
+    budget.marginBp !== null &&
+    wages.marginBp >= budget.marginBp + WAGES_OVER
+  )
+    // The same wages of lower sales are a higher share, and nobody spent more than was planned.
+    return wages.pence > budget.pence ? "wages_high" : "wages_share";
   return ebitda.pence < target.pence ? "below" : "on_budget";
 }
 

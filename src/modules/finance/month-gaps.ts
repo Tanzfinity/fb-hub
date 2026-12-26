@@ -4,6 +4,7 @@ import {
   missingByProperty,
   unanswered,
   usesAccounts,
+  withBudgeted,
   type MissingLine,
 } from "./missing";
 import { lineStateAt, locationsIn, type FinanceSetup } from "./setup";
@@ -11,7 +12,7 @@ import { lineStateAt, locationsIn, type FinanceSetup } from "./setup";
 /** What a month still needs, by property (null: the business itself), for the list of the overview and for its count. Pure. */
 export function monthGaps(
   setup: FinanceSetup,
-  { rows, days }: Pick<FinanceMonth, "rows" | "days">,
+  { rows, days, unentered }: Pick<FinanceMonth, "rows" | "days" | "unentered">,
   month: string,
 ) {
   // With accounts of the whole business the properties' own figures are not added, so nothing is asked of them.
@@ -21,13 +22,21 @@ export function monthGaps(
   const missing: Map<string | null, MissingLine[]> = missingByProperty(asked, (place, line) =>
     lineStateAt(properties.find((l) => l.id === place)?.line_choices ?? [], line, month),
   );
+  withBudgeted(
+    missing,
+    // Accounts of the whole business have every cost, so nothing is asked beside them.
+    whole ? [] : unentered,
+  );
   // Only the whole business can answer these. The others are told that they are not in their list.
   if (setup.whole_business) {
     const below = unanswered(
       asked,
       properties.map((l) => l.id),
     );
-    if (below.length) missing.set(null, [...(missing.get(null) ?? []), ...below]);
+    // One that the budget has is asked for already.
+    const own = missing.get(null) ?? [];
+    const more = below.filter((b) => !own.some((m) => m.line === b.line));
+    if (more.length) missing.set(null, [...own, ...more]);
   }
   const open = new Map(
     properties.map((l) => [l.id, daysToAsk(days.get(l.id) ?? [], missing.get(l.id))]),

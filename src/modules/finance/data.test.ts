@@ -31,6 +31,13 @@ beforeEach(() => {
   rpc.mockImplementation((fn: string, args: { p_location: string | null }) => {
     if (fn === "fin_refresh")
       return Promise.resolve(answers.shift() ?? { data: "recent", error: null });
+    const none = {
+      location_id: args.p_location,
+      anywhere: false,
+      month: "2026-11-01",
+      line: "marketing",
+      area: "shared",
+    };
     const row = {
       location_id: args.p_location,
       area: "shared",
@@ -44,7 +51,10 @@ beforeEach(() => {
       lock_missing_days: null,
       worked_out_at: at[args.p_location ?? ""] ?? "2026-12-26T10:00:00Z",
     };
-    const result = { data: fn === "fin_missing_days" ? [] : [row], error: null };
+    const result = {
+      data: fn === "fin_missing_days" ? [] : fn === "fin_unentered" ? [none] : [row],
+      error: null,
+    };
     const query = Object.assign(Promise.resolve(result), {
       order: () => query,
       range: () => query,
@@ -64,6 +74,9 @@ describe("loadMonth", () => {
     expect(calls("fin_refresh")).toHaveLength(1);
     // No amount leaves the server.
     expect(month?.rows[0]).not.toHaveProperty("amount_pence");
+    // What the budget has and nobody entered comes with it, and which places are closed.
+    expect(month?.unentered.map((u) => u.line)).toEqual(["marketing"]);
+    expect(month?.closed).toEqual([null]);
   });
 
   it("asks again while another person is working it out", async () => {
@@ -108,10 +121,15 @@ describe("loadRows", () => {
       ["a", "2026-10-01"],
       ["a", "2026-11-01"],
     ]);
-    expect(rpc.mock.calls.at(-1)).toEqual([
-      "fin_profit_and_loss",
-      { p_org: "org-1", p_location: "a", p_from: "2026-09-01", p_to: "2026-11-01" },
-    ]);
+    for (const fn of ["fin_profit_and_loss", "fin_unentered"])
+      expect(calls(fn)).toEqual([
+        { p_org: "org-1", p_location: "a", p_from: "2026-09-01", p_to: "2026-11-01" },
+      ]);
+    expect(got!.rows.at(-1)).toMatchObject({
+      line: "marketing",
+      amountPence: null,
+      status: "not_entered",
+    });
     expect(got).toMatchObject({ current: true, workedOutAt: null });
     expect(got!.rows[0]).toMatchObject({ locationId: "a", line: "rent", amountPence: 5 });
     expect(got!.months[0]).toMatchObject({ status: "locked", changed: false, days: 0 });

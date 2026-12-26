@@ -374,4 +374,11 @@ export const closedDaysSchema = z
     }
     return { locationId: v.locationId, reason: v.reason, days };
   });
+export const nothingSpentSchema = z.object({
+  locationId: place,
+  month: month("month"),
+  line: z.enum(LINE_KEYS, "line"),
+  /** "1": it was a mistake. */
+  undo: tick,
+});
 export const openDaySchema = z.object({ locationId: z.uuid("property"), day: day("closedDays") });

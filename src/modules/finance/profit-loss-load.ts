@@ -1,6 +1,8 @@
 import "server-only";
 import type { Workspace } from "@/core/tenancy";
+import { londonToday } from "@/core/time";
 import { loadRows, type FinanceRows } from "./data";
+import { monthOf } from "./months";
 import { buildView, type Part, type PlView } from "./profit-loss";
 import { locationsIn, type FinanceSetup } from "./setup";
 
@@ -20,6 +22,7 @@ export async function loadView(
     place,
     part,
     seesPay: setup.sees_pay,
+    open: period.to >= monthOf(londonToday()),
     inUse: (month) => (place === null ? locationsIn(setup, month).map((l) => l.id) : [place]),
   });
   return { data, view };

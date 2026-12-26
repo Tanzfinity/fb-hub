@@ -364,6 +364,12 @@ begin
     insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
     values (p_org, p_location, m0, 'shared', 'memo_one_off', v_one_off_sum, 'ok', 'bills');
   end if;
+  -- Costs that somebody said were nothing this month: a £0 that counts as entered, until there is an amount
+  insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
+  select p_org, p_location, m0, case when n.line in ('stock_food', 'stock_drink') then 'food_drink' else 'shared' end, n.line, 0, 'ok', 'nothing_spent'
+  from private.fin_nothing_spent n
+  where n.organisation_id = p_org and n.location_id is not distinct from p_location and n.month = m0
+    and not exists (select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id is not distinct from p_location and r.month = m0 and r.line = n.line);
   end if;
 
   -- Depreciation, interest and tax that the business said it does not have: a £0 somebody confirmed

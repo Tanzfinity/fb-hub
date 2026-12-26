@@ -1,5 +1,5 @@
 import { formatPence } from "@/core/money";
-import { formatMonth } from "./months";
+import { addMonths, formatMonth } from "./months";
 import {
   findRow,
   gapsOf,
@@ -47,6 +47,37 @@ const EXPLAINED = new Set([
 /** What stands for an amount that only the other period has. A figure is worked out, so nobody could have entered it. */
 export const noneWords = (t: Say, kind: PlRow["kind"]) =>
   t(kind === "line" ? "pl.none" : "pl.marginWords.no_sales");
+/** What stands for the amount of a line that only the budget has: nobody was asked for it, so it isn't used or not in the accounts. */
+export const emptyWords = (t: Say, row: PlRow, plan: PlView | null | undefined) =>
+  row.kind === "line" && plan && findRow(plan, row.key) ? t("pl.nothing") : noneWords(t, row.kind);
+
+/** "January 2026 to September 2026, November 2026": three months in a row are said as one. */
+export function monthList(t: Say, months: string[]): string {
+  const runs: string[][] = [];
+  for (const m of [...months].sort()) {
+    const run = runs.at(-1);
+    if (run && addMonths(run.at(-1)!, 1) === m) run.push(m);
+    else runs.push([m]);
+  }
+  return runs
+    .flatMap((r) =>
+      r.length > 2
+        ? [t("pl.period", { from: formatMonth(r[0]), to: formatMonth(r.at(-1)!) })]
+        : r.map(formatMonth),
+    )
+    .join(", ");
+}
+
+const names = (t: Say, lines: LineKey[]) => lines.map((k) => t(`lines.${k}`)).join(", ");
+/** "Nothing entered for Marketing, Card fees." */
+export const unenteredWords = (t: Say, lines: LineKey[]) =>
+  t("pl.meta.unenteredLines", { lines: names(t, lines) });
+/** Why a row is not compared; none for a line that says it already. */
+function unenteredWhy(t: Say, kind: PlRow["kind"], c: Cell, months: boolean): string | null {
+  if (kind !== "line") return unenteredWords(t, c.unentered);
+  if (months) return t("pl.meta.unenteredIn", { months: monthList(t, c.unenteredIn) });
+  return c.word === "not_entered" ? null : t("pl.meta.unenteredSome");
+}
 
 /** What has to be said about a row besides its amount. `months`: name them, when the page shows more than one. */
 export function rowNotes(t: Say, row: PlRow, months = false): string[] {
@@ -56,7 +87,7 @@ export function rowNotes(t: Say, row: PlRow, months = false): string[] {
     for (const reason of c.reasons) notes.push(t(`hidden.${reason}`));
     if (EXPLAINED.has(c.word)) notes.push(t(`pl.meta.${c.word}`));
     if (months && c.months.length)
-      notes.push(t("pl.meta.months", { months: c.months.map(formatMonth).join(", ") }));
+      notes.push(t("pl.meta.months", { months: monthList(t, c.months) }));
   } else {
     if (c.word === "hidden")
       notes.push(
@@ -70,6 +101,10 @@ export function rowNotes(t: Say, row: PlRow, months = false): string[] {
       notes.push(
         t("pl.meta.missingLines", { lines: c.missing.map((k) => t(`lines.${k}`)).join(", ") }),
       );
+  }
+  if (c.unentered.length) {
+    const why = unenteredWhy(t, row.kind, c, months);
+    if (why) notes.push(why);
   }
   if (c.word === "estimate") notes.push(t("pl.words.estimate"));
   return notes;
@@ -103,8 +138,8 @@ export type Difference = {
   verdict: string;
 };
 /**
- * One row against the budget. It counts as the profit counts it, so the rows add up to the totals: nothing entered, or a cost
- * that the business holds, is nothing spent, and a missing amount leaves the row and the totals unknown.
+ * One row against the budget. It counts as the profit counts it, so the rows add up to the totals: a cost that isn't used, or that
+ * the business holds, is nothing spent. A missing amount, or a budgeted cost that nobody entered, leaves the row and the totals open.
  */
 export function differenceOf(
   t: Say,
@@ -117,6 +152,9 @@ export function differenceOf(
   const plan = findRow(planView, row.key)?.cell;
   const none = (words: string): Difference => ({ pence: null, words, verdict: words });
   if (now?.word === "hidden" || plan?.word === "hidden") return none(t("pl.words.hidden"));
+  if (view.open) return none(t("pl.budget.open"));
+  // Which cost it is, and in which months, stands in the notes of the row.
+  if (now?.unentered.length) return none(t("pl.budget.notCompared"));
   const elsewhere = misplaced(view, planView, row);
   if (elsewhere.length)
     return {

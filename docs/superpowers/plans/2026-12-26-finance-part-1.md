@@ -307,8 +307,9 @@ Where this differs from the section above, this is right. The rule for showing p
 
 - One migration, `20270110100100`, only counts rooms, covers and hours. Everything else comes from the rows of the profit and loss.
 - Figures for each room, cover or hour, and the break-even, wait until the month is over. The overview shows an open month without calling it better or worse.
-- "Wages high" is from one percentage point of sales over the budget. "Coming up" has bills by due date; Finance doesn't know yet which are paid.
-- All sales and operating profit for each room (TRevPAR, GOPPAR) take all sales and profit of what is on show, as in picture 7, also of a property without rooms.
+- "Wages over budget" is for an amount over the budget that also takes at least one percentage point more of the sales; a higher share because sales fell says "Wages share up". "Coming up" has bills by due date; Finance doesn't know yet which are paid.
+- After the review of the sums: a budgeted cost that nobody entered is never £0 and stops every comparison with it in (`fin_unentered()`), "Nothing was spent" makes a true zero (`fin_set_nothing_spent()`), months that are not over are not judged, and a closed month keeps its counts. `fin_set_not_used()` could not say it: it holds for every later month, needs `finance.manage` and is not there for the business itself.
+- All sales and operating profit for each room (TRevPAR, GOPPAR) take all sales and profit of what is on show, as in picture 7, also of a property without rooms, which is then named beside the figure.
 - A business's budget that was added up from its properties has no rooms or covers of its own, so those say "Not set" there.
 - "What if", the calculators and choosing figures are left for later parts.
 - **Speed**, on this machine with PostgreSQL 17, five properties, 45,980 shifts, 3,590 takings and 2,200 bills in a year: working out all twelve months from nothing 8.0 s (about 0.7 s a month, each month its own call), again with nothing changed 0.13 s, reading the year's profit and loss 0.02 s, the counts of a month 0.19 s, the budget of a year 0.04 s. Pages: overview 0.3 to 0.5 s, key figures 0.3 to 0.4 s, the month 0.2 to 0.4 s, the year 2.1 s at first and then 0.6 s. The live database is slower; not measured there.

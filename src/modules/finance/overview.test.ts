@@ -150,6 +150,7 @@ it("food margin beside the budget", () => {
   expect(foodMargin(view(HOUSE), view(HOUSE))).toEqual({
     now: { value: 6_920 },
     plan: { value: 6_920 },
+    unentered: [],
   });
   expect(
     foodMargin(view(HOUSE.filter((r) => r.line !== "sales_food_drink")), null).now.why?.key,
@@ -196,9 +197,16 @@ describe("the words of the key figures", () => {
   it("figures with the same reason stand together", () => {
     const why = { value: null, why: { key: "not_over" as const } };
     const rows = [
-      { key: "roomRate", unit: "pence", now: why, plan: null },
-      { key: "revpar", unit: "pence", now: why, plan: null },
-      { key: "roomsSold", unit: "bp", now: { value: 7_000 }, plan: null },
+      { key: "roomRate", unit: "pence", now: why, plan: null, unentered: [], noRooms: [] },
+      { key: "revpar", unit: "pence", now: why, plan: null, unentered: [], noRooms: [] },
+      {
+        key: "roomsSold",
+        unit: "bp",
+        now: { value: 7_000 },
+        plan: null,
+        unentered: [],
+        noRooms: [],
+      },
     ] as never[];
     expect(leftOut(t, rows, names)).toEqual([
       {
@@ -221,12 +229,16 @@ describe("the words of the key figures", () => {
               unit: "pence",
               now: { value: 5_905_090 },
               plan: { value: null, why: { key: "not_set" } },
+              unentered: [],
+              noRooms: [],
             },
             {
               key: "wages",
               unit: "bp",
               now: { value: null, why: { key: "hidden" } },
               plan: { value: 3_820 },
+              unentered: [],
+              noRooms: [],
             },
           ],
         },

@@ -63,8 +63,8 @@ Both ways come to the same EBITDA: 19.1% of sales.
 | Rooms sold | 840 ÷ 1,200 | 70.0% |
 | Average room rate | 88,200.00 ÷ 840 | £105.00 |
 | RevPAR | 88,200.00 ÷ 1,200 | £73.50 |
-| TRevPAR | 200,515.00 ÷ 1,200 | £167.10 |
-| GOPPAR | 59,050.90 ÷ 1,200 | £49.21 |
+| TRevPAR (Fernhill Kitchen has no rooms, and its sales are in it) | 200,515.00 ÷ 1,200 | £167.10 |
+| GOPPAR (the same, with its profit) | 59,050.90 ÷ 1,200 | £49.21 |
 | Cost of a room sold | (18,590.00 + 2,486.55 + 2,960.00 + 1,260.00 + 9,702.00) ÷ 840 | £41.66 |
 | Spend per head | 105,915.00 ÷ 3,480 | £30.44 |
 | Food and drink gross profit | 105,915.00 − 33,651.25 | £72,263.75, 68.2% |
@@ -74,3 +74,14 @@ Both ways come to the same EBITDA: 19.1% of sales.
 | Sales needed to break even | 112,017.60 ÷ (150,248.50 ÷ 200,515.00) | £149,493.73 |
 
 Break-even: 150,248.50 is left of the sales after stock (33,651.25) and department costs (16,615.25). 112,017.60 is every other cost down to EBITDA: wages 76,642.00, shared 14,555.60, property 20,820.00.
+
+For Fernhill House alone TRevPAR is 141,115.00 ÷ 1,200 = £117.60. The page and the file name Fernhill Kitchen beside the two figures of the whole business.
+
+## When something is not entered
+
+October 2026 at Fernhill Kitchen, with sales, food, wages, energy, rent, rates and insurance entered, and nothing for drinks, card fees and marketing. The budget has £4,600.00, £750.00 and £310.00 for those three: £5,660.00.
+
+- Drinks bought, card fees and marketing say "None entered", never £0.00.
+- They have no difference from the budget. Neither has gross profit, GOP or EBITDA, because all three hold one of them. Each names what is not entered.
+- Sales, food, wages, energy and rent are complete, and are compared.
+- "Nothing was spent" makes one of them a true £0.00, which is compared again.

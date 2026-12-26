@@ -7,6 +7,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import type { MonthRow } from "./missing";
 import { monthsBetween } from "./months";
+import { unenteredRows, type Unentered } from "./profit-loss";
 import { locationsIn, type FinanceSetup } from "./setup";
 import type { FinRow } from "./statement";
 
@@ -40,6 +41,10 @@ export type FinanceMonth = {
   current: boolean;
   /** Days without takings, by property. */
   days: Map<string, { day: string; sales: string[] }[]>;
+  /** Budgeted costs that nobody entered. */
+  unentered: Unentered[];
+  /** The places (null: the business itself) whose month is closed. */
+  closed: (string | null)[];
 };
 /** How often one page waits while another person's request works the month out, and for how long each time. */
 const WAITS = 3;
@@ -86,6 +91,31 @@ const refreshOnce = (org: string, places: (string | null)[], months: string[]) =
   places.length === 0
     ? Promise.resolve(true)
     : refreshed(org, places.map((p) => p ?? "").join(" "), months.join(" "));
+/** Budgeted costs without anything entered: names of lines, never an amount. */
+async function loadUnentered(
+  ws: Workspace,
+  place: string | null,
+  from: string,
+  to: string,
+): Promise<Unentered[]> {
+  const supabase = await createClient();
+  const result = await fetchAll((first, last) =>
+    supabase
+      .rpc("fin_unentered", {
+        p_org: ws.organisation.id,
+        p_location: place,
+        p_from: from,
+        p_to: to,
+      })
+      .order("month")
+      .order("location_id")
+      .order("line")
+      .order("area")
+      .range(first, last),
+  );
+  return must("The budgeted costs", result) as Unentered[];
+}
+
 /** The whole business at once, or every property that the person covers. */
 const placesIn = (setup: FinanceSetup, month: string) =>
   setup.whole_business ? [null] : locationsIn(setup, month).map((l) => l.id);
@@ -110,7 +140,7 @@ export const loadMonth = cache(async function loadMonth(
 
   const current = await refreshMonth(ws, setup, month);
 
-  const [results, missing] = await Promise.all([
+  const [results, missing, unentered] = await Promise.all([
     Promise.all(
       places.map((place) =>
         fetchAll((from, to) =>
@@ -128,6 +158,7 @@ export const loadMonth = cache(async function loadMonth(
         supabase.rpc("fin_missing_days", { p_org, p_location, p_month: month }),
       ),
     ),
+    Promise.all(places.map((place) => loadUnentered(ws, place, month, month))),
   ]);
   if (results.some((r) => r.error?.code === "55P03")) return null;
   const all = results.flatMap((r) => must("The month", r));
@@ -143,6 +174,8 @@ export const loadMonth = cache(async function loadMonth(
     workedOutAt: times.sort().at(0) ?? null,
     current,
     days: new Map(properties.map((id, i) => [id, must("The days without takings", missing[i])])),
+    unentered: unentered.flat(),
+    closed: [...new Set(all.flatMap((r) => (r.month_status === "locked" ? [r.location_id] : [])))],
   };
 });
 
@@ -177,15 +210,18 @@ export async function loadRows(
   const supabase = await createClient();
   const p_org = ws.organisation.id;
   const current = await refreshOnce(p_org, [place], monthsBetween(from, to));
-  const result = await fetchAll((first, last) =>
-    supabase
-      .rpc("fin_profit_and_loss", { p_org, p_location: place, p_from: from, p_to: to })
-      .order("month")
-      .order("location_id")
-      .order("line")
-      .order("area")
-      .range(first, last),
-  );
+  const [result, unentered] = await Promise.all([
+    fetchAll((first, last) =>
+      supabase
+        .rpc("fin_profit_and_loss", { p_org, p_location: place, p_from: from, p_to: to })
+        .order("month")
+        .order("location_id")
+        .order("line")
+        .order("area")
+        .range(first, last),
+    ),
+    loadUnentered(ws, place, from, to),
+  ]);
   if (result.error?.code === "55P03") return null;
   const all = must("The profit and loss", result);
   const months = new Map<string, PlaceMonth>();
@@ -200,15 +236,18 @@ export async function loadRows(
     });
   const times = [...months.values()].flatMap((m) => (m.status !== "locked" && m.at ? [m.at] : []));
   return {
-    rows: all.map((r) => ({
-      locationId: r.location_id,
-      month: r.month,
-      area: r.area as FinRow["area"],
-      line: r.line as FinRow["line"],
-      amountPence: r.amount_pence,
-      status: r.status as FinRow["status"],
-      source: r.source,
-    })),
+    rows: [
+      ...all.map((r) => ({
+        locationId: r.location_id,
+        month: r.month,
+        area: r.area as FinRow["area"],
+        line: r.line as FinRow["line"],
+        amountPence: r.amount_pence,
+        status: r.status as FinRow["status"],
+        source: r.source,
+      })),
+      ...unenteredRows(unentered),
+    ],
     months: [...months.values()],
     workedOutAt: times.sort().at(0) ?? null,
     current,

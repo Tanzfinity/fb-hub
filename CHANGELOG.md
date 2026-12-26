@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: a cost nobody entered is never good news (26/12/2026, not live yet)
+
+- **A cost that the budget has and nobody entered** says "None entered", or "Nothing entered in" with the months. That line, and every total with it in, has no difference and no better or worse: on the overview, in the profit and loss, in the status of a property and in downloads. It is listed under "Still needed".
+- **"Nothing was spent"**: one button beside a missing cost says that it was £0 this month, and can be undone while the month is open.
+- **A month that isn't over is not judged** against the budget of the whole month in the profit and loss either. The year so far ends with the last month that is over, and says so.
+- **A closed month keeps its rooms, covers and hours**, and so its key figures. The number of rooms to sell has a date it counts from (Settings, hotel system), so earlier months keep the number they had.
+- **Prime cost and the cost of a room sold** are left out, with the property named, when one property has its wages or stock in one sum for the whole property. Before, that property's cost was missing from the figure.
+- **"Wages over budget"** is only for wages over budget. A higher share because sales fell has its own words.
+- **TRevPAR and GOPPAR of the whole business** name a property without rooms, whose sales and costs are in them.
+- Rooms sold are rounded once.
+- `20270110100030`, `040`, `060`, `090` and `100`, not live, were changed for it.
+
 ## Finance: one person's pay can't be worked out by a change (26/12/2026, not live yet)
 
 - **Nothing that somebody without pay access can do in Finance gives a small group's pay away.** An agency's bill of 1p, or another source for agency staff, used to take the clocked agency workers out of the wage total; with one worker, the difference was their pay. The total now shows only with enough agency workers, or none.

@@ -79,6 +79,12 @@ const CASES = [
     { locationId: ID, reason: "Christmas Day", "day_2026-12-25": "on" },
   ],
   ["reopenDay", "finance.bills", "fin_set_closed_day", { locationId: ID, day: "2026-12-25" }],
+  [
+    "sayNothingSpent",
+    "finance.bills",
+    "fin_set_nothing_spent",
+    { locationId: "business", month: "2026-11-01", line: "marketing" },
+  ],
   ["endRegularCost", "finance.bills", "fin_end_regular_cost", { id: ID, lastMonth: "2026-12-01" }],
   [
     "saveSales",

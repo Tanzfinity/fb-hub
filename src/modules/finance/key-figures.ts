@@ -1,6 +1,7 @@
 import { daysIn } from "./budget";
 import { findRow, misplaced, type Cell, type PlView } from "./profit-loss";
 import {
+  LINE_KEYS,
   lineSection,
   marginBp,
   type Area,
@@ -21,7 +22,8 @@ export type KeyCounts = {
   /** Days of the month that are over. */
   days: number;
   rooms_state: string;
-  rooms_to_sell: number | null;
+  /** Rooms to sell, added up over the days that are over. */
+  rooms_available: number | null;
   rooms_sold: number | null;
   rooms_missing: number | null;
   covers_state: string;
@@ -48,6 +50,8 @@ export const WHYS = [
   "no_covers",
   "covers_missing",
   "not_split",
+  "not_split_at",
+  "none_entered",
   "not_clocked",
   "no_hours",
   "no_margin",
@@ -101,6 +105,10 @@ export type KeyRow = {
   now: Value;
   /** null: no approved budget has this month. */
   plan: Value | null;
+  /** Budgeted costs in it that nobody entered: the figure is without them. */
+  unentered: LineKey[];
+  /** Properties without rooms whose sales and costs are in a figure for each room. */
+  noRooms: string[];
 };
 
 /** The figures that hold pay: with hidden pay none of them has a value. */
@@ -134,6 +142,8 @@ function amount(c: Cell | undefined): Value {
   if (!c) return out("missing");
   if (c.word === "hidden") return out("hidden");
   if (c.missing.length) return out("missing", { lines: c.missing });
+  // Nothing entered adds nothing; the figure says which costs it is without.
+  if (c.word === "not_entered") return { value: 0 };
   if (c.pence === null) return out(c.word === "held_by_business" ? "held" : "missing");
   return { value: c.pence };
 }
@@ -152,7 +162,89 @@ const over = (a: Value, n: Count, none: Why["key"], scale = 1): Value =>
         ? out(none)
         : { value: round((a.value * n.per * scale) / n.value) };
 
-function figures(v: PlView, n: Counts): Record<KeyKey, Value> {
+type Part = "rooms" | "food_drink";
+/** The places (null: the business itself) that have sales of a part. */
+const sellersOf = (v: PlView, part: Part) =>
+  new Set(
+    v.kept
+      .filter((r) => r.line === `sales_${part}` && !r.zero && r.status !== "not_entered")
+      .map((r) => r.locationId),
+  );
+
+/**
+ * Why a cost of one part of the business can't be given. It counts only when it is recorded for the part itself, at every place that
+ * sells there: stock or wages that one of them has in one sum for several parts would make the part look cheap, however well the
+ * others are split. `sells`: who sells there; a budget of the whole business doesn't say it.
+ */
+function unsplit(
+  v: PlView,
+  part: Part,
+  term: "stock" | "wages" | "direct",
+  lines: LineKey[],
+  sells: Set<string | null>,
+): Value | null {
+  const places = new Map<
+    string | null,
+    { line: LineKey; area: Area | "all"; zero: boolean; held: boolean }[]
+  >();
+  const add = (
+    place: string | null,
+    x: { line: LineKey; area: Area | "all"; zero: boolean; held: boolean },
+  ) => places.set(place, [...(places.get(place) ?? []), x]);
+  for (const r of v.kept)
+    if (lines.includes(r.line)) add(r.locationId, { ...r, held: r.status === "held_by_business" });
+  for (const place of sellersOf(v, part)) if (!places.has(place)) places.set(place, []);
+  // The budget of the whole business: where each property's own budget has its costs.
+  const planned = new Set<string | null>();
+  for (const [id, by] of v.placesOf)
+    if (!places.has(id) && sells.has(id)) {
+      planned.add(id);
+      for (const line of lines)
+        for (const area of by.get(line) ?? []) add(id, { line, area, zero: false, held: false });
+    }
+  const split = new Map<string | null, LineKey[]>();
+  const none: (string | null)[] = [];
+  const here = (place: string | null) => sells.has(place) || sellersOf(v, part).has(place);
+  for (const [place, rows] of places) {
+    const some = rows.filter((r) => !r.zero && !r.held);
+    const at = (line: LineKey, area: string) =>
+      some.some((r) => r.line === line && r.area === area);
+    const has = lines.filter((k) => at(k, part));
+    const shared = lines.filter((k) => at(k, "shared"));
+    // Held costs are a sum at the business, which says for itself whether it is split.
+    const ofBusiness = lines.some((k) => rows.some((r) => r.line === k && r.held));
+    const elsewhere =
+      term === "direct"
+        ? shared.filter((k) => !has.includes(k))
+        : term === "stock" && (has.length || !here(place))
+          ? shared
+          : has.length || !here(place)
+            ? []
+            : lines.filter((k) => some.some((r) => r.line === k));
+    if (elsewhere.length) split.set(place, elsewhere);
+    else if (term !== "direct" && here(place) && !has.length && !planned.has(place))
+      if (ofBusiness) split.set(place, lines.slice(0, 1));
+      else if (!rows.length) none.push(place);
+  }
+  const ids = (list: Iterable<string | null>) => [...list].flatMap((id) => id ?? []);
+  if (split.size) {
+    const found = new Set([...split.values()].flat());
+    const at = ids(split.keys());
+    return out(at.length ? "not_split_at" : "not_split", {
+      lines: LINE_KEYS.filter((k) => found.has(k)),
+      ...(at.length ? { places: at } : {}),
+    });
+  }
+  if (!none.length) return null;
+  const at = ids(none);
+  const asked = term === "wages" ? lines.slice(0, 1) : lines;
+  return at.length
+    ? out("none_entered", { lines: asked, places: at })
+    : out("missing", { lines: asked });
+}
+
+type Figures = { values: Record<KeyKey, Value>; unentered: Partial<Record<KeyKey, LineKey[]>> };
+function figures(v: PlView, n: Counts, actual: PlView = v): Figures {
   const get = (key: string) => findRow(v, key)?.cell;
   const sales = get("sales");
   const matched = !findRow(v, "accounts_not_matched");
@@ -167,29 +259,16 @@ function figures(v: PlView, n: Counts): Record<KeyKey, Value> {
   };
   const hiddenPay = gopTerm("wages")?.word === "hidden";
   const held = (lines: LineKey[]) => v.statement.heldByBusiness.filter((k) => lines.includes(k));
-  /**
-   * One part of the business. A cost counts only when it is recorded for the part itself: stock or wages that the records have in
-   * one sum for several parts would make the part look cheap.
-   */
-  const part = (key: "rooms" | "food_drink") => {
+  const part = (key: Part) => {
     const of = terms(key);
     const cost = (term: "stock" | "wages" | "direct", lines: LineKey[]): Value => {
       if (term === "wages" && hiddenPay) return out("hidden");
       const a = known(of(term));
       if (a.value === null) return a;
       if (held(lines).length) return out("held", { lines: held(lines) });
-      const has = (k: LineKey, area: Area) => v.places.get(k)?.has(area) ?? false;
-      const elsewhere =
-        term === "direct"
-          ? lines.filter((k) => has(k, "shared") && !has(k, key))
-          : lines.some((k) => has(k, key))
-            ? term === "stock"
-              ? lines.filter((k) => has(k, "shared"))
-              : []
-            : lines.slice(0, 1);
-      return elsewhere.length ? out("not_split", { lines: elsewhere }) : a;
+      return unsplit(v, key, term, lines, sellersOf(actual, key)) ?? a;
     };
-    return { sales: known(of("sales")), cost };
+    return { sales: known(of("sales")), cost, of };
   };
   const less = (...list: Value[]): Value => {
     const open = list.find((x) => x.value === null);
@@ -234,15 +313,19 @@ function figures(v: PlView, n: Counts): Record<KeyKey, Value> {
     if (n.sold.value === null) return n.sold;
     return n.available.value === 0
       ? out("no_rooms_to_sell")
-      : {
-          value: round(
-            (n.sold.value * 10_000) / n.sold.per / (n.available.value / n.available.per),
-          ),
-        };
+      : { value: marginBp(n.sold.value * n.available.per, n.available.value * n.sold.per)! };
   };
   const wages = share(gopTerm("wages"));
+  const without = (...cells: (Cell | undefined)[]) => {
+    const list = new Set(cells.flatMap((c) => c?.unentered ?? []));
+    return LINE_KEYS.filter((k) => list.has(k));
+  };
+  const [ofGop, ofEbitda, ofNet] = (["gop", "ebitda", "netProfit"] as const).map((k) =>
+    without(get(k)),
+  );
+  const ofStock = without(food.of("stock"));
 
-  return {
+  const values = {
     roomsSold: occupancy(),
     roomRate: over(rooms.sales, n.sold, "no_rooms_sold"),
     revpar: over(rooms.sales, n.available, "no_rooms_to_sell"),
@@ -265,16 +348,41 @@ function figures(v: PlView, n: Counts): Record<KeyKey, Value> {
     netMargin: share(get("netProfit")),
     breakEven: breakEven(),
   };
+  return {
+    values,
+    unentered: {
+      goppar: ofGop,
+      gop: ofGop,
+      gopMargin: ofGop,
+      ebitda: ofEbitda,
+      ebitdaMargin: ofEbitda,
+      breakEven: ofEbitda,
+      netProfit: ofNet,
+      netMargin: ofNet,
+      costPerRoom: without(rooms.of("wages"), rooms.of("direct")),
+      fbGrossProfit: ofStock,
+      fbGrossMargin: ofStock,
+      primeCost: without(food.of("stock"), food.of("wages")),
+      wages: without(gopTerm("wages")),
+    },
+  };
 }
 
 /** What is left of the sales of food and drink after its own stock, in hundredths of a per cent. */
-export function foodMargin(view: PlView, plan: PlView | null): { now: Value; plan: Value | null } {
+export function foodMargin(
+  view: PlView,
+  plan: PlView | null,
+): { now: Value; plan: Value | null; unentered: LineKey[] } {
   const none = out("not_set");
   const of = (v: PlView) =>
-    figures(v, { sold: none, available: none, covers: none, minutes: none }).fbGrossMargin;
+    figures(v, { sold: none, available: none, covers: none, minutes: none }, view);
+  const now = of(view);
   return {
-    now: of(view),
-    plan: plan && (alike(view, plan, "fbGrossMargin") ? of(plan) : out("not_alike")),
+    now: now.values.fbGrossMargin,
+    plan:
+      plan &&
+      (alike(view, plan, "fbGrossMargin") ? of(plan).values.fbGrossMargin : out("not_alike")),
+    unentered: now.unentered.fbGrossMargin ?? [],
   };
 }
 
@@ -376,7 +484,7 @@ export function keyFigures(o: KeyInput): { group: KeyGroup; rows: KeyRow[] }[] {
   );
   const now = figures(o.view, {
     sold: rooms((c) => c.rooms_sold ?? 0),
-    available: rooms((c) => (c.rooms_to_sell ?? 0) * c.days),
+    available: rooms((c) => c.rooms_available ?? 0),
     covers: count(
       withFood,
       [
@@ -394,15 +502,30 @@ export function keyFigures(o: KeyInput): { group: KeyGroup; rows: KeyRow[] }[] {
   const nights = toSell === null ? null : toSell * daysIn(o.month);
   const plan =
     o.plan &&
-    figures(o.plan, {
-      sold:
-        nights === null || soldBp === null
-          ? out("not_set")
-          : { value: nights * soldBp, per: 10_000 },
-      available: nights === null ? out("not_set") : { value: nights, per: 1 },
-      covers: covers === null ? out("not_set") : { value: covers, per: 1 },
-      minutes: out("not_set"),
-    });
+    figures(
+      o.plan,
+      {
+        sold:
+          nights === null || soldBp === null
+            ? out("not_set")
+            : { value: nights * soldBp, per: 10_000 },
+        available: nights === null ? out("not_set") : { value: nights, per: 1 },
+        covers: covers === null ? out("not_set") : { value: covers, per: 1 },
+        minutes: out("not_set"),
+      },
+      o.view,
+    ).values;
+  /** They have sales or costs of their own, and nothing to sell a night in. */
+  const noRooms =
+    o.place === null && withRooms.length
+      ? o.counts
+          .map((c) => c.location_id)
+          .filter(
+            (id) =>
+              !withRooms.some((c) => c.location_id === id) &&
+              o.rows.some((r) => r.locationId === id && r.amountPence),
+          )
+      : [];
   return (Object.keys(KEY_FIGURES) as KeyGroup[])
     .filter((g) => (g === "rooms" ? withRooms.length : g === "food_drink" ? withFood.length : true))
     .map((group) => ({
@@ -411,7 +534,7 @@ export function keyFigures(o: KeyInput): { group: KeyGroup; rows: KeyRow[] }[] {
         // The company's tax belongs to no property.
         .filter(([key]) => o.place === null || (key !== "netProfit" && key !== "netMargin"))
         .map(([key, unit]) => {
-          const value = now[key];
+          const value = now.values[key];
           return {
             key,
             unit,
@@ -420,6 +543,8 @@ export function keyFigures(o: KeyInput): { group: KeyGroup; rows: KeyRow[] }[] {
                 ? out("not_over")
                 : value,
             plan: plan && (alike(o.view, o.plan!, key) ? plan[key] : out("not_alike")),
+            unentered: value.why?.key === "hidden" ? [] : (now.unentered[key] ?? []),
+            noRooms: key === "trevpar" || key === "goppar" ? noRooms : [],
           };
         }),
     }));

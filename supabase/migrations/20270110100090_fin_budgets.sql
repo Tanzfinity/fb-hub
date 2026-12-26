@@ -980,6 +980,59 @@ begin
 end;
 $$;
 
+-- What an approved budget has and nobody has entered: costs with a budget above £0 in a month without any row for that line. It is not
+-- £0, so it is never better than the budget. location_id null: the business itself; anywhere: the budget of the whole business does
+-- not say where. Not asked for: a cost that the set-up says is not used or that the business pays, a month from accounts (they are
+-- complete), a cost somebody said was nothing. Names of lines only; those of pay for
+-- somebody who sees the wage total (without it, everything that contains them is hidden already).
+create function public.fin_unentered(p_org uuid, p_location uuid, p_from date, p_to date)
+returns table (location_id uuid, anywhere boolean, month date, line text, area text)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare v_pay boolean;
+begin
+  perform private.require_finance(p_org, 'finance.view', p_location);
+  perform private.fin_check_months(p_org, p_from, p_to, 13);
+  v_pay := coalesce(private.fin_sees_pay(p_org) or private.fin_sees_wage_totals(p_org), false);
+  return query
+  with z as materialized (
+    select s.location_id, s.month from private.fin_scope(p_org, p_location, p_from, p_to) s where s.month <= private.org_today(p_org)
+  ), r as materialized (
+    select z.location_id, z.month, k.line, k.source ~ '^accounts' or k.source = 'not_in_accounts' as accounts
+    from z left join private.fin_latest_months(p_org) m on m.location_id is not distinct from z.location_id and m.month = z.month
+    cross join lateral (
+      select a.line, a.source from jsonb_populate_recordset(null::private.fin_row, case when m.status = 'locked' then m.rows else '[]' end) a
+      union all select b.line, b.source from private.fin_rows_of(p_org, z.location_id, z.month) b where m.status is distinct from 'locked') k
+  ), b as (
+    select z.location_id, false as anywhere, z.month, l.line, l.area
+    from z join private.fin_budget_lines l on l.budget_id = private.fin_budget_of(p_org, z.location_id, z.month) and l.month = z.month and l.amount_pence > 0
+    where z.location_id is not null
+    union all
+    -- the budget of the whole business: its own costs, and those that it holds for its properties
+    select null, l.area <> 'business', z.month, l.line, case l.area when 'business' then 'shared' else l.area end
+    from z join private.fin_budget_lines l on l.budget_id = private.fin_budget_of(p_org, null, z.month) and l.month = z.month and l.amount_pence > 0
+    where z.location_id is null
+  ), o as (
+    select distinct b.* from b join private.fin_lines k on k.key = b.line and k.section not in ('sales', 'memo', 'unmatched')
+    where (k.section <> 'wages' or v_pay)
+      and not exists (select 1 from r where r.month = b.month and r.accounts and (r.location_id is null or r.location_id is not distinct from b.location_id))
+      and not exists (select 1 from r where r.month = b.month and r.line = b.line and (b.anywhere or r.location_id is not distinct from b.location_id))
+      and case when b.anywhere
+            -- somebody has to have it
+            then not exists (select 1 from z where z.month = b.month and z.location_id is not null) or exists (
+              select 1 from z cross join lateral private.fin_source(p_org, z.location_id, coalesce(private.fin_line_figure(b.line), ''), z.month) s
+              where z.month = b.month and z.location_id is not null and s.owner <> 'none' and private.fin_line_state(p_org, z.location_id, b.line, z.month) <> 'not_used'
+                and not exists (select 1 from r where r.month = b.month and r.accounts and r.location_id = z.location_id))
+            when b.location_id is null then private.fin_line_state(p_org, null, b.line, b.month) = 'used'
+            else private.fin_line_state(p_org, b.location_id, b.line, b.month) in ('used', 'both')
+              and coalesce((select s.owner from private.fin_source(p_org, b.location_id, private.fin_line_figure(b.line), b.month) s), '') <> 'none' end
+  )
+  select o.location_id, o.anywhere, o.month, o.line, o.area from o
+  where not (o.anywhere and exists (select 1 from o x where not x.anywhere and x.month = o.month and x.line = o.line))
+  order by o.month, o.location_id nulls first, o.line, o.area;
+end;
+$$;
+
 -- The Rota ------------------------------------------------------------------------------------------------------------------
 
 -- The wages of an approved budget as weekly labour budgets, for a person to accept. Each month is spread over its days, so the
@@ -1039,7 +1092,7 @@ declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace in ('private'::regnamespace, 'public'::regnamespace)
              and (p.proname ~ '^(fin|require)_budget' or p.proname in ('fin_is_wage_line', 'fin_start_budget', 'fin_save_budget_lines', 'fin_save_budget_assumptions',
-                  'fin_save_budget_purchase', 'fin_ask_budget_part', 'fin_ready_budget_part', 'fin_move_budget', 'fin_delete_budget')) loop
+                  'fin_save_budget_purchase', 'fin_ask_budget_part', 'fin_ready_budget_part', 'fin_move_budget', 'fin_delete_budget', 'fin_unentered')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
 end;
@@ -1047,4 +1100,4 @@ $grants$;
 grant execute on function public.fin_start_budget(uuid, jsonb), public.fin_save_budget_lines(uuid, uuid, jsonb, boolean), public.fin_save_budget_assumptions(uuid, uuid, jsonb),
   public.fin_save_budget_purchase(uuid, uuid, jsonb), public.fin_ask_budget_part(uuid, uuid, text, uuid, uuid), public.fin_ready_budget_part(uuid, uuid, text, boolean, bigint),
   public.fin_move_budget(uuid, uuid, text, text, boolean, bigint), public.fin_delete_budget(uuid, uuid, bigint), public.fin_budget_list(uuid), public.fin_budget(uuid, uuid),
-  public.fin_budget_rows(uuid, uuid, date, date), public.fin_budget_to_rota(uuid, uuid, boolean, boolean) to authenticated;
+  public.fin_budget_rows(uuid, uuid, date, date), public.fin_unentered(uuid, uuid, date, date), public.fin_budget_to_rota(uuid, uuid, boolean, boolean) to authenticated;

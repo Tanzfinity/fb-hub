@@ -5,6 +5,7 @@ import { TintBox, type BoxTone } from "@/components/ui/tint-box";
 import { cn } from "@/lib/utils";
 import {
   amountWords,
+  emptyWords,
   differenceOf,
   formatShare,
   howShare,
@@ -99,9 +100,11 @@ export async function ProfitLossTable({
                   <th role="columnheader" scope="col" className={head}>
                     {t("pl.budget.column")}
                   </th>
-                  <th role="columnheader" scope="col" className={head}>
-                    {t("pl.budget.difference")}
-                  </th>
+                  {view.open ? null : (
+                    <th role="columnheader" scope="col" className={head}>
+                      {t("pl.budget.difference")}
+                    </th>
+                  )}
                 </>
               ) : null}
               <th role="columnheader" scope="col" className={head}>
@@ -116,7 +119,7 @@ export async function ProfitLossTable({
           {groups.map((g) => (
             <tbody key={g.key} role="rowgroup" className="max-md:block">
               {g.heading && g.rows.some((r) => r.row.kind === "line") ? (
-                <Heading span={plan ? 7 : 5}>{g.heading}</Heading>
+                <Heading span={spanOf(view, plan)}>{g.heading}</Heading>
               ) : null}
               {g.rows.map(({ row, own }) => (
                 <Fragment key={row.key}>
@@ -138,6 +141,9 @@ export async function ProfitLossTable({
     </TintBox>
   );
 }
+
+/** The columns: the budget has two, and one in a month that isn't over. */
+const spanOf = (view: PlView, plan: Plan) => (plan ? (view.open ? 6 : 7) : 5);
 
 type Shared = { t: Say; view: PlView; before: Before; plan: Plan };
 
@@ -213,7 +219,7 @@ function Rows({ row, several, ...shared }: Shared & { row: PlRow; several: boole
       </tr>
       {row.terms ? (
         <tr role="row" className={cn("max-md:block", tint(row))}>
-          <td role="cell" colSpan={plan ? 7 : 5} className="max-md:block">
+          <td role="cell" colSpan={spanOf(view, plan)} className="max-md:block">
             <How t={t} row={row} view={view} name={name} />
           </td>
         </tr>
@@ -239,7 +245,7 @@ function PlanCells({
 }) {
   const cell = findRow(plan, of.key)?.cell;
   const amount = planWord(t, cell);
-  const less = differenceOf(t, view, now, plan, of);
+  const less = view.open ? null : differenceOf(t, view, now, plan, of);
   return (
     <>
       <td
@@ -255,26 +261,28 @@ function PlanCells({
           </span>
         ) : null}
       </td>
-      <td
-        role="cell"
-        className={cn(NUMBER, "font-normal max-md:basis-full max-md:text-left max-md:text-sm")}
-      >
-        <span className="md:hidden">{t("pl.budget.difference")}: </span>
-        <span className="whitespace-nowrap">{less.words}</span>
-        {less.verdict === less.words ? null : (
-          <span
-            className={cn(
-              "text-muted-foreground text-sm md:block",
-              less.pence === null
-                ? "max-md:block md:ml-auto md:max-w-56 md:min-w-44"
-                : "whitespace-nowrap",
-            )}
-          >
-            {" "}
-            {less.verdict}
-          </span>
-        )}
-      </td>
+      {less ? (
+        <td
+          role="cell"
+          className={cn(NUMBER, "font-normal max-md:basis-full max-md:text-left max-md:text-sm")}
+        >
+          <span className="md:hidden">{t("pl.budget.difference")}: </span>
+          <span className="whitespace-nowrap">{less.words}</span>
+          {less.verdict === less.words ? null : (
+            <span
+              className={cn(
+                "text-muted-foreground text-sm md:block",
+                less.pence === null
+                  ? "max-md:block md:ml-auto md:max-w-56 md:min-w-44"
+                  : "whitespace-nowrap",
+              )}
+            >
+              {" "}
+              {less.verdict}
+            </span>
+          )}
+        </td>
+      ) : null}
     </>
   );
 }
@@ -345,7 +353,7 @@ async function LateRows({
     !group.rows.some((r) => r.row.kind === "line");
   return (
     <>
-      {first ? <Heading span={shared.plan ? 7 : 5}>{group.heading}</Heading> : null}
+      {first ? <Heading span={spanOf(shared.view, shared.plan)}>{group.heading}</Heading> : null}
       {rows.map((row) => (
         <OnlyBeside key={row.key} row={row} {...shared} />
       ))}
@@ -371,7 +379,7 @@ function OnlyBeside({ t, row, view, before, plan }: Shared & { row: PlRow }) {
         {rowName(t, row)}
       </th>
       <td role="cell" className={NUMBER}>
-        {noneWords(t, row.kind)}
+        {emptyWords(t, row, plan)}
       </td>
       <td role="cell" className={cn(NUMBER, "max-md:sr-only")}>
         {t("pl.marginWords.no_sales")}

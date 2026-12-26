@@ -1,3 +1,4 @@
+import { ANYWHERE, type Unentered } from "./profit-loss";
 import { isPayLine, type LineState } from "./setup";
 import { isBelowEbitda, LINE_KEYS, unansweredLines, type LineKey } from "./statement";
 
@@ -110,6 +111,40 @@ export function missingByProperty(
   return found;
 }
 
+/** The budget has it, and nobody entered anything: the source of such a gap. */
+export const BUDGETED = "budgeted";
+export const isBudgeted = (m: Pick<MissingLine, "source">) =>
+  m.source === BUDGETED || m.source === ANYWHERE;
+/** Costs that a person can say were nothing this month: never wages, which come from hours, a bill or the accounts. */
+export const canBeNothing = (m: MissingLine) =>
+  m.line !== "wages" &&
+  (isBudgeted(m) ||
+    (m.status === "missing" &&
+      (m.source === "not_entered" || m.source === "stock_not_entered") &&
+      (m.fix === "costs" || m.fix === "stock" || (m.fix === "below" && !m.places))));
+/** Adds the budgeted costs that nobody entered. What is missing already is asked for once, and so are employer costs with their wages. */
+export function withBudgeted(found: Map<string | null, MissingLine[]>, list: Unentered[]) {
+  for (const u of list) {
+    const own = found.get(u.location_id) ?? [];
+    const asked = (line: string) =>
+      own.some((x) => x.line === line) ||
+      (isBelowEbitda(u.line) && (found.get(null) ?? []).some((x) => x.line === line));
+    if (asked(u.line) || (u.line === "employer_costs" && asked("wages"))) continue;
+    found.set(
+      u.location_id,
+      [
+        ...own,
+        {
+          line: u.line,
+          status: "missing" as const,
+          source: u.anywhere ? ANYWHERE : BUDGETED,
+          fix: "costs" as const,
+        },
+      ].sort((a, b) => LINE_KEYS.indexOf(a.line) - LINE_KEYS.indexOf(b.line)),
+    );
+  }
+}
+
 /**
  * Below EBITDA, what has neither been entered this month nor said not to exist, by the business or by every property
  * in use. Only for somebody who covers the whole business: the rows of the others do not show who has answered.
@@ -135,11 +170,14 @@ export function reasonFor(
   can: {
     manage: boolean;
     whole: boolean;
+    /** Add bills and say that nothing was spent. */ enter?: boolean;
     /** Import and match accounts. */ match?: boolean;
     /** The accounts of the whole business. */ everywhere?: boolean;
   },
 ) {
   const inSetup = <K extends string>(key: K) => (can.manage ? key : (`${key}Ask` as const));
+  if (m.source === ANYWHERE) return "budgetedAnywhere";
+  if (m.source === BUDGETED) return can.enter ? "budgeted" : "budgetedAsk";
   if (m.fix === "accounts") {
     if (m.status === "not_matched") return can.match ? "accountsMatch" : "accountsMatchAsk";
     if (!can.match) return "accountsNoneAsk";

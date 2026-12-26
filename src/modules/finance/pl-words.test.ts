@@ -18,6 +18,8 @@ const cell = (over: Partial<Cell> = {}): Cell => ({
   reasons: [],
   missing: [],
   months: [],
+  unentered: [],
+  unenteredIn: [],
   ...over,
 });
 const none = { pence: null, marginBp: null } as const;

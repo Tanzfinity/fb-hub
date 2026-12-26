@@ -15,10 +15,19 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
 import { AddProperty } from "@/modules/finance/components/add-property";
+import { NothingSpentForm } from "@/modules/finance/components/nothing-spent-form";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { Overview } from "@/modules/finance/components/overview";
 import { loadMonth, loadSetup } from "@/modules/finance/data";
-import { BESIDE_ACCOUNTS, reasonFor, type Fix, type MissingLine } from "@/modules/finance/missing";
+import {
+  BESIDE_ACCOUNTS,
+  canBeNothing,
+  isBudgeted,
+  reasonFor,
+  type Fix,
+  type MissingLine,
+} from "@/modules/finance/missing";
+import { isBelowEbitda, type LineKey } from "@/modules/finance/statement";
 import { formatMonth, monthOf, parseMonth } from "@/modules/finance/months";
 import { monthGaps } from "@/modules/finance/month-gaps";
 import { financeGate } from "@/modules/finance/open";
@@ -211,6 +220,39 @@ async function Missing({
         .join(" ")}
     </p>
   );
+  const bills = can(ws, "finance.bills");
+  /** Typed here by this person: pay by somebody who can see it, and what stands below EBITDA for the whole business. */
+  const mayEnter = (line: LineKey) =>
+    bills &&
+    (line === "agency" || !isPayLine(line) || setup.sees_pay) &&
+    (!isBelowEbitda(line) || setup.whole_business);
+  const said = loaded.rows
+    .filter((r) => r.source === "nothing_spent")
+    .map((r) => ({
+      place: r.location_id,
+      line: r.line as LineKey,
+      name: properties.find((l) => l.id === r.location_id)?.name ?? tf("wholeBusiness"),
+    }));
+  const nothing = said.length ? (
+    <ListRows title={t("nothingTitle")} count={said.length} tone="cream">
+      {said.map((s) => (
+        <li key={`${s.place} ${s.line}`}>
+          <ListRow title={tf(`lines.${s.line}`)} meta={s.name} fullTitle />
+          {mayEnter(s.line) && !loaded.closed.includes(s.place) ? (
+            <div className="px-5 pb-3">
+              <NothingSpentForm
+                undo
+                orgSlug={ws.organisation.slug}
+                place={s.place ?? WHOLE_BUSINESS}
+                month={month}
+                line={s.line}
+              />
+            </div>
+          ) : null}
+        </li>
+      ))}
+    </ListRows>
+  ) : null;
   const only = whole ? <p>{t("wholeAccounts", { month: words })}</p> : null;
   if (complete && current)
     return (
@@ -223,13 +265,13 @@ async function Missing({
             </p>
           </BoxBody>
         </TintBox>
+        {nothing}
         {note}
       </>
     );
 
   const base = `/app/${ws.organisation.slug}`;
   const ym = month.slice(0, 7);
-  const bills = can(ws, "finance.bills");
   const manage = can(ws, "finance.manage");
   const here = await getCurrentProperty(ws);
   /**
@@ -247,6 +289,7 @@ async function Missing({
   /** Where the person closes the gap; none when it is not theirs to close. */
   const hrefOf = (place: string | null, m: MissingLine) => {
     const at = place ?? WHOLE_BUSINESS;
+    if (isBudgeted(m) && (!mayEnter(m.line) || loaded.closed.includes(place))) return undefined;
     if (m.fix === "accounts") return `${base}/finance/import?property=${at}`;
     if (m.source === "accounts_and_business")
       return manage ? `${base}/finance/setup?step=costs&property=${at}` : undefined;
@@ -280,11 +323,13 @@ async function Missing({
   };
   const why = (place: string | null, m: MissingLine) => {
     if (m.fix === "takings" && !canChoose(place)) return t("daysClosed");
+    if (isBudgeted(m) && loaded.closed.includes(place)) return t("why.budgetedClosed");
     const names = properties.filter((l) => m.places?.includes(l.id)).map((l) => l.name);
     const words = t(
       `why.${reasonFor(m, {
         manage,
         whole: setup.whole_business,
+        enter: mayEnter(m.line),
         match: manage && setup.sees_pay,
         everywhere: place === null,
       })}`,
@@ -349,17 +394,28 @@ async function Missing({
               tone="peach"
             >
               {list.map((m) => (
-                <ListRow
-                  key={m.line}
-                  href={hrefOf(place.id, m)}
-                  title={tf(`lines.${m.line}`)}
-                  meta={why(place.id, m)}
-                  fullTitle
-                  status={{
-                    label: t(`status.${m.status}`),
-                    tone: m.status === "choose_source" ? "danger" : "neutral",
-                  }}
-                />
+                <li key={m.line}>
+                  <ListRow
+                    href={hrefOf(place.id, m)}
+                    title={tf(`lines.${m.line}`)}
+                    meta={why(place.id, m)}
+                    fullTitle
+                    status={{
+                      label: t(`status.${m.status}`),
+                      tone: m.status === "choose_source" ? "danger" : "neutral",
+                    }}
+                  />
+                  {canBeNothing(m) && mayEnter(m.line) && !loaded.closed.includes(place.id) ? (
+                    <div className="px-5 pb-3">
+                      <NothingSpentForm
+                        orgSlug={ws.organisation.slug}
+                        place={place.id ?? WHOLE_BUSINESS}
+                        month={month}
+                        line={m.line}
+                      />
+                    </div>
+                  ) : null}
+                </li>
               ))}
               {gaps.length ? (
                 <ListRow
@@ -374,6 +430,7 @@ async function Missing({
           );
         })}
       </div>
+      {nothing}
       {note}
     </>
   );

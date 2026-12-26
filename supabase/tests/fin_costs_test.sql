@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 3/6: bills and regular monthly costs.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 3.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE COSTS TESTS PASSED (22/22)". Development database only.
+-- Self-rolling-back. success → "FINANCE COSTS TESTS PASSED (23/23)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -409,7 +409,43 @@ begin
   r := pg_temp.bill(uo, org, jsonb_build_object('location_id', null, 'from_month', '2026-11-01')); if r like 'ERR%' then v := v || ' whole business ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('C22' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE COSTS TESTS FAILED (%/22): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE COSTS TESTS PASSED (%/22)', passed;
+  -- C23 "nothing was spent": £0 counts as entered until there is an amount; who may say it, and about what
+  v := '';
+  update public.locations set archived_at = null where id = loc2;
+  k := 'select public.fin_set_nothing_spent(%L, %L, %L, %L, %L)';
+  r := pg_temp.as_user(ug, format(k, org, loc, 'telephone', '2026-04-15', true)); if r like 'ERR:22023:Choose%' then r := pg_temp.as_user(ug, format(k, org, loc, 'laundry', '2026-04-15', true)); end if; if r <> '' then v := v || ' say ' || r; end if;
+  n := pg_temp.cost(org, loc, '2026-04-01', 'laundry'); if n is distinct from 0 then v := v || ' not zero ' || coalesce(n::text, 'none'); end if;
+  if (select string_agg(x.status || ' ' || x.source, ',') from private.fin_month_rows x where x.location_id = loc and x.month = '2026-04-01' and x.line = 'laundry') <> 'ok nothing_spent' then v := v || ' status;'; end if;
+  if pg_temp.cost(org, loc, '2026-05-01', 'laundry') is not null then v := v || ' another month;'; end if;
+  r := pg_temp.as_user(ug, format(k, org, loc, 'laundry', '2026-04-01', true)); if r <> '' then v := v || ' twice ' || r; end if;
+  r := pg_temp.bill(ug, org, jsonb_build_object('location_id', loc, 'line', 'laundry', 'bill_date', '2026-04-10')); if r like 'ERR%' then v := v || ' bill ' || r; else b1 := r::uuid; end if;
+  n := pg_temp.cost(org, loc, '2026-04-01', 'laundry'); if n is distinct from 10000 then v := v || ' the bill counts ' || coalesce(n::text, 'none'); end if;
+  if pg_temp.as_user(ug, format(k, org, loc, 'laundry', '2026-04-01', true)) not like 'ERR:22023:Something is entered%' then v := v || ' beside a bill;'; end if;
+  -- a bill and its credit note are £0 that was entered
+  r := pg_temp.bill(ug, org, jsonb_build_object('location_id', loc, 'line', 'laundry', 'bill_date', '2026-04-11', 'is_credit', true)); if r like 'ERR%' then v := v || ' credit ' || r; end if;
+  n := pg_temp.cost(org, loc, '2026-04-01', 'laundry'); if n is distinct from 0 then v := v || ' credit note ' || coalesce(n::text, 'none'); end if;
+  r := pg_temp.as_user(ug, format(k, org, loc, 'laundry', '2026-04-01', false)); if r <> '' then v := v || ' take back ' || r; end if;
+  if exists (select 1 from private.fin_nothing_spent x where x.organisation_id = org) then v := v || ' still there;'; end if;
+  for k, r in select * from (values
+      ('wages|2026-04-01', 'ERR:22023%'), ('sales_rooms|2026-04-01', 'ERR:22023%'), ('memo_one_off|2026-04-01', 'ERR:22023%'), ('nonsense|2026-04-01', 'ERR:22023%'), ('tax|2026-04-01', 'ERR:22023%'),
+      ('depreciation|2026-04-01', 'ERR:42501%'), ('employer_costs|2026-04-01', 'ERR:42501%'), ('laundry|' || (now() + interval '2 months')::date, 'ERR:22023%')) x(a, b) loop
+    if pg_temp.as_user(ug, format('select public.fin_set_nothing_spent(%L, %L, %L, %L)', org, loc, split_part(k, '|', 1), split_part(k, '|', 2))) not like r then v := v || ' ' || k; end if;
+  end loop;
+  k := 'select public.fin_set_nothing_spent(%L, %L, %L, %L)';
+  if pg_temp.as_user(ud, format(k, org, loc, 'laundry', '2026-04-01')) not like 'ERR:42501%' or pg_temp.as_user(ub, format(k, org, loc, 'laundry', '2026-04-01')) not like 'ERR:42501%'
+     or pg_temp.as_user(ug, format(k, org, null, 'laundry', '2026-04-01')) not like 'ERR:42501%' or pg_temp.as_user(uo, format(k, org, loc, 'laundry', '2026-04-01'), 'aal1') not like 'ERR:42501%'
+     or pg_temp.as_user(ub, format(k, org_b, loc, 'laundry', '2026-04-01')) not like 'ERR:42501%' then v := v || ' who may;'; end if;
+  r := pg_temp.as_user(uo, format(k, org, null, 'laundry', '2026-04-01')); if r <> '' then v := v || ' the business itself ' || r; end if;
+  n := pg_temp.cost(org, null, '2026-04-01', 'laundry'); if n is distinct from 0 then v := v || ' business not zero;'; end if;
+  -- a closed month stays as it is
+  perform set_config('request.jwt.claims', '', true);
+  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay_people, missing_days, closed_by, reason) values (org, loc, '2026-04-01', 1, 'locked', '[]', array_fill(0, array[64]), '{}', uo, 'Done');
+  if pg_temp.as_user(uo, format(k, org, loc, 'laundry', '2026-04-01')) not like 'ERR%' then v := v || ' closed month;'; end if;
+  if has_table_privilege('authenticated', 'private.fin_nothing_spent', 'select, insert, delete') or has_function_privilege('anon', 'public.fin_set_nothing_spent(uuid, uuid, text, date, boolean)', 'execute') then v := v || ' open;'; end if;
+  if not exists (select 1 from public.audit_logs a where a.organisation_id = org and a.entity_type = 'fin_nothing_spent') then v := v || ' audit;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C23' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE COSTS TESTS FAILED (%/23): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE COSTS TESTS PASSED (%/23)', passed;
 end;
 $t$;

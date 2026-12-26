@@ -144,7 +144,7 @@ export default async function ProfitAndLossPage({
 
 async function Figures({ ws, setup, place, month, span, part, now }: View) {
   const t = await getTranslations("finance");
-  const { from, to, before: year } = periodOf(month, span, setup.settings.year_start_month);
+  const { from, to, before: year } = periodOf(month, span, setup.settings.year_start_month, now);
   const words = (a: string, b: string) =>
     a === b ? formatMonth(a) : t("pl.period", { from: formatMonth(a), to: formatMonth(b) });
   const [loaded, plan] = await Promise.all([
@@ -190,9 +190,11 @@ async function Figures({ ws, setup, place, month, span, part, now }: View) {
         <p className="text-muted-foreground text-sm">
           {[
             to === now && t("pl.openNow", { month: formatMonth(to) }),
+            to !== month && t("pl.yearTo", { month: formatMonth(to), open: formatMonth(month) }),
+            plan && view.open && t("pl.budget.notOver"),
             data.workedOutAt && t("pl.asOf", { when: formatDateTime(data.workedOutAt) }),
             t("pl.delay"),
-            plan ? planWords(t, plan.budgets) : t("pl.budget.none"),
+            plan ? planWords(t, plan.budgets, view.open) : t("pl.budget.none"),
           ]
             .filter(Boolean)
             .join(" ")}

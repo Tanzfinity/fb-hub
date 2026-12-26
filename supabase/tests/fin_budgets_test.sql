@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 9: yearly budgets.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 10.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE BUDGETS TESTS PASSED (35/36)". Development database only.
+-- Self-rolling-back. success → "FINANCE BUDGETS TESTS PASSED (37/37)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -790,8 +790,43 @@ begin
   if exists (select 1 from public.audit_logs a where a.organisation_id in (org, org_b) and a.entity_type in ('fin_budgets', 'rota_budgets') and a.changes::text ~ '[0-9]') then v := v || ' amounts in the audit log;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('B22' || v); end if;
 
+  -- B37 budgeted costs that nobody entered: by place, and for the business where nobody can say which place
+  v := '';
+  perform set_config('request.jwt.claims', '', true);
+  delete from private.fin_budgets where organisation_id = org; delete from private.fin_not_used where organisation_id = org; delete from private.fin_sources where organisation_id = org;
+  insert into private.fin_budgets (organisation_id, location_id, year_start, name, version, started_from, status, approved_at, wage_people, author, authors)
+  select org, l, '2025-01-01', 'Shown', 1, 'empty', 'approved', now(), 11, uo, array[uo] from unnest(array[loc, null]) l;
+  insert into private.fin_budget_lines (budget_id, month, area, line, base_pence, amount_pence, pay, typed_by)
+  select b.id, '2025-03-01', x.a, x.l, x.p, x.p, x.l in ('wages', 'agency'), uo from private.fin_budgets b join (values (true, 'shared', 'marketing', 500), (true, 'shared', 'laundry', 0), (true, 'shared', 'rent', 100), (true, 'rooms', 'agency', 70), (true, 'food_drink', 'sales_food_drink', 9),
+      (false, 'business', 'insurance', 40), (false, 'shared', 'marketing', 500), (false, 'shared', 'cleaning', 5)) x(own, a, l, p) on x.own = (b.location_id is not null) where b.organisation_id = org;
+  k := 'select coalesce(string_agg(concat_ws(%L, case when x.anywhere then %L when x.location_id is null then %L else %L end, x.line), %L order by x.anywhere, x.location_id nulls first, x.line), %L) from public.fin_unentered(%L, %L, %L, %L) x';
+  perform private.fin_ensure(org, null, '2025-03-01', '2025-03-01', null);
+  r := pg_temp.as_user(uo, format(k, ' ', 'any', 'business', 'place', ', ', 'none', org, loc, '2025-03-01', '2025-03-01')); if r <> 'place agency, place marketing' then v := v || ' one property: ' || r; end if;
+  r := pg_temp.as_user(ug, format(k, ' ', 'any', 'business', 'place', ', ', 'none', org, loc, '2025-03-01', '2025-03-01')); if r <> 'place marketing' then v := v || ' without pay access: ' || r; end if;
+  r := pg_temp.as_user(uo, format(k, ' ', 'any', 'business', 'place', ', ', 'none', org, null, '2025-03-01', '2025-04-01')); if r <> 'business insurance, place agency, place marketing, any cleaning' then v := v || ' the business: ' || r; end if;
+  -- said, entered elsewhere, not used, no source, from the accounts
+  r := pg_temp.as_user(uo, format('select public.fin_set_nothing_spent(%L, %L, %L, %L)', org, loc, 'marketing', '2025-03-01')) || pg_temp.as_user(uo, format('select public.fin_set_nothing_spent(%L, null, %L, %L)', org, 'insurance', '2025-03-01')); if r <> '' then v := v || ' say ' || r; end if;
+  insert into private.fin_not_used (organisation_id, location_id, line, from_month, state) select org, l, 'cleaning', '2025-01-01', 'not_used' from unnest(array[loc, loc2]) l;
+  insert into private.fin_sources (organisation_id, location_id, figure, owner) values (org, loc, 'agency', 'none');
+  perform private.fin_work_out_month(org, loc, '2025-03-01'); perform private.fin_work_out_month(org, null, '2025-03-01');
+  r := pg_temp.as_user(uo, format(k, ' ', 'any', 'business', 'place', ', ', 'none', org, null, '2025-03-01', '2025-03-01')); if r <> 'none' then v := v || ' all said: ' || r; end if;
+  delete from private.fin_nothing_spent where organisation_id = org; delete from private.fin_not_used where organisation_id = org; delete from private.fin_sources where organisation_id = org;
+  perform private.fin_work_out_month(org, loc, '2025-03-01'); perform private.fin_work_out_month(org, null, '2025-03-01');
+  r := pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', loc2, 'supplier_name', 'Mops', 'bill_date', '2025-03-05', 'line', 'cleaning', 'area', 'shared', 'net_pence', 5))); if r like 'ERR%' then v := v || ' bill ' || r; end if;
+  perform private.fin_work_out_month(org, loc2, '2025-03-01');
+  r := pg_temp.as_user(uo, format(k, ' ', 'any', 'business', 'place', ', ', 'none', org, null, '2025-03-01', '2025-03-01')); if r <> 'business insurance, place agency, place marketing' then v := v || ' entered at the other: ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_import(p_org => %L, p_location => %L, p_file_name => %L, p_accounts => %L, p_matches => %L, p_seen => %L)', org, loc, 'accounts.xlsx',
+    '[{"key": "1", "code": "1", "name": "Rent", "amounts": {"2025-03-01": -63}}]', '[{"key": "1", "line": "rent", "area": "shared"}]', private.fin_import_seen(org, loc))); if r like 'ERR%' then v := v || ' accounts ' || r; end if;
+  perform private.fin_work_out_month(org, loc, '2025-03-01');
+  r := pg_temp.as_user(uo, format(k, ' ', 'any', 'business', 'place', ', ', 'none', org, loc, '2025-03-01', '2025-03-01')); if r <> 'none' then v := v || ' accounts are whole: ' || r; end if;
+  foreach r in array array[format('%L, %L', org, loc2), format('%L, null', org)] loop
+    if pg_temp.as_user(ug, format('select count(*) from public.fin_unentered(%s, %L, %L)', r, '2025-03-01', '2025-03-01')) not like 'ERR:42501%' then v := v || ' another place;'; end if;
+  end loop;
+  if pg_temp.as_user(ub, format('select count(*) from public.fin_unentered(%L, %L, %L, %L)', org, loc, '2025-03-01', '2025-03-01')) not like 'ERR:42501%' or has_function_privilege('anon', 'public.fin_unentered(uuid, uuid, date, date)', 'execute') then v := v || ' another business;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B37' || v); end if;
+
   if cardinality(fails) > 0 then
-    raise exception 'FINANCE BUDGETS TESTS FAILED (%/36): %', passed, array_to_string(fails, ' | ');
+    raise exception 'FINANCE BUDGETS TESTS FAILED (%/37): %', passed, array_to_string(fails, ' | ');
   end if;
-  raise exception 'FINANCE BUDGETS TESTS PASSED (%/36)', passed;
+  raise exception 'FINANCE BUDGETS TESTS PASSED (%/37)', passed;
 end $t$;

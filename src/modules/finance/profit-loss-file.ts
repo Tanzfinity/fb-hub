@@ -1,5 +1,6 @@
 import type { Cell as FileCell, ReportFile, Section } from "@/lib/report-file/model";
 import {
+  emptyWords,
   howWords,
   noneWords,
   marginName,
@@ -15,6 +16,7 @@ import {
 import {
   findRow,
   gapsOf,
+  unenteredOf,
   shownRows,
   shownSections,
   type Cell,
@@ -52,8 +54,7 @@ export function profitLossSections(t: Say, input: FileInput): Section[] {
     return [
       cell?.pence ?? planWord(t, cell),
       cell ? share(t, cell) : t("pl.budget.absent"),
-      less.pence ?? less.words,
-      less.verdict,
+      ...(view.open ? [] : [less.pence ?? less.words, less.verdict]),
     ];
   };
   const earlier = (row: PlRow): [FileCell, FileCell] => {
@@ -71,8 +72,12 @@ export function profitLossSections(t: Say, input: FileInput): Section[] {
       ? ([
           { label: t("pl.budget.column"), kind: "pence" },
           { label: t("pl.file.budgetShare"), kind: "percent" },
-          { label: t("pl.budget.difference"), kind: "pence" },
-          { label: t("pl.budget.against") },
+          ...(view.open
+            ? []
+            : [
+                { label: t("pl.budget.difference"), kind: "pence" },
+                { label: t("pl.budget.against") },
+              ]),
         ] as Section["columns"])
       : []),
     { label: t("pl.yearBefore"), kind: "pence" },
@@ -94,7 +99,7 @@ export function profitLossSections(t: Say, input: FileInput): Section[] {
   ];
   const only = (row: PlRow): FileCell[] => [
     rowName(t, row),
-    noneWords(t, row.kind),
+    emptyWords(t, row, plan),
     t("pl.marginWords.no_sales"),
     ...planned(row, null),
     ...earlier(row),
@@ -107,7 +112,9 @@ export function profitLossSections(t: Say, input: FileInput): Section[] {
     problems.push(problem ? [1] : undefined);
   };
   const isOpen = (r: PlRow) =>
-    r.kind === "line" && ["missing", "not_connected", "choose_source"].includes(r.cell.word);
+    r.kind === "line" &&
+    (r.cell.unentered.length > 0 ||
+      ["missing", "not_connected", "choose_source"].includes(r.cell.word));
   const cells = ({ row, own }: ShownRow) => (own ? line(row) : only(row));
   const beside = [plan, before];
   for (const s of shownSections(view, beside))
@@ -133,7 +140,7 @@ export function profitLossFindings(
   const add = (text: string, problem = false) => {
     if (!found.some((f) => f.text === text)) found.push(problem ? { text, problem } : { text });
   };
-  for (const { name, view } of inputs) {
+  for (const { name, view, plan } of inputs) {
     const by = (text: string) => (name ? `${name}: ${text}` : text);
     const { heldByBusiness, notes } = view.statement;
     const missing = gapsOf(view);
@@ -142,6 +149,13 @@ export function profitLossFindings(
         by(t("pl.file.findGaps", { lines: missing.map((l) => t(`lines.${l}`)).join(", ") })),
         true,
       );
+    const none = unenteredOf(view);
+    if (none.length)
+      add(
+        by(t("pl.file.findUnentered", { lines: none.map((l) => t(`lines.${l}`)).join(", ") })),
+        true,
+      );
+    if (plan && view.open) add(t("pl.budget.notOver"));
     if (
       [...view.sections.flatMap((s) => s.rows), ...view.parts].some((r) => r.cell.word === "hidden")
     )

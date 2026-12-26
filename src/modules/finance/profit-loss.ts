@@ -26,6 +26,7 @@ export const WORDS = [
   "not_connected",
   "choose_source",
   "held_by_business",
+  "not_entered",
   "not_matched",
   "incomplete",
   "hidden",
@@ -44,6 +45,10 @@ export type Cell = {
   missing: LineKey[];
   /** The months in which a line has no amount. */
   months: string[];
+  /** The budgeted costs in it that nobody entered: it keeps its amount, and is not compared with anything. */
+  unentered: LineKey[];
+  /** The months of those. */
+  unenteredIn: string[];
 };
 
 /** The rows that are not a line of the set-up; messages: finance.pl.rows. */
@@ -99,14 +104,43 @@ export type PlView = {
   estimate: boolean;
   /** Nothing was worked out, so nothing is known: not the same as nothing spent. */
   empty: boolean;
+  /** A month in it is not over: a budget for the whole of it says nothing about better or worse yet. */
+  open: boolean;
+  /** How many months it adds up. */
+  months: number;
   /** The part that is looked at alone. */
   part: Part | null;
   /** The parts of the business that have something of a stock, wage or department cost. Hidden pay is not in it. */
   places: Places;
   /** The same for each property, for a view of the whole business. */
   placesOf: ReadonlyMap<string, Places>;
+  /** What each property (null: the business itself) has rows of, for a figure that needs a cost by part of the business. */
+  kept: Kept[];
+};
+export type Kept = Pick<FinRow, "locationId" | "area" | "line" | "status"> & { zero: boolean };
+/** What public.fin_unentered() returns: budgeted costs without anything entered. `anywhere`: nobody can say at which property. */
+export type Unentered = {
+  location_id: string | null;
+  anywhere: boolean;
+  month: string;
+  line: LineKey;
+  area: Area;
 };
 type Places = ReadonlyMap<LineKey, ReadonlySet<Area>>;
+
+/** As rows of the statement, so that each stands in every figure that would hold its amount. */
+export const unenteredRows = (list: Unentered[]): FinRow[] =>
+  list.map((u) => ({
+    locationId: u.location_id,
+    month: u.month,
+    area: u.area,
+    line: u.line,
+    amountPence: null,
+    status: "not_entered",
+    source: u.anywhere ? ANYWHERE : "budgeted",
+  }));
+export const ANYWHERE = "budgeted_anywhere";
+const notEntered = (r: Pick<FinRow, "status">) => r.status === "not_entered";
 
 const GAPS = ["choose_source", "not_connected", "missing"] as const;
 /** The parts that can be looked at alone. What is shared belongs to none of them. */
@@ -144,9 +178,11 @@ export function buildView(
     seesPay: boolean;
     inUse: (month: string) => string[];
     part?: Part | null;
+    open?: boolean;
   },
 ): PlView {
-  const st = buildStatement(rows, o.inUse);
+  const real = rows.filter((r) => !notEntered(r));
+  const st = buildStatement(real, o.inUse);
   const months = [...new Set(rows.map((r) => r.month))].sort();
   const loose = rows.some((r) => r.line === "accounts_not_matched");
   const at = (r: FinRow) => `${r.month} ${r.locationId}`;
@@ -165,7 +201,8 @@ export function buildView(
     return { marginBp: bp, margin: bp === null ? "no_sales" : "known" };
   };
   const cell = (list: FinRow[], of = st.sales, whole = true): Cell => {
-    const own = whole ? list.filter(counted) : list;
+    const none = list.filter(notEntered);
+    const own = (whole ? list.filter(counted) : list).filter((r) => !notEntered(r));
     const known = own.filter((r) => r.amountPence !== null);
     const gap = GAPS.find((g) => own.some((r) => r.status === g));
     const gaps = own.filter((r) => GAPS.some((g) => g === r.status));
@@ -173,11 +210,13 @@ export function buildView(
     const word: Word = hidden.length
       ? "hidden"
       : (gap ??
-        (own.length > 0 && known.length === 0
-          ? "held_by_business"
-          : own.some((r) => r.status === "estimate")
-            ? "estimate"
-            : "ok"));
+        (own.length === 0 && none.length > 0
+          ? "not_entered"
+          : own.length > 0 && known.length === 0
+            ? "held_by_business"
+            : own.some((r) => r.status === "estimate")
+              ? "estimate"
+              : "ok"));
     const pence =
       word === "ok" || word === "estimate" ? known.reduce((n, r) => n + r.amountPence!, 0) : null;
     return {
@@ -187,6 +226,8 @@ export function buildView(
       reasons: [...new Set(hidden.map((r) => r.source))],
       missing: LINE_KEYS.filter((k) => gaps.some((r) => r.line === k)),
       months: [...new Set(gaps.map((r) => r.month))].sort(),
+      unentered: word === "hidden" ? [] : LINE_KEYS.filter((k) => none.some((r) => r.line === k)),
+      unenteredIn: word === "hidden" ? [] : [...new Set(none.map((r) => r.month))].sort(),
     };
   };
   /** A figure of the statement, with the reasons and gaps of the rows it is made of. */
@@ -203,6 +244,8 @@ export function buildView(
         word !== "hidden" ? [] : from.reasons.length ? from.reasons : ["accounts_not_matched"],
       missing: [...lines],
       months: [],
+      unentered: word === "hidden" ? [] : from.unentered,
+      unenteredIn: word === "hidden" ? [] : from.unenteredIn,
     };
   };
   const needs = (k: LineKey, made: (r: FinRow) => boolean) =>
@@ -224,8 +267,12 @@ export function buildView(
     }
     const c = cell(list, of, whole);
     // Nobody can assume that there is no depreciation, interest or tax: a month without a row is a gap.
-    if (lineSection(key) === "below" && st.missing.includes(key) && c.pence !== null) {
-      const answered = new Set(list.map((r) => r.month));
+    if (
+      lineSection(key) === "below" &&
+      st.missing.includes(key) &&
+      (c.pence !== null || c.word === "not_entered")
+    ) {
+      const answered = new Set(list.filter((r) => !notEntered(r)).map((r) => r.month));
       return [
         {
           key,
@@ -238,6 +285,8 @@ export function buildView(
             margin: "unknown",
             missing: [key],
             months: months.filter((m) => !answered.has(m)),
+            unentered: [],
+            unenteredIn: [],
           },
         },
       ];
@@ -293,7 +342,7 @@ export function buildView(
     };
   };
   const estimate = rows.some((r) => r.status === "estimate");
-  const placed = rows.filter(
+  const placed = real.filter(
     (r) =>
       ["stock", "wages", "direct"].includes(lineSection(r.line)) &&
       r.area !== "all" &&
@@ -303,6 +352,23 @@ export function buildView(
   );
   const places = placesIn(placed);
   const placesOf = placesByProperty(placed);
+  const about = {
+    estimate,
+    empty: real.length === 0,
+    open: o.open ?? false,
+    months: months.length,
+    places,
+    placesOf,
+    kept: real
+      .filter((r) => ["sales", "stock", "wages", "direct"].includes(lineSection(r.line)))
+      .map(({ locationId, area, line, status, amountPence }) => ({
+        locationId,
+        area,
+        line,
+        status,
+        zero: amountPence === 0,
+      })),
+  };
   if (o.part) {
     const part = o.part;
     const here = (r: FinRow) => r.area === part;
@@ -328,11 +394,8 @@ export function buildView(
       })),
       parts: [],
       statement: st,
-      estimate,
-      empty: rows.length === 0,
+      ...about,
       part,
-      places,
-      placesOf,
     };
   }
 
@@ -441,17 +504,20 @@ export function buildView(
     sections: sections.filter((s) => s.rows.length > 0),
     parts: PARTS.filter((a) => rows.some((r) => r.area === a)).map((a) => partRow(a, a)),
     statement: st,
-    estimate,
-    empty: rows.length === 0,
+    ...about,
     part: null,
-    places,
-    placesOf,
   };
 }
 
 /** The lines without an amount that a figure of this view needs: a property is not asked for the company's tax. */
 export function gapsOf(v: PlView): LineKey[] {
   const open = new Set(allRows(v).flatMap((r) => r.cell.missing));
+  return LINE_KEYS.filter((k) => open.has(k));
+}
+
+/** The budgeted costs that nobody entered. */
+export function unenteredOf(v: PlView): LineKey[] {
+  const open = new Set(allRows(v).flatMap((r) => r.cell.unentered));
   return LINE_KEYS.filter((k) => open.has(k));
 }
 
@@ -576,11 +642,15 @@ export type Span = "month" | "year";
 export const spanFrom = (value: unknown): Span => (value === "year" ? "year" : "month");
 export const partFrom = (value: unknown): Part | null => PARTS.find((p) => p === value) ?? null;
 
-/** The months of a month, or of the business year up to it, with the same months a year before. */
-export function periodOf(month: string, span: Span, yearStart: number) {
+/**
+ * The months of a month, or of the business year up to it, with the same months a year before. The year so far has only months
+ * that are over, unless it has just begun. `now`: this month.
+ */
+export function periodOf(month: string, span: Span, yearStart: number, now: string) {
   const back = (Number(month.slice(5, 7)) - yearStart + 12) % 12;
   const from = span === "year" ? addMonths(month, -back) : month;
-  return { from, to: month, before: { from: addMonths(from, -12), to: addMonths(month, -12) } };
+  const to = span === "year" && month >= now && from < month ? addMonths(now, -1) : month;
+  return { from, to, before: { from: addMonths(from, -12), to: addMonths(to, -12) } };
 }
 
 /** null: the whole business. undefined: this person has no property here. */

@@ -2272,6 +2272,10 @@ export type Database = {
         Args: { p_location: string; p_rooms: number | null };
         Returns: undefined;
       };
+      pms_set_rooms_from: {
+        Args: { p_location: string; p_rooms: number | null; p_from: string };
+        Returns: undefined;
+      };
       pms_disconnect: {
         Args: { p_location: string };
         Returns: undefined;
@@ -3215,6 +3219,26 @@ export type Database = {
         Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
         Returns: Json;
       };
+      fin_unentered: {
+        Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
+        Returns: {
+          location_id: string | null;
+          anywhere: boolean;
+          month: string;
+          line: string;
+          area: string;
+        }[];
+      };
+      fin_set_nothing_spent: {
+        Args: {
+          p_org: string;
+          p_location: string | null;
+          p_line: string;
+          p_month: string;
+          p_nothing?: boolean;
+        };
+        Returns: undefined;
+      };
       fin_budget_to_rota: {
         Args: { p_org: string; p_id: string; p_accept?: boolean; p_replace?: boolean };
         Returns: { week_start: string; amount_pence: number; now_pence: number | null }[];
@@ -3398,7 +3422,7 @@ export type Database = {
           location_id: string;
           days: number;
           rooms_state: string;
-          rooms_to_sell: number | null;
+          rooms_available: number | null;
           rooms_sold: number | null;
           rooms_missing: number | null;
           covers_state: string;
