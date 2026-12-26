@@ -74,11 +74,14 @@ export function StepForm({
   orgSlug,
   step,
   settings,
+  seesPay,
   finished,
 }: {
   orgSlug: string;
   step: Step;
   settings: FinanceSetup["settings"];
+  /** Only pay access can lower the smallest group. */
+  seesPay: boolean;
   /** The set-up is finished: a change is saved and stays here. */
   finished: boolean;
 }) {
@@ -146,7 +149,7 @@ export function StepForm({
               name="minPay"
               required
               inputMode="numeric"
-              min={settings.min_pay_group}
+              min={seesPay ? 5 : settings.min_pay_group}
               max={1000}
               defaultValue={settings.min_pay_group}
             />

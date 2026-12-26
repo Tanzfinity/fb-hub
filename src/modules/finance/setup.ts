@@ -79,7 +79,7 @@ export type FinanceSetup = {
     year_start_month: number;
     day_ends_at: string;
     capex_min_pence: number | null;
-    /** Wages of fewer people than this stay hidden. Only ever raised. */
+    /** Wages of fewer people than this stay hidden. 5 or more; only pay access lowers it. */
     min_pay_group: number;
     set_up_at: string | null;
     steps_done: string[];

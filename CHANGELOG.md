@@ -7,11 +7,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **A new permission, "See wage totals"** (`finance.wage_totals`). Only the Owner role has it to start with. Only somebody with full owner access can add it to a role, or invite or move somebody into a role that has it. The database checks this. A new role that starts from another one does not take it along.
 - **The page of a role warns** that by comparing wage totals over time, somebody could work out what one person is paid.
 - **Without it, and without pay access:** wages and every figure that holds them (staff cost, GOP, EBITDA, net profit and their percentages) are hidden, with the reason. Sales, purchases, gross profit and other costs still show.
-- **With it:** totals show straight away, not only for locked months. A part of the business with fewer than five paid people stays hidden, and so does every total its pay could be worked out from. The set-up has a new question to raise that number. It can't be lowered.
+- **With it:** totals show straight away, not only for locked months. A part of the business with fewer than five paid people stays hidden, and so does every total its pay could be worked out from. The set-up has a new question to raise that number. Only somebody who can see pay can bring it back down, never below 5.
 - **Wages typed in, or from accounts,** show as one total for the property, when Taventra Hub knows of at least five people who were paid there that month. Uploading accounts still needs pay access.
 - **Locking a month no longer keeps what each person cost.** Locking itself works as before. Two-step sign-in and property limits have not changed.
 - **Uploading accounts:** the tick "for that month only" now holds only for the file, the place and the months it named. If any of them changes before you save, you are asked to check the file again. A file with several months shows each account month by month, so an amount cut at its comma can be seen.
-- **On a phone, the words at the end of a row** go under its text when there is no room beside it. This is for every page with these rows.
+- **On a phone, the words at the end of a row** go under its text when there is no room beside it, and amounts stay in one piece. This is for Finance only; other pages look as before.
 - No new database change: `20270110100010` to `20270110100060`, **not live yet**, were changed.
 
 ## Finance: accounts from a spreadsheet (26/12/2026, not live yet)

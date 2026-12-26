@@ -157,7 +157,7 @@ Every choice gives the same Finance screens. A business with no accounting softw
 
 **Two rules are the same for every business:**
 
-- **Pay privacy:** wages for a group of fewer than 5 paid people are hidden. A business can raise this number but not lower it.
+- **Pay privacy:** wages for a group of fewer than 5 paid people are hidden. 5 is the lowest. A finance manager can raise the number; only somebody who can see pay can bring it back down.
 - **Finance works on its own:** a business can have it without Rota, Stock or HR & Pay. Missing parts say "not connected".
 
 ## 8. What others must confirm

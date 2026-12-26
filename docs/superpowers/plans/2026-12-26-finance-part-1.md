@@ -13,7 +13,7 @@
 ## Global constraints
 
 - Taventra is used by many businesses: accounts software, financial year, trading day, sales owners and CAPEX limit are each business's own settings, never constants.
-- Wages for a group of fewer than 5 paid people are hidden from anyone who cannot see pay (`pay.manage` + `aal2`). A business may raise 5, never lower it.
+- Wages for a group of fewer than 5 paid people are hidden from anyone who cannot see pay (`pay.manage` + `aal2`). 5 is the floor. Managing Finance is enough to raise it; bringing it back down, never below 5, needs pay access.
 - Finance works without Rota, Stock, Events, Spa, Maintenance or HR & Pay. A missing part returns status `not_connected`; a missing cost `missing`. Never £0 for either.
 - Practice data (`mock_%` providers) never enters Finance.
 - Money is whole pence without VAT. Round half away from zero once per stored row, never on running totals.
@@ -191,7 +191,7 @@ Where this differs from the section above, this is right. The rule for showing p
 - Four pages: `/finance` (set-up progress, what is missing in a month, links; no amounts), `/finance/sales` (monthly sales typed in), `/finance/costs` (Bills and Monthly costs) and `/finance/setup`.
 - The set-up has nine steps, not seven (`pay` was added with "See wage totals"): "Costs you use" (used, not used, paid by the whole business, each from a month) was added. `fin_settings.steps_done` records which are answered, so the set-up can be continued on another device.
 - "Who can approve bills?" only says who can add bills: Part 1 has no approval of bills.
-- **The wage-hiding question** ("How many people must a wage total hold?", `min_pay_group`) is the step `pay`, before "Bills". It only goes up.
+- **The wage-hiding question** ("How many people must a wage total hold?", `min_pay_group`) is the step `pay`, before "Bills". `finance.manage` raises it; lowering it, never below 5, needs pay access.
 - Wages, employer costs and agency lines are not offered or listed on the costs page. Where pay comes from can be chosen, with no amounts.
 
 **Changes after the screen review (26/12/2026, migrations not applied anywhere yet, edited in place):**

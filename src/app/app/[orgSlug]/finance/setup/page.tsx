@@ -78,7 +78,14 @@ export default async function FinanceSetupPage({
   const location = properties.find((l) => l.id === place);
   // A property manager's answers save one by one; only the whole business has questions to tick off.
   const form = setup.whole_business ? (
-    <StepForm key={step} orgSlug={slug} step={step} settings={setup.settings} finished={finished} />
+    <StepForm
+      key={step}
+      orgSlug={slug}
+      step={step}
+      settings={setup.settings}
+      seesPay={setup.sees_pay}
+      finished={finished}
+    />
   ) : null;
 
   return (
@@ -171,6 +178,7 @@ async function Sources({
           const choices = location.choices.filter((c) => c.figure === figure);
           return (
             <OpenRow
+              phoneFit
               // A change of property or a saved choice starts the form again.
               key={`${location.id}-${figure}-${JSON.stringify(choices)}-${current?.from_day}`}
               title={tf(`figures.${figure}`)}
@@ -249,6 +257,7 @@ async function Costs({
           const history = saved.filter((c) => c.line === line.key);
           return (
             <OpenRow
+              phoneFit
               key={`${line.key}-${JSON.stringify(history)}`}
               title={tf(`lines.${line.key as LineKey}` as "lines.rent")}
               meta={state === "used" ? undefined : t(`states.${state}`)}

@@ -9689,7 +9689,7 @@
           },
           "pay": {
             "title": "Decide who sees wages",
-            "body": "Wages, and the profit after them, are hidden from everyone who can't see pay. To show somebody totals only, an owner ticks <b>See wage totals</b> on the page of their role. Under <b>Wage totals</b>, choose how many people a total must hold: 5 or more. You can raise the number later, but not lower it. By comparing totals over time, somebody could still work out what one person is paid."
+            "body": "Wages, and the profit after them, are hidden from everyone who can't see pay. To show somebody totals only, an owner ticks <b>See wage totals</b> on the page of their role. Under <b>Wage totals</b>, choose how many people a total must hold: 5 or more. Only somebody who can see pay can lower the number again, and never below 5. By comparing totals over time, somebody could still work out what one person is paid."
           },
           "missing": {
             "title": "See what a month still needs",
@@ -17911,8 +17911,8 @@
       "clocked_agency": "The cost of agency workers from their hours only shows inside the total.",
       "typed_pay": "Wages that were typed in only show as one total for the property.",
       "accounts_pay": "Wages from the accounts only show as one total.",
-      "people_not_known": "Hidden because Taventra Hub doesn't know of enough people who were paid here this month.",
-      "small_place": "Hidden because one property or team has too few people: the difference would show their pay.",
+      "people_not_known": "Hidden because Taventra Hub knows of too few paid people here this month, so the total could show what somebody is paid. To see it, add everyone who works here under People, with their pay rate, and record their hours for the month. Somebody who can see pay may need to do this.",
+      "small_place": "Hidden because one property, or the people who work at no property, has too few paid people. The wages and profit of the whole business would show what those few people are paid: anybody could take the other properties away from the total.",
       "accounts_not_matched": "Some accounts aren't matched yet. They could hold wages, so only people who can see pay see them."
     },
     "footNote": "Estimates for managing the business, not statutory accounts.",
@@ -18304,7 +18304,7 @@
       "capexAmount": "Smallest amount, without VAT",
       "capexHint": "Leave empty if you haven't decided.",
       "minPay": "Fewest people in a total",
-      "minPayHint": "5 or more. You can raise this number later, but you can't lower it.",
+      "minPayHint": "5 or more. Only somebody who can see pay can lower this number again, never below 5.",
       "roles": "Open roles and permissions",
       "next": "Save and continue",
       "save": "Save",

@@ -1,13 +1,13 @@
 -- Taventra Hub · Finance 2/6: set-up, companies, cost lines and who counts each figure.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 2.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (12/12)". Development database only.
+-- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (13/13)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
   org uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; d_kt uuid; d_rc uuid; d_mg uuid; d_sp uuid; d_b uuid;
-  co uuid; co_b uuid; v text; r text; j jsonb; k text; passed int := 0; fails text[] := '{}';
-  uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
+  co uuid; co_b uuid; ro uuid; v text; r text; j jsonb; k text; passed int := 0; fails text[] := '{}';
+  uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ub uuid := gen_random_uuid(); um uuid := gen_random_uuid();
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
@@ -29,7 +29,7 @@ begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'fin-' || substr(u::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
-  from unnest(array[uo, ug, ud, ub]) u;
+  from unnest(array[uo, ug, ud, ub, um]) u;
   insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
 
   perform pg_temp.as_user(uo, format('select id from public.create_organisation(%L, %L, %L, %L)', 'Fin Org A', 'fin-a-' || sfx, '{hotel}', 'Site A'));
@@ -89,15 +89,21 @@ begin
     v := v || ' finance only: ' || coalesce(r, 'none'); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S1' || v); end if;
 
-  -- S2 the pay group can be raised, never lowered; saving makes the first company
+  -- S2 the pay group is 5 or more; whoever can see pay can bring it back down; saving makes the first company
   v := '';
   r := pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 4}'));
   if r not like 'ERR:22023%' then v := v || ' 4 accepted ' || r; end if;
   r := pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org,
     '{"min_pay_group": 8, "accounts_in": "sage", "day_ends_at": "04:00", "capex_min_pence": 50000, "set_up": true}'));
   if r like 'ERR%' then v := v || ' 8 refused ' || r; end if;
-  r := pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 7}'));
-  if r <> 'ERR:22023:Wages are hidden for groups of fewer than 8 people. You can raise this number but not lower it.' then v := v || ' lowered ' || r; end if;
+  foreach k in array array['500', '5', '8'] loop
+    r := pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, jsonb_build_object('min_pay_group', k)));
+    if r like 'ERR%' then v := v || ' with pay access ' || k || ' ' || r; end if;
+  end loop;
+  foreach k in array array['4', ' 4', '0', '-8', '1001'] loop
+    r := pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, jsonb_build_object('min_pay_group', k)));
+    if r not like 'ERR:22023%' then v := v || ' with pay access ' || k || ' accepted'; end if;
+  end loop;
   j := pg_temp.as_user(uo, format('select public.fin_setup(%L)', org))::jsonb;
   if j #>> '{settings,min_pay_group}' <> '8' or j #>> '{settings,accounts_in}' <> 'sage' or j #>> '{settings,day_ends_at}' <> '04:00'
      or j #>> '{settings,capex_min_pence}' <> '50000' or j #>> '{settings,set_up_at}' is null or j #>> '{settings,data_in}' <> 'typed'
@@ -105,6 +111,30 @@ begin
   if jsonb_array_length(j -> 'companies') <> 1 or j #>> '{companies,0,name}' <> 'Fin Org A' then v := v || ' company ' || (j -> 'companies')::text; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S2' || v); end if;
   co := (j #>> '{companies,0,id}')::uuid;
+
+  -- S2b managing Finance is enough to raise it, not to lower it: a lower number shows more pay
+  v := '';
+  insert into public.roles (organisation_id, key, name) values (org, 'money_' || sfx, 'Money') returning id into ro;
+  insert into public.role_permissions (organisation_id, role_id, permission_key)
+  select org, ro, x from unnest(array['finance.view', 'finance.manage', 'finance.wage_totals', 'locations.access_all']) x;
+  insert into public.memberships (organisation_id, user_id, role_id, status) values (org, um, ro, 'active');
+  foreach k in array array['7', ' 7', '5', '4'] loop
+    r := pg_temp.as_user(um, format('select public.fin_save_settings(%L, %L)', org, jsonb_build_object('min_pay_group', k)));
+    if r not like 'ERR:22023%' then v := v || ' lowered to ' || k || ' ' || r; end if;
+  end loop;
+  if r is distinct from 'ERR:22023:Those settings are not valid.' then v := v || ' words for 4 ' || r; end if;
+  r := pg_temp.as_user(um, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 7, "accounts_in": "xero"}'));
+  if r <> 'ERR:22023:Only somebody who can see pay can lower this number. It is 8 now.' then v := v || ' words ' || r; end if;
+  if (select min_pay_group || accounts_in from private.fin_settings where organisation_id = org) <> '8sage' then v := v || ' saved a part;'; end if;
+  foreach k in array array['8', '9'] loop
+    r := pg_temp.as_user(um, format('select public.fin_save_settings(%L, %L)', org, jsonb_build_object('min_pay_group', k)));
+    if r like 'ERR%' then v := v || ' raising to ' || k || ' ' || r; end if;
+  end loop;
+  -- pay access without two-step sign-in is no pay access
+  if pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 5}'), 'aal1') not like 'ERR:%' then v := v || ' lowered without two-step;'; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 8}'));
+  if r like 'ERR%' then v := v || ' back to 8 ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S2b' || v); end if;
 
   -- S3 a manager of one property: their property yes, the business and the other property no
   v := '';
@@ -279,7 +309,7 @@ begin
   if j -> 'closed_locations' is distinct from '[]' then v := v || ' for a manager of another property ' || coalesce((j -> 'closed_locations')::text, 'none'); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S12' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/12): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE SETUP TESTS PASSED (%/12)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/13): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE SETUP TESTS PASSED (%/13)', passed;
 end;
 $t$;
