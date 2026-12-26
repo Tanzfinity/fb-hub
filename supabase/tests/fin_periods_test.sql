@@ -158,19 +158,20 @@ begin
   if pg_temp.as_user(uo, format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org, loc_b, '2026-05-01', '2026-05-01')) not like 'ERR:42501%' then v := v || ' property of B;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P4' || v); end if;
 
-  -- P5 pay privacy when reading: nothing for an open month (April); for a locked one (May) the kitchen and one amount for
-  -- the hidden groups: one shared person is hidden, the five at the desk with them. The owner sees everything.
+  -- P5 pay when reading: the owner sees everything; "See wage totals" shows the kitchen and one amount for the hidden groups
+  -- (one shared person is hidden, the five at the desk with them), the same in an open month (April) and a locked one (May).
   v := '';
+  r := pg_temp.pl(ug, org, loc, '2026-05-01', 'wages'); if r <> 'all hidden locked, food_drink hidden locked, rooms hidden locked, shared hidden locked' then v := v || ' without ' || r; end if;
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, id, 'finance.wage_totals' from public.roles where organisation_id = org and key = 'general_manager';
   foreach k in array array['2026-05-01 locked', '2026-04-01 open'] loop
     r := pg_temp.pl(uo, org, loc, split_part(k, ' ', 1)::date, 'wages');
     if r <> replace('food_drink 600000 X, rooms 500000 X, shared 300000 X', 'X', split_part(k, ' ', 2)) then v := v || ' owner ' || r; end if;
     r := pg_temp.pl(ug, org, loc, split_part(k, ' ', 1)::date, 'employer_costs'); if r <> 'none' then v := v || ' employer costs ' || r; end if;
+    -- 6 x (100,000 + 10,185) = 661,110; 800,000 of wages and 5 x 10,185 + (300,000 - 41,700) x 15% + (300,000 - 52,000) x 3% = 97,110
+    r := pg_temp.pl(ug, org, loc, split_part(k, ' ', 1)::date, 'wages');
+    if r <> replace('all 897110 X, food_drink 661110 X, rooms hidden X, shared hidden X', 'X', split_part(k, ' ', 2)) then v := v || ' ' || k || ' ' || r; end if;
   end loop;
-  -- 6 x (100,000 + 10,185) = 661,110; 800,000 of wages and 5 x 10,185 + (300,000 - 41,700) x 15% + (300,000 - 52,000) x 3% = 97,110
-  r := pg_temp.pl(ug, org, loc, '2026-05-01', 'wages'); if r <> 'all 897110 locked, food_drink 661110 locked, rooms hidden locked, shared hidden locked' then v := v || ' May ' || r; end if;
-  r := pg_temp.pl(ug, org, loc, '2026-04-01', 'wages'); if r <> 'all hidden open, food_drink hidden open, rooms hidden open, shared hidden open' then v := v || ' April ' || r; end if;
-  r := pg_temp.as_user(ug, format('select string_agg(distinct x.month || %L || x.source, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x where x.status = %L', ' ', ', ', org, loc, '2026-04-01', '2026-05-01', 'hidden'));
-  if r <> '2026-04-01 shown_when_locked, 2026-05-01 few_people, 2026-05-01 few_people_changed' then v := v || ' reasons ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P5' || v); end if;
 
   -- P6 a year: every month and every row
@@ -179,16 +180,15 @@ begin
   select count(*) into n from private.fin_month_rows where location_id = loc and month between '2026-01-01' and '2026-12-01';
   if r = n || ' 12 2160000' and n > 90 then passed := passed + 1; else fails := fails || ('P6 ' || r || ' of ' || n); end if;
 
-  -- P7 the whole business for a reader without pay access: each property as if read alone; raising the limit hides what
-  -- an earlier lock showed
+  -- P7 the whole business: each property as if read alone; raising the limit hides more at once, also in locked months
   v := '';
   insert into public.role_permissions (organisation_id, role_id, permission_key)
   select org, id, 'locations.access_all' from public.roles where organisation_id = org and key = 'general_manager';
   r := pg_temp.pl(ug, org, null, '2026-05-01', 'wages');
   if r <> 'all 897110 locked, all hidden open, food_drink 661110 locked, rooms hidden locked, shared hidden locked, shared hidden open' then v := v || ' business ' || r; end if;
-  perform pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 6}'));
-  r := pg_temp.pl(ug, org, loc, '2026-05-01', 'wages'); if r <> 'all hidden locked, food_drink hidden locked, rooms hidden locked, shared hidden locked' then v := v || ' limit raised ' || r; end if;
-  perform pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 5}'));
+  perform pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 7}'));
+  r := pg_temp.pl(ug, org, loc, '2026-05-01', 'wages'); if r <> 'all 1558220 locked, food_drink hidden locked, rooms hidden locked, shared hidden locked' then v := v || ' limit raised ' || r; end if;
+  update private.fin_settings set min_pay_group = 5 where organisation_id = org;
   if v = '' then passed := passed + 1; else fails := fails || ('P7' || v); end if;
 
   -- P8 nothing is added to a locked month, or to a bill or cost that covers one
@@ -260,12 +260,12 @@ begin
   end loop;
   if v = '' then passed := passed + 1; else fails := fails || ('P13' || v); end if;
 
-  -- P14 nothing kept for the pay rule reaches a browser
+  -- P14 how many people were counted, and nothing about any of them, is kept with a locked month; none of it reaches a browser
   v := '';
-  if not exists (select 1 from private.fin_lock_people) then v := v || ' nothing kept;'; end if;
-  if pg_temp.as_user(ug, 'select count(*) from private.fin_lock_people') not like 'ERR:42501%' then v := v || ' table;'; end if;
-  if pg_temp.as_user(ug, format('select private.fin_unsafe_sums(id, 5)::text from private.fin_months limit 1')) not like 'ERR:42501%' then v := v || ' function;'; end if;
-  if pg_temp.as_user(ug, format('select string_agg(to_jsonb(x)::text, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x', ' ', org, loc, '2026-05-01', '2026-05-01')) ~ 'person|people":|"why"|pay_shown' then v := v || ' answer;'; end if;
+  if not exists (select 1 from private.fin_months m where m.status = 'locked' and m.location_id = loc and cardinality(m.pay_people) = 65 and m.pay_people[63] = 12) then v := v || ' no counts;'; end if;
+  if to_regclass('private.fin_lock_people') is not null then v := v || ' amounts by person;'; end if;
+  if pg_temp.as_user(ug, 'select count(*) from private.fin_months') not like 'ERR:42501%' then v := v || ' table;'; end if;
+  if pg_temp.as_user(ug, format('select string_agg(to_jsonb(x)::text, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x', ' ', org, loc, '2026-05-01', '2026-05-01')) ~ 'person|people":' then v := v || ' answer;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P14' || v); end if;
 
   -- P15 a reason of one letter, of 300 and of 301

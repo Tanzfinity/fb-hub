@@ -89,9 +89,15 @@ export const PERMISSIONS = [
   "finance.budget",
   "finance.approve_budget",
   "finance.manage",
+  "finance.wage_totals",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];
+
+/** Only somebody with full owner access can add these to a role, or give a role that has them (private.guard_wage_totals()). */
+export const OWNER_ONLY_TO_GIVE: ReadonlySet<string> = new Set<PermissionKey>([
+  "finance.wage_totals",
+]);
 
 export function isPermissionKey(value: string): value is PermissionKey {
   return (PERMISSIONS as readonly string[]).includes(value);

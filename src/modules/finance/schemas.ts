@@ -260,6 +260,10 @@ export const stepSchema = z
     z.object({ step: step("sources") }),
     z.object({ step: step("costs") }),
     z.object({ step: step("capex"), capex: pounds("capex", { min: 0 }) }),
+    z.object({
+      step: step("pay"),
+      minPay: z.coerce.number("minPay").int("minPay").min(5, "minPay").max(1000, "minPay"),
+    }),
     z.object({ step: step("people") }),
   ])
   .transform((v) => ({
@@ -269,6 +273,7 @@ export const stepSchema = z
     ...(v.step === "year" ? { year_start_month: v.yearStart } : {}),
     ...(v.step === "day" ? { day_ends_at: v.dayEnds } : {}),
     ...(v.step === "capex" ? { capex_min_pence: v.capex } : {}),
+    ...(v.step === "pay" ? { min_pay_group: v.minPay } : {}),
   }));
 
 // Accounts from a spreadsheet ------------------------------------------------------------

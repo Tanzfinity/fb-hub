@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
 import { ForbiddenError, isPermissionKey, type PermissionKey } from "@/core/permissions";
+import { copiedPermissions } from "@/core/role-access";
 import { MODULE_KEYS, type ModuleKey } from "@/core/modules";
 import { departmentModulesToSave } from "@/core/department-modules";
 import { isWidgetKey, LISTED_WIDGETS, mergeWidgetSelection } from "@/core/widgets";
@@ -614,9 +615,10 @@ export async function createRole(_: ActionResult, fd: FormData) {
         .from("role_permissions")
         .select("permission_key")
         .eq("role_id", copyFrom.data);
-      const keys = (source ?? [])
-        .map((r) => r.permission_key)
-        .filter((k) => isPermissionKey(k) && ws.permissions.has(k));
+      const keys = copiedPermissions(
+        (source ?? []).map((r) => r.permission_key),
+        ws.permissions,
+      );
       if (keys.length > 0) {
         const { error: copyError } = await supabase.from("role_permissions").insert(
           keys.map((permission_key) => ({

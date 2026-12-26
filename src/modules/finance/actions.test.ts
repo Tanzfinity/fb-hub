@@ -289,11 +289,13 @@ describe("what each one sends", () => {
       );
     });
     it("goes back for a question that was skipped, then is finished", async () => {
-      answer(setup(["figures", "year", "day", "sources", "costs", "capex", "people"]));
+      answer(setup(["figures", "year", "day", "sources", "costs", "capex", "pay", "people"]));
       expect((await run("saveSetupStep", { step: "people" })).message).toBe(
         "/app/acme/finance/setup?step=accounts",
       );
-      answer(setup(["accounts", "figures", "year", "day", "sources", "costs", "capex", "people"]));
+      answer(
+        setup(["accounts", "figures", "year", "day", "sources", "costs", "capex", "pay", "people"]),
+      );
       expect((await run("saveSetupStep", { step: "accounts", accountsIn: "none" })).message).toBe(
         "/app/acme/finance",
       );
@@ -305,7 +307,7 @@ describe("what each one sends", () => {
     it("a later change stays where it is", async () => {
       answer(
         setup(
-          ["accounts", "figures", "year", "day", "sources", "costs", "capex", "people"],
+          ["accounts", "figures", "year", "day", "sources", "costs", "capex", "pay", "people"],
           "2026-12-26T10:00:00Z",
         ),
       );

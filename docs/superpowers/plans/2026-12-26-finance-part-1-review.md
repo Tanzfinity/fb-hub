@@ -1,4 +1,6 @@
 # Finance stage 1A: findings of two independent reviews (26/12/2026) and rulings
+
+**26/12/2026:** the rulings of A1 to A3 on pay were replaced by the owner's decision "See wage totals" (end of the plan).
 Files: `030`..`060` = supabase/migrations/202701101000N0_*.sql. Probes: scratchpad/finsec (p1-p4.sql, fix.sql) and scratchpad/finsum.
 
 ## A. Pay privacy (readers without pay access)

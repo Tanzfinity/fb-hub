@@ -11,6 +11,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { isPermissionKey } from "@/core/permissions";
 import { uuidSchema } from "@/core/schemas";
+import { OWNER_ONLY_TO_GIVE } from "@/core/permissions";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
 import { Tick } from "../../_parts/tick";
 import { archiveRole, deleteRole, reassignRoleMembers, updateRole } from "../../actions";
@@ -107,7 +108,11 @@ export default async function RolePage({
         {/* Permissions you cannot change are re-sent so they are kept as they are. */}
         {permissionsEditable
           ? role.permissionKeys
-              .filter((k) => !(isPermissionKey(k) && workspace.permissions.has(k)))
+              .filter(
+                (k) =>
+                  !(isPermissionKey(k) && workspace.permissions.has(k)) ||
+                  (OWNER_ONLY_TO_GIVE.has(k) && !role.mayGiveOwnerOnly),
+              )
               .map((k) => <input key={k} type="hidden" name="permissions" value={k} />)
           : null}
         <TintBox
@@ -148,15 +153,26 @@ export default async function RolePage({
                   <legend className="sr-only">{tg(group as never)}</legend>
                   {perms.map((p) => {
                     const youHold = isPermissionKey(p.key) && workspace.permissions.has(p.key);
+                    const ownerOnly = OWNER_ONLY_TO_GIVE.has(p.key);
+                    const mayGive = youHold && (!ownerOnly || role.mayGiveOwnerOnly);
                     return (
                       <Tick
                         key={p.key}
                         name="permissions"
                         value={p.key}
                         label={p.description}
-                        hint={!youHold && permissionsEditable ? t("youLack") : undefined}
+                        hint={
+                          [
+                            ownerOnly ? t("wageTotalsWarning") : "",
+                            mayGive || !permissionsEditable
+                              ? ""
+                              : t(ownerOnly ? "ownerOnly" : "youLack"),
+                          ]
+                            .filter(Boolean)
+                            .join(" ") || undefined
+                        }
                         defaultChecked={granted.has(p.key)}
-                        disabled={!permissionsEditable || !youHold}
+                        disabled={!permissionsEditable || !mayGive}
                       />
                     );
                   })}

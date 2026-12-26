@@ -113,6 +113,11 @@ language sql stable security definer set search_path = '' as $$
   select null::text, null::text, null::bigint, null::text, null::text where false;
 $$;
 
+-- How many people the pay of one property and month is for; no names and no amounts. Completed in 5/7.
+create function private.fin_pay_people(p_org uuid, p_location uuid, p_month date)
+returns integer[]
+language sql stable security definer set search_path = '' as $$ select null::integer[]; $$;
+
 -- What Stock or Maintenance counted for one figure in one month, whoever owns the figure.
 create function private.fin_module_rows(p_org uuid, p_location uuid, p_month date, p_figure text)
 returns setof private.fin_row
@@ -491,8 +496,9 @@ begin
     end if;
   end if;
 
-  insert into private.fin_month_runs (organisation_id, location_id, month, seen, records) values (p_org, p_location, m0, v_seen, v_records)
-  on conflict (organisation_id, location_id, month) do update set worked_out_at = now(), seen = excluded.seen, records = excluded.records;
+  insert into private.fin_month_runs (organisation_id, location_id, month, seen, records, pay_people)
+  values (p_org, p_location, m0, v_seen, v_records, private.fin_pay_people(p_org, p_location, m0))
+  on conflict (organisation_id, location_id, month) do update set worked_out_at = now(), seen = excluded.seen, records = excluded.records, pay_people = excluded.pay_people;
 end;
 $$;
 
@@ -650,7 +656,7 @@ end;
 $$;
 
 revoke all on function private.fin_trading_day(timestamptz, time), private.fin_takings(uuid, uuid, text, date, date, time),
-  private.fin_wage_rows(uuid, uuid, date), private.fin_module_rows(uuid, uuid, date, text), private.fin_booked_sales(uuid, uuid, date, text),
+  private.fin_wage_rows(uuid, uuid, date), private.fin_pay_people(uuid, uuid, date), private.fin_module_rows(uuid, uuid, date, text), private.fin_booked_sales(uuid, uuid, date, text),
   private.fin_covered(uuid, uuid, text, date), private.fin_has_accounts(uuid, uuid, date), private.fin_account_rows(uuid, uuid, date), private.fin_work_out_month(uuid, uuid, date), private.fin_ensure(uuid, uuid, date, date, interval),
   private.fin_scope(uuid, uuid, date, date), private.fin_check_months(uuid, date, date, integer), private.fin_days_without_takings(uuid, uuid, date),
   public.fin_refresh(uuid, uuid, date, boolean), public.fin_missing_days(uuid, uuid, date),

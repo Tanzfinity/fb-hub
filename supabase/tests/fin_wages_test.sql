@@ -105,7 +105,10 @@ begin
       perform private.fin_work_out_month(p_org, p_loc, p_month);
       return pg_temp.as_user(p_uid, format('select string_agg(area || %L || line || %L || coalesce(amount_pence::text, status), %L order by area, line)
         from public.fin_profit_and_loss(%L, %L, %L, %L) where line in (%L, %L, %L)', ':', '=', ' ', p_org, p_loc, p_month, p_month, 'wages', 'employer_costs', 'agency'));
-    end $b$ $f$;
+    end $b$;
+    create function pg_temp.why(p_uid uuid, p_org uuid, p_loc uuid, p_month date) returns text language sql as $b$
+      select pg_temp.as_user(p_uid, format('select string_agg(distinct source, %L order by source) from public.fin_profit_and_loss(%L, %L, %L, %L) where status = %L', ',', p_org, p_loc, p_month, p_month, 'hidden'));
+    $b$ $f$;
 
   insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
   select o, 'module', key, 'manual' from public.modules, unnest(array[org, org_b]) o where status = 'available';
@@ -180,121 +183,94 @@ begin
   r := pg_temp.pay(s2, loc, '2026-06-01'); if r <> 'rooms 250000.00 37185.00' then v := v || ' salaried ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W5' || v); end if;
 
-  -- W6 groups of 12, 6 and 3, once the month is locked: the 3 is hidden, and the 6 with it; the two together are one amount.
-  -- One amount for each group holds wages and employer costs (110,185 a month each). Before that, nothing is shown.
+  -- W6 the general manager without "See wage totals": nothing at all, and why. With it: groups of 12, 6 and 3 show at once.
+  -- The 3 is hidden, and the 6 with it: the two together are one amount. One amount for each group holds wages and
+  -- employer costs (110,185 a month each). Locking changes nothing.
   v := '';
   sp := pg_temp.site(org, ug, 'Six');
   perform pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'salary', 1200000) from generate_series(1, 12);
   perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 1200000) from generate_series(1, 6);
   perform pg_temp.person(org, sp, null, 'salary', 1200000) from generate_series(1, 3);
-  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'all:wages=hidden food_drink:wages=hidden rooms:wages=hidden shared:wages=hidden' then v := v || ' open ' || r; end if;
-  r := pg_temp.lock(ug, org, sp, '2026-06-01'); if r <> '' then v := v || ' lock ' || r; end if;
-  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'all:wages=991665 food_drink:wages=1322220 rooms:wages=hidden shared:wages=hidden' then v := v || ' locked ' || r; end if;
-  -- the same people the month after: nothing new can be learnt, so the same is shown
-  perform pg_temp.lock(ug, org, sp, '2026-07-01');
-  r := pg_temp.seen(ug, org, sp, '2026-07-01'); if r <> 'all:wages=991665 food_drink:wages=1322220 rooms:wages=hidden shared:wages=hidden' then v := v || ' next month ' || r; end if;
-  -- a property of 4 hides its total as well
+  -- a property of 4 hides its total as well; one of 5 does not
   sq := pg_temp.site(org, ug, 'Four');
   perform pg_temp.person(org, sq, pg_temp.dep(sq, 'kitchen'), 'salary', 1200000) from generate_series(1, 4);
-  perform pg_temp.lock(ug, org, sq, '2026-06-01');
+  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'all:wages=hidden food_drink:wages=hidden rooms:wages=hidden shared:wages=hidden' then v := v || ' without ' || r; end if;
+  if pg_temp.why(ug, org, sp, '2026-06-01') <> 'no_wage_totals' then v := v || ' why ' || pg_temp.why(ug, org, sp, '2026-06-01'); end if;
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, id, 'finance.wage_totals' from public.roles where organisation_id = org and key = 'general_manager';
+  foreach k in array array['open', 'locked', 'reopened'] loop
+    if k <> 'open' then r := pg_temp.lock(uo, org, sp, '2026-06-01', case k when 'locked' then 'locked' else 'open' end); if r <> '' then v := v || ' lock ' || r; end if; end if;
+    r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'all:wages=991665 food_drink:wages=1322220 rooms:wages=hidden shared:wages=hidden' then v := v || ' ' || k || ' ' || r; end if;
+  end loop;
+  r := pg_temp.why(ug, org, sp, '2026-06-01'); if r <> 'few_people,hidden_with_others' then v := v || ' reasons ' || r; end if;
   r := pg_temp.seen(ug, org, sq, '2026-06-01'); if r <> 'all:wages=hidden food_drink:wages=hidden' then v := v || ' four ' || r; end if;
+  perform pg_temp.person(org, sq, pg_temp.dep(sq, 'kitchen'), 'salary', 1200000);
+  r := pg_temp.seen(ug, org, sq, '2026-06-01'); if r <> 'food_drink:wages=550925' then v := v || ' five ' || r; end if;
+  -- two-step sign-in and the property still count
+  r := pg_temp.as_user(ug, format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org, sq, '2026-06-01', '2026-06-01'), 'aal1'); if r not like 'ERR:42501%' then v := v || ' aal1 ' || r; end if;
+  r := pg_temp.as_user(ug, format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org, loc2, '2026-06-01', '2026-06-01')); if r not like 'ERR:42501%' then v := v || ' other property ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W6' || v); end if;
 
-  -- W7 the four edits that used to give one person's pay away: nothing is shown while the month is open, a locked
-  -- month keeps what it said, and after reopening it takes somebody with pay access to show it again
+  -- W7 every amount that can be worked out from an answer holds at least five people. Somebody in two groups is one person.
   v := '';
   sp := pg_temp.site(org, ug, 'Seven'); ppl := '{}';
-  for i in 1..8 loop
-    ppl := ppl || pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'hourly', 1200 + 37 * i);
-    perform pg_temp.worked(ppl[i], sp, '2026-06-03 09:00+01', 8);
+  for i in 1..3 loop
+    ppl := ppl || pg_temp.person(org, sp, null, 'hourly', 1000);
+    insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id, is_primary) values (org, ppl[i], sp, pg_temp.dep(sp, 'kitchen'), false), (org, ppl[i], sp, pg_temp.dep(sp, 'reception'), false);
+    foreach k in array array['kitchen', 'reception'] loop
+      insert into public.shifts (organisation_id, location_id, department_id, membership_id, starts_at, ends_at) values (org, sp, pg_temp.dep(sp, k), ppl[i], case k when 'kitchen' then '2026-06-03 09:00+01'::timestamptz else '2026-06-04 09:00+01' end, case k when 'kitchen' then '2026-06-03 17:00+01'::timestamptz else '2026-06-04 17:00+01' end) returning id into bx;
+      insert into public.time_entries (organisation_id, location_id, membership_id, shift_id, clock_in_at, clock_out_at, status, method)
+      select org, sp, ppl[i], bx, sh.starts_at, sh.ends_at, 'approved', 'manager' from public.shifts sh where sh.id = bx;
+    end loop;
   end loop;
-  for i in 1..6 loop ppl := ppl || pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 2400000 + 111100 * i); end loop;
-  for i in 0..4 loop
+  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'all:wages=hidden food_drink:wages=hidden rooms:wages=hidden' then v := v || ' three people in two groups ' || r; end if;
+  -- two more at the desk: five there, three in the kitchen, five in all
+  for i in 1..2 loop bx := pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'hourly', 1000); perform pg_temp.worked(bx, sp, '2026-06-03 09:00+01', 8); end loop;
+  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'all:wages=64000 food_drink:wages=hidden rooms:wages=hidden' then v := v || ' five people in two groups ' || r; end if;
+  -- the same rule against every size of three groups: what is shown, and what is left of the total, is never a small group
+  for i in 0..342 loop
+    declare c int[] := array[i % 7, i / 7 % 7, i / 49]; p int[]; g record;
     begin
-      if i = 1 then perform pg_temp.worked(ppl[3], sp, '2026-06-04 09:00+01', 1); end if;
-      if i = 2 then update public.employee_assignments set department_id = pg_temp.dep(sp, 'kitchen') where membership_id = ppl[10]; end if;
-      if i = 3 then update public.memberships set starts_on = '2026-01-01', ends_on = '2026-06-29' where id = ppl[10]; end if;
-      if i = 4 then
-        update public.staff_profiles set employment_type = 'agency' where membership_id = ppl[10];
-        perform pg_temp.as_user(ug, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', sp, 'supplier_name', 'Any Agency', 'bill_date', '2026-06-02', 'line', 'agency', 'area', 'spa', 'net_pence', 1)));
-      end if;
-      r := pg_temp.seen(ug, org, sp, '2026-06-01');
-      raise exception using errcode = 'P0099', message = r;
-    exception when sqlstate 'P0099' then
-      if sqlerrm !~ '^all:wages=hidden' or sqlerrm ~ '=[0-9]{2}' then v := v || ' edit ' || i || ' ' || sqlerrm; end if;
+      select array_agg((case when m & 1 > 0 then c[1] else 0 end) + (case when m & 2 > 0 then c[2] else 0 end) + (case when m & 32 > 0 then c[3] else 0 end) order by m) into p from generate_series(1, 63) m;
+      select count(*) filter (where h.status <> 'hidden' and h.area <> 'all' and (case h.area when 'rooms' then c[1] when 'food_drink' then c[2] else c[3] end) < 5) as small,
+        bool_or(h.area = 'all' and h.status <> 'hidden') as total,
+        coalesce(sum(case h.area when 'rooms' then c[1] when 'food_drink' then c[2] when 'shared' then c[3] end) filter (where h.status = 'hidden' and h.area <> 'all'), 0) as rest,
+        sum(h.amount_pence) as known, bool_or(h.area <> 'all' and h.status <> 'hidden') as some
+      into g from private.fin_hide_pay(array(select row(sp, '2026-06-01', x.a, 'wages', x.n * 100, 'estimate', 'clock')::private.fin_row
+        from (values ('rooms', c[1]), ('food_drink', c[2]), ('shared', c[3])) x(a, n) where x.n > 0), p || 0, 5, true, true) h;
+      if g.small > 0 or (g.total and g.rest < 5) or (g.rest > 0 and not g.total and (g.some or g.rest >= 5)) or (g.total and g.known <> (c[1] + c[2] + c[3]) * 100) then v := v || ' sizes ' || c::text; end if;
     end;
   end loop;
-  perform pg_temp.lock(ug, org, sp, '2026-06-01');
-  before := pg_temp.seen(ug, org, sp, '2026-06-01'); if before !~ '^food_drink:wages=[0-9]+ rooms:wages=[0-9]+$' then v := v || ' locked ' || before; end if;
-  perform pg_temp.worked(ppl[3], sp, '2026-06-04 09:00+01', 1);
-  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> before then v := v || ' edited after locking ' || r; end if;
-  perform pg_temp.lock(uo, org, sp, '2026-06-01', 'open');
-  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r ~ '=[0-9]' then v := v || ' reopened ' || r; end if;
-  perform pg_temp.lock(ug, org, sp, '2026-06-01');
-  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r ~ '=[0-9]' then v := v || ' locked again without pay access ' || r; end if;
-  r := pg_temp.as_user(ug, format('select string_agg(distinct source, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) where status = %L', ',', org, sp, '2026-06-01', '2026-06-01', 'hidden'));
-  if r <> 'locked_without_pay_access' then v := v || ' reason ' || r; end if;
-  -- the owner locks: rooms are as before; the kitchen moved by one person's hour, so it and the total stay hidden
-  perform pg_temp.lock(uo, org, sp, '2026-06-01', 'open'), pg_temp.lock(uo, org, sp, '2026-06-01');
-  r := pg_temp.seen(ug, org, sp, '2026-06-01');
-  if r <> 'all:wages=hidden food_drink:wages=hidden ' || substring(before from 'rooms.*') then v := v || ' locked by the owner ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W7' || v); end if;
 
-  -- W8 between two locked months: one joiner in a salaried team is hidden, whichever month is locked first; one joiner in
-  -- a large hourly team is not; somebody who moves hides both groups and leaves the total
+  -- W8 agency staff from the clock: always inside the hidden total, and never counted beside employees, because the
+  -- agency's bill tells what they cost. The agency's own bill shows.
   v := '';
-  foreach k in array array['2026-05-01 2026-06-01', '2026-06-01 2026-05-01'] loop
+  foreach k in array array['12 6 all:wages=120000 food_drink:agency=hidden rooms:wages=1322220', '12 3 all:wages=1382220 food_drink:agency=hidden rooms:wages=hidden',
+                           '3 6 all:wages=hidden food_drink:agency=hidden rooms:wages=hidden', '0 4 all:wages=hidden food_drink:agency=hidden shared:wages=missing', '0 5 all:wages=100000 food_drink:agency=hidden shared:wages=missing'] loop
     sp := pg_temp.site(org, ug, 'Eight ' || k);
-    perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 2400000) from generate_series(1, 6);
-    perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 3100000, null, 'full_time', '2026-06-01');
-    perform pg_temp.lock(ug, org, sp, split_part(k, ' ', 1)::date), pg_temp.lock(ug, org, sp, split_part(k, ' ', 2)::date);
-    r := pg_temp.seen(ug, org, sp, split_part(k, ' ', 1)::date); if r !~ '^rooms:wages=[0-9]+$' then v := v || ' first ' || k || ' ' || r; end if;
-    r := pg_temp.seen(ug, org, sp, split_part(k, ' ', 2)::date); if r <> 'all:wages=hidden rooms:wages=hidden' then v := v || ' second ' || k || ' ' || r; end if;
+    perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 1200000) from generate_series(1, split_part(k, ' ', 1)::int);
+    for i in 1..split_part(k, ' ', 2)::int loop bx := pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'hourly', 2000, null, 'agency'); perform pg_temp.worked(bx, sp, '2026-06-03 09:00+01', 10); end loop;
+    r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> substring(k from '[0-9]+ [0-9]+ (.*)') then v := v || ' ' || split_part(k, ' all', 1) || ': ' || r; end if;
   end loop;
-  sp := pg_temp.site(org, ug, 'Large');
-  for i in 1..12 loop
-    bx := pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'hourly', 1250);
-    perform pg_temp.worked(bx, sp, '2026-06-03 09:00+01', 8), pg_temp.worked(bx, sp, '2026-07-03 09:00+01', 10);
-  end loop;
-  bx := pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'hourly', 1250); perform pg_temp.worked(bx, sp, '2026-07-03 09:00+01', 10);
-  perform pg_temp.lock(ug, org, sp, '2026-06-01'), pg_temp.lock(ug, org, sp, '2026-07-01');
-  r := pg_temp.seen(ug, org, sp, '2026-06-01') || ' ' || pg_temp.seen(ug, org, sp, '2026-07-01'); if r <> 'food_drink:wages=120000 food_drink:wages=162500' then v := v || ' hourly ' || r; end if;
-  sp := pg_temp.site(org, ug, 'Mover');
-  perform pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'salary', 1200000) from generate_series(1, 9);
-  perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 1200000) from generate_series(1, 9);
-  bx := pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 1200000);
-  perform pg_temp.lock(ug, org, sp, '2026-06-01');
-  update public.employee_assignments set department_id = pg_temp.dep(sp, 'kitchen') where membership_id = bx;
-  perform pg_temp.lock(ug, org, sp, '2026-07-01');
-  r := pg_temp.seen(ug, org, sp, '2026-07-01'); if r <> 'all:wages=2093515 food_drink:wages=hidden rooms:wages=hidden' then v := v || ' mover ' || r; end if;
+  sp := pg_temp.site(org, ug, 'Agency bill');
+  perform pg_temp.as_user(ug, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', sp, 'supplier_name', 'Any Agency', 'bill_date', '2026-06-02', 'line', 'agency', 'area', 'spa', 'net_pence', 4300)));
+  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'shared:wages=missing spa:agency=4300' then v := v || ' bill ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W8' || v); end if;
 
-  -- W9 one person is most of a group of five; typed wages and clocked agency; employer costs are never a line of their own
+  -- W9 typed wages do not say who they are for: one total, once Taventra knows of five people paid there; never by group
   v := '';
   sp := pg_temp.site(org, ug, 'Nine');
-  perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 2511100);
-  for i in 1..4 loop bx := pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'hourly', 1250); perform pg_temp.worked(bx, sp, '2026-06-03 09:00+01', 0.25); end loop;
-  perform pg_temp.lock(ug, org, sp, '2026-06-01');
-  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'all:wages=hidden rooms:wages=hidden' then v := v || ' one salary ' || r; end if;
-  -- eleven at 100,000 and one of 1,000,000 (45%)
-  sp := pg_temp.site(org, ug, 'Nine B');
-  perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 1200000) from generate_series(1, 11);
-  perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 12000000);
-  perform pg_temp.lock(ug, org, sp, '2026-06-01');
-  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'all:wages=hidden rooms:wages=hidden' then v := v || ' half ' || r; end if;
-  -- six agency people beside twelve employees: the agency line is hidden, the smallest group is not needed
-  sp := pg_temp.site(org, ug, 'Nine C');
-  perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 1200000) from generate_series(1, 12);
-  for i in 1..6 loop bx := pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'hourly', 2000, null, 'agency'); perform pg_temp.worked(bx, sp, '2026-06-03 09:00+01', 10); end loop;
-  perform pg_temp.lock(ug, org, sp, '2026-06-01');
-  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'all:wages=120000 food_drink:agency=hidden rooms:wages=1322220' then v := v || ' agency ' || r; end if;
-  -- typed wages: Taventra does not know who they are for
-  sp := pg_temp.site(org, ug, 'Nine D');
   perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, sp, 'wages', 'bills'));
   r := pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', sp, 'supplier_name', 'Payroll', 'bill_date', '2026-06-02', 'line', 'wages', 'area', 'rooms', 'net_pence', 777777)));
   if r like 'ERR%' then v := v || ' type ' || r; end if;
-  perform pg_temp.lock(uo, org, sp, '2026-06-01');
   r := pg_temp.seen(ug, org, sp, '2026-06-01') || ' / ' || pg_temp.seen(uo, org, sp, '2026-06-01'); if r <> 'all:wages=hidden rooms:wages=hidden / rooms:wages=777777' then v := v || ' typed ' || r; end if;
+  r := pg_temp.why(ug, org, sp, '2026-06-01'); if r <> 'people_not_known,typed_pay' then v := v || ' why ' || r; end if;
+  perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 1200000) from generate_series(1, 4);
+  bx := pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'hourly', 2000, null, 'agency'); perform pg_temp.worked(bx, sp, '2026-06-03 09:00+01', 10);
+  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r !~ '^all:wages=hidden' then v := v || ' four and an agency worker ' || r; end if;
+  perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 1200000);
+  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r !~ '^all:wages=[0-9]+ .*rooms:wages=hidden$' then v := v || ' five ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W9' || v); end if;
 
   -- W10 who may see pay, and nobody's rate comes out of any finance function

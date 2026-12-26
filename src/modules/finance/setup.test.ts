@@ -37,6 +37,7 @@ const setup = (over: Partial<FinanceSetup["settings"]> = {}, whole = true): Fina
     year_start_month: 1,
     day_ends_at: "05:00",
     capex_min_pence: null,
+    min_pay_group: 5,
     set_up_at: null,
     steps_done: [],
     ...over,
@@ -66,6 +67,7 @@ describe("the steps", () => {
       "sources",
       "costs",
       "capex",
+      "pay",
       "people",
     ]);
   });

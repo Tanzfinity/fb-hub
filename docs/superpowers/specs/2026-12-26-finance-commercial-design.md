@@ -119,7 +119,7 @@ New permission keys, never role names in code. Defaults:
 | Daily close | Yes | Yes, and signs off | Own shift | Own shift, if given |
 
 - `finance.view` needs two-step sign-in, like pay today. Nobody approves their own request.
-- Wages show as totals. Someone without pay access sees them only in locked months, and never for typed wages or agency workers' hours. A total is hidden, with the reason, when it rests on too few people or mostly on one, alone or compared with another locked month.
+- Wages show as totals to people with "See wage totals" (`finance.wage_totals`; owner, 26/12/2026), in open and locked months. Only an owner has it, and only somebody with full owner access can give it. The page where it is given warns that totals compared over time can give one person's pay away. A total of fewer than five paid people is hidden, with the reason, and so is every total it could be worked out from. Without the permission, and without pay access, wages and every figure that holds them are hidden.
 - The `finance` module needs a grant and a switch, like every module. Tables carry `organisation_id`, RLS and isolation tests. Every close, approval, matching change and export is logged.
 - Tokens for accounting links are encrypted and only server functions read them. Taventra stores monthly totals by account and department plus open bills, not the full ledger.
 

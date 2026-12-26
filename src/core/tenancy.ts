@@ -8,6 +8,7 @@ import type { Tables } from "@/lib/supabase/database.types";
 import { REQUESTED_PATH_HEADER, workspacePathOr } from "@/lib/requested-path";
 import { getSessionClaims, verifyPath, type CurrentUser } from "./auth";
 import { ForbiddenError, isPermissionKey, type PermissionKey } from "./permissions";
+import { roleAccess } from "./role-access";
 import type { ModuleKey } from "./modules";
 import { fallbackWorkspaceLevel, isWorkspaceLevel, type WorkspaceLevel } from "./workspace-level";
 
@@ -248,24 +249,5 @@ export async function getAssignableRoles(workspace: Workspace) {
   for (const p of perms ?? []) {
     byRole.set(p.role_id, [...(byRole.get(p.role_id) ?? []), p.permission_key]);
   }
-  // Mirrors private.holds_all_role_permissions(): whoever holds allergens.assign
-  // may appoint the Head Chef without holding the allergen permissions themselves.
-  const canAppointHeadChef = workspace.permissions.has("allergens.assign");
-  const holds = (k: string) =>
-    isPermissionKey(k) &&
-    (workspace.permissions.has(k) ||
-      (canAppointHeadChef && (k === "allergens.manage" || k === "allergens.approve")));
-  const all = (roles ?? []).map((r) => {
-    const keys = byRole.get(r.id) ?? [];
-    // holdsAll: you hold every permission of the role (you may edit, archive or
-    // restore it). assignable: holdsAll and not archived (you may give it out).
-    const holdsAll = keys.every(holds);
-    return {
-      ...r,
-      permissionKeys: keys,
-      holdsAll,
-      assignable: !r.archived_at && holdsAll,
-    };
-  });
-  return all;
+  return roleAccess(roles ?? [], byRole, workspace.permissions);
 }

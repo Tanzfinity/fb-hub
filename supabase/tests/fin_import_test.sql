@@ -174,7 +174,7 @@ begin
   if r <> 'sales_rooms 600000, wages hidden, wages hidden, agency hidden, energy 30000, rent missing, accounts_not_matched hidden' then v := v || ' month ' || r; end if;
   r := pg_temp.as_user(ug, format('select string_agg(x::text, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x', ' ', org, loc, m1, m1));
   if regexp_replace(r, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') ~ '(200000|4000|1234)' then v := v || ' amount in ' || r; end if;
-  if r !~ 'accounts_pay' or r !~ 'accounts_not_matched' then v := v || ' no reason;'; end if;
+  if r !~ 'no_wage_totals' or r !~ 'accounts_not_matched' then v := v || ' no reason;'; end if;
   r := pg_temp.as_user(ug, format('select string_agg(name || %L || amount_pence, %L order by name) from public.fin_import_accounts(%L, %L)', ' ', ', ', org, b1));
   if r <> 'power -30000, rooms 600000' then v := v || ' accounts ' || r; end if;
   r := pg_temp.as_user(ug, format('select string_agg(status || coalesce(total_pence::text, own_pence::text, not_matched::text, accounts::text, file_name, %L) || hidden, %L) from public.fin_imports(%L, %L) where status = %L', ' - ', ', ', org, loc, 'counts'));
@@ -255,7 +255,7 @@ begin
   -- I16 locked, the pay from the accounts stays hidden, and so does the total
   v := '';
   r := pg_temp.as_user(ug, format('select string_agg(line || coalesce(amount_pence::text, source), %L order by area, line) from public.fin_profit_and_loss(%L, %L, %L, %L) where line in (%L, %L)', ', ', org, loc, m1, m1, 'wages', 'agency'));
-  if r <> 'wagesaccounts_pay, wagesaccounts_pay, agencyaccounts_pay' and r !~ '^(wages|agency)accounts_pay(, (wages|agency)accounts_pay){2}$' then v := v || ' ' || r; end if;
+  if r !~ '^(wages|agency)no_wage_totals(, (wages|agency)no_wage_totals){2}$' then v := v || ' ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I16' || v); end if;
 
   -- I17 taking the accounts away brings Taventra's own records back, and the accounts stay on record
@@ -381,7 +381,56 @@ begin
   if regexp_replace(r, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') ~ '(41234|46912|42234|500[^0-9])' then v := v || ' pay in ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I23' || v); end if;
 
-  if cardinality(fails) = 0 then raise exception 'FINANCE IMPORT TESTS PASSED (%/23)', passed;
-  else raise exception 'FINANCE IMPORT: %/23 passed. FAILED: %', passed, array_to_string(fails, ' || '); end if;
+  -- I24 "See wage totals" and accounts that hold wages: one total for the property, once Taventra knows of five people paid
+  -- there, and nothing while an account is not matched. It opens no import. The accounts of the whole business show their pay
+  -- only when no property, and no group without a property, is too small to be told by the difference.
+  v := '';
+  m3 := (m1 - interval '5 months')::date;
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, m.role_id, 'pay.manage' from public.memberships m where m.user_id = uo and m.organisation_id = org;
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, m.role_id, 'finance.wage_totals' from public.memberships m where m.user_id = ug and m.organisation_id = org;
+  execute $f$
+    create function pg_temp.staff(p_org uuid, p_loc uuid, p_n integer) returns void language plpgsql as $b$
+    declare u uuid; m uuid;
+    begin
+      for i in 1..p_n loop
+        u := gen_random_uuid();
+        insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+        values (u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'fini-' || u || '@example.test', now(), now(), now());
+        insert into public.memberships (organisation_id, user_id, role_id, starts_on) select p_org, u, r.id, '2024-01-01' from public.roles r where r.organisation_id = p_org and r.key = 'team_member' returning id into m;
+        if p_loc is not null then insert into public.employee_assignments (organisation_id, membership_id, location_id, is_primary) values (p_org, m, p_loc, true); end if;
+        insert into private.pay_rates (organisation_id, membership_id, pay_type, amount_pence, effective_from) values (p_org, m, 'salary', 1200000, '2024-01-01');
+      end loop;
+    end $b$;
+    create function pg_temp.pay_of(p_uid uuid, p_org uuid, p_loc uuid, p_month date) returns text language plpgsql as $b$
+    begin
+      perform private.fin_work_out_month(p_org, z.location_id, z.month) from private.fin_scope(p_org, p_loc, p_month, p_month) z;
+      return pg_temp.as_user(p_uid, format('select string_agg(area || %L || coalesce(amount_pence::text, source), %L order by area, line) from public.fin_profit_and_loss(%L, %L, %L, %L) where line in (%L, %L)', ' ', ', ', p_org, p_loc, p_month, p_month, 'wages', 'accounts_not_matched'));
+    end $b$ $f$;
+  perform pg_temp.staff(org, loc, 4);
+  r := pg_temp.go(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, pay -500000, other -4321'), pg_temp.matches('rooms sales_rooms, pay wages rooms')); if r like 'ERR%' then v := v || ' ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all accounts_not_matched, rooms accounts_not_matched, shared accounts_not_matched' then v := v || ' not matched: ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_match_accounts(%L, %L, %L, %L)', org, loc, pg_temp.matches('other energy'), pg_temp.look(uo, org, loc))); if r like 'ERR%' then v := v || ' match ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all people_not_known, rooms accounts_pay' then v := v || ' four: ' || r; end if;
+  perform pg_temp.staff(org, loc, 1);
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all 500000, rooms accounts_pay' then v := v || ' five: ' || r; end if;
+  if pg_temp.imp(ug, org, loc, '[]', '[]', null, true) not like 'ERR:42501%' then v := v || ' import opened;'; end if;
+  select id into b1 from private.fin_imports where location_id = loc and month = m3 and ended_at is null;
+  r := pg_temp.as_user(ug, format('select string_agg(x::text, %L) from public.fin_import_accounts(%L, %L) x', ' ', org, b1)) || pg_temp.as_user(ug, format('select string_agg(x::text, %L) from public.fin_imports(%L, %L) x', ' ', org, loc));
+  if r ~ '500000' or r ~ '395679' then v := v || ' amount in the import list;'; end if;
+  -- the whole business: 3 people at the other property, then 5, then one who belongs to none
+  r := pg_temp.go(uo, org, null, pg_temp.accounts(m3, 'sales 2000000, pay -900000'), pg_temp.matches('sales sales_rooms, pay wages shared')); if r like 'ERR%' then v := v || ' ' || r; end if;
+  delete from public.role_permissions p using public.memberships m where m.user_id = uo and p.role_id = m.role_id and p.permission_key = 'pay.manage';
+  perform pg_temp.staff(org, loc2, 3);
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all small_place, shared accounts_pay' then v := v || ' small property: ' || r; end if;
+  perform pg_temp.staff(org, loc2, 2);
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 900000, shared accounts_pay' then v := v || ' two properties: ' || r; end if;
+  insert into public.locations (organisation_id, name) values (org, 'Site Three');
+  perform pg_temp.staff(org, null, 1);
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all small_place, shared accounts_pay' then v := v || ' one at the head office: ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('I24' || v); end if;
+
+  if cardinality(fails) = 0 then raise exception 'FINANCE IMPORT TESTS PASSED (%/24)', passed;
+  else raise exception 'FINANCE IMPORT: %/24 passed. FAILED: %', passed, array_to_string(fails, ' || '); end if;
 end;
 $t$;

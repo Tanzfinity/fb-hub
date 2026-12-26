@@ -16,7 +16,7 @@
 --    it is confirmed. Somebody without pay access is told that typed wages are among them, not which.
 --  * Saving never waits for a month being worked out. A change writes a number in private.fin_month_changes; a
 --    month remembers the last number it had seen when it started, and is out of date once there is a later one.
---  * Pay privacy: min_pay_group is 5 or more, checked by the table itself.
+--  * Pay privacy: min_pay_group is 5 or more, checked by the table itself, and is only ever raised (fin_save_settings).
 --  * Moving a department between areas needs pay access too: comparing an area before and after the
 --    move would show what that department's people earn.
 --  * The audit log gets the names of the settings that changed, never a value or an amount.
@@ -61,7 +61,7 @@ create table private.fin_settings (
   set_up_at timestamptz,
   -- the steps of the set-up somebody has answered: a value that is still as it starts does not say whether it was looked at
   steps_done text[] not null default '{}'
-    check (steps_done <@ array['accounts', 'figures', 'year', 'day', 'sources', 'costs', 'capex', 'people']),
+    check (steps_done <@ array['accounts', 'figures', 'year', 'day', 'sources', 'costs', 'capex', 'pay', 'people']),
   updated_by uuid references public.profiles (id) on delete set null,
   updated_at timestamptz not null default now()
 );
@@ -143,6 +143,7 @@ create table private.fin_month_runs (
   location_id uuid,                       -- null = costs of the whole business
   month date not null check (extract(day from month) = 1),
   worked_out_at timestamptz not null default now(),
+  pay_people integer[],                   -- how many people the pay is for: private.fin_pay_people()
   seen bigint not null default 0,
   records text not null default '',       -- private.fin_records_stamp() when it started
   unique nulls not distinct (organisation_id, location_id, month),
@@ -186,6 +187,13 @@ returns boolean
 language sql stable security definer set search_path = '' as $$
   select case when private.module_enabled(p_org, 'hr_pay') then private.hr_can(p_org, 'pay.manage')
               else private.is_org_member(p_org) and private.has_permission(p_org, 'pay.manage') and private.session_is_aal2() end;
+$$;
+
+-- Who may see wages as totals of enough people (private.fin_hide_pay). They need Finance itself too: require_finance.
+create function private.fin_sees_wage_totals(p_org uuid)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.fin_can(p_org, 'finance.view') and private.has_permission(p_org, 'finance.wage_totals');
 $$;
 
 create function private.fin_audit(p_org uuid, p_action text, p_entity text, p_id uuid, p_fields text[])
@@ -464,6 +472,9 @@ begin
   insert into private.fin_settings (organisation_id) values (p_org) on conflict do nothing;
   select * into s from private.fin_settings x where x.organisation_id = p_org for update;
   select array_agg(k order by k) into v_changed from jsonb_object_keys(p) k;
+  if (p ->> 'min_pay_group') ~ '^-?[0-9]{1,6}$' and (p ->> 'min_pay_group')::integer < s.min_pay_group then
+    raise exception 'Wages are hidden for groups of fewer than % people. You can raise this number but not lower it.', s.min_pay_group using errcode = '22023';
+  end if;
   begin
     update private.fin_settings x set
       accounts_in = case when p ? 'accounts_in' then p ->> 'accounts_in' else x.accounts_in end,
@@ -479,9 +490,6 @@ begin
     where x.organisation_id = p_org;
   exception
     when check_violation or not_null_violation or data_exception then
-      if p ? 'min_pay_group' and (p ->> 'min_pay_group') ~ '^-?[0-9]{1,6}$' and (p ->> 'min_pay_group')::integer < 5 then
-        raise exception 'Wages are hidden for groups of fewer than 5 people. You can raise this number but not lower it.' using errcode = '22023';
-      end if;
       raise exception 'Those settings are not valid.' using errcode = '22023';
   end;
   if p ?| array['day_ends_at', 'pension_bp'] then

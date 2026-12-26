@@ -138,6 +138,21 @@ export function StepForm({
           </Field>
         </div>
       ) : null}
+      {step === "pay" ? (
+        <div className="max-w-sm">
+          <Field id="setup-pay" label={t("minPay")} hint={t("minPayHint")}>
+            <Input
+              type="number"
+              name="minPay"
+              required
+              inputMode="numeric"
+              min={settings.min_pay_group}
+              max={1000}
+              defaultValue={settings.min_pay_group}
+            />
+          </Field>
+        </div>
+      ) : null}
       <SubmitButton className="self-start">
         {finished
           ? t("save")

@@ -79,6 +79,8 @@ export type FinanceSetup = {
     year_start_month: number;
     day_ends_at: string;
     capex_min_pence: number | null;
+    /** Wages of fewer people than this stay hidden. Only ever raised. */
+    min_pay_group: number;
     set_up_at: string | null;
     steps_done: string[];
   };
@@ -104,10 +106,7 @@ export const locationsFor = (s: FinanceSetup, asked: unknown): FinanceLocation[]
 
 // The set-up ---------------------------------------------------------------------------
 
-/**
- * One question each. The smallest group whose wages are shown is left out until the owner has decided the
- * rule for showing pay (plan, Task 7).
- */
+/** One question each. */
 export const STEPS = [
   "accounts",
   "figures",
@@ -116,6 +115,7 @@ export const STEPS = [
   "sources",
   "costs",
   "capex",
+  "pay",
   "people",
 ] as const;
 export type Step = (typeof STEPS)[number];

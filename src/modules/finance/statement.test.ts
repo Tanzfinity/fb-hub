@@ -165,6 +165,37 @@ describe("buildStatement", () => {
     expect(s.missing).toEqual([]);
   });
 
+  it("one total of wages from accounts is not called an estimate from the clock", () => {
+    const of = (source: string) =>
+      buildStatement([
+        row("spa", "sales_spa", 900),
+        row("spa", "wages", null, "hidden"),
+        { ...row("all", "wages", 400), source },
+      ]);
+    expect(of("accounts_combined").notes).not.toContain("employer_costs_assumed");
+    expect(of("typed_combined").gop.pence).toBe(50_000);
+    expect(of("pay_combined").notes).toContain("employer_costs_assumed");
+  });
+  it("without wage totals: sales, purchases, gross profit and other costs show; nothing with wages in it does", () => {
+    const hide = (area: "spa" | "all") => ({
+      ...row(area, "wages", null, "hidden"),
+      source: "no_wage_totals",
+    });
+    const s = buildStatement([
+      row("spa", "sales_spa", 900),
+      row("food_drink", "stock_food", 100),
+      row("shared", "energy", 50),
+      hide("spa"),
+      hide("all"),
+    ]);
+    expect([s.sales.pence, s.purchases.pence, s.grossProfit.pence]).toEqual([
+      90_000, 10_000, 80_000,
+    ]);
+    for (const f of [s.areas.spa.wages, s.areas.spa.profit, s.gop, s.ebitdaBeforeRent, s.ebitda])
+      expect(f).toEqual({ pence: null, marginBp: null, state: "hidden" });
+    for (const f of [s.adjustedEbitda, s.profitBeforeTax, s.netProfit, s.ebitdaFromBottom])
+      expect(f).toEqual({ pence: null, marginBp: null, state: "hidden" });
+  });
   it("hides GOP and everything below it when even the total is hidden, or nothing covers the hidden rows", () => {
     const spa = EXAMPLE.filter((r) => !(r.line === "wages" && r.area === "spa"));
     for (const rows of [

@@ -448,6 +448,14 @@ Each point was first shown to fail in a test, then fixed.
 - **Demos and live AI.** A demo cannot reach live answers today because they are off for everybody. The database now refuses them for a demo when the setting is saved and again when an answer is started.
 - **Links inside a business.** Triggers check `checklist_templates.current_version_id` and `sop_versions.draft_category_id` on new writes. They are not constraints, because an older row could already be wrong and stop the migration. `checklist_verifications.run_id` was already checked on insert and cannot be updated.
 
+## 1av. Finance: who sees wages (26/12/2026; not live yet)
+
+- **Three levels.** Pay access (`pay.manage` with two-step sign-in): everything. "See wage totals" (`finance.wage_totals`): totals of enough people. Neither: no wages, and no figure that holds them. All three also need the module, `finance.view`, two-step sign-in and the whole property (`private.require_finance()`).
+- **Only full owner access can give "See wage totals".** `private.guard_wage_totals()` is a trigger on `role_permissions`, `memberships` and `invitations`, so the role editor, new roles, invitations, imported invitations, changing one person, moving everybody and bringing somebody back are all covered, and so is any later way in. It asks `private.holds_all_role_permissions()` about the Owner role: do you hold everything it holds? Calls without a signed-in person (migrations and jobs) pass. Somebody who accepts an invitation gets the role that was given in it. If an owner adds the permission to a role, everybody who has that role gets it, and so does anybody with an open invitation to it.
+- **Totals.** `private.fin_hide_pay()` runs for each property and month. Every amount it returns is of different parts of the business and holds at least `min_pay_group` people (5; it can only be raised), so one taken from another never leaves fewer. The counts are taken when the month is worked out and are never returned.
+- **Not covered, accepted by the owner:** totals compared over time or before and after an edit; one person who earns most of a group; people who share what they know.
+- Tests: `fin_module_test.sql` M7 and M8, `fin_wages_test.sql` W6 to W9, `fin_periods_test.sql` P5, P7 and P14, `fin_import_test.sql` I9, I16 and I24, `role-access.test.ts`.
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 

@@ -1509,6 +1509,8 @@
       "permissionsTitle": "Permissions",
       "permissionsDescription": "Tick what people with this role can do. New modules will add their own permissions here.",
       "youLack": "You don't have this permission, so you can't grant it.",
+      "wageTotalsWarning": "By comparing wage totals over time, somebody could work out what one person is paid. Only give this to people you'd trust with that.",
+      "ownerOnly": "Only somebody with full owner access can change this.",
       "save": "Save role",
       "archiveTitle": "Archive this role",
       "archiveDescription": "Archived roles can't be assigned. Move everyone to another role first.",
@@ -1704,7 +1706,7 @@
     "spa": "Spa & Wellness (diary, blocked time, consent and health consultations: reading consultations needs two-step sign-in)",
     "fnb": "Food & Beverage service (prep, 86 board, refusals)",
     "regulatory": "Regulatory Intelligence (regulations, changes and licences)",
-    "finance": "Finance (profit and loss, bills and budgets: needs two-step sign-in)"
+    "finance": "Finance (profit and loss, bills, budgets and wage totals: needs two-step sign-in)"
   },
   "actions": {
     "saved": "Saved.",
@@ -8219,7 +8221,7 @@
           },
           "permissions": {
             "title": "Tick what the role can do",
-            "body": "Open the role. Its name <m>1</m> is at the top. Permissions are in groups; open a group such as <b>Daily briefings</b> <m>2</m>, then tick what the role may do <m>3</m>. Save when you finish. Everyone with the role gets the change.",
+            "body": "Open the role. Its name <m>1</m> is at the top. Permissions are in groups; open a group such as <b>Daily briefings</b> <m>2</m>, then tick what the role may do <m>3</m>. Save when you finish. Everyone with the role gets the change. Only somebody with full owner access can tick <b>See wage totals</b> under Finance, or give a role that has it.",
             "alt": "A role's page, with the role name, an open group of permissions and a tick box highlighted.",
             "tip": "You can only give a role permissions you have yourself."
           },
@@ -9663,7 +9665,7 @@
       },
       "set-up-finance": {
         "title": "Set up Finance",
-        "summary": "Answer eight short questions so Finance knows where each figure comes from, then see what a month still needs.",
+        "summary": "Answer nine short questions so Finance knows where each figure comes from, then see what a month still needs.",
         "steps": {
           "start": {
             "title": "Open Finance",
@@ -9684,6 +9686,10 @@
             "title": "Say which costs you don't have",
             "body": "Under <b>Costs you use</b>, open a cost and choose <b>Not used</b>, or <b>Paid by the whole business</b> when head office pays it for the property <m>1</m>. Finance stops asking for that cost at that property. Choose <b>Paid by both</b> when each pays its own part.",
             "alt": "One cost, with its three choices highlighted."
+          },
+          "pay": {
+            "title": "Decide who sees wages",
+            "body": "Wages, and the profit after them, are hidden from everyone who can't see pay. To show somebody totals only, an owner ticks <b>See wage totals</b> on the page of their role. Under <b>Wage totals</b>, choose how many people a total must hold: 5 or more. You can raise the number later, but not lower it. By comparing totals over time, somebody could still work out what one person is paid."
           },
           "missing": {
             "title": "See what a month still needs",
@@ -17899,16 +17905,14 @@
       "before_costs_held_by_business": "This profit is before costs held by the business. The business pays them for this property, so they are not taken off here."
     },
     "hidden": {
-      "shown_when_locked": "Shown when the month is locked.",
-      "shown_when_locked_by_pay_access": "This month was reopened. Shown when someone who can see pay locks it again.",
-      "locked_without_pay_access": "This month was reopened, then locked by someone who can't see pay. Someone who can see pay needs to lock it.",
+      "no_wage_totals": "Hidden because it holds wages. The owner can let a role see wage totals.",
       "few_people": "Hidden because the pay of too few people is in it.",
-      "few_people_changed": "Hidden because too few people changed since another locked month.",
-      "hidden_with_others": "Hidden to protect the pay in another part of the business.",
-      "clocked_agency": "The cost of agency workers from their hours is always hidden.",
-      "typed_pay": "Wages that were typed in are only shown to people who can see pay.",
-      "limit_raised": "Hidden because the smallest group was raised after this month was locked.",
-      "accounts_pay": "Wages from the accounts are only shown to people who can see pay.",
+      "hidden_with_others": "Hidden to protect the pay in a smaller part of the business. It's in the total.",
+      "clocked_agency": "The cost of agency workers from their hours only shows inside the total.",
+      "typed_pay": "Wages that were typed in only show as one total for the property.",
+      "accounts_pay": "Wages from the accounts only show as one total.",
+      "people_not_known": "Hidden because Taventra Hub doesn't know of enough people who were paid here this month.",
+      "small_place": "Hidden because one property or team has too few people: the difference would show their pay.",
       "accounts_not_matched": "Some accounts aren't matched yet. They could hold wages, so only people who can see pay see them."
     },
     "footNote": "Estimates for managing the business, not statutory accounts.",
@@ -18252,6 +18256,7 @@
         "sources": "Where each figure comes from",
         "costs": "Costs you use",
         "capex": "CAPEX",
+        "pay": "Wage totals",
         "people": "Bills"
       },
       "ask": {
@@ -18262,6 +18267,7 @@
         "sources": "Where does each figure come from?",
         "costs": "Which costs does each property have?",
         "capex": "What is the smallest purchase you count as CAPEX?",
+        "pay": "How many people must a wage total hold?",
         "people": "Who can add bills?"
       },
       "hint": {
@@ -18272,6 +18278,7 @@
         "sources": "Choose one place for each figure, so nothing is counted twice.",
         "costs": "Finance asks for energy, rent, business rates and insurance every month. Say which costs a property doesn't have, and which the whole business pays for it.",
         "capex": "CAPEX is something you buy to use for more than a year, such as an oven. Agree the amount with your accountant.",
+        "pay": "People who can see wage totals, but not pay, never see the wages of fewer people than this. That includes totals the wages could be worked out from. The owner decides who can see wage totals, on the page of each role.",
         "people": "Your roles decide this. Owners and admins can add bills, and so can general managers at their own properties. There is no approval step yet, so a saved bill counts straight away."
       },
       "accounts": {
@@ -18296,6 +18303,8 @@
       "dayEnds": "Time the trading day ends",
       "capexAmount": "Smallest amount, without VAT",
       "capexHint": "Leave empty if you haven't decided.",
+      "minPay": "Fewest people in a total",
+      "minPayHint": "5 or more. You can raise this number later, but you can't lower it.",
       "roles": "Open roles and permissions",
       "next": "Save and continue",
       "save": "Save",
@@ -18389,6 +18398,7 @@
       "yearStart": "Choose a month.",
       "dayEnds": "Type a time, for example 05:00.",
       "capex": "Type an amount in pounds, for example 500, or leave it empty.",
+      "minPay": "Type a whole number of people, 5 or more.",
       "file": "Choose a file.",
       "matches": "The matches could not be read. Open the page again."
     },

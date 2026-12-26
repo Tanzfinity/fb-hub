@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: "See wage totals" (26/12/2026, not live yet)
+
+- **A new permission, "See wage totals"** (`finance.wage_totals`). Only the Owner role has it to start with. Only somebody with full owner access can add it to a role, or invite or move somebody into a role that has it. The database checks this. A new role that starts from another one does not take it along.
+- **The page of a role warns** that by comparing wage totals over time, somebody could work out what one person is paid.
+- **Without it, and without pay access:** wages and every figure that holds them (staff cost, GOP, EBITDA, net profit and their percentages) are hidden, with the reason. Sales, purchases, gross profit and other costs still show.
+- **With it:** totals show straight away, not only for locked months. A part of the business with fewer than five paid people stays hidden, and so does every total its pay could be worked out from. The set-up has a new question to raise that number. It can't be lowered.
+- **Wages typed in, or from accounts,** show as one total for the property, when Taventra Hub knows of at least five people who were paid there that month. Uploading accounts still needs pay access.
+- **Locking a month no longer keeps what each person cost.** Locking itself works as before. Two-step sign-in and property limits have not changed.
+- **Uploading accounts:** the tick "for that month only" now holds only for the file, the place and the months it named. If any of them changes before you save, you are asked to check the file again. A file with several months shows each account month by month, so an amount cut at its comma can be seen.
+- **On a phone, the words at the end of a row** go under its text when there is no room beside it. This is for every page with these rows.
+- No new database change: `20270110100010` to `20270110100060`, **not live yet**, were changed.
+
 ## Finance: accounts from a spreadsheet (26/12/2026, not live yet)
 
 - **Upload a profit and loss from any accounting software** as Excel or CSV: one month, or a column for each month, for one property or the whole business. Brackets, minus signs, Cr and Dr, and separate debit and credit columns are read. Text files may use commas, semicolons or tabs, and a comma or a point before the pence, but never both ways in one file. A row with more cells than headings is refused by name, because an amount may be cut at its comma. Percentages are never read as money. The first sheet that can be seen is read, up to 5,000 rows, 24 months and 700 KB. The file is not kept.
@@ -46,7 +58,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **One source for each figure**, so a bill and Taventra's own record are never added together. When both have a figure and the business has not chosen, the figure asks for a choice and names both. A choice has a first day: earlier months keep the source they had, and a till can change in the middle of a month.
 - **A cost of the whole business does not hide a property's missing cost** unless the business says that it covers that property.
 - **Employer costs** use the published 2026 to 2027 National Insurance and pension figures. The Employment Allowance and the apprenticeship levy are left out. Months from April 2027 say missing until the new rates are published and added.
-- **People without pay access see wages only in locked months.** What a locked month shows is decided when it is locked: a group is hidden when too few people are in it, when one person is most of it, or when comparing it with another locked month would give a few people's pay away. Typed wages and agency workers' hours are always hidden from them.
+- **Pay is protected:** see "See wage totals" above for who sees what.
 - **A month can be locked.** It keeps its figures, says when its records changed afterwards, and needs a reason to reopen. Days without takings must be confirmed first, and are kept with the lock.
 - **Net profit waits for depreciation, interest and tax**: entered, or marked as "none". Until then it says what is missing.
 - **Past events and treatments that nobody marked as completed** are pointed out beside the sales figure.

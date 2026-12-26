@@ -593,6 +593,7 @@ export const helpGuides: HelpGuide[] = [
       { key: "questions", shot: "finance-question" },
       { key: "sources", shot: "finance-sources" },
       { key: "costs", shot: "finance-costs-used" },
+      { key: "pay" },
       { key: "missing", shot: "finance-missing" },
     ],
     related: ["type-monthly-sales", "add-bills-and-monthly-costs", "turn-on-two-step-sign-in"],

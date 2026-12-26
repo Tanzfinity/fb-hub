@@ -125,7 +125,7 @@ Needed lines with no row and not marked "not used" → `missing`.
 **Functions:** `private.fin_wage_people(p_org, p_location, p_month) returns table(membership_id, area, wages_pence, employer_pence)`; extends `fin_work_out_month`; `private.fin_apply_pay_privacy(rows)` used by the reader, so stored rows stay whole.
 
 Rules: hourly people: completed and approved entries × rate on the day; salaried people: yearly ÷ 12, by days in contract for a part month, never their clocked hours; paid leave for hourly people; SSP merged into wages; sickness cover not added. Area = shift's department, else main department, else `shared` with status note `no_department`. Someone at two properties: salary shared by worked time, main property when none. NI per person per month over the threshold; nil below the upper limit for people under 21 and apprentices under 25; pension `pension_bp` on the qualifying band; one person's costs are worked out once and shared across their areas.
-Privacy, for a reader without `private.hr_can(org,'pay.manage')`: hide areas with fewer people than `min_pay_group`; while the hidden people together are fewer than the limit and a visible area remains, hide the next smallest; if the property total is itself under the limit, hide its wages total. Apply the same across properties before showing the whole business. Hidden rows return `amount_pence null`, status `hidden`, no people count.
+**Replaced on 26/12/2026, see "See wage totals" at the end.** Privacy, for a reader without `private.hr_can(org,'pay.manage')`: hide areas with fewer people than `min_pay_group`; while the hidden people together are fewer than the limit and a visible area remains, hide the next smallest; if the property total is itself under the limit, hide its wages total. Apply the same across properties before showing the whole business. Hidden rows return `amount_pence null`, status `hidden`, no people count.
 
 - [ ] Suite: W1 hourly and salaried to the penny; W2 a salaried person who never clocks still costs salary ÷ 12; W3 starter on the 16th of a 30-day month costs half; W4 NI at, under and over the threshold, and under 21; W5 leave and SSP once; W6 groups 12, 6, 3: the 3 is hidden and so is the 6 until 5 are hidden together; W7 property of 4 hides the total; W8 whole business less visible property cannot reveal; W9 a pay manager sees all; W10 another person's rate cannot be read through any `fin_*` function; W11 isolation.
 - [ ] Fail, implement, pass, commit.
@@ -164,7 +164,7 @@ Findings and rulings: `2026-12-26-finance-part-1-review.md`. Where this section 
 - `fin_bills()` and `fin_regular_costs()`: no `people` and no `amount_hidden`; wages are left out for readers without pay access. `people` is no longer accepted when saving.
 - `buildStatement()`: `stockUsed` is now `purchases`; `FinRow` has `source`; `agrees` is `boolean | null`; `notes` lists what to say beside the figures (messages `finance.notes`). Net profit needs depreciation, interest and tax in every month, so one property alone never has a net profit: tax belongs to the company.
 
-Pay privacy as built: open months show no pay and no total that holds it. When a month is locked, each sum that can be worked out from what it would show is tested alone and against each sum of each month of that property shown before. A sum, or a difference, is refused when it rests on fewer people than the limit (people under 5% of an equal share do not count), on one person for over 40%, or on few joiners, leavers or movers while the rest changed by less than 15% of their cost. Stricter than the ruling: a difference of any kind that rests on 1 to 4 people is refused, a pay rise included.
+**Replaced on 26/12/2026, see "See wage totals" at the end.** Pay privacy as built first: open months show no pay and no total that holds it. When a month is locked, each sum that can be worked out from what it would show is tested alone and against each sum of each month of that property shown before. A sum, or a difference, is refused when it rests on fewer people than the limit (people under 5% of an equal share do not count), on one person for over 40%, or on few joiners, leavers or movers while the rest changed by less than 15% of their cost. Stricter than the ruling: a difference of any kind that rests on 1 to 4 people is refused, a pay rise included.
 
 ### Changes after the third review (26/12/2026)
 
@@ -189,9 +189,9 @@ Where this differs from the section above, this is right. The rule for showing p
 **As built (26/12/2026):**
 
 - Four pages: `/finance` (set-up progress, what is missing in a month, links; no amounts), `/finance/sales` (monthly sales typed in), `/finance/costs` (Bills and Monthly costs) and `/finance/setup`.
-- The set-up has eight steps, not seven: "Costs you use" (used, not used, paid by the whole business, each from a month) was added. `fin_settings.steps_done` records which are answered, so the set-up can be continued on another device.
+- The set-up has nine steps, not seven (`pay` was added with "See wage totals"): "Costs you use" (used, not used, paid by the whole business, each from a month) was added. `fin_settings.steps_done` records which are answered, so the set-up can be continued on another device.
 - "Who can approve bills?" only says who can add bills: Part 1 has no approval of bills.
-- **Place kept for the wage-hiding question:** "Hide wages for groups smaller than…" (`min_pay_group`) is not asked. When the owner has decided on the pay rules it goes in as its own step, before "Bills" (`STEPS` in `src/modules/finance/setup.ts`).
+- **The wage-hiding question** ("How many people must a wage total hold?", `min_pay_group`) is the step `pay`, before "Bills". It only goes up.
 - Wages, employer costs and agency lines are not offered or listed on the costs page. Where pay comes from can be chosen, with no amounts.
 
 **Changes after the screen review (26/12/2026, migrations not applied anywhere yet, edited in place):**
@@ -267,3 +267,15 @@ Where this differs from the section above, this is right. The rule for showing p
 - [ ] Help guide, CHANGELOG, DATABASE_SCHEMA migration log ("not live yet"), ARCHITECTURE decision, SECURITY, COMPLIANCE_CHECKLIST (financial records, retention, DPIA note on wages), CLAUDE.md suite list, ROADMAP.
 - [ ] All SQL suites on 17 and 16, `format:check`, `lint`, `typecheck`, `test`, `build`; speed of a year for five properties measured locally; fresh whole-branch review; fix findings.
 - [ ] Present to the owner. Ask before any live migration and before publishing.
+
+### "See wage totals" (owner, 26/12/2026; this copy only, not live yet)
+
+The owner chose totals straight away instead of only in locked months, with a warning, and a permission that only an owner can give.
+
+- **Who gives it:** `finance.wage_totals`, Owner role only. The existing guard (`private.holds_all_role_permissions()`) lets anybody who holds a permission pass it on, so it can't express "only an owner" by itself. `private.has_full_owner_access()` asks the same guard about the Owner role: you hold everything it holds. `private.guard_wage_totals()` asks it on `role_permissions`, `memberships` and `invitations`, where every way in ends. An invited person can take up what an owner gave them.
+- **What it shows:** `private.fin_hide_pay()`, for each property and month alone. One amount for each part of the business with at least `min_pay_group` people, one for the hidden parts together. That one needs as many people too; if it has fewer, the smallest part that could be shown is hidden with them, and if there is none the total is hidden and the profit with it. The parts never overlap, so no subtraction gives a smaller group.
+- **How many people** is counted when a month is worked out and kept with it (`pay_people`: a count for every combination of parts, no names, no amounts). Agency staff are never counted beside employees, because the agency's bill tells what they cost.
+- **Typed wages and accounts** do not say who they are for: one total for the property, when the records show enough people paid there. The accounts of the whole business show their pay only when no property and no group without a property is too small.
+- **Removed:** `fin_lock_people`, `pay_shown`, `fin_part_bits()`, `fin_unsafe_sums()`, `fin_decide_pay()`: the comparison of locked months, and with it the rules for joiners, movers and one person over 40% of a group.
+- **Known cost:** one property with fewer than five paid people hides the profit of the whole business from these readers.
+- **Task 8 (the screen)** reads the reasons from `finance.hidden`.

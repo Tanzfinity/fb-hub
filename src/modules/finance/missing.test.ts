@@ -126,7 +126,7 @@ describe("missingByProperty", () => {
   it("says nothing about pay that is hidden: it is not missing", () => {
     expect(
       missingByProperty([
-        row({ line: "wages", area: "all", status: "hidden", source: "shown_when_locked" }),
+        row({ line: "wages", area: "all", status: "hidden", source: "no_wage_totals" }),
       ]).size,
     ).toBe(0);
   });

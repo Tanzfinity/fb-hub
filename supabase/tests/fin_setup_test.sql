@@ -96,6 +96,8 @@ begin
   r := pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org,
     '{"min_pay_group": 8, "accounts_in": "sage", "day_ends_at": "04:00", "capex_min_pence": 50000, "set_up": true}'));
   if r like 'ERR%' then v := v || ' 8 refused ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 7}'));
+  if r <> 'ERR:22023:Wages are hidden for groups of fewer than 8 people. You can raise this number but not lower it.' then v := v || ' lowered ' || r; end if;
   j := pg_temp.as_user(uo, format('select public.fin_setup(%L)', org))::jsonb;
   if j #>> '{settings,min_pay_group}' <> '8' or j #>> '{settings,accounts_in}' <> 'sage' or j #>> '{settings,day_ends_at}' <> '04:00'
      or j #>> '{settings,capex_min_pence}' <> '50000' or j #>> '{settings,set_up_at}' is null or j #>> '{settings,data_in}' <> 'typed'

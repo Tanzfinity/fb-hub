@@ -121,16 +121,14 @@ export type Note = (typeof NOTES)[number];
 
 /** Why pay is hidden (the source of a hidden row); messages: finance.hidden. */
 export const HIDDEN_REASONS = [
-  "shown_when_locked",
-  "shown_when_locked_by_pay_access",
-  "locked_without_pay_access",
+  "no_wage_totals",
   "few_people",
-  "few_people_changed",
   "hidden_with_others",
   "clocked_agency",
   "typed_pay",
-  "limit_raised",
   "accounts_pay",
+  "people_not_known",
+  "small_place",
   "accounts_not_matched",
 ] as const;
 

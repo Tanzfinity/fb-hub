@@ -82,6 +82,7 @@ describe("Help Centre guides", () => {
       "Wix:",
       "Another website:",
       "Write function sheets",
+      "See wage totals",
       "+ Add shift",
     ]);
     const missing: string[] = [];

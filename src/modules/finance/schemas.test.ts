@@ -242,8 +242,13 @@ describe("the other forms", () => {
     expect(why(stepSchema, { step: "year", yearStart: "13" })).toBe("yearStart");
     expect(why(stepSchema, { step: "day", dayEnds: "25:00" })).toBe("dayEnds");
     expect(why(stepSchema, { step: "capex", capex: "lots" })).toBe("capex");
-    // The wage-hiding limit is not on this screen.
-    expect(parse(stepSchema, { step: "min_pay_group", min_pay_group: "4" }).success).toBe(false);
+    // Never fewer than five people; the database also refuses less than what is saved.
+    expect(stepSchema.parse({ step: "pay", minPay: "8" })).toEqual({
+      step_done: "pay",
+      min_pay_group: 8,
+    });
+    for (const minPay of ["4", "", "5.5", "1001"])
+      expect(why(stepSchema, { step: "pay", minPay })).toBe("minPay");
   });
 
   it("voiding needs a reason, ending needs a month", () => {
