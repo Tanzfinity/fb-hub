@@ -47,7 +47,7 @@ beforeEach(() => {
       amount_pence: 5,
       month: "2026-11-01",
       month_status: "locked",
-      changed_since_lock: null,
+      changed_since_lock: args.p_location === null,
       lock_missing_days: null,
       worked_out_at: at[args.p_location ?? ""] ?? "2026-12-26T10:00:00Z",
     };
@@ -77,6 +77,7 @@ describe("loadMonth", () => {
     // What the budget has and nobody entered comes with it, and which places are closed.
     expect(month?.unentered.map((u) => u.line)).toEqual(["marketing"]);
     expect(month?.closed).toEqual([null]);
+    expect(month?.changed).toEqual([null]);
   });
 
   it("asks again while another person is working it out", async () => {

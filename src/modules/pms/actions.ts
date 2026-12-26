@@ -78,6 +78,21 @@ export async function setRooms(_: ActionResult, fd: FormData): Promise<ActionRes
   });
 }
 
+/** Takes one start date of the number of rooms away: the number before it counts on. */
+export async function removeRoomsFrom(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return runAction(fd, OPTIONS, async ({ supabase, t }) => {
+    const where = locationSchema.safeParse({ locationId: fd.get("locationId") });
+    const from = roomsFromSchema.safeParse(fd.get("roomsFrom"));
+    if (!where.success || !from.success || !from.data) return invalidInput();
+    const { error } = await supabase.rpc("pms_remove_rooms_from", {
+      p_location: where.data.locationId,
+      p_from: from.data,
+    });
+    if (error) await pmsDbError(error, t);
+    return { message: t("saved.roomsRemoved") };
+  });
+}
+
 /** Removes the connection, its saved password and the figures from today on. */
 export async function disconnect(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return runAction(fd, OPTIONS, async ({ supabase, t }) => {

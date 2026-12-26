@@ -250,7 +250,7 @@ begin
   if exists (select 1 from pg_proc p join pg_namespace n2 on n2.oid = p.pronamespace
              where n2.nspname = 'public' and p.proname like 'pms\_%'
                and has_function_privilege('authenticated', p.oid, 'execute')
-               and pg_get_function_result(p.oid) not in ('uuid', 'void')) then
+               and pg_get_function_result(p.oid) not in ('uuid', 'void', 'TABLE(from_day date, rooms integer)')) then
     raise exception 'PMS TEST FAILED: T07 a signed-in pms function returns data';
   end if;
   if has_table_privilege('authenticated', 'private.pms_credentials', 'select')

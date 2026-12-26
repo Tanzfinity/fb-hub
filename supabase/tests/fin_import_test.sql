@@ -254,8 +254,11 @@ begin
   if pg_temp.as_user(uo, format('select public.fin_remove_import(%L, %L)', org, b1)) not like 'ERR:22023%' then v := v || ' remove;'; end if;
   r := pg_temp.pl(uo, org, loc, m2, 'sales_rooms'); if r <> 'sales_rooms 5' then v := v || ' the open month ' || r; end if;
   -- a match changes the open months only; the locked one says that it would be different now
+  k := format('select md5(string_agg((to_jsonb(x) - %L)::text, %L order by x.area, x.line, x.amount_pence)) from public.fin_profit_and_loss(%L, %L, %L, %L) x', 'changed_since_lock', ' ', org, loc, m1, m1);
+  k := k || '|' || pg_temp.as_user(uo, k) || '|' || pg_temp.as_user(ug, k);
   perform pg_temp.as_user(uo, format('select public.fin_match_accounts(%L, %L, %L, %L)', org, loc, pg_temp.matches('mystery it'), pg_temp.look(uo, org, loc)));
   r := pg_temp.pl(uo, org, loc, m1, 'admin'); if r <> 'admin 1234' then v := v || ' locked figure ' || r; end if;
+  if k ~ 'ERR' or k <> split_part(k, '|', 1) || '|' || pg_temp.as_user(uo, split_part(k, '|', 1)) || '|' || pg_temp.as_user(ug, split_part(k, '|', 1)) then v := v || ' another figure of the locked month;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I15' || v); end if;
 
   -- I16 locked, the pay from the accounts stays hidden, and so does the total

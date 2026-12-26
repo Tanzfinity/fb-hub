@@ -208,9 +208,9 @@ begin
     'staff_profiles update public.staff_profiles set employment_type = ''agency'' where membership_id = @one returning 1', 'staff_profiles update public.staff_profiles set employment_type = ''full_time'' where membership_id = @one returning 1',
     'staff_profiles update public.staff_profiles set start_date = ''2026-06-12'' where membership_id = @one returning 1',
     'time_entries update public.time_entries set clock_out_at = clock_in_at + interval ''1 hour'' where membership_id = @one returning ''changed''',
-    'time_entries update public.time_entries set status = ''voided'' where membership_id = @one returning ''changed''',
+    'time_entries update public.time_entries set status = ''approved'' where membership_id = @one returning ''changed''',
     'pms_save_connection select public.pms_save_connection(@loc, ''practice'', null, null, null, null, null, 20)', 'pms_set_rooms select public.pms_set_rooms(@loc, 30)',
-    'pms_set_rooms_from select public.pms_set_rooms_from(@loc, 40, ''2026-05-10'')', 'pms_request_sync select public.pms_request_sync(@loc)', 'pms_disconnect select public.pms_disconnect(@loc)'];
+    'pms_set_rooms_from select public.pms_set_rooms_from(@loc, 40, ''2026-05-10'')', 'pms_remove_rooms_from select public.pms_remove_rooms_from(@loc, ''2026-05-10'')', 'pms_request_sync select public.pms_request_sync(@loc)', 'pms_disconnect select public.pms_disconnect(@loc)'];
   acts := acts || array(select format('organisation_modules update public.organisation_modules set disabled_at = %s where organisation_id = @org and module_key = %L returning module_key', d, m)
     from unnest(array['now()', 'null']) d, unnest(array['finance', 'hr_pay', 'time_attendance', 'rota', 'pms']) m);
   acts := acts || array(select format('fin_set_source select public.fin_set_source(@org, @loc, %L, %L, null, %s, true)', f, o, d) from unnest(array['wages', 'agency', 'cleaning', 'repairs', 'stock', 'sales_food_drink']) f,
@@ -352,7 +352,7 @@ begin
     for i in 1..26 loop
       perform set_config('request.jwt.claims', '', true);
       -- a few changes at once: a rate, a department, a property, or gone and back
-      for x in select ppl[p] as m, p, random() as w from generate_series(1, 13) p order by random() limit case when random() < 0.5 then 1 + floor(random() * 3)::int else 5 + floor(random() * 4)::int end loop
+      for x in select ppl[q.p] as m, q.p, q.w from (select p, random() as w, random() as o from generate_series(1, 13) p offset 0) q order by q.o limit case when random() < 0.5 then 1 + floor(random() * 3)::int else 5 + floor(random() * 4)::int end loop
         if i = 1 then exit; end if;
         if x.w < 0.4 then update private.pay_rates set amount_pence = case when amount_pence = 1 << (2 * x.p - 2) then 1 << (2 * x.p - 1) else 1 << (2 * x.p - 2) end where membership_id = x.m;
         elsif x.w < 0.6 then update public.employee_assignments e set department_id = pg_temp.dep(e.location_id, case when random() < 0.5 then 'kitchen' else 'reception' end) where e.membership_id = x.m;
@@ -360,7 +360,7 @@ begin
           sp := places[1 + floor(random() * 2)::int];
           update public.time_entries set location_id = sp where membership_id = x.m;
           update public.employee_assignments e set location_id = sp, department_id = pg_temp.dep(sp, 'kitchen') where e.membership_id = x.m;
-        else update public.time_entries set status = case status when 'voided' then 'completed' else 'voided' end where membership_id = x.m; end if;
+        else update public.time_entries set clock_in_at = clock_in_at + d.i, clock_out_at = clock_out_at + d.i from (select case when clock_in_at < '2026-07-01' then interval '92 days' else interval '-92 days' end as i from public.time_entries where membership_id = x.m) d where membership_id = x.m; end if;
       end loop;
       foreach sp in array places loop
         if random() < 0.7 then

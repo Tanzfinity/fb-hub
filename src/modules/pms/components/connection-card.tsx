@@ -3,10 +3,11 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
-import { formatDateTime, londonToday } from "@/core/time";
+import { OpenRow, OpenRows } from "@/components/ui/open-row";
+import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
-import { saveConnection, setRooms, syncNow } from "../actions";
-import type { PmsConnection } from "../queries";
+import { removeRoomsFrom, saveConnection, setRooms, syncNow } from "../actions";
+import type { PmsConnection, RoomsDate } from "../queries";
 import { syncState, type SyncState } from "../schemas";
 import { ConnectionForm, DisconnectControl } from "./connection-form";
 
@@ -18,12 +19,15 @@ export async function ConnectionCard({
   orgSlug,
   property,
   connection,
+  roomsDates = [],
   canSetPassword,
   mfa,
 }: {
   orgSlug: string;
   property: { id: string; name: string };
   connection: PmsConnection | null;
+  /** Each number of rooms and the day it starts, the first one first. */
+  roomsDates?: RoomsDate[];
   canSetPassword: boolean;
   mfa: React.ReactNode;
 }) {
@@ -166,6 +170,66 @@ export async function ConnectionCard({
             </SubmitButton>
           </div>
         </ActionForm>
+      ) : null}
+      {roomsDates.length > 1 ? (
+        <div className="flex flex-col gap-2">
+          <h4 className="font-semibold">{t("rooms.title")}</h4>
+          <p className="text-muted-foreground text-sm">{t("rooms.hint")}</p>
+          <OpenRows className="border-border rounded-(--radius-control) border">
+            {roomsDates.map((d, i) => {
+              const next = roomsDates[i + 1];
+              const first = i === 0;
+              const day = formatDate(d.from_day);
+              return (
+                <OpenRow
+                  key={d.from_day}
+                  title={
+                    first
+                      ? t("rooms.until", { day: formatDate(addDays(next.from_day, -1)) })
+                      : t("rooms.from", { day })
+                  }
+                  word={d.rooms === null ? t("roomsNotSet") : t("rooms.count", { count: d.rooms })}
+                  openLabel={t("rooms.change")}
+                >
+                  <div className="flex flex-col gap-4">
+                    <ActionForm action={setRooms}>
+                      {hidden}
+                      <input type="hidden" name="roomsFrom" value={d.from_day} />
+                      <Field
+                        id={`rooms-${property.id}-${d.from_day}`}
+                        label={t("roomsLabel")}
+                        optionalLabel={t("form.optional")}
+                      >
+                        <Input
+                          name="roomsToSell"
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={5000}
+                          step={1}
+                          defaultValue={d.rooms ?? ""}
+                          className="sm:w-40"
+                        />
+                      </Field>
+                      <SubmitButton size="md" variant="secondary" className="self-start">
+                        {t("rooms.save")}
+                      </SubmitButton>
+                    </ActionForm>
+                    {first ? null : (
+                      <ActionForm action={removeRoomsFrom}>
+                        {hidden}
+                        <input type="hidden" name="roomsFrom" value={d.from_day} />
+                        <SubmitButton size="md" variant="secondary" className="self-start">
+                          {t("rooms.remove", { day })}
+                        </SubmitButton>
+                      </ActionForm>
+                    )}
+                  </div>
+                </OpenRow>
+              );
+            })}
+          </OpenRows>
+        </div>
       ) : null}
     </section>
   );

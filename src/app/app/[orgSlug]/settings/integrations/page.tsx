@@ -9,7 +9,7 @@ import { getIntegrationOverview } from "@/core/integrations/queries";
 import { can, getWorkspace } from "@/core/tenancy";
 import { listMyProperties } from "@/core/properties";
 import { ConnectionCard } from "@/modules/pms/components/connection-card";
-import { getConnections } from "@/modules/pms/queries";
+import { getConnections, getRoomsDates } from "@/modules/pms/queries";
 import { SettingsTop } from "../_parts/settings-top";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -38,6 +38,10 @@ export default async function IntegrationsPage({
     showConnections ? getIntegrationOverview(ws.organisation.id) : Promise.resolve(null),
   ]);
   const byLocation = new Map(pmsConnections.map((c) => [c.location_id, c]));
+  const live = pmsConnections.filter((c) => c.mode === "live").map((c) => c.location_id);
+  const roomsDates = new Map(
+    await Promise.all(live.map(async (id) => [id, await getRoomsDates(id)] as const)),
+  );
   const slug = ws.organisation.slug;
   const canSetPassword = ws.user.aal === "aal2";
   const next = `/app/${slug}/settings/integrations`;
@@ -76,6 +80,7 @@ export default async function IntegrationsPage({
                 orgSlug={slug}
                 property={{ id: p.id, name: p.name }}
                 connection={byLocation.get(p.id) ?? null}
+                roomsDates={roomsDates.get(p.id) ?? []}
                 canSetPassword={canSetPassword}
                 mfa={mfa}
               />

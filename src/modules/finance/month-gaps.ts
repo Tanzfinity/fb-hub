@@ -26,10 +26,13 @@ export function gapsOf(all: Gaps, place: string | null): Gaps {
   };
 }
 
-/** What a month still needs, by property (null: the business itself), for the list of the overview and for its count. Pure. */
+/**
+ * What a month still needs, by property (null: the business itself), for the list of the overview and for its count. Pure.
+ * A closed month asks for nothing: its figures stay as they are, whatever happened to the records.
+ */
 export function monthGaps(
   setup: FinanceSetup,
-  { rows, days, unentered }: Pick<FinanceMonth, "rows" | "days" | "unentered">,
+  { rows, days, unentered, closed }: Pick<FinanceMonth, "rows" | "days" | "unentered" | "closed">,
   month: string,
 ) {
   // With accounts of the whole business the properties' own figures are not added, so nothing is asked of them.
@@ -55,8 +58,12 @@ export function monthGaps(
     const more = below.filter((b) => !own.some((m) => m.line === b.line));
     if (more.length) missing.set(null, [...own, ...more]);
   }
+  for (const place of closed) missing.delete(place);
   const open = new Map(
-    properties.map((l) => [l.id, daysToAsk(days.get(l.id) ?? [], missing.get(l.id))]),
+    properties.map((l) => [
+      l.id,
+      closed.includes(l.id) ? [] : daysToAsk(days.get(l.id) ?? [], missing.get(l.id)),
+    ]),
   );
   const counts = new Map<string | null, number>();
   for (const place of new Set([...missing.keys(), ...open.keys()])) {

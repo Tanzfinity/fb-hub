@@ -52,7 +52,8 @@ $$;
 create trigger fin_keep_rooms_to_sell after insert or update of rooms_to_sell, mode on public.pms_connections
   for each row execute function private.fin_keep_rooms_to_sell();
 
--- The number of rooms from a day on: today or earlier. pms_set_rooms() counts from today; this calls it, so the checks are the same.
+-- The number of rooms from a day on, today or earlier. Numbers that start later stay as they are: each date is changed or taken away
+-- by itself, on purpose. The connection holds the last one, which is today's.
 create function public.pms_set_rooms_from(p_location uuid, p_rooms integer, p_from date)
 returns void
 language plpgsql security definer set search_path = '' as $$
@@ -61,10 +62,56 @@ begin
   if p_from is null or p_from < date '2000-01-01' or p_from > private.org_today(v_org) then
     raise exception 'Choose the day it starts: today or earlier.' using errcode = 'P0001';
   end if;
-  perform public.pms_set_rooms(p_location, p_rooms);
-  if not exists (select 1 from public.pms_connections c where c.location_id = p_location and c.mode = 'live') then return; end if;
-  delete from private.fin_rooms_to_sell h where h.location_id = p_location and h.from_day >= p_from;
-  insert into private.fin_rooms_to_sell (location_id, organisation_id, from_day, rooms) values (p_location, v_org, p_from, p_rooms);
+  if p_rooms not between 1 and 5000 then raise exception 'Rooms to sell must be between 1 and 5,000.' using errcode = 'P0001'; end if;
+  -- practice figures keep no dates, and the first number is the number of every day
+  if not exists (select 1 from public.pms_connections c where c.location_id = p_location and c.mode = 'live')
+     or not exists (select 1 from private.fin_rooms_to_sell h where h.location_id = p_location and h.rooms is not null) then
+    perform public.pms_set_rooms(p_location, p_rooms);
+    return;
+  end if;
+  insert into private.fin_rooms_to_sell (location_id, organisation_id, from_day, rooms) values (p_location, v_org, p_from, p_rooms)
+  on conflict (location_id, from_day) do update set rooms = excluded.rooms;
+  perform private.pms_rooms_changed(v_org, p_location, jsonb_build_object('what', 'rooms_from', 'location_id', p_location, 'from', p_from, 'rooms_to_sell', p_rooms));
+end;
+$$;
+
+create function public.pms_remove_rooms_from(p_location uuid, p_from date)
+returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_org uuid := private.require_pms_manage(p_location);
+begin
+  if not exists (select 1 from private.fin_rooms_to_sell h where h.location_id = p_location and h.from_day < p_from) then
+    raise exception 'The first number of rooms can be changed, not taken away.' using errcode = 'P0001';
+  end if;
+  delete from private.fin_rooms_to_sell h where h.location_id = p_location and h.from_day = p_from;
+  if not found then raise exception 'This date was changed or taken away already. Look at the list again.' using errcode = 'P0001'; end if;
+  perform private.pms_rooms_changed(v_org, p_location, jsonb_build_object('what', 'rooms_from_removed', 'location_id', p_location, 'from', p_from));
+end;
+$$;
+
+-- Today's number follows the dates, and the audit log says what was done.
+create function private.pms_rooms_changed(p_org uuid, p_location uuid, p_changes jsonb)
+returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  c public.pms_connections;
+  v_last integer := (select h.rooms from private.fin_rooms_to_sell h where h.location_id = p_location order by h.from_day desc limit 1);
+begin
+  select * into c from public.pms_connections x where x.location_id = p_location;
+  if c.mode = 'live' and c.rooms_to_sell is distinct from v_last then perform public.pms_set_rooms(p_location, v_last); end if;
+  insert into public.audit_logs (organisation_id, actor_id, action, entity_type, entity_id, changes)
+  values (p_org, (select auth.uid()), 'event', 'pms_connection', c.id, p_changes);
+end;
+$$;
+
+-- The saved numbers and the day each starts. The first one counts for every day before the second.
+create function public.pms_rooms_dates(p_location uuid)
+returns table (from_day date, rooms integer)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  perform private.require_pms_manage(p_location);
+  return query select h.from_day, h.rooms from private.fin_rooms_to_sell h where h.location_id = p_location order by h.from_day;
 end;
 $$;
 
@@ -143,6 +190,6 @@ begin
 end;
 $$;
 
-revoke all on function public.fin_key_counts(uuid, uuid, date), public.pms_set_rooms_from(uuid, integer, date), private.fin_count_month(uuid, uuid, date),
+revoke all on function public.fin_key_counts(uuid, uuid, date), public.pms_set_rooms_from(uuid, integer, date), public.pms_remove_rooms_from(uuid, date), public.pms_rooms_dates(uuid), private.pms_rooms_changed(uuid, uuid, jsonb), private.fin_count_month(uuid, uuid, date),
   private.fin_keep_rooms_to_sell() from public, anon, authenticated;
-grant execute on function public.fin_key_counts(uuid, uuid, date), public.pms_set_rooms_from(uuid, integer, date) to authenticated;
+grant execute on function public.fin_key_counts(uuid, uuid, date), public.pms_set_rooms_from(uuid, integer, date), public.pms_remove_rooms_from(uuid, date), public.pms_rooms_dates(uuid) to authenticated;

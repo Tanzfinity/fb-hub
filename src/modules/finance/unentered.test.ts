@@ -230,7 +230,7 @@ describe("a budgeted cost that nobody entered", () => {
       { location_id: "kitchen", anywhere: false, month: NOV, line: "marketing", area: "shared" },
       { location_id: null, anywhere: true, month: NOV, line: "training", area: "shared" },
     ] as Parameters<typeof unenteredRows>[0];
-    const g = monthGaps(setup, { rows: base, days: new Map(), unentered }, NOV);
+    const g = monthGaps(setup, { rows: base, days: new Map(), unentered, closed: [] }, NOV);
     expect(g.complete).toBe(false);
     expect(g.missing.get("kitchen")).toEqual([
       { line: "marketing", status: "missing", source: "budgeted", fix: "costs" },
@@ -243,6 +243,21 @@ describe("a budgeted cost that nobody entered", () => {
     expect([...gapsOf(g, "kitchen").missing.keys()]).toEqual(["kitchen"]);
     expect(gapsOf(g, "kitchen").properties.map((l) => l.id)).toEqual(["kitchen"]);
     expect(gapsOf(g, "house")).toMatchObject({ complete: true, counts: new Map() });
+    // A closed month asks for nothing: not for a budgeted cost, a day without takings or depreciation.
+    const gone = {
+      rows: [],
+      days: new Map([["kitchen", [{ day: "2026-11-03", sales: ["sales_food_drink"] }]]]),
+      unentered,
+    };
+    expect(monthGaps(setup, { ...gone, closed: [] }, NOV).counts.size).toBe(2);
+    expect(monthGaps(setup, { ...gone, closed: [null, "kitchen"] }, NOV)).toMatchObject({
+      complete: true,
+      missing: new Map(),
+      days: new Map([["kitchen", []]]),
+    });
+    expect([...monthGaps(setup, { ...gone, closed: ["kitchen"] }, NOV).counts.keys()]).toEqual([
+      null,
+    ]);
     // A line that is missing already is asked for once.
     const rent = {
       location_id: "kitchen",
@@ -252,9 +267,11 @@ describe("a budgeted cost that nobody entered", () => {
       source: "not_entered",
     };
     expect(
-      monthGaps(setup, { rows: [...base, rent], days: new Map(), unentered }, NOV).counts.get(
-        "kitchen",
-      ),
+      monthGaps(
+        setup,
+        { rows: [...base, rent], days: new Map(), unentered, closed: [] },
+        NOV,
+      ).counts.get("kitchen"),
     ).toBe(1);
     // Depreciation that the budget has and nobody answered is one question, not two.
     const twice = monthGaps(
@@ -265,6 +282,7 @@ describe("a budgeted cost that nobody entered", () => {
         unentered: [
           { location_id: null, anywhere: true, month: NOV, line: "depreciation", area: "shared" },
         ] as typeof unentered,
+        closed: [],
       },
       NOV,
     );
@@ -284,9 +302,9 @@ describe("a budgeted cost that nobody entered", () => {
       ["insurance", "not_entered", "business"],
     ] as const)
       expect(gap(x), x[0]).toBe(false);
-    expect(monthGaps(setup, { rows: base, days: new Map(), unentered: [] }, NOV).complete).toBe(
-      true,
-    );
+    expect(
+      monthGaps(setup, { rows: base, days: new Map(), unentered: [], closed: [] }, NOV).complete,
+    ).toBe(true);
   });
 });
 

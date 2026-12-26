@@ -13,6 +13,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **With one property chosen**, "Still needed" on the overview lists that property only.
 - `20270110100020`, `040`, `050`, `060`, `090` and `100`, not live, were changed for it. The live hiding, its tables and its triggers are gone.
 
+## Finance: three corrections (26/12/2026, not live yet)
+
+- **Rooms to sell**: saving an earlier start date no longer removes the later ones. Under Settings, Integrations, each saved date is listed, to change or remove.
+- **A closed month asks for nothing**, also when its records are deleted or a budget gets a new line. The overview says instead that records changed since, and that reopening the month takes them in.
+- **"Cost of a room sold" and prime cost** say that nothing is entered for wages when that is the reason, not that wages are "in one sum for several parts".
+- `20270110100100`, not live, was changed for it.
+
 ## Finance: a cost nobody entered is never good news (26/12/2026, not live yet)
 
 - **A cost that the budget has and nobody entered** says "None entered", or "Nothing entered in" with the months. That line, and every total with it in, has no difference and no better or worse: on the overview, in the profit and loss, in the status of a property and in downloads. It is listed under "Still needed".

@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance: what the key figures count (public.fin_key_counts).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 12.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE KEY FIGURES TESTS PASSED (8/8)". Development database only.
+-- Self-rolling-back. success → "FINANCE KEY FIGURES TESTS PASSED (9/9)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -224,7 +224,7 @@ begin
   r := pg_temp.counts(uo, org, loc, '2026-05-01'); if r not like '31 known 620 372 0 |%' then v := v || ' an old month changed ' || r; end if;
   r := pg_temp.as_user(uo, format('select public.pms_set_rooms_from(%L, 25, %L)', loc, '2026-05-22')); if r <> '' then v := v || ' from a day ' || r; end if;
   r := pg_temp.counts(uo, org, loc, '2026-05-01'); if r not like '31 known 670 372 0 |%' then v := v || ' 21 days of 20 and 10 of 25 ' || r; end if;
-  if (select rooms_to_sell from public.pms_connections where location_id = loc) <> 25 then v := v || ' the number of today;'; end if;
+  if (select rooms_to_sell from public.pms_connections where location_id = loc) <> 30 then v := v || ' the number of today changed;'; end if;
   if pg_temp.as_user(uo, format('select public.pms_set_rooms_from(%L, 25, %L)', loc, private.org_today(org) + 1)) not like 'ERR:P0001%' then v := v || ' tomorrow;'; end if;
   if pg_temp.as_user(ug, format('select public.pms_set_rooms_from(%L, 9, %L)', loc, '2026-05-01')) not like 'ERR%' and not (select bool_or(rp.permission_key = 'pms.manage') from public.role_permissions rp join public.roles q on q.id = rp.role_id where q.organisation_id = org and q.key = 'general_manager') then v := v || ' without permission;'; end if;
   if pg_temp.as_user(ub, format('select public.pms_set_rooms_from(%L, 9, %L)', loc, '2026-05-01')) not like 'ERR%' then v := v || ' another business;'; end if;
@@ -255,10 +255,38 @@ begin
   r := pg_temp.counts(ug, org, loc, '2026-05-01'); if r <> regexp_replace(k, 'known 120$', 'hidden') then v := v || ' hours of a closed month ' || r; end if;
   -- opened again, it counts anew
   r := pg_temp.as_user(uo, format('select public.fin_set_month_status(%L, %L, %L, %L, %L)', org, loc, '2026-05-01', 'provisional', 'Look')); if r <> '' then v := v || ' opening ' || r; end if;
-  r := pg_temp.counts(uo, org, loc, '2026-05-01'); if r <> '31 known 1550 360 1 | known 1590 0 | not_clocked' then v := v || ' opened ' || r; end if;
+  r := pg_temp.counts(uo, org, loc, '2026-05-01'); if r <> '31 known 1300 360 1 | known 1590 0 | not_clocked' then v := v || ' opened ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('K8' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE KEY FIGURES TESTS FAILED (%/8): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE KEY FIGURES TESTS PASSED (%/8)', passed;
+  -- K9 an earlier start date keeps the later ones; each date is listed, changed and taken away by itself
+  v := '';
+  perform set_config('request.jwt.claims', '', true);
+  delete from private.fin_rooms_to_sell where location_id = loc2;
+  insert into public.pms_connections (organisation_id, location_id, mode, site_id, interface_id, operator_code, endpoint_key, rooms_to_sell)
+  select org, loc2, 'live', 'y', 1, 'y', e.key, 40 from private.pms_endpoints e limit 1;
+  k := format('select string_agg(d.from_day || %L || coalesce(d.rooms::text, %L), %L order by d.from_day) from public.pms_rooms_dates(%L) d', '=', '-', ' ', loc2);
+  r := pg_temp.as_user(uo, format('select public.pms_set_rooms_from(%L, 50, %L)', loc2, '2026-04-16')) || pg_temp.as_user(uo, format('select public.pms_set_rooms_from(%L, 48, %L)', loc2, '2024-02-20')); if r <> '' then v := v || ' save ' || r; end if;
+  r := pg_temp.as_user(uo, k); if r <> '2000-01-01=40 2024-02-20=48 2026-04-16=50' then v := v || ' dates ' || r; end if;
+  if (select c.rooms_to_sell from public.pms_connections c where c.location_id = loc2) <> 50 then v := v || ' the number of today;'; end if;
+  r := pg_temp.counts(uo, org, loc2, '2026-05-01'); if split_part(r, ' ', 3) <> '1550' then v := v || ' May ' || r; end if;
+  r := pg_temp.counts(uo, org, loc2, '2026-03-01'); if split_part(r, ' ', 3) <> '1488' then v := v || ' March ' || r; end if;
+  -- the same date again changes it; no number from a day on is an answer too
+  r := pg_temp.as_user(uo, format('select public.pms_set_rooms_from(%L, 52, %L)', loc2, '2026-04-16')); if r <> '' then v := v || ' change ' || r; end if;
+  if pg_temp.as_user(uo, k) <> '2000-01-01=40 2024-02-20=48 2026-04-16=52' or (select c.rooms_to_sell from public.pms_connections c where c.location_id = loc2) <> 52 then v := v || ' changed ' || pg_temp.as_user(uo, k); end if;
+  r := pg_temp.as_user(uo, format('select public.pms_set_rooms_from(%L, 5001, %L)', loc2, '2026-04-16')); if r not like 'ERR:P0001:Rooms to sell%' then v := v || ' too many ' || r; end if;
+  -- taken away: the date before it counts on, and today's number follows; the first one can only be changed
+  r := pg_temp.as_user(uo, format('select public.pms_remove_rooms_from(%L, %L)', loc2, '2026-04-16')); if r <> '' then v := v || ' remove ' || r; end if;
+  if pg_temp.as_user(uo, k) <> '2000-01-01=40 2024-02-20=48' or (select c.rooms_to_sell from public.pms_connections c where c.location_id = loc2) <> 48 then v := v || ' removed ' || pg_temp.as_user(uo, k); end if;
+  if pg_temp.as_user(uo, format('select public.pms_remove_rooms_from(%L, %L)', loc2, '2026-04-16')) not like 'ERR:P0001:%' then v := v || ' removed twice;'; end if;
+  if pg_temp.as_user(uo, format('select public.pms_remove_rooms_from(%L, %L)', loc2, '2000-01-01')) not like 'ERR:P0001:%' then v := v || ' the first one;'; end if;
+  foreach r in array array[k, format('select public.pms_remove_rooms_from(%L, %L)', loc2, '2024-02-20')] loop
+    if pg_temp.as_user(ub, r) not like 'ERR:42501%' or pg_temp.as_user(ug, r) not like 'ERR:42501%' then v := v || ' without access: ' || r; end if;
+  end loop;
+  if has_function_privilege('anon', 'public.pms_rooms_dates(uuid)', 'execute') or has_function_privilege('anon', 'public.pms_remove_rooms_from(uuid, date)', 'execute') then v := v || ' anon;'; end if;
+  if (select count(*) from public.audit_logs a where a.organisation_id = org and a.entity_type = 'pms_connection' and a.changes::text ~ '2026-04-16') < 3 then v := v || ' audit;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('K9' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE KEY FIGURES TESTS FAILED (%/9): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE KEY FIGURES TESTS PASSED (%/9)', passed;
 end;
 $t$;

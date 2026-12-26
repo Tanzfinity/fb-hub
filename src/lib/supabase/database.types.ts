@@ -2276,6 +2276,14 @@ export type Database = {
         Args: { p_location: string; p_rooms: number | null; p_from: string };
         Returns: undefined;
       };
+      pms_remove_rooms_from: {
+        Args: { p_location: string; p_from: string };
+        Returns: undefined;
+      };
+      pms_rooms_dates: {
+        Args: { p_location: string };
+        Returns: { from_day: string; rooms: number | null }[];
+      };
       pms_disconnect: {
         Args: { p_location: string };
         Returns: undefined;

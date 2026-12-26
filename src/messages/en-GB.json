@@ -9125,7 +9125,7 @@
           },
           "sync": {
             "title": "Add your rooms and keep the figures up to date",
-            "body": "Type the number of bedrooms you sell in <b>Rooms to sell</b> <m>2</m> and select <b>Save rooms</b> <m>3</m>; occupancy needs it. Figures refresh by themselves every hour. Select <b>Sync now</b> <m>1</m> for an update straight away. <b>Disconnect</b> <m>4</m> removes the connection details, the saved password and the figures from today on.",
+            "body": "Type the number of bedrooms you sell in <b>Rooms to sell</b> <m>2</m> and select <b>Save rooms</b> <m>3</m>; occupancy needs it. If the number changed on an earlier day, choose it under <b>Counts from</b>. Each saved date is then listed below, to change or remove. Figures refresh by themselves every hour. Select <b>Sync now</b> <m>1</m> for an update straight away. <b>Disconnect</b> <m>4</m> removes the connection details, the saved password and the figures from today on.",
             "alt": "A connected property, with Sync now, Rooms to sell, Save rooms and Disconnect highlighted."
           },
           "where": {
@@ -12365,7 +12365,7 @@
       "mfaVerifyHint": "The RezLynx password is protected. Enter a code from your authenticator app, then come back here to save it.",
       "mfaSetupHint": "The RezLynx password is protected. Set up an authenticator app first; it takes about a minute.",
       "roomsFrom": "Counts from",
-      "roomsFromHint": "For a new number of rooms: the day it starts. Leave it empty to start today. In Finance, the days before it keep the number they had."
+      "roomsFromHint": "For a new number of rooms: the day it starts. Leave it empty to start today. In Finance, the days before it keep the number they had, and later dates you saved stay as they are."
     },
     "roomsSave": "Save rooms",
     "saved": {
@@ -12374,7 +12374,8 @@
       "rooms": "Rooms to sell saved.",
       "disconnected": "Disconnected.",
       "syncQueued": "Sync started. New figures usually arrive within a minute or two.",
-      "practiceSynced": "Practice figures updated."
+      "practiceSynced": "Practice figures updated.",
+      "roomsRemoved": "Date removed. The number before it counts on."
     },
     "errors": {
       "rateLimited": "Wait a minute before syncing again",
@@ -12421,6 +12422,16 @@
       "occupancy": "Occupancy",
       "guests": "{guests, plural, one {# guest} other {# guests}}",
       "occupancyMissing": "–"
+    },
+    "rooms": {
+      "title": "Rooms to sell by date",
+      "hint": "Each number counts until the next date. A month closed in Finance keeps the number it was closed with.",
+      "until": "Until {day}",
+      "change": "Change",
+      "save": "Save this number",
+      "remove": "Remove the change of {day}",
+      "from": "From {day}",
+      "count": "{count, plural, one {# room} other {# rooms}}"
     }
   },
   "integrations": {
@@ -18187,6 +18198,8 @@
       "missingCount": "{count} missing",
       "complete": "Nothing is missing.",
       "completeWhere": "Nothing is missing for this property.",
+      "closedWhere": "{month} is closed. Nothing is needed.",
+      "changedSince": "Records have changed since {month} was closed: {places}. The figures stay as they were. Somebody who manages Finance can reopen the month to take the change in.",
       "completeBody": "Every figure Finance needs for {month} is in.",
       "openMonth": "This month isn't over, so more may still come in.",
       "status": {
@@ -18231,8 +18244,7 @@
         "businessAccountsPay": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance and can see pay needs to say who pays it.",
         "budgeted": "It is in the budget and nothing is entered. Add a bill or a monthly cost, or say that nothing was spent.",
         "budgetedAsk": "It is in the budget and nothing is entered. Someone who can add bills in Finance can enter it.",
-        "budgetedAnywhere": "It is in the budget of the whole business and no property has entered it. Add it where it was spent, or say that nothing was spent.",
-        "budgetedClosed": "It is in the budget and nothing is entered. The month is closed: reopen it to add it."
+        "budgetedAnywhere": "It is in the budget of the whole business and no property has entered it. Add it where it was spent, or say that nothing was spent."
       },
       "goTitle": "Where to go",
       "salesTitle": "Monthly sales",

@@ -1,12 +1,12 @@
 -- Taventra Hub · Finance 6/6: reading the profit and loss, and closing a month.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 6.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (17/17)". Development database only.
+-- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (18/18)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
   org uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; d_kt uuid; d_rc uuid;
-  v text; r text; k text; n bigint; b1 uuid; passed int := 0; fails text[] := '{}';
+  v text; r text; k text; n bigint; b1 uuid; was text[]; passed int := 0; fails text[] := '{}';
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
 begin
   execute $f$
@@ -281,6 +281,36 @@ begin
   r := pg_temp.pl(ug, org, loc, '2026-10-01', 'wages'); if r ~ '[0-9]' then v := v || ' open again ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P17' || v); end if;
 
+  -- P18 closed, then the clock, a pay rate and the budget change: the month says the same, except that a record has changed
+  v := '';
+  b1 := pg_temp.person(org, loc, d_kt, 'hourly', 1300);
+  insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, status, break_minutes_override, method)
+  values (org, loc, b1, '2026-11-05 09:00+00', '2026-11-05 17:00+00', 'approved', 0, 'manager');
+  r := pg_temp.as_user(uo, format('select public.fin_start_budget(%L, %L)', org, jsonb_build_object('location_id', loc, 'year', 2026, 'name', 'Eighteen', 'from', 'empty'))); if r like 'ERR%' then v := v || ' budget ' || r; end if;
+  update private.fin_budgets set status = 'approved', approved_at = now() where id = r::uuid;
+  insert into private.fin_budget_lines (budget_id, area, line, month, base_pence, amount_pence) values (r::uuid, 'shared', 'rent', '2026-11-01', 100, 100) on conflict (budget_id, area, line, month) do update set amount_pence = 100;
+  r := pg_temp.close(uo, org, loc, '2026-11-01', 'locked'); if r <> '' then v := v || ' close ' || r; end if;
+  k := format('select md5(string_agg((to_jsonb(x) - %L)::text, %L order by x.area, x.line, x.source, x.amount_pence)) from public.fin_profit_and_loss(%L, %L, %L, %L) x', 'changed_since_lock', ' ', org, loc, '2026-11-01', '2026-11-01');
+  was := array[pg_temp.as_user(uo, k), pg_temp.as_user(ug, k), pg_temp.as_user(uo, format('select x::text from public.fin_key_counts(%L, %L, %L) x', org, loc, '2026-11-01')), pg_temp.as_user(ug, format('select x::text from public.fin_key_counts(%L, %L, %L) x', org, loc, '2026-11-01')),
+    pg_temp.pl(uo, org, loc, '2026-11-01', 'wages'), pg_temp.pl(ug, org, loc, '2026-11-01', 'wages')];
+  if array_to_string(was, ' ') ~ 'ERR' then v := v || ' read ' || array_to_string(was, ' '); end if;
+  if was[6] !~ '^all [0-9]+ locked, food_drink [0-9]+ locked' then v := v || ' given out ' || was[6]; end if;
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, status, break_minutes_override, method)
+  values (org, loc, b1, '2026-11-06 09:00+00', '2026-11-06 17:00+00', 'approved', 0, 'manager');
+  update private.pay_rates set amount_pence = 9900 where membership_id = b1;
+  update private.fin_budget_lines l set amount_pence = 200 from private.fin_budgets b where b.id = l.budget_id and b.name = 'Eighteen' and b.organisation_id = org and l.line = 'rent';
+  perform private.fin_work_out_month(org, loc, '2026-11-01');
+  if was[1:4] <> array[pg_temp.as_user(uo, k), pg_temp.as_user(ug, k), pg_temp.as_user(uo, format('select x::text from public.fin_key_counts(%L, %L, %L) x', org, loc, '2026-11-01')), pg_temp.as_user(ug, format('select x::text from public.fin_key_counts(%L, %L, %L) x', org, loc, '2026-11-01'))]
+    then v := v || ' the closed month moved;'; end if;
+  if pg_temp.pl(uo, org, loc, '2026-11-01', 'wages') <> replace(was[5], 'locked', 'locked changed') then v := v || ' it does not say that a record changed: ' || pg_temp.pl(uo, org, loc, '2026-11-01', 'wages'); end if;
+  if pg_temp.as_user(ug, format('select public.fin_budget_rows(%L, %L, %L, %L) -> %L', org, loc, '2026-11-01', '2026-11-01', 'rows')) !~ '"amount_pence": 200' then v := v || ' the budget;'; end if;
+  -- reopened and closed again by pay access: the owner reads the new wages, the reader is not told what one person's change was
+  r := pg_temp.close(uo, org, loc, '2026-11-01', 'open', 'Hours') || pg_temp.close(uo, org, loc, '2026-11-01', 'locked'); if r <> '' then v := v || ' again ' || r; end if;
+  if pg_temp.pl(uo, org, loc, '2026-11-01', 'wages') = was[5] then v := v || ' the new wages;'; end if;
+  r := pg_temp.pl(ug, org, loc, '2026-11-01', 'wages'); if r <> 'all hidden locked, food_drink hidden locked, rooms hidden locked, shared hidden locked' then v := v || ' one person''s change ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P18' || v); end if;
+
   -- P14 who was counted, and no amount of any of them, is kept with a locked month; none of it reaches a browser, nor does the release table
   v := '';
   if not exists (select 1 from private.fin_months m where m.status = 'locked' and m.location_id = loc and (select count(*) from jsonb_array_elements(m.pay -> 'people') q where q ->> 'a' <> '0') = 12) then v := v || ' nobody counted;'; end if;
@@ -316,7 +346,7 @@ begin
   r := pg_temp.as_user(ub, format('select public.fin_save_sales(%L, %L, %L, %L, 1)', org_b, loc_b, 'sales_rooms', '2026-03-01')); if r not like 'ERR:22023%closed%' then v := v || ' into a locked month ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P16' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/17): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE PERIODS TESTS PASSED (%/17)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/18): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE PERIODS TESTS PASSED (%/18)', passed;
 end;
 $t$;

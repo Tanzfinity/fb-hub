@@ -171,6 +171,8 @@ const sellersOf = (v: PlView, part: Part) =>
       .map((r) => r.locationId),
   );
 
+const GAPS = new Set(["missing", "not_connected", "choose_source"]);
+
 /**
  * Why a cost of one part of the business can't be given. It counts only when it is recorded for the part itself, at every place that
  * sells there: stock or wages that one of them has in one sum for several parts would make the part look cheap, however well the
@@ -185,14 +187,19 @@ function unsplit(
 ): Value | null {
   const places = new Map<
     string | null,
-    { line: LineKey; area: Area | "all"; zero: boolean; held: boolean }[]
+    { line: LineKey; area: Area | "all"; zero: boolean; held: boolean; gap?: string }[]
   >();
   const add = (
     place: string | null,
-    x: { line: LineKey; area: Area | "all"; zero: boolean; held: boolean },
+    x: { line: LineKey; area: Area | "all"; zero: boolean; held: boolean; gap?: string },
   ) => places.set(place, [...(places.get(place) ?? []), x]);
   for (const r of v.kept)
-    if (lines.includes(r.line)) add(r.locationId, { ...r, held: r.status === "held_by_business" });
+    if (lines.includes(r.line))
+      add(r.locationId, {
+        ...r,
+        held: r.status === "held_by_business",
+        gap: GAPS.has(r.status) ? r.status : undefined,
+      });
   for (const place of sellersOf(v, part)) if (!places.has(place)) places.set(place, []);
   // The budget of the whole business: where each property's own budget has its costs.
   const planned = new Set<string | null>();
@@ -204,6 +211,9 @@ function unsplit(
     }
   const split = new Map<string | null, LineKey[]>();
   const none: (string | null)[] = [];
+  // Without an amount there is no sum to split: these lines are what is missing.
+  const gaps = new Set<LineKey>();
+  let entered = true;
   const here = (place: string | null) => sells.has(place) || sellersOf(v, part).has(place);
   for (const [place, rows] of places) {
     const some = rows.filter((r) => !r.zero && !r.held);
@@ -221,8 +231,14 @@ function unsplit(
           : has.length || !here(place)
             ? []
             : lines.filter((k) => some.some((r) => r.line === k));
-    if (elsewhere.length) split.set(place, elsewhere);
-    else if (term !== "direct" && here(place) && !has.length && !planned.has(place))
+    const sums = elsewhere.filter((k) => some.some((r) => r.line === k && !r.gap));
+    if (sums.length) split.set(place, sums);
+    else if (elsewhere.length) {
+      for (const k of elsewhere) gaps.add(k);
+      none.push(place);
+      if (some.some((r) => elsewhere.includes(r.line) && r.gap && r.gap !== "missing"))
+        entered = false;
+    } else if (term !== "direct" && here(place) && !has.length && !planned.has(place))
       if (ofBusiness) split.set(place, lines.slice(0, 1));
       else if (!rows.length) none.push(place);
   }
@@ -237,7 +253,12 @@ function unsplit(
   }
   if (!none.length) return null;
   const at = ids(none);
-  const asked = term === "wages" ? lines.slice(0, 1) : lines;
+  if (!entered) return out("missing", { lines: LINE_KEYS.filter((k) => gaps.has(k)) });
+  const asked = gaps.size
+    ? LINE_KEYS.filter((k) => gaps.has(k))
+    : term === "wages"
+      ? lines.slice(0, 1)
+      : lines;
   return at.length
     ? out("none_entered", { lines: asked, places: at })
     : out("missing", { lines: asked });

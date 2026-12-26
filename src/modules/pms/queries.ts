@@ -86,3 +86,15 @@ export async function getFigures(
   if (error || !data) throw new Error(`Could not load hotel figures (${error?.code})`);
   return data;
 }
+
+export type RoomsDate = { from_day: string; rooms: number | null };
+
+/** The saved numbers of rooms to sell and the day each starts, the first one first. */
+export async function getRoomsDates(locationId: string): Promise<RoomsDate[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("pms_rooms_dates", { p_location: locationId });
+  // PGRST202: the database has no start dates yet; the number of today shows as before.
+  if (error?.code === "PGRST202") return [];
+  if (error || !data) throw new Error(`Could not load the rooms to sell (${error?.code})`);
+  return data;
+}

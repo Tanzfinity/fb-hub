@@ -9,7 +9,7 @@ import {
   type KeyKey,
 } from "./key-figures";
 import { buildView, findRow } from "./profit-loss";
-import { LINE_KEYS, lineSection, type FinRow } from "./statement";
+import { LINE_KEYS, lineSection, type FinRow, type LineKey } from "./statement";
 
 /** November 2026 of the example business, worked out by hand in docs/FINANCE_EXAMPLE_MONTH.md. */
 const NOV = "2026-11-01";
@@ -222,6 +222,40 @@ describe("a figure is left out, with the reason, when something it needs is not 
       primeCost: "not_split_at",
       costPerRoom: "not_split_at",
       wages: 3_820,
+    });
+  });
+
+  it("a cost without an amount is not entered, not one sum for several parts", () => {
+    const without = (line: string) =>
+      ROWS.filter((r) => r.line !== line || r.locationId !== "house");
+    const noPay = ROWS.filter((r) => lineSection(r.line) !== "wages" || r.locationId !== "house");
+    const gap = (line: string, status: FinRow["status"]): FinRow => ({
+      ...ROWS[0],
+      locationId: "house",
+      area: "shared",
+      line: line as LineKey,
+      amountPence: null,
+      status,
+    });
+    const why = (rows: FinRow[], key: KeyKey) => of(input(rows), key).now.why;
+    const entered = { key: "none_entered", lines: ["wages"], places: ["house"] };
+    expect(why([...noPay, gap("wages", "missing")], "costPerRoom")).toEqual(entered);
+    expect(why([...noPay, gap("wages", "missing")], "primeCost")).toEqual(entered);
+    // Somewhere to choose or to connect: there may be an amount, so it isn't said that nobody entered one.
+    for (const status of ["choose_source", "not_connected"] as const)
+      expect(why([...noPay, gap("wages", status)], "costPerRoom")).toEqual({
+        key: "missing",
+        lines: ["wages"],
+      });
+    expect(
+      why([...without("stock_drink"), gap("stock_drink", "missing")], "fbGrossProfit"),
+    ).toEqual({ key: "none_entered", lines: ["stock_drink"], places: ["house"] });
+    // One sum beside a gap is still one sum.
+    const sum = { ...gap("wages", "ok"), amountPence: 500_000 };
+    expect(why([...noPay, sum, gap("employer_costs", "missing")], "costPerRoom")).toEqual({
+      key: "not_split_at",
+      lines: ["wages"],
+      places: ["house"],
     });
   });
 

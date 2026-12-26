@@ -45,6 +45,8 @@ export type FinanceMonth = {
   unentered: Unentered[];
   /** The places (null: the business itself) whose month is closed. */
   closed: (string | null)[];
+  /** Those of them with a record that has changed since. */
+  changed: (string | null)[];
 };
 /** How often one page waits while another person's request works the month out, and for how long each time. */
 const WAITS = 3;
@@ -176,6 +178,7 @@ export const loadMonth = cache(async function loadMonth(
     days: new Map(properties.map((id, i) => [id, must("The days without takings", missing[i])])),
     unentered: unentered.flat(),
     closed: [...new Set(all.flatMap((r) => (r.month_status === "locked" ? [r.location_id] : [])))],
+    changed: [...new Set(all.flatMap((r) => (r.changed_since_lock ? [r.location_id] : [])))],
   };
 });
 

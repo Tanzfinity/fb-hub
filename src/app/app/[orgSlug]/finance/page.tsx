@@ -269,6 +269,21 @@ async function Missing({
     </ListRows>
   ) : null;
   const accounts = whole ? <p>{t("wholeAccounts", { month: words })}</p> : null;
+  // Only that something changed, never what or by how much: it can be pay.
+  const late = loaded.changed.filter((id) => only === null || id === only);
+  const changed = late.length ? (
+    <p className="text-muted-foreground text-sm">
+      {t("changedSince", {
+        month: words,
+        places: late
+          .map((id) =>
+            id === null ? tf("wholeBusiness") : properties.find((l) => l.id === id)?.name,
+          )
+          .filter(Boolean)
+          .join(", "),
+      })}
+    </p>
+  ) : null;
   if (complete && current)
     return (
       <>
@@ -282,6 +297,7 @@ async function Missing({
             </p>
           </BoxBody>
         </TintBox>
+        {changed}
         {nothing}
         {note}
       </>
@@ -306,7 +322,7 @@ async function Missing({
   /** Where the person closes the gap; none when it is not theirs to close. */
   const hrefOf = (place: string | null, m: MissingLine) => {
     const at = place ?? WHOLE_BUSINESS;
-    if (isBudgeted(m) && (!mayEnter(m.line) || loaded.closed.includes(place))) return undefined;
+    if (isBudgeted(m) && !mayEnter(m.line)) return undefined;
     if (m.fix === "accounts") return `${base}/finance/import?property=${at}`;
     if (m.source === "accounts_and_business")
       return manage ? `${base}/finance/setup?step=costs&property=${at}` : undefined;
@@ -340,7 +356,6 @@ async function Missing({
   };
   const why = (place: string | null, m: MissingLine) => {
     if (m.fix === "takings" && !canChoose(place)) return t("daysClosed");
-    if (isBudgeted(m) && loaded.closed.includes(place)) return t("why.budgetedClosed");
     const names = properties.filter((l) => m.places?.includes(l.id)).map((l) => l.name);
     const words = t(
       `why.${reasonFor(m, {
@@ -399,7 +414,11 @@ async function Missing({
             return (
               <TintBox key={place.id} heading="h3" tone="peach" title={place.name}>
                 <BoxBody>
-                  <p>{t(current ? "completeWhere" : "noneMissing")}</p>
+                  <p>
+                    {loaded.closed.includes(place.id)
+                      ? t("closedWhere", { month: words })
+                      : t(current ? "completeWhere" : "noneMissing")}
+                  </p>
                 </BoxBody>
               </TintBox>
             );
@@ -422,7 +441,7 @@ async function Missing({
                       tone: m.status === "choose_source" ? "danger" : "neutral",
                     }}
                   />
-                  {canBeNothing(m) && mayEnter(m.line) && !loaded.closed.includes(place.id) ? (
+                  {canBeNothing(m) && mayEnter(m.line) ? (
                     <div className="px-5 pb-3">
                       <NothingSpentForm
                         orgSlug={ws.organisation.slug}
@@ -447,6 +466,7 @@ async function Missing({
           );
         })}
       </div>
+      {changed}
       {nothing}
       {note}
     </>
