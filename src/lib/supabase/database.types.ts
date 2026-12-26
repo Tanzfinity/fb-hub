@@ -3392,6 +3392,22 @@ export type Database = {
         Args: { p_org: string; p_location: string | null; p_month: string; p_force?: boolean };
         Returns: string;
       };
+      fin_key_counts: {
+        Args: { p_org: string; p_location: string | null; p_month: string };
+        Returns: {
+          location_id: string;
+          days: number;
+          rooms_state: string;
+          rooms_to_sell: number | null;
+          rooms_sold: number | null;
+          rooms_missing: number | null;
+          covers_state: string;
+          covers: number | null;
+          covers_missing: number | null;
+          hours_state: string;
+          minutes: number | null;
+        }[];
+      };
       fin_missing_days: {
         Args: { p_org: string; p_location: string; p_month: string };
         Returns: { day: string; sales: string[] }[];

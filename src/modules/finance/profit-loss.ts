@@ -102,13 +102,38 @@ export type PlView = {
   /** The part that is looked at alone. */
   part: Part | null;
   /** The parts of the business that have something of a stock, wage or department cost. Hidden pay is not in it. */
-  places: ReadonlyMap<LineKey, ReadonlySet<Area>>;
+  places: Places;
+  /** The same for each property, for a view of the whole business. */
+  placesOf: ReadonlyMap<string, Places>;
 };
+type Places = ReadonlyMap<LineKey, ReadonlySet<Area>>;
 
 const GAPS = ["choose_source", "not_connected", "missing"] as const;
 /** The parts that can be looked at alone. What is shared belongs to none of them. */
 export const PARTS = ["rooms", "food_drink", "events", "spa", "other"] as const satisfies Area[];
 export type Part = (typeof PARTS)[number];
+
+const placesIn = (rows: Pick<FinRow, "line" | "area">[]): Places => {
+  const places = new Map<LineKey, Set<Area>>();
+  for (const r of rows)
+    if (r.area !== "all") places.set(r.line, (places.get(r.line) ?? new Set()).add(r.area));
+  return places;
+};
+const placesByProperty = (rows: Pick<FinRow, "line" | "area" | "locationId">[]) =>
+  new Map(
+    [...new Set(rows.flatMap((r) => r.locationId ?? []))].map((id) => [
+      id,
+      placesIn(rows.filter((r) => r.locationId === id)),
+    ]),
+  );
+/** A budget of the whole business has no properties in it: where the budget of each has its costs, from public.fin_budget_rows(). */
+export const withPlaced = (
+  view: PlView,
+  placed: { location_id: string; line: LineKey; area: Area }[],
+): PlView => ({
+  ...view,
+  placesOf: placesByProperty(placed.map((p) => ({ ...p, locationId: p.location_id }))),
+});
 
 export function buildView(
   rows: FinRow[],
@@ -268,16 +293,16 @@ export function buildView(
     };
   };
   const estimate = rows.some((r) => r.status === "estimate");
-  const places = new Map<LineKey, Set<Area>>();
-  for (const r of rows)
-    if (
+  const placed = rows.filter(
+    (r) =>
       ["stock", "wages", "direct"].includes(lineSection(r.line)) &&
       r.area !== "all" &&
       r.status !== "hidden" &&
       r.status !== "held_by_business" &&
-      r.amountPence !== 0
-    )
-      places.set(r.line, (places.get(r.line) ?? new Set()).add(r.area));
+      r.amountPence !== 0,
+  );
+  const places = placesIn(placed);
+  const placesOf = placesByProperty(placed);
   if (o.part) {
     const part = o.part;
     const here = (r: FinRow) => r.area === part;
@@ -307,6 +332,7 @@ export function buildView(
       empty: rows.length === 0,
       part,
       places,
+      placesOf,
     };
   }
 
@@ -419,6 +445,7 @@ export function buildView(
     empty: rows.length === 0,
     part: null,
     places,
+    placesOf,
   };
 }
 
@@ -514,7 +541,7 @@ export function lateRows(
 
 /**
  * The costs that stand in another part of the business in one of the two, so that a part, or a cost of it, can't be compared. Like
- * for like is: both have the cost in this part and neither or both share some of it, or one of them has it nowhere at all.
+ * for like is: both have the cost in this part and neither or both share some of it, or the other has it nowhere, or only in parts where this one has it too.
  */
 export function misplaced(v: PlView, plan: PlView, row: Pick<PlRow, "key" | "kind">): LineKey[] {
   const part = PARTS.find((p) => p === row.key) ?? v.part;
@@ -525,15 +552,22 @@ export function misplaced(v: PlView, plan: PlView, row: Pick<PlRow, "key" | "kin
       : row.key === "pay"
         ? (["wages", "employer_costs"] as const)
         : [row.key as LineKey];
-  return asked.filter((line) => {
-    const a = v.places.get(line);
-    const b = plan.places.get(line);
+  const differs = (now: Places | undefined, budget: Places | undefined, line: LineKey) => {
+    const a = now?.get(line);
+    const b = budget?.get(line);
     if (!a || !b) return false;
     if (a.has(part) && b.has(part)) return a.has("shared") !== b.has("shared");
     if (!a.has(part) && !b.has(part)) return false;
     const [has, not] = a.has(part) ? [a, b] : [b, a];
-    return [...not].some((x) => !has.has(x));
-  });
+    // What one of them has shared can be this part's, also when the other shares some too.
+    return [...not].some((x) => x === "shared" || !has.has(x));
+  };
+  // Added up, two properties can hide that one of them has the cost elsewhere.
+  return asked.filter(
+    (line) =>
+      differs(v.places, plan.places, line) ||
+      [...plan.placesOf].some(([id, budget]) => differs(v.placesOf.get(id), budget, line)),
+  );
 }
 
 // The address ------------------------------------------------------------------------------

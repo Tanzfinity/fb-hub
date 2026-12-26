@@ -1,0 +1,59 @@
+{
+  "month": "2026-11-01",
+  "rows": [
+    ["house", "rooms", "sales_rooms", 8820000],
+    ["house", "food_drink", "sales_food_drink", 4651500],
+    ["house", "events", "sales_events", 640000],
+    ["house", "food_drink", "stock_food", 1124035],
+    ["house", "food_drink", "stock_drink", 310590],
+    ["house", "rooms", "wages", 1859000],
+    ["house", "food_drink", "wages", 1690000],
+    ["house", "shared", "wages", 845000],
+    ["house", "rooms", "employer_costs", 248655],
+    ["house", "food_drink", "employer_costs", 226050],
+    ["house", "shared", "employer_costs", 113025],
+    ["house", "rooms", "laundry", 296000],
+    ["house", "rooms", "guest_supplies", 126000],
+    ["house", "rooms", "commissions", 970200],
+    ["house", "food_drink", "card_fees", 198045],
+    ["house", "shared", "marketing", 190000],
+    ["house", "shared", "it", 62000],
+    ["house", "shared", "cleaning", 84000],
+    ["house", "shared", "repairs", 131540],
+    ["house", "shared", "energy", 548020],
+    ["house", "shared", "rent", 950000],
+    ["house", "shared", "business_rates", 325000],
+    ["house", "shared", "insurance", 98000],
+    ["kitchen", "food_drink", "sales_food_drink", 5940000],
+    ["kitchen", "food_drink", "stock_food", 1485000],
+    ["kitchen", "food_drink", "stock_drink", 445500],
+    ["kitchen", "food_drink", "wages", 2366000],
+    ["kitchen", "food_drink", "employer_costs", 316470],
+    ["kitchen", "food_drink", "card_fees", 71280],
+    ["kitchen", "shared", "marketing", 31000],
+    ["kitchen", "shared", "energy", 169000],
+    ["kitchen", "shared", "rent", 520000],
+    ["kitchen", "shared", "business_rates", 148000],
+    ["kitchen", "shared", "insurance", 41000],
+    ["business", "shared", "professional_fees", 240000],
+    ["business", "shared", "depreciation", 625000],
+    ["business", "shared", "interest_paid", 187550],
+    ["business", "shared", "tax", 400000]
+  ],
+  "counts": {
+    "house": { "roomsToSell": 40, "roomsSold": 840, "covers": 1500, "hours": 3380 },
+    "kitchen": { "covers": 1980, "hours": 1820 }
+  },
+  "figures": {
+    "house": { "sales": 14111500, "gop": 5089340, "ebitda": 3716340 },
+    "kitchen": { "sales": 5940000, "gop": 1055750, "ebitda": 346750 },
+    "business": {
+      "sales": 20051500,
+      "grossProfit": 16686375,
+      "gop": 5905090,
+      "ebitda": 3823090,
+      "profitBeforeTax": 3010540,
+      "netProfit": 2610540
+    }
+  }
+}

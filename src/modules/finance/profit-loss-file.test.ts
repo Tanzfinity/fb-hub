@@ -4,7 +4,7 @@ import messages from "@/messages/en-GB.json";
 import { toCsvText } from "@/lib/report-file/csv";
 import { rowCount, type ReportFile } from "@/lib/report-file/model";
 import type { Say } from "./pl-words";
-import { buildView, shownSections } from "./profit-loss";
+import { buildView, shownSections, withPlaced } from "./profit-loss";
 import {
   profitLossFindings,
   profitLossGlossary,
@@ -430,6 +430,36 @@ describe("a part of the business whose costs the budget has elsewhere", () => {
       parts(now, [...plan.slice(0, 3), row("rooms", "wages", 5_000), row("shared", "wages", 0)])
         .Rooms[0],
     ).toBe(-1_400_000);
+  });
+  it("the office's wages, shared in both, don't make it like for like", () => {
+    const office = row("shared", "wages", 9_000);
+    expect(parts([...now, office], plan).Rooms).toEqual(["Can't be compared", why]);
+  });
+  it("the whole business: one property's wages in another part are enough, however well the others compare", () => {
+    const Q = "00000000-0000-4000-8000-0000000000ff";
+    const at = (rows: FinRow[], id: string) => rows.map((r) => ({ ...r, locationId: id }));
+    const all = (rows: FinRow[]) =>
+      buildView(rows, { place: null, seesPay: true, inUse: () => [P, Q] });
+    const alike = [...now, row("shared", "wages", 9_000)];
+    // Here the wages are by department and shared; there the budget has them all shared. Added up they look alike.
+    const records = [...alike, ...at(now, Q)];
+    const budget = [...alike, ...at(plan, Q)].map((r) => ({ ...r, locationId: null }));
+    const placed = (rows: FinRow[], id: string) =>
+      rows
+        .filter((r) => r.line === "wages")
+        .map((r) => ({ location_id: id, line: r.line, area: r.area as "rooms" }));
+    const compare = (list: ReturnType<typeof placed>) => {
+      const s = profitLossSections(t, {
+        view: all(records),
+        before: null,
+        plan: withPlaced(all(budget), list),
+        several: false,
+      })[1];
+      const c = s.columns.findIndex((x) => x.label === "Difference");
+      return s.rows.find((r) => r[0] === "Rooms")!.slice(c, c + 2);
+    };
+    expect(compare([...placed(alike, P), ...placed(plan, Q)])).toEqual(["Can't be compared", why]);
+    expect(compare([...placed(alike, P), ...placed(now, Q)])[0]).toBeTypeOf("number");
   });
   it("the same when one part is looked at alone: its line and its profit, not its sales", () => {
     const view = (rows: FinRow[]) =>

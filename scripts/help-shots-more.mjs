@@ -1084,10 +1084,25 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         run: (page) => press(page, row("Business rates")),
         view: "first",
       }),
-      shot("finance-missing", "/finance", [heading("Oakmere House"), link("Previous")], {
+      shot("finance-missing", "/finance", [heading("Oakmere House")], {
         ...two,
         wide: true,
+        view: "first",
       }),
+      // These two are taken of the finance example: scripts/local-app/seed-finance.sh, then HELP_ORG=fernhill and
+      // HELP_USERS_FILE=<run dir>/finance-users.json.
+      shot(
+        "finance-overview",
+        "/finance?month=2026-11",
+        [link("Previous"), css("#finance-property")],
+        { ...two, wide: true, property: undefined },
+      ),
+      shot(
+        "finance-key-figures",
+        "/finance/key-figures?month=2026-11",
+        [css("tr[data-figure=roomRate] th"), css("summary:has-text('Download')")],
+        { ...two, wide: true, property: undefined },
+      ),
       shot(
         "finance-profit",
         "/finance/profit-and-loss?month=2026-11",

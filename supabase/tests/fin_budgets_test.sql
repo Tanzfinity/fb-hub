@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 9: yearly budgets.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 10.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE BUDGETS TESTS PASSED (35/35)". Development database only.
+-- Self-rolling-back. success → "FINANCE BUDGETS TESTS PASSED (35/36)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -402,7 +402,7 @@ begin
   r := pg_temp.as_user(uv, k); if r like 'ERR%' or r ~ '600000|300000|900000' or r !~ 'hidden' then v := v || ' viewer ' || left(r, 200); end if;
   r := pg_temp.as_user(uw, k); if r !~ '900000' or r ~ '600000|300000' then v := v || ' totals ' || left(r, 200); end if;
   if pg_temp.as_user(ud, k) not like 'ERR:42501%' then v := v || ' department manager;'; end if;
-  r := pg_temp.as_user(uo, format('select public.fin_budget_rows(%L, %L, %L, %L)::text', org, loc2, y0, y0)); if pg_temp.js(r) <> '{"rows": [], "budgets": []}' then v := v || ' none ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_budget_rows(%L, %L, %L, %L)::text', org, loc2, y0, y0)); if pg_temp.js(r) <> '{"rows": [], "placed": [], "budgets": [], "drivers": []}' then v := v || ' none ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('B16' || v); end if;
 
   -- B17 the whole business: from the approved budgets of every property, named when one is missing
@@ -671,6 +671,21 @@ begin
   perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L)', org, loc2, x, 'used')) from unnest(array['laundry', 'wages', 'energy']) x;
   if v = '' then passed := passed + 1; else fails := fails || ('B33' || v); end if;
 
+  -- B36 the whole business, added up: which part of the business each property's budget has a cost in, without amounts, and pay only for whoever may see it
+  v := '';
+  perform pg_temp.approved(dc);
+  j := pg_temp.js(pg_temp.as_user(uo, format('select public.fin_budget_rows(%L, null, %L, %L)::text', org, y0, y0)));
+  select string_agg(distinct format('%s %s %s', b.location_id, l.line, l.area), ', ' order by format('%s %s %s', b.location_id, l.line, l.area)) into k from private.fin_budgets b join private.fin_budget_lines l on l.budget_id = b.id
+    join private.fin_lines n on n.key = l.line where b.organisation_id = org and b.location_id is not null and b.status = 'approved' and b.year_start = y0 and l.month = y0 and l.amount_pence <> 0 and n.section in ('stock', 'wages', 'direct');
+  select string_agg(format('%s %s %s', x ->> 'location_id', x ->> 'line', x ->> 'area'), ', ' order by format('%s %s %s', x ->> 'location_id', x ->> 'line', x ->> 'area')) into r from jsonb_array_elements(j -> 'placed') x;
+  if k is null or k not like '%wages%' or r is distinct from k then v := v || ' placed ' || coalesce(r, 'nothing') || ' not ' || coalesce(k, 'nothing'); end if;
+  j := pg_temp.js(pg_temp.as_user(ua, format('select public.fin_budget_rows(%L, null, %L, %L)::text', org, y0, y0)));
+  if jsonb_array_length(j -> 'placed') = 0 or (j ->> 'placed') ~ 'wages|employer|agency' then v := v || ' pay without permission ' || (j ->> 'placed'); end if;
+  j := pg_temp.js(pg_temp.as_user(uo, format('select public.fin_budget_rows(%L, %L, %L, %L)::text', org, loc2, y0, y0)));
+  if j ->> 'placed' <> '[]' then v := v || ' one property;'; end if;
+  perform pg_temp.draft(dc);
+  if v = '' then passed := passed + 1; else fails := fails || ('B36' || v); end if;
+
   -- B34 April to March, copied to an earlier January to December, copied to the next one: a rise is never lost on the way, whichever year it falls in
   v := '';
   update private.fin_settings s set year_start_month = 4 where s.organisation_id = org;
@@ -776,7 +791,7 @@ begin
   if v = '' then passed := passed + 1; else fails := fails || ('B22' || v); end if;
 
   if cardinality(fails) > 0 then
-    raise exception 'FINANCE BUDGETS TESTS FAILED (%/35): %', passed, array_to_string(fails, ' | ');
+    raise exception 'FINANCE BUDGETS TESTS FAILED (%/36): %', passed, array_to_string(fails, ' | ');
   end if;
-  raise exception 'FINANCE BUDGETS TESTS PASSED (%/35)', passed;
+  raise exception 'FINANCE BUDGETS TESTS PASSED (%/36)', passed;
 end $t$;

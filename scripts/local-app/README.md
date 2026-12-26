@@ -20,6 +20,7 @@ node scripts/local-app/embed-check.mjs         # spa online booking on another w
 node scripts/local-app/enquiry-check.mjs       # events enquiry form on another website, start to finish
 node scripts/local-app/contract-check.mjs      # events proposal and contract, from the price list to Accept
 node scripts/local-app/invoice-check.mjs       # events invoices, payments, a credit note and the files
+scripts/local-app/seed-finance.sh              # add Fernhill Hotels, the Finance example of docs/FINANCE_EXAMPLE_MONTH.md
 scripts/local-app/stop.sh                      # stop; delete the database and passwords
 ```
 

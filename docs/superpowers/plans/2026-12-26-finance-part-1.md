@@ -230,7 +230,7 @@ Where this differs from the section above, this is right. The rule for showing p
 - Without pay access all pay is one row, "Wages and employer costs"; an agency's own bill keeps its row.
 - Closing, reopening and closed days are in the box "Close the month" (`close-month.tsx`), only in the month view of the whole statement.
 - The page has its own download route, because the hub's period starts when the business joined Taventra Hub and it doesn't offer closed properties. The hub's report (group `finance`, key `profit-and-loss`) uses whole months, at most 12, and shows no problem count.
-- `log_export()` is patched in `20270110100080`, as the live migrations do. Suite: `fin_export_test.sql` 6/6.
+- `log_export()` is patched in `20270110100080`, as the live migrations do. Suite: `fin_export_test.sql` 7/7.
 
 ### Task 9: Spreadsheet from any accounting package
 
@@ -297,11 +297,21 @@ Where this differs from the section above, this is right. The rule for showing p
 
 ### Task 12: Overview, key figures and finish
 
-- [ ] Overview (picture 1) and key figures (picture 7) from existing rows; each figure has its formula and is left out with a reason when records are missing. No bank balance until Part 5.
-- [ ] A complete example business as a local seed whose month matches a hand-worked sheet to the penny and agrees from both directions.
-- [ ] Help guide, CHANGELOG, DATABASE_SCHEMA migration log ("not live yet"), ARCHITECTURE decision, SECURITY, COMPLIANCE_CHECKLIST (financial records, retention, DPIA note on wages), CLAUDE.md suite list, ROADMAP.
-- [ ] All SQL suites on 17 and 16, `format:check`, `lint`, `typecheck`, `test`, `build`; speed of a year for five properties measured locally; fresh whole-branch review; fix findings.
+- [x] Overview (picture 1) and key figures (picture 7) from existing rows; each figure has its formula and is left out with a reason when records are missing. No bank balance until Part 5.
+- [x] A complete example business as a local seed whose month matches a hand-worked sheet to the penny and agrees from both directions.
+- [x] Help guide, CHANGELOG, DATABASE_SCHEMA migration log ("not live yet"), ARCHITECTURE decision, SECURITY, COMPLIANCE_CHECKLIST (financial records, retention, DPIA note on wages), CLAUDE.md suite list, ROADMAP.
+- [ ] (all but the whole-branch review done 26/12/2026) All SQL suites on 17 and 16, `format:check`, `lint`, `typecheck`, `test`, `build`; speed of a year for five properties measured locally; fresh whole-branch review; fix findings.
 - [ ] Present to the owner. Ask before any live migration and before publishing.
+
+**As built (26/12/2026):**
+
+- One migration, `20270110100100`, only counts rooms, covers and hours. Everything else comes from the rows of the profit and loss.
+- Figures for each room, cover or hour, and the break-even, wait until the month is over. The overview shows an open month without calling it better or worse.
+- "Wages high" is from one percentage point of sales over the budget. "Coming up" has bills by due date; Finance doesn't know yet which are paid.
+- All sales and operating profit for each room (TRevPAR, GOPPAR) take all sales and profit of what is on show, as in picture 7, also of a property without rooms.
+- A business's budget that was added up from its properties has no rooms or covers of its own, so those say "Not set" there.
+- "What if", the calculators and choosing figures are left for later parts.
+- **Speed**, on this machine with PostgreSQL 17, five properties, 45,980 shifts, 3,590 takings and 2,200 bills in a year: working out all twelve months from nothing 8.0 s (about 0.7 s a month, each month its own call), again with nothing changed 0.13 s, reading the year's profit and loss 0.02 s, the counts of a month 0.19 s, the budget of a year 0.04 s. Pages: overview 0.3 to 0.5 s, key figures 0.3 to 0.4 s, the month 0.2 to 0.4 s, the year 2.1 s at first and then 0.6 s. The live database is slower; not measured there.
 
 ### "See wage totals" (owner, 26/12/2026; this copy only, not live yet)
 

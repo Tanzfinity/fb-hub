@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 8/8: downloads of the profit and loss are recorded, and only for somebody who may see it.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 8.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE EXPORT TESTS PASSED (6/6)". Development database only.
+-- Self-rolling-back. success → "FINANCE EXPORT TESTS PASSED (7/7)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -76,7 +76,13 @@ begin
     || pg_temp.log_as(uo, org, '{}', 'finance_budget', 'aal1') || ' ' || pg_temp.log_as(us, org, '{}', 'finance_budget') || ' ' || pg_temp.log_as(ub, org, '{}', 'finance_budget');
   if v = 'ok ok 42501 42501 42501 42501 42501' then passed := passed + 1; else fails := fails || ('X6 ' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE EXPORT TESTS FAILED (%/6): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE EXPORT TESTS PASSED (6/6)';
+  -- X7 key figures: the same, and never the whole business for somebody at one property
+  v := pg_temp.log_as(uo, org, '{}', 'key_figures') || ' ' || pg_temp.log_as(ug, org, jsonb_build_object('location_id', loc), 'key_figures') || ' '
+    || pg_temp.log_as(ug, org, jsonb_build_object('location_id', loc2), 'key_figures') || ' ' || pg_temp.log_as(ug, org, '{}', 'key_figures') || ' '
+    || pg_temp.log_as(uo, org, '{}', 'key_figures', 'aal1') || ' ' || pg_temp.log_as(us, org, '{}', 'key_figures') || ' ' || pg_temp.log_as(ub, org, '{}', 'key_figures');
+  if v = 'ok ok 42501 42501 42501 42501 42501' then passed := passed + 1; else fails := fails || ('X7 ' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE EXPORT TESTS FAILED (%/7): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE EXPORT TESTS PASSED (7/7)';
 end;
 $t$;

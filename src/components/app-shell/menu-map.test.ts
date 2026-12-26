@@ -121,7 +121,7 @@ describe("the menus", () => {
       ],
       [
         "Finance",
-        ": Finance, Profit and loss, Budgets, Monthly sales, Bills and monthly costs, Accounts from a spreadsheet, Finance set-up",
+        ": Finance, Profit and loss, Budgets, Key figures, Monthly sales, Bills and monthly costs, Accounts from a spreadsheet, Finance set-up",
       ],
       [
         "Safety & Compliance",
@@ -182,6 +182,7 @@ describe("the menus", () => {
     ["/finance", ["finance"], ["finance.view"]],
     ["/finance/profit-and-loss", ["finance"], ["finance.view"]],
     ["/finance/budgets", ["finance"], ["finance.view", "finance.budget", "finance.approve_budget"]],
+    ["/finance/key-figures", ["finance"], ["finance.view"]],
     ["/finance/sales", ["finance"], ["finance.view"]],
     ["/finance/costs", ["finance"], ["finance.view"]],
     ["/finance/import", ["finance"], ["finance.view"]],
@@ -205,6 +206,7 @@ describe("the menus", () => {
       "/finance",
       "/finance/profit-and-loss",
       "/finance/budgets",
+      "/finance/key-figures",
       "/finance/sales",
       "/finance/costs",
       "/finance/import",

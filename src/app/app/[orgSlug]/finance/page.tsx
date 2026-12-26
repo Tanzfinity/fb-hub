@@ -16,23 +16,16 @@ import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
 import { AddProperty } from "@/modules/finance/components/add-property";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
+import { Overview } from "@/modules/finance/components/overview";
 import { loadMonth, loadSetup } from "@/modules/finance/data";
-import {
-  BESIDE_ACCOUNTS,
-  daysToAsk,
-  missingByProperty,
-  reasonFor,
-  unanswered,
-  usesAccounts,
-  type Fix,
-  type MissingLine,
-} from "@/modules/finance/missing";
+import { BESIDE_ACCOUNTS, reasonFor, type Fix, type MissingLine } from "@/modules/finance/missing";
 import { formatMonth, monthOf, parseMonth } from "@/modules/finance/months";
+import { monthGaps } from "@/modules/finance/month-gaps";
 import { financeGate } from "@/modules/finance/open";
+import { placeFrom } from "@/modules/finance/profit-loss";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
 import {
   isPayLine,
-  lineStateAt,
   locationsIn,
   nextStep,
   setupSteps,
@@ -44,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-/** The start of Finance: how far the set-up is, what a month still needs, and where to go. No figures. */
+/** The overview of Finance: how far the set-up is, the month at a glance, what it still needs, and where to go. */
 export default async function FinancePage({
   params,
   searchParams,
@@ -53,16 +46,27 @@ export default async function FinancePage({
   const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   const t = await getTranslations("finance.start");
+  const tf = await getTranslations("finance");
   const base = `/app/${ws.organisation.slug}/finance`;
   const today = londonToday();
   const month = parseMonth(sp.month, today);
   const gate = await financeGate(ws, "finance.view", { title: t("title"), next: base });
   if (gate) return gate;
 
-  const setup = await loadSetup(ws);
+  const [setup, { current }] = await Promise.all([loadSetup(ws), getCurrentProperty(ws)]);
   const manage = can(ws, "finance.manage");
+  const asked = placeFrom(setup, sp.property, current?.id);
+  // A closed property is only in the months that it was open.
+  const place = asked && !locationsIn(setup, month).some((l) => l.id === asked) ? undefined : asked;
+  const properties = [
+    ...(setup.whole_business ? [{ value: "all", label: tf("allProperties") }] : []),
+    ...locationsIn(setup, month).map((l) => ({ value: l.id, label: l.name })),
+  ];
+  const choose = properties.length > (setup.whole_business ? 2 : 1);
   const links = [
     { href: `${base}/profit-and-loss`, title: "profitTitle", meta: "goProfit" },
+    { href: `${base}/budgets`, title: "budgetsTitle", meta: "goBudgets" },
+    { href: `${base}/key-figures`, title: "keyTitle", meta: "goKey" },
     { href: `${base}/sales`, title: "salesTitle", meta: "goSales" },
     { href: `${base}/costs`, title: "costsTitle", meta: "goCosts" },
     { href: `${base}/import`, title: "accountsTitle", meta: "goAccounts" },
@@ -81,20 +85,34 @@ export default async function FinancePage({
           <EmptyState title={(await getTranslations("finance"))("noProperty")} />
         )
       ) : (
-        <section
-          aria-label={t("missingTitle", { month: formatMonth(month) })}
-          className="flex flex-col gap-4"
-        >
+        <>
           <MonthBar
-            title={t("missingTitle", { month: formatMonth(month) })}
             month={month}
             last={monthOf(today)}
-            href={(m) => `${base}?month=${m.slice(0, 7)}`}
+            href={(m) =>
+              `${base}?month=${m.slice(0, 7)}${choose ? `&property=${place ?? "all"}` : ""}`
+            }
+            properties={choose ? properties : undefined}
+            property={place ?? "all"}
+            hidden={{ month: month.slice(0, 7) }}
           />
-          <Suspense key={month} fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}>
-            <Missing ws={ws} setup={setup} month={month} now={monthOf(today)} />
-          </Suspense>
-        </section>
+          {place === undefined ? null : (
+            <Suspense
+              key={`${month} ${place}`}
+              fallback={<Skeleton className="h-[560px] rounded-(--radius-box)" />}
+            >
+              <Overview {...{ ws, setup, place, month, today }} now={monthOf(today)} />
+            </Suspense>
+          )}
+          <section aria-labelledby="missing" className="flex flex-col gap-4">
+            <h2 id="missing" className="scroll-mt-24 text-xl font-bold">
+              {t("missingTitle", { month: formatMonth(month) })}
+            </h2>
+            <Suspense key={month} fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}>
+              <Missing ws={ws} setup={setup} month={month} now={monthOf(today)} />
+            </Suspense>
+          </section>
+        </>
       )}
       <ListRows title={t("goTitle")} tone="cream">
         {links.map((l) => (
@@ -177,27 +195,8 @@ async function Missing({
   const tf = await getTranslations("finance");
   const loaded = await loadMonth(ws, setup, month);
   if (loaded === null) return <Alert tone="warning">{tf("busy")}</Alert>;
-  const { rows, workedOutAt, current } = loaded;
-  // With accounts of the whole business the properties' own figures are not added, so nothing is asked of them.
-  const whole = setup.whole_business && usesAccounts(rows, null);
-  const all = locationsIn(setup, month);
-  const properties = whole ? [] : all;
-  const missing = missingByProperty(
-    whole ? rows.filter((r) => r.location_id === null) : rows,
-    (place, line) =>
-      lineStateAt(properties.find((l) => l.id === place)?.line_choices ?? [], line, month),
-  );
-  // Only the whole business can answer these. The others are told that they are not in their list.
-  if (setup.whole_business) {
-    const below = unanswered(
-      whole ? rows.filter((r) => r.location_id === null) : rows,
-      properties.map((l) => l.id),
-    );
-    if (below.length) missing.set(null, [...(missing.get(null) ?? []), ...below]);
-  }
-  const days = new Map(
-    properties.map((l) => [l.id, daysToAsk(loaded.days.get(l.id) ?? [], missing.get(l.id))]),
-  );
+  const { workedOutAt, current } = loaded;
+  const { whole, properties, missing, days, complete } = monthGaps(setup, loaded, month);
   const words = formatMonth(month);
   const when = workedOutAt ? formatDateTime(workedOutAt) : null;
   const stale = current ? null : (
@@ -213,7 +212,6 @@ async function Missing({
     </p>
   );
   const only = whole ? <p>{t("wholeAccounts", { month: words })}</p> : null;
-  const complete = missing.size === 0 && [...days.values()].every((d) => d.length === 0);
   if (complete && current)
     return (
       <>

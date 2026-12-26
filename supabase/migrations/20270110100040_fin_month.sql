@@ -92,10 +92,10 @@ $$;
 -- the same system's day total. chosen is false when no till was chosen for that day: then every real system is
 -- returned, and the caller refuses to add two.
 create function private.fin_takings(p_org uuid, p_location uuid, p_stream text, p_from date, p_to date, p_ends time)
-returns table (day date, source text, net_pence bigint, chosen boolean)
+returns table (day date, source text, net_pence bigint, chosen boolean, covers integer)
 language sql stable security definer set search_path = '' as $$
   with r as (
-    select coalesce(private.fin_trading_day(s.starts_at, p_ends), s.day) as day, s.starts_at, s.source, s.net_pence,
+    select coalesce(private.fin_trading_day(s.starts_at, p_ends), s.day) as day, s.starts_at, s.source, s.net_pence, s.covers,
       bool_or(s.starts_at is not null) over (partition by s.day, s.source) as has_hours
     from public.sales_records s
     where s.organisation_id = p_org and s.location_id = p_location and s.stream = p_stream and s.net_pence is not null
@@ -108,7 +108,7 @@ language sql stable security definer set search_path = '' as $$
     where r.day between p_from and p_to and not (r.has_hours and r.starts_at is null)
       and (c.provider is null or r.source in ('manual', c.provider))
   )
-  select k.day, k.source, k.net_pence, k.chosen from k where not (k.has_system and k.source = 'manual');
+  select k.day, k.source, k.net_pence, k.chosen, k.covers from k where not (k.has_system and k.source = 'manual');
 $$;
 
 -- One row of a profit and loss, as it is stored, kept when a month is locked, and returned.

@@ -55,7 +55,7 @@ values ('2026-04-06', '2027-04-05', 1500, 41700, 418900, 52000, 418917, 'publish
 -- Pence are not rounded here: that happens once, for each stored row. Never return this to a browser.
 create function private.fin_wage_people(p_org uuid, p_location uuid, p_month date)
 returns table (membership_id uuid, area text, wages_pence numeric, employer_pence numeric, agency boolean,
-               uncosted boolean, no_department boolean)
+               uncosted boolean, no_department boolean, minutes bigint)
 language sql stable security definer set search_path = '' set jit = 'off' as $$
   with months as (
     select date_trunc('month', p_month)::date as m0, (date_trunc('month', p_month) + interval '1 month - 1 day')::date as m1
@@ -160,12 +160,12 @@ language sql stable security definer set search_path = '' set jit = 'off' as $$
     group by x.membership_id having sum(x.pence) > 0 or bool_or(x.uncosted)
   ), part as (
     select k.membership_id, k.location_id, k.area, k.no_dep, k.uncosted or coalesce(x.uncosted, false) as uncosted,
-      k.pence + case when sum(k.mins) over w > 0 then coalesce(x.pence, 0) * k.mins / sum(k.mins) over w
+      k.mins, k.pence + case when sum(k.mins) over w > 0 then coalesce(x.pence, 0) * k.mins / sum(k.mins) over w
                      else coalesce(x.pence, 0) / count(*) over w end as pence
     from clocked k left join extras x on x.membership_id = k.membership_id
     window w as (partition by k.membership_id)
     union all
-    select x.membership_id, coalesce(pl.location_id, c.only_location), coalesce(pl.area, 'shared'), pl.area is null, x.uncosted, x.pence
+    select x.membership_id, coalesce(pl.location_id, c.only_location), coalesce(pl.area, 'shared'), pl.area is null, x.uncosted, 0, x.pence
     from cfg c cross join extras x
     left join place pl on pl.membership_id = x.membership_id and pl.location_id = pl.main_location
     where not exists (select 1 from clocked k where k.membership_id = x.membership_id)
@@ -177,7 +177,7 @@ language sql stable security definer set search_path = '' set jit = 'off' as $$
     case when q.agency then 0 when q.gross = 0 then 0
          else (e.ni_bp / 10000.0 * greatest(0, q.gross - case when q.reduced_ni then e.ni_upper_month_pence else e.ni_month_threshold_pence end)
                + c.pension_bp / 10000.0 * greatest(0, least(q.gross, e.pension_high_month_pence) - e.pension_low_month_pence)) * q.pence / q.gross end,
-    q.agency, q.uncosted, q.no_dep
+    q.agency, q.uncosted, q.no_dep, q.mins
   from cfg c cross join costed q
   left join private.fin_employer_rates e on c.m1 between e.from_date and e.to_date
   where q.location_id is not distinct from p_location and (q.pence <> 0 or q.uncosted);

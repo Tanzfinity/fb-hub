@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { budgetRows, type Budget, type BudgetHead, type BudgetLine } from "./budget";
 import { budgetView } from "./budget-table";
 import { monthsBetween } from "./months";
-import { buildView, type Part, type PlView } from "./profit-loss";
+import { buildView, withPlaced, type Part, type PlView } from "./profit-loss";
 
 /** Every budget this person can open, newest year and version first, without amounts. */
 export async function loadBudgets(ws: Workspace): Promise<BudgetHead[]> {
@@ -31,6 +31,8 @@ export type PlanView = {
   view: PlView;
   /** More than one when the first month of the business's year changed. */
   budgets: { name: string; version: number }[];
+  /** The rooms and covers that its sales are worked out from. */
+  drivers: { month: string; driver: string; value: number }[];
 };
 
 /**
@@ -51,9 +53,11 @@ export async function loadPlan(
     p_to: to,
   });
   if (error) throw new Error(`The approved budget did not load (${error.code})`);
-  const { budgets, rows } = data as unknown as {
+  const { budgets, rows, drivers, placed } = data as unknown as {
     budgets: { name: string; version: number }[];
     rows: Pick<BudgetLine, "area" | "line" | "month" | "amount_pence" | "status" | "source">[];
+    drivers: PlanView["drivers"];
+    placed: Parameters<typeof withPlaced>[1];
   };
   const has = new Set(rows.map((r) => r.month));
   if (!budgets.length || monthsBetween(from, to).some((m) => !has.has(m))) return null;
@@ -66,7 +70,11 @@ export async function loadPlan(
         inUse: () => (place === null ? [] : [place]),
       })
     : budgetView(list, place, o.seesPay);
-  return { view, budgets: budgets.map(({ name, version }) => ({ name, version })) };
+  return {
+    view: withPlaced(view, placed),
+    budgets: budgets.map(({ name, version }) => ({ name, version })),
+    drivers,
+  };
 }
 
 export type RotaOffer = {

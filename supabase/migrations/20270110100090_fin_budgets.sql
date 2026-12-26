@@ -959,7 +959,22 @@ begin
       'budgets', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'version', b.version, 'year_start', b.year_start) order by b.year_start), '[]') from b),
       'rows', (select coalesce(jsonb_agg(jsonb_build_object('month', s.month, 'area', case s.area when 'business' then 'shared' else s.area end, 'line', s.line, 'amount_pence', s.amount_pence, 'status', s.status, 'source', s.source) order by s.month, k.sort, s.area), '[]')
                from b cross join lateral private.fin_budget_seen(b.id, null) s join private.fin_lines k on k.key = s.line
-               where (s.month, b.id) in (select m.month, m.id from m))));
+               where (s.month, b.id) in (select m.month, m.id from m)),
+      -- what the sales are worked out from, for the key figures; not once somebody typed the sales instead
+      'drivers', (select coalesce(jsonb_agg(jsonb_build_object('month', d.month, 'driver', d.driver, 'value', d.value) order by d.month, d.driver), '[]')
+                  from m join private.fin_budget_drivers d on d.budget_id = m.id and d.month = m.month and d.driver in ('rooms_available', 'rooms_sold_bp', 'covers')
+                  where exists (select 1 from private.fin_budget_lines l where l.budget_id = m.id and l.month = m.month and l.how = 'drivers'
+                                and l.line = case when d.driver = 'covers' then 'sales_food_drink' else 'sales_rooms' end)),
+      -- a business's budget that was added up from its properties: the parts that each property's own budget has a cost in, without
+      -- amounts, so that a part of the business is not compared when one property has that cost elsewhere
+      'placed', (with recursive o as (select b.id, b.based_on, b.started_from from b where b.location_id is null
+                                      union select x.id, x.based_on, x.started_from from o join private.fin_budgets x on x.id = o.based_on where o.started_from = 'budget')
+                 select coalesce(jsonb_agg(distinct jsonb_build_object('location_id', x.location_id, 'line', l.line, 'area', l.area)), '[]')
+                 from m join private.fin_budgets x on x.organisation_id = p_org and x.location_id is not null and x.status = 'approved' and private.fin_budget_of(p_org, x.location_id, m.month) = x.id
+                 join private.fin_budget_lines l on l.budget_id = x.id and l.month = m.month and l.amount_pence <> 0
+                 join private.fin_lines k on k.key = l.line and k.section in ('stock', 'wages', 'direct')
+                 where p_location is null and exists (select 1 from o where o.started_from = 'properties')
+                   and (k.section <> 'wages' or coalesce((select private.fin_sees_pay(p_org)), false)))));
 end;
 $$;
 

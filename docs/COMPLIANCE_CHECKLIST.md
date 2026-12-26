@@ -416,7 +416,10 @@ Built on the local harness only; the migrations are not yet on the live database
 - [x] Wages from uploaded accounts are judged by the number of people somebody with pay access gave for them, not by the people Taventra Hub knows. Without a number they stay hidden. Evidence: `fin_import_test.sql` I24 and I25. [V]
 - [ ] A business that gives this permission shows staff cost to more people. Say so in the template staff privacy notice. [A]
 - [ ] Employer costs are an estimate: everyone is counted as in the pension scheme, the Employment Allowance and the apprenticeship levy are left out. The screens must show these notes (`finance.notes`). [V]
-- [x] The profit and loss and its Excel, CSV and PDF files hide the same for the same person, show those notes, and say that they are estimates and not statutory accounts. Each download is recorded without amounts. Evidence: `profit-loss-file.test.ts`, `fin_export_test.sql` 5/5. [V]
+- [x] The profit and loss and its Excel, CSV and PDF files hide the same for the same person, show those notes, and say that they are estimates and not statutory accounts. Each download is recorded without amounts. Evidence: `profit-loss-file.test.ts`, `fin_export_test.sql` 7/7. [V]
+- [x] The overview and the key figures hide every figure that holds wages, and the hours worked, from people who can't see pay, on the screen and in files. A figure without all its records is left out with the reason. Evidence: `key-figures.test.ts`, `fin_key_figures_test.sql` 7/7. [V]
+- [ ] Financial records: bills, typed sales, monthly costs, uploaded accounts, closed months and approved budgets stay until the business is deleted. A company must keep its accounting records for 6 years from the end of the financial year they are for, but Finance is not the customer's accounting system and must not be sold as their only copy. Decide the periods, add them to the retention list (1.9), and check them with an accountant. [A]
+- [ ] DPIA note on wages: Finance works out staff cost from hours and pay, keeps only totals and counts of people, and shows totals to whoever gets "See wage totals". Add the purpose, the people affected, the accepted risk above and the sales for each hour worked to the DPIA before launch. [A]
 
 ### Accounts from a spreadsheet (26/12/2026, not live yet)
 

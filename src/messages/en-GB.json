@@ -693,9 +693,10 @@
       "spaWaitlist": "Waitlist",
       "spaVouchers": "Vouchers",
       "financeLabel": "Finance sections",
-      "fiStart": "Start",
+      "fiStart": "Overview",
       "fiProfit": "Profit and loss",
       "fiBudgets": "Budgets",
+      "fiKey": "Key figures",
       "fiSales": "Monthly sales",
       "fiCosts": "Bills and monthly costs",
       "fiImport": "Accounts",
@@ -1073,6 +1074,7 @@
         "finance": "Finance",
         "financeProfit": "Profit and loss",
         "financeBudgets": "Budgets",
+        "financeKey": "Key figures",
         "financeSales": "Monthly sales",
         "financeCosts": "Bills and monthly costs",
         "financeImport": "Accounts from a spreadsheet",
@@ -9703,7 +9705,7 @@
           "start": {
             "title": "Open Finance",
             "body": "Open <b>Finance</b> in the menu <m>1</m>. Finance asks for two-step sign-in each time you sign in. The first box shows how many questions are answered. Select <b>Start the set-up</b> or <b>Carry on with the set-up</b> <m>2</m>.",
-            "alt": "The start of Finance, with the Finance menu and the set-up button highlighted."
+            "alt": "The overview of Finance, with the Finance menu and the set-up button highlighted."
           },
           "questions": {
             "title": "Answer one question at a time",
@@ -9726,8 +9728,8 @@
           },
           "missing": {
             "title": "See what a month still needs",
-            "body": "The start of <b>Finance</b> lists what is missing at each property <m>1</m>. Use <b>Previous</b> to look at an earlier month <m>2</m>, and select a line to go to the page where you enter it. Days without takings are listed too: mark a day you were closed under <b>Profit and loss</b>. The note under the list says when it was worked out. A missing amount is never shown as £0.",
-            "alt": "What a month still needs, with one property's list and the month buttons highlighted."
+            "body": "The overview of <b>Finance</b> ends with what is missing at each property <m>1</m>. Use <b>Previous</b> at the top to look at an earlier month, and select a line to go to the page where you enter it. Days without takings are listed too: mark a day you were closed under <b>Profit and loss</b>. The note under the list says when it was worked out. A missing amount is never shown as £0.",
+            "alt": "What a month still needs, with one property's list highlighted."
           }
         }
       },
@@ -9815,6 +9817,38 @@
           "download": {
             "title": "Download it",
             "body": "Choose <b>Download</b> for Excel, CSV or PDF. The file holds what you see and hides what your screen hides. The profit and loss is also under <b>Reports</b>, with the other reports. These are estimates for managing the business, not statutory accounts."
+          }
+        }
+      },
+      "read-the-finance-overview-and-key-figures": {
+        "title": "Read the Finance overview and key figures",
+        "summary": "See how a month is going, what needs you, and figures such as room rate, prime cost and break-even, each with its formula.",
+        "steps": {
+          "month": {
+            "title": "Choose the month",
+            "body": "Open <b>Finance</b>. Use <b>Previous</b> and <b>Next</b> for the month <m>1</m>, and choose one property or all of them <m>2</m>. While a month isn't over, its budget is for the whole month, so nothing is called better or worse yet.",
+            "alt": "The overview of Finance for one month, with the month button and the property highlighted."
+          },
+          "profit": {
+            "title": "Compare it with the budget",
+            "body": "The top shows sales, EBITDA with its share of sales, wages and the food and drink margin. The table under it goes from sales to EBITDA. <b>Against budget</b> says how far each line is above or below the approved budget. <b>Open profit and loss</b> shows every line."
+          },
+          "status": {
+            "title": "Look at each property",
+            "body": "<b>Wages high</b>: wages take at least one percentage point more of the sales than the budget has. <b>Below budget</b>: EBITDA is lower than the budget. <b>Not complete</b>: an amount is missing."
+          },
+          "needs": {
+            "title": "See what needs you",
+            "body": "<b>Needs you</b> has missing figures, wages over budget, budgets that wait for your approval and a month that can be closed. <b>Coming up</b> has bills due in the next 30 days. Taventra Hub doesn't know which bills are paid."
+          },
+          "key": {
+            "title": "Open the key figures",
+            "body": "Open <b>Key figures</b>. It starts with the last whole month. Each figure has its formula under its name <m>1</m>, with the budget beside it. Rooms sold come from the hotel system, covers from the takings and hours from clocking in. Choose <b>Download</b> <m>2</m> for Excel, CSV or PDF.",
+            "alt": "Key figures of rooms, food and drink and the whole business, with one formula and Download highlighted."
+          },
+          "left": {
+            "title": "When a figure is left out",
+            "body": "<b>Left out, and why</b> names the figures that can't be worked out, with the reason: a night without a hotel figure, a day without covers, or a missing cost. A figure is never worked out from a part of the month. Figures that hold wages are hidden from anyone who can't see pay."
           }
         }
       },
@@ -18132,7 +18166,7 @@
     },
     "start": {
       "title": "Finance",
-      "description": "What Finance still needs from you. Profit and loss comes with the next part.",
+      "description": "How the month is going, and what needs you. Amounts are without VAT.",
       "setUpTitle": "Finance set-up",
       "setUpCount": "{done} of {total} answered",
       "setUpBody": "A few short questions. You can stop and carry on later, on any device.",
@@ -18208,6 +18242,10 @@
       "accountsTitle": "Accounts from a spreadsheet",
       "goAccounts": "Upload a month's accounts from any accounting software",
       "wholeAccounts": "The accounts of the whole business are in for {month}, so they are the only source for it. The properties' own figures aren't added.",
+      "keyTitle": "Key figures",
+      "goKey": "Room rate, spend per head, margins and break-even, each with its formula",
+      "budgetsTitle": "Budgets",
+      "goBudgets": "Plan a year, have it approved and compare it with what happens",
       "goProfit": "Sales, costs and profit by month and for the year so far. Close a month here."
     },
     "sales": {
@@ -18930,6 +18968,165 @@
           "worse": "Worse than budget",
           "same": "On budget"
         }
+      }
+    },
+    "overview": {
+      "profitTitle": "Profit in {month}",
+      "estimate": "Estimate",
+      "actual": "Actual",
+      "openProfit": "Open profit and loss",
+      "above": "{amount} above budget",
+      "under": "{amount} below budget",
+      "onBudget": "On budget",
+      "budget": "Budget {amount}",
+      "budgetMonth": "Budget for the whole month: {amount}",
+      "ofSales": "{share} of sales",
+      "tiles": {
+        "sales": "Sales",
+        "ebitda": "EBITDA",
+        "wages": "Wages, as a share of sales",
+        "food": "Food and drink margin"
+      },
+      "against": {
+        "above": "{amount} above",
+        "under": "{amount} below",
+        "over": "{amount} over",
+        "less": "{amount} under",
+        "same": "On budget",
+        "unknown": "Not known"
+      },
+      "noBudget": "There is no approved budget for this month, so there is nothing to compare with.",
+      "open": "This month isn't over. The budget is for the whole of it, so nothing is called better or worse yet.",
+      "propertiesTitle": "Properties",
+      "property": "Property",
+      "sales": "Sales",
+      "wages": "Wages",
+      "ebitda": "EBITDA",
+      "statusLabel": "Status",
+      "none": "None entered",
+      "propertiesAccounts": "The accounts of the whole business are used for this month, and they don't say which property an amount belongs to.",
+      "status": {
+        "not_over": "Not over",
+        "hidden": "Hidden",
+        "incomplete": "Not complete",
+        "no_budget": "No budget",
+        "wages_high": "Wages high",
+        "below": "Below budget",
+        "on_budget": "On budget"
+      },
+      "needsTitle": "Needs you",
+      "needsNone": "Nothing needs you for {month}.",
+      "missing": "Figures missing",
+      "missingMeta": "{place}",
+      "missingCount": "{count} missing",
+      "wagesOver": "Wages over budget",
+      "wagesOverMeta": "{place}, {month}",
+      "approve": "Budget to approve",
+      "approveMeta": "{name}, {place}",
+      "approveWord": "To approve",
+      "close": "Month to close",
+      "closeMeta": "Every figure of {month} is in",
+      "closeWord": "To close",
+      "comingTitle": "Coming up",
+      "comingNone": "No bill is due in the next 30 days.",
+      "due": "Due {date}. {place}",
+      "comingMore": "And {count, plural, one {# more bill} other {# more bills}}.",
+      "comingNote": "Bills by their due date, with VAT. Taventra Hub doesn't know yet which are paid."
+    },
+    "key": {
+      "title": "Key figures",
+      "description": "What a manager works out from the month, done for you, each with its formula.",
+      "figure": "Figure",
+      "actual": "Actual",
+      "how": "How it is worked out",
+      "left": "Left out",
+      "leftTitle": "Left out, and why",
+      "openMonth": "This month isn't over, so figures for each room, cover and hour wait until it has ended.",
+      "budgetFrom": "Budget: {names}.",
+      "leftNames": "{box}: {names}",
+      "noneShown": "None of these figures can be shown. The reasons are further down.",
+      "file": {
+        "about": "The key figures of one month, from Taventra Hub's own records or uploaded accounts, without VAT. A figure whose records are missing or hidden is left out, with the reason."
+      },
+      "groups": {
+        "rooms": "Rooms",
+        "food_drink": "Food and drink",
+        "business": "Whole business",
+        "property": "Whole property"
+      },
+      "names": {
+        "roomsSold": "Rooms sold",
+        "roomRate": "Average room rate",
+        "revpar": "Room sales for each room (RevPAR)",
+        "trevpar": "All sales for each room (TRevPAR)",
+        "goppar": "Operating profit for each room (GOPPAR)",
+        "costPerRoom": "Cost of a room sold",
+        "covers": "Covers",
+        "spendPerHead": "Spend per head",
+        "fbGrossProfit": "Gross profit",
+        "fbGrossMargin": "Gross profit margin",
+        "primeCost": "Stock and wages (prime cost)",
+        "wages": "Wages",
+        "salesPerHour": "Sales for each hour worked",
+        "gop": "Operating profit (GOP)",
+        "gopMargin": "GOP margin",
+        "ebitda": "EBITDA",
+        "ebitdaMargin": "EBITDA margin",
+        "netProfit": "Net profit",
+        "netMargin": "Net profit margin",
+        "breakEven": "Sales needed to break even"
+      },
+      "formula": {
+        "roomsSold": "Rooms sold ÷ rooms to sell × 100",
+        "roomRate": "Room sales ÷ rooms sold",
+        "revpar": "Room sales ÷ rooms to sell",
+        "trevpar": "All sales ÷ rooms to sell",
+        "goppar": "Operating profit ÷ rooms to sell",
+        "costPerRoom": "Wages and costs of Rooms ÷ rooms sold",
+        "covers": "Guests served, from the takings",
+        "spendPerHead": "Food and drink sales ÷ covers",
+        "fbGrossProfit": "Food and drink sales less its stock bought",
+        "fbGrossMargin": "Gross profit ÷ food and drink sales × 100",
+        "primeCost": "Its stock and wages ÷ its sales × 100",
+        "wages": "Wages, employer costs and agency staff ÷ sales × 100",
+        "salesPerHour": "All sales ÷ clocked hours",
+        "gop": "Sales less stock, wages, department and shared costs",
+        "gopMargin": "GOP ÷ sales × 100",
+        "ebitda": "GOP less rent, rates, insurance and management fees",
+        "ebitdaMargin": "EBITDA ÷ sales × 100",
+        "netProfit": "EBITDA less depreciation, interest and tax",
+        "netMargin": "Net profit ÷ sales × 100",
+        "breakEven": "All other costs down to EBITDA ÷ the share of sales left after stock and department costs"
+      },
+      "plan": {
+        "hidden": "Hidden",
+        "not_set": "Not set",
+        "not_alike": "Can't be compared",
+        "unknown": "Not known"
+      },
+      "why": {
+        "hidden": "It holds wages, or could hold wages, that you can't see.",
+        "missing": "Missing: {lines}.",
+        "missingAny": "An amount it needs is missing.",
+        "not_matched": "Some accounts aren't matched to a line yet.",
+        "held": "The whole business pays this for the property: {lines}.",
+        "heldAny": "The whole business pays a cost of it for the property.",
+        "no_sales": "There are no sales to compare it with.",
+        "not_over": "The month isn't over. Costs such as rent are for the whole month, so this waits until it has ended.",
+        "not_begun": "No day of this month is over yet.",
+        "rooms_not_connected": "No hotel system is connected, so the rooms sold aren't known: {places}.",
+        "no_rooms_to_sell": "The number of rooms to sell isn't set: {places}.",
+        "rooms_missing": "The hotel system has no figure for {days, plural, one {# night} other {# nights}}: {places}.",
+        "no_rooms_sold": "No rooms were sold.",
+        "not_takings": "Food and drink sales aren't entered by day, so there are no covers: {places}.",
+        "no_covers": "No covers are entered with the takings: {places}.",
+        "covers_missing": "Covers are missing on {days, plural, one {# day} other {# days}} with sales: {places}.",
+        "not_split": "The records have this in one sum for several parts of the business: {lines}.",
+        "not_clocked": "Wages don't come from clocked hours here, so the hours aren't known.",
+        "no_hours": "No hours are clocked.",
+        "no_margin": "Stock and department costs are as much as the sales, so more sales would not help.",
+        "not_set": "It isn't set.",
+        "not_alike": "It can't be compared."
       }
     },
     "budgets": {

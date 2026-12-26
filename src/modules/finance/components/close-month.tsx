@@ -59,7 +59,13 @@ export async function CloseMonth({
   const finance = `/app/${ws.organisation.slug}/finance`;
 
   return (
-    <TintBox heading="h2" tone="cream" title={t("title")} description={t("description")}>
+    <TintBox
+      id="close-month"
+      heading="h2"
+      tone="cream"
+      title={t("title")}
+      description={t("description")}
+    >
       <OpenRows>
         {places.map((p) => {
           const name = p.place === null ? tf("wholeBusiness") : (names.get(p.place) ?? "");

@@ -583,7 +583,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "set-up-finance",
-    routes: ["finance", "finance/setup"],
+    routes: ["finance/setup"],
     section: "modules",
     audience: "managers",
     device: "desktop",
@@ -645,6 +645,23 @@ export const helpGuides: HelpGuide[] = [
       { key: "download", guide: "read-your-reports" },
     ],
     related: ["set-up-finance", "add-bills-and-monthly-costs", "turn-on-two-step-sign-in"],
+  },
+  {
+    slug: "read-the-finance-overview-and-key-figures",
+    routes: ["finance", "finance/key-figures"],
+    section: "modules",
+    audience: "managers",
+    device: "desktop",
+    minutes: 5,
+    steps: [
+      { key: "month", shot: "finance-overview" },
+      { key: "profit", guide: "read-the-profit-and-loss" },
+      { key: "status" },
+      { key: "needs" },
+      { key: "key", shot: "finance-key-figures" },
+      { key: "left", guide: "set-up-finance" },
+    ],
+    related: ["read-the-profit-and-loss", "plan-a-budget", "set-up-finance"],
   },
   {
     slug: "plan-a-budget",

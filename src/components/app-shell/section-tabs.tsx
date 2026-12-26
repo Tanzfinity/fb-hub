@@ -142,6 +142,7 @@ export async function FinanceTabs({ ws }: { ws: Workspace }) {
     { href: base, label: t("fiStart"), exact: true },
     { href: `${base}/profit-and-loss`, label: t("fiProfit") },
     budgets,
+    { href: `${base}/key-figures`, label: t("fiKey") },
     { href: `${base}/sales`, label: t("fiSales") },
     { href: `${base}/costs`, label: t("fiCosts") },
     { href: `${base}/import`, label: t("fiImport") },

@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: overview and key figures (26/12/2026, not live yet)
+
+- **Finance opens with an overview**: sales, EBITDA with its margin, wages and the food and drink margin for a month, the way from sales to EBITDA beside the budget, each property with its status, what needs you, and bills due in the next 30 days. What a month still needs is further down.
+- **Key figures**: room rate, RevPAR, spend per head, prime cost, sales for each hour, EBITDA and its margin, break-even and more, each with its formula and the budget. A figure without all its records is left out, with the reason. Excel, CSV and PDF downloads.
+- **Pay stays hidden** in every one of these figures, and so do the hours worked.
+- **Budget and records in different parts of the business** say "Can't be compared" with the reason, instead of better or worse, also when only one property has the cost elsewhere.
+- **Budgets, after the second check of the sums**: every budgeted line shows in the profit and loss, so the lines always add up to the totals; a cost that the properties and the business each pay is counted once, and the page says what the properties have and what to type; rises are never lost in a chain of copies; an old page can't mark a part ready after a line was removed.
+- One database change, **not live yet**: `20270110100100_fin_key_figures`. `040`, `050`, `080` and `090`, also not live, were changed for it.
+- For testing: a complete example business (`scripts/local-app/seed-finance.sh`). Its month is worked out by hand in `docs/FINANCE_EXAMPLE_MONTH.md` and the same to the penny in the database, from the sales down and from the net profit up.
+- New guide in the Help Centre: Read the Finance overview and key figures.
+
 ## Finance: budgets (26/12/2026, not live yet)
 
 - One database change, **not live yet**: `20270110100090_fin_budgets` (yearly budgets with drafts, department parts, sending and approving, and an offer of the wages to the Rota). `20270110100080`, also not live, learned the download of a budget.

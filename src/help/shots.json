@@ -2401,7 +2401,7 @@
     ]
   },
   "finance-budgets": {
-    "src": "/help/finance-budgets.ea204217.webp",
+    "src": "/help/finance-budgets.d459a30e.webp",
     "width": 2880,
     "height": 1120,
     "device": "desktop",
@@ -2409,21 +2409,21 @@
       {
         "n": 1,
         "x": 3.68,
-        "y": 28.37,
+        "y": 26.57,
         "w": 45.76,
         "h": 7.86
       },
       {
         "n": 2,
         "x": 3.68,
-        "y": 43.88,
+        "y": 42.08,
         "w": 45.76,
         "h": 7.86
       },
       {
         "n": 3,
         "x": 3.68,
-        "y": 63.16,
+        "y": 64.93,
         "w": 12.71,
         "h": 8.57
       }
@@ -2466,30 +2466,45 @@
       }
     ]
   },
-  "finance-missing": {
-    "src": "/help/finance-missing.ca027091.webp",
+  "finance-key-figures": {
+    "src": "/help/finance-key-figures.8659af09.webp",
     "width": 2880,
-    "height": 1800,
+    "height": 1480,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 2.29,
+        "y": 72.42,
+        "w": 18.54,
+        "h": 8.67
+      },
+      {
+        "n": 2,
+        "x": 86.22,
+        "y": 18.97,
+        "w": 7.94,
+        "h": 5.95
+      }
+    ]
+  },
+  "finance-missing": {
+    "src": "/help/finance-missing.382a27ac.webp",
+    "width": 2880,
+    "height": 1120,
     "device": "desktop",
     "markers": [
       {
         "n": 1,
         "x": 3.68,
-        "y": 92.74,
+        "y": 48.13,
         "w": 9.05,
-        "h": 2.27
-      },
-      {
-        "n": 2,
-        "x": 24.14,
-        "y": 16.05,
-        "w": 7.2,
-        "h": 4.44
+        "h": 3.64
       }
     ]
   },
   "finance-monthly": {
-    "src": "/help/finance-monthly.e30395aa.webp",
+    "src": "/help/finance-monthly.b68ceef5.webp",
     "width": 2880,
     "height": 1120,
     "device": "desktop",
@@ -2510,8 +2525,30 @@
       }
     ]
   },
+  "finance-overview": {
+    "src": "/help/finance-overview.1928395f.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 13.85,
+        "y": 46.39,
+        "w": 7.2,
+        "h": 7.14
+      },
+      {
+        "n": 2,
+        "x": 81.11,
+        "y": 46.04,
+        "w": 16.67,
+        "h": 7.86
+      }
+    ]
+  },
   "finance-profit": {
-    "src": "/help/finance-profit.d20ff1cf.webp",
+    "src": "/help/finance-profit.c78fb9cb.webp",
     "width": 2880,
     "height": 1120,
     "device": "desktop",
@@ -2533,24 +2570,24 @@
     ]
   },
   "finance-profit-how": {
-    "src": "/help/finance-profit-how.4164700e.webp",
+    "src": "/help/finance-profit-how.32878498.webp",
     "width": 2880,
-    "height": 1234,
+    "height": 1304,
     "device": "desktop",
     "markers": [
       {
         "n": 1,
         "x": 2.29,
-        "y": 22.62,
+        "y": 21.47,
         "w": 95.42,
-        "h": 7.86
+        "h": 12.84
       },
       {
         "n": 2,
         "x": 2.29,
-        "y": 30.48,
+        "y": 34.31,
         "w": 95.42,
-        "h": 46.7
+        "h": 44.19
       }
     ]
   },
@@ -2599,7 +2636,7 @@
     ]
   },
   "finance-sales-month": {
-    "src": "/help/finance-sales-month.7e2e45d8.webp",
+    "src": "/help/finance-sales-month.51ae15d7.webp",
     "width": 1920,
     "height": 1120,
     "device": "desktop",
@@ -2643,7 +2680,7 @@
     ]
   },
   "finance-start": {
-    "src": "/help/finance-start.9352602b.webp",
+    "src": "/help/finance-start.2c400156.webp",
     "width": 2880,
     "height": 1224,
     "device": "desktop",

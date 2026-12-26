@@ -73,12 +73,32 @@ export async function bringUpToDate(
   return current;
 }
 
+/** Once for a page, also when several of its parts ask at the same time. `places` and `months`: joined with a space, "" the business. */
+const refreshed = cache(async (org: string, places: string, months: string) =>
+  bringUpToDate(
+    await createClient(),
+    org,
+    places.split(" ").map((p) => p || null),
+    months.split(" "),
+  ),
+);
+const refreshOnce = (org: string, places: (string | null)[], months: string[]) =>
+  places.length === 0
+    ? Promise.resolve(true)
+    : refreshed(org, places.map((p) => p ?? "").join(" "), months.join(" "));
+/** The whole business at once, or every property that the person covers. */
+const placesIn = (setup: FinanceSetup, month: string) =>
+  setup.whole_business ? [null] : locationsIn(setup, month).map((l) => l.id);
+/** Works a month out for every place of the overview, before any part of the page reads it. */
+export const refreshMonth = (ws: Workspace, setup: FinanceSetup, month: string) =>
+  refreshOnce(ws.organisation.id, placesIn(setup, month), [month]);
+
 /**
- * What each line of a month is, without the amounts: the start page never holds a figure, so it cannot show pay
+ * What each line of a month is, without the amounts: the list of what is missing never holds a figure, so it cannot show pay
  * or profit by accident. The month is worked out first when records are newer than its rows (public.fin_refresh()
  * decides; nothing is done when it was just now). Null while another request holds the month.
  */
-export async function loadMonth(
+export const loadMonth = cache(async function loadMonth(
   ws: Workspace,
   setup: FinanceSetup,
   month: string,
@@ -86,9 +106,9 @@ export async function loadMonth(
   const supabase = await createClient();
   const p_org = ws.organisation.id;
   const properties = locationsIn(setup, month).map((l) => l.id);
-  const places = setup.whole_business ? [null] : properties;
+  const places = placesIn(setup, month);
 
-  const current = await bringUpToDate(supabase, p_org, places, [month]);
+  const current = await refreshMonth(ws, setup, month);
 
   const [results, missing] = await Promise.all([
     Promise.all(
@@ -124,7 +144,7 @@ export async function loadMonth(
     current,
     days: new Map(properties.map((id, i) => [id, must("The days without takings", missing[i])])),
   };
-}
+});
 
 export type PlaceMonth = {
   place: string | null;
@@ -156,7 +176,7 @@ export async function loadRows(
 ): Promise<FinanceRows | null> {
   const supabase = await createClient();
   const p_org = ws.organisation.id;
-  const current = await bringUpToDate(supabase, p_org, [place], monthsBetween(from, to));
+  const current = await refreshOnce(p_org, [place], monthsBetween(from, to));
   const result = await fetchAll((first, last) =>
     supabase
       .rpc("fin_profit_and_loss", { p_org, p_location: place, p_from: from, p_to: to })
@@ -195,6 +215,17 @@ export async function loadRows(
   };
 }
 
+/** Rooms, covers and clocked hours of a month, by property. */
+export async function loadCounts(ws: Workspace, location: string | null, month: string) {
+  const supabase = await createClient();
+  const result = await supabase.rpc("fin_key_counts", {
+    p_org: ws.organisation.id,
+    p_location: location,
+    p_month: month,
+  });
+  return must("The counts of the month", result);
+}
+
 /** The days without takings that closing a month asks about. */
 export async function loadMissingDays(ws: Workspace, location: string, month: string) {
   const supabase = await createClient();
@@ -206,8 +237,13 @@ export async function loadMissingDays(ws: Workspace, location: string, month: st
   return must("The days without takings", result);
 }
 
-/** Bills that count in a month, newest first: every property the person covers, or one. */
-export async function loadBills(ws: Workspace, location: string | null, month: string) {
+/** Bills that count in a month, or in any month up to `last`, newest first: every property the person covers, or one. */
+export async function loadBills(
+  ws: Workspace,
+  location: string | null,
+  month: string,
+  last = month,
+) {
   const supabase = await createClient();
   const result = await fetchAll<Bill>((from, to) =>
     supabase
@@ -215,7 +251,7 @@ export async function loadBills(ws: Workspace, location: string | null, month: s
         p_org: ws.organisation.id,
         p_location: location,
         p_from: month,
-        p_to: month,
+        p_to: last,
       })
       .order("bill_date", { ascending: false })
       .order("id")
