@@ -22,7 +22,7 @@ declare
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
-    declare r text;
+    declare r text; d text;
     begin
       perform set_config('request.jwt.claims',
         json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
@@ -32,9 +32,16 @@ begin
         perform set_config('role', 'none', true);
         return coalesce(r, '');
       exception when others then
+        get stacked diagnostics d = pg_exception_detail;
         perform set_config('role', 'none', true);
-        return 'ERR:' || sqlstate || ':' || sqlerrm;
+        return 'ERR:' || sqlstate || ':' || sqlerrm || case when d ~ '^wages_hidden:' then ' ' || d else '' end;
       end;
+    end $b$;
+    -- For closing a month or giving out its wages: a warning that they would stay hidden is confirmed.
+    create function pg_temp.accept(p_uid uuid, p_sql text) returns text language plpgsql as $b$
+    declare r text := pg_temp.as_user(p_uid, p_sql);
+    begin
+      return case when r ~ 'wages_hidden:' then pg_temp.as_user(p_uid, regexp_replace(p_sql, '[)]$', format(', p_hidden => %L)', split_part(r, 'wages_hidden:', 2)))) else r end;
     end $b$ $f$;
 
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
@@ -147,7 +154,7 @@ begin
 
   execute $f$
     create function pg_temp.close(p_uid uuid, p_org uuid, p_loc uuid, p_month date, p_status text default 'locked') returns text language sql as $b$
-      select pg_temp.as_user(p_uid, format('select public.fin_set_month_status(%L, %L, %L, %L, %L, true)', p_org, p_loc, p_month, p_status, 'because')) $b$;
+      select pg_temp.accept(p_uid, format('select public.fin_set_month_status(%L, %L, %L, %L, %L, true)', p_org, p_loc, p_month, p_status, 'because')) $b$;
     -- Closed again, or for the first time, by somebody.
     create function pg_temp.again(p_uid uuid, p_org uuid, p_loc uuid, p_month date) returns text language plpgsql as $b$
     declare r text;
@@ -445,9 +452,9 @@ begin
       foreach sp in array places loop
         k := (array['again', 'again', 'close', 'reader closes', 'give out', 'reopen', 'budget', 'nothing'])[1 + floor(random() * 8)::int];
         r := case k when 'again' then pg_temp.again(u2, org, sp, m0) when 'close' then pg_temp.close(u2, org, sp, m0) when 'reader closes' then pg_temp.close(ug, org, sp, m0)
-          when 'give out' then pg_temp.as_user(u2, format('select public.fin_release_wages(%L, %L, %L)', org, sp, m0)) when 'reopen' then pg_temp.close(u2, org, sp, m0, 'open')
+          when 'give out' then pg_temp.accept(u2, format('select public.fin_release_wages(%L, %L, %L)', org, sp, m0)) when 'reopen' then pg_temp.close(u2, org, sp, m0, 'open')
           when 'budget' then pg_temp.as_user(case when random() < 0.5 then u2 else ug end, format('select public.fin_start_budget(%L, %L)', org, jsonb_build_object('location_id', sp, 'year', 2027, 'name', 'From June', 'from', 'year_before'))) else '' end;
-        if r like 'ERR%' and r !~ 'cannot be closed yet|already has this status|Close the month first|given out' then v := v || ' ' || k || ' ' || r; end if;
+        if r like 'ERR%' and r !~ 'cannot be closed yet|already has this status|Close the month first|given out|were decided' then v := v || ' ' || k || ' ' || r; end if;
         if k = 'budget' and random() < 0.7 then
           perform set_config('request.jwt.claims', '', true);
           update private.fin_budgets set status = 'replaced' where organisation_id = org and location_id = sp and status = 'approved';

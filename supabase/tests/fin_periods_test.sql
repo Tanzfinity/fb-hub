@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 6/6: reading the profit and loss, and closing a month.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 6.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (18/19)". Development database only.
+-- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (18/20)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -11,7 +11,7 @@ declare
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
-    declare r text;
+    declare r text; d text;
     begin
       perform set_config('request.jwt.claims',
         json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
@@ -21,9 +21,16 @@ begin
         perform set_config('role', 'none', true);
         return coalesce(r, '');
       exception when others then
+        get stacked diagnostics d = pg_exception_detail;
         perform set_config('role', 'none', true);
-        return 'ERR:' || sqlstate || ':' || sqlerrm;
+        return 'ERR:' || sqlstate || ':' || sqlerrm || case when d ~ '^wages_hidden:' then ' ' || d else '' end;
       end;
+    end $b$;
+    -- For closing a month or giving out its wages: a warning that they would stay hidden is confirmed.
+    create function pg_temp.accept(p_uid uuid, p_sql text) returns text language plpgsql as $b$
+    declare r text := pg_temp.as_user(p_uid, p_sql);
+    begin
+      return case when r ~ 'wages_hidden:' then pg_temp.as_user(p_uid, regexp_replace(p_sql, '[)]$', format(', p_hidden => %L)', split_part(r, 'wages_hidden:', 2)))) else r end;
     end $b$ $f$;
 
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
@@ -79,7 +86,7 @@ begin
     $b$;
     create function pg_temp.close(p_uid uuid, p_org uuid, p_loc uuid, p_month date, p_status text, p_reason text default null, p_confirm boolean default true) returns text language sql as $b$
       -- these months have takings on one day only: P12 tests what happens without confirming that
-      select pg_temp.as_user(p_uid, format('select public.fin_set_month_status(%L, %L, %L, %L, %L, %L)', p_org, p_loc, p_month, p_status, p_reason, p_confirm));
+      select pg_temp.accept(p_uid, format('select public.fin_set_month_status(%L, %L, %L, %L, %L, %L)', p_org, p_loc, p_month, p_status, p_reason, p_confirm));
     $b$ $f$;
 
   insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
@@ -274,7 +281,7 @@ begin
   if pg_temp.as_user(uo, k) not like 'ERR:22023:%close it again%' then v := v || ' given out after a change;'; end if;
   perform set_config('request.jwt.claims', '', true);
   update private.pay_rates set amount_pence = amount_pence - 1200 where organisation_id = org;
-  r := pg_temp.as_user(uo, k); if r <> '' then v := v || ' give ' || r; end if;
+  r := pg_temp.accept(uo, k); if r <> '' then v := v || ' give ' || r; end if;
   r := pg_temp.pl(ug, org, loc, '2026-10-01', 'wages'); if r !~ '^all [0-9]+ locked, food_drink [0-9]+ locked, rooms hidden locked, shared hidden locked$' then v := v || ' given ' || r; end if;
   if pg_temp.as_user(uo, k) not like 'ERR:22023:%given out already%' then v := v || ' twice;'; end if;
   if (select count(*) from public.audit_logs a where a.organisation_id = org and a.entity_type = 'fin_months' and a.changes::text ~ 'wages_released' and (a.changes - 'fields') = '{}') <> 1 then v := v || ' audit;'; end if;
@@ -354,9 +361,36 @@ begin
     r := pg_temp.as_user(ug, format(k, org, at.l, at.m, at.m)); was := string_to_array(pg_temp.as_user(uo, format(k, org, at.l, at.m, at.m)), ', ');
     if r like 'ERR%' then v := v || r; end if;
     if exists (select 1 from unnest(string_to_array(r, ', '), was) u(a, b) where a !~ ' hidden$' and a <> b) then v := v || format(' %s %s: %s for %s;', coalesce(at.l::text, 'all'), at.m, r, was::text); end if;
-    if pg_temp.as_user(ug, format('select bool_or(p.wage_totals <> %L) from public.fin_profit_and_loss(%L, %L, %L, %L) p', 'shown', org, at.l, at.m, at.m)) = 'true' and (select count(*) from regexp_matches(r, ' hidden', 'g')) <> 6 then v := v || ' not all hidden ' || at.m || ' ' || r; end if;
+    if pg_temp.as_user(ug, format('select bool_or(p.wage_totals in (%L, %L)) from public.fin_profit_and_loss(%L, %L, %L, %L) p', 'none', 'ended', org, at.l, at.m, at.m)) = 'true' and (select count(*) from regexp_matches(r, ' hidden', 'g')) <> 6 then v := v || ' not all hidden ' || at.m || ' ' || r; end if;
   end loop;
   if v = '' then passed := passed + 1; else fails := fails || ('P19' || v); end if;
+
+  -- P20 what a release tells is for good, so nobody is surprised by one that hides: they are told first, and nothing has changed then. Six people in events,
+  -- four in no department and one agency worker: some of it shows. With a limit of 20: nothing does.
+  v := '';
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org, loc2, 'insurance'));
+  perform pg_temp.person(org, loc2, d_kt, 'salary', 1300000, null, 'agency');
+  foreach k in array array['2026-06-01 partly', '2026-07-01 partly', '2026-08-01 hidden'] loop
+    at := row(split_part(k, ' ', 1)::date, split_part(k, ' ', 2));
+    perform set_config('request.jwt.claims', '', true); update private.fin_settings s set min_pay_group = case at.f2 when 'hidden' then 20 else 5 end where s.organisation_id = org;
+    -- July is closed without pay access, and given out later
+    if k like '2026-07%' then r := pg_temp.close(ug, org, loc2, at.f1, 'locked'); if r <> '' then v := v || ' reader ' || r; end if; end if;
+    was := array[case when k like '2026-07%' then format('select public.fin_release_wages(%L, %L, %L)', org, loc2, at.f1) else format('select public.fin_set_month_status(%L, %L, %L, %L, null, true)', org, loc2, at.f1, 'locked') end];
+    select count(*) into n from private.fin_months m where m.organisation_id = org;
+    foreach r in array array[null, 'hidden pay_changed', 'yes'] loop
+      r := pg_temp.as_user(uo, case when r is null then was[1] else regexp_replace(was[1], '[)]$', format(', p_hidden => %L)', r)) end);
+      if r not like 'ERR:22023:The wages of this month would stay hidden%wages_hidden:' || at.f2 || ' few_agency' then v := v || format(' %s not told: %s', k, r); end if;
+    end loop;
+    perform set_config('request.jwt.claims', '', true);
+    if n <> (select count(*) from private.fin_months m where m.organisation_id = org) or exists (select 1 from private.fin_releases w join private.fin_months m on m.id = w.month_id where m.location_id = loc2 and m.month = at.f1) then v := v || ' changed all the same;'; end if;
+    r := pg_temp.accept(uo, was[1]); if r <> '' then v := v || ' confirmed ' || r; end if;
+    foreach r in array array[uo::text, ug::text] loop
+      r := pg_temp.as_user(r::uuid, format('select string_agg(distinct wage_totals, %L) from public.fin_profit_and_loss(%L, %L, %L, %L)', ',', org, loc2, at.f1, at.f1)); if r <> at.f2 then v := v || format(' %s says %s', k, r); end if;
+    end loop;
+    r := pg_temp.close(uo, org, loc2, at.f1, 'open', 'Look') || pg_temp.as_user(uo, was[1]); if k not like '2026-07%' and r <> '' then v := v || ' told again ' || r; end if;
+  end loop;
+  perform set_config('request.jwt.claims', '', true); update private.fin_settings s set min_pay_group = 5 where s.organisation_id = org;
+  if v = '' then passed := passed + 1; else fails := fails || ('P20' || v); end if;
 
   -- P16 Finance on its own, from nothing to a locked month: refused without sales, or with a module that is not there
   v := '';
@@ -371,7 +405,7 @@ begin
   r := pg_temp.as_user(ub, format('select public.fin_save_sales(%L, %L, %L, %L, 1)', org_b, loc_b, 'sales_rooms', '2026-03-01')); if r not like 'ERR:22023%closed%' then v := v || ' into a locked month ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P16' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/19): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE PERIODS TESTS PASSED (%/19)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/20): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE PERIODS TESTS PASSED (%/20)', passed;
 end;
 $t$;

@@ -11,7 +11,7 @@ declare
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
-    declare r text;
+    declare r text; d text;
     begin
       perform set_config('request.jwt.claims',
         json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
@@ -21,9 +21,16 @@ begin
         perform set_config('role', 'none', true);
         return coalesce(r, '');
       exception when others then
+        get stacked diagnostics d = pg_exception_detail;
         perform set_config('role', 'none', true);
-        return 'ERR:' || sqlstate || ':' || sqlerrm;
+        return 'ERR:' || sqlstate || ':' || sqlerrm || case when d ~ '^wages_hidden:' then ' ' || d else '' end;
       end;
+    end $b$;
+    -- For closing a month or giving out its wages: a warning that they would stay hidden is confirmed.
+    create function pg_temp.accept(p_uid uuid, p_sql text) returns text language plpgsql as $b$
+    declare r text := pg_temp.as_user(p_uid, p_sql);
+    begin
+      return case when r ~ 'wages_hidden:' then pg_temp.as_user(p_uid, regexp_replace(p_sql, '[)]$', format(', p_hidden => %L)', split_part(r, 'wages_hidden:', 2)))) else r end;
     end $b$ $f$;
 
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
@@ -244,7 +251,7 @@ begin
   insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, status, break_minutes_override, method)
   values (org, loc, p, '2026-05-05 09:00+01', '2026-05-05 11:00+01', 'approved', 0, 'manager');
   k := pg_temp.counts(uo, org, loc, '2026-05-01'); if k not like '%| known 120' then v := v || ' before closing ' || k; end if;
-  r := pg_temp.as_user(uo, format('select public.fin_set_month_status(%L, %L, %L, %L, %L, true)', org, loc, '2026-05-01', 'locked', 'Done')); if r <> '' then v := v || ' closing ' || r; end if;
+  r := pg_temp.accept(uo, format('select public.fin_set_month_status(%L, %L, %L, %L, %L, true)', org, loc, '2026-05-01', 'locked', 'Done')); if r <> '' then v := v || ' closing ' || r; end if;
   perform set_config('request.jwt.claims', '', true);
   update public.sales_records set covers = 90 where location_id = loc and day = '2026-05-03';
   delete from public.pms_daily_figures where location_id = loc and day = '2026-05-04';
@@ -254,7 +261,7 @@ begin
   r := pg_temp.counts(uo, org, loc, '2026-05-01'); if r <> k then v := v || ' a closed month changed ' || r; end if;
   r := pg_temp.counts(ug, org, loc, '2026-05-01'); if r <> regexp_replace(k, 'known 120$', 'hidden') then v := v || ' hours of a closed month ' || r; end if;
   -- opened again, it counts anew
-  r := pg_temp.as_user(uo, format('select public.fin_set_month_status(%L, %L, %L, %L, %L)', org, loc, '2026-05-01', 'provisional', 'Look')); if r <> '' then v := v || ' opening ' || r; end if;
+  r := pg_temp.accept(uo, format('select public.fin_set_month_status(%L, %L, %L, %L, %L)', org, loc, '2026-05-01', 'provisional', 'Look')); if r <> '' then v := v || ' opening ' || r; end if;
   r := pg_temp.counts(uo, org, loc, '2026-05-01'); if r <> '31 known 1300 360 1 | known 1590 0 | not_clocked' then v := v || ' opened ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('K8' || v); end if;
 

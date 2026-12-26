@@ -3350,11 +3350,17 @@ export type Database = {
           p_status: string;
           p_reason: string | null;
           p_confirm_missing_days?: boolean;
+          p_hidden?: string | null;
         };
         Returns: undefined;
       };
       fin_release_wages: {
-        Args: { p_org: string; p_location: string | null; p_month: string };
+        Args: {
+          p_org: string;
+          p_location: string | null;
+          p_month: string;
+          p_hidden?: string | null;
+        };
         Returns: undefined;
       };
       fin_sales: {

@@ -1,12 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { Button } from "@/components/ui/button";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
+import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
+import type { ActionResult } from "@/core/action-result";
 import { formatDate } from "@/core/time";
 import { closeMonth, releaseWages, reopenDay, reopenMonth, saveClosedDays } from "../actions";
+import type { AskHidden } from "../action-tools";
 import { formatMonth } from "../months";
 
 type At = { orgSlug: string; place: string; month: string };
@@ -21,15 +26,55 @@ function Hidden({ orgSlug, place, month }: At) {
   );
 }
 
+/** A form that would hide wages for good asks first: the same press again does it, or the person leaves it as it is. */
+function AskingForm({
+  action,
+  children,
+  button,
+  anyway,
+}: {
+  action: (state: ActionResult, fd: FormData) => Promise<ActionResult>;
+  children: React.ReactNode;
+  button: string;
+  anyway: string;
+}) {
+  const t = useTranslations("finance.pl.close.ask");
+  const [ask, setAsk] = useState<AskHidden | null>(null);
+  return (
+    <ActionForm
+      action={async (state, fd) => {
+        const result = await action(state, fd);
+        setAsk((result.data as AskHidden | undefined) ?? null);
+        return result;
+      }}
+    >
+      {children}
+      {ask ? (
+        <>
+          <Alert tone="warning">{ask.warning}</Alert>
+          <input type="hidden" name="hidden" value={ask.hidden} />
+          <div className="flex flex-wrap gap-3">
+            <Button type="button" size="lg" onClick={() => setAsk(null)}>
+              {t("stop")}
+            </Button>
+            <SubmitButton variant="secondary">{anyway}</SubmitButton>
+          </div>
+        </>
+      ) : (
+        <SubmitButton className="self-start">{button}</SubmitButton>
+      )}
+    </ActionForm>
+  );
+}
+
 /** Gives out the wage totals of a month that somebody without pay access closed. */
 export function ReleaseWagesForm(at: At) {
   const t = useTranslations("finance.pl.close");
   return (
-    <ActionForm action={releaseWages}>
+    <AskingForm action={releaseWages} button={t("release")} anyway={t("ask.release")}>
       <Hidden {...at} />
       <p className="text-muted-foreground max-w-xl text-sm">{t("releaseHint")}</p>
-      <SubmitButton className="self-start">{t("release")}</SubmitButton>
-    </ActionForm>
+    </AskingForm>
   );
 }
 
@@ -40,7 +85,11 @@ export function CloseMonthForm({
 }: At & { askDays: boolean; wages: "wagesWithPay" | "wagesWithoutPay" | "wagesEnded" }) {
   const t = useTranslations("finance.pl.close");
   return (
-    <ActionForm action={closeMonth}>
+    <AskingForm
+      action={closeMonth}
+      button={t("button", { month: formatMonth(at.month) })}
+      anyway={t("ask.close")}
+    >
       <Hidden {...at} />
       {askDays ? (
         <CheckboxTile
@@ -60,15 +109,15 @@ export function CloseMonthForm({
         </Field>
       </div>
       <p className="text-muted-foreground max-w-xl text-sm">{t(wages)}</p>
-      <SubmitButton className="self-start">
-        {t("button", { month: formatMonth(at.month) })}
-      </SubmitButton>
-    </ActionForm>
+    </AskingForm>
   );
 }
 
-/** endsTotals: people with "See wage totals" read its wages now, and never will again. */
-export function ReopenMonthForm({ endsTotals, ...at }: At & { endsTotals: boolean }) {
+/** `ends`: what is said about the wages that people with "See wage totals" read of this month, or were told are hidden. */
+export function ReopenMonthForm({
+  ends,
+  ...at
+}: At & { ends: "reopenEnds" | "reopenEndsPartly" | "reopenHidden" | null }) {
   const t = useTranslations("finance.pl.close");
   return (
     <ActionForm action={reopenMonth}>
@@ -78,7 +127,7 @@ export function ReopenMonthForm({ endsTotals, ...at }: At & { endsTotals: boolea
           <Input name="reason" required maxLength={300} autoComplete="off" />
         </Field>
       </div>
-      {endsTotals ? <p className="max-w-xl font-semibold">{t("reopenEnds")}</p> : null}
+      {ends ? <p className="max-w-xl font-semibold">{t(ends)}</p> : null}
       <SubmitButton variant="secondary" className="self-start">
         {t("reopen", { month: formatMonth(at.month) })}
       </SubmitButton>

@@ -13,7 +13,7 @@ declare
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
-    declare r text;
+    declare r text; d text;
     begin
       perform set_config('request.jwt.claims',
         json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
@@ -23,9 +23,16 @@ begin
         perform set_config('role', 'none', true);
         return coalesce(r, '');
       exception when others then
+        get stacked diagnostics d = pg_exception_detail;
         perform set_config('role', 'none', true);
-        return 'ERR:' || sqlstate || ':' || sqlerrm;
+        return 'ERR:' || sqlstate || ':' || sqlerrm || case when d ~ '^wages_hidden:' then ' ' || d else '' end;
       end;
+    end $b$;
+    -- For closing a month or giving out its wages: a warning that they would stay hidden is confirmed.
+    create function pg_temp.accept(p_uid uuid, p_sql text) returns text language plpgsql as $b$
+    declare r text := pg_temp.as_user(p_uid, p_sql);
+    begin
+      return case when r ~ 'wages_hidden:' then pg_temp.as_user(p_uid, regexp_replace(p_sql, '[)]$', format(', p_hidden => %L)', split_part(r, 'wages_hidden:', 2)))) else r end;
     end $b$ $f$;
 
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
@@ -97,7 +104,7 @@ begin
     end $b$;
     create function pg_temp.dep(p_loc uuid, p_kind text) returns uuid language sql as $b$ select id from public.departments where location_id = p_loc and kind = p_kind $b$;
     create function pg_temp.lock(p_uid uuid, p_org uuid, p_loc uuid, p_month date, p_status text default 'locked') returns text language sql as $b$
-      select pg_temp.as_user(p_uid, format('select public.fin_set_month_status(%L, %L, %L, %L, %L)', p_org, p_loc, p_month, p_status, 'because'));
+      select pg_temp.accept(p_uid, format('select public.fin_set_month_status(%L, %L, %L, %L, %L)', p_org, p_loc, p_month, p_status, 'because'));
     $b$;
     -- What somebody reads about pay, after everything has been worked out again.
     create function pg_temp.seen(p_uid uuid, p_org uuid, p_loc uuid, p_month date) returns text language plpgsql as $b$
@@ -333,7 +340,7 @@ begin
     sq := pg_temp.site(org, ug, 'Beside ' || k); perform set_config('request.jwt.claims', '', true);
     insert into private.fin_months (organisation_id, location_id, month, version, status, rows, typed_people, account_people)
     values (org, sq, '2026-05-01', 1, 'locked', to_jsonb(array[row(sq, '2026-05-01', 'shared', 'wages', 700, 'ok', k), row(sq, '2026-05-01', 'rooms', 'wages', 500, 'estimate', case k when 'typed' then 'typed_and_bills' else 'clock' end)]::private.fin_row[]), 9, 9) returning id into bx;
-    if not private.fin_release(bx) then v := v || ' not given out;'; end if;
+    if private.fin_release(bx) is distinct from 'shown' then v := v || ' not given out;'; end if;
     select string_agg(c.area || ' ' || coalesce(c.amount_pence::text, c.status), ', ' order by c.area) into r from private.fin_releases w cross join lateral jsonb_populate_recordset(null::private.fin_row, w.cells) c where w.month_id = bx;
     if r <> 'all 1200, rooms hidden, shared hidden' then v := v || ' beside the clock, ' || k || ': ' || r; end if;
   end loop;

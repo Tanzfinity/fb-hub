@@ -13,7 +13,7 @@ declare
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
-    declare r text;
+    declare r text; d text;
     begin
       perform set_config('request.jwt.claims',
         json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
@@ -23,9 +23,16 @@ begin
         perform set_config('role', 'none', true);
         return coalesce(r, '');
       exception when others then
+        get stacked diagnostics d = pg_exception_detail;
         perform set_config('role', 'none', true);
-        return 'ERR:' || sqlstate || ':' || sqlerrm;
+        return 'ERR:' || sqlstate || ':' || sqlerrm || case when d ~ '^wages_hidden:' then ' ' || d else '' end;
       end;
+    end $b$;
+    -- For closing a month or giving out its wages: a warning that they would stay hidden is confirmed.
+    create function pg_temp.accept(p_uid uuid, p_sql text) returns text language plpgsql as $b$
+    declare r text := pg_temp.as_user(p_uid, p_sql);
+    begin
+      return case when r ~ 'wages_hidden:' then pg_temp.as_user(p_uid, regexp_replace(p_sql, '[)]$', format(', p_hidden => %L)', split_part(r, 'wages_hidden:', 2)))) else r end;
     end $b$ $f$;
 
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
@@ -244,11 +251,11 @@ begin
   -- I15 a locked month is refused, whole, with the open ones beside it; its figures stay
   v := '';
   perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org, loc, x)) from unnest(array['energy', 'rent']) x;
-  r := pg_temp.as_user(uo, format('select public.fin_set_month_status(%L, %L, %L, ''locked'', null, true)', org, loc, m1));
+  r := pg_temp.accept(uo, format('select public.fin_set_month_status(%L, %L, %L, ''locked'', null, true)', org, loc, m1));
   if r not like 'ERR:22023%' then v := v || ' locked with accounts not matched: ' || r; end if;
   perform pg_temp.as_user(uo, format('select public.fin_match_accounts(%L, %L, %L, %L)', org, loc, pg_temp.matches('mystery admin'), pg_temp.look(uo, org, loc)));
   -- no days without takings are asked about: the takings do not count
-  r := pg_temp.as_user(uo, format('select public.fin_set_month_status(%L, %L, %L, ''locked'', null)', org, loc, m1)); if r <> '' then v := v || ' lock ' || r; end if;
+  r := pg_temp.accept(uo, format('select public.fin_set_month_status(%L, %L, %L, ''locked'', null)', org, loc, m1)); if r <> '' then v := v || ' lock ' || r; end if;
   r := pg_temp.imp(uo, org, loc, pg_temp.accounts(m1, 'rooms 1'), '[]', null, true); if r::jsonb #>> '{months,0,state}' is distinct from 'locked' then v := v || ' check ' || r; end if;
   if pg_temp.go(uo, org, loc, pg_temp.accounts(m1, 'rooms 1') || pg_temp.accounts(m2, 'rooms 7')) not like 'ERR:22023:This would change a month that is closed%' then v := v || ' import;'; end if;
   if pg_temp.as_user(uo, format('select public.fin_remove_import(%L, %L)', org, b1)) not like 'ERR:22023%' then v := v || ' remove;'; end if;
@@ -427,7 +434,7 @@ begin
       insert into private.fin_months (organisation_id, location_id, month, version, status, rows, typed_people, account_people)
       select p_org, p_loc, p_month, 1 + coalesce(max(m.version), 0), 'locked', (select jsonb_agg(to_jsonb(y)) from private.fin_rows_of(p_org, p_loc, p_month) y), private.fin_typed_people(p_org, p_loc, p_month), private.fin_account_people(p_org, p_loc, p_month)
       from private.fin_months m where m.organisation_id = p_org and m.location_id is not distinct from p_loc and m.month = p_month returning id into v;
-      if not private.fin_release(v) then return 'not given out'; end if;
+      if private.fin_release(v) is null then return 'not given out'; end if;
       r := pg_temp.pay_of(p_uid, p_org, p_loc, p_month);
       if not p_stay then delete from private.fin_releases where month_id = v; delete from private.fin_months where id = v; end if;
       return r;

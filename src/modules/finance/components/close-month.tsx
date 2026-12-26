@@ -18,6 +18,13 @@ import {
 } from "./close-forms";
 
 const DAYS_NAMED = 5;
+const ENDS = {
+  none: null,
+  shown: "reopenEnds",
+  partly: "reopenEndsPartly",
+  hidden: "reopenHidden",
+  ended: null,
+} as const;
 
 /** The status of a month for the business itself and each property, with closing, reopening and closed days. */
 export async function CloseMonth({
@@ -95,6 +102,8 @@ export async function CloseMonth({
               p.days > 0 && t("withDays", { count: p.days }),
               p.changed && t("changed"),
               setup.sees_pay && p.totals === "none" && t("notReleased"),
+              setup.sees_pay && p.totals === "partly" && t("partly"),
+              setup.sees_pay && p.totals === "hidden" && t("hidden"),
               p.totals === "ended" && t("ended"),
             ]
               .filter(Boolean)
@@ -114,7 +123,7 @@ export async function CloseMonth({
               >
                 <div className="flex flex-col gap-6">
                   {release ? <ReleaseWagesForm {...at} /> : null}
-                  {reopen ? <ReopenMonthForm {...at} endsTotals={p.totals === "shown"} /> : null}
+                  {reopen ? <ReopenMonthForm {...at} ends={ENDS[p.totals]} /> : null}
                 </div>
               </OpenRow>
             ) : (

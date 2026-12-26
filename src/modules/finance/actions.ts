@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/core/action-result";
 import { formatDate } from "@/core/time";
-import { finance, read, refuse } from "./action-tools";
+import { finance, read, refuse, staysHidden } from "./action-tools";
 import {
   billSchema,
   closedDaysSchema,
@@ -203,9 +203,13 @@ export async function saveLine(_: ActionResult, fd: FormData): Promise<ActionRes
 }
 
 /** Locks the figures of one place and month. The database refuses it while something is missing. */
+/** The database takes `hidden` only when it is what the release tells, so this says what is stored. */
+const closedWords = <K extends string>(hidden: string | null, key: K) =>
+  hidden === null ? key : (`${key}${hidden.startsWith("partly") ? "Partly" : "Hidden"}` as const);
+
 export async function closeMonth(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
-    const { locationId, month, reason, confirmDays } = await read(fd, closeSchema, t);
+    const { locationId, month, reason, confirmDays, hidden } = await read(fd, closeSchema, t);
     const { error } = await supabase.rpc("fin_set_month_status", {
       p_org: ws.organisation.id,
       p_location: locationId,
@@ -213,9 +217,10 @@ export async function closeMonth(_: ActionResult, fd: FormData): Promise<ActionR
       p_status: "locked",
       p_reason: reason,
       p_confirm_missing_days: confirmDays,
+      p_hidden: hidden,
     });
-    if (error) return refuse(error, t);
-    return { message: t("pl.close.closed") };
+    if (error) return staysHidden(error, t) ?? refuse(error, t);
+    return { message: t(`pl.close.${closedWords(hidden, "closed")}`) };
   });
 }
 
@@ -237,14 +242,15 @@ export async function reopenMonth(_: ActionResult, fd: FormData): Promise<Action
 /** Gives people with "See wage totals" the wages of a closed month. The database checks for pay access. */
 export async function releaseWages(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
-    const { locationId, month } = await read(fd, releaseSchema, t);
+    const { locationId, month, hidden } = await read(fd, releaseSchema, t);
     const { error } = await supabase.rpc("fin_release_wages", {
       p_org: ws.organisation.id,
       p_location: locationId,
       p_month: month,
+      p_hidden: hidden,
     });
-    if (error) return refuse(error, t);
-    return { message: t("pl.close.released") };
+    if (error) return staysHidden(error, t) ?? refuse(error, t);
+    return { message: t(`pl.close.${closedWords(hidden, "released")}`) };
   });
 }
 

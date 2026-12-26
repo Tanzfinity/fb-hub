@@ -193,10 +193,10 @@ export type PlaceMonth = {
   /** Closed with this many days without takings. */
   days: number;
   /**
-   * What people with "See wage totals" were given of this month: nothing yet, its wages (they read them now), or its wages until it was
-   * reopened: then they are hidden for good.
+   * What people with "See wage totals" were given of this month: nothing yet, its wages (they read them now), some parts of them without the
+   * total, only that they are hidden, or any of these until it was reopened: then they are hidden for good.
    */
-  totals: "none" | "shown" | "ended";
+  totals: "none" | "shown" | "partly" | "hidden" | "ended";
 };
 export type FinanceRows = {
   rows: FinRow[];
@@ -226,6 +226,7 @@ export async function loadRows(
         .order("location_id")
         .order("line")
         .order("area")
+        .order("status")
         .range(first, last),
     ),
     loadUnentered(ws, place, from, to),

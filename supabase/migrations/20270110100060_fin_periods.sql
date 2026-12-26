@@ -159,10 +159,18 @@ language sql immutable set search_path = '' set jit = 'off' as $$
     order by c.total desc, bit_count(c.shown::bit(6)) desc, (select sum(g.n) from g where g.a & c.shown <> 0) desc, c.shown desc limit 1) x;
 $$;
 
--- Makes the release of one closed month (see the header). The caller has checked for pay access and holds private.fin_lock. False, and nothing is made:
--- the records are not what the month was closed with.
+-- What a release tells in one word, from the cells: 'shown', or 'hidden' or 'partly' (the total of all wages is hidden, and some part shows) and why.
+create function private.fin_release_says(p_cells jsonb)
+returns text
+language sql immutable set search_path = '' as $$
+  select coalesce((select case when exists (select 1 from jsonb_array_elements(p_cells) y where y ->> 'amount_pence' is not null) then 'partly ' else 'hidden ' end || (x ->> 'source')
+                   from jsonb_array_elements(p_cells) x where x ->> 'area' = 'all' and x ->> 'amount_pence' is null), 'shown');
+$$;
+
+-- Makes the release of one closed month (see the header). The caller has checked for pay access and holds private.fin_lock. Returns what it tells
+-- (private.fin_release_says), or 'given': there is one already. Null, and nothing is made: the records are not what the month was closed with.
 create function private.fin_release(p_id uuid)
-returns boolean
+returns text
 language plpgsql security definer set search_path = '' set jit = 'off' as $$
 declare
   v_parts constant text[] := array['rooms', 'food_drink', 'events', 'spa', 'other', 'shared'];
@@ -173,7 +181,7 @@ declare
 begin
   select * into strict m from private.fin_months x where x.id = p_id;
   if exists (select 1 from private.fin_releases r join private.fin_months o on o.id = r.month_id
-             where o.organisation_id = m.organisation_id and o.month = m.month and o.location_id is not distinct from m.location_id) then return true; end if;
+             where o.organisation_id = m.organisation_id and o.month = m.month and o.location_id is not distinct from m.location_id) then return 'given'; end if;
   v_limit := (private.fin_settings_of(m.organisation_id)).min_pay_group;
 
   -- one statement, so one moment: the people, and whether every amount told for this month is still theirs
@@ -182,7 +190,7 @@ begin
                 where o.organisation_id = m.organisation_id and o.month = m.month and not private.fin_clock_same(o.organisation_id, o.location_id, o.month, o.rows, o.pension_bp)),
     (select coalesce(jsonb_agg(g), '[]') from private.fin_pay_groups(m.organisation_id, m.location_id, m.month, m.rows) g)
   into v_same, v_others, v_groups;
-  if not v_same then return false; end if;
+  if not v_same then return null; end if;
 
   -- wages that somebody said were nothing are nobody's pay
   v_rows := array(select r from jsonb_populate_recordset(null::private.fin_row, m.rows) r where private.fin_is_pay(r) and r.source <> 'nothing_spent');
@@ -231,7 +239,7 @@ begin
   )
   select coalesce(jsonb_agg(to_jsonb(row(m.location_id, m.month, f.area, f.line, f.pence, f.status, f.source)::private.fin_row)), '[]') into v_cells from f;
   insert into private.fin_releases (month_id, organisation_id, cells, released_by) values (m.id, m.organisation_id, v_cells, (select auth.uid()));
-  return true;
+  return private.fin_release_says(v_cells);
 end;
 $$;
 
@@ -240,8 +248,9 @@ $$;
 -- worked_out_at: when the amounts were taken from the records (for a locked month: when it was locked).
 -- lock_missing_days: how many days without takings were confirmed when the month was locked. Null for a month that is not
 -- locked (ask fin_missing_days) and for the business itself, which has no takings.
--- wage_totals: whether readers with finance.wage_totals were given the wages of this month: "none" (never), "shown" (they read them now), or "ended" (the month
--- was reopened after that, so they are hidden for good).
+-- wage_totals: whether readers with finance.wage_totals were given the wages of this month: "none" (never), "shown" (they read them now), "partly" (some parts, not
+-- the total), "hidden" (they were told that all are hidden), or "ended" (the month was reopened after that, so they are hidden for good). Without either permission
+-- the middle ones say "shown".
 create function public.fin_profit_and_loss(p_org uuid, p_location uuid default null, p_from date default null, p_to date default null)
 returns table (location_id uuid, month date, area text, line text, amount_pence bigint, status text, source text,
                month_status text, changed_since_lock boolean, worked_out_at timestamptz, lock_missing_days integer, wage_totals text)
@@ -286,7 +295,7 @@ begin
   )
   select c.location_id, c.month, f.area, f.line, f.amount_pence, f.status, f.source, c.status, c.changed,
     case when c.status = 'locked' then c.closed_at else c.run_at end,
-    case when c.status = 'locked' and c.location_id is not null then coalesce(cardinality(c.missing_days), 0) end, case when c.released then 'shown' when c.given_out then 'ended' else 'none' end
+    case when c.status = 'locked' and c.location_id is not null then coalesce(cardinality(c.missing_days), 0) end, case when c.released then case when v_pay or v_totals then split_part(private.fin_release_says(c.cells), ' ', 1) else 'shown' end when c.given_out then 'ended' else 'none' end
   from c cross join lateral (
     select a.* from unnest(coalesce(c.kept, c.live)) a where v_pay
     union all
@@ -311,8 +320,20 @@ begin
 end;
 $$;
 
+-- What a release tells is for good. When it would hide the wages, or their total, the person is told first, and nothing is changed. p_hidden: what they were told.
+create function private.fin_accept_hidden(p_says text, p_hidden text)
+returns void
+language plpgsql immutable set search_path = '' as $$
+begin
+  if p_says ~ '^(hidden|partly) ' and p_says is distinct from p_hidden then
+    raise exception 'The wages of this month would stay hidden from people with "See wage totals", for good. Confirm that first.' using errcode = '22023', detail = 'wages_hidden:' || p_says;
+  end if;
+end;
+$$;
+
 -- p_confirm_missing_days: needed to lock a month with days without takings that are not marked closed. The error's detail lists them.
-create function public.fin_set_month_status(p_org uuid, p_location uuid, p_month date, p_status text, p_reason text, p_confirm_missing_days boolean default false)
+-- p_hidden: see private.fin_accept_hidden(). The error's detail is "wages_hidden:" and what to send.
+create function public.fin_set_month_status(p_org uuid, p_location uuid, p_month date, p_status text, p_reason text, p_confirm_missing_days boolean default false, p_hidden text default null)
 returns void
 language plpgsql security definer set search_path = '' set lock_timeout = '5s' as $$
 declare
@@ -322,7 +343,7 @@ declare
   v_missing text;
   v_rows jsonb; v_counts jsonb; v_typed integer; v_accounts integer; v_pension integer; v_same boolean := false;
   v_days date[];
-  v_id uuid;
+  v_id uuid; v_says text;
   v_reason constant text := nullif(btrim(p_reason), '');
 begin
   perform private.require_finance(p_org, 'finance.bills', p_location);
@@ -337,7 +358,7 @@ begin
   v_from := coalesce(o.status, 'open');
   if exists (select 1 from private.fin_releases r join private.fin_months m on m.id = r.month_id where m.organisation_id = p_org and m.location_id is not distinct from p_location and m.month = m0)
      and not coalesce(private.fin_sees_pay(p_org), false) then
-    raise exception 'The wage totals of this month were given out. Only somebody who can see pay can reopen or close it.' using errcode = '42501';
+    raise exception 'The wage totals of this month were decided. Only somebody who can see pay can reopen or close it.' using errcode = '42501';
   end if;
   if v_from = p_status then raise exception 'The month already has this status.' using errcode = '22023'; end if;
   if v_from = 'locked' then
@@ -374,7 +395,11 @@ begin
   insert into private.fin_months (organisation_id, location_id, month, version, status, rows, typed_people, account_people, pension_bp, counts, missing_days, closed_by, reason)
   values (p_org, p_location, m0, coalesce(o.version, 0) + 1, p_status, v_rows, v_typed, v_accounts, v_pension, v_counts, v_days,
           (select auth.uid()), v_reason) returning id into v_id;
-  if p_status = 'locked' and private.fin_sees_pay(p_org) and not private.fin_release(v_id) then raise lock_not_available; end if;
+  if p_status = 'locked' and private.fin_sees_pay(p_org) then
+    v_says := private.fin_release(v_id);
+    if v_says is null then raise lock_not_available; end if;
+    perform private.fin_accept_hidden(v_says, p_hidden);
+  end if;
   perform private.fin_audit(p_org, 'update', 'fin_months', p_location, array['status'] || case when v_days is not null then array['missing_days'] end);
 exception
   when lock_not_available then
@@ -383,10 +408,10 @@ end;
 $$;
 
 -- Gives the wage totals of a closed month to readers with finance.wage_totals, when somebody without pay access closed it.
-create function public.fin_release_wages(p_org uuid, p_location uuid, p_month date)
+create function public.fin_release_wages(p_org uuid, p_location uuid, p_month date, p_hidden text default null)
 returns void
 language plpgsql security definer set search_path = '' set lock_timeout = '5s' as $$
-declare v_id uuid;
+declare v_id uuid; v_says text;
 begin
   perform private.require_finance(p_org, 'finance.bills', p_location);
   if not coalesce(private.fin_sees_pay(p_org), false) then raise exception 'You do not have permission to do that.' using errcode = '42501'; end if;
@@ -396,9 +421,11 @@ begin
   if v_id is null then raise exception 'Close the month first.' using errcode = '22023'; end if;
   if exists (select 1 from private.fin_releases r join private.fin_months m on m.id = r.month_id
              where m.organisation_id = p_org and m.location_id is not distinct from p_location and m.month = date_trunc('month', p_month)::date) then raise exception 'The wage totals of this month are given out already.' using errcode = '22023'; end if;
-  if not private.fin_release(v_id) then
+  v_says := private.fin_release(v_id);
+  if v_says is null then
     raise exception 'Hours or pay have changed since this month was closed. Reopen it and close it again: the wage totals are given out then.' using errcode = '22023';
   end if;
+  perform private.fin_accept_hidden(v_says, p_hidden);
   perform private.fin_audit(p_org, 'update', 'fin_months', p_location, array['wages_released']);
 exception
   when lock_not_available then
@@ -407,7 +434,7 @@ end;
 $$;
 
 revoke all on function private.fin_count_month(uuid, uuid, date), private.fin_latest_months(uuid), private.fin_month_locked(uuid, uuid, date, date), private.fin_rows_of(uuid, uuid, date),
-  private.fin_clock_pay(uuid, uuid, date, integer), private.fin_clock_same(uuid, uuid, date, jsonb, integer), private.fin_pay_groups(uuid, uuid, date, jsonb), private.fin_choose(jsonb, integer, boolean, integer), private.fin_release(uuid),
-  public.fin_release_wages(uuid, uuid, date), public.fin_profit_and_loss(uuid, uuid, date, date),
-  public.fin_set_month_status(uuid, uuid, date, text, text, boolean) from public, anon, authenticated;
-grant execute on function public.fin_profit_and_loss(uuid, uuid, date, date), public.fin_set_month_status(uuid, uuid, date, text, text, boolean), public.fin_release_wages(uuid, uuid, date) to authenticated;
+  private.fin_clock_pay(uuid, uuid, date, integer), private.fin_clock_same(uuid, uuid, date, jsonb, integer), private.fin_pay_groups(uuid, uuid, date, jsonb), private.fin_choose(jsonb, integer, boolean, integer), private.fin_release(uuid), private.fin_release_says(jsonb), private.fin_accept_hidden(text, text),
+  public.fin_release_wages(uuid, uuid, date, text), public.fin_profit_and_loss(uuid, uuid, date, date),
+  public.fin_set_month_status(uuid, uuid, date, text, text, boolean, text) from public, anon, authenticated;
+grant execute on function public.fin_profit_and_loss(uuid, uuid, date, date), public.fin_set_month_status(uuid, uuid, date, text, text, boolean, text), public.fin_release_wages(uuid, uuid, date, text) to authenticated;

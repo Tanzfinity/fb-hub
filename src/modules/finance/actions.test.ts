@@ -333,8 +333,10 @@ describe("what each one sends", () => {
 
 describe("closing and reopening a month", () => {
   const values = { locationId: "business", month: "2026-11-01" };
-  const run = (name: "closeMonth" | "reopenMonth" | "saveClosedDays", v: Record<string, string>) =>
-    actions[name]({}, form(v));
+  const run = (
+    name: "closeMonth" | "releaseWages" | "reopenMonth" | "saveClosedDays",
+    v: Record<string, string>,
+  ) => actions[name]({}, form(v));
   beforeEach(() => {
     state.permissions = new Set(["finance.view", "finance.bills", "finance.manage"]);
     state.aal = "aal2";
@@ -350,7 +352,41 @@ describe("closing and reopening a month", () => {
       p_status: "locked",
       p_reason: null,
       p_confirm_missing_days: true,
+      p_hidden: null,
     });
+  });
+
+  it("asks before wages are hidden for good, and says afterwards what was stored", async () => {
+    const words = messages.finance.pl.close;
+    for (const name of ["closeMonth", "releaseWages"] as const) {
+      const done = name === "closeMonth" ? "closed" : "released";
+      for (const [how, reason] of [
+        ["hidden", "pay_changed"],
+        ["partly", "few_agency"],
+      ] as const) {
+        const hidden = `${how} ${reason}`;
+        state.rpc.mockResolvedValueOnce({
+          data: null,
+          error: { code: "22023", message: "Confirm.", details: `wages_hidden:${hidden}` },
+        });
+        const asked = await run(name, values);
+        expect(asked).toMatchObject({ status: "error", data: { hidden } });
+        expect(asked.message).toBeUndefined();
+        const { warning } = asked.data as { warning: string };
+        for (const part of [words.ask[how], messages.finance.hidden[reason], words.ask.nothing])
+          expect(warning).toContain(part);
+        const after = await run(name, { ...values, hidden });
+        expect(state.rpc).toHaveBeenLastCalledWith(
+          expect.any(String),
+          expect.objectContaining({ p_hidden: hidden }),
+        );
+        expect(after.message).toBe(words[`${done}${how === "hidden" ? "Hidden" : "Partly"}`]);
+      }
+      expect((await run(name, values)).message).toBe(words[done]);
+      state.rpc.mockClear();
+      expect((await run(name, { ...values, hidden: "yes" })).status).toBe("error");
+      expect(state.rpc).not.toHaveBeenCalled();
+    }
   });
 
   it("reopens only with finance.manage and a reason", async () => {

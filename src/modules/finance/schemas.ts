@@ -349,13 +349,20 @@ export const removeImportSchema = z.object({ id: z.uuid() });
 
 const words = (message: string, max: number) =>
   z.string(message).trim().min(2, message).max(max, message);
+/** What the person was told about wages that would stay hidden: "hidden few_people" (private.fin_release_says). */
+const hiddenWages = optional(z.string().regex(/^(hidden|partly) [a-z_]+$/, "stale"));
 export const closeSchema = z.object({
   locationId: place,
   month: month("month"),
   reason: optional(words("closeReason", 300)),
   confirmDays: tick,
+  hidden: hiddenWages,
 });
-export const releaseSchema = z.object({ locationId: place, month: month("month") });
+export const releaseSchema = z.object({
+  locationId: place,
+  month: month("month"),
+  hidden: hiddenWages,
+});
 export const reopenSchema = z.object({
   locationId: place,
   month: month("month"),
