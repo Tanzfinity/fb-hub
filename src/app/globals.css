@@ -597,10 +597,17 @@
 :root {
   --app-header-h: 3.75rem;
 }
+/* Phones: what gets the focus, or is jumped to, stays clear of the top bar and the bottom tabs. */
+html:has([data-bottom-bar]) {
+  scroll-padding-block: 4rem calc(5rem + env(safe-area-inset-bottom));
+}
 /* From 768 px the 12b header scrolls away with the page (not sticky), so nothing sits under it. */
 @media (width >= 48rem) {
   :root {
     --app-header-h: 0rem;
+  }
+  html:has([data-bottom-bar]) {
+    scroll-padding-block: auto;
   }
 }
 
