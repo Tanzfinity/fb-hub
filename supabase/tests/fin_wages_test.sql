@@ -242,7 +242,7 @@ begin
         coalesce(sum(case h.area when 'rooms' then c[1] when 'food_drink' then c[2] when 'shared' then c[3] end) filter (where h.status = 'hidden' and h.area <> 'all'), 0) as rest,
         sum(h.amount_pence) as known, bool_or(h.area <> 'all' and h.status <> 'hidden') as some
       into g from private.fin_hide_pay(array(select row(sp, '2026-06-01', x.a, 'wages', x.n * 100, 'estimate', 'clock')::private.fin_row
-        from (values ('rooms', c[1]), ('food_drink', c[2]), ('shared', c[3])) x(a, n) where x.n > 0), p || 0, 5, true, null) h;
+        from (values ('rooms', c[1]), ('food_drink', c[2]), ('shared', c[3])) x(a, n) where x.n > 0), p || 0, 5, true, false) h;
       if g.small > 0 or (g.total and g.rest < 5) or (g.rest > 0 and not g.total and (g.some or g.rest >= 5)) or (g.total and g.known <> (c[1] + c[2] + c[3]) * 100) then v := v || ' sizes ' || c::text; end if;
     end;
   end loop;
@@ -291,6 +291,13 @@ begin
   -- without Rota or HR & Pay the number is all there is
   r := pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', sp, 'supplier_name', 'Payroll', 'bill_date', '2025-06-02', 'line', 'wages', 'area', 'rooms', 'net_pence', 500, 'people', 5)));
   r := pg_temp.seen(ug, org, sp, '2025-06-01'); if r <> 'all:wages=500 rooms:wages=hidden' then v := v || ' five typed ' || r; end if;
+  -- one level down: typed or uploaded wages beside clocked wages in one month are one amount, never two to compare
+  foreach k in array array['typed', 'accounts'] loop
+    select string_agg(h.area || ' ' || coalesce(h.amount_pence::text, h.status), ', ' order by h.area) into r
+    from private.fin_hide_pay(array[row(sp, '2026-06-01', 'shared', 'wages', 700, 'ok', k), row(sp, '2026-06-01', 'rooms', 'wages', 500, 'estimate', 'clock')]::private.fin_row[],
+      array_fill(9, array[66]), 5, true, true) h;
+    if r <> 'all 1200, rooms hidden, shared hidden' then v := v || ' beside the clock, ' || k || ': ' || r; end if;
+  end loop;
   if v = '' then passed := passed + 1; else fails := fails || ('W9' || v); end if;
 
   -- W10 who may see pay, and nobody's rate comes out of any finance function

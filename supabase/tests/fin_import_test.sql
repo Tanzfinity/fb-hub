@@ -387,9 +387,8 @@ begin
   if regexp_replace(r, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') ~ '(41234|46912|42234|500[^0-9])' then v := v || ' pay in ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I23' || v); end if;
 
-  -- I24 "See wage totals" and accounts that hold wages: one total for the property, once Taventra knows of five people paid
-  -- there, and nothing while an account is not matched. It opens no import. The accounts of the whole business show their pay
-  -- only when no property, and no group without a property, is too small to be told by the difference.
+  -- I24 "See wage totals" and accounts that hold wages: one total for the property, once somebody said that they are for five
+  -- people, and nothing while an account is not matched. It opens no import.
   v := '';
   m3 := '2026-06-01';   -- a month with published employer figures, before every other month here
   perform set_config('request.jwt.claims', '', true);
@@ -430,33 +429,58 @@ begin
   select id into b1 from private.fin_imports where location_id = loc and month = m3 and ended_at is null;
   r := pg_temp.as_user(ug, format('select string_agg(x::text, %L) from public.fin_import_accounts(%L, %L) x', ' ', org, b1)) || pg_temp.as_user(ug, format('select string_agg(x::text, %L) from public.fin_imports(%L, %L) x', ' ', org, loc));
   if r ~ '500000' or r ~ '395679' then v := v || ' amount in the import list;'; end if;
-  -- the whole business: 3 people at the other property, then 5, then one who belongs to none
-  r := pg_temp.go_for(uo, org, null, pg_temp.accounts(m3, 'sales 2000000, pay -900000'), pg_temp.matches('sales sales_rooms, pay wages shared'), 11); if r like 'ERR%' then v := v || ' ' || r; end if;
+  -- The accounts of the whole business show their pay only while no property shows this reader any: the difference between
+  -- the two could be somebody's pay, and nobody can know that the properties are complete.
+  r := pg_temp.go_for(uo, org, null, pg_temp.accounts(m3, 'sales 2000000, pay -1600000'), pg_temp.matches('sales sales_rooms, pay wages shared'), 11); if r like 'ERR%' then v := v || ' ' || r; end if;
   delete from public.role_permissions p using public.memberships m where m.user_id = uo and p.role_id = m.role_id and p.permission_key = 'pay.manage';
   update public.locations set archived_at = '2026-01-15' where id = loc3;
-  perform pg_temp.staff(org, loc2, 3);
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all small_place, shared accounts_pay' then v := v || ' small property: ' || r; end if;
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_shown, shared accounts_pay' then v := v || ' one property shows: ' || r; end if;
+  r := pg_temp.pay_of(uo, org, loc, m3); if r <> 'all 500000, rooms accounts_pay' then v := v || ' that property alone: ' || r; end if;
+  -- a property that shows nothing hides nothing: not one that is empty or small, and not one whose number is missing
+  update private.fin_imports set people = null where location_id = loc and month = m3 and ended_at is null;
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 1600000, shared accounts_pay' then v := v || ' empty property: ' || r; end if;
+  perform pg_temp.staff(org, loc2, 3), pg_temp.staff(org, null, 1);
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 1600000, shared accounts_pay' then v := v || ' small property: ' || r; end if;
+  -- the number of the business's own accounts still counts on top
+  update private.fin_imports set people = 4 where location_id is null and organisation_id = org and month = m3 and ended_at is null;
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all few_people, shared accounts_pay' then v := v || ' for four: ' || r; end if;
+  update private.fin_imports set people = 11 where location_id is null and organisation_id = org and month = m3 and ended_at is null;
+  -- five costed people at the other property, by the clock
   perform pg_temp.staff(org, loc2, 2);
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 900000, shared accounts_pay' then v := v || ' two properties: ' || r; end if;
-  -- a sixth person there worked, and nobody entered their rate: 900,000 less what the properties show would be their pay
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_shown, shared accounts_pay' then v := v || ' five by the clock: ' || r; end if;
+  -- the reviews' people, all in the business accounts alone: one more with no rate and no hours, then with hours, and a
+  -- third property where wages are typed and nothing is typed yet
   perform pg_temp.staff(org, loc2, 1);
   select m.id into b2 from public.memberships m join public.employee_assignments ea on ea.membership_id = m.id where ea.location_id = loc2 order by m.id limit 1;
-  update private.pay_rates set effective_from = '2099-01-01' where membership_id = b2;
+  delete from private.pay_rates where membership_id = b2;
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc2, 'Kitchen two', 'kitchen') returning id into b1;
+  update public.employee_assignments set department_id = b1 where membership_id = b2;
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_shown, shared accounts_pay' then v := v || ' no rate and no hours: ' || r; end if;
   insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status) values (org, loc2, b2, m3 + interval '3 days 9 hours', m3 + interval '3 days 19 hours', 'manager', 'approved');
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all missing_at_place, shared accounts_pay' then v := v || ' no rate: ' || r; end if;
-  update private.pay_rates set effective_from = '2024-01-01' where membership_id = b2;
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 900000, shared accounts_pay' then v := v || ' rate entered: ' || r; end if;
-  -- a third property where wages are typed, and nothing is typed yet
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_shown, shared accounts_pay' then v := v || ' no rate: ' || r; end if;
   insert into public.locations (organisation_id, name) values (org, 'Site Four') returning id into b1;
   perform private.fin_mark_stale(org, true, null, null, null);
   insert into private.fin_sources (organisation_id, location_id, figure, owner, from_day) values (org, b1, 'wages', 'bills', '2000-01-01');
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all missing_at_place, shared accounts_pay' then v := v || ' nothing typed: ' || r; end if;
-  insert into private.fin_bills (organisation_id, location_id, supplier_name, bill_date, from_month, to_month, line, area, net_pence, people) values (org, b1, 'Payroll', m3, m3, m3, 'wages', 'shared', 90000, 3);
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all small_place, shared accounts_pay' then v := v || ' typed for three: ' || r; end if;
-  update private.fin_bills set people = 6 where location_id = b1 and line = 'wages';
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 900000, shared accounts_pay' then v := v || ' typed for six: ' || r; end if;
-  perform pg_temp.staff(org, null, 1);
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all small_place, shared accounts_pay' then v := v || ' one at the head office: ' || r; end if;
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_shown, shared accounts_pay' then v := v || ' nothing typed: ' || r; end if;
+  -- pay in the profit of the whole business goes the same way, and a typed wage of the business itself
+  if pg_temp.as_user(uo, format('select count(*) from public.fin_profit_and_loss(%L, null, %L, %L) where amount_pence = 1600000', org, m3, m3)) <> '0' then v := v || ' amount in another row;'; end if;
+  perform private.fin_work_out_month(org, null, m3);
+  if (select string_agg(h.area || ' ' || coalesce(h.amount_pence::text, h.source), ', ' order by h.area) from private.fin_hide_pay(array[row(null, m3, 'shared', 'wages', 700, 'ok', 'typed')::private.fin_row], array_fill(null::integer, array[65]) || 9, 5, true, true) h) <> 'all property_pay_shown, shared typed_pay' then v := v || ' typed for the business;'; end if;
+  -- a locked property beside an open business month, both locked, and a locked business beside an open property
+  perform private.fin_work_out_month(org, loc2, m3);
+  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay_people)
+  select org, x.l, m3, 1, 'locked', (select jsonb_agg(to_jsonb(y)) from private.fin_rows_of(org, x.l, m3) y), run.pay_people
+  from unnest(array[loc2]) x(l) join private.fin_month_runs run on run.organisation_id = org and run.location_id = x.l and run.month = m3;
+  delete from private.pay_rates p using public.employee_assignments ea where ea.membership_id = p.membership_id and ea.location_id = loc2;
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_shown, shared accounts_pay' then v := v || ' property locked: ' || r; end if;
+  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay_people)
+  select org, null, m3, 1, 'locked', (select jsonb_agg(to_jsonb(y)) from private.fin_rows_of(org, null, m3) y), run.pay_people
+  from private.fin_month_runs run where run.organisation_id = org and run.location_id is null and run.month = m3;
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_shown, shared accounts_pay' then v := v || ' both locked: ' || r; end if;
+  insert into private.fin_months (organisation_id, location_id, month, version, status, reason) values (org, loc2, m3, 2, 'open', 'again');
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 1600000, shared accounts_pay' then v := v || ' nothing left at the property: ' || r; end if;
+  update private.fin_imports set people = 5 where location_id = loc and month = m3 and ended_at is null;
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_shown, shared accounts_pay' then v := v || ' business locked: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I24' || v); end if;
 
   -- I25 the number of people belongs to the import: who may give it, what refuses it, and what takes it away again

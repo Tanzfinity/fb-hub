@@ -9689,7 +9689,7 @@
           },
           "pay": {
             "title": "Decide who sees wages",
-            "body": "Wages, and the profit after them, are hidden from everyone who can't see pay. To show somebody totals only, an owner ticks <b>See wage totals</b> on the page of their role. Under <b>Wage totals</b>, choose how many people a total must hold: 5 or more. Only somebody who can see pay can lower the number again, and never below 5. By comparing totals over time, somebody could still work out what one person is paid."
+            "body": "Wages, and the profit after them, are hidden from everyone who can't see pay. To show somebody totals only, an owner ticks <b>See wage totals</b> on the page of their role. Under <b>Wage totals</b>, choose how many people a total must hold: 5 or more. Only somebody who can see pay can lower the number again, and never below 5. Wages from the accounts of the whole business, or typed for it, show only in a month where no property shows its own. By comparing totals over time, somebody could still work out what one person is paid."
           },
           "missing": {
             "title": "See what a month still needs",
@@ -9744,7 +9744,7 @@
           },
           "pay": {
             "title": "Enter wages, if you can see pay",
-            "body": "Without Taventra Hub's own hours and pay, somebody who can see pay can enter wages here, as a bill or a monthly cost. Fill in <b>How many people is this for?</b>: it decides whether people who see wage totals, but not pay, see the month's total. If you can't see pay, leave wages out and don't put them under another cost, or others would see them. Agency staff are not entered here yet."
+            "body": "Without Taventra Hub's own hours and pay, somebody who can see pay can enter wages here, as a bill or a monthly cost. Fill in <b>How many people is this for?</b> and count only the people this amount pays. It decides whether people who see wage totals, but not pay, see the month's total. If you can't see pay, leave wages out and don't put them under another cost, or others would see them. Agency staff are not entered here yet."
           }
         }
       },
@@ -17918,8 +17918,7 @@
       "people_not_typed": "Hidden because the wages typed for this month don't say how many people they are for. Somebody who can see pay can fill in \"How many people is this for?\" under Bills and monthly costs.",
       "people_not_entered": "Hidden because the accounts don't say how many people their wages are for. Somebody who manages Finance and can see pay can open the month under Accounts and fill in \"How many people are the wages in these accounts for?\".",
       "accounts_agency": "Hidden because the accounts have agency staff but no wages, so there is no number of people to go by. Only people who can see pay see it.",
-      "small_place": "Hidden because one property, or the people who work at no property, has too few paid people. The wages and profit of the whole business would show what those few people are paid: anybody could take the other properties away from the total.",
-      "missing_at_place": "Hidden because pay is missing or not known at a property. The wages of the whole business beside those of the other properties would show it. Fill in what is missing at each property first.",
+      "property_pay_shown": "Hidden because you can see the wages of single properties for this month. The difference between those and the wages of the whole business could give somebody's pay away.",
       "accounts_not_matched": "Some accounts aren't matched yet. They could hold wages, so only people who can see pay see them."
     },
     "footNote": "Estimates for managing the business, not statutory accounts.",
@@ -18199,7 +18198,7 @@
         "area": "Part of the business",
         "areaHint": "Choose Shared when it belongs to no single part.",
         "people": "How many people is this for?",
-        "peopleHint": "Leave it empty if you don't know. People who see wage totals, but not pay, then see no total for the month.",
+        "peopleHint": "Count only the people this amount pays. Leave it empty if you don't know. People who see wage totals, but not pay, then see no total for the month.",
         "net": "Amount without VAT",
         "vat": "VAT",
         "vatHint": "Leave empty if there is none.",
@@ -18603,7 +18602,7 @@
         "label": "How many people are the wages in these accounts for?",
         "fact": "People the wages are for",
         "several": "Give the number for the month with the fewest people: it is used for each month you save.",
-        "hint": "Count only the people these wages pay, without agency staff. Leave it empty if you don't know. People who see wage totals, but not pay, then see no total.",
+        "hint": "Count only the people this amount pays, without agency staff. Leave it empty if you don't know. People who see wage totals, but not pay, then see no total.",
         "save": "Save the number"
       },
       "peopleSaved": "Number of people saved"
