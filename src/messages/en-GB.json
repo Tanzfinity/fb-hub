@@ -18240,6 +18240,7 @@
       "change": "Change the amount or details",
       "end": {
         "title": "End this cost",
+        "titleOf": "End {name}",
         "last": "Last month it counts",
         "never": "It never counted",
         "action": "End the cost"

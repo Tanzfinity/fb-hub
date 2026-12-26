@@ -132,7 +132,7 @@ export function FactRows({
   facts: (
     { label: React.ReactNode; value: React.ReactNode; alert?: boolean } | null | false | undefined
   )[];
-  /** An amount stays in one piece. Any other fact gets narrower before its name does, and breaks anywhere if it has to. */
+  /** An amount stays in one piece and its name wraps. Any other fact wraps first, and breaks anywhere if it has to. */
   phoneFit?: boolean;
   className?: string;
 }) {
@@ -141,14 +141,18 @@ export function FactRows({
       {facts.map((f, i) =>
         f ? (
           <div key={i} className="flex items-start justify-between gap-6 px-5 py-2.5">
-            <dt className={phoneFit ? "break-words" : "shrink-0"}>{f.label}</dt>
+            <dt
+              className={cn(
+                "shrink-0",
+                phoneFit && (isAmount(f.value) ? "shrink break-words" : "max-w-[60%] break-words"),
+              )}
+            >
+              {f.label}
+            </dt>
             <dd
               className={cn(
                 "min-w-0 text-right font-semibold break-words",
-                phoneFit &&
-                  (isAmount(f.value)
-                    ? "shrink-0 whitespace-nowrap"
-                    : "max-w-[70%] min-w-[40%] shrink-[999] wrap-anywhere"),
+                phoneFit && (isAmount(f.value) ? "shrink-0 whitespace-nowrap" : "wrap-anywhere"),
                 f.alert && "text-(--danger-text)",
               )}
             >

@@ -346,7 +346,7 @@ export default async function FinanceCostsPage({
                       <Link href={query({ cost: cost.id, edit: "1" })}>{t("costs.change")}</Link>
                     </Button>
                     <section
-                      aria-label={t("costs.end.title")}
+                      aria-label={t("costs.end.titleOf", { name: cost.name })}
                       className="flex max-w-sm flex-col gap-3"
                     >
                       <h3 className="font-bold">{t("costs.end.title")}</h3>
