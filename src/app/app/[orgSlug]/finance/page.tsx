@@ -255,7 +255,9 @@ async function Missing({
         ? `${base}/finance/setup?step=costs&property=${m.places[0]}`
         : undefined;
     if (m.fix === "sources")
-      return manage && place ? `${base}/finance/setup?step=sources&property=${place}` : undefined;
+      return manage && place && (setup.sees_pay || !isPayLine(m.line))
+        ? `${base}/finance/setup?step=sources&property=${place}`
+        : undefined;
     const records = RECORDS[m.fix];
     if (records)
       return (m.fix === "pay" || canChoose(place)) &&

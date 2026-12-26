@@ -128,6 +128,7 @@ export const HIDDEN_REASONS = [
   "no_wage_totals",
   "few_people",
   "hidden_with_others",
+  "few_agency",
   "clocked_agency",
   "typed_pay",
   "accounts_pay",
@@ -139,6 +140,7 @@ export const HIDDEN_REASONS = [
   "budget_not_approved",
   "budget_not_used",
   "budget_people",
+  "budget_agency",
   "budget_mixed",
   "budget_whole_business",
 ] as const;

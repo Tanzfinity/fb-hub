@@ -28,6 +28,7 @@ import {
   lineStateAt,
   locationsFor,
   nextStep,
+  isPayLine,
   ownerChoices,
   payLines,
   setupSteps,
@@ -134,7 +135,7 @@ export default async function FinanceSetupPage({
         <>
           <MonthBar href={() => base} properties={places} property={place} hidden={{ step }} />
           {step === "sources" && location ? (
-            <Sources ws={ws} location={location} orgSlug={slug} />
+            <Sources ws={ws} setup={setup} location={location} orgSlug={slug} />
           ) : null}
           {step === "costs" ? <Costs setup={setup} location={location} orgSlug={slug} /> : null}
           {/* Without a property there is nothing to say "done" to. */}
@@ -147,10 +148,12 @@ export default async function FinanceSetupPage({
 
 async function Sources({
   ws,
+  setup,
   location,
   orgSlug,
 }: {
   ws: Workspace;
+  setup: FinanceSetup;
   location: FinanceLocation;
   orgSlug: string;
 }) {
@@ -176,6 +179,19 @@ async function Sources({
         {FIGURES.map((figure) => {
           const current = sourceAt(location, figure, today);
           const choices = location.choices.filter((c) => c.figure === figure);
+          // The database refuses it too: the total before and after would tell one person's pay.
+          if (isPayLine(figure) && !setup.sees_pay)
+            return (
+              <OpenRow
+                phoneFit
+                key={`${location.id}-${figure}`}
+                title={tf(`figures.${figure}`)}
+                meta={now(figure)}
+                word={current ? undefined : t("notChosen")}
+              >
+                <p className="text-muted text-sm">{t("payAccessOnly")}</p>
+              </OpenRow>
+            );
           return (
             <OpenRow
               phoneFit

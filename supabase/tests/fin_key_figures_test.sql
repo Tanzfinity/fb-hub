@@ -145,12 +145,20 @@ begin
   r := pg_temp.counts(uo, org, loc2, '2026-06-01'); if r not like '30 not_connected | not_takings |%' then v := v || ' typed ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('K4' || v); end if;
 
-  -- K5 hours only for somebody who can see pay or wage totals
+  -- K5 hours only for somebody who can see pay, or who is shown the wage total of that property and month
   v := '';
   r := pg_temp.counts(ug, org, loc, '2026-06-01'); if r not like '%| hidden' then v := v || ' without ' || r; end if;
   perform set_config('request.jwt.claims', '', true);
   insert into public.role_permissions (organisation_id, role_id, permission_key) select org, id, 'finance.wage_totals' from public.roles where organisation_id = org and key = 'general_manager';
-  r := pg_temp.counts(ug, org, loc, '2026-06-01'); if r not like '%| known 4500' then v := v || ' wage totals ' || r; end if;
+  r := pg_temp.counts(ug, org, loc, '2026-06-01'); if r not like '%| hidden' then v := v || ' wage totals of one person ' || r; end if;
+  perform set_config('request.jwt.claims', '', true);
+  for n in 1..4 loop
+    p := pg_temp.person(org, loc, d_kt, 'hourly', 1300);
+    insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, status, break_minutes_override, method)
+    values (org, loc, p, '2026-06-05 09:00+01', '2026-06-05 10:00+01', 'approved', 0, 'manager');
+  end loop;
+  perform private.fin_work_out_month(org, loc, '2026-06-01');
+  r := pg_temp.counts(ug, org, loc, '2026-06-01'); if r not like '%| known 4740' then v := v || ' wage totals ' || r; end if;
   perform set_config('request.jwt.claims', '', true);
   delete from public.role_permissions where organisation_id = org and permission_key = 'finance.wage_totals' and role_id = (select id from public.roles where organisation_id = org and key = 'general_manager');
   perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'wages', 'bills'));

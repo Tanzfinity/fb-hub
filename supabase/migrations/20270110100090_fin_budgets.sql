@@ -333,7 +333,9 @@ begin
     when b.status <> 'approved' then 'budget_not_approved'
     when exists (select 1 from private.fin_budget_lines l where l.budget_id = p_id and private.fin_is_wage_line(l.line) and not l.pay) then 'budget_mixed'
     when b.wage_people is null then 'budget_people'
-    when b.wage_people < (private.fin_settings_of(b.organisation_id)).min_pay_group then 'few_people' end;
+    when b.wage_people < (private.fin_settings_of(b.organisation_id)).min_pay_group then 'few_people'
+    -- the Rota shows the wages alone, so the rest could be one agency worker: the budget has no number of agency staff
+    when exists (select 1 from private.fin_budget_lines l where l.budget_id = p_id and l.line = 'agency' and l.pay and l.amount_pence <> 0) then 'budget_agency' end;
   v_total := v_why is null;
   -- two approved budgets of the same month are not compared either
   if v_total then v_counts := array(select g from private.fin_budget_months(b.year_start) g where private.fin_budget_of(b.organisation_id, b.location_id, g) = b.id); end if;
@@ -989,6 +991,10 @@ language plpgsql security definer set search_path = '' set lock_timeout = '5s' a
 #variable_conflict use_column
 declare b private.fin_budgets;
 begin
+  -- nobody else holds the business up
+  if not coalesce(private.fin_can(p_org, 'finance.budget'), false) or not coalesce(private.fin_sees_pay(p_org), false) then
+    raise exception 'You do not have permission to do that.' using errcode = '42501';
+  end if;
   perform private.fin_lock(p_org);
   select * into b from private.fin_budgets x where x.id = p_id and x.organisation_id = p_org;
   if b.id is null or not private.fin_budget_can(b, 'finance.budget') or not coalesce(private.fin_sees_pay(p_org), false) then

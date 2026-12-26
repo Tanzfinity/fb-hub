@@ -302,10 +302,10 @@ begin
   perform pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 100)', org, loc, 'sales_rooms', '2026-03-01'));
   if pg_temp.src(uo, org, loc, 'sales_rooms', 'takings', null, false) not like '22023%2026-03-01%' then v := v || ' typed sales;'; end if;
   r := pg_temp.src(uo, org, loc, 'sales_rooms', 'typed', null, false); if r <> 'saved' then v := v || ' stay typed ' || r; end if;
-  -- typed wages: somebody without pay access is told that there are some, not which
+  -- typed wages: somebody without pay access cannot choose, and is not told that there are any
   perform pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'wages', 'area', 'shared', 'supplier_name', 'Payroll of Pat'));
   insert into public.role_permissions (organisation_id, role_id, permission_key) select org, id, 'finance.manage' from public.roles where organisation_id = org and key = 'general_manager' on conflict do nothing;
-  r := pg_temp.src(ug, org, loc, 'wages', 'none', null, false); if r not like '22023%"pay_costs": true%' or r ~ 'Payroll|2026' then v := v || ' wages without pay access ' || r; end if;
+  r := pg_temp.src(ug, org, loc, 'wages', 'none', null, false); if r not like '42501%' or r ~ 'Payroll|2026' then v := v || ' wages without pay access ' || r; end if;
   if pg_temp.src(uo, org, loc, 'wages', 'none', null, false) not like '22023%Payroll of Pat%' then v := v || ' wages;'; end if;
   -- somebody who sees every wage in the list is not told of costs they cannot see
   r := pg_temp.src(uo, org, loc, 'wages', 'none', null, false); if r not like '%"pay_costs": false%' then v := v || ' hidden costs for a pay reader ' || r; end if;

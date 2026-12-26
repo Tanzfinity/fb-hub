@@ -148,8 +148,11 @@ export function reasonFor(
   if (m.source === "accounts_and_business") return inSetup("accountsBusiness");
   if (m.source === BESIDE_ACCOUNTS)
     return isPayLine(m.line) && !can.match ? "businessAccountsPay" : inSetup("businessAccounts");
-  if (m.status === "choose_source") return inSetup("choose_source");
-  if (m.fix === "sources") return inSetup(isPayLine(m.line) ? "payConnect" : "connect");
+  // Where pay comes from is chosen by somebody who can see pay.
+  const here = <K extends string>(key: K) =>
+    isPayLine(m.line) && !can.match ? (`${key}Ask` as const) : inSetup(key);
+  if (m.status === "choose_source") return here("choose_source");
+  if (m.fix === "sources") return here(isPayLine(m.line) ? "payConnect" : "connect");
   if (m.source === "stock_not_entered") return "stockNone";
   if (m.fix === "business") return can.whole ? "business" : "businessAsk";
   if (m.fix === "below") return inSetup(m.places ? "belowSome" : "below");

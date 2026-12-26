@@ -82,6 +82,16 @@ describe("missingByProperty", () => {
     expect(reasonFor(rent, { ...can, match: false })).toBe("accountsNoneAsk");
   });
 
+  it("where pay comes from is chosen by somebody who can see pay", () => {
+    const m = (line: string, status: string): MissingLine =>
+      ({ line, status, source: "x", fix: "sources" }) as MissingLine;
+    const can = { manage: true, whole: true };
+    expect(reasonFor(m("agency", "choose_source"), can)).toBe("choose_sourceAsk");
+    expect(reasonFor(m("wages", "not_connected"), can)).toBe("payConnectAsk");
+    expect(reasonFor(m("agency", "choose_source"), { ...can, match: true })).toBe("choose_source");
+    expect(reasonFor(m("stock_food", "choose_source"), can)).toBe("choose_source");
+  });
+
   it("a cost in the accounts that the business pays too has its own words", () => {
     const m: MissingLine = {
       line: "rent",

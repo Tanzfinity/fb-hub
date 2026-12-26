@@ -1,4 +1,5 @@
-import { findRow, type Cell, type PlView } from "./profit-loss";
+import { buildView, findRow, type Cell, type PlView } from "./profit-loss";
+import type { FinRow } from "./statement";
 
 /** The overview of a month: the groups of the profit and loss beside the budget, and how each property does. Pure. */
 export const OVERVIEW_ROWS = [
@@ -66,6 +67,18 @@ export function overviewRows(view: PlView, plan: PlView | null, open: boolean): 
       against: beside && !open ? againstOf(key, now, beside) : null,
     };
   });
+}
+
+/**
+ * What the business itself sold and paid, outside its properties: with it, the properties add up to the EBITDA of the business.
+ * null when there is nothing. Hidden pay stays hidden, as everywhere.
+ */
+export function businessOwn(rows: FinRow[], seesPay: boolean): PlView | null {
+  const own = rows.filter((r) => r.locationId === null);
+  if (!own.length) return null;
+  const view = buildView(own, { place: null, seesPay, inUse: () => [] });
+  const none = (["sales", "ebitda"] as const).every((k) => groupOf(view, k).pence === 0);
+  return none ? null : view;
 }
 
 /** Messages: finance.overview.status. */

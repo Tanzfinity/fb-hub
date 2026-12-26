@@ -311,18 +311,58 @@ begin
 end;
 $$;
 
+create function private.fin_area_of_kind(p_kind text)
+returns text
+language sql immutable set search_path = '' as $$
+  select case when p_kind in ('foh', 'bar', 'kitchen') then 'food_drink'
+              when p_kind in ('housekeeping', 'reception') then 'rooms'
+              when p_kind = 'events' then 'events'
+              else 'shared' end;
+$$;
+
 create function private.fin_department_area(p_department uuid)
 returns text
 language sql stable security definer set search_path = '' as $$
   select coalesce(
     (select a.area from private.fin_department_areas a where a.department_id = d.id),
     case when exists (select 1 from public.spa_settings s where s.department_id = d.id) then 'spa'
-         when d.kind in ('foh', 'bar', 'kitchen') then 'food_drink'
-         when d.kind in ('housekeeping', 'reception') then 'rooms'
-         when d.kind = 'events' then 'events'
-         else 'shared' end)
+         else private.fin_area_of_kind(d.kind) end)
   from public.departments d where d.id = p_department;
 $$;
+
+-- What a department is, and which one is the Spa, are changed outside Finance by people who may not see pay. Moving a department
+-- moves its pay to another part, and one total less another could be one person's. So for them it stays where it was in Finance;
+-- somebody with pay access moves it with fin_set_department_area().
+create function private.fin_keep_department_area()
+returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v_departments uuid[];
+begin
+  if tg_table_name = 'departments' then
+    v_departments := array[new.id];
+  elsif tg_op = 'INSERT' then
+    v_departments := array[new.department_id];
+  else
+    v_departments := array[old.department_id, new.department_id];
+  end if;
+  if (select auth.uid()) is not null and coalesce(private.module_enabled(new.organisation_id, 'finance'), false)
+     and not coalesce(private.fin_sees_pay(new.organisation_id), false) then
+    insert into private.fin_department_areas (department_id, organisation_id, area)
+    select d.id, d.organisation_id, private.fin_department_area(d.id) from public.departments d
+    where d.id = any (v_departments) and d.organisation_id = new.organisation_id
+      -- a department that nobody works in has no pay to move
+      and (exists (select 1 from public.employee_assignments a where a.department_id = d.id) or exists (select 1 from public.shifts s where s.department_id = d.id))
+    on conflict (department_id) do nothing;
+  end if;
+  return new;
+end;
+$$;
+create trigger fin_keep_department_area before update of kind on public.departments
+  for each row when (old.kind is distinct from new.kind) execute function private.fin_keep_department_area();
+create trigger fin_keep_spa_area before insert on public.spa_settings
+  for each row when (new.department_id is not null) execute function private.fin_keep_department_area();
+create trigger fin_keep_spa_area_changed before update of department_id on public.spa_settings
+  for each row when (old.department_id is distinct from new.department_id) execute function private.fin_keep_department_area();
 
 -- 'used' (it must be entered), 'not_used', 'business_wide' or 'both': what the business has said about a cost line in a month.
 -- 'both' is 'used', and says that the whole business has another cost on the same line: both count (4/7).
@@ -562,6 +602,10 @@ begin
   -- before anything is stored or written to the audit log
   if p_figure is null or p_figure not in ('sales_rooms', 'sales_food_drink', 'sales_events', 'sales_spa', 'sales_other', 'stock', 'cleaning', 'repairs', 'wages', 'agency') then
     raise exception 'That figure was not found.' using errcode = '22023';
+  end if;
+  -- the total before and after would differ by exactly the pay that stops or starts counting
+  if p_figure in ('wages', 'agency') and not coalesce(private.fin_sees_pay(p_org), false) then
+    raise exception 'Only someone who can see pay can choose where wages and agency staff come from.' using errcode = '42501';
   end if;
   perform private.fin_check_day(p_from);
   perform private.fin_lock(p_org);

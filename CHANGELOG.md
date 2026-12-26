@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: one person's pay can't be worked out by a change (26/12/2026, not live yet)
+
+- **Nothing that somebody without pay access can do in Finance gives a small group's pay away.** An agency's bill of 1p, or another source for agency staff, used to take the clocked agency workers out of the wage total; with one worker, the difference was their pay. The total now shows only with enough agency workers, or none.
+- **Only somebody who can see pay chooses where wages and agency staff come from.** A change of what a department is, outside Finance, no longer moves its pay to another part, unless the person can see pay.
+- **An approved budget with agency staff** shows no wage total to people without pay access: next to the wages in the Rota, the rest could be one worker.
+- **Hours worked** are given only for a property whose wage total the person is shown.
+- **The properties on the overview add up**: what the business itself pays has a row of its own.
+- **On a phone, the open tab stays on screen** when the phone is turned too, in every row of tabs.
+- `20270110100020`, `060`, `090` and `100`, not live, were changed for it. A new suite, `fin_pay_switches_test.sql`, tries every action.
+
 ## Finance: overview and key figures (26/12/2026, not live yet)
 
 - **Finance opens with an overview**: sales, EBITDA with its margin, wages and the food and drink margin for a month, the way from sales to EBITDA beside the budget, each property with its status, what needs you, and bills due in the next 30 days. What a month still needs is further down.

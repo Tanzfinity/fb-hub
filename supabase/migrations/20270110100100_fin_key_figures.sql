@@ -4,7 +4,8 @@
 --    comes from public.fin_profit_and_loss(), as this person may see it, and the app divides one by the other.
 --  * Every count says whether it is whole. A count with a day missing is never divided: rooms sold on 20 days beside the sales of 30
 --    would make a room rate that nobody charged.
---  * Hours are given only to somebody who can see pay or wage totals. For everybody else they stay "hidden".
+--  * Hours are given to somebody who can see pay, and for a property whose wage total this person is shown in that month. For
+--    everybody else they stay "hidden".
 --  * No amounts and no names. Nothing is stored.
 -- Tests: supabase/tests/fin_key_figures_test.sql.
 
@@ -13,20 +14,27 @@ returns table (location_id uuid, days integer,
                rooms_state text, rooms_to_sell integer, rooms_sold bigint, rooms_missing integer,
                covers_state text, covers bigint, covers_missing integer,
                hours_state text, minutes bigint)
-language plpgsql stable security definer set search_path = '' set jit = 'off' as $$
+language plpgsql security definer set search_path = '' set jit = 'off' as $$
 #variable_conflict use_column
 declare
   v_m0 constant date := date_trunc('month', p_month)::date;
   -- today is not over
   v_last date;
   v_ends time;
-  v_hours boolean;
+  v_pay boolean;
+  v_shown uuid[];
 begin
   perform private.require_finance(p_org, 'finance.view', p_location);
   perform private.fin_check_months(p_org, p_month, p_month, 1);
   v_last := least((v_m0 + interval '1 month - 1 day')::date, private.org_today(p_org) - 1);
   v_ends := (private.fin_settings_of(p_org)).day_ends_at;
-  v_hours := coalesce(private.fin_sees_pay(p_org), false) or coalesce(private.fin_sees_wage_totals(p_org), false);
+  v_pay := coalesce(private.fin_sees_pay(p_org), false);
+  if not v_pay and coalesce(private.fin_sees_wage_totals(p_org), false) then
+    -- by the profit and loss itself, so that the two never differ
+    v_shown := array(select r.location_id from public.fin_profit_and_loss(p_org, p_location, v_m0, v_m0) r
+                     where r.location_id is not null and r.line in ('wages', 'employer_costs', 'accounts_not_matched')
+                     group by r.location_id having count(r.amount_pence) > 0 and not bool_or(r.area = 'all' and r.status = 'hidden'));
+  end if;
   return query
   select z.location_id, greatest(0, v_last - v_m0 + 1),
     -- practice data is made up, so it is no record
@@ -34,8 +42,8 @@ begin
     c.rooms_to_sell, case when c.id is not null then r.sold end, case when c.id is not null then greatest(0, v_last - v_m0 + 1) - r.days end,
     case when not f.takings then 'not_takings' when k.days = 0 then 'none' else 'known' end,
     case when f.takings and k.days > 0 then k.covers end, case when f.takings then k.without + gaps.days end,
-    case when not v_hours then 'hidden' when w.owner = 'clock' and w.connected then 'known' else 'not_clocked' end,
-    case when v_hours and w.owner = 'clock' and w.connected
+    case when not (v_pay or z.location_id = any (coalesce(v_shown, '{}'))) then 'hidden' when w.owner = 'clock' and w.connected then 'known' else 'not_clocked' end,
+    case when (v_pay or z.location_id = any (coalesce(v_shown, '{}'))) and w.owner = 'clock' and w.connected
          then (select coalesce(sum(x.minutes), 0)::bigint from private.fin_wage_people(p_org, z.location_id, v_m0) x) end
   from private.fin_scope(p_org, p_location, v_m0, v_m0) z
   left join public.pms_connections c on c.location_id = z.location_id and c.organisation_id = p_org and c.mode = 'live' and private.module_enabled(p_org, 'pms')

@@ -22,7 +22,11 @@
 --    smallest part that could be shown is hidden with them; when there is none, the total is hidden too, and so is the
 --    profit. Every amount shown is of different parts, so taking one from another gives no smaller group.
 --  * Clocked agency staff are always one of the hidden parts and are never counted beside employees: the agency's bill can
---    tell what they cost.
+--    tell what they cost, and entering a bill of 1p or choosing another source takes them out of the total. So the total shows
+--    only with at least min_pay_group agency workers, or none. Which parts show never depends on them: that would tell the same.
+--  * The same rule for every piece that somebody without pay access can add or take away. Everything else that moves pay (the
+--    source of wages and agency, the part a department is in, who pays wages, bills for wages, the accounts and their matches)
+--    needs pay access. supabase/tests/fin_pay_switches_test.sql tries every one of them.
 --  * Typed wages show as one amount for the property, and only when one of them says that it is for enough people
 --    (private.fin_typed_people). Known people do not open it: they need not be the ones who were typed.
 --  * Wages from accounts show as one amount for the property, and only when the import says that they are for enough people
@@ -97,14 +101,14 @@ returns setof private.fin_row
 language plpgsql immutable set search_path = '' as $$
 declare
   v_parts constant text[] := array['rooms', 'food_drink', 'events', 'spa', 'other', 'shared'];
-  v_unmatched boolean; v_wages boolean; v_accounts boolean; v_typed boolean; v_agency boolean; v_business boolean;
+  v_unmatched boolean; v_wages boolean; v_accounts boolean; v_typed boolean; v_clocked boolean; v_business boolean;
   v_shown integer := 0; v_hidden integer := 0; v_people integer; v_smallest integer;
   v_total boolean; v_why text;
 begin
   select bool_or(u.line = 'accounts_not_matched'), bool_or(u.line in ('wages', 'employer_costs')), bool_or(u.source like 'accounts%'), bool_or(u.line <> 'agency' and u.source not like 'clock%'),
-    bool_or(u.line = 'agency'), bool_or(u.location_id is null),
+    bool_or(u.line = 'agency' and u.source like 'clock%'), bool_or(u.location_id is null),
     coalesce(bit_or(1 << (array_position(v_parts, u.area) - 1)) filter (where u.line in ('wages', 'employer_costs')), 0)
-  into v_unmatched, v_wages, v_accounts, v_typed, v_agency, v_business, v_hidden
+  into v_unmatched, v_wages, v_accounts, v_typed, v_clocked, v_business, v_hidden
   from unnest(p_rows) u where private.fin_is_pay(u);
   if v_unmatched is null then return query select * from unnest(p_rows); return; end if;
 
@@ -122,7 +126,7 @@ begin
     select coalesce(bit_or(b.b), 0) into v_shown from generate_series(0, 5) g cross join lateral (select 1 << g.g) b(b)
     where v_hidden & b.b <> 0 and p_people[b.b] >= p_limit;
     v_hidden := v_hidden & ~v_shown;
-    v_people := case when v_hidden > 0 then p_people[v_hidden] when v_agency then p_people[64] else p_limit end;
+    v_people := case when v_hidden > 0 then p_people[v_hidden] else p_limit end;
     if coalesce(v_people, 0) < p_limit and v_shown > 0 then
       select b.b into v_smallest from generate_series(0, 5) g cross join lateral (select 1 << g.g) b(b)
       where v_shown & b.b <> 0 order by p_people[b.b], g.g limit 1;
@@ -131,6 +135,7 @@ begin
     v_total := coalesce(v_people >= p_limit, false); v_why := 'few_people';
   end if;
 
+  if v_total and v_clocked and coalesce(p_people[64], 0) < p_limit then v_total := false; v_why := 'few_agency'; end if;
   if v_total and v_business and (v_accounts or v_typed) and p_beside is not false then v_total := false; v_why := 'property_pay_recorded'; end if;
 
   return query

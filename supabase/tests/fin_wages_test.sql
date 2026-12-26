@@ -249,9 +249,10 @@ begin
   if v = '' then passed := passed + 1; else fails := fails || ('W7' || v); end if;
 
   -- W8 agency staff from the clock: always inside the hidden total, and never counted beside employees, because the
-  -- agency's bill tells what they cost. The agency's own bill shows.
+  -- agency's bill tells what they cost. With too few of them the total is hidden; which parts show does not depend on them. The
+  -- agency's own bill shows.
   v := '';
-  foreach k in array array['12 6 all:wages=120000 food_drink:agency=hidden rooms:wages=1322220', '12 3 all:wages=1382220 food_drink:agency=hidden rooms:wages=hidden',
+  foreach k in array array['12 6 all:wages=120000 food_drink:agency=hidden rooms:wages=1322220', '12 3 all:wages=hidden food_drink:agency=hidden rooms:wages=1322220',
                            '3 6 all:wages=hidden food_drink:agency=hidden rooms:wages=hidden', '0 4 all:wages=hidden food_drink:agency=hidden shared:wages=missing', '0 5 all:wages=100000 food_drink:agency=hidden shared:wages=missing'] loop
     sp := pg_temp.site(org, ug, 'Eight ' || k);
     perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 1200000) from generate_series(1, split_part(k, ' ', 1)::int);

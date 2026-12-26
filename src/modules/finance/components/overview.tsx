@@ -20,6 +20,7 @@ import {
   dueSoon,
   groupOf,
   againstOf,
+  businessOwn,
   overviewRows,
   placeStatus,
   type OverviewRow,
@@ -213,7 +214,7 @@ export async function Overview({
                   <p>{t("overview.propertiesAccounts")}</p>
                 </BoxBody>
               ) : (
-                <PropertiesTable t={t} places={places} />
+                <PropertiesTable t={t} places={places} own={businessOwn(data.rows, seesPay)} />
               )}
             </TintBox>
           ) : null}
@@ -415,25 +416,35 @@ function ProfitTable({
   );
 }
 
-function PropertiesTable({ t, places }: { t: Say; places: Place[] }) {
+function PropertiesTable({ t, places, own }: { t: Say; places: Place[]; own: PlView | null }) {
+  const rows = [
+    ...places.map((p) => ({
+      key: p.id,
+      name: p.name,
+      view: p.view,
+      last: <Badge tone={STATUS_TONE[p.status]}>{t(`overview.status.${p.status}`)}</Badge>,
+    })),
+    // Without it the properties would not add up to the EBITDA above.
+    ...(own
+      ? [{ key: "own", name: t("overview.own"), view: own, last: t("overview.ownWord") }]
+      : []),
+  ];
   return (
     <FigureTable
       label={t("overview.propertiesTitle")}
       columns={["property", "sales", "wages", "ebitda", "statusLabel"].map((k) =>
         t(`overview.${k}`),
       )}
-      rows={places.map((p) => {
+      rows={rows.map((p) => {
         const wages = groupOf(p.view, "wages");
         return {
-          key: p.id,
+          key: p.key,
           name: p.name,
           cells: [
             { value: amountWords(t, groupOf(p.view, "sales")) },
             { value: wages.word === "hidden" ? t("pl.words.hidden") : shareWords(t, wages) },
             { value: amountWords(t, groupOf(p.view, "ebitda")) },
-            {
-              value: <Badge tone={STATUS_TONE[p.status]}>{t(`overview.status.${p.status}`)}</Badge>,
-            },
+            { value: p.last },
           ],
         };
       })}

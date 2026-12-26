@@ -4,7 +4,15 @@ import messages from "@/messages/en-GB.json";
 import sheet from "../../../scripts/local-app/finance-example.json";
 import { foodMargin, KEY_FIGURES, WHYS, type KeyKey } from "./key-figures";
 import { keySections, leftOut, planWord, whyWords } from "./key-words";
-import { againstOf, dueSoon, groupOf, OVERVIEW_ROWS, overviewRows, placeStatus } from "./overview";
+import {
+  againstOf,
+  businessOwn,
+  dueSoon,
+  groupOf,
+  OVERVIEW_ROWS,
+  overviewRows,
+  placeStatus,
+} from "./overview";
 import type { Say } from "./pl-words";
 import { buildView } from "./profit-loss";
 import { LINE_KEYS, lineSection, type Area, type FinRow, type LineKey } from "./statement";
@@ -49,6 +57,22 @@ describe("profit this month", () => {
       const ebitda = less.pop()!;
       expect(sales - less.reduce((a, b) => a + b, 0), `round ${i}`).toBe(ebitda);
     }
+  });
+
+  it("the properties and the business itself add up to the EBITDA of the business", () => {
+    const own = [row("professional_fees", 240_000, { locationId: null })];
+    const rows = [...HOUSE, ...HOUSE.map((r) => ({ ...r, locationId: "kitchen" })), ...own];
+    const all = buildView(rows, { place: null, seesPay: true, inUse: () => ["house", "kitchen"] });
+    const ebitda = (v: ReturnType<typeof view>) => groupOf(v, "ebitda").pence!;
+    const alone = businessOwn(rows, true)!;
+    expect(ebitda(alone)).toBe(-240_000);
+    expect(2 * ebitda(view(HOUSE)) + ebitda(alone)).toBe(ebitda(all));
+    // Nothing of its own, or only depreciation: no row.
+    expect(businessOwn(HOUSE, true)).toBeNull();
+    expect(businessOwn([row("depreciation", 5, { locationId: null })], true)).toBeNull();
+    // Its own pay is as hidden as everywhere else.
+    const pay = row("wages", null, { locationId: null, status: "hidden", source: "few_people" });
+    expect(groupOf(businessOwn([...rows, pay], false)!, "ebitda").word).toBe("hidden");
   });
 
   it("more sales are better, more costs are worse", () => {
