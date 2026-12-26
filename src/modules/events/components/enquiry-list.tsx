@@ -10,6 +10,7 @@ import { received, type Enquiry, type RoomsForDay } from "../enquiries";
 
 const COLUMNS =
   "lg:grid lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1.8fr)_minmax(0,1fr)_11rem] lg:gap-x-6";
+const CONTACT_ROW = "flex flex-wrap gap-x-4 md:contents";
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
 
 /** One line of facts, with its column name for phones and screen readers. */
@@ -161,31 +162,48 @@ export async function EnquiryList({
                   <span className="sr-only">: {title}</span>
                 </summary>
                 <div className="flex max-w-3xl flex-col gap-4 pt-1 pb-2">
-                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
-                    <dt className="text-muted-foreground">{t("contact.name")}</dt>
-                    <dd className="break-words">
-                      {[e.name, e.company].filter(Boolean).join(", ")}
-                    </dd>
-                    <dt className="text-muted-foreground">{t("contact.phone")}</dt>
-                    <dd>
-                      <a
-                        className="text-accent-text underline underline-offset-4"
-                        href={`tel:${e.phone.replace(/[^0-9+]/g, "")}`}
-                      >
-                        {e.phone}
-                      </a>
-                    </dd>
-                    <dt className="text-muted-foreground">{t("contact.email")}</dt>
-                    <dd className="break-words">
-                      <a
-                        className="text-accent-text underline underline-offset-4"
-                        href={`mailto:${encodeURIComponent(e.email)}?subject=${encodeURIComponent(t("contact.subject", { ref: e.ref }))}`}
-                      >
-                        {e.email}
-                      </a>
-                    </dd>
-                    <dt className="text-muted-foreground">{t("contact.reference")}</dt>
-                    <dd>{e.ref}</dd>
+                  {/* On a phone, a fact that does not fit beside its name goes under it. */}
+                  <dl className="flex flex-col gap-x-4 gap-y-1 md:grid md:grid-cols-[auto_minmax(0,1fr)]">
+                    <div className={CONTACT_ROW}>
+                      <dt className="text-muted-foreground w-20 shrink-0 md:w-auto">
+                        {t("contact.name")}
+                      </dt>
+                      <dd className="max-w-full min-w-0 break-words">
+                        {[e.name, e.company].filter(Boolean).join(", ")}
+                      </dd>
+                    </div>
+                    <div className={CONTACT_ROW}>
+                      <dt className="text-muted-foreground w-20 shrink-0 md:w-auto">
+                        {t("contact.phone")}
+                      </dt>
+                      <dd>
+                        <a
+                          className="text-accent-text underline underline-offset-4"
+                          href={`tel:${e.phone.replace(/[^0-9+]/g, "")}`}
+                        >
+                          {e.phone}
+                        </a>
+                      </dd>
+                    </div>
+                    <div className={CONTACT_ROW}>
+                      <dt className="text-muted-foreground w-20 shrink-0 md:w-auto">
+                        {t("contact.email")}
+                      </dt>
+                      <dd className="max-w-full min-w-0 break-words">
+                        <a
+                          className="text-accent-text underline underline-offset-4"
+                          href={`mailto:${encodeURIComponent(e.email)}?subject=${encodeURIComponent(t("contact.subject", { ref: e.ref }))}`}
+                        >
+                          {e.email}
+                        </a>
+                      </dd>
+                    </div>
+                    <div className={CONTACT_ROW}>
+                      <dt className="text-muted-foreground w-20 shrink-0 md:w-auto">
+                        {t("contact.reference")}
+                      </dt>
+                      <dd>{e.ref}</dd>
+                    </div>
                   </dl>
                   {e.message ? (
                     <p className="break-words whitespace-pre-line">{e.message}</p>

@@ -21,6 +21,14 @@ describe("a list row on a phone", () => {
     expect(row(true)).toMatch(/basis-40 md:basis-0/);
   });
 
+  it("keeps words given as `trailing` beside the text on a computer and lets them go under it on a phone", () => {
+    const html = renderToStaticMarkup(
+      <ListRow phoneFit fullTitle title="Flour" trailing={<span>12 bags · Low</span>} />,
+    );
+    expect(html).toMatch(/flex-wrap gap-y-1 md:flex-nowrap/);
+    expect(html).toMatch(/basis-40 md:basis-0/);
+  });
+
   it("keeps the words and their order", () => {
     const words = (html: string) => html.replace(/<[^>]+>/g, "|");
     expect(words(row(true))).toBe(words(row()));

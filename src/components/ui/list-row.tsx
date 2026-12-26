@@ -54,7 +54,7 @@ export function ListRow({
   linkProps?: Omit<React.ComponentProps<typeof Link>, "href" | "className" | "children">;
   /** Wrap the title instead of cutting it to one line, for text that must be read in full. */
   fullTitle?: boolean;
-  /** On a phone, a long status goes under the text (as on `OpenRow`). */
+  /** On a phone, a long status or `trailing` goes under the text (as on `OpenRow`). */
   phoneFit?: boolean;
   /** Colours the quiet line; the words say what is wrong. */
   tone?: keyof typeof metaTone;

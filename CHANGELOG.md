@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Squeezed text on phones: three more pages (26/12/2026, not live yet)
+
+- **Event prices, Stock and event enquiries read properly on a phone.** A long price or stock level goes under the item's name, where it used to push the name into a thin column and break words in the middle. Short ones stay beside it.
+- On an enquiry, an email address, a name or a phone number that does not fit beside its label goes under it, on one line when it fits the full width.
+- Nothing changes from 768 px up, and no words, colours or functions change. No database change.
+
 ## Crystal-clear phone buttons (26/12/2026)
 
 - **The bar at the bottom of the phone looks like the iPhone's own:** a floating, rounded bar of clear glass with the page faintly visible behind it. Each button is an icon over its name, the open one sits in a glass pill, and the count is a small red badge on the icon.

@@ -97,7 +97,7 @@ export default async function EventPricesPage({
         >
           <OpenRows>
             {active.map((i) => (
-              <OpenRow key={i.id} title={i.name} meta={meta(i)} word={price(i)}>
+              <OpenRow phoneFit key={i.id} title={i.name} meta={meta(i)} word={price(i)}>
                 <div className="flex flex-col gap-2">
                   <PriceForm orgSlug={slug} locationId={current.id} item={i} />
                   {archive(i, true)}
@@ -110,7 +110,7 @@ export default async function EventPricesPage({
             {archived.length ? (
               <OpenRow title={t("archived", { count: archived.length })} flush>
                 {archived.map((i) => (
-                  <ActionRow key={i.id} title={i.name} meta={meta(i)} word={price(i)}>
+                  <ActionRow phoneFit key={i.id} title={i.name} meta={meta(i)} word={price(i)}>
                     {archive(i, false)}
                   </ActionRow>
                 ))}
