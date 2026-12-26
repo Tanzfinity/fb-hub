@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { BoxBody, FactRows } from "@/components/ui/open-row";
+import { BoxBody, FACT_UNDER, FactRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { Alert } from "@/components/ui/feedback";
 import { Label, Select, Textarea } from "@/components/ui/form-controls";
@@ -150,6 +150,8 @@ export default async function IssuePage({
           ) : null}
         </BoxBody>
         <FactRows
+          phoneFit
+          className={FACT_UNDER}
           facts={[
             { label: t("form.status"), value: t(`statuses.${issue.status}`) },
             {

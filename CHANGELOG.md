@@ -2,10 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Squeezed text on phones: three more pages (26/12/2026, not live yet)
+## Squeezed text on phones: more pages (26/12/2026, not live yet)
 
 - **Event prices, Stock and event enquiries read properly on a phone.** A long price or stock level goes under the item's name, where it used to push the name into a thin column and break words in the middle. Short ones stay beside it.
 - On an enquiry, an email address, a name or a phone number that does not fit beside its label goes under it, on one line when it fits the full width.
+- **An audit's result, a task, an issue, a piece of equipment and a maintenance job do too.** A property, supplier, person or score that does not fit beside its name goes under it. Names were cut into pieces such as "Oak / mere / Hous / e", and a long section name on an audit pushed the page sideways.
+- On an audit, "Not answered" goes under its question where there is no room beside it. A long web address in the notes of an audit, a piece of equipment or a job no longer makes the page scroll sideways.
 - Nothing changes from 768 px up, and no words, colours or functions change. No database change.
 
 ## Crystal-clear phone buttons (26/12/2026)

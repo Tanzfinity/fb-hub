@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
-import { BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { BoxBody, FACT_UNDER, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { Alert } from "@/components/ui/feedback";
@@ -130,6 +130,8 @@ export default async function EquipmentDetailPage({
 
       <TintBox heading="h2" title={t("details")} tone="peach">
         <FactRows
+          phoneFit
+          className={FACT_UNDER}
           facts={[
             asset.next_service_on
               ? {
@@ -146,7 +148,7 @@ export default async function EquipmentDetailPage({
         />
         {asset.notes ? (
           <BoxBody>
-            <p className="whitespace-pre-wrap">{asset.notes}</p>
+            <p className="break-words whitespace-pre-wrap">{asset.notes}</p>
           </BoxBody>
         ) : null}
       </TintBox>
@@ -155,6 +157,7 @@ export default async function EquipmentDetailPage({
         <ListRows title={t("register.history")} count={jobs.length} tone="mauve">
           {jobs.map((j) => (
             <ListRow
+              phoneFit
               key={j.id}
               href={`${base}/${j.id}`}
               title={j.title}

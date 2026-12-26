@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { BoxBody, FACT_UNDER, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { Alert } from "@/components/ui/feedback";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
@@ -167,7 +167,7 @@ export default async function JobPage({
       <TintBox heading="h2" title={t("details")} tone="peach">
         <BoxBody>
           {job.details ? (
-            <p className="whitespace-pre-wrap">{job.details}</p>
+            <p className="break-words whitespace-pre-wrap">{job.details}</p>
           ) : (
             <p className="text-muted-foreground">{t("noDetails")}</p>
           )}
@@ -183,6 +183,8 @@ export default async function JobPage({
           ) : null}
         </BoxBody>
         <FactRows
+          phoneFit
+          className={FACT_UNDER}
           facts={[
             {
               label: t("form.status"),
@@ -397,7 +399,9 @@ export default async function JobPage({
               return (
                 <li key={n.id} className="px-5 py-3">
                   <p className="font-semibold">{describe(n)}</p>
-                  {n.body ? <p className="mt-0.5 whitespace-pre-wrap">{n.body}</p> : null}
+                  {n.body ? (
+                    <p className="mt-0.5 break-words whitespace-pre-wrap">{n.body}</p>
+                  ) : null}
                   {noteCost.has(n.id) ? (
                     <p className="mt-0.5">
                       {t("events.costLine", { cost: formatPence(noteCost.get(n.id)!) })}

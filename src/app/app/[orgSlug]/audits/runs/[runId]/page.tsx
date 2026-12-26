@@ -6,11 +6,12 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import { Label, Textarea } from "@/components/ui/form-controls";
 import { ListRow, ListRows } from "@/components/ui/list-row";
-import { BoxBody, FactRows } from "@/components/ui/open-row";
+import { BoxBody, FACT_UNDER, FactRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
@@ -255,6 +256,8 @@ export default async function AuditRunPage({
         ) : null}
         {run.score_pct !== null ? (
           <FactRows
+            phoneFit
+            className={cn(FACT_UNDER, "md:[&>div>dt]:max-w-none")}
             facts={[
               {
                 label: t("score"),
@@ -278,11 +281,11 @@ export default async function AuditRunPage({
             {run.summary ? (
               <div>
                 <h3 className="font-semibold">{t("runner.summary")}</h3>
-                <p className="whitespace-pre-wrap">{run.summary}</p>
+                <p className="break-words whitespace-pre-wrap">{run.summary}</p>
               </div>
             ) : null}
             {run.approved_at ? (
-              <p>
+              <p className="break-words">
                 {t("approvedBy", {
                   name: who(run.approved_by),
                   time: formatDateTime(run.approved_at),
@@ -334,6 +337,7 @@ export default async function AuditRunPage({
         <ListRows title={t("actionsTitle")} tone="mauve" count={actions?.length}>
           {(actions ?? []).map((a) => (
             <ListRow
+              phoneFit
               key={a.id}
               href={`${base}/actions/${a.id}`}
               fullTitle
@@ -366,8 +370,8 @@ export default async function AuditRunPage({
                 const action = actionFor.get(q.id);
                 return (
                   <li key={q.id} className="flex break-inside-avoid flex-col gap-1 px-5 py-2.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="min-w-0">
+                    <div className="flex items-start justify-between gap-x-3 gap-y-0.5 max-md:flex-wrap">
+                      <span className="min-w-0 break-words max-md:flex-1 max-md:basis-40">
                         {q.label}
                         {q.critical ? (
                           <span className="text-muted-foreground"> · {t("critical")}</span>
@@ -376,15 +380,17 @@ export default async function AuditRunPage({
                       <span
                         className={
                           a?.result === "fail"
-                            ? "shrink-0 font-bold text-(--danger-text)"
-                            : "shrink-0 font-bold"
+                            ? "shrink-0 font-bold text-(--danger-text) max-md:ml-auto"
+                            : "shrink-0 font-bold max-md:ml-auto"
                         }
                       >
                         {a ? t(`results.${a.result}`) : t("notAnswered")}
                       </span>
                     </div>
                     {a?.note ? (
-                      <p className="text-muted-foreground text-sm whitespace-pre-wrap">{a.note}</p>
+                      <p className="text-muted-foreground text-sm break-words whitespace-pre-wrap">
+                        {a.note}
+                      </p>
                     ) : null}
                     {url ? (
                       <a href={url} target="_blank" rel="noreferrer" className="self-start">

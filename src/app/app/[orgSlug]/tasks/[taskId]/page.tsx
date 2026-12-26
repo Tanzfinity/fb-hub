@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { BoxBody, FactRows } from "@/components/ui/open-row";
+import { BoxBody, FACT_UNDER, FactRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { overdueLabel } from "@/core/late-by";
 import { taskRowView } from "@/modules/tasks/row-view";
@@ -130,7 +130,7 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
             </p>
           </BoxBody>
         ) : null}
-        <FactRows facts={details} />
+        <FactRows phoneFit className={FACT_UNDER} facts={details} />
       </TintBox>
 
       <TintBox
