@@ -287,6 +287,10 @@ begin
   r := pg_temp.go(uo, org, loc2, (select jsonb_agg(jsonb_build_object('key', 'a' || i, 'name', 'Account ' || i, 'amounts', jsonb_build_object(m2, 1))) from generate_series(1, 5000) i));
   if r like 'ERR%' then v := v || ' ' || r; end if;
   r := pg_temp.pl(uo, org, loc2, m2, 'accounts_not_matched'); if r <> 'accounts_not_matched -5000' then v := v || ' ' || r; end if;
+  -- rows the database has not counted yet must not be compared with every match: 90 seconds for two large uploads
+  select string_agg(p.proname, ' ') into r from pg_proc p where p.proname in ('fin_imports', 'fin_import_accounts', 'fin_account_rows', 'fin_import')
+    and not coalesce('enable_nestloop=off' = any (p.proconfig), false);
+  if r is not null then v := v || ' nested loops: ' || r; end if;
   -- which places use accounts that month: only the person's own places, and nobody else's business
   k := format('select coalesce(string_agg(coalesce(location_id::text, ''business''), '' ''), ''-'') from public.fin_accounts_places(%L, %L)', org, m2);
   r := pg_temp.as_user(uo, k); if position(loc2::text in r) = 0 then v := v || ' places:' || r; end if;
