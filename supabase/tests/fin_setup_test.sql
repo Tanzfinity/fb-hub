@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 2/6: set-up, companies, cost lines and who counts each figure.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 2.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (8/8)". Development database only.
+-- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (9/9)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -85,7 +85,7 @@ begin
   j := pg_temp.as_user(ub, format('select public.fin_setup(%L)', org_b))::jsonb;
   select string_agg(x.key || '=' || (x.value ->> 'owner'), ',' order by x.key) into r
   from jsonb_array_elements(j -> 'locations') l, jsonb_each(l -> 'sources') x;
-  if r is distinct from 'agency=bills,cleaning=bills,repairs=bills,sales_events=takings,sales_food_drink=takings,sales_other=takings,sales_rooms=takings,sales_spa=takings,stock=bills,wages=bills' then
+  if r is distinct from 'agency=bills,cleaning=bills,repairs=bills,sales_events=typed,sales_food_drink=typed,sales_other=typed,sales_rooms=typed,sales_spa=typed,stock=bills,wages=bills' then
     v := v || ' finance only: ' || coalesce(r, 'none'); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S1' || v); end if;
 
@@ -197,7 +197,28 @@ begin
   if j -> 'not_used' is distinct from '["tax"]' or not exists (select 1 from jsonb_array_elements(j -> 'locations') l where l ->> 'id' = loc2::text and l -> 'business_wide' = '["insurance"]') then v := v || ' set-up does not say so;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S8' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/8): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE SETUP TESTS PASSED (%/8)', passed;
+  -- S9 not used and covered by the business have a first month too: the months before keep what they had
+  v := '';
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L)', org, loc2, 'rent', 'used'));
+  r := pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L, %L)', org, loc2, 'rent', 'not_used', '2026-04-01')); if r like 'ERR%' then v := v || ' from April ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L, %L)', org, loc2, 'rent', 'business_wide', '2026-06-01')); if r like 'ERR%' then v := v || ' from June ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L, %L)', org, loc2, 'rent', 'used', '2026-08-01')); if r like 'ERR%' then v := v || ' from August ' || r; end if;
+  begin
+    execute format('select string_agg(private.fin_line_state(%L, %L, %L, d), %L order by d) from unnest(array[%L, %L, %L, %L, %L]::date[]) d', org, loc2, 'rent', ',',
+      '2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01', '2026-08-01') into r;
+  exception when undefined_function then r := 'no function'; end;
+  if r is distinct from 'used,not_used,not_used,business_wide,used' then v := v || ' by month ' || coalesce(r, 'none'); end if;
+  j := pg_temp.as_user(uo, format('select public.fin_setup(%L)', org))::jsonb;
+  if not exists (select 1 from jsonb_array_elements(j -> 'locations') l where l ->> 'id' = loc2::text
+                 and l -> 'line_choices' @> '[{"line": "rent", "state": "not_used", "from_month": "2026-04-01"}, {"line": "rent", "state": "used", "from_month": "2026-08-01"}]') then v := v || ' set-up does not list them;'; end if;
+  -- an earlier start replaces the later ones
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L, %L)', org, loc2, 'rent', 'not_used', '2026-02-01'));
+  select count(*) || ' ' || min(state) into r from private.fin_not_used where location_id = loc2 and line = 'rent';
+  if r is distinct from '1 not_used' then v := v || ' replaced ' || coalesce(r, 'none'); end if;
+  if pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L, %L)', org, loc2, 'rent', 'not_used', '2026-02-15')) not like 'ERR:22023%' then v := v || ' from the 15th;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S9' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/9): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE SETUP TESTS PASSED (%/9)', passed;
 end;
 $t$;

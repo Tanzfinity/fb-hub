@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 3/6: bills and regular monthly costs.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 3.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE COSTS TESTS PASSED (15/15)". Development database only.
+-- Self-rolling-back. success → "FINANCE COSTS TESTS PASSED (17/17)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -103,7 +103,7 @@ begin
   r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc2, 'line', 'stock_food', 'area', 'food_drink'));
   if r like 'ERR%' or pg_temp.cost(org, loc2, '2026-03-01', 'stock_food') is distinct from 10000 then v := v || ' owned by bills ' || r; end if;
   -- owned elsewhere later: the bill stays on record and is not counted as well
-  perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc2, 'stock', 'stock'));
+  perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, null, true)', org, loc2, 'stock', 'stock'));
   if pg_temp.cost(org, loc2, '2026-03-01', 'stock_food') is not null then v := v || ' counted twice;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('C3' || v); end if;
 
@@ -231,7 +231,78 @@ begin
   if pg_temp.cost(org, loc, '2026-03-01', 'stock_food') is distinct from -300 then v := v || ' counted as ' || coalesce(pg_temp.cost(org, loc, '2026-03-01', 'stock_food')::text, 'none'); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('C15' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE COSTS TESTS FAILED (%/15): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE COSTS TESTS PASSED (%/15)', passed;
+  -- C16 typed sales of a month: who may, what is accepted, and never into the figure of another source
+  v := '';
+  if pg_temp.as_user(ud, format('select public.fin_save_sales(%L, %L, %L, %L, 100)', org, loc, 'sales_rooms', '2026-03-01')) not like 'ERR:42501%' then v := v || ' no permission;'; end if;
+  if pg_temp.as_user(ug, format('select public.fin_save_sales(%L, %L, %L, %L, 100)', org, loc2, 'sales_rooms', '2026-03-01')) not like 'ERR:42501%' then v := v || ' other property;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_save_sales(%L, null, %L, %L, 100)', org, 'sales_rooms', '2026-03-01')) not like 'ERR:22023%' then v := v || ' no property;'; end if;
+  if pg_temp.as_user(ub, format('select public.fin_save_sales(%L, %L, %L, %L, 100)', org, loc, 'sales_rooms', '2026-03-01')) not like 'ERR:42501%' then v := v || ' business B;'; end if;
+  if pg_temp.as_user(ub, format('select public.fin_save_sales(%L, %L, %L, %L, 100)', org_b, loc, 'sales_rooms', '2026-03-01')) not like 'ERR:42501%' then v := v || ' property of A;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 100)', org, loc, 'sales_rooms', '2026-03-01'), 'aal1') not like 'ERR:42501%' then v := v || ' aal1;'; end if;
+  foreach r in array array['sales_rooms|2026-03-01|-1', 'sales_rooms|2040-03-01|1', 'sales_rooms|infinity|1', 'rent|2026-03-01|1', 'sales_lottery|2026-03-01|1', 'sales_rooms|2026-03-01|100000000001'] loop
+    if pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, %L)', org, loc, split_part(r, '|', 1), split_part(r, '|', 2), split_part(r, '|', 3))) not like 'ERR:22023%' then v := v || ' accepted ' || r; end if;
+  end loop;
+  r := pg_temp.as_user(ug, format('select public.fin_save_sales(%L, %L, %L, %L, 123456)', org, loc, 'sales_rooms', '2026-03-20')); if r <> '' then v := v || ' save ' || r; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 777)', org, loc2, 'sales_rooms', '2026-03-01'));
+  r := pg_temp.as_user(ug, format('select string_agg(figure || %L || month || %L || net_pence, %L) from public.fin_sales(%L, null, %L, %L)', ' ', ' ', ',', org, '2026-01-01', '2026-12-01'));
+  if r <> 'sales_rooms 2026-03-01 123456' then v := v || ' list ' || r; end if;
+  if pg_temp.as_user(ub, format('select count(*) from public.fin_sales(%L, null, %L, %L)', org, '2026-01-01', '2026-12-01')) not like 'ERR:42501%' then v := v || ' read by B;'; end if;
+  if exists (select 1 from public.audit_logs where organisation_id = org and entity_type = 'fin_sales' and ((changes - 'fields') <> '{}' or changes::text ~ '123456'))
+     or not exists (select 1 from public.audit_logs where organisation_id = org and entity_type = 'fin_sales') then v := v || ' audit;'; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'sales_spa', 'takings'));
+  if pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 100)', org, loc, 'sales_spa', '2026-03-01')) not like 'ERR:22023%takings%' then v := v || ' typed beside chosen takings;'; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, null)', org, loc, 'sales_rooms', '2026-03-01')); if r <> '' then v := v || ' remove ' || r; end if;
+  if pg_temp.as_user(uo, format('select count(*) from public.fin_sales(%L, %L, %L, %L)', org, loc, '2026-01-01', '2026-12-01')) <> '0' then v := v || ' not removed;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C16' || v); end if;
+
+  -- C17 changing who counts a figure lists the bills, regular costs and typed sales that would stop counting, and changes nothing until confirmed
+  v := '';
+  execute $f$
+    create function pg_temp.src(p_uid uuid, p_org uuid, p_loc uuid, p_figure text, p_owner text, p_from text, p_confirm boolean) returns text language plpgsql as $b$
+    declare d text; m text;
+    begin
+      perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+      perform set_config('role', 'authenticated', true);
+      perform public.fin_set_source(p_org, p_loc, p_figure, p_owner, null, p_from::date, p_confirm);
+      perform set_config('role', 'none', true);
+      return 'saved';
+    exception when others then
+      get stacked diagnostics d = pg_exception_detail, m = message_text;
+      perform set_config('role', 'none', true);
+      return sqlstate || ' ' || m || ' ' || coalesce(d, '');
+    end $b$ $f$;
+  delete from private.fin_bills where organisation_id = org;
+  delete from private.fin_regular_costs where organisation_id = org;
+  delete from private.fin_sources where organisation_id = org;
+  perform pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'cleaning', 'supplier_name', 'Year contract', 'bill_date', '2026-01-01', 'to_month', '2026-12-01'));
+  perform pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'cleaning', 'supplier_name', 'January only', 'bill_date', '2026-01-05'));
+  perform pg_temp.bill(uo, org, jsonb_build_object('location_id', loc2, 'line', 'cleaning', 'supplier_name', 'Site Two', 'bill_date', '2026-08-05'));
+  perform pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Window cleaner', 'line', 'cleaning', 'net_pence', 100, 'from_month', '2026-02-01')));
+  r := pg_temp.src(uo, org, loc, 'cleaning', 'stock', '2026-07-01', false);
+  if r not like '22023 %stop counting%Year contract%Window cleaner%' or r ~ 'January only|Site Two|pence' then v := v || ' list ' || r; end if;
+  if exists (select 1 from private.fin_sources where location_id = loc) then v := v || ' saved without confirming;'; end if;
+  r := pg_temp.src(uo, org, loc, 'cleaning', 'stock', '2026-07-01', true); if r <> 'saved' then v := v || ' confirmed ' || r; end if;
+  -- the same choice again stops nothing more; taking it back neither
+  r := pg_temp.src(uo, org, loc, 'cleaning', 'stock', '2026-08-01', false); if r <> 'saved' then v := v || ' again ' || r; end if;
+  r := pg_temp.src(uo, org, loc, 'cleaning', null, '2026-07-01', false); if r <> 'saved' then v := v || ' taken back ' || r; end if;
+  r := pg_temp.src(uo, org, loc, 'cleaning', 'bills', null, false); if r <> 'saved' then v := v || ' to bills ' || r; end if;
+  if pg_temp.src(uo, org, loc, 'cleaning', 'none', '2027-01-01', false) not like '22023%Window cleaner%' then v := v || ' to none;'; end if;
+  -- credit notes for stock still come off what Stock counts
+  perform pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'stock_food', 'area', 'food_drink', 'supplier_name', 'Butcher', 'is_credit', true));
+  r := pg_temp.src(uo, org, loc, 'stock', 'stock', null, false); if r <> 'saved' then v := v || ' credit note ' || r; end if;
+  if pg_temp.src(uo, org, loc, 'stock', 'none', null, false) not like '22023%Butcher%' then v := v || ' credit note to none;'; end if;
+  -- typed sales
+  perform pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 100)', org, loc, 'sales_rooms', '2026-03-01'));
+  if pg_temp.src(uo, org, loc, 'sales_rooms', 'takings', null, false) not like '22023%2026-03-01%' then v := v || ' typed sales;'; end if;
+  r := pg_temp.src(uo, org, loc, 'sales_rooms', 'typed', null, false); if r <> 'saved' then v := v || ' stay typed ' || r; end if;
+  -- typed wages: somebody without pay access is told that there are some, not which
+  perform pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'wages', 'area', 'shared', 'supplier_name', 'Payroll of Pat'));
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, id, 'finance.manage' from public.roles where organisation_id = org and key = 'general_manager' on conflict do nothing;
+  r := pg_temp.src(ug, org, loc, 'wages', 'none', null, false); if r not like '22023%"pay_costs": true%' or r ~ 'Payroll|2026' then v := v || ' wages without pay access ' || r; end if;
+  if pg_temp.src(uo, org, loc, 'wages', 'none', null, false) not like '22023%Payroll of Pat%' then v := v || ' wages;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C17' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE COSTS TESTS FAILED (%/17): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE COSTS TESTS PASSED (%/17)', passed;
 end;
 $t$;

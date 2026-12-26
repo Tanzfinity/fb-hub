@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 1 (3/6): bills and regular monthly costs (26/12/2026).
+-- Taventra Hub · Finance Part 1 (3/6): bills, regular monthly costs and typed sales (26/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 3.
 --
 --  * Amounts are whole pence without VAT. A bill covering several months (36 at most) is split evenly:
@@ -15,6 +15,10 @@
 --  * The same supplier and reference twice is refused only when the caller may see the first one; a credit note may
 --    quote the number of the bill it corrects.
 --  * Costs below EBITDA need the whole business. Tax belongs to the company, never to a property.
+--  * Sales can be typed as one amount without VAT for a property, type of sales and month (private.fin_sales), so a business
+--    with Finance only has a full profit and loss. That is one more source, never added to takings, events or treatments:
+--    refused once the business has chosen another source, and the business is asked when a month has both. Days are typed
+--    as takings, in the Rota module.
 -- Tests: supabase/tests/fin_costs_test.sql.
 
 create table private.fin_bills (
@@ -87,9 +91,26 @@ create index fin_regular_costs_line_idx on private.fin_regular_costs (line);
 create index fin_regular_costs_created_by_idx on private.fin_regular_costs (created_by);
 create index fin_regular_costs_ended_by_idx on private.fin_regular_costs (ended_by);
 
+-- Sales of a month typed in Finance: one amount without VAT for each property and type of sales. £0 is an amount.
+create table private.fin_sales (
+  location_id uuid not null,
+  figure text not null check (figure in ('sales_rooms', 'sales_food_drink', 'sales_events', 'sales_spa', 'sales_other')),
+  month date not null check (extract(day from month) = 1),
+  organisation_id uuid not null references public.organisations (id) on delete cascade,
+  net_pence bigint not null check (net_pence between 0 and 100000000000),
+  entered_by uuid references public.profiles (id) on delete set null,
+  updated_at timestamptz not null default now(),
+  primary key (location_id, figure, month),
+  foreign key (location_id, organisation_id) references public.locations (id, organisation_id)
+);
+create index fin_sales_location_idx on private.fin_sales (location_id, organisation_id);
+create index fin_sales_org_idx on private.fin_sales (organisation_id, month);
+create index fin_sales_entered_by_idx on private.fin_sales (entered_by);
+
+alter table private.fin_sales enable row level security;
 alter table private.fin_bills enable row level security;
 alter table private.fin_regular_costs enable row level security;
-revoke all on private.fin_bills, private.fin_regular_costs from public, anon, authenticated;
+revoke all on private.fin_bills, private.fin_regular_costs, private.fin_sales from public, anon, authenticated;
 
 create function private.fin_spread(p_pence bigint, p_from date, p_to date)
 returns table (month date, pence bigint)
@@ -471,15 +492,130 @@ language sql stable security definer set search_path = '' as $$
   group by x.line, x.area;
 $$;
 
+-- p_net_pence null: take the amount away. Refused when the business has chosen another source for these sales that month.
+create function public.fin_save_sales(p_org uuid, p_location uuid, p_figure text, p_month date, p_net_pence bigint)
+returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  m0 constant date := date_trunc('month', p_month)::date;
+  s record;
+  v_found boolean;
+begin
+  if p_location is null then raise exception 'Choose a property.' using errcode = '22023'; end if;
+  perform private.require_finance(p_org, 'finance.bills', p_location);
+  if p_figure is null or p_figure not in ('sales_rooms', 'sales_food_drink', 'sales_events', 'sales_spa', 'sales_other') then
+    raise exception 'Choose the type of sales.' using errcode = '22023';
+  end if;
+  perform private.fin_check_months(p_org, p_month, p_month, 1);
+  if p_net_pence not between 0 and 100000000000 then
+    raise exception 'Enter sales without VAT, £0 or more.' using errcode = '22023';
+  end if;
+  perform private.fin_lock(p_org);
+  perform private.fin_check_open(p_org, p_location, m0, m0);
+  select true into v_found from private.fin_sales x where x.location_id = p_location and x.figure = p_figure and x.month = m0;
+  if p_net_pence is null then
+    if v_found is null then return; end if;
+    delete from private.fin_sales x where x.location_id = p_location and x.figure = p_figure and x.month = m0;
+  else
+    select * into s from private.fin_source(p_org, p_location, p_figure, m0);
+    if s.chosen and s.owner <> 'typed' then
+      raise exception 'These sales %. Change this in Finance settings to type them instead.',
+        case s.owner when 'takings' then 'come from takings' when 'events' then 'come from Events' when 'spa' then 'come from Spa' else 'are set as not used' end
+        using errcode = '22023';
+    end if;
+    insert into private.fin_sales (location_id, figure, month, organisation_id, net_pence, entered_by)
+    values (p_location, p_figure, m0, p_org, p_net_pence, (select auth.uid()))
+    on conflict (location_id, figure, month) do update set net_pence = excluded.net_pence, entered_by = excluded.entered_by, updated_at = now();
+  end if;
+  perform private.fin_mark_stale(p_org, false, p_location, m0, m0);
+  perform private.fin_audit(p_org, case when p_net_pence is null then 'delete' when v_found then 'update' else 'insert' end, 'fin_sales', p_location, array[p_figure]);
+end;
+$$;
+
+-- Typed sales of the months asked for. p_location null: every property the caller covers.
+create function public.fin_sales(p_org uuid, p_location uuid, p_from date, p_to date)
+returns table (location_id uuid, figure text, month date, net_pence bigint, updated_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare v_mine uuid[];
+begin
+  if not coalesce(private.fin_can(p_org, 'finance.view'), false) then
+    raise exception 'You do not have permission to do that.' using errcode = '42501';
+  end if;
+  if p_location is not null then perform private.require_finance(p_org, 'finance.view', p_location); end if;
+  perform private.fin_check_day(p_from), private.fin_check_day(p_to);
+  v_mine := array(select private.fin_locations(p_org));
+  return query
+  select x.location_id, x.figure, x.month, x.net_pence, x.updated_at from private.fin_sales x
+  where x.organisation_id = p_org and x.month between date_trunc('month', p_from)::date and p_to
+    and case when p_location is not null then x.location_id = p_location else x.location_id = any (v_mine) end
+  order by x.month desc, x.location_id, x.figure;
+end;
+$$;
+
+-- Whether something typed in counts while this owner has the figure. Not chosen: it counts, or the business is asked.
+create function private.fin_counts(p_kind text, p_is_credit boolean, p_figure text, p_owner text, p_chosen boolean)
+returns boolean
+language sql immutable set search_path = '' as $$
+  select not p_chosen or p_owner = case when p_kind = 'sales' then 'typed' else 'bills' end or (p_is_credit and p_figure = 'stock' and p_owner = 'stock');
+$$;
+
+-- Bills, regular costs and typed sales of one property that count for a figure in some month from p_from on.
+create function private.fin_counting(p_org uuid, p_location uuid, p_figure text, p_from date)
+returns setof private.fin_counted
+language sql stable security definer set search_path = '' as $$
+  with x as (
+    select 'bill' as kind, b.id, b.supplier_name as name, b.reference, b.line, b.from_month, b.to_month, b.is_credit
+    from private.fin_bills b where b.organisation_id = p_org and b.location_id = p_location and b.voided_at is null and not b.is_capital and private.fin_line_figure(b.line) = p_figure
+    union all
+    select 'regular', c.id, c.name, null, c.line, c.from_month, c.to_month, false
+    from private.fin_regular_costs c where c.organisation_id = p_org and c.location_id = p_location and private.fin_line_figure(c.line) = p_figure
+      and (c.to_month is null or c.to_month >= c.from_month)
+    union all
+    select 'sales', null, null, null, s.figure, s.month, s.month, false from private.fin_sales s where s.organisation_id = p_org and s.location_id = p_location and s.figure = p_figure
+  )
+  select x.kind, x.id, x.name, x.reference, x.line, x.from_month, x.to_month, x.is_credit from x
+  where (x.to_month is null or x.to_month >= date_trunc('month', p_from)::date)
+    and exists (select 1
+      from (select greatest(x.from_month, p_from) as day union select c.from_day from private.fin_sources c
+            where c.location_id = p_location and c.figure = p_figure and c.from_day > greatest(x.from_month, p_from) and (x.to_month is null or c.from_day <= x.to_month)) d
+      cross join lateral private.fin_source(p_org, p_location, p_figure, d.day) s
+      where private.fin_counts(x.kind, x.is_credit, p_figure, s.owner, s.chosen));
+$$;
+
+-- Which of these no longer count, now that the choice from p_from has changed. Null: none. The newest 100, and how many more.
+create function private.fin_stops(p_org uuid, p_location uuid, p_figure text, p_from date, p_counted private.fin_counted[])
+returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with x as (
+    select c.*, row_number() over (order by c.from_month desc, c.id) as n
+    from unnest(p_counted) c cross join lateral private.fin_source(p_org, p_location, p_figure, greatest(c.from_month, p_from)) s
+    where not private.fin_counts(c.kind, c.is_credit, p_figure, s.owner, s.chosen)
+  ), told as (
+    -- typed wages: somebody without pay access hears that there are some, no more
+    select x.*, x.n <= 100 and (p_figure <> 'wages' or coalesce(private.fin_sees_pay(p_org), false)) as listed from x
+  )
+  select jsonb_build_object(
+    'bills', coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'reference', t.reference, 'line', t.line, 'from_month', t.from_month, 'to_month', t.to_month) order by t.n)
+                      filter (where t.listed and t.kind = 'bill'), '[]'),
+    'regular_costs', coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'line', t.line, 'from_month', t.from_month, 'to_month', t.to_month) order by t.n)
+                              filter (where t.listed and t.kind = 'regular'), '[]'),
+    'sales_months', coalesce(jsonb_agg(t.from_month order by t.n) filter (where t.listed and t.kind = 'sales'), '[]'),
+    'more', case when p_figure = 'wages' and not coalesce(private.fin_sees_pay(p_org), false) then 0 else count(*) filter (where not t.listed) end,
+    'pay_costs', p_figure = 'wages')
+  from told t having count(*) > 0;
+$$;
+
 do $g$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('public', 'private') and p.proname like 'fin\_%'
-             and (n.nspname = 'private' or p.proname in ('fin_save_bill', 'fin_void_bill', 'fin_bills', 'fin_save_regular_cost', 'fin_end_regular_cost', 'fin_regular_costs')) loop
+             and (n.nspname = 'private' or p.proname in ('fin_save_bill', 'fin_void_bill', 'fin_bills', 'fin_save_regular_cost', 'fin_end_regular_cost', 'fin_regular_costs', 'fin_save_sales', 'fin_sales')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
 end;
 $g$;
 grant execute on function public.fin_save_bill(uuid, jsonb), public.fin_void_bill(uuid, uuid, text), public.fin_bills(uuid, uuid, date, date),
-  public.fin_save_regular_cost(uuid, jsonb), public.fin_end_regular_cost(uuid, uuid, date), public.fin_regular_costs(uuid, uuid) to authenticated;
+  public.fin_save_regular_cost(uuid, jsonb), public.fin_end_regular_cost(uuid, uuid, date), public.fin_regular_costs(uuid, uuid),
+  public.fin_save_sales(uuid, uuid, text, date, bigint), public.fin_sales(uuid, uuid, date, date) to authenticated;
