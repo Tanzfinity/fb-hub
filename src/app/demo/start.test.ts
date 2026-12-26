@@ -4,7 +4,7 @@ const rpc = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc }) }));
 
 import { startDemo } from "./actions";
-import { RETRY_WAITS_MS, startWithRetry, type StartResult } from "./start";
+import { GO_LIMIT_MS, RETRY_WAITS_MS, startWithRetry, type StartResult } from "./start";
 
 describe("startWithRetry", () => {
   const wait = vi.fn<(ms: number) => Promise<void>>(async () => {});
@@ -50,6 +50,24 @@ describe("startWithRetry", () => {
     const call = vi.fn(async () => Promise.reject(new TypeError("Failed to fetch")));
     expect(await startWithRetry(call, { wait, onRetry })).toEqual({ error: "unavailable" });
     expect(call).toHaveBeenCalledTimes(3);
+  });
+
+  it("gives up on a go that never answers, and tries again", async () => {
+    vi.useFakeTimers();
+    try {
+      const call = vi
+        .fn<() => Promise<StartResult>>()
+        .mockReturnValueOnce(new Promise(() => {}))
+        .mockResolvedValueOnce({ slug: "demo-1" });
+      const result = startWithRetry(call, { wait });
+      await vi.advanceTimersByTimeAsync(GO_LIMIT_MS - 1);
+      expect(call).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await result).toEqual({ slug: "demo-1" });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("stops when the visitor leaves the page during a wait", async () => {
