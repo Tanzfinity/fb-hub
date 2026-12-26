@@ -62,9 +62,6 @@ const INCOME =
   /^(?:(?:other|operating|trading|total)\s+)*(?:income|turnover|sales|revenues?|takings)\b/i;
 const COST =
   /\bcosts?\b|expens|overhead|expenditure|^less\b|^purchases\b|administrati|^tax|marketing/i;
-const MONEY_HELD =
-  /\b(asset|liabilit|equity|bank|cash|debtor|creditor|capital and reserves|balance sheet)/i;
-
 /** Whether a heading or an account type is about income or costs; null when it does not say. */
 export function kindOfHeading(text: string | null): "income" | "cost" | null {
   if (!text) return null;
@@ -127,8 +124,12 @@ const SALES: Rule[] = [
   [/\b(events?|weddings?|conferences?|functions?|banquet(ing)?)\b/i, "sales_events"],
   [/\b(spa|treatments?)\b/i, "sales_spa"],
 ];
+/**
+ * Money held or owed, never part of a profit. Only when it is the whole name: "Bank charges" and "Bank account fees" are
+ * costs, and a heading proves nothing. A wrong guess here would take a cost out of the profit.
+ */
 const HELD =
-  /\b(debtors?|creditors?|bank (account|current|deposit)|petty cash|vat (control|liability|input|output)|paye control|accumulated depreciation|share capital|retained earnings|opening stock balance)\b/i;
+  /^(?:(?:business\s+)?bank(?:\s+(?:current|deposit|savings))?(?:\s+account)?|(?:business\s+)?(?:current|deposit|savings)\s+account|petty\s+cash|cash\s+(?:at|in)\s+(?:the\s+)?bank(?:\s+and\s+in\s+hand)?|(?:trade\s+|other\s+|sundry\s+)?(?:debtors?|creditors?)|trade\s+(?:receivables|payables)|vat(?:\s+(?:liability|input|output|on\s+(?:sales|purchases)))|(?:vat|paye(?:\s*(?:\/|and|&)\s*nic?)?|wages|net\s+wages|pension)\s+control|accumulated\s+depreciation|share\s+capital|retained\s+(?:earnings|profits?)|opening\s+stock\s+balance)(?:\s+(?:control|ledger))?(?:\s+account)?$/i;
 
 /** The likely line, or null when the words do not say. */
 export function suggest(a: { name: string; heading: string | null }): Match | null {
@@ -136,7 +137,7 @@ export function suggest(a: { name: string; heading: string | null }): Match | nu
     const rule = rules.find(([words]) => words.test(a.name));
     return rule ? matchOf(rule[1], rule[2]) : null;
   };
-  if (HELD.test(a.name) || (a.heading && MONEY_HELD.test(a.heading))) return matchOf(LEFT_OUT);
+  if (HELD.test(a.name.trim())) return matchOf(LEFT_OUT);
   const kind = kindOfHeading(a.heading);
   const saysSales = /\b(sales|income|revenue|takings|turnover)\b/i.test(a.name);
   if (kind === "income" || (kind === null && saysSales && !/\bcosts?\b/i.test(a.name))) {

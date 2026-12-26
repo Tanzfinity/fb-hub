@@ -18,11 +18,35 @@ export type Preview = { file: string; parsed: ParsedAccounts; check: ImportCheck
 export const savedChoices = (check: ImportCheck): Choices =>
   Object.fromEntries(check.matches.map((m) => [m.key, matchOf(m.line, m.area)]));
 
-/** What an account starts with: its saved match, else a suggestion. */
-export function startingChoices(p: ParsedAccounts, check: ImportCheck): Choices {
+const usable = (m: Match | null, lines: readonly string[]) =>
+  m === null || m.line === LEFT_OUT || lines.includes(m.line);
+
+/** What an account starts with: its saved match, else a suggestion among the lines this person can use (accountLines). */
+export function startingChoices(
+  p: ParsedAccounts,
+  check: ImportCheck,
+  lines: readonly string[],
+): Choices {
   const saved = savedChoices(check);
-  return Object.fromEntries(p.accounts.map((a) => [a.key, saved[a.key] ?? suggest(a)]));
+  return Object.fromEntries(
+    p.accounts.map((a) => {
+      const guess = suggest(a);
+      return [a.key, saved[a.key] ?? (usable(guess, lines) ? guess : null)];
+    }),
+  );
 }
+
+/** The accounts that seem to belong on a line this person cannot use here, with that line. */
+export const linesNotMine = (
+  p: ParsedAccounts,
+  lines: readonly string[],
+): Record<string, MatchLine> =>
+  Object.fromEntries(
+    p.accounts.flatMap((a) => {
+      const guess = suggest(a);
+      return guess && !usable(guess, lines) ? [[a.key, guess.line]] : [];
+    }),
+  );
 
 /** An account that was matched before is an account: it is not asked again. */
 export const startingAnswers = (p: ParsedAccounts, check: ImportCheck): Record<string, Answer> => {
@@ -44,6 +68,8 @@ export type MonthPreview = MonthSum & {
   importedAt: string | null;
   /** Left out by the person: not in the profit, but in the file's own total. */
   leftOut: number;
+  /** Something is left out, also when it makes nothing together. */
+  isLeftOut: boolean;
 };
 
 /** Each month against the file's own total. */
@@ -58,6 +84,7 @@ export function monthsOf(p: ParsedAccounts, check: ImportCheck, choices: Choices
         ...m,
         state: of?.state ?? "new",
         importedAt: of?.imported_at ?? null,
+        isLeftOut: read.rows.some((r, i) => out[i] && !!r.amounts[m.month]),
         leftOut: read.rows.reduce((t, r, i) => t + (out[i] ? (r.amounts[m.month] ?? 0) : 0), 0),
       };
     }),

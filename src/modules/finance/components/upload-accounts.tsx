@@ -14,11 +14,12 @@ import type { ActionResult } from "@/core/action-result";
 import { formatPence } from "@/core/money";
 import { formatDate } from "@/core/time";
 import { checkAccounts, importAccounts } from "../import/actions";
-import type { MatchLine } from "../import/match";
+import { LEFT_OUT, type MatchLine } from "../import/match";
 import { ACCOUNTS_MAX_BYTES, answered, type AccountRow, type Answer } from "../import/parse";
 import {
   canSave,
   changedMatches,
+  linesNotMine,
   monthsOf,
   same,
   savedChoices,
@@ -28,6 +29,7 @@ import {
   type Preview,
 } from "../import/preview";
 import { formatMonth } from "../months";
+import { WHOLE_BUSINESS } from "../schemas";
 import type { SetupLine } from "../setup";
 import { chosen, MatchRows, useEffectWords, type AccountToMatch } from "./account-matches";
 import { MonthSelect } from "./cost-fields";
@@ -35,6 +37,7 @@ import { MonthSelect } from "./cost-fields";
 type Place = { orgSlug: string; locationId: string; name: string };
 /** What one request can hold, with room for the other fields. */
 const REQUEST_MAX = 960 * 1024;
+const GONE_SHOWN = 20;
 
 /**
  * Upload, preview, match, save. The file stays in the browser until "Save", and is sent a second time then: the
@@ -62,6 +65,7 @@ export function UploadAccounts({
   const [choices, setChoices] = useState<Choices>({});
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
 
+  const usable = lines.map((l) => l.key);
   const check = async (_: ActionResult, fd: FormData): Promise<ActionResult> => {
     const file = fd.get("file");
     if (!(file instanceof File) || file.size === 0 || file.size > ACCOUNTS_MAX_BYTES)
@@ -72,7 +76,7 @@ export function UploadAccounts({
     if (result.status === "success" && result.data) {
       const preview = result.data as Preview;
       setChoices((old) => {
-        const start = startingChoices(preview.parsed, preview.check);
+        const start = startingChoices(preview.parsed, preview.check, usable);
         // Checked again: what the person chose stays.
         return found
           ? Object.fromEntries(Object.entries(start).map(([k, m]) => [k, k in old ? old[k] : m]))
@@ -171,6 +175,7 @@ function CheckedAccounts({
   close: () => void;
 }) {
   const t = useTranslations("finance.import");
+  const tf = useTranslations("finance");
   const tc = useTranslations("common");
   const profit = useProfitWords();
   const words = useEffectWords();
@@ -182,7 +187,17 @@ function CheckedAccounts({
   const unanswered = parsed.questions.length > 0;
   const { mode, months, rows } = monthsOf(parsed, checked, choices);
   const saved = savedChoices(checked);
-  const start = startingChoices(parsed, checked);
+  const usable = lines.map((l) => l.key);
+  const start = startingChoices(parsed, checked, usable);
+  const notMine = linesNotMine(parsed, usable);
+  const notes = Object.fromEntries(
+    Object.entries(notMine).map(([key, line]) => [
+      key,
+      line === "tax" && place.locationId !== WHOLE_BUSINESS
+        ? t("match.taxNote")
+        : t("match.notMine", { line: tf(`lines.${line}` as "lines.rent") }),
+    ]),
+  );
   const accounts = rows.map((r): AccountToMatch & { key: string } => ({
     key: r.key,
     code: r.code,
@@ -195,6 +210,11 @@ function CheckedAccounts({
   const set = (key: string, line: MatchLine | null, area?: string) =>
     setChoices((old) => ({ ...old, [key]: chosen(line, area) }));
 
+  // An account with an amount that somebody leaves out changes the profit: it is said, not only counted.
+  // Bank, VAT and money owed belong in a trial balance, so there the amount beside each month is enough.
+  const gone = parsed.debitCredit
+    ? []
+    : accounts.filter((a) => choices[a.key]?.line === LEFT_OUT && a.pence !== 0);
   const open = months.filter(canSave);
   const fresh = open.filter((m) => m.state !== "same");
   const matches = changedMatches(choices, saved);
@@ -238,7 +258,7 @@ function CheckedAccounts({
                   {t(`state.${m.state}`, { when: m.importedAt ? formatDate(m.importedAt) : "" })}
                   {m.month === now ? ` ${t("openMonth")}` : ""}
                 </p>
-                {m.leftOut ? <p>{t("leftOutAmount", { amount: words(m.leftOut) })}</p> : null}
+                {m.isLeftOut ? <p>{t("leftOutAmount", { amount: words(m.leftOut) })}</p> : null}
               </>
             }
             word={
@@ -250,14 +270,28 @@ function CheckedAccounts({
                     ? t("answerWord")
                     : parsed.unproved
                       ? t("checkPeriod")
-                      : t("agrees")
+                      : m.isLeftOut
+                        ? t("leftOutWord", { amount: formatPence(Math.abs(m.leftOut)) })
+                        : t("agrees")
             }
             alert={
               m.difference !== null &&
-              (m.difference !== 0 || unanswered || parsed.unproved !== null)
+              (m.difference !== 0 || unanswered || parsed.unproved !== null || m.isLeftOut)
             }
           />
         ))}
+        {gone.slice(0, GONE_SHOWN).map((a) => (
+          <ActionRow
+            key={a.key}
+            title={[a.code, a.name].filter(Boolean).join(" ")}
+            meta={t("goneMeta")}
+            word={words(a.pence)}
+            alert
+          />
+        ))}
+        {gone.length > GONE_SHOWN ? (
+          <ActionRow title={t("goneMore", { count: gone.length - GONE_SHOWN })} alert />
+        ) : null}
         {parsed.leftOut.length ? (
           <OpenRow
             title={t("leftOutTitle")}
@@ -313,6 +347,7 @@ function CheckedAccounts({
           key={group}
           title={t(`match.${group}`)}
           hint={t(`match.${group}Hint`)}
+          notes={notes}
           accounts={accounts.filter((a) => inGroup(a.key))}
           choices={choices}
           onChange={set}

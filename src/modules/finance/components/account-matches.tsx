@@ -37,6 +37,7 @@ export function MatchRows({
   choices,
   onChange,
   lines,
+  notes = {},
 }: {
   title: string;
   hint: string;
@@ -45,6 +46,8 @@ export function MatchRows({
   onChange: (key: string, line: MatchLine | null, area?: string) => void;
   /** The lines this person can use here (accountLines). */
   lines: readonly SetupLine[];
+  /** What to say under an account while it has no line, by its key. */
+  notes?: Record<string, string>;
 }) {
   const t = useTranslations("finance.import.match");
   const tf = useTranslations("finance");
@@ -75,6 +78,7 @@ export function MatchRows({
               <div className="min-w-0">
                 <p className="leading-[1.45] font-semibold break-words">{name}</p>
                 <p className="text-muted-foreground text-sm">{words(a.pence)}</p>
+                {!m && notes[a.key] ? <p className="text-sm">{notes[a.key]}</p> : null}
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <Select

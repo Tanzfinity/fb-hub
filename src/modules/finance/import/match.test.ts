@@ -30,6 +30,34 @@ describe("suggest", () => {
     "says nothing about %s",
     (name) => expect(suggest({ name, heading: null })).toBeNull(),
   );
+  it.each([
+    ["Bank charges", "Bank Charges and Interest", null],
+    ["Staff wages", "Bank Holiday Pay", "wages"],
+    ["Cash shortages", "Cash Differences", null],
+    ["Insurance", "Balance sheet items", "insurance"],
+    ["Bank account fees", null, null],
+    ["Bad debtors written off", "Expenses", null],
+    ["Petty cash expenses", null, null],
+  ])("%s under %s is never left out by a suggestion", (name, heading, line) =>
+    expect(suggest({ name, heading })?.line ?? null).toBe(line),
+  );
+  it.each([
+    "Bank current account",
+    "Current account",
+    "Business bank account",
+    "Petty cash",
+    "Cash at bank",
+    "VAT control account",
+    "VAT liability",
+    "Trade debtors",
+    "Trade creditors control",
+    "Debtors control account",
+    "PAYE control",
+    "Accumulated depreciation",
+    "Retained earnings",
+  ])("%s is money held or owed, wherever it stands", (name) =>
+    expect(suggest({ name, heading: null })?.line).toBe(LEFT_OUT),
+  );
   it("a cost section never gives a sales line", () => {
     expect(suggest({ name: "Room sales", heading: "Cost of sales" })).toBeNull();
   });

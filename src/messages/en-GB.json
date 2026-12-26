@@ -18469,7 +18469,9 @@
         "in": "{amount} income",
         "out": "{amount} cost",
         "allMonths": "The amounts below are for all the months in the file together.",
-        "nothing": "No amount"
+        "nothing": "No amount",
+        "notMine": "This looks like {line}. Someone who covers the whole business can match it.",
+        "taxNote": "This looks like company tax, which belongs to the company. Leave it out here, or upload the accounts of the whole business."
       },
       "listTitle": "Accounts uploaded",
       "none": "No accounts uploaded for {place} yet.",
@@ -18553,7 +18555,10 @@
         "total": "A total: leave it out"
       },
       "answerWord": "Answer first",
-      "answerFirst": "Some rows may be totals. Say what each of them is before you save."
+      "answerFirst": "Some rows may be totals. Say what each of them is before you save.",
+      "leftOutWord": "{amount} left out",
+      "goneMeta": "You leave this account out, so the profit is without it. If it is income or a cost, give it a line below.",
+      "goneMore": "{count, plural, one {# more account} other {# more accounts}} left out. They are listed below."
     }
   }
 }

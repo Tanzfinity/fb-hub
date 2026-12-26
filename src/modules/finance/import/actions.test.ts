@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   aal: "aal2",
   rpc: vi.fn(),
   check: {} as Record<string, unknown>,
+  setup: { whole_business: true, lines: [{ key: "wages", section: "wages" }] },
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -54,7 +55,8 @@ const form = (values: Record<string, string> = {}, csv = CSV, name = "accounts.c
   fd.set("file", new File([csv], name));
   return fd;
 };
-const saves = () => state.rpc.mock.calls.filter(([f, a]) => f !== "fin_import" || !a.p_check);
+const saves = () =>
+  state.rpc.mock.calls.filter(([f, a]) => f !== "fin_setup" && (f !== "fin_import" || !a.p_check));
 
 beforeEach(() => {
   state.permissions = new Set(["finance.view", "finance.manage", "pay.manage"]);
@@ -67,7 +69,7 @@ beforeEach(() => {
   };
   state.rpc.mockReset();
   state.rpc.mockImplementation(async (f: string, args: { p_check?: boolean }) => ({
-    data: f === "fin_import" && args.p_check ? state.check : 1,
+    data: f === "fin_setup" ? state.setup : f === "fin_import" && args.p_check ? state.check : 1,
     error: null,
   }));
 });

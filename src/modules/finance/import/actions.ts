@@ -6,7 +6,9 @@ import { londonToday } from "@/core/time";
 import { readSpreadsheet, SpreadsheetError } from "@/lib/spreadsheet";
 import { finance, read, refuse } from "../action-tools";
 import { formatMonth } from "../months";
+import { loadSetup } from "../data";
 import { checkFileSchema, importSchema, matchesSchema, removeImportSchema } from "../schemas";
+import { accountLines } from "../setup";
 import { matchOf } from "./match";
 import {
   ACCOUNTS_MAX_BYTES,
@@ -86,7 +88,8 @@ export async function checkAccounts(_: ActionResult, fd: FormData): Promise<Acti
       const form = await read(fd, checkFileSchema, ctx.t);
       const parsed = await readFile(ctx.t, form.file, form.month);
       const now = answered(parsed, form.answers);
-      const check = await look(ctx, form.locationId, now, (c) => startingChoices(now, c));
+      const lines = accountLines(await loadSetup(ctx.ws), form.locationId).map((l) => l.key);
+      const check = await look(ctx, form.locationId, now, (c) => startingChoices(now, c, lines));
       return { message: "", data: { file: form.file.name, parsed, check } satisfies Preview };
     },
     false,
