@@ -165,15 +165,16 @@ q "insert into public.organisation_modules (organisation_id, module_key) select 
 pay1="$(q "select id from public.locations where organisation_id = '$org' and name = 'Pay one'")"
 pay2="$(q "select id from public.locations where organisation_id = '$org' and name = 'Pay two'")"
 hold="reset role; lock table private.fin_closed_days in access exclusive mode"
-close() { echo "select public.fin_set_month_status('$org', '$1', '2026-06-01', 'locked', null, true)"; }
+close() { echo "select public.fin_set_month_status('$org', '$1', '2026-06-01', 'locked', null, true, ${2:-null})"; }
 one="(select t.membership_id from public.time_entries t where t.location_id = '$pay1' order by t.membership_id limit 1)"
 # as the records say, given out, the wages that are kept and the wages that are told
 kept() { echo "select concat_ws(' ', private.fin_clock_same('$org', m.location_id, m.month, m.rows, m.pension_bp), (select count(*) from private.fin_releases r where r.month_id = m.id),
   (select sum((x ->> 'amount_pence')::bigint) from jsonb_array_elements(m.rows) x where x ->> 'line' = 'wages')) from private.fin_months m where m.location_id = '$1' and m.status = 'locked'"; }
 race "R15 a pay rise while the month is being closed" \
   "$o1" "$hold; update private.pay_rates set amount_pence = 2000 where membership_id = $one" "$o2" "$(close "$pay1")" "$(kept "$pay1")" "t 1 700000"
+# the person's hours were in the first property's release, so the second one is hidden, which is confirmed
 race "R16 somebody moves to a property while it is being closed" \
-  "$o1" "$hold; update public.time_entries set location_id = '$pay2' where membership_id = $one" "$o2" "$(close "$pay2")" "$(kept "$pay2")" "t 1 800000"
+  "$o1" "$hold; update public.time_entries set location_id = '$pay2' where membership_id = $one" "$o2" "$(close "$pay2" "'hidden pay_changed'")" "$(kept "$pay2")" "t 1 800000"
 
 q "insert into auth.users (id, instance_id, aud, role, is_anonymous, created_at, updated_at)
    values ('$v', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', true, now(), now())" >/dev/null
