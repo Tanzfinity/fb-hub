@@ -153,14 +153,22 @@ export const askSchema = z.object({ id, who: z.string("budgetPerson") }).transfo
   }
   return { id: v.id, area: at.data, department: department || null, person: person || null };
 });
-export const readySchema = z.object({ id, area, ready: tick });
+/** The revision on the page. */
+const seen = z.preprocess(blank, z.coerce.number("stale").int("stale").min(1, "stale"));
+export const readySchema = z.object({
+  id,
+  area,
+  ready: tick,
+  seen: optional(z.coerce.number().int()),
+});
 export const moveSchema = z.object({
   id,
   to: z.enum(["send", "takeBack", "return", "approve"]),
   reason,
   confirm: tick,
+  seen,
 });
-export const deleteBudgetSchema = z.object({ id });
+export const deleteBudgetSchema = z.object({ id, seen });
 export const toRotaSchema = z.object({ id, replace: tick });
 export const importBudgetSchema = z.object({
   id,

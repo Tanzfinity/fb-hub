@@ -12,7 +12,8 @@
 --    changed. An approved budget never changes: a new version starts from it, with a reason, and replaces it when it is
 --    approved. One approved budget for each place and year.
 --  * The person who made or sent a budget cannot approve it, unless nobody else can approve budgets there: then
---    approved_alone says so. An approver who changed it, or who cannot see its wages, is asked first, and the record says so.
+--    approved_alone says so. Whoever made or changed the figures of a budget stays known in every copy of it (authors, changed_by),
+--    so a copy made by somebody else changes nothing. An approver who changed it, or who cannot see its wages, is asked first, and the record says so.
 --  * One department can fill in one part of the business (rooms, food and drink, events, spa, other). The person asked needs
 --    finance.budget and that department, sees and changes the lines of that part only, and sees nothing else of the budget.
 --  * Purchases are a list beside the budget. They are in no line, so never in EBITDA.
@@ -23,13 +24,15 @@
 --    their row says "hidden".
 --  * Somebody without pay access can plan wages: amounts they typed themselves are shown to them, and to nobody else without pay
 --    access. No pay rise is added to them, because the difference would give the rise away.
---  * finance.wage_totals: one amount a month for all wages of the budget, when somebody who can see pay has said that it is
+--  * finance.wage_totals: one amount a month for all wages of the APPROVED budget, when somebody who can see pay has said that it is
 --    for at least min_pay_group employees and every wage row is theirs. As soon as anybody else has typed or emptied one of
---    them there is no total: they could take their own amounts from it.
+--    them there is no total: they could take their own amounts from it. Drafts, waiting and replaced budgets have none, because the
+--    difference between two versions could be one person. The number of people stays behind when a budget is copied to another place.
 --    A budget of the whole business never gives that total: less the totals of its properties it would be the pay of the business itself.
 --  * The pay rise is shown to pay access only. Starting from the records copies pay as "may hold real pay", unseen.
 --  * The Rota shows its weekly budget to everybody who plans that property, so only somebody who can see pay can pass the wages on,
---    and only when they are for at least min_pay_group people.
+--    and only when they are for at least min_pay_group people and nobody could take their own typed amounts from the total.
+--  * Moves carry the revision that the person was shown, so an old page never approves, returns, sends or deletes other figures.
 --  * NOT covered, as in the profit and loss: comparing totals of two versions or months before and after one person changes.
 -- Tests: supabase/tests/fin_budgets_test.sql, src/modules/finance/budget.test.ts.
 
@@ -44,8 +47,9 @@ create table private.fin_budgets (
   started_from text not null check (started_from in ('year_before', 'two_years_before', 'budget', 'properties', 'file', 'empty')),
   based_on uuid references private.fin_budgets (id) on delete set null,
   author uuid references public.profiles (id) on delete set null,
+  authors uuid[] not null default '{}',      -- the author, and those of the budgets it was copied from
   created_at timestamptz not null default now(),
-  changed_by uuid[] not null default '{}',   -- everybody who changed an amount
+  changed_by uuid[] not null default '{}',   -- everybody who changed an amount, here or in a budget it was copied from
   sent_by uuid references public.profiles (id) on delete set null,
   sent_at timestamptz,
   returned_reason text check (char_length(btrim(returned_reason)) between 2 and 300),
@@ -154,13 +158,29 @@ language sql stable security definer set search_path = '' as $$
          or exists (select 1 from private.rls_department_assignments() a where a.organisation_id = b.organisation_id and a.department_id = d.id));
 $$;
 
+-- The caller made it, made a budget it was copied from, or sent it.
+create function private.fin_budget_own(b private.fin_budgets)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select auth.uid()) = any (b.authors) or (select auth.uid()) in (b.author, b.sent_by), false);
+$$;
+
+-- The page was opened before the latest change.
+create function private.fin_budget_check_seen(p_now bigint, p_seen bigint)
+returns void
+language plpgsql immutable set search_path = '' as $$
+begin
+  if p_now is distinct from p_seen then raise exception 'This budget has changed since you opened it. Load the page again to see it.' using errcode = '22023'; end if;
+end;
+$$;
+
 -- Another person who can approve this budget: an active member with the permission who covers the place.
 create function private.fin_budget_other_approver(b private.fin_budgets)
 returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.memberships m
-    where m.organisation_id = b.organisation_id and m.status = 'active' and m.user_id not in (select u from unnest(array[b.author, b.sent_by]) u where u is not null)
+    where m.organisation_id = b.organisation_id and m.status = 'active' and m.user_id not in (select u from unnest(b.authors || array[b.author, b.sent_by]) u where u is not null)
       and exists (select 1 from public.role_permissions rp where rp.role_id = m.role_id and rp.permission_key = 'finance.approve_budget')
       and (exists (select 1 from public.role_permissions rp where rp.role_id = m.role_id and rp.permission_key = 'locations.access_all')
            or not exists (
@@ -287,6 +307,7 @@ begin
   v_why := case
     when not v_totals then 'no_wage_totals'
     when b.location_id is null then 'budget_whole_business'
+    when b.status <> 'approved' then 'budget_not_approved'
     when exists (select 1 from private.fin_budget_lines l where l.budget_id = p_id and private.fin_is_wage_line(l.line) and not l.pay) then 'budget_mixed'
     when b.wage_people is null then 'budget_people'
     when b.wage_people < (private.fin_settings_of(b.organisation_id)).min_pay_group then 'few_people' end;
@@ -390,10 +411,11 @@ begin
   end if;
   if char_length(v_reason) not between 2 and 300 then raise exception 'Give a reason of 2 to 300 letters.' using errcode = '22023'; end if;
 
-  insert into private.fin_budgets (organisation_id, location_id, year_start, name, version, started_from, based_on, author, reason, wage_people)
+  insert into private.fin_budgets (organisation_id, location_id, year_start, name, version, started_from, based_on, author, authors, changed_by, reason, wage_people)
   values (p_org, v_loc, v_year, btrim(p ->> 'name'),
           1 + coalesce((select max(b.version) from private.fin_budgets b where b.organisation_id = p_org and b.location_id is not distinct from v_loc and b.year_start = v_year), 0),
-          v_from, o.id, v_me, v_reason, o.wage_people)
+          v_from, o.id, v_me, array(select distinct u from unnest(coalesce(o.authors, '{}') || o.author || v_me) u where u is not null), coalesce(o.changed_by, '{}'), v_reason,
+          case when o.location_id is not distinct from v_loc then o.wage_people end)
   returning id into v_id;
 
   if v_from = 'budget' then
@@ -420,6 +442,12 @@ begin
     from private.fin_budget_lines l join private.fin_budgets b on b.id = l.budget_id
     where b.organisation_id = p_org and b.location_id is not null and b.year_start = v_year and b.status = 'approved'
     group by l.month, l.area, l.line;
+    update private.fin_budgets c set
+      authors = array(select distinct u from private.fin_budgets b cross join lateral unnest(b.authors || b.author || v_me) u
+                      where u is not null and b.organisation_id = p_org and b.location_id is not null and b.year_start = v_year and b.status = 'approved'),
+      changed_by = array(select distinct u from private.fin_budgets b cross join lateral unnest(b.changed_by) u
+                         where b.organisation_id = p_org and b.location_id is not null and b.year_start = v_year and b.status = 'approved')
+    where c.id = v_id;
     insert into private.fin_budget_capital (budget_id, name, month, area, amount_pence)
     select v_id, c.name, c.month, c.area, c.amount_pence from private.fin_budget_capital c join private.fin_budgets b on b.id = c.budget_id
     where b.organisation_id = p_org and b.location_id is not null and b.year_start = v_year and b.status = 'approved';
@@ -650,7 +678,8 @@ begin
 end;
 $$;
 
-create function public.fin_ready_budget_part(p_org uuid, p_id uuid, p_area text, p_ready boolean)
+-- p_seen: the highest revision among the lines of the part that the person was shown (null: it has none).
+create function public.fin_ready_budget_part(p_org uuid, p_id uuid, p_area text, p_ready boolean, p_seen bigint default null)
 returns void
 language plpgsql security definer set search_path = '' set lock_timeout = '5s' as $$
 declare b private.fin_budgets := private.require_budget(p_org, p_id);
@@ -659,6 +688,7 @@ begin
     raise exception 'You do not have permission to do that.' using errcode = '42501';
   end if;
   if b.status <> 'draft' then raise exception 'This budget cannot be changed now.' using errcode = '22023'; end if;
+  perform private.fin_budget_check_seen((select max(l.revision) from private.fin_budget_lines l where l.budget_id = p_id and l.area = p_area), p_seen);
   if p_ready and exists (select 1 from private.fin_budget_lines l where l.budget_id = p_id and l.area = p_area and l.amount_pence is null) then
     raise exception 'Fill in every month first, or take the line out.' using errcode = '22023';
   end if;
@@ -674,17 +704,26 @@ $$;
 -- Sending and approving ----------------------------------------------------------------------------------------------------
 
 -- p_to: 'sent', 'draft' (taken back, or returned with a reason) or 'approved'.
+-- p_seen: the budget's revision on the page the person was looking at.
 -- p_confirm: needed when the approval has something to say for itself; the error's detail names what (alone, changed, unseen).
-create function public.fin_move_budget(p_org uuid, p_id uuid, p_to text, p_reason text default null, p_confirm boolean default false)
+create function public.fin_move_budget(p_org uuid, p_id uuid, p_to text, p_reason text default null, p_confirm boolean default false, p_seen bigint default null)
 returns void
 language plpgsql security definer set search_path = '' set lock_timeout = '5s' as $$
 declare
   b private.fin_budgets := private.require_budget(p_org, p_id);
   v_me constant uuid := (select auth.uid());
   v_reason constant text := nullif(btrim(p_reason), '');
-  v_own constant boolean := v_me in (b.author, b.sent_by) is true;
+  v_own constant boolean := private.fin_budget_own(b);
+  v_back constant boolean := v_me in (b.author, b.sent_by) is true and private.fin_budget_can(b, 'finance.budget');
   v_names text; v_alone boolean; v_unseen boolean; v_changed boolean; o private.fin_budgets; x record;
 begin
+  -- the permission and the place first, with the same words as for a budget that does not exist
+  if not (case p_to when 'sent' then private.fin_budget_can(b, 'finance.budget') when 'approved' then private.fin_budget_can(b, 'finance.approve_budget')
+                   when 'draft' then v_back or private.fin_budget_can(b, 'finance.approve_budget')
+                   else private.fin_budget_can(b, 'finance.budget') or private.fin_budget_can(b, 'finance.approve_budget') end) then
+    raise exception 'You do not have permission to do that.' using errcode = '42501';
+  end if;
+  perform private.fin_budget_check_seen(b.revision, p_seen);
   if char_length(v_reason) not between 2 and 300 then raise exception 'Give a reason of 2 to 300 letters.' using errcode = '22023'; end if;
   if p_to = 'sent' then
     b := private.require_budget_draft(p_org, p_id);
@@ -695,10 +734,11 @@ begin
     if not exists (select 1 from private.fin_budget_lines l where l.budget_id = p_id and l.line like 'sales\_%') then
       raise exception 'A budget needs sales.' using errcode = '22023';
     end if;
-    update private.fin_budgets c set status = 'sent', sent_by = v_me, sent_at = now(), returned_reason = null, revision = c.revision + 1 where c.id = p_id;
+    update private.fin_budgets c set status = 'sent', sent_by = v_me, sent_at = now(), returned_reason = null, revision = c.revision + 1 where c.id = p_id returning * into b;
     for x in
       select m.user_id from public.memberships m
       where m.organisation_id = p_org and m.status = 'active' and m.user_id is distinct from b.author
+        and (m.user_id <> all (b.authors) or not private.fin_budget_other_approver(b))   -- those who made some of it only when nobody else can
         and exists (select 1 from public.role_permissions rp where rp.role_id = m.role_id and rp.permission_key = 'finance.approve_budget')
         and (exists (select 1 from public.role_permissions rp where rp.role_id = m.role_id and rp.permission_key = 'locations.access_all')
              or (b.location_id is not null and exists (select 1 from public.employee_assignments a where a.membership_id = m.id and a.location_id = b.location_id
@@ -708,21 +748,15 @@ begin
     end loop;
   elsif p_to = 'draft' then
     if b.status <> 'sent' then raise exception 'Only a budget that is waiting for approval can go back.' using errcode = '22023'; end if;
-    if private.fin_budget_can(b, 'finance.budget') and v_own then
-      null;   -- taking one's own back needs no reason
-    elsif private.fin_budget_can(b, 'finance.approve_budget') then
-      if v_reason is null then raise exception 'Say what needs to change.' using errcode = '22023'; end if;
-    else
-      raise exception 'You do not have permission to do that.' using errcode = '42501';
-    end if;
+    -- taking one's own back needs no reason
+    if not v_back and v_reason is null then raise exception 'Say what needs to change.' using errcode = '22023'; end if;
     update private.fin_budgets c set status = 'draft', sent_by = null, sent_at = null, returned_reason = v_reason, revision = c.revision + 1 where c.id = p_id;
     perform private.notify(p_org, u.u, 'finance.budget_returned', 'Your budget was returned', b.name, '/finance/budgets/' || p_id)
     from (select distinct y as u from unnest(array[b.author, b.sent_by]) y where y is not null) u;
   elsif p_to = 'approved' then
-    if not private.fin_budget_can(b, 'finance.approve_budget') then raise exception 'You do not have permission to do that.' using errcode = '42501'; end if;
     if b.status <> 'sent' then raise exception 'A budget is sent for approval first.' using errcode = '22023'; end if;
     if v_own and private.fin_budget_other_approver(b) then
-      raise exception 'You made or sent this budget, so somebody else approves it.' using errcode = '22023';
+      raise exception 'You made or sent this budget, or made one it was copied from, so somebody else approves it.' using errcode = '22023';
     end if;
     v_alone := v_own;
     v_changed := not v_own and v_me = any (b.changed_by);
@@ -750,11 +784,12 @@ end;
 $$;
 
 -- A draft only: what was approved stays.
-create function public.fin_delete_budget(p_org uuid, p_id uuid)
+create function public.fin_delete_budget(p_org uuid, p_id uuid, p_seen bigint default null)
 returns void
 language plpgsql security definer set search_path = '' set lock_timeout = '5s' as $$
 declare b private.fin_budgets := private.require_budget_draft(p_org, p_id);
 begin
+  perform private.fin_budget_check_seen(b.revision, p_seen);
   delete from private.fin_budgets c where c.id = b.id;
   perform private.fin_audit(p_org, 'delete', 'fin_budgets', b.id, array['draft']);
 end;
@@ -823,11 +858,12 @@ begin
       'purchases', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'month', c.month, 'area', c.area, 'amount_pence', c.amount_pence) order by c.month, c.name), '[]')
                     from private.fin_budget_capital c where c.budget_id = b.id),
       'assumed_at', b.assumed_at,
+      'revision', b.revision,
       'wage_people', case when v_pay then b.wage_people end,
       'can_edit', v_edit and b.status = 'draft',
       'can_take_back', v_edit and b.status = 'sent' and (select auth.uid()) in (b.author, b.sent_by) is true,
       'can_return', v_approve and b.status = 'sent',
-      'approve', case when not v_approve or b.status <> 'sent' then 'no' when (select auth.uid()) in (b.author, b.sent_by) is not true then 'yes'
+      'approve', case when not v_approve or b.status <> 'sent' then 'no' when not private.fin_budget_own(b) then 'yes'
                       when private.fin_budget_other_approver(b) then 'someone_else' else 'alone' end,
       'approver_changed', (select auth.uid()) = any (b.changed_by),
       'replaces', b.status in ('draft', 'sent') and exists (select 1 from private.fin_budgets c where c.organisation_id = p_org and c.location_id is not distinct from b.location_id
@@ -879,6 +915,10 @@ begin
   if coalesce(b.wage_people, 0) < (private.fin_settings_of(p_org)).min_pay_group then
     raise exception 'Everybody who plans the rota would see these amounts, so the wages must be for at least % employees. Start a new version and enter for how many people they are.', (private.fin_settings_of(p_org)).min_pay_group using errcode = '22023';
   end if;
+  -- somebody who typed some of them without pay access could take their own from the total
+  if (select count(distinct case when l.pay then 'pay' else coalesce(l.typed_by::text, 'gone') end) from private.fin_budget_lines l where l.budget_id = p_id and l.line = 'wages') > 1 then
+    raise exception 'These wages were typed by different people, and not all of them can see pay. They could take their own amounts from the weekly totals and work out the rest. Start a new version and have somebody who can see pay type all the wages.' using errcode = '22023';
+  end if;
   return query
   with m as (
     select l.month, sum(l.amount_pence) as pence, extract(day from l.month + interval '1 month - 1 day')::integer as days
@@ -912,6 +952,6 @@ begin
 end;
 $grants$;
 grant execute on function public.fin_start_budget(uuid, jsonb), public.fin_save_budget_lines(uuid, uuid, jsonb, boolean), public.fin_save_budget_assumptions(uuid, uuid, jsonb),
-  public.fin_save_budget_purchase(uuid, uuid, jsonb), public.fin_ask_budget_part(uuid, uuid, text, uuid, uuid), public.fin_ready_budget_part(uuid, uuid, text, boolean),
-  public.fin_move_budget(uuid, uuid, text, text, boolean), public.fin_delete_budget(uuid, uuid), public.fin_budget_list(uuid), public.fin_budget(uuid, uuid),
+  public.fin_save_budget_purchase(uuid, uuid, jsonb), public.fin_ask_budget_part(uuid, uuid, text, uuid, uuid), public.fin_ready_budget_part(uuid, uuid, text, boolean, bigint),
+  public.fin_move_budget(uuid, uuid, text, text, boolean, bigint), public.fin_delete_budget(uuid, uuid, bigint), public.fin_budget_list(uuid), public.fin_budget(uuid, uuid),
   public.fin_budget_rows(uuid, uuid, date, date), public.fin_budget_to_rota(uuid, uuid, boolean, boolean) to authenticated;

@@ -134,6 +134,7 @@ export const HIDDEN_REASONS = [
   "accounts_agency",
   "property_pay_recorded",
   "accounts_not_matched",
+  "budget_not_approved",
   "budget_people",
   "budget_mixed",
   "budget_whole_business",

@@ -2,14 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   applyRise,
   budgetRows,
+  choiceOf,
   daysIn,
   linesOf,
   linesToAdd,
+  partRevision,
   riseOf,
   salesFromDrivers,
   shareOfSales,
   spreadYear,
   sumOf,
+  whyHidden,
   yearMonths,
   yearName,
   type BudgetLine,
@@ -141,6 +144,40 @@ describe("a budget as a profit and loss", () => {
       word: "incomplete",
       missing: ["rent"],
     });
+  });
+});
+
+describe("choosing between budgets", () => {
+  it("starts with what differs, because a phone cuts the rest off", () => {
+    const head = { name: "Budget 2027, expected", year_start: "2027-01-01" };
+    const choices = [
+      choiceOf({ ...head, version: 1 }, "Oakmere House", "Replaced"),
+      choiceOf({ ...head, version: 2 }, "Oakmere House", "Approved"),
+      choiceOf({ ...head, version: 1 }, "Oakmere Brasserie", "Approved"),
+      choiceOf({ ...head, version: 1, year_start: "2026-01-01" }, "Oakmere House", "Approved"),
+    ];
+    expect(choices[1]).toBe("2027 v2, Oakmere House, Approved: Budget 2027, expected");
+    // about what fits at 360 px
+    expect(new Set(choices.map((c) => c.slice(0, 22))).size).toBe(4);
+  });
+});
+
+describe("what the page passes on and explains", () => {
+  const row = (area: BudgetLine["area"], revision: number | null, source = "budget") =>
+    ({ area, revision, source, status: source === "budget" ? "ok" : "hidden" }) as BudgetLine;
+  it("the highest revision of a part, and none for a part without lines", () => {
+    const lines = [row("rooms", 3), row("rooms", 7), row("spa", 9), row("all", null)];
+    expect(partRevision(lines, "rooms")).toBe(7);
+    expect(partRevision(lines, "events")).toBeNull();
+  });
+  it("each reason for hidden wages once", () => {
+    expect(
+      whyHidden([
+        row("rooms", 1, "budget_not_approved"),
+        row("spa", 1, "budget_not_approved"),
+        row("shared", 1),
+      ]),
+    ).toEqual(["budget_not_approved"]);
   });
 });
 

@@ -13,7 +13,13 @@ import { TintBox } from "@/components/ui/tint-box";
 import { getCurrentProperty, listMyProperties } from "@/core/properties";
 import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
-import { yearMonths, yearName, type BudgetHead } from "@/modules/finance/budget";
+import {
+  choiceOf,
+  whyHidden,
+  yearMonths,
+  yearName,
+  type BudgetHead,
+} from "@/modules/finance/budget";
 import { loadBudget, loadBudgets } from "@/modules/finance/budget-load";
 import { tableOf } from "@/modules/finance/budget-table";
 import { StartBudgetForm } from "@/modules/finance/components/budget-forms";
@@ -59,8 +65,7 @@ export default async function BudgetsPage({
       : (places.find((p) => p.id === id)?.name ??
         setup?.closed_locations.find((l) => l.id === id)?.name ??
         tf("propertyLabel"));
-  const label = (b: BudgetHead) =>
-    `${b.name}, ${t(b.author ? "byline" : "bylineNobody", { place: placeName(b.location_id), version: b.version, author: b.author ?? "" })}`;
+  const label = (b: BudgetHead) => choiceOf(b, placeName(b.location_id), t(`status.${b.status}`));
   const years = [...new Set(budgets.map((b) => b.year_start))];
   const whole = budgets.filter((b) => b.whole);
 
@@ -164,7 +169,7 @@ export default async function BudgetsPage({
               </Button>
             </form>
           </BoxBody>
-          <Comparison ws={ws} a={sp.a} b={sp.b} heads={whole} />
+          <Comparison ws={ws} a={sp.a} b={sp.b} heads={whole} placeName={placeName} />
         </TintBox>
       ) : null}
       <FootNote />
@@ -178,11 +183,13 @@ async function Comparison({
   a,
   b,
   heads,
+  placeName,
 }: {
   ws: Workspace;
   a: unknown;
   b: unknown;
   heads: BudgetHead[];
+  placeName: (id: string | null) => string;
 }) {
   const t = (await getTranslations("finance")) as unknown as Say;
   const pick = (x: unknown) => heads.find((h) => h.id === x);
@@ -216,7 +223,11 @@ async function Comparison({
     if (p === null || q === null) return t("pl.budget.unknown");
     return signedPence(q - p);
   };
-  const name = (h: BudgetHead) => t("budgets.compare.name", { name: h.name, version: h.version });
+  const apart = first.location_id !== second.location_id;
+  const name = (h: BudgetHead) =>
+    t("budgets.compare.name", { name: h.name, version: h.version }) +
+    (apart ? `, ${placeName(h.location_id)}` : "");
+  const reasons = whyHidden([...two[0].lines, ...two[1].lines]);
   const lines = keys.map(({ key, kind }) => ({
     key,
     kind,
@@ -280,7 +291,12 @@ async function Comparison({
           </tbody>
         </table>
       </TableScroll>
-      <p className="text-muted-foreground px-5 py-3 text-sm">{t("budgets.compare.hidden")}</p>
+      <div className="text-muted-foreground flex max-w-3xl flex-col gap-1 px-5 py-3 text-sm">
+        <p>{t("budgets.compare.hidden")}</p>
+        {reasons.map((r) => (
+          <p key={r}>{t(`hidden.${r}`)}</p>
+        ))}
+      </div>
     </div>
   );
 }

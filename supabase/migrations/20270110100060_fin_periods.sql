@@ -32,6 +32,8 @@
 --    or the people without a property, has any pay recorded: shown or not, whatever the limit is, now or in the locked copy.
 --    It stays hidden once such a month was worked out (private.fin_pay_months): somebody who can change start dates or hours
 --    could otherwise move all of it away, look, and move it back. Nobody can clear that, and pay access never needs to.
+--    A pay rate of anybody in the business that was in force by then hides it as well, so moving them away before anybody
+--    looks gains nothing.
 --    The difference between the two is pay too, and nobody can know that the properties are complete. It cannot depend on
 --    what is shown: a reader who raises min_pay_group or removes a shift would change that. The answer is the
 --    same whether one property or all of them are asked for, and for open and locked months. The pay of people without a
@@ -195,7 +197,9 @@ begin
   ), c as materialized (
     select w.*,
       -- a property, or the people without one, has pay recorded in this month: ever, now or in the locked copy, shown or not
-      exists (select 1 from private.fin_pay_months pm where pm.organisation_id = p_org and pm.month = w.month) or bool_or(w.people[67] > 0 or w.run_people[67] > 0 or (w.location_id is not null and exists (select 1 from unnest(w.kept || w.live) a where private.fin_is_pay(a))))
+      -- or somebody has a rate that was in force by then, whenever they started or left: those dates can be moved, a rate only with pay access
+      exists (select 1 from private.fin_pay_months pm where pm.organisation_id = p_org and pm.month = w.month)
+        or exists (select 1 from private.pay_rates pr where pr.organisation_id = p_org and pr.effective_from < (w.month + interval '1 month')::date) or bool_or(w.people[67] > 0 or w.run_people[67] > 0 or (w.location_id is not null and exists (select 1 from unnest(w.kept || w.live) a where private.fin_is_pay(a))))
         over (partition by w.month) as beside,
       exists (select 1 from unnest(coalesce(w.kept, w.live)) a where a.source ~ '^accounts' or a.source = 'not_in_accounts') as accounts, w.status = 'locked' and exists (
         -- pay is left out for readers who cannot see it: "nothing has changed" could confirm a guess

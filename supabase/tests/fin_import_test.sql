@@ -454,6 +454,7 @@ begin
   begin
     perform pg_temp.no_pay(loc, m3);
     delete from private.fin_pay_months where organisation_id = org;   -- as if no property ever had pay in it (I26)
+    delete from private.pay_rates where organisation_id = org;        -- nor anybody a rate (I27)
     r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 1600000, shared accounts_pay' then v := v || ' no pay anywhere: ' || r; end if;
     -- one person of the business without a property is a group like a property
     perform pg_temp.staff(org, null, 1);
@@ -524,6 +525,7 @@ begin
     r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' in the locked business: ' || r; end if;
     insert into private.fin_months (organisation_id, location_id, month, version, status, reason) values (org, null, m3, 2, 'open', 'again');
     delete from private.fin_pay_months where organisation_id = org;
+    delete from private.pay_rates where organisation_id = org;
     r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 1600000, shared accounts_pay' then v := v || ' nothing left: ' || r; end if;
     raise exception using errcode = 'ZZ001';
   exception when sqlstate 'ZZ001' then null; end;
@@ -616,7 +618,27 @@ begin
   if exists (select 1 from private.fin_pay_months where organisation_id = org_b) then v := v || ' other business;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I26' || v); end if;
 
-  if cardinality(fails) = 0 then raise exception 'FINANCE IMPORT TESTS PASSED (%/26)', passed;
-  else raise exception 'FINANCE IMPORT: %/26 passed. FAILED: %', passed, array_to_string(fails, ' || '); end if;
+  -- I27 nor does moving somebody away before the very first look open it: a rate in force that month is enough
+  v := '';
+  m3 := '2026-09-01';
+  r := pg_temp.go_for(uo, org, null, pg_temp.accounts(m3, 'sales 2000000, pay -1600000'), '[]', 11); if r like 'ERR%' then v := v || ' ' || r; end if;
+  delete from public.role_permissions p using public.memberships m where m.user_id = uo and p.role_id = m.role_id and p.permission_key = 'pay.manage';
+  delete from public.time_entries where organisation_id = org; delete from private.pay_rates where organisation_id = org;
+  perform pg_temp.no_pay(loc, m3), pg_temp.no_pay(loc2, m3);
+  perform pg_temp.staff(org, loc2, 1);
+  select p.membership_id into b1 from private.pay_rates p where p.organisation_id = org;
+  r := pg_temp.as_user(uo, format('select public.set_member_dates(%L, %L, null)', b1, '2026-10-15')); if r <> 'saved' then v := v || ' dates ' || r; end if;
+  delete from private.fin_pay_months where organisation_id = org and month = m3;
+  r := pg_temp.pay_of(uo, org, null, m3); if r not like 'all property_pay_recorded, shared accounts_pay%' then v := v || ' first look: ' || r; end if;
+  if exists (select 1 from private.fin_pay_months where organisation_id = org and month = m3) then v := v || ' the test proves nothing;'; end if;
+  -- a rate that starts later says nothing about this month
+  update private.pay_rates set effective_from = '2026-10-01' where organisation_id = org;
+  r := pg_temp.pay_of(uo, org, null, m3); if r !~ '^all [0-9]{7}' then v := v || ' a later rate: ' || r; end if;
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, m.role_id, 'pay.manage' from public.memberships m where m.user_id = uo and m.organisation_id = org;
+  if v = '' then passed := passed + 1; else fails := fails || ('I27' || v); end if;
+
+  if cardinality(fails) = 0 then raise exception 'FINANCE IMPORT TESTS PASSED (%/27)', passed;
+  else raise exception 'FINANCE IMPORT: %/27 passed. FAILED: %', passed, array_to_string(fails, ' || '); end if;
 end;
 $t$;

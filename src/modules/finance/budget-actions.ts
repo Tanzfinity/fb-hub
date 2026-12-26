@@ -124,6 +124,7 @@ export async function readyBudgetPart(_: ActionResult, fd: FormData): Promise<Ac
       p_id: v.id,
       p_area: v.area,
       p_ready: v.ready,
+      p_seen: v.seen,
     });
     if (error) return refuse(error, t);
     return { message: t(v.ready ? "budgets.parts.marked" : "budgets.parts.reopened") };
@@ -148,6 +149,7 @@ export async function moveBudget(_: ActionResult, fd: FormData): Promise<ActionR
       p_to: step.to,
       p_reason: v.reason,
       p_confirm: v.confirm,
+      p_seen: v.seen,
     });
     if (error) return refuse(error, t);
     return { message: t(`budgets.move.${step.words}`) };
@@ -161,6 +163,7 @@ export async function deleteBudget(_: ActionResult, fd: FormData): Promise<Actio
     const { error } = await supabase.rpc("fin_delete_budget", {
       p_org: ws.organisation.id,
       p_id: v.id,
+      p_seen: v.seen,
     });
     if (error) return refuse(error, t);
     gone = `${base}/finance/budgets`;

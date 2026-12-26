@@ -282,14 +282,16 @@ export function ReadyForm({
   area,
   ready,
   mine,
+  seen,
   ...on
-}: On & { area: Area; ready: boolean; mine: boolean }) {
+}: On & { area: Area; ready: boolean; mine: boolean; seen: number | null }) {
   const t = useTranslations("finance.budgets.parts");
   return (
     <ActionForm action={readyBudgetPart}>
       <Hidden {...on} />
       <input type="hidden" name="area" value={area} />
       <input type="hidden" name="ready" value={ready ? "" : "1"} />
+      <input type="hidden" name="seen" value={seen ?? ""} />
       <SubmitButton variant={ready || !mine ? "secondary" : undefined} className="self-start">
         {t(ready ? "reopen" : mine ? "mark" : "markFor")}
       </SubmitButton>
@@ -364,10 +366,13 @@ export function PurchaseForm({ months, item, ...on }: On & { months: string[]; i
 
 export function MoveForm({
   to,
+  seen,
   confirm = [],
   reason,
   ...on
 }: On & {
+  /** The revision that the page shows. */
+  seen: number;
   to: "send" | "takeBack" | "return" | "approve";
   /** What the person approving has to confirm about it. */
   confirm?: ("alone" | "changed" | "unseen")[];
@@ -379,6 +384,7 @@ export function MoveForm({
     <ActionForm action={moveBudget}>
       <Hidden {...on} />
       <input type="hidden" name="to" value={to} />
+      <input type="hidden" name="seen" value={seen} />
       {confirm.length ? (
         <>
           <ul className="flex list-disc flex-col gap-1 pl-5">
@@ -406,11 +412,12 @@ export function MoveForm({
   );
 }
 
-export function DeleteBudgetForm(on: On) {
+export function DeleteBudgetForm({ seen, ...on }: On & { seen: number }) {
   const t = useTranslations("finance.budgets.move");
   return (
     <ActionForm action={deleteBudget}>
       <Hidden {...on} />
+      <input type="hidden" name="seen" value={seen} />
       <SubmitButton variant="destructive" className="self-start">
         {t("deleteConfirm")}
       </SubmitButton>

@@ -89,10 +89,10 @@ const CASES = [
     "readyBudgetPart",
     "finance.budget",
     "fin_ready_budget_part",
-    { id: ID, area: "rooms", ready: "1" },
+    { id: ID, area: "rooms", ready: "1", seen: "5" },
   ],
-  ["moveBudget", "finance.approve_budget", "fin_move_budget", { id: ID, to: "approve" }],
-  ["deleteBudget", "finance.budget", "fin_delete_budget", { id: ID }],
+  ["moveBudget", "finance.approve_budget", "fin_move_budget", { id: ID, to: "approve", seen: "5" }],
+  ["deleteBudget", "finance.budget", "fin_delete_budget", { id: ID, seen: "5" }],
   ["budgetToRota", "finance.budget", "fin_budget_to_rota", { id: ID }],
 ] as const;
 
@@ -226,16 +226,22 @@ describe("what each one sends", () => {
   });
   it("sending and taking back need the permission to draft, returning and approving the one to approve", async () => {
     state.permissions = new Set(["finance.budget"]);
-    await run("moveBudget", { id: ID, to: "send" });
+    await run("moveBudget", { id: ID, to: "send", seen: "5" });
     expect(sent().p_to).toBe("sent");
-    await run("moveBudget", { id: ID, to: "takeBack" });
+    await run("moveBudget", { id: ID, to: "takeBack", seen: "5" });
     expect(sent()).toMatchObject({ p_to: "draft", p_reason: null });
     for (const to of ["return", "approve", "anything"])
-      expect((await run("moveBudget", { id: ID, to })).message).toBe(say.forbidden);
+      expect((await run("moveBudget", { id: ID, to, seen: "5" })).message).toBe(say.forbidden);
     state.permissions = new Set(["finance.approve_budget"]);
-    await run("moveBudget", { id: ID, to: "approve", confirm: "1", reason: "New prices" });
+    await run("moveBudget", {
+      id: ID,
+      to: "approve",
+      seen: "5",
+      confirm: "1",
+      reason: "New prices",
+    });
     expect(sent()).toMatchObject({ p_to: "approved", p_reason: "New prices", p_confirm: true });
-    await run("moveBudget", { id: ID, to: "approve" });
+    await run("moveBudget", { id: ID, to: "approve", seen: "5" });
     expect(sent().p_confirm).toBe(false);
   });
   it("the Rota gets nothing without pay access, and keeps its own budgets unless the person ticks it", async () => {
@@ -372,5 +378,26 @@ describe("importBudget", () => {
     const split = file(["1,200.00", ...Array(11).fill("100.00")]);
     expect((await run("importBudget", { id: ID, file: split })).message).toBe(b.import.unquoted);
     expect(state.rpc.mock.calls.map(([fn]) => fn)).not.toContain("fin_save_budget_lines");
+  });
+});
+
+describe("a page that has gone stale", () => {
+  it.each([
+    ["moveBudget", { id: ID, to: "approve" }],
+    ["moveBudget", { id: ID, to: "return", reason: "Too high" }],
+    ["deleteBudget", { id: ID }],
+  ] as const)(
+    "%s says which revision the person was shown, or goes no further",
+    async (name, values) => {
+      await run(name, { ...values, seen: "12" });
+      expect(state.rpc.mock.calls[0][1].p_seen).toBe(12);
+      state.rpc.mockClear();
+      expect((await run(name, values)).message).toBe(e.stale);
+      expect(state.rpc).not.toHaveBeenCalled();
+    },
+  );
+  it("a part without lines has no revision", async () => {
+    await run("readyBudgetPart", { id: ID, area: "rooms", ready: "1", seen: "" });
+    expect(state.rpc.mock.calls[0][1].p_seen).toBeNull();
   });
 });

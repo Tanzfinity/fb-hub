@@ -3184,7 +3184,13 @@ export type Database = {
         Returns: undefined;
       };
       fin_ready_budget_part: {
-        Args: { p_org: string; p_id: string; p_area: string; p_ready: boolean };
+        Args: {
+          p_org: string;
+          p_id: string;
+          p_area: string;
+          p_ready: boolean;
+          p_seen?: number | null;
+        };
         Returns: undefined;
       };
       fin_move_budget: {
@@ -3194,10 +3200,14 @@ export type Database = {
           p_to: string;
           p_reason?: string | null;
           p_confirm?: boolean;
+          p_seen?: number | null;
         };
         Returns: undefined;
       };
-      fin_delete_budget: { Args: { p_org: string; p_id: string }; Returns: undefined };
+      fin_delete_budget: {
+        Args: { p_org: string; p_id: string; p_seen?: number | null };
+        Returns: undefined;
+      };
       fin_budget_list: { Args: { p_org: string }; Returns: Json };
       fin_budget: { Args: { p_org: string; p_id: string }; Returns: Json };
       fin_budget_rows: {

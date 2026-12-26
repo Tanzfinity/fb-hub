@@ -24,10 +24,12 @@ import {
   linesOf,
   linesToAdd,
   lineId,
+  partRevision,
   RISES,
   riseOf,
   SALES_DRIVERS,
   sumOf,
+  whyHidden,
   yearMonths,
   yearName,
   type Budget,
@@ -201,7 +203,7 @@ export default async function BudgetPage({
                     <summary className="text-accent-text flex min-h-11 cursor-pointer items-center font-semibold">
                       {t("budgets.move.delete")}
                     </summary>
-                    <DeleteBudgetForm {...on} />
+                    <DeleteBudgetForm {...on} seen={b.revision ?? 0} />
                   </details>
                 ) : null}
               </BoxBody>
@@ -253,8 +255,21 @@ async function WholeBudget({
     <>
       <Figures t={t} b={b} rows={rows} before={before} />
       <Approval t={t} b={b} on={on} />
+      <WhyHidden t={t} reasons={whyHidden(b.lines)} />
       <BudgetTable yearStart={b.year_start} months={months} rows={rows} before={before} />
     </>
+  );
+}
+
+/** Why wages are hidden from this person, in words. */
+function WhyHidden({ t, reasons }: { t: Say; reasons: string[] }) {
+  if (!reasons.length) return null;
+  return (
+    <Alert tone="info">
+      {reasons.map((r) => (
+        <p key={r}>{t(`hidden.${r}`)}</p>
+      ))}
+    </Alert>
   );
 }
 
@@ -287,7 +302,7 @@ function Figures({
   ) : undefined;
   const rate = (c: Cell | undefined) =>
     c?.margin === "known"
-      ? formatShare(c.marginBp!)
+      ? t("budgets.figures.ofSales", { share: formatShare(c.marginBp!) })
       : t(c?.word === "hidden" ? "pl.words.hidden" : "budgets.table.notFilled");
   return (
     <Card className="p-0">
@@ -367,6 +382,7 @@ function Approval({ t, b, on }: { t: Say; b: Budget; on: On }) {
   const by = (key: "sentBy" | "approvedBy", name: string | null | undefined, at: string) =>
     t(`budgets.move.${key}${name ? "" : "Nobody"}`, { name: name ?? "", when: formatDateTime(at) });
   const waiting = (b.parts ?? 0) - (b.ready ?? 0);
+  const move = { ...on, seen: b.revision ?? 0 };
   // Hidden wages, and no total of them either: public.fin_move_budget() asks for the same.
   const unseen =
     b.lines.some((l) => l.status === "hidden") && !b.lines.some((l) => l.area === "all");
@@ -411,18 +427,18 @@ function Approval({ t, b, on }: { t: Say; b: Budget; on: On }) {
             ))}
           </div>
         ) : null}
-        {b.can_edit ? <MoveForm {...on} to="send" /> : null}
+        {b.can_edit ? <MoveForm {...move} to="send" /> : null}
         {b.approve === "yes" || b.approve === "alone" ? (
           <MoveForm
-            {...on}
+            {...move}
             to="approve"
             confirm={confirm}
             reason={b.replaces && !b.reason ? "replaceReason" : undefined}
           />
         ) : null}
-        {b.can_take_back ? <MoveForm {...on} to="takeBack" /> : null}
+        {b.can_take_back ? <MoveForm {...move} to="takeBack" /> : null}
         {b.can_return && !b.can_take_back ? (
-          <MoveForm {...on} to="return" reason="returnReason" />
+          <MoveForm {...move} to="return" reason="returnReason" />
         ) : null}
       </BoxBody>
     </TintBox>
@@ -448,7 +464,15 @@ function Mine({ t, b, on, edits }: { t: Say; b: Budget; on: On; edits: boolean }
             word={t(p.ready_at ? "budgets.parts.ready" : "budgets.parts.waiting")}
             alert={!p.ready_at}
           >
-            {edits ? <ReadyForm {...on} area={p.area} ready={!!p.ready_at} mine /> : null}
+            {edits ? (
+              <ReadyForm
+                {...on}
+                seen={partRevision(b.lines, p.area)}
+                area={p.area}
+                ready={!!p.ready_at}
+                mine
+              />
+            ) : null}
           </ActionRow>
         ))}
       </OpenRows>
@@ -758,6 +782,7 @@ function Departments({ t, b, on }: { t: Say; b: Budget; on: On }) {
                 <div className="flex flex-wrap gap-3">
                   <ReadyForm
                     {...on}
+                    seen={partRevision(b.lines, p.area)}
                     area={p.area}
                     ready={!!p.ready_at}
                     mine={b.my_parts.includes(p.area)}

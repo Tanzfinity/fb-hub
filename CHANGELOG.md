@@ -11,6 +11,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **The Rota can take the approved wages as weekly budgets**, when somebody who plans it and can see pay accepts.
 - **Wages stay hidden** from people who can't see pay: in the lines, EBITDA, differences, department parts and files.
 - New guide in the Help Centre: Plan a yearly budget and have it approved.
+- **After the security review**: a copy keeps everybody who made its figures, so they can't approve it themselves; an old page can't approve, return, send or delete other figures; a wage total shows only on the approved budget; the number of people isn't carried to another place; mixed wages aren't offered to the Rota; and the business's own pay stays hidden while anybody has a pay rate.
 
 ## Finance: five corrections (26/12/2026, not live yet)
 

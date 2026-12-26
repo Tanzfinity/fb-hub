@@ -104,6 +104,8 @@ export type Budget = BudgetHead & {
   }[];
   purchases?: Purchase[];
   assumed_at?: number;
+  /** Goes with every move, so an old page never moves other figures. */
+  revision?: number;
   wage_people?: number | null;
   can_edit?: boolean;
   can_take_back?: boolean;
@@ -129,6 +131,25 @@ export const yearName = (start: string) => {
 };
 export const daysIn = (month: string) =>
   new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+
+/** One budget in a list to choose from. What tells two apart comes first: a phone cuts off the end. */
+export const choiceOf = (
+  b: Pick<BudgetHead, "name" | "version" | "year_start">,
+  place: string,
+  status: string,
+) => `${yearName(b.year_start)} v${b.version}, ${place}, ${status}: ${b.name}`;
+
+/** The highest revision among the lines of a part, as the page showed them; null when it has none. */
+export const partRevision = (lines: Pick<BudgetLine, "area" | "revision">[], area: Area) =>
+  lines.reduce<number | null>(
+    (most, l) => (l.area === area && l.revision !== null ? Math.max(most ?? 0, l.revision) : most),
+    null,
+  );
+
+/** Why wages are hidden, each reason once; messages: finance.hidden. */
+export const whyHidden = (lines: Pick<BudgetLine, "status" | "source">[]) => [
+  ...new Set(lines.filter((l) => l.status === "hidden").map((l) => l.source)),
+];
 
 /** a ÷ b to the nearest whole, half away from zero, exact for any size. */
 function divide(a: bigint, b: bigint): number {
