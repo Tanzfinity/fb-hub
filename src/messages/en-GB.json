@@ -9925,7 +9925,7 @@
           },
           "compare": {
             "title": "Compare it with what happens",
-            "body": "The <b>Profit and loss</b> shows the approved budget and the difference beside each amount, with <b>Better than budget</b> or <b>Worse than budget</b> under it. A cost that nobody entered isn't compared. Wages that somebody typed can also become the weekly wage budgets in the Rota, when somebody who can see pay accepts the offer on the budget's page. Everybody who plans the rota sees those."
+            "body": "The <b>Profit and loss</b> shows the approved budget and the difference beside each amount, with <b>Better than budget</b> or <b>Worse than budget</b> under it. A cost that nobody entered isn't compared. The wages can also become the weekly labour budgets in the Rota, when somebody who can see pay accepts the offer on the budget's page. Everybody who plans the rota sees those, so a budget that started from last year's records never offers it: type a labour budget in the Rota instead."
           }
         }
       }

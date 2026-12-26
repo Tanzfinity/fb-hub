@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 9: yearly budgets.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 10.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE BUDGETS TESTS PASSED (37/37)". Development database only.
+-- Self-rolling-back. success → "FINANCE BUDGETS TESTS PASSED (37/38)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -415,6 +415,7 @@ begin
   r := pg_temp.move(uo, org, d4, 'sent') || pg_temp.move(ua, org, d4, 'approved', null, true); if r <> '' then v := v || ' approve two ' || r; end if;
   if pg_temp.js(pg_temp.budget(uo, org, d4)) ->> 'approved_unseen' <> 'true' then v := v || ' unseen on the record;'; end if;
   r := pg_temp.start(ua, org, jsonb_build_object('year', y, 'name', 'Everything', 'from', 'properties')); if r like 'ERR%' then v := v || ' start ' || r; else dc := r::uuid; end if;
+  if not (select b.from_records from private.fin_budgets b where b.id = dc) or (select b.from_records from private.fin_budgets b where b.id = d4) then v := v || ' what came from the records;'; end if;
   r := pg_temp.seen(uo, org, dc, 'sales_rooms', 1) || ' ' || pg_temp.seen(uo, org, dc, 'wages', 1); if r <> 'rooms 5001000 food_drink 600000, shared 301000' then v := v || ' sums ' || r; end if;
   if pg_temp.budget(ua, org, dc) ~ '600000|301000' then v := v || ' the admin reads pay;'; end if;
   if pg_temp.budget(ug, org, dc) not like 'ERR:42501%' then v := v || ' the general manager reads it;'; end if;
@@ -517,13 +518,16 @@ begin
   v := v || pg_temp.save(ug, org, d5, 'food_drink', 'wages', jsonb_build_object('months', pg_temp.months(100)), true) || pg_temp.move(ug, org, d5, 'sent') || pg_temp.move(ua, org, d5, 'approved', null, true);
   k := format('select count(*) from public.fin_budget_to_rota(%L, %L, %%L)', org, d5);
   -- what came from the records is typed by nobody, and never goes
-  if pg_temp.as_user(uo, format(k, true)) not like 'ERR:22023:%copied from the records%' then v := v || ' from the records ' || pg_temp.as_user(uo, format(k, false)); end if;
-  perform set_config('request.jwt.claims', '', true); update private.fin_budget_lines l set typed_by = uo where l.budget_id = d5 and l.typed_by is null;
+  if pg_temp.as_user(uo, format(k, true)) not like 'ERR:22023:%started from the records%' then v := v || ' from the records ' || pg_temp.as_user(uo, format(k, false)); end if;
+  perform set_config('request.jwt.claims', '', true); update private.fin_budget_lines l set typed_by = uo where l.budget_id = d5 and l.typed_by is null; update private.fin_budgets b set from_records = false where b.id = d5;
   if pg_temp.as_user(uo, format(k, false)) not like 'ERR:22023:%typed by different people%' then v := v || ' offered ' || pg_temp.as_user(uo, format(k, false)); end if;
   if pg_temp.as_user(uo, format(k, true)) not like 'ERR:22023:%typed by different people%' or exists (select 1 from public.rota_budgets q where q.organisation_id = org) then v := v || ' accepted;'; end if;
   -- typed again by somebody who can see pay, it can go
   r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'One hand', 'from', 'budget', 'budget_id', d5, 'reason', 'Mix')); d5 := pg_temp.id(r);
-  v := v || pg_temp.save(uo, org, d5, 'food_drink', 'wages', jsonb_build_object('months', pg_temp.months(100))) || pg_temp.move(uo, org, d5, 'sent') || pg_temp.move(ua, org, d5, 'approved', null, true);
+  -- the same amounts sent again are still theirs; taken out and added, they are new
+  v := v || pg_temp.save(uo, org, d5, 'food_drink', 'wages', jsonb_build_object('months', pg_temp.months(100)));
+  if exists (select 1 from private.fin_budget_lines l where l.budget_id = d5 and l.area = 'food_drink' and l.line = 'wages' and (l.pay or l.typed_by <> ug)) then v := v || ' the same amounts are somebody else''s;'; end if;
+  v := v || pg_temp.save(uo, org, d5, 'food_drink', 'wages', '{"remove": true}') || pg_temp.save(uo, org, d5, 'food_drink', 'wages', jsonb_build_object('months', pg_temp.months(100))) || pg_temp.move(uo, org, d5, 'sent') || pg_temp.move(ua, org, d5, 'approved', null, true);
   r := pg_temp.as_user(uo, format('select count(*) from public.fin_budget_to_rota(%L, %L, false)', org, d5)); if r !~ '^5[12]$' then v := v || ' one hand ' || r; end if;
   delete from public.rota_budgets q where q.organisation_id = org;
   if v = '' then passed := passed + 1; else fails := fails || ('B26' || v); end if;
@@ -729,6 +733,8 @@ begin
   -- B20 the Rota: an offer that somebody who can see pay accepts, for enough people, whole weeks that have not started
   v := '';
   r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'For the rota', 'from', 'budget', 'budget_id', d1, 'reason', 'Days')); dc := pg_temp.id(r); if r like 'ERR%' then v := v || ' start ' || r; end if;
+  -- as if nothing in it had come from the records: B38 tests that
+  perform set_config('request.jwt.claims', '', true); update private.fin_budgets b set from_records = false where b.id = dc;
   for r, k in select distinct l.area, l.line from private.fin_budget_lines l where l.budget_id = dc and l.line in ('wages', 'employer_costs') loop
     v := v || pg_temp.save(uo, org, dc, r, k, '{"remove": true}');
   end loop;
@@ -823,8 +829,38 @@ begin
   if pg_temp.as_user(ub, format('select count(*) from public.fin_unentered(%L, %L, %L, %L)', org, loc, '2025-03-01', '2025-03-01')) not like 'ERR:42501%' or has_function_privilege('anon', 'public.fin_unentered(uuid, uuid, date, date)', 'execute') then v := v || ' another business;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('B37' || v); end if;
 
+  -- B38 a budget that started from the records never sends wages to the Rota, whatever is typed in it later, in every copy, also when the first one is gone.
+  -- A month that was not changed is not marked as typed; whoever cannot see pay replaces them all, and is told nothing.
+  v := '';
+  r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Records', 'from', 'year_before')); if r like 'ERR%' then v := v || ' start ' || r; end if; d5 := pg_temp.id(r);
+  select l.area into k from private.fin_budget_lines l where l.budget_id = d5 and l.line = 'wages' and l.amount_pence > 0 limit 1;
+  if k is null then v := v || ' no wages in the records;'; end if;
+  select jsonb_agg(case when l.month = y0 then 123456 else l.base_pence end order by l.month) into j from private.fin_budget_lines l where l.budget_id = d5 and l.area = k and l.line = 'wages';
+  v := v || pg_temp.save(uo, org, d5, k, 'wages', jsonb_build_object('months', j));
+  select count(*) filter (where l.typed_by is null and l.pay) || ' ' || count(*) filter (where l.typed_by = uo and l.pay and l.month = y0) into r from private.fin_budget_lines l where l.budget_id = d5 and l.area = k and l.line = 'wages';
+  if r <> '11 1' then v := v || ' marked as typed ' || r; end if;
+  -- a reader sends the very same amounts: they are asked first, and then every month is theirs, so nothing says which ones were right
+  if pg_temp.save(ug, org, d5, k, 'wages', jsonb_build_object('months', j)) not like 'ERR:22023:This line has wages that you cannot see%' then v := v || ' not asked;'; end if;
+  v := v || pg_temp.save(ug, org, d5, k, 'wages', jsonb_build_object('months', j), true);
+  select count(*) into n from private.fin_budget_lines l where l.budget_id = d5 and l.area = k and l.line = 'wages' and l.typed_by = ug and not l.pay; if n <> 12 then v := v || ' months of the reader ' || n; end if;
+  insert into public.organisation_modules (organisation_id, module_key) values (org, 'rota') on conflict do nothing;
+  -- every wage typed anew by pay access, in the budget, its copy, and the copy of the next year; the one before is deleted
+  d6 := d5;
+  for i in 1..3 loop
+    delete from private.fin_budget_lines l where l.budget_id = d6 and private.fin_is_wage_line(l.line);
+    v := v || pg_temp.save(uo, org, d6, 'shared', 'wages', jsonb_build_object('months', pg_temp.months(900000 + i)));
+    if exists (select 1 from private.fin_budget_lines l where l.budget_id = d6 and l.line = 'wages' and l.typed_by is distinct from uo) then v := v || ' not typed;'; end if;
+    update private.fin_budgets b set status = 'replaced' where b.location_id = loc and b.status = 'approved';
+    update private.fin_budgets b set wage_people = 9 where b.id = d6; perform pg_temp.approved(d6);
+    r := pg_temp.as_user(uo, format('select count(*) from public.fin_budget_to_rota(%L, %L, true, true)', org, d6));
+    if r not like 'ERR:22023:%started from the records%weekly labour budget in the Rota%' then v := v || format(' copy %s %s', i, r); end if;
+    dc := d6; r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y + case when i = 2 then 1 else 0 end, 'name', 'Copy', 'from', 'budget', 'budget_id', d6, 'reason', 'Copy')); if r like 'ERR%' then v := v || r; end if; d6 := pg_temp.id(r);
+    perform set_config('request.jwt.claims', '', true); delete from private.fin_budgets b where b.id = dc;
+  end loop;
+  if v = '' then passed := passed + 1; else fails := fails || ('B38' || v); end if;
+
   if cardinality(fails) > 0 then
-    raise exception 'FINANCE BUDGETS TESTS FAILED (%/37): %', passed, array_to_string(fails, ' | ');
+    raise exception 'FINANCE BUDGETS TESTS FAILED (%/38): %', passed, array_to_string(fails, ' | ');
   end if;
-  raise exception 'FINANCE BUDGETS TESTS PASSED (%/37)', passed;
+  raise exception 'FINANCE BUDGETS TESTS PASSED (%/38)', passed;
 end $t$;

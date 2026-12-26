@@ -882,7 +882,7 @@ async function RotaOfferBox({ ws, t, b, on }: { ws: Workspace; t: Say; b: Budget
   return (
     <TintBox id="rota" heading="h2" tone="peach" title={t("budgets.rota.title")}>
       <BoxBody>
-        <p className="max-w-3xl">{t("budgets.rota.body")}</p>
+        {offer.refused ? null : <p className="max-w-3xl">{t("budgets.rota.body")}</p>}
         {offer.refused ? (
           <Alert tone="info">{offer.refused}</Alert>
         ) : weeks.length === 0 ? (

@@ -29,8 +29,8 @@
 --  * pay = true: the amounts may hold real pay (copied from the records, or typed by somebody who can see pay).
 --  * The pay rise is shown to pay access only.
 --  * The Rota shows its weekly budget to everybody who plans that property. Somebody who can see pay can pass the wages on, as they could type a weekly budget
---    there: only when somebody typed every one of them (never what was copied from the records), they are for at least min_pay_group people (wage_people), and
---    nobody could take their own typed amounts from the total.
+--    there: never from a budget that started from the records, or was copied from one that did (from_records), whatever was typed in it later. Otherwise
+--    they are for at least min_pay_group people (wage_people), and nobody could take their own typed amounts from the total.
 --  * Moves carry the revision that the person was shown, so an old page never approves, returns, sends or deletes other figures.
 -- Tests: supabase/tests/fin_budgets_test.sql, src/modules/finance/budget.test.ts.
 
@@ -44,6 +44,7 @@ create table private.fin_budgets (
   status text not null default 'draft' check (status in ('draft', 'sent', 'approved', 'replaced')),
   started_from text not null check (started_from in ('year_before', 'two_years_before', 'budget', 'properties', 'file', 'empty')),
   based_on uuid references private.fin_budgets (id) on delete set null,
+  from_records boolean not null default true,   -- it, or a budget it was copied from, started from the records: said when it starts, never changed later
   author uuid references public.profiles (id) on delete set null,
   authors uuid[] not null default '{}',      -- the author, and those of the budgets it was copied from
   created_at timestamptz not null default now(),
@@ -427,10 +428,13 @@ begin
   end if;
   if char_length(v_reason) not between 2 and 300 then raise exception 'Give a reason of 2 to 300 letters.' using errcode = '22023'; end if;
 
-  insert into private.fin_budgets (organisation_id, location_id, year_start, name, version, started_from, based_on, author, authors, changed_by, reason, wage_people)
+  insert into private.fin_budgets (organisation_id, location_id, year_start, name, version, started_from, based_on, from_records, author, authors, changed_by, reason, wage_people)
   values (p_org, v_loc, v_year, btrim(p ->> 'name'),
           1 + coalesce((select max(b.version) from private.fin_budgets b where b.organisation_id = p_org and b.location_id is not distinct from v_loc and b.year_start = v_year), 0),
-          v_from, o.id, v_me, array(select distinct u from unnest(coalesce(o.authors, '{}') || o.author || v_me) u where u is not null), coalesce(o.changed_by, '{}'), v_reason,
+          v_from, o.id,
+          v_from in ('year_before', 'two_years_before') or coalesce(o.from_records, false) or (v_from = 'properties' and exists (select 1 from private.fin_budgets b
+            where b.organisation_id = p_org and b.location_id is not null and b.year_start = v_year and b.status = 'approved' and b.from_records)),
+          v_me, array(select distinct u from unnest(coalesce(o.authors, '{}') || o.author || v_me) u where u is not null), coalesce(o.changed_by, '{}'), v_reason,
           case when o.location_id is not distinct from v_loc then o.wage_people end)
   returning id into v_id;
 
@@ -591,8 +595,11 @@ begin
       select p_id, g.g, v_area, k.key, v_how, case when v_how = 'typed' then private.fin_budget_number(x -> 'months' -> (g.n - 1)::integer, -1e11, 1e11) end,
         case when v_how = 'share' then private.fin_budget_number(x -> 'share_bp', 0, 10000) end, v_wage and v_pay, v_me, b.revision + 1
       from private.fin_budget_months(b.year_start) with ordinality g(g, n)
-      on conflict (budget_id, area, line, month) do update set how = excluded.how, base_pence = excluded.base_pence, share_bp = excluded.share_bp,
-        pay = excluded.pay, typed_by = excluded.typed_by, revision = excluded.revision;
+      -- A page sends all twelve months. One that says what it said was not typed now, and stays as it was. For wages only when the caller can see pay: anybody
+      -- else replaces them all, and is never told that one of theirs was right.
+      on conflict (budget_id, area, line, month) do update set how = excluded.how, base_pence = excluded.base_pence, share_bp = excluded.share_bp, revision = excluded.revision,
+        pay = case when (v_pay or not v_wage) and (l.how, l.base_pence, l.share_bp) is not distinct from (excluded.how, excluded.base_pence, excluded.share_bp) then l.pay else excluded.pay end,
+        typed_by = case when (v_pay or not v_wage) and (l.how, l.base_pence, l.share_bp) is not distinct from (excluded.how, excluded.base_pence, excluded.share_bp) then l.typed_by else excluded.typed_by end;
     end if;
     -- what drives these sales goes with the line
     v_names := case k.key when 'sales_rooms' then array['rooms_available', 'rooms_sold_bp', 'room_rate'] when 'sales_food_drink' then array['covers', 'spend_per_head']
@@ -1039,13 +1046,14 @@ begin
   if coalesce(b.wage_people, 0) < (private.fin_settings_of(p_org)).min_pay_group then
     raise exception 'Everybody who plans the rota would see these amounts, so the wages must be for at least % employees. Start a new version and enter for how many people they are.', (private.fin_settings_of(p_org)).min_pay_group using errcode = '22023';
   end if;
-  -- the same amounts are in the closed month, where this pay is hidden from those who plan the rota
-  if exists (select 1 from private.fin_budget_lines l where l.budget_id = p_id and l.line = 'wages' and l.typed_by is null) then
-    raise exception 'Some of these wages were copied from the records or from another budget, so the weekly amounts could give real pay away. Start a new version and have somebody who can see pay type all the wages.' using errcode = '22023';
+  -- The same amounts are in the closed month, where this pay is hidden from those who plan the rota. Changing some of them hides nothing: the others, or what
+  -- was taken from the total, still tell them. So it is never by month, and nothing that is done to the budget later changes it.
+  if b.from_records then
+    raise exception 'This budget, or one it was copied from, started from the records. Everybody who plans the rota would see these amounts, and they could give somebody''s pay away, also after changes. So its wages are never passed on. You can type a weekly labour budget in the Rota instead.' using errcode = '22023';
   end if;
   -- somebody who typed some of them without pay access could take their own from the total
-  if (select count(distinct case when l.pay then 'pay' else coalesce(l.typed_by::text, 'gone') end) from private.fin_budget_lines l where l.budget_id = p_id and l.line = 'wages') > 1 then
-    raise exception 'These wages were typed by different people, and not all of them can see pay. They could take their own amounts from the weekly totals and work out the rest. Start a new version and have somebody who can see pay type all the wages.' using errcode = '22023';
+  if (select count(distinct case when l.pay then 'pay' else coalesce(l.typed_by::text, 'gone') end) from private.fin_budget_lines l where l.budget_id = p_id and l.line = 'wages' and l.amount_pence is not null) > 1 then
+    raise exception 'These wages were typed by different people, and not all of them can see pay. They could take their own amounts from the weekly totals and work out the rest. Start a new version, take the wages out, and have somebody who can see pay add them again.' using errcode = '22023';
   end if;
   return query
   with m as (
