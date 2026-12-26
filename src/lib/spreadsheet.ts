@@ -67,6 +67,13 @@ function cellText(v: ExcelJS.CellValue, plain: boolean): string {
   return String(v);
 }
 
+/** 0.0125 shown as 1.25% is not an amount of money, so it keeps its sign: "1.25%". */
+function percentText(cell: ExcelJS.Cell): string | null {
+  const shown = (cell.numFmt ?? "").replace(/"[^"]*"|\\./g, "");
+  const v = cell.type === ExcelJS.ValueType.Formula ? cell.result : cell.value;
+  return typeof v === "number" && shown.includes("%") ? `${Number((v * 100).toFixed(4))}%` : null;
+}
+
 /** Excel saves "Unicode text" as UTF-16. */
 function textOf(data: ArrayBuffer): string {
   const [a, b] = new Uint8Array(data);
@@ -80,16 +87,28 @@ function textOf(data: ArrayBuffer): string {
  * reading a little past maxRows (header plus one more) so the caller can say
  * the file is too long without holding all of it. An .xlsx is checked and unpacked under a limit
  * first (workbook-zip.ts).
- *
- * `plainNumbers`: for files of amounts. Text files may then use semicolons or tabs, decimal commas, and end in .txt or
- * .tsv (spreadsheet-amounts.ts). In an .xlsx a merged cell counts once, amounts are in whole pence, and a hidden first
- * sheet is passed over; hidden rows and columns are read like any other, because the sheet's own totals count them.
  */
-export async function readSpreadsheet(
+export const readSpreadsheet = async (file: File, maxRows: number): Promise<string[][]> =>
+  (await readRows(file, maxRows, false)).rows;
+
+/**
+ * The same for a file of amounts. Text files may use semicolons or tabs, decimal commas, and end in .txt or .tsv
+ * (spreadsheet-amounts.ts). In an .xlsx a merged cell counts once, amounts are in whole pence, percentages keep their
+ * sign, and a hidden first sheet is passed over; hidden rows and columns are read like any other, because the sheet's
+ * own totals count them.
+ *
+ * `unquoted`: commas separate the cells and no amount with a comma is in quotes, so 1,200 has become two cells.
+ */
+export const readAmountSheet = (
   file: File,
   maxRows: number,
-  { plainNumbers = false } = {},
-): Promise<string[][]> {
+): Promise<{ rows: string[][]; unquoted: boolean }> => readRows(file, maxRows, true);
+
+async function readRows(
+  file: File,
+  maxRows: number,
+  plainNumbers: boolean,
+): Promise<{ rows: string[][]; unquoted: boolean }> {
   if (file.size === 0 || file.size > SPREADSHEET_MAX_BYTES) throw new SpreadsheetError("tooBig");
   const name = file.name.toLowerCase();
   try {
@@ -112,21 +131,22 @@ export async function readSpreadsheet(
         length += row.cellCount;
         row.eachCell({ includeEmpty: false }, (cell, col) => {
           if (plainNumbers && cell.isMerged && cell.master.address !== cell.address) return;
-          const text = cellText(cell.value, plainNumbers);
+          const text =
+            (plainNumbers ? percentText(cell) : null) ?? cellText(cell.value, plainNumbers);
           length += text.length;
           if (length > UNPACKED_MAX_BYTES) throw new WorkbookTooLarge();
           cells[col - 1] = text;
         });
         rows.push(Array.from(cells, (c) => c ?? ""));
       });
-      return rows;
+      return { rows, unquoted: false };
     }
     if (plainNumbers && /\.(?:csv|txt|tsv)$/.test(name)) {
       const table = readAmountTable(textOf(await file.arrayBuffer()));
-      if ("rows" in table) return table.rows;
+      if ("rows" in table) return table;
       throw new SpreadsheetError(table.problem, table.names);
     }
-    if (name.endsWith(".csv")) return parseCsv(await file.text());
+    if (name.endsWith(".csv")) return { rows: parseCsv(await file.text()), unquoted: false };
   } catch (e) {
     if (e instanceof SpreadsheetError) throw e;
     throw new SpreadsheetError(e instanceof WorkbookTooLarge ? "unpacked" : "unreadable");

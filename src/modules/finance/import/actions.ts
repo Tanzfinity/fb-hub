@@ -3,7 +3,7 @@
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, type ActionContext, type Translate } from "@/core/server-action";
 import { londonToday } from "@/core/time";
-import { readSpreadsheet, SpreadsheetError } from "@/lib/spreadsheet";
+import { readAmountSheet, SpreadsheetError } from "@/lib/spreadsheet";
 import { finance, read, refuse } from "../action-tools";
 import { formatMonth } from "../months";
 import { loadSetup } from "../data";
@@ -40,13 +40,17 @@ async function readFile(t: Translate, file: File, month: string | null): Promise
     return new ActionError(t(`import.file.${key}`, { names: names.join(", "), file, chosen }));
   };
   if (file.size > ACCOUNTS_MAX_BYTES) throw say("tooBig");
-  let cells: string[][];
+  let sheet: Awaited<ReturnType<typeof readAmountSheet>>;
   try {
-    cells = await readSpreadsheet(file, ACCOUNTS_MAX_ROWS, { plainNumbers: true });
+    sheet = await readAmountSheet(file, ACCOUNTS_MAX_ROWS);
   } catch (e) {
     throw e instanceof SpreadsheetError ? say(e.code, e.names) : say("unreadable");
   }
-  const parsed = parseAccounts(cells, { today: londonToday(), month });
+  const parsed = parseAccounts(sheet.rows, {
+    today: londonToday(),
+    month,
+    unquoted: sheet.unquoted,
+  });
   if ("problem" in parsed) throw say(parsed.problem, parsed.names);
   return parsed;
 }

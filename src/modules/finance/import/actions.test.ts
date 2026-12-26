@@ -197,6 +197,26 @@ describe("importAccounts", () => {
       status: "success",
     });
   });
+  it("so does a file under the title of a year, or one whose months look added up", async () => {
+    const top = "Account,Sep 2026,Oct 2026,Nov 2026\nIncome\n";
+    for (const csv of [
+      `Cumulative\n${CSV}`,
+      `Financial year 2026/27\n${CSV}`,
+      `${top}Room sales,500,900,1400\nSpa sales,100,200,300\n`,
+    ])
+      expect(await actions.importAccounts({}, form({ accept: "on" }, csv))).toMatchObject({
+        status: "error",
+        message: words.confirmMonth,
+      });
+    expect(saves()).toEqual([]);
+  });
+  it("amounts cut at their comma stop the file, by name", async () => {
+    const csv = "Account,Oct 2026,Nov 2026\nRoom sales,1,200,1,300\n";
+    expect(await actions.checkAccounts({}, form({}, csv))).toMatchObject({
+      status: "error",
+      message: words.file.splitAmounts.replace("{names}", "Room sales"),
+    });
+  });
   it("a row that may be a total has to be answered, and only such a row can be taken out", async () => {
     const csv = CSV.replace("Odd,10\nNet profit,290\n", "Odd,10\nTotal Gas & Power,40\n");
     const send = (answers: string) =>

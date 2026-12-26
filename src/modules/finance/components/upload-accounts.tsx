@@ -390,7 +390,13 @@ function CheckedAccounts({
               <CheckboxTile
                 name="onlyMonth"
                 value="on"
-                label={t("onlyMonth", { month: open.map((m) => formatMonth(m.month)).join(", ") })}
+                label={
+                  parsed.months.length > 1
+                    ? t("onlyEachMonth", {
+                        months: open.map((m) => formatMonth(m.month)).join(", "),
+                      })
+                    : t("onlyMonth", { month: formatMonth(open[0].month) })
+                }
                 className="self-start"
               />
             ) : null}

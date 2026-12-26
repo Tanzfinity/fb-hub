@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isUnquoted } from "@/lib/spreadsheet-amounts";
 import { parseCsv } from "@/lib/spreadsheet-parse";
 import { matchOf, type Match } from "./match";
 import {
@@ -14,7 +15,7 @@ const TODAY = "2026-12-26";
 const DEC = "2026-12-01";
 const NOV = "2026-11-01";
 const read = (csv: string, month: string | null = null) =>
-  parseAccounts(parseCsv(csv), { today: TODAY, month });
+  parseAccounts(parseCsv(csv), { today: TODAY, month, unquoted: isUnquoted(csv) });
 const ok = (csv: string, month: string | null = null): ParsedAccounts => {
   const r = read(csv, month);
   if ("problem" in r) throw new Error(`${r.problem} ${r.names?.join()}`);
@@ -100,7 +101,6 @@ describe("a year is never one month", () => {
     ["Year to 31 December 2026\nAccount,Amount\n" + BODY, "notOneMonth"],
     ["Financial year 2025/26\nAccount,Amount\n" + BODY, "notOneMonth"],
     ["From:,01/01/2026\nTo:,31/12/2026\nAccount,Balance\n" + BODY, "notOneMonth"],
-    ["For the year ended 31 December 2026\nAccount,Dec 2026\n" + BODY, "notOneMonth"],
     [
       "For the year ended 31 December 2026\nAccount,31 Dec 2026,31 Dec 2025\nSales,1200,1100\nNet profit,1200,1100\n",
       "notOneMonth",
@@ -168,14 +168,11 @@ describe("a year is never one month", () => {
   ])("%j does not, so the person has to say it", (top, month, unproved) => {
     expect(ok(top + BODY, month)).toMatchObject({ months: [DEC], unproved });
   });
-  it("months side by side prove themselves, also under the title of a year", () => {
+  it("months in a row prove themselves, also under the title of a year; ends do not", () => {
     const three = "Sales,1,2,3\nNet profit,1,2,3\n";
-    for (const top of [
-      "For the year ended 31 December 2026\nAccount,Oct 2026,Nov 2026,Dec 2026\n",
-      "Account,31 Oct 2026,30 Nov 2026,31 Dec 2026\n",
-    ])
-      expect(ok(top + three)).toMatchObject({ unproved: null });
-    // Quarter by quarter, or this year and last: each of them could be a longer period.
+    const year = "For the year ended 31 December 2026\n";
+    expect(ok(year + "Account,Oct 2026,Nov 2026,Dec 2026\n" + three).unproved).toBeNull();
+    expect(ok("Account,31 Oct 2026,30 Nov 2026,31 Dec 2026\n" + three).unproved).toBe("end");
     expect(ok("Account,30 Jun 2026,30 Sep 2026,31 Dec 2026\n" + three).unproved).toBe("end");
   });
   it("a trial balance never says since when", () => {

@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { readSpreadsheet, SpreadsheetError } = await import("./spreadsheet");
+const { readAmountSheet, readSpreadsheet, SpreadsheetError } = await import("./spreadsheet");
 
 type Entry = { name: string; data: Buffer; says?: number };
 /** `big`: a zip64 file, as large exports write it: every size and place sits in an extra field. */
@@ -135,7 +135,7 @@ describe("readSpreadsheet", () => {
     sheet.addRow(["Lift", 0.5, -0.25, 1234.56]);
     sheet.addRow(["Sum", { formula: "SUM(B1:B1)", result: 0.5 }, { formula: "SUM(C1:C1)" }]);
     const file = new File([(await book.xlsx.writeBuffer()) as ArrayBuffer], "a.xlsx");
-    expect(await readSpreadsheet(file, 10, { plainNumbers: true })).toEqual([
+    expect((await readAmountSheet(file, 10)).rows).toEqual([
       ["Lift", "0.5", "-0.25", "1234.56"],
       ["Sum", "0.5", "=SUM(C1:C1)"],
     ]);
@@ -153,7 +153,7 @@ describe("readSpreadsheet", () => {
     ws.addRow(["Hidden", 20, 9]).hidden = true;
     ws.getColumn(3).hidden = true;
     const f = file(await wb.xlsx.writeBuffer(), "a.xlsx");
-    expect(await readSpreadsheet(f, 10, { plainNumbers: true })).toEqual([
+    expect((await readAmountSheet(f, 10)).rows).toEqual([
       ["December 2026", "", ""],
       ["Account", "Dec 2026", "Nov 2026"],
       ["Sales", "500", "7"],
@@ -166,7 +166,7 @@ describe("readSpreadsheet", () => {
     wb.addWorksheet("Old", { state: "hidden" }).addRow(["Old", 1]);
     wb.addWorksheet("Now").addRow(["Now", 1234.565, -0.005, 1e-14, 1.234, 0.1 + 0.2]);
     const f = file(await wb.xlsx.writeBuffer(), "a.xlsx");
-    expect(await readSpreadsheet(f, 10, { plainNumbers: true })).toEqual([
+    expect((await readAmountSheet(f, 10)).rows).toEqual([
       ["Now", "1234.57", "-0.01", "0", "1.23", "0.3"],
     ]);
     expect((await readSpreadsheet(f, 10))[0][0]).toBe("Old");
@@ -175,19 +175,38 @@ describe("readSpreadsheet", () => {
     const text = (body: string | Uint8Array, name: string) => new File([body as BlobPart], name);
     const semi = "Account;Dec 2026\nSales;1.234,50\n";
     const utf16 = Buffer.from("\ufeffAccount\tDec 2026\nSales\t£5\n", "utf16le");
-    const amounts = { plainNumbers: true };
-    expect((await readSpreadsheet(text(semi, "a.csv"), 10, amounts))[1]).toEqual([
-      "Sales",
-      "1234.50",
-    ]);
+    expect((await readAmountSheet(text(semi, "a.csv"), 10)).rows[1]).toEqual(["Sales", "1234.50"]);
     expect((await readSpreadsheet(text(semi, "a.csv"), 10))[1]).toEqual(["Sales;1.234", "50"]);
     for (const name of ["a.txt", "a.TSV"]) {
-      expect((await readSpreadsheet(text(utf16, name), 10, amounts))[1]).toEqual(["Sales", "£5"]);
+      expect((await readAmountSheet(text(utf16, name), 10)).rows[1]).toEqual(["Sales", "£5"]);
       expect(await codeOf(text(utf16, name))).toBe("type");
     }
-    await expect(
-      readSpreadsheet(text("A;1,5\nB;1.5\n", "a.csv"), 10, amounts),
-    ).rejects.toMatchObject({ code: "mixedDecimals", names: ["A", "B"] });
+    await expect(readAmountSheet(text("A;1,5\nB;1.5\n", "a.csv"), 10)).rejects.toMatchObject({
+      code: "mixedDecimals",
+      names: ["A", "B"],
+    });
+  });
+  it("for amounts, a percentage is not money", async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("P&L");
+    ws.addRow(["Account", "Dec 2026", "Wages %"]);
+    ws.addRow(["Wages", 300, 0.0125]).getCell(3).numFmt = "0.0%";
+    ws.addRow(["Rent", 200, { formula: "B3/B9", result: -0.5 }]).getCell(3).numFmt = "0%;(0%)";
+    ws.addRow(["Lift", 5, 0.5]).getCell(3).numFmt = '0.00" 100%"';
+    const f = file(await wb.xlsx.writeBuffer(), "a.xlsx");
+    expect((await readAmountSheet(f, 10)).rows.map((r) => r[2])).toEqual([
+      "Wages %",
+      "1.25%",
+      "-50%",
+      "0.5",
+    ]);
+  });
+  it("says whether thousands of a comma file can be cut", async () => {
+    const of = async (body: string, name = "a.csv") =>
+      (await readAmountSheet(new File([body], name), 10)).unquoted;
+    expect(await of("Account,Dec 2026\nSales,1,200\n")).toBe(true);
+    expect(await of('Account,Dec 2026\nSales,"1,200"\n')).toBe(false);
+    expect(await of("Account;Dec 2026\nSales;1.200,50\n")).toBe(false);
   });
   it("reads a small hand-made workbook", async () => {
     expect(await readSpreadsheet(file(book(sheet(row(1, "Email")))), 500)).toEqual([["Email"]]);

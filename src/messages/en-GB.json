@@ -18529,7 +18529,7 @@
         "titleColumn": "The title of the file says {file}, and its column says {chosen}. Export it again, or correct the heading.",
         "mixedDecimals": "Some amounts have a comma before the pence and others a point: {names}. Write them all the same way, or save the file as .xlsx.",
         "decimals": "Some amounts have more than two decimals: {names}. If the point is for thousands, take it out, or save the file as .xlsx.",
-        "splitAmounts": "Some amounts are cut at their comma: {names}. Export without commas for thousands, or save the file as .xlsx."
+        "splitAmounts": "These rows have more cells than there are headings: {names}. An amount may be cut at its comma. Export without commas for thousands, or save the file as .xlsx."
       },
       "monthTotal": "All the accounts together: {amount}.",
       "monthOwn": "The file says {amount}.",
@@ -18543,9 +18543,13 @@
       "lossOf": "Loss of {amount}",
       "byWhen": "{name}, {when}",
       "confirmMonth": "Tick the box to say that the figures are for that month only.",
-      "onlyMonth": "The figures for {month} are for that month only, not for a year or any longer period",
+      "onlyMonth": "The figures for {month} are for that month only, not for the year so far or any longer period",
       "unproved": {
         "end": "The file says when its period ends, not when it starts. Check that it covers one month.",
+        "notWhole": "The dates in the file aren't those of a calendar month. Check which month the figures belong to.",
+        "longer": "The file also names a longer period than one month. Check that the figures are for one month.",
+        "toDate": "The file speaks of the year so far, or of totals that run on. Check that the figures are for one month.",
+        "addedUp": "The figures look added up: month after month, no account ever falls. Check that each column holds one month.",
         "trialBalance": "A trial balance often runs from the start of the year. Check that this one covers one month.",
         "notSaid": "The file doesn't say which period it covers. Check that it is one month."
       },
@@ -18562,7 +18566,8 @@
       "answerFirst": "Some rows may be totals. Say what each of them is before you save.",
       "leftOutWord": "{amount} left out",
       "goneMeta": "You leave this account out, so the profit is without it. If it is income or a cost, give it a line below.",
-      "goneMore": "{count, plural, one {# more account} other {# more accounts}} left out. They are listed below."
+      "goneMore": "{count, plural, one {# more account} other {# more accounts}} left out. They are listed below.",
+      "onlyEachMonth": "Each column holds that month only, not the year so far: {months}"
     }
   }
 }

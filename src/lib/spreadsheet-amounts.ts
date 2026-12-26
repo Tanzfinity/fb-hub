@@ -6,7 +6,8 @@ import { parseCsv } from "./spreadsheet-parse";
  * read the wrong way is a different amount, so a file that uses both ways is refused.
  */
 export type AmountTable =
-  { rows: string[][] } | { problem: "mixedDecimals"; /** The rows, by name. */ names: string[] };
+  | { rows: string[][]; /** 1,200 has become two cells (isUnquoted). */ unquoted: boolean }
+  | { problem: "mixedDecimals"; /** The rows, by name. */ names: string[] };
 
 const NAMED = 5;
 /** A number with its sign, brackets, currency or percentage around it. */
@@ -44,13 +45,15 @@ export function readAmountTable(input: string): AmountTable {
   // Excel's own first line
   const told = /^sep=(.)\r?\n/i.exec(text);
   if (told) text = text.slice(told[0].length);
-  const rows = parseCsv(text, told?.[1] ?? separatorOf(text));
+  const by = told?.[1] ?? separatorOf(text);
+  const rows = parseCsv(text, by);
+  const unquoted = by === "," && isUnquoted(text);
   const nameOf = (r: string[]) => r.find((c) => c.trim() !== "")!.trim();
   // The first column holds names and codes.
   const having = (words: RegExp) =>
     rows.filter((r) => r.slice(1).some((c) => words.test(core(c) ?? "")));
   const commas = having(COMMA);
-  if (commas.length === 0) return { rows };
+  if (commas.length === 0) return { rows, unquoted };
   const others = [...having(POINT), ...having(COMMA_THOUSANDS)];
   if (others.length)
     return {
@@ -58,6 +61,7 @@ export function readAmountTable(input: string): AmountTable {
       names: [...new Set([commas[0], ...others].map(nameOf))].slice(0, NAMED),
     };
   return {
+    unquoted,
     rows: rows.map((r) =>
       r.map((cell, at) => {
         const found = at > 0 ? NUMBER.exec(cell.trim()) : null;
@@ -69,3 +73,9 @@ export function readAmountTable(input: string): AmountTable {
     ),
   };
 }
+
+/**
+ * Whether amounts of a comma file can be cut at the comma of their thousands: 1,200 without quotes is two cells.
+ * A file that puts such amounts in quotes does so for all.
+ */
+export const isUnquoted = (text: string) => !/"[^"\n]*\d,\d{3}[^"\n]*"/.test(text);
