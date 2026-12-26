@@ -214,6 +214,7 @@ export default async function DeliveriesPage({
         ) : (deliveries ?? []).length ? (
           (deliveries ?? []).map((d) => (
             <ActionRow
+              phoneFit
               key={d.id}
               title={d.supplier_name}
               word={t(`outcomes.${d.outcome}`)}

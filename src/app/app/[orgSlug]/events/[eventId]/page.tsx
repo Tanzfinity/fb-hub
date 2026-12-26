@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { TintBox } from "@/components/ui/tint-box";
-import { ActionRow, BoxBody, FactRows, OpenRow } from "@/components/ui/open-row";
+import { ActionRow, BoxBody, FACT_UNDER, FactRows, OpenRow } from "@/components/ui/open-row";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { ListRow } from "@/components/ui/list-row";
 import { ListRows } from "../../_hubs/list-rows";
@@ -324,6 +324,8 @@ export default async function EventPage({
       {tab === "overview" ? (
         <TintBox heading="h2" tone="peach" title={t("form.booking")}>
           <FactRows
+            phoneFit
+            className={FACT_UNDER}
             facts={[
               e.status === "cancelled" && e.cancelled_reason
                 ? {
@@ -464,7 +466,11 @@ export default async function EventPage({
           description={t("organiserPrivate")}
         >
           {visibleMoney.length ? (
-            <FactRows facts={visibleMoney.map(([label, value]) => ({ label, value }))} />
+            <FactRows
+              phoneFit
+              className={FACT_UNDER}
+              facts={visibleMoney.map(([label, value]) => ({ label, value }))}
+            />
           ) : (
             <p className="text-muted-foreground border-border border-t px-5 py-4">
               {t("noOrganiser")}
@@ -677,6 +683,7 @@ export default async function EventPage({
             const canTick = manager || task.assignee_id === me;
             return (
               <ActionRow
+                phoneFit
                 key={task.id}
                 title={
                   <span

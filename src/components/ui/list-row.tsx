@@ -45,6 +45,7 @@ export function ListRow({
   trailing,
   status,
   fullTitle = false,
+  phoneFit = false,
   linkProps,
   className,
 }: {
@@ -53,6 +54,8 @@ export function ListRow({
   linkProps?: Omit<React.ComponentProps<typeof Link>, "href" | "className" | "children">;
   /** Wrap the title instead of cutting it to one line, for text that must be read in full. */
   fullTitle?: boolean;
+  /** On a phone, a long status goes under the text (as on `OpenRow`). */
+  phoneFit?: boolean;
   /** Colours the quiet line; the words say what is wrong. */
   tone?: keyof typeof metaTone;
   title: React.ReactNode;
@@ -64,7 +67,7 @@ export function ListRow({
 }) {
   const body = (
     <>
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className={cn("flex min-w-0 flex-1 flex-col", phoneFit && "basis-40 md:basis-0")}>
         <span
           className={cn(
             "text-foreground leading-[1.45] font-semibold",
@@ -87,7 +90,11 @@ export function ListRow({
       ) : null}
     </>
   );
-  const rowClass = cn("flex min-h-14 items-center gap-3 px-5 py-2", className);
+  const rowClass = cn(
+    "flex min-h-14 items-center gap-3 px-5 py-2",
+    phoneFit && "flex-wrap gap-y-1 md:flex-nowrap",
+    className,
+  );
   if (!href) return <div className={rowClass}>{body}</div>;
   return (
     <Link

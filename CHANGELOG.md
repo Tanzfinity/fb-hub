@@ -10,6 +10,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Moving through a page with a keyboard no longer hides the chosen item behind the bar, and the "unsaved moves" bar on the rota's day view sits above it.
 - No database change.
 
+## Squeezed text on phones (26/12/2026, not live yet)
+
+- **Four pages read properly on a phone:** Modules by department, Deliveries, a licence and an event booking. A long status or value goes under its text, where it used to push the text into a thin column and break words in the middle.
+- Amounts stay in one piece. A very long email address, web address or reference can still break anywhere.
+- On an event, the menu's file name has the room it needs beside or above its buttons, and a long status of a proposal, contract or invoice goes under it.
+- Nothing changes from 768 px up, and no words, colours or functions change. No database change.
+
 ## Staff from another property, and frozen temperatures (26/12/2026)
 
 - **A manager can add someone who works at another property of the business to their own.** People has a button, **Add from another property**: find the person by name, choose the whole property or departments, and add them. It shows a name, a job and where they work, never an email address.
