@@ -1,5 +1,5 @@
 import { ANYWHERE, buildView, findRow, type Cell, type PlView } from "./profit-loss";
-import type { FinRow } from "./statement";
+import { HIDDEN_REASONS, type FinRow } from "./statement";
 
 /** The overview of a month: the groups of the profit and loss beside the budget, and how each property does. Pure. */
 export const OVERVIEW_ROWS = [
@@ -86,6 +86,7 @@ export function businessOwn(rows: FinRow[], seesPay: boolean): PlView | null {
 export type PlaceStatus =
   | "not_over"
   | "hidden"
+  | "budget_hidden"
   | "incomplete"
   | "no_budget"
   | "wages_high"
@@ -96,7 +97,10 @@ export type PlaceStatus =
 /** One percentage point, in hundredths of a per cent: less is noise. */
 const WAGES_OVER = 100;
 
-/** One word for a property. Hidden pay hides its EBITDA, and then nothing is said that depends on either. */
+/**
+ * One word for a property. Hidden pay hides its EBITDA, and then nothing is said that depends on either. `budget_hidden`: its own
+ * figures show, and only those of the budget don't.
+ */
 export function placeStatus(view: PlView, plan: PlView | null, open: boolean): PlaceStatus {
   const ebitda = groupOf(view, "ebitda");
   if (ebitda.word === "hidden") return "hidden";
@@ -104,7 +108,8 @@ export function placeStatus(view: PlView, plan: PlView | null, open: boolean): P
   if (open) return "not_over";
   if (ebitda.unentered.length) return "incomplete";
   const target = plan && groupOf(plan, "ebitda");
-  if (!target || target.pence === null) return target?.word === "hidden" ? "hidden" : "no_budget";
+  if (!target || target.pence === null)
+    return target?.word === "hidden" ? "budget_hidden" : "no_budget";
   const [wages, budget] = [groupOf(view, "wages"), groupOf(plan, "wages")];
   if (
     wages.pence !== null &&
@@ -116,6 +121,14 @@ export function placeStatus(view: PlView, plan: PlView | null, open: boolean): P
     // The same wages of lower sales are a higher share, and nobody spent more than was planned.
     return wages.pence > budget.pence ? "wages_high" : "wages_share";
   return ebitda.pence < target.pence ? "below" : "on_budget";
+}
+
+/** Why something on the page is hidden, each reason once; messages: finance.hidden. */
+export function hiddenReasons(views: (PlView | null | undefined)[]): string[] {
+  const found = new Set(
+    views.flatMap((v) => (v ? OVERVIEW_ROWS.flatMap((k) => groupOf(v, k).reasons) : [])),
+  );
+  return HIDDEN_REASONS.filter((r) => found.has(r));
 }
 
 /** Bills whose last day to pay comes soon, the first one first. Credit notes are not to be paid. */

@@ -11,6 +11,7 @@ import { getWorkspace, type Workspace } from "@/core/tenancy";
 import { formatDateTime, londonToday } from "@/core/time";
 import { DownloadMenu } from "@/modules/finance/components/download-menu";
 import { FigureTable } from "@/modules/finance/components/figure-table";
+import { HiddenWhy } from "@/modules/finance/components/hidden-why";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { loadSetup } from "@/modules/finance/data";
 import type { KeyGroup } from "@/modules/finance/key-figures";
@@ -115,7 +116,7 @@ async function Figures({
   const t = (await getTranslations("finance")) as unknown as Say;
   const loaded = await loadKeyFigures(ws, setup, place, month, now);
   if (!loaded) return <Alert tone="warning">{t("busy")}</Alert>;
-  const { boxes, data, plan } = loaded;
+  const { boxes, data, view, plan } = loaded;
   if (data.rows.length === 0)
     return <EmptyState title={t("pl.empty", { period: formatMonth(month) })} />;
   const nameOf = (id: string) =>
@@ -128,9 +129,7 @@ async function Figures({
     <>
       <div className="flex flex-col gap-3">
         {data.current ? null : <Alert tone="warning">{t("pl.stale")}</Alert>}
-        {data.rows.some((r) => r.source === "reopened") ? (
-          <Alert tone="info">{t("hidden.reopened")}</Alert>
-        ) : null}
+        <HiddenWhy t={t} views={[view, plan?.view]} />
         <p className="text-muted-foreground text-sm">
           {[
             month >= now && t("key.openMonth"),

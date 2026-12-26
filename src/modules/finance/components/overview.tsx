@@ -32,6 +32,7 @@ import { loadView } from "../profit-loss-load";
 import { WHOLE_BUSINESS } from "../schemas";
 import { locationsIn, type FinanceSetup } from "../setup";
 import { FigureTable, type FigureCell } from "./figure-table";
+import { HiddenWhy } from "./hidden-why";
 
 /** How many days ahead a bill is "coming up", and how many months back it may have been entered. */
 const DAYS_AHEAD = 30;
@@ -42,6 +43,7 @@ const BILLS = 6;
 const STATUS_TONE: Record<PlaceStatus, React.ComponentProps<typeof Badge>["tone"]> = {
   not_over: "neutral",
   hidden: "neutral",
+  budget_hidden: "neutral",
   incomplete: "neutral",
   no_budget: "neutral",
   wages_high: "warning",
@@ -111,6 +113,7 @@ export async function Overview({
           status: placeStatus(own, beside, open),
         };
       });
+  const own = place === null && !asked.whole ? businessOwn(data.rows, seesPay) : null;
   const nameOf = (id: string | null) =>
     id === null ? t("wholeBusiness") : (properties.find((l) => l.id === id)?.name ?? "");
   const covered = (id: string | null) => place === null || id === place;
@@ -189,9 +192,10 @@ export async function Overview({
   return (
     <div className="flex flex-col gap-5">
       {data.current ? null : <Alert tone="warning">{t("pl.stale")}</Alert>}
-      {data.rows.some((r) => r.source === "reopened") ? (
-        <Alert tone="info">{t("hidden.reopened")}</Alert>
-      ) : null}
+      <HiddenWhy
+        t={t}
+        views={[view, plan?.view, own, ...places.flatMap((p) => [p.view, p.plan])]}
+      />
       <Strip {...{ t, view, plan: plan?.view ?? null, open }} />
       <p className="text-muted-foreground text-sm">
         {[
@@ -231,7 +235,7 @@ export async function Overview({
                   <p>{t("overview.propertiesAccounts")}</p>
                 </BoxBody>
               ) : (
-                <PropertiesTable t={t} places={places} own={businessOwn(data.rows, seesPay)} />
+                <PropertiesTable t={t} places={places} own={own} />
               )}
             </TintBox>
           ) : null}

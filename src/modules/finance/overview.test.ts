@@ -10,6 +10,7 @@ import {
   dueSoon,
   groupOf,
   OVERVIEW_ROWS,
+  hiddenReasons,
   overviewRows,
   placeStatus,
 } from "./overview";
@@ -137,7 +138,10 @@ describe("one word for a property", () => {
       );
     for (const pence of [1, 9_000_000]) {
       expect(placeStatus(hidden(pence), view(HOUSE), false)).toBe("hidden");
-      expect(placeStatus(view(HOUSE), hidden(pence), false)).toBe("hidden");
+      // its own figures show beside this word, so it is not "hidden"
+      expect(placeStatus(view(HOUSE), hidden(pence), false)).toBe("budget_hidden");
+      expect(hiddenReasons([hidden(pence), view(HOUSE), null])).toEqual(["few_people"]);
+      expect(hiddenReasons([view(HOUSE)])).toEqual([]);
       const rows = overviewRows(hidden(pence), view(HOUSE), false);
       for (const key of ["wages", "ebitda"]) {
         const r = rows.find((x) => x.key === key)!;

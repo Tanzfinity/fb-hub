@@ -19082,7 +19082,8 @@
         "wages_high": "Wages over budget",
         "below": "Below budget",
         "on_budget": "On budget",
-        "wages_share": "Wages share up"
+        "wages_share": "Wages share up",
+        "budget_hidden": "Not compared"
       },
       "needsTitle": "Needs you",
       "needsNone": "Nothing needs you for {month}.",
