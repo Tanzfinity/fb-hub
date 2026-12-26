@@ -3,13 +3,15 @@
 --
 --  * private.fin_month_rows: one stored row for each property, month, area and line. Whole pence without
 --    VAT, rounded half away from zero once per row. No row = nothing to report; a row without an amount says
---    why: missing, not_connected or choose_source. A missing figure is never stored as £0.
+--    why: missing, not_connected, choose_source or held_by_business. A missing figure is never stored as £0.
 --  * Rows are kept whole here. What a reader without pay access may see is decided when reading (6/6).
 --  * One source per figure, property and month: the owner chosen in Finance settings. While the business has not
 --    chosen, whichever has figures counts; when bills and a module both have them the row says "choose_source" and
 --    names both, and has no amount. The same goes for a cost of the whole business (stock, cleaning, repairs, wages,
 --    agency) when a module counted that figure at any property in that month. Two real systems for one sales figure
 --    are never added either; when a till is replaced, each day has the till chosen for that day.
+--  * Sales typed for the month (private.fin_sales) follow the same rule: chosen, they are the only source; not chosen,
+--    they count alone, and beside takings, events or treatments the row says choose_source (typed_and_takings, ...).
 --  * Practice data (mock_%) never counts.
 --  * Trading day: an hour of sales belongs to the London day it falls in after taking off the time the trading
 --    day ends (05:00 to start with). An end from midday onwards means that evening. Typed and whole-day
@@ -23,7 +25,10 @@
 --    source stock_some_costs_missing. Repairs from Maintenance are an estimate too: it is not recorded whether they
 --    include VAT.
 --  * Costs every business has are "missing" until entered, marked as not used, or covered: the business has said that
---    a cost of the whole business covers this property AND there is one that month (private.fin_not_used).
+--    a cost of the whole business covers this property AND there is one that month (private.fin_not_used). Then the
+--    property has a row "held_by_business" without an amount, or its own part with a source that ends in
+--    _partly_held_by_business: its profit is before that cost.
+--  * Days without takings are looked for in each type of sales on its own (private.fin_days_without_takings).
 --  * Waste and one-off costs are memos: they are already inside other lines.
 --  * One person at a time works months out for a business (private.fin_refresh_key); saving does not wait for it.
 --  * private.fin_wage_rows is empty here and completed in 5/6.
@@ -36,10 +41,10 @@ create table private.fin_month_rows (
   area text not null check (area in ('rooms', 'food_drink', 'events', 'spa', 'other', 'shared')),
   line text not null references private.fin_lines (key),
   amount_pence bigint,
-  status text not null check (status in ('ok', 'missing', 'not_connected', 'choose_source', 'estimate')),
+  status text not null check (status in ('ok', 'missing', 'not_connected', 'choose_source', 'estimate', 'held_by_business')),
   source text not null,
   worked_out_at timestamptz not null default now(),
-  constraint fin_month_rows_amount_check check ((amount_pence is null) = (status in ('missing', 'not_connected', 'choose_source'))),
+  constraint fin_month_rows_amount_check check ((amount_pence is null) = (status in ('missing', 'not_connected', 'choose_source', 'held_by_business'))),
   constraint fin_month_rows_once unique nulls not distinct (organisation_id, location_id, month, area, line),
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id) on delete cascade
 );
@@ -188,8 +193,8 @@ $$;
 create function private.fin_covered(p_org uuid, p_location uuid, p_line text, p_month date)
 returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from private.fin_not_used u where u.location_id = p_location and u.line = p_line
-                 and (u.state = 'not_used' or exists (select 1 from private.fin_cost_rows(p_org, null, p_month) c where c.line = p_line)));
+  select case private.fin_line_state(p_org, p_location, p_line, p_month) when 'not_used' then true
+    when 'business_wide' then exists (select 1 from private.fin_cost_rows(p_org, null, p_month) c where c.line = p_line) else false end;
 $$;
 
 create function private.fin_work_out_month(p_org uuid, p_location uuid, p_month date)
@@ -211,7 +216,10 @@ declare
   v_sum numeric;
   v_n integer;
   v_systems integer;
-  v_ever text[];
+  v_ever boolean;
+  v_had text[];
+  v_typed bigint;
+  v_owner text;
   v_closed boolean;
   v_area text;
   v_status text;
@@ -295,24 +303,28 @@ begin
 
   -- Depreciation, interest and tax that the business said it does not have: a £0 somebody confirmed
   insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
-  select p_org, p_location, m0, 'shared', u.line, 0, 'ok', 'not_used'
-  from private.fin_not_used u join private.fin_lines l on l.key = u.line
-  where u.organisation_id = p_org and u.location_id is not distinct from p_location and u.state = 'not_used' and l.section = 'below'
+  select p_org, p_location, m0, 'shared', u.key, 0, 'ok', 'not_used'
+  from private.fin_lines u where u.section = 'below' and private.fin_line_state(p_org, p_location, u.key, m0) = 'not_used'
   on conflict do nothing;
 
   if p_location is not null then
     -- Sales
-    v_ever := array(select distinct r.stream from public.sales_records r
-                    where r.organisation_id = p_org and r.location_id = p_location and r.source !~ '^mock_' and r.net_pence is not null);
+    v_had := array(select distinct 'sales_' || r.stream from public.sales_records r
+                   where r.organisation_id = p_org and r.location_id = p_location and r.source !~ '^mock_' and r.net_pence is not null
+                   union select h.figure from private.fin_sales h where h.organisation_id = p_org and h.location_id = p_location);
+    v_ever := cardinality(v_had) > 0;
     v_closed := (select count(*) from private.fin_closed_days d where d.location_id = p_location and d.day between m0 and m1) = m1 - m0 + 1;
     for x in select k as stream, 'sales_' || k as line, k as area
              from unnest(array['rooms', 'food_drink', 'events', 'spa', 'other']) k loop
       select * into f from private.fin_source(p_org, p_location, x.line, m0);
-      v_status := null; v_sum := null; v_source := coalesce(f.provider, f.owner);
+      -- not chosen: takings and the month's typed amount are both looked at, whichever is the usual one here
+      v_owner := case when f.owner = 'typed' and not f.chosen then 'takings' else f.owner end;
+      v_status := null; v_sum := null; v_n := 0; v_source := coalesce(f.provider, v_owner);
+      select h.net_pence into v_typed from private.fin_sales h where h.location_id = p_location and h.figure = x.line and h.month = m0;
       if exists (select 1 from private.fin_sources h where h.location_id = p_location and h.figure = x.line and h.from_day > m0 and h.from_day <= m1 and h.owner <> f.owner) then
         -- a till that starts mid-month in a figure something else counts by now
         v_status := 'choose_source';
-      elsif f.owner = 'takings' then
+      elsif v_owner = 'takings' then
         select sum(t.net_pence), count(*), count(distinct t.source) filter (where t.source <> 'manual' and not t.chosen) into v_sum, v_n, v_systems
         from private.fin_takings(p_org, p_location, x.stream, m0, m1, s.day_ends_at) t;
         v_status := case
@@ -320,13 +332,25 @@ begin
           when v_n > 0 then 'ok'
           when v_closed then null
           -- nothing was ever recorded here: say so for every figure until the first sale arrives
-          when cardinality(v_ever) = 0 then case when f.connected then 'missing' else 'not_connected' end
-          when x.stream = any (v_ever) or f.chosen then 'missing' end;
+          when not v_ever and not f.connected then 'not_connected'
+          when not v_ever or x.line = any (v_had) or f.chosen then 'missing' end;
+        if v_n = 0 and f.owner = 'typed' then v_source := 'not_entered'; end if;
+      elsif v_owner = 'typed' then
+        v_sum := v_typed;
+        v_status := case when v_typed is not null then 'ok' when not v_closed then 'missing' end;
+        if v_typed is null then v_source := 'not_entered'; end if;
       elsif f.owner in ('events', 'spa') and not f.connected then
         v_status := 'not_connected';
       elsif f.owner in ('events', 'spa') then
         select b.pence, b.status, b.source into c from private.fin_booked_sales(p_org, p_location, m0, f.owner) b;
-        if found then v_sum := c.pence; v_status := c.status; v_source := c.source; end if;
+        if found then v_sum := c.pence; v_status := c.status; v_source := c.source; v_n := 1; end if;
+      end if;
+      if v_typed is not null and not f.chosen then
+        if v_n > 0 then
+          v_status := 'choose_source'; v_source := 'typed_and_' || v_owner;
+        elsif v_status is distinct from 'choose_source' then
+          v_sum := v_typed; v_status := 'ok'; v_source := 'typed';
+        end if;
       end if;
       if v_status is not null then
         insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
@@ -373,6 +397,19 @@ begin
         insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
         values (p_org, p_location, m0, v_area, 'wages', case when f.connected then 'missing' else 'not_connected' end, 'not_entered');
       end loop;
+    end loop;
+
+    -- A line that is not used here is not asked for. A choice between two sources stays: there is money in both.
+    delete from private.fin_month_rows r where r.organisation_id = p_org and r.location_id = p_location and r.month = m0
+      and r.status in ('missing', 'not_connected') and private.fin_line_state(p_org, p_location, r.line, m0) = 'not_used';
+
+    -- Costs that the business holds for this property: said here, counted there.
+    for x in select l.key, case when l.key in ('stock_food', 'stock_drink') then 'food_drink' else 'shared' end as area from private.fin_lines l
+             where private.fin_line_state(p_org, p_location, l.key, m0) = 'business_wide' and private.fin_covered(p_org, p_location, l.key, m0) loop
+      insert into private.fin_month_rows as r (organisation_id, location_id, month, area, line, status, source)
+      values (p_org, p_location, m0, x.area, x.key, 'held_by_business', 'business_wide')
+      on conflict (organisation_id, location_id, month, area, line) do update set source = r.source || '_partly_held_by_business'
+        where r.amount_pence is not null and private.fin_line_figure(r.line) is distinct from 'wages';
     end loop;
   end if;
 
@@ -445,35 +482,67 @@ begin
 end;
 $$;
 
--- Days up to yesterday with no takings and not marked closed. Nothing when takings count no figure here.
+-- Days up to yesterday, not marked closed, without takings of a type of sales that is normally sold on them. Only types that
+-- takings count here, and that had takings before, were chosen, or (nothing ever recorded) all of them.
+-- Which days are normal for a type: the 8 weeks before the month if it was sold in 4 different weeks of them, else the month
+-- itself on the same condition. A day of the week is normal when the type was sold on at least half of them, counted from its
+-- first sale there, without closed days. With less than that to go by, every day is: a gap is asked about, never assumed.
 create function private.fin_days_without_takings(p_org uuid, p_location uuid, p_month date)
-returns setof date
+returns table (day date, sales text[])
 language sql stable security definer set search_path = '' as $$
   with t as (
     select date_trunc('month', p_month)::date as m0,
       least((date_trunc('month', p_month) + interval '1 month - 1 day')::date, private.org_today(p_org) - 1) as last_day,
       (private.fin_settings_of(p_org)).day_ends_at as ends_at
-  ), mine as (
-    select k from t cross join unnest(array['rooms', 'food_drink', 'events', 'spa', 'other']) k
-    cross join lateral private.fin_source(p_org, p_location, 'sales_' || k, t.m0) f where f.owner = 'takings'
+  ), closed as (
+    select c.day from private.fin_closed_days c where c.location_id = p_location
   ), had as (
-    select distinct x.day from t cross join mine cross join lateral private.fin_takings(p_org, p_location, mine.k, t.m0, t.last_day, t.ends_at) x
+    select distinct r.stream as k from public.sales_records r
+    where r.organisation_id = p_org and r.location_id = p_location and r.source !~ '^mock_' and r.net_pence is not null
+  ), counted as (
+    -- without the Rota module takings are not the usual source: they matter in the months that have them
+    select u.k, u.n, f.owner = 'takings' and (f.chosen or u.k in (select had.k from had)
+      or not (exists (select 1 from had) or exists (select 1 from private.fin_sales s where s.organisation_id = p_org and s.location_id = p_location))) as asked
+    from t cross join unnest(array['rooms', 'food_drink', 'events', 'spa', 'other']) with ordinality u(k, n)
+    cross join lateral private.fin_source(p_org, p_location, 'sales_' || u.k, t.m0) f
+    where (f.owner = 'takings' or (f.owner = 'typed' and not f.chosen))
+      and (f.chosen or not exists (select 1 from private.fin_sales s where s.location_id = p_location and s.figure = 'sales_' || u.k and s.month = t.m0))
+  ), sold as materialized (
+    select distinct c.k, x.day from t cross join counted c
+    cross join lateral private.fin_takings(p_org, p_location, c.k, t.m0 - 56, t.last_day, t.ends_at) x
+  ), kinds as (
+    select c.k, c.n, w.a, case when w.a < t.m0 then t.m0 - 1 else t.last_day end as b
+    from t cross join counted c
+    cross join lateral (
+      select case when count(distinct date_trunc('week', s.day)) filter (where s.day < t.m0) >= 4 then min(s.day) filter (where s.day < t.m0)
+                  when count(distinct date_trunc('week', s.day)) filter (where s.day >= t.m0) >= 4 then min(s.day) filter (where s.day >= t.m0) end as a,
+             count(*) filter (where s.day >= t.m0) > 0 as this_month
+      from sold s where s.k = c.k) w
+    where c.asked or w.this_month
+  ), unusual as (
+    select k.k, extract(isodow from g) as weekday
+    from kinds k cross join lateral generate_series(k.a, k.b, interval '1 day') g
+    left join sold s on s.k = k.k and s.day = g::date
+    where g::date not in (select closed.day from closed)
+    group by k.k, extract(isodow from g) having 2 * count(s.day) < count(*)
   )
-  select g::date from t cross join generate_series(t.m0, t.last_day, interval '1 day') g
-  where exists (select 1 from mine)
-    and not exists (select 1 from private.fin_closed_days c where c.location_id = p_location and c.day = g::date)
-    and not exists (select 1 from had where had.day = g::date)
-  order by 1;
+  select g::date, array_agg('sales_' || k.k order by k.n)
+  from t cross join generate_series(t.m0, t.last_day, interval '1 day') g cross join kinds k
+  where g::date not in (select closed.day from closed)
+    and not exists (select 1 from sold s where s.k = k.k and s.day = g::date)
+    and not exists (select 1 from unusual u where u.k = k.k and u.weekday = extract(isodow from g))
+  group by g order by g;
 $$;
 
+-- sales: which types have no takings that day (sales_rooms, ...).
 create function public.fin_missing_days(p_org uuid, p_location uuid, p_month date)
-returns table (day date)
+returns table (day date, sales text[])
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if p_location is null then raise exception 'Choose a property.' using errcode = '22023'; end if;
   perform private.require_finance(p_org, 'finance.view', p_location);
   perform private.fin_check_months(p_org, p_month, p_month, 1);
-  return query select d from private.fin_days_without_takings(p_org, p_location, p_month) d;
+  return query select d.day, d.sales from private.fin_days_without_takings(p_org, p_location, p_month) d;
 end;
 $$;
 

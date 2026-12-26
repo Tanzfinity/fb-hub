@@ -1,11 +1,11 @@
 -- Taventra Hub · Finance 4/6: a month worked out from Taventra's own records, against a hand-worked January 2026.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 4.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE MONTH TESTS PASSED (22/22)". Development database only.
+-- Self-rolling-back. success → "FINANCE MONTH TESTS PASSED (25/25)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
-  org uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; d_kt uuid;
+  org uuid; org_b uuid; loc uuid; loc2 uuid; loc3 uuid; loc_b uuid; d_kt uuid;
   v text; r text; n bigint; passed int := 0; fails text[] := '{}';
   ev1 uuid; ev2 uuid; tr uuid; cn uuid; it1 uuid; it2 uuid; it3 uuid; it4 uuid; j1 uuid; j2 uuid; nt uuid; k text; dep uuid;
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
@@ -202,7 +202,7 @@ begin
 
   -- F10 Finance on its own: nothing is £0
   v := '';
-  r := pg_temp.f(org_b, loc_b, '2026-01-01', 'sales_food_drink'); if r <> 'null not_connected' then v := v || ' sales ' || r; end if;
+  r := pg_temp.f(org_b, loc_b, '2026-01-01', 'sales_food_drink'); if r <> 'null missing' then v := v || ' sales ' || r; end if;
   perform pg_temp.as_user(ub, format('select public.fin_set_source(%L, %L, %L, %L, null)', org_b, loc_b, 'sales_events', 'events'));
   perform pg_temp.as_user(ub, format('select public.fin_set_source(%L, %L, %L, %L, null)', org_b, loc_b, 'stock', 'stock'));
   perform pg_temp.as_user(ub, format('select public.fin_set_source(%L, %L, %L, %L, null)', org_b, loc_b, 'repairs', 'maintenance'));
@@ -216,14 +216,18 @@ begin
   v := '';
   r := pg_temp.as_user(uo, format('select count(*) || %L || (count(*) filter (where day = %L)) || (count(*) filter (where day = %L)) from public.fin_missing_days(%L, %L, %L)',
     ' ', '2026-01-31', '2026-01-20', org, loc, '2026-01-01'));
-  if r <> '27 01' then v := v || ' ' || r; end if;
+  if r <> '31 11' then v := v || ' ' || r; end if;
   r := pg_temp.as_user(ug, format('select public.fin_set_closed_day(%L, %L, %L, %L)', org, loc, '2026-01-20', 'Closed for repairs'));
   if r like 'ERR%' then v := v || ' ' || r; end if;
   r := pg_temp.as_user(ug, format('select count(*) from public.fin_missing_days(%L, %L, %L)', org, loc, '2026-01-01'));
-  if r <> '26' then v := v || ' after closing ' || r; end if;
+  if r <> '30' then v := v || ' after closing ' || r; end if;
   perform pg_temp.as_user(ug, format('select public.fin_set_closed_day(%L, %L, %L, null)', org, loc, '2026-01-20'));
   r := pg_temp.as_user(ug, format('select count(*) from public.fin_missing_days(%L, %L, %L)', org, loc, '2026-01-01'));
-  if r <> '27' then v := v || ' open again ' || r; end if;
+  if r <> '31' then v := v || ' open again ' || r; end if;
+  -- which types of sales: food was sold on the 10th and rooms on the 5th; nothing else has ever had takings here
+  r := pg_temp.as_user(ug, format('select string_agg(day || %L || array_to_string(sales, %L), %L order by day) from public.fin_missing_days(%L, %L, %L) where day in (%L, %L, %L)',
+    ' ', '+', ', ', org, loc, '2026-01-01', '2026-01-05', '2026-01-10', '2026-01-20'));
+  if r <> '2026-01-05 sales_food_drink, 2026-01-10 sales_rooms, 2026-01-20 sales_rooms+sales_food_drink' then v := v || ' types ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('F11' || v); end if;
 
   -- F12 kept apart
@@ -271,7 +275,7 @@ begin
   if r <> 'bills_and_stock' then v := v || ' named ' || r; end if;
   perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'cleaning', 'bills'));
   r := pg_temp.f(org, loc, '2026-01-01', 'cleaning'); if r <> '700 ok' then v := v || ' bills ' || r; end if;
-  perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'cleaning', 'stock'));
+  perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, null, true)', org, loc, 'cleaning', 'stock'));
   r := pg_temp.f(org, loc, '2026-01-01', 'cleaning'); if r <> '2000 estimate' then v := v || ' stock ' || r; end if;
   perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, '{"supplier_name": "HMRC", "bill_date": "2026-01-02", "line": "tax", "net_pence": 900}'));
   r := pg_temp.f(org, null, '2026-01-01', 'tax') || ' / ' || pg_temp.f(org, loc, '2026-01-01', 'tax') || ' / ' || pg_temp.f(org, null, '2026-01-01', 'rent');
@@ -302,7 +306,7 @@ begin
   perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, '{"supplier_name": "Storage", "bill_date": "2026-01-02", "line": "rent", "net_pence": 5000}'));
   r := pg_temp.f(org, loc2, '2026-01-01', 'rent'); if r <> 'null missing' then v := v || ' not said ' || r; end if;
   perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L)', org, loc2, 'rent', 'business_wide'));
-  r := pg_temp.f(org, loc2, '2026-01-01', 'rent') || ' ' || pg_temp.f(org, loc2, '2026-02-01', 'rent'); if r <> 'none null missing' then v := v || ' covered ' || r; end if;
+  r := pg_temp.f(org, loc2, '2026-01-01', 'rent') || ' ' || pg_temp.f(org, loc2, '2026-02-01', 'rent'); if r <> 'null held_by_business null missing' then v := v || ' covered ' || r; end if;
   perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, null, %L, %L)', org, 'depreciation', 'not_used'));
   r := pg_temp.f(org, null, '2026-02-01', 'depreciation'); if r <> '0 ok' then v := v || ' none of it ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('F16' || v); end if;
@@ -373,7 +377,60 @@ begin
   end loop;
   if v = '' then passed := passed + 1; else fails := fails || ('F22' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE MONTH TESTS FAILED (%/22): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE MONTH TESTS PASSED (%/22)', passed;
+  -- F23 sales typed for a month are one more source: alone they count, beside takings or treatments the business chooses, never a sum
+  v := '';
+  r := pg_temp.as_user(ub, format('select public.fin_save_sales(%L, %L, %L, %L, 90000)', org_b, loc_b, 'sales_food_drink', '2026-01-01')); if r <> '' then v := v || ' save ' || r; end if;
+  r := pg_temp.f(org_b, loc_b, '2026-01-01', 'sales_food_drink'); if r <> '90000 ok' then v := v || ' Finance alone ' || r; end if;
+  r := pg_temp.f(org_b, loc_b, '2026-01-01', 'sales_rooms') || ' ' || pg_temp.f(org_b, loc_b, '2026-02-01', 'sales_food_drink'); if r <> 'none null missing' then v := v || ' others ' || r; end if;
+  r := pg_temp.f(org_b, loc_b, '2026-01-01', 'stock_food'); if r <> 'null not_connected' then v := v || ' stock ' || r; end if;
+  foreach k in array array['sales_rooms takings 75000', 'sales_events events 100000'] loop
+    r := case when k like 'sales_rooms%' then '2026-10-01' else '2026-08-01' end;
+    perform pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 60000)', org, loc2, split_part(k, ' ', 1), r));
+    v := v || replace(pg_temp.f(org, loc2, r::date, split_part(k, ' ', 1)), 'null choose_source', '');
+    if not exists (select 1 from private.fin_month_rows where location_id = loc2 and month = r::date and line = split_part(k, ' ', 1) and source = 'typed_and_' || split_part(k, ' ', 2)) then
+      v := v || ' both ' || k || ' ' || pg_temp.f(org, loc2, r::date, split_part(k, ' ', 1)); end if;
+    perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, null, true)', org, loc2, split_part(k, ' ', 1), 'typed'));
+    if pg_temp.f(org, loc2, r::date, split_part(k, ' ', 1)) <> '60000 ok' then v := v || ' typed chosen ' || k; end if;
+    perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, null, true)', org, loc2, split_part(k, ' ', 1), split_part(k, ' ', 2)));
+    if pg_temp.f(org, loc2, r::date, split_part(k, ' ', 1)) !~ ('^' || split_part(k, ' ', 3)) then v := v || ' other chosen ' || k || pg_temp.f(org, loc2, r::date, split_part(k, ' ', 1)); end if;
+  end loop;
+  if v = '' then passed := passed + 1; else fails := fails || ('F23' || v); end if;
+
+  -- F24 gaps are looked for in each type of sales, on the weekdays it is normally sold
+  v := '';
+  insert into public.locations (organisation_id, name) values (org, 'Site Three') returning id into loc3;
+  perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc3, 'sales_spa', 'takings'));
+  -- food every day from April; the spa from Tuesday to Saturday; a market stall ("other") twice in May; rooms once in June
+  insert into public.sales_records (organisation_id, location_id, day, stream, source, net_pence)
+  select org, loc3, d, 'food_drink', 'manual', 100 from generate_series(date '2026-04-01', '2026-06-30', interval '1 day') d
+  union all select org, loc3, d, 'spa', 'manual', 100 from generate_series(date '2026-04-01', '2026-06-30', interval '1 day') d where extract(isodow from d) between 2 and 6 and d <> '2026-06-10'
+  union all select org, loc3, d, 'rooms', 'manual', 100 from unnest(array[date '2026-06-01']) d;
+  r := pg_temp.as_user(uo, format('select count(*) || %L || count(*) filter (where %L = any (sales)) || %L || count(*) filter (where %L = any (sales)) || %L || string_agg(day::text, %L) filter (where %L = any (sales)) from public.fin_missing_days(%L, %L, %L)',
+    ' ', 'sales_rooms', ' ', 'sales_food_drink', ' ', ',', 'sales_spa', org, loc3, '2026-06-01'));
+  if r <> '29 29 0 2026-06-10' then v := v || ' June ' || r; end if;
+  -- the spa's first month: the days it opened in four weeks or more are its pattern
+  r := pg_temp.as_user(uo, format('select count(*) filter (where %L = any (sales)) from public.fin_missing_days(%L, %L, %L)', 'sales_spa', org, loc3, '2026-04-01')); if r <> '0' then v := v || ' first month ' || r; end if;
+  -- a market stall on some Saturdays only (every other week): no day of the week is normal for it
+  insert into public.sales_records (organisation_id, location_id, day, stream, source, net_pence)
+  select org, loc3, d::date, 'other', 'manual', 100 from unnest(array['2026-04-11', '2026-04-22', '2026-05-09', '2026-05-24', '2026-06-13']) d;
+  r := pg_temp.as_user(uo, format('select count(*) filter (where %L = any (sales)) from public.fin_missing_days(%L, %L, %L)', 'sales_other', org, loc3, '2026-06-01')); if r <> '0' then v := v || ' now and then ' || r; end if;
+  -- a type typed by the month has no days to miss
+  perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, null, true)', org, loc3, 'sales_rooms', 'typed'));
+  r := pg_temp.as_user(uo, format('select count(*) from public.fin_missing_days(%L, %L, %L)', org, loc3, '2026-06-01')); if r <> '1' then v := v || ' by month ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F24' || v); end if;
+
+  -- F25 held by the business: a mark at the property, also beside a part of its own; and a line that is not used says nothing is missing
+  v := '';
+  perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, '{"supplier_name": "Broker", "bill_date": "2026-05-02", "line": "insurance", "net_pence": 5000}'));
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L)', org, l, 'insurance', 'business_wide')) from unnest(array[loc, loc3]) l;
+  r := pg_temp.f(org, loc3, '2026-05-01', 'insurance'); if r <> 'null held_by_business' then v := v || ' mark ' || r; end if;
+  r := pg_temp.f(org, loc, '2026-05-01', 'insurance') || ' ' || (select source from private.fin_month_rows where location_id = loc and month = '2026-05-01' and line = 'insurance');
+  if r <> '100000 ok bills_partly_held_by_business' then v := v || ' its own part too ' || r; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L, %L)', org, loc3, 'stock_food', 'not_used', '2026-06-01'));
+  r := pg_temp.f(org, loc3, '2026-05-01', 'stock_food') || ' ' || pg_temp.f(org, loc3, '2026-06-01', 'stock_food'); if r <> 'null missing none' then v := v || ' from June ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F25' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE MONTH TESTS FAILED (%/25): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE MONTH TESTS PASSED (%/25)', passed;
 end;
 $t$;

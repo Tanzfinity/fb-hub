@@ -354,7 +354,7 @@ begin
   select string_agg(status || ' ' || source, ', ') into r from private.fin_month_rows where location_id = loc2 and month = '2026-09-01' and line = 'agency';
   if r <> 'choose_source bills_and_clock, choose_source bills_and_clock' then v := v || ' both ' || r; end if;
   foreach k in array array['bills spa 26000', 'clock shared 20000'] loop
-    perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc2, 'agency', split_part(k, ' ', 1)));
+    perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, null, true)', org, loc2, 'agency', split_part(k, ' ', 1)));
     perform private.fin_work_out_month(org, loc2, '2026-09-01');
     select string_agg(area || ' ' || amount_pence, ', ') into r from private.fin_month_rows where location_id = loc2 and month = '2026-09-01' and line = 'agency';
     if r <> substr(k, 7) then v := v || ' ' || k || ' got ' || r; end if;
