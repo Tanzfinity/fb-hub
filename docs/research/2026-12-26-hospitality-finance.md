@@ -216,3 +216,14 @@ Smaller gaps remain. The FCA position above needs legal confirmation. No UK sour
 The most valuable part of a hospitality finance system is not the EBITDA figure but the ability to trust it and trace it. A manager who can move from a poor month to one department, then to the late invoice or overstaffed week behind it, can act. The shift and delivery records sit in the operations system, not the ledger, so in our judgement this is where Taventra has the advantage.
 
 This also reduces the risk of starting. File import, two P&L layouts, frozen budgets and the daily close need no vendor approval and no paid service, and they produce the matching rules every later connection depends on. The decision to make now is whether the owner accepts the central boundary: Taventra explains and controls the money, while the customer's accounting package keeps the official books.
+
+## Added 26/12/2026: EBITDA, budgets and key figures
+
+Search summaries unless marked read; most sites could not be opened from here.
+
+- EBITDA is calculated from net profit or from operating profit, and the two can differ when net profit holds items outside operations [S] — [Corporate Finance Institute](https://corporatefinanceinstitute.com/resources/knowledge/finance/what-is-ebitda/), [Xero](https://www.xero.com/au/glossary/ebitda/).
+- It is not defined by IFRS and businesses calculate it differently [S] — [IASB staff paper](https://www.ifrs.org/content/dam/ifrs/meetings/2021/october/iasb/ap21d-operating-profit-or-loss-before-depreciation-and-amortisation.pdf). It hides debt and big purchases [S].
+- The FRC says measures such as adjusted EBITDA should not be given more weight than the official figures; its work covers listed companies [S] — [FRC](https://www.frc.org.uk/news/october-2021/frc-review-of-alternative-performance-measures-by).
+- Hotels are commonly valued on sustainable EBITDA times a multiple [S] — [isurv](https://isurv.com/info/150/hotels/1080/getting_to_the_correct_value_%E2%80%93_profitability). Business rates for pubs use fair maintainable trade without VAT instead [V, read in part] — [GOV.UK](https://www.gov.uk/government/publications/valuation-of-public-houses-2026/valuation-of-public-houses-2026).
+- Hotel budgets: gather data, set goals, forecast revenue, allocate costs, plan for the unexpected, review at least monthly; include big purchases and contingency [V, read] — [Mews](https://www.mews.com/en/blog/hotel-budget). Department managers prepare their own part; budgets start from last year or zero [S] — [NetSuite](https://www.netsuite.com/portal/resource/articles/financial-management/hotel-budgeting.shtml).
+- Break-even sales = fixed costs ÷ share of sales left after variable costs [S] — [Toast](https://pos.toasttab.com/blog/on-the-line/how-to-calculate-break-even-point).

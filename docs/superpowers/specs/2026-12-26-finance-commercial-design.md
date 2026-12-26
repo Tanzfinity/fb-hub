@@ -2,7 +2,7 @@
 
 **Status:** draft for the owner's approval, 26/12/2026. Nothing is built.
 **Research:** `docs/research/2026-12-26-hospitality-finance.md` (evidence marks and sources are there).
-**Drawings:** five Sunrise screens with example figures: overview, profit and loss, cash flow, bills and expenses, accounting link.
+**Drawings:** seven Sunrise screens with example figures: overview, profit and loss, budget 2027, key figures, cash flow, bills and expenses, accounting link.
 
 ## 1. Why
 
@@ -31,14 +31,56 @@ A new **Finance** menu between HR & Payroll and Safety & Compliance.
 | Screen | What it does |
 |---|---|
 | Overview | Sales, EBITDA, wages, food and drink margin and bank balance; profit so far against budget; a row per property; what needs attention; what is coming up |
-| Profit and loss | Sales, department profit, shared costs, GOP, rent, rates and insurance, EBITDA; actual, budget, last year; hotel layout or restaurant layout (gross profit, labour, prime cost); by property and department; every figure opens its records |
-| Budget and forecast | Yearly budget by month and department, by hand or spreadsheet; locked on approval; a separate forecast for the rest of the year |
+| Profit and loss | Sales, department profit, shared costs, GOP, rent, rates and insurance, EBITDA, then down to net profit; actual, budget, last year; hotel layout or restaurant layout (gross profit, labour, prime cost); by property and department; every figure opens its records |
+| Budgets | Next year's budget by month and department, with drafts and approval; a separate forecast for the rest of the year (4b) |
+| Key figures | What a general manager calculates, "what if" and calculators (4c) |
 | Cash flow | 13 weeks of money in and out, VAT included; money held for others; lowest point; planned payments; warning below the business's own minimum |
 | Bills and expenses | Bills with photo, supplier, department and due date; checked against delivery; approval limits; regular costs such as rent |
 | Daily close | Sales by department and payment type, cash counted, difference explained, second person signs, day locked |
 | Accounting link | Connect or import; match accounts to lines and departments; choose who sends sales; last update and errors |
 
 Takings, Labour & budgets, Pay, Stock, Recipe costing and Event invoices stay where they are and feed these screens.
+
+### 4a. EBITDA and the full profit and loss (owner, 26/12/2026)
+
+EBITDA is earnings before interest, tax, depreciation and amortisation. Two routes must give the same answer when the month is final:
+
+- down from sales: sales − stock used − wages − department costs − shared costs − rent, rates and insurance;
+- up from the accounts: net profit + tax + interest + depreciation + amortisation.
+
+If they differ, the screen shows the difference and does not mark the month final. Below EBITDA the profit and loss carries on to depreciation and amortisation, interest, profit before tax, corporation tax (labelled an estimate) and net profit. Those lines come from the accounting package or are typed as monthly amounts. Tax belongs to a company, not a property, so it shows for the whole business only.
+
+EBITDA is not a defined accounting measure, so the definition used is written on the screen. It is not cash: loan repayments, tax and big purchases sit outside it, so the bank position and big purchases are shown near it. **Adjusted EBITDA** is a separate line: each one-off item has a name, amount, reason and the person who added it. The plain figure always stays visible.
+
+### 4b. Budgets
+
+A general manager can make a budget for next year:
+
+1. Start from last year, this year's actual and forecast, an earlier budget, a spreadsheet or zero.
+2. Set what drives sales by month: rooms available, share sold and room rate; covers and spend per head; events; treatments. Sales are worked out from these, or typed.
+3. Set costs: wages from staffing, pay rises and employer costs with their start dates; stock as a share of sales; other costs fixed or as a share of sales; price rises.
+4. Send each department its part. Department managers fill in their own lines and mark them ready.
+5. List big purchases separately: outside EBITDA, inside cash flow.
+6. Keep several drafts and compare them, such as cautious, expected and hopeful.
+7. Send for approval. The approved budget is locked; a change makes a new version with a reason. The forecast is separate and never overwrites it.
+
+General managers get `finance.budget` (make and edit) by default. The owner approves the yearly budget; nobody approves their own. Where the owner is the only manager, the approval is recorded as made by the author.
+
+### 4c. Key figures
+
+Worked out from the same records, each with its formula, budget and last year. A business chooses which to show.
+
+| Area | Figures |
+|---|---|
+| Rooms | Share of rooms sold, average room rate, RevPAR, TRevPAR, GOPPAR, cost per room sold |
+| Food & Beverage | Covers, spend per head, food margin, drink margin, prime cost, waste, dish margin |
+| Events and spa | Profit per event, sales per guest, treatment room use, sales per treatment hour |
+| People | Wages as a share of sales, sales per hour worked, overtime, agency cost, cost of sickness |
+| Whole business | GOP, EBITDA and net profit as a share of sales, flow-through, break-even sales, energy per room or cover, days to pay suppliers |
+
+A figure is left out, with the reason, when its records are missing. Flow-through shows "n/a" when sales barely changed.
+
+**What if** changes rate, covers, wages or prices and shows the effect on EBITDA; nothing is saved unless the manager puts it in a budget draft or forecast. **Calculators:** payback on a purchase, price of an event, staff hours a sales forecast can carry, dish price.
 
 ## 5. Where each figure comes from
 
@@ -68,7 +110,9 @@ New permission keys, never role names in code. Defaults:
 | Whole-business finance (`finance.view`) | Yes | Yes, for the properties they can open | No | No |
 | Own department's budget | Yes | Yes | If switched on | No |
 | Add bills (`finance.bills`) | Yes | Yes | Own department | No |
-| Approve bills and budgets (`finance.approve`) | Yes | Up to a set limit | No | No |
+| Make and edit budgets (`finance.budget`) | Yes | Yes | Own department, when asked | No |
+| Approve bills (`finance.approve`) | Yes | Up to a set limit | No | No |
+| Approve the yearly budget (`finance.approve_budget`) | Yes | If given | No | No |
 | Connect and match accounts (`finance.manage`) | Yes | If given | No | No |
 | Daily close | Yes | Yes, and signs off | Own shift | Own shift, if given |
 
@@ -89,10 +133,10 @@ Accounting figures stay out of the Manager Assistant until Xero and Intuit's ter
 
 Each is shown to the owner before its database changes and publishing.
 
-1. **Foundations and spreadsheet:** module, permissions, account lines, import and matching, budgets, profit and loss to EBITDA, overview.
+1. **Foundations, profit and loss, budgets:** module, permissions, account lines, spreadsheet import and matching, profit and loss to net profit, making and approving next year's budget, overview, main key figures.
 2. **Bills and regular costs:** entry, photo, delivery check, approval, employer costs in wages.
 3. **Cash flow and alerts.**
-4. **Daily close and forecast.**
+4. **Daily close, forecast, "what if", calculators and the remaining key figures.**
 5. **Xero, reading only,** first with its demo company. Then QuickBooks and Sage.
 6. **Sending drafts back,** if wanted.
 
