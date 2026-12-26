@@ -7,7 +7,7 @@ import { startDemo } from "./actions";
 import { RETRY_WAITS_MS, startWithRetry, type StartResult } from "./start";
 
 describe("startWithRetry", () => {
-  const wait = vi.fn(async () => {});
+  const wait = vi.fn<(ms: number) => Promise<void>>(async () => {});
   const onRetry = vi.fn();
   const answers = (...list: (StartResult | Error)[]) => {
     const call = vi.fn(async () => {
@@ -43,13 +43,28 @@ describe("startWithRetry", () => {
     const call = vi.fn(async (): Promise<StartResult> => ({ error: "timeout" }));
     expect(await startWithRetry(call, { wait, onRetry })).toEqual({ error: "busy" });
     expect(call).toHaveBeenCalledTimes(3);
-    expect(wait).toHaveBeenCalledTimes(2);
+    expect(wait.mock.calls).toEqual(RETRY_WAITS_MS.map((ms) => [ms]));
   });
 
   it("says unavailable when the connection keeps dropping", async () => {
     const call = vi.fn(async () => Promise.reject(new TypeError("Failed to fetch")));
     expect(await startWithRetry(call, { wait, onRetry })).toEqual({ error: "unavailable" });
     expect(call).toHaveBeenCalledTimes(3);
+  });
+
+  it("stops when the visitor leaves the page during a wait", async () => {
+    let gone = false;
+    const call = vi.fn(async (): Promise<StartResult> => ({ error: "timeout" }));
+    const leave = async () => {
+      gone = true;
+    };
+    expect(await startWithRetry(call, { wait: leave, hasLeft: () => gone })).toBeNull();
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not open the demo for a visitor who has left", async () => {
+    const call = answers({ slug: "demo-1" });
+    expect(await startWithRetry(call, { wait, hasLeft: () => true })).toBeNull();
   });
 
   it.each(["busy", "unavailable"] as const)(
@@ -70,6 +85,10 @@ describe("startDemo", () => {
     ["55P03", "timeout"],
     ["40P01", "timeout"],
     ["PGRST003", "timeout"],
+    ["PGRST002", "timeout"],
+    ["53300", "timeout"],
+    ["", "timeout"],
+    [undefined, "timeout"],
     ["P0001", "busy"],
     ["42501", "unavailable"],
   ])("answers database code %s with %s", async (code, error) => {

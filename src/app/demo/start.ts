@@ -6,22 +6,30 @@ export const RETRY_WAITS_MS = [1500, 4000];
 
 /**
  * Starts the demo, and tries again when the database was too busy to finish in time or the connection
- * dropped. Safe to repeat: a stopped start leaves nothing behind and a finished one is reused.
+ * dropped. Repeating is safe because `start_demo` holds a lock for the visitor: a second call waits for
+ * the first and gets the same demo. Gives null when the visitor left the page meanwhile.
  */
 export async function startWithRetry(
   call: () => Promise<StartResult>,
   {
     wait = (ms) => new Promise((done) => setTimeout(done, ms)),
     onRetry,
-  }: { wait?: (ms: number) => Promise<void>; onRetry?: () => void } = {},
-): Promise<{ slug?: string; error?: StartError }> {
+    hasLeft = () => false,
+  }: {
+    wait?: (ms: number) => Promise<void>;
+    onRetry?: () => void;
+    hasLeft?: () => boolean;
+  } = {},
+): Promise<{ slug?: string; error?: StartError } | null> {
   for (let go = 0; ; go++) {
     // No answer at all: the visitor's connection dropped.
     const result = await call().catch(() => null);
+    if (hasLeft()) return null;
     if (result?.slug) return { slug: result.slug };
     if (result && result.error !== "timeout") return { error: result.error ?? "unavailable" };
     if (go >= RETRY_WAITS_MS.length) return { error: result ? "busy" : "unavailable" };
     onRetry?.();
     await wait(RETRY_WAITS_MS[go]);
+    if (hasLeft()) return null;
   }
 }

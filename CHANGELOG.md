@@ -5,7 +5,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 ## The demo tries again by itself (26/12/2026, not live yet)
 
 - **Starting the public demo** is tried up to three times when the database is too busy to finish, and the visitor is told. Before, one slow start showed "The demo isn't available right now".
-- When the connection drops, the button no longer stays on "Preparing your demo…".
+- When something goes wrong, the button never stays on "Preparing your demo…", and leaving the page stops the retries.
 - No database change.
 
 ## Look and wording fixes from the full check (25/12/2026)

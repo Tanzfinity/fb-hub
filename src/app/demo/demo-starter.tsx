@@ -3,12 +3,28 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { Loader2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/client";
 import { startDemo } from "./actions";
-import { startWithRetry } from "./start";
+import { startWithRetry, type StartResult } from "./start";
+
+/** One go: signs the visitor in anonymously, unless they are already, and asks for their demo. */
+async function signInAndStart(): Promise<StartResult> {
+  const supabase = createClient();
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) {
+    const { error } = await supabase.auth.signInAnonymously();
+    if (error) {
+      // A dropped connection is worth another go; a refusal is not.
+      if (isAuthRetryableFetchError(error)) throw error;
+      return { error: "unavailable" };
+    }
+  }
+  return startDemo();
+}
 
 /** Signs the visitor in anonymously and opens their own sample workspace. */
 export function DemoStarter({ autoStart }: { autoStart: boolean }) {
@@ -19,22 +35,17 @@ export function DemoStarter({ autoStart }: { autoStart: boolean }) {
   );
   const [retrying, setRetrying] = useState(false);
   const started = useRef(false);
+  const left = useRef(false);
 
   /** Does the work; only sets state after awaiting, so it is safe to call from an effect. */
   const run = async () => {
     if (started.current) return;
     started.current = true;
-    const supabase = createClient();
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) {
-      const { error } = await supabase.auth.signInAnonymously();
-      if (error) {
-        started.current = false;
-        setState("unavailable");
-        return;
-      }
-    }
-    const result = await startWithRetry(startDemo, { onRetry: () => setRetrying(true) });
+    const result = await startWithRetry(signInAndStart, {
+      onRetry: () => setRetrying(true),
+      hasLeft: () => left.current,
+    });
+    if (!result) return;
     if (!result.slug) {
       started.current = false;
       setRetrying(false);
@@ -48,6 +59,14 @@ export function DemoStarter({ autoStart }: { autoStart: boolean }) {
     setState("working");
     void run();
   };
+
+  // Leaving the page stops the retries, so nobody is pulled back into a demo.
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!autoStart) return;
