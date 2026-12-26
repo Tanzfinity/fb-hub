@@ -403,5 +403,6 @@ Built on the local harness only; the migrations are not yet on the live database
 
 ## 31. Staff who work at two properties (26/12/2026)
 
-- [x] A manager who adds somebody from another property sees only what that work needs: name, job, shifts and times there, and the days the person cannot work without the reason. Leave, sickness, certificates, contract and contact details stay with the person's own managers. The person is told. Evidence: `other_property_staff_test.sql` 13/13 on the local database. [V]
+- [x] A manager who adds somebody from another property sees only what that work needs: name, job, shifts and times there, and the days the person cannot work without the reason. Leave, sickness, certificates, contract and contact details stay with the person's own managers. The person is told. Evidence: `other_property_staff_test.sql` 13/13 and `other_property_moves_test.sql` 7/7 on the local database. [V]
+- [ ] Working Time limits and the rules for under-18s count all the hours a person works for the business, but the rota checks leave out hours at a property the manager does not see, and say so. Somebody with access to all properties should check people who work at two. [A]
 - [ ] The business's staff privacy notice should say that managers of its other properties can find staff by name and job. [A]
