@@ -119,7 +119,10 @@ describe("the menus", () => {
         "Team: Staff, New starters, Skills matrix, Qualifications",
         "Payroll: Pay & payroll, Sickness cost, HR access log",
       ],
-      ["Finance", ": Finance, Monthly sales, Bills and monthly costs, Accounts from a spreadsheet, Finance set-up"],
+      [
+        "Finance",
+        ": Finance, Monthly sales, Bills and monthly costs, Accounts from a spreadsheet, Finance set-up",
+      ],
       [
         "Safety & Compliance",
         "Food safety: Food safety, Cleaning, Delivery checks, HACCP plan, Inspection records",
