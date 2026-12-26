@@ -327,7 +327,7 @@ We will update this notice when we change how we use personal information. The d
 **Code checked (05/12/2026)** [V]
 - Request-access fields and limits: `supabase/migrations/20261202005507_access_and_demo.sql` (business name, contact name, email, optional phone, optional message; 3 per email and 100 overall per day); proof-of-work challenge `20261205002141_p8b_request_access_challenge.sql` (challenge hashes kept 3 hours, no personal data).
 - No automatic deletion of `access_requests` exists. Scheduled jobs found: `end-memberships`, `purge-ai-requests` (90 days), `action-escalations`, `purge-deleted-people` (10 years).
-- Personal demo expires after 24 hours; the `demo-cleanup` job (four times an hour, `private.cleanup_demos()`) then deletes it. Built 26/12/2026, not live yet; until then clean-up runs when a new demo starts. The anonymous account goes after 25 hours.
+- Personal demo expires after 24 hours; the `demo-cleanup` job (four times an hour, `private.cleanup_demos()`) then deletes it. Live since 26/12/2026. The anonymous account goes after 25 hours.
 - Push: `push_subscriptions` stores endpoint, keys, user agent (300 chars); payload = title + link + id; TTL 6 hours; 404/410 endpoints deleted (`supabase/functions/send-push/index.ts`); subscription removed on turn-off and sign-out.
 - Sign-out uses `supabase.auth.signOut()`, whose default scope is `global` (all sessions). [V: node_modules auth-js]
 - Platform admin actions logged in `private.platform_audit_log`; MFA is Supabase TOTP; NI numbers encrypted (SECURITY.md §1n, §1o).
@@ -350,7 +350,7 @@ We will update this notice when we change how we use personal information. The d
 14. **AI assistant.** If a live AI provider is switched on, update sections 7 and 8 and the sub-processors page before any data flows (for Anthropic: Anthropic Ireland, Limited, with US processing; SCCs + UK Addendum). [V] verification_vendors.md §5.
 15. **DPF screenshots.** Before publishing, open dataprivacyframework.gov/list in a browser and keep screenshots showing Vercel Inc. and Google LLC with the UK Extension active. [A]
 16. **Sub-processor notice subscriptions.** Subscribe to Supabase change notices and email privacy@vercel.com, so customers can be given more than the vendors' 5-day objection windows. [V]
-17. **Demo clean-up timing.** "Deleted after 24 hours" is only true if a clean-up runs. A job four times an hour was built 26/12/2026 (migration `20270106100060`); this point closes when it is live. [V]
+17. **Demo clean-up timing.** "Deleted after 24 hours" is only true if a clean-up runs. A job four times an hour does this since 26/12/2026 (migration `20270106100060`). Closed. [V]
 18. **Link the notice** from the request-access form, sign-up, sign-in, the demo start page, the push toggle and the app footer (just-in-time). [V] ICO recommends layered and just-in-time notices.
 
 ### Decisions applied 05/12/2026 (owner)
