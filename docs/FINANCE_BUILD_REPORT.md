@@ -139,18 +139,26 @@ Three choices from the research:
 
 Plugins used: Superpowers (plans, tests first, checking), Frontend Design, Playwright (browser checks), Context7 (current documentation), Security Guidance and Supabase.
 
-## 7. What I need from you
+## 7. What each business chooses when it switches Finance on
 
-Suggested answers are in the last column. "Use your suggestions" is enough.
+Taventra is used by many businesses, so none of this is fixed in the product. A short set-up asks each business, and an owner or finance manager can change it later in Settings.
 
-| Question | My suggestion |
-|---|---|
-| When does your financial year start? | Each business chooses; 1 January in the examples |
-| When does a trading day end? | 05:00, so late bar sales stay with the right night |
-| Who owns event and spa sales if the till also has them? | Events and Spa in Taventra |
-| How many paid people before a department's wages show? | At least 5 |
-| Smallest purchase counted as CAPEX? | Each business sets it with its accountant; no UK standard was found |
-| Can Finance be sold without Rota, Stock or HR & Pay? | Yes; missing parts say "not connected" |
+| Set-up question | Choices | Starts as |
+|---|---|---|
+| Where do you keep your accounts? | Xero, QuickBooks, Sage, other software, an accountant, a spreadsheet, or nothing yet | No choice made |
+| How should figures come in? | Connect the software, upload a spreadsheet, or type them in | Type them in |
+| When does your financial year start? | Any month | 1 January |
+| When does your trading day end? | Any time | 05:00 |
+| Which system counts event and spa sales? | Taventra, the till or the hotel system, for each property | Taventra |
+| What is the smallest purchase you count as CAPEX? | Any amount, agreed with their accountant | Empty until they set it |
+| Who can approve bills, and up to how much? | By person and amount | Owner only |
+
+Every choice gives the same Finance screens. A business with no accounting software can use all of Finance by typing or uploading. Direct links to Xero, QuickBooks and Sage arrive in Part 6; until then those businesses upload a spreadsheet.
+
+**Two rules are the same for every business:**
+
+- **Pay privacy:** wages for a group of fewer than 5 paid people are hidden. A business can raise this number but not lower it.
+- **Finance works on its own:** a business can have it without Rota, Stock or HR & Pay. Missing parts say "not connected".
 
 ## 8. What others must confirm
 
