@@ -41,7 +41,7 @@ async function readFile(t: Translate, file: File, month: string | null): Promise
   try {
     cells = await readSpreadsheet(file, ACCOUNTS_MAX_ROWS, { plainNumbers: true });
   } catch (e) {
-    throw say(e instanceof SpreadsheetError ? e.code : "unreadable");
+    throw e instanceof SpreadsheetError ? say(e.code, e.names) : say("unreadable");
   }
   const parsed = parseAccounts(cells, { today: londonToday(), month });
   if ("problem" in parsed) throw say(parsed.problem, parsed.names);

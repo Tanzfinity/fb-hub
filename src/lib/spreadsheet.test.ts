@@ -141,6 +141,54 @@ describe("readSpreadsheet", () => {
     ]);
     expect((await readSpreadsheet(file, 10))[0][1]).toBe("12:00");
   });
+  it("for amounts, a merged amount is there once, and hidden rows and columns are read", async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("P&L");
+    ws.addRow(["December 2026", null, null]);
+    ws.mergeCells("A1:C1");
+    ws.addRow(["Account", "Dec 2026", "Nov 2026"]);
+    ws.addRow(["Sales", 500, 7]);
+    ws.addRow(["Bar", null, 8]);
+    ws.mergeCells("B3:B4");
+    ws.addRow(["Hidden", 20, 9]).hidden = true;
+    ws.getColumn(3).hidden = true;
+    const f = file(await wb.xlsx.writeBuffer(), "a.xlsx");
+    expect(await readSpreadsheet(f, 10, { plainNumbers: true })).toEqual([
+      ["December 2026", "", ""],
+      ["Account", "Dec 2026", "Nov 2026"],
+      ["Sales", "500", "7"],
+      ["Bar", "", "8"],
+      ["Hidden", "20", "9"],
+    ]);
+  });
+  it("for amounts, the first sheet that can be seen, and pence", async () => {
+    const wb = new ExcelJS.Workbook();
+    wb.addWorksheet("Old", { state: "hidden" }).addRow(["Old", 1]);
+    wb.addWorksheet("Now").addRow(["Now", 1234.565, -0.005, 1e-14, 1.234, 0.1 + 0.2]);
+    const f = file(await wb.xlsx.writeBuffer(), "a.xlsx");
+    expect(await readSpreadsheet(f, 10, { plainNumbers: true })).toEqual([
+      ["Now", "1234.57", "-0.01", "0", "1.23", "0.3"],
+    ]);
+    expect((await readSpreadsheet(f, 10))[0][0]).toBe("Old");
+  });
+  it("text files with semicolons or tabs only where amounts are read", async () => {
+    const text = (body: string | Uint8Array, name: string) => new File([body as BlobPart], name);
+    const semi = "Account;Dec 2026\nSales;1.234,50\n";
+    const utf16 = Buffer.from("\ufeffAccount\tDec 2026\nSales\t£5\n", "utf16le");
+    const amounts = { plainNumbers: true };
+    expect((await readSpreadsheet(text(semi, "a.csv"), 10, amounts))[1]).toEqual([
+      "Sales",
+      "1234.50",
+    ]);
+    expect((await readSpreadsheet(text(semi, "a.csv"), 10))[1]).toEqual(["Sales;1.234", "50"]);
+    for (const name of ["a.txt", "a.TSV"]) {
+      expect((await readSpreadsheet(text(utf16, name), 10, amounts))[1]).toEqual(["Sales", "£5"]);
+      expect(await codeOf(text(utf16, name))).toBe("type");
+    }
+    await expect(
+      readSpreadsheet(text("A;1,5\nB;1.5\n", "a.csv"), 10, amounts),
+    ).rejects.toMatchObject({ code: "mixedDecimals", names: ["A", "B"] });
+  });
   it("reads a small hand-made workbook", async () => {
     expect(await readSpreadsheet(file(book(sheet(row(1, "Email")))), 500)).toEqual([["Email"]]);
   });

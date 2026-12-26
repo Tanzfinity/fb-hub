@@ -18501,7 +18501,7 @@
       "file": {
         "tooBig": "The file is empty or larger than 700 KB. Export fewer months or a smaller report.",
         "unpacked": "This spreadsheet is too large when opened. Save only the accounts sheet and try again.",
-        "type": "Choose an Excel (.xlsx) or CSV file.",
+        "type": "Choose an Excel (.xlsx), CSV or text file.",
         "unreadable": "The file can't be read. Save it again as .xlsx or .csv and try once more.",
         "empty": "The file is empty.",
         "tooManyRows": "The file has more than 5,000 rows. Export a shorter report.",
@@ -18519,7 +18519,10 @@
         "notOneMonth": "The file covers more than one month: {names}. Export a file with one month, or with a column for each month.",
         "onlyYearToDate": "The file only has figures for the year so far. Export a file with one month, or with a column for each month.",
         "titleMonth": "The file says {file}, and you chose {chosen}. Choose the right month, or export the other one.",
-        "titleColumn": "The title of the file says {file}, and its column says {chosen}. Export it again, or correct the heading."
+        "titleColumn": "The title of the file says {file}, and its column says {chosen}. Export it again, or correct the heading.",
+        "mixedDecimals": "Some amounts have a comma before the pence and others a point: {names}. Write them all the same way, or save the file as .xlsx.",
+        "decimals": "Some amounts have more than two decimals: {names}. If the point is for thousands, take it out, or save the file as .xlsx.",
+        "splitAmounts": "Some amounts are cut at their comma: {names}. Export without commas for thousands, or save the file as .xlsx."
       },
       "monthTotal": "Profit from the accounts: {amount}.",
       "monthOwn": "The file says {amount}.",

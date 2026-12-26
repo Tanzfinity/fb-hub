@@ -56,8 +56,6 @@ describe("parseAmount", () => {
     ["£(12.00)", -1200],
     ["0.5", 50],
     [".5", 50],
-    ["1234.565", 123457],
-    ["-1234.565", -123457],
     ["1.4210854715202004e-14", 0],
     ["100.00 CR", -10000],
     ["100.00 Dr", 10000],
@@ -72,6 +70,24 @@ describe("parseAmount", () => {
     "refuses %s",
     (text) => expect(parseAmount(text)).toEqual({ ok: false }),
   );
+});
+
+describe("an amount that could be another one", () => {
+  it.each(["1.234", "1234.565", "-1.2340", "£1.000"])("%s has too many decimals", (text) =>
+    expect(parseAmount(text)).toEqual({ ok: false, why: "decimals" }),
+  );
+  it("stops the file and is named", () => {
+    expect(read("Account,Dec 2026\nSales,1.234\nRent,5\nLift,2.000\n")).toEqual({
+      problem: "decimals",
+      names: ["Sales", "Lift"],
+    });
+  });
+  it("a thousand without quotes in a comma file is not one pound", () => {
+    expect(read("Account,Dec 2026\nSales,1,234.50\nRent,200\nLift,3,000\n")).toEqual({
+      problem: "splitAmounts",
+      names: ["Sales", "Lift"],
+    });
+  });
 });
 
 describe("a year is never one month", () => {

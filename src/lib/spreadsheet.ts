@@ -2,6 +2,7 @@ import "server-only";
 
 import ExcelJS from "exceljs";
 
+import { readAmountTable } from "./spreadsheet-amounts";
 import { parseCsv } from "./spreadsheet-parse";
 import { safeWorkbook, UNPACKED_MAX_BYTES, WorkbookTooLarge } from "./workbook-zip";
 
@@ -22,7 +23,11 @@ const NOT_READ = [
 ];
 
 export class SpreadsheetError extends Error {
-  constructor(public code: "tooBig" | "unpacked" | "type" | "unreadable") {
+  constructor(
+    public code: "tooBig" | "unpacked" | "type" | "unreadable" | "mixedDecimals",
+    /** The rows it is about. */
+    public names: string[] = [],
+  ) {
     super(code);
   }
 }
@@ -47,6 +52,9 @@ function cellText(v: ExcelJS.CellValue, plain: boolean): string {
       const mins = Math.round(v * 24 * 60);
       return `${String(Math.floor(mins / 60) % 24).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
     }
+    // Whole pence: a cell may hold what a calculation left, such as 0.30000000000000004.
+    if (plain && !Number.isInteger(v) && Math.abs(v) < 1e12)
+      return String((Math.sign(v) * Math.round(Math.abs(v) * 100 + 1e-6)) / 100 || 0);
     return String(v);
   }
   if (typeof v === "object") {
@@ -59,11 +67,23 @@ function cellText(v: ExcelJS.CellValue, plain: boolean): string {
   return String(v);
 }
 
+/** Excel saves "Unicode text" as UTF-16. */
+function textOf(data: ArrayBuffer): string {
+  const [a, b] = new Uint8Array(data);
+  const as =
+    a === 0xff && b === 0xfe ? "utf-16le" : a === 0xfe && b === 0xff ? "utf-16be" : "utf-8";
+  return new TextDecoder(as).decode(data);
+}
+
 /**
  * Reads a CSV file or the first sheet of an .xlsx into rows of text. Stops
  * reading a little past maxRows (header plus one more) so the caller can say
  * the file is too long without holding all of it. An .xlsx is checked and unpacked under a limit
- * first (workbook-zip.ts). `plainNumbers`: for files of amounts.
+ * first (workbook-zip.ts).
+ *
+ * `plainNumbers`: for files of amounts. Text files may then use semicolons or tabs, decimal commas, and end in .txt or
+ * .tsv (spreadsheet-amounts.ts). In an .xlsx a merged cell counts once, amounts are in whole pence, and a hidden first
+ * sheet is passed over; hidden rows and columns are read like any other, because the sheet's own totals count them.
  */
 export async function readSpreadsheet(
   file: File,
@@ -77,7 +97,9 @@ export async function readSpreadsheet(
       const book = new ExcelJS.Workbook();
       const safe = safeWorkbook(Buffer.from(await file.arrayBuffer()));
       await book.xlsx.load(safe as unknown as ExcelJS.Buffer, { ignoreNodes: NOT_READ });
-      const sheet = book.worksheets[0];
+      const sheet = plainNumbers
+        ? book.worksheets.find((s) => s.state === "visible")
+        : book.worksheets[0];
       const rows: string[][] = [];
       // One long text can be shared by thousands of cells.
       let length = 0;
@@ -89,6 +111,7 @@ export async function readSpreadsheet(
         cells.length = row.cellCount;
         length += row.cellCount;
         row.eachCell({ includeEmpty: false }, (cell, col) => {
+          if (plainNumbers && cell.isMerged && cell.master.address !== cell.address) return;
           const text = cellText(cell.value, plainNumbers);
           length += text.length;
           if (length > UNPACKED_MAX_BYTES) throw new WorkbookTooLarge();
@@ -98,8 +121,14 @@ export async function readSpreadsheet(
       });
       return rows;
     }
+    if (plainNumbers && /\.(?:csv|txt|tsv)$/.test(name)) {
+      const table = readAmountTable(textOf(await file.arrayBuffer()));
+      if ("rows" in table) return table.rows;
+      throw new SpreadsheetError(table.problem, table.names);
+    }
     if (name.endsWith(".csv")) return parseCsv(await file.text());
   } catch (e) {
+    if (e instanceof SpreadsheetError) throw e;
     throw new SpreadsheetError(e instanceof WorkbookTooLarge ? "unpacked" : "unreadable");
   }
   throw new SpreadsheetError("type");

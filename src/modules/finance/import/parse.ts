@@ -79,6 +79,9 @@ export type ParseProblem = {
     | "monthNotInFile"
     | "onlyLater"
     | "unreadableAmount"
+    | "decimals"
+    /** 1,234 without quotes in a file with commas between the cells. */
+    | "splitAmounts"
     | "noAccounts";
   names?: string[];
 };
@@ -92,7 +95,13 @@ const clean = (v: string | undefined) =>
     .trim();
 
 /** Nothing (null) is never £0. Cr takes away and Dr adds, as a ledger prints them. */
-export function parseAmount(cell: string): { ok: true; pence: number | null } | { ok: false } {
+/**
+ * More than two decimals is not rounded: 1.234 is a thousand where points separate thousands. (The reader has already
+ * put the number cells of an .xlsx in whole pence.)
+ */
+export function parseAmount(
+  cell: string,
+): { ok: true; pence: number | null } | { ok: false; why?: "decimals" } {
   let text = clean(cell).replace(/[\u2212\u2012\u2013\u2014]/g, "-");
   if (text === "" || text === "-") return { ok: true, pence: null };
   let sign = 1;
@@ -112,11 +121,9 @@ export function parseAmount(cell: string): { ok: true; pence: number | null } | 
   if (/^\d(?:\.\d+)?e-\d+$/i.test(text)) return { ok: true, pence: 0 };
   const m = /^(\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+)?(?:\.(\d*))?$/.exec(text);
   if (!m || (!m[1] && !m[2])) return { ok: false };
-  const parts = (m[2] ?? "").padEnd(3, "0");
-  const pence =
-    Number((m[1] ?? "0").replace(/[, ]/g, "")) * 100 +
-    Number(parts.slice(0, 2)) +
-    (parts[2] >= "5" ? 1 : 0);
+  const parts = (m[2] ?? "").padEnd(2, "0");
+  if (parts.length > 2) return { ok: false, why: "decimals" };
+  const pence = Number((m[1] ?? "0").replace(/[, ]/g, "")) * 100 + Number(parts);
   if (pence > MAX_PENCE) return { ok: false };
   return { ok: true, pence: pence === 0 ? 0 : sign * pence };
 }
@@ -308,6 +315,10 @@ function layoutOf(cells: string[][], chosen: string | null): Layout | ParseProbl
 }
 const titled = ({ at, name }: Column): Column => ({ at, name });
 
+/** "1" and "234.50" side by side: one amount, cut at its comma. */
+const isCut = (left: string, right: string) =>
+  /^[-(£\s]*\d{1,3}$/.test(left) && /^\d{3}(?:\.\d{1,2})?\)?$/.test(right);
+
 type Line = {
   row: number;
   code: string;
@@ -357,6 +368,8 @@ export function parseAccounts(
   // Rows of the table, as text and amounts
   const leftOut: ParsedAccounts["leftOut"] = [];
   const unreadable: string[] = [];
+  const decimals: string[] = [];
+  const split: string[] = [];
   const lines: Line[] = [];
   cells.slice(layout.from).forEach((row, i) => {
     const words = row.slice(0, layout.labels);
@@ -377,9 +390,12 @@ export function parseAccounts(
     }
     const read = values.map(parseAmount);
     if (read.some((a) => !a.ok)) {
-      unreadable.push(name || code || "?");
+      const long = read.every((a) => a.ok || a.why === "decimals");
+      (long ? decimals : unreadable).push(name || code || "?");
       return;
     }
+    if (columns.some((c) => !head[c.at + 1] && isCut(row[c.at] ?? "", row[c.at + 1] ?? "")))
+      split.push(name || code || "?");
     lines.push({
       row: i,
       code: code.slice(0, CODE_MAX),
@@ -389,6 +405,8 @@ export function parseAccounts(
     });
   });
   if (unreadable.length) return { problem: "unreadableAmount", names: unreadable.slice(0, 5) };
+  if (decimals.length) return { problem: "decimals", names: decimals.slice(0, 5) };
+  if (split.length) return { problem: "splitAmounts", names: split.slice(0, 5) };
 
   // Months without a single amount are not months of £0.
   const kept = columns.map((c, at) => at).filter((at) => lines.some((l) => l.amounts[at]));

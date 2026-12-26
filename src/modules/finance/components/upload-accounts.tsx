@@ -114,7 +114,7 @@ export function UploadAccounts({
                 type="file"
                 name="file"
                 required
-                accept=".xlsx,.csv"
+                accept=".xlsx,.csv,.txt,.tsv"
                 className="h-auto py-2 file:mr-3"
               />
             </Field>
