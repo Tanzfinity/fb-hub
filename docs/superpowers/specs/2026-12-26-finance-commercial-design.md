@@ -1,6 +1,6 @@
 # Finance: one connected financial picture of the business
 
-**Status:** draft for the owner's approval, 26/12/2026. Nothing is built.
+**Status:** approved by the owner 26/12/2026 with `docs/FINANCE_BUILD_REPORT.md`, which wins where the two differ. Being built on a side branch; nothing is live.
 **Research:** `docs/research/2026-12-26-hospitality-finance.md` (evidence marks and sources are there).
 **Drawings:** seven Sunrise screens with example figures: overview, profit and loss, budget 2027, key figures, cash flow, bills and expenses, accounting link.
 

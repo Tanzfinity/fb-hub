@@ -1,0 +1,202 @@
+# Finance Part 1 Implementation Plan: profit and loss, and next year's budget
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** A business can switch on Finance, answer a short set-up, and see a true monthly profit and loss from sales to net profit, then make and approve next year's budget.
+
+**Architecture:** Every finance table lives in schema `private` and is reached only through `public.fin_*` definer functions that check module, permission, two-step sign-in and property. SQL works out each month as rows (property, month, area, line, amount, status) and applies the pay-privacy rule; stored rows are refreshed when stale. TypeScript turns rows into the statement, margins and key figures with pure, tested functions.
+
+**Tech stack:** Postgres 17, Next.js 16 App Router, TypeScript strict, Zod, next-intl, Vitest, the existing `SpreadsheetReader` used by staff import.
+
+**Spec:** `docs/superpowers/specs/2026-12-26-finance-commercial-design.md` and `docs/FINANCE_BUILD_REPORT.md` (approved by the owner 26/12/2026). Where they differ the build report wins. Research: `docs/research/2026-12-26-hospitality-full-financial-system.md`.
+
+## Global constraints
+
+- Taventra is used by many businesses: accounts software, financial year, trading day, sales owners and CAPEX limit are each business's own settings, never constants.
+- Wages for a group of fewer than 5 paid people are hidden from anyone who cannot see pay (`pay.manage` + `aal2`). A business may raise 5, never lower it.
+- Finance works without Rota, Stock, Events, Spa, Maintenance or HR & Pay. A missing part returns status `not_connected`; a missing cost `missing`. Never £0 for either.
+- Practice data (`mock_%` providers) never enters Finance.
+- Money is whole pence without VAT. Round half away from zero once per stored row, never on running totals.
+- Gross profit, GOP, EBITDA and net profit each show amount **and** margin. With no sales a margin is `null` ("n/a"), never 0%. EBITDA keeps its name and is after rent, labelled so.
+- One source per line, property and month. Estimates and accounts figures are never added together.
+- Nobody approves their own budget; where they are the only person who can, the record says so.
+- All `fin_*` calls need `finance.*` + `aal2`. No amounts in the audit log, notifications or the Manager Assistant.
+- British English, `next-intl`, DD/MM/YYYY, existing Sunrise components and tokens. WCAG 2.2 AA; 360 px and desktop, light and dark.
+- Nothing goes live: no push, no live database change, no Vercel or Supabase setting.
+- Never claim USALI compliance, legal compliance or tax advice.
+
+## Review focus
+
+- A person limited to property A calls any `fin_*` function for property B or for the whole business → refused (Task 2, 4, 9).
+- Hidden wages worked out by subtraction: department profit, property total less visible departments, whole business less visible properties → also hidden (Task 5).
+- The same wedding on the till and invoiced, the same delivery booked and billed → counted once (Task 4).
+- A month edited after it was locked: figures stay as locked and the month says "changed since locking" (Task 6).
+- A £12,000 insurance bill covering a year split over 12 months whose parts do not divide evenly → parts add back exactly (Task 3).
+
+## Stages
+
+| Stage | Tasks | Shown to the owner |
+|---|---|---|
+| 1A Figures | 1–6 | No screens; test results |
+| 1B Screens | 7–8 | Set-up, costs, profit and loss, pictures |
+| 1C Import | 9 | Spreadsheet from any accounting package |
+| 1D Budget | 10–11 | Next year's budget |
+| 1E Finish | 12 | Overview, key figures, help, full checks |
+
+Migrations: `20270110100010_fin_module.sql`, `…020_fin_setup.sql`, `…030_fin_costs.sql`, `…040_fin_month.sql`, `…050_fin_wages.sql`, `…060_fin_periods.sql`, `…070_fin_import.sql`, `…080_fin_budgets.sql`. One SQL suite per migration.
+
+---
+
+### Task 1: Module and permissions
+
+**Files:** create migration `…010`, `supabase/tests/fin_module_test.sql`; modify `src/core/modules.ts`, `src/core/permissions.ts`, messages `permissionGroups` and module names, `src/core/permissions` tests if keyed.
+
+**Produces:** module `finance` (category `operations`, `depends_on '{}'`, `department_scoped false`, status `available`); permissions `finance.view`, `finance.bills`, `finance.budget`, `finance.approve_budget`, `finance.manage`; `private.fin_can(org uuid, perm text) returns boolean`; `private.fin_locations(org uuid) returns setof uuid` (from `private.rls_whole_property_locations()`); `private.fin_whole_business(org uuid) returns boolean`.
+
+Defaults: owner and admin all five; general_manager `view`, `bills`, `budget`. No other template.
+
+- [ ] Write the suite: M1 the grant and switch are both needed; M2 aal1 refused, aal2 allowed; M3 template defaults exactly as above; M4 a department-only manager given `finance.view` gets no property from `fin_locations`; M5 another business gets nothing; M6 anon cannot run any `fin_%` function.
+- [ ] Run it: fails on missing module. Implement. Run suite, `catalogue_test`, `table_grants_test`, `module_plans_test`: pass. Commit.
+
+### Task 2: Set-up, companies, cost lines and who owns each figure
+
+**Files:** migration `…020`, `supabase/tests/fin_setup_test.sql`.
+
+**Tables (private):**
+- `fin_lines(key pk, section, sort, by_area boolean, needed boolean)`, seeded:
+  - `sales`: `sales_rooms`, `sales_food_drink`, `sales_events`, `sales_spa`, `sales_other`
+  - `stock`: `stock_food`, `stock_drink`, `stock_other`
+  - `wages`: `wages`, `employer_costs`, `agency`
+  - `direct`: `laundry`, `guest_supplies`, `commissions`, `card_fees`, `music_entertainment`, `other_direct`
+  - `shared`: `admin`, `it`, `marketing`, `repairs`, `energy`, `cleaning`, `professional_fees`, `training`, `other_shared`
+  - `property`: `rent`, `business_rates`, `insurance`, `management_fees`
+  - `below`: `depreciation`, `amortisation`, `interest_paid`, `interest_received`, `tax`
+  - `needed` is true for `wages`, `energy`, `rent`, `business_rates`, `insurance`; a business can say "we do not have this" per property.
+- Areas (check constraint): `rooms`, `food_drink`, `events`, `spa`, `other`, `shared`.
+- `fin_settings(organisation_id pk, accounts_in, data_in default 'typed', year_start_month default 1, day_ends_at time default '05:00', capex_min_pence null, min_pay_group default 5 check (>= 5), pension_bp default 300, set_up_at, updated_by, updated_at)`. `accounts_in in ('xero','quickbooks','sage','sage_50','other','accountant','spreadsheet','none')`; `data_in in ('typed','spreadsheet')`; connecting arrives in Part 6.
+- `fin_companies(id, organisation_id, name, year_start_month null, archived_at)`; `fin_location_companies(location_id pk, organisation_id, company_id)`. Set-up creates one company named after the business.
+- `fin_department_areas(department_id pk, organisation_id, area)`; default from `departments.kind`: foh, bar, kitchen → food_drink; housekeeping, reception → rooms; events → events; the `spa_settings.department_id` department → spa; the rest → shared.
+- `fin_sources(organisation_id, location_id, figure, owner, provider null, primary key (location_id, figure))`; `figure in ('sales_rooms','sales_food_drink','sales_events','sales_spa','sales_other','stock','repairs','wages')`; `owner in ('takings','events','spa','stock','maintenance','clock','bills','none')`. Defaults: events and spa sales → their module if on, else takings; other sales → takings; stock → stock if on, else bills; repairs → maintenance if on, else bills; wages → clock if HR & Pay and Time are on, else bills.
+- `fin_not_used(organisation_id, location_id, line)`.
+
+**Functions (public):** `fin_setup(p_org) returns jsonb` (settings, companies, sources with resolved defaults, department areas, lines); `fin_save_settings(p_org, p jsonb)`; `fin_save_company(p_org, p_id, p_name, p_year_start_month)`; `fin_set_location_company(...)`; `fin_set_source(p_org, p_location, p_figure, p_owner, p_provider)`; `fin_set_department_area(...)`; `fin_set_not_used(p_org, p_location, p_line, p_not_used boolean)`. Writes need `finance.manage`; settings and companies also need whole business; a source needs its property. Changes are audited by field name.
+
+- [ ] Suite: S1 defaults for a business with every module, and for one with Finance only; S2 `min_pay_group` 4 refused, 8 accepted; S3 property-limited manager cannot change business settings or property B; S4 unknown line, figure, owner refused; S5 cross-business ids refused; S6 the audit row holds field names only.
+- [ ] Fail, implement, pass, commit.
+
+### Task 3: Bills and regular monthly costs
+
+**Files:** migration `…030`, `supabase/tests/fin_costs_test.sql`.
+
+**Tables (private):**
+- `fin_bills(id, organisation_id, location_id null = whole business, company_id, supplier_id null, supplier_name, reference null, bill_date, due_date null, from_month, to_month, line, area, net_pence, vat_pence, is_credit, is_capital, one_off, one_off_reason, note, created_by, created_at, voided_at, voided_by, void_reason)`; unique open bill on (organisation, lower supplier name, lower reference).
+- `fin_regular_costs(id, organisation_id, location_id null, company_id, name, line, area, net_pence, from_month, to_month null, created_by, ended_by)`; a changed amount ends the row and starts a new one.
+
+**Functions:** `fin_save_bill(p_org, p jsonb) returns uuid`; `fin_void_bill(p_org, p_id, p_reason)`; `fin_bills(p_org, p_location, p_from, p_to)`; `fin_save_regular_cost`, `fin_end_regular_cost`, `fin_regular_costs`; `private.fin_spread(p_pence bigint, p_from date, p_to date) returns table (month date, pence bigint)`. Writes need `finance.bills`; whole-business costs need whole business; reading needs `finance.view`.
+
+Rules: a bill on a line whose figure is owned elsewhere is refused with "Stock purchases for {property} come from Stock. Change this in Finance settings to use bills instead."; below-EBITDA lines need whole business; `tax` never has a property; spread is at most 36 months; a capital bill stays out of profit; nothing posts into a locked month.
+
+- [ ] Suite: C1 `fin_spread(1000000, 01/01/2026, 01/12/2026)` gives 12 parts that sum to 1000000 and differ by at most 1; C2 duplicate reference refused, allowed after void; C3 owned-elsewhere refusal; C4 credit reduces the line; C5 capital bill absent from profit; C6 property and business isolation; C7 `finance.view` alone cannot write; C8 void keeps the row and reason; C9 amounts absent from the audit log.
+- [ ] Fail, implement, pass, commit.
+
+### Task 4: The month from Taventra's own records
+
+**Files:** migration `…040`, `supabase/tests/fin_month_test.sql`.
+
+**Table:** `private.fin_month_rows(organisation_id, location_id null = whole business, month, area, line, amount_pence null, people int null, status, source, worked_out_at)`; status `ok`, `missing`, `not_connected`, `choose_source`, `estimate`.
+
+**Functions:** `private.fin_work_out_month(p_org, p_location, p_month)`; `public.fin_refresh(p_org, p_location, p_from, p_to)` (at most 13 months, skips months worked out in the last 15 minutes unless `p_force`, advisory lock per property); `public.fin_missing_days(p_org, p_location, p_month) returns table(day date)`; `public.fin_set_closed_day(p_org, p_location, p_day, p_reason)` with table `fin_closed_days`.
+
+Sales: from `sales_records` for the owned streams; hourly rows belong to the London day of `starts_at − day_ends_at`; typed ignored where a system sent figures; two real providers for one stream without a chosen provider → `choose_source`. Events: completed events, London day of `starts_at`, net of deposit + interim + final − credit invoices (`content->'vat'->>'net_pence'`, else total); a completed event without an invoice → `missing`. Spa: `spa_appointments.status = 'completed'`, `price × 10000 ÷ (10000 + vat_rate_bp)`; a completed line without a price → `missing`.
+Stock: `st_movements` deliveries × `unit_cost_pence`, food → `stock_food`, alcohol and soft_drinks → `stock_drink`, packaging and other → `stock_other`, cleaning → shared `cleaning`; status `estimate` ("purchases, no month-end count"). Waste is returned as a memo row `memo_waste`, never added.
+Repairs: `mt_job_costs` where `note_id is null` and the job is `fixed`, by `fixed_at`.
+Bills and regular costs through `fin_spread`.
+Needed lines with no row and not marked "not used" → `missing`.
+
+- [ ] Suite with a hand-worked month: F1 each source to the penny; F2 final event invoice of £2,000 after a £500 deposit counts £2,500 less VAT once; F3 a wedding on both till and invoice counts by owner; F4 spa no-show and future booking excluded; F5 repair stored twice counts once; F6 practice provider excluded; F7 two providers → `choose_source`; F8 01:30 bar sale on 1 February belongs to January; F9 rent missing → `missing`, marked not used → absent; F10 no Rota, Stock, Events: `not_connected`, no £0; F11 missing days lists the gap and a closed day clears it; F12 isolation; F13 refresh is idempotent.
+- [ ] Fail, implement, pass, commit.
+
+### Task 5: Wages, employer costs and pay privacy
+
+**Files:** migration `…050`, `supabase/tests/fin_wages_test.sql`.
+
+**Table:** `private.fin_employer_rates(from_date pk, ni_bp, ni_month_threshold_pence, ni_upper_month_pence, pension_low_month_pence, pension_high_month_pence, status, source_url)`. Seed 2026/27 only after re-reading GOV.UK "Rates and thresholds for employers 2026 to 2027"; later rates only when published. A month without a rate → `employer_costs` `missing`.
+
+**Functions:** `private.fin_wage_people(p_org, p_location, p_month) returns table(membership_id, area, wages_pence, employer_pence)`; extends `fin_work_out_month`; `private.fin_apply_pay_privacy(rows)` used by the reader, so stored rows stay whole.
+
+Rules: hourly people: completed and approved entries × rate on the day; salaried people: yearly ÷ 12, by days in contract for a part month, never their clocked hours; paid leave for hourly people; SSP merged into wages; sickness cover not added. Area = shift's department, else main department, else `shared` with status note `no_department`. Someone at two properties: salary shared by worked time, main property when none. NI per person per month over the threshold; nil below the upper limit for people under 21 and apprentices under 25; pension `pension_bp` on the qualifying band; one person's costs are worked out once and shared across their areas.
+Privacy, for a reader without `private.hr_can(org,'pay.manage')`: hide areas with fewer people than `min_pay_group`; while the hidden people together are fewer than the limit and a visible area remains, hide the next smallest; if the property total is itself under the limit, hide its wages total. Apply the same across properties before showing the whole business. Hidden rows return `amount_pence null`, status `hidden`, no people count.
+
+- [ ] Suite: W1 hourly and salaried to the penny; W2 a salaried person who never clocks still costs salary ÷ 12; W3 starter on the 16th of a 30-day month costs half; W4 NI at, under and over the threshold, and under 21; W5 leave and SSP once; W6 groups 12, 6, 3: the 3 is hidden and so is the 6 until 5 are hidden together; W7 property of 4 hides the total; W8 whole business less visible property cannot reveal; W9 a pay manager sees all; W10 another person's rate cannot be read through any `fin_*` function; W11 isolation.
+- [ ] Fail, implement, pass, commit.
+
+### Task 6: Reading the profit and loss, and closing a month
+
+**Files:** migration `…060`, `supabase/tests/fin_periods_test.sql`; create `src/modules/finance/statement.ts`, `statement.test.ts`.
+
+**Table:** `private.fin_months(organisation_id, location_id, month, status open|provisional|locked, version, rows jsonb, closed_by, closed_at, reason)`, versions kept.
+
+**Functions:** `public.fin_profit_and_loss(p_org, p_location uuid default null, p_from date, p_to date) returns table(location_id, month, area, line, amount_pence, status, source, month_status, changed_since_lock boolean)` after privacy; `public.fin_set_month_status(p_org, p_location, p_month, p_status, p_reason)`: locking refuses `missing` and `choose_source` rows; reopening needs a reason and `finance.manage`.
+
+**TypeScript:** 
+```ts
+export type FinRow = { locationId: string | null; month: string; area: Area; line: LineKey; amountPence: number | null; status: RowStatus };
+export type Figure = { pence: number | null; marginBp: number | null; state: "ok" | "estimate" | "incomplete" | "hidden" };
+export type Statement = { sales: Figure; stockUsed: Figure; grossProfit: Figure; areas: Record<Area, { sales: Figure; stock: Figure; wages: Figure; direct: Figure; profit: Figure }>; shared: Figure; gop: Figure; ebitdaBeforeRent: Figure; ebitda: Figure; adjustedEbitda: Figure; depreciationAmortisation: Figure; interest: Figure; profitBeforeTax: Figure; tax: Figure; netProfit: Figure; ebitdaFromBottom: Figure; agrees: boolean; missing: LineKey[] };
+export function buildStatement(rows: FinRow[]): Statement;
+export function marginBp(pence: number | null, salesPence: number | null): number | null;
+```
+
+- [ ] Vitest first with Example Hotel: sales 2,000,000; stock 222,500; gross profit 1,777,500; department profits 720,000 / 117,500 / 30,000 / 32,500; GOP 520,000; EBITDA before rent 450,000; EBITDA 270,000 (13.5%); profit before tax 140,000; net profit 106,650; from the bottom 270,000. Also: a missing rent makes GOP `ok` and EBITDA `incomplete`; hidden spa wages hide spa profit but not GOP; no sales → margins `null`; a loss shows negative.
+- [ ] SQL suite: P1 lock keeps rows when a bill changes and reports `changed_since_lock`; P2 lock refused with `missing`; P3 reopen without reason refused; P4 isolation; P5 a locked month still applies privacy for each reader; P6 a year for one property returns every row.
+- [ ] Fail, implement, pass. Run every SQL suite on 17. Commit. **Stage 1A review by a fresh reviewer.**
+
+### Task 7: Finance menu, set-up and costs screens
+
+**Files:** create `src/modules/finance/{data,schemas,actions}.ts` + tests, `src/modules/finance/components/*`, `src/app/app/[orgSlug]/finance/{layout,page}.tsx`, `finance/setup/page.tsx`, `finance/costs/page.tsx`; modify `nav-model.ts`, `menu-map.ts`, `header-areas.ts`, `src/help/guides.ts`, messages.
+
+**Consumes:** functions from Tasks 2–4. The layout calls the existing two-step gate used by `staff/pay`.
+
+- [ ] Tests first for Zod schemas, action permissions, menu visibility (hidden without `finance.view`). Set-up asks the seven questions in `FINANCE_BUILD_REPORT.md` §7 one step at a time with the "starts as" values; works on a phone; can be left and continued. Costs has tabs Bills and Monthly costs.
+- [ ] Browser: 360 and 1440, light and dark, 0 axe violations, no sideways scroll. Commit.
+
+### Task 8: Profit and loss screen
+
+**Files:** `finance/profit-and-loss/page.tsx`, components, tests.
+
+- [ ] Follow the approved picture 2: amount and margin side by side; month and year to date; last year; property and department; every state in words ("Missing: rent", "Hidden to protect one person's pay", "Not connected"); "How this is worked out" on each profit figure; close and reopen a month. CSV, Excel and PDF through the report registry with a new `finance` group and `log_export` kind.
+- [ ] Tests first, then browser checks as Task 7. Commit. **Stage 1B review; send pictures to the owner.**
+
+### Task 9: Spreadsheet from any accounting package
+
+**Files:** migration `…070`, `supabase/tests/fin_import_test.sql`, `src/modules/finance/import/{parse,match}.ts` + tests, `finance/import/page.tsx`.
+
+**Tables:** `fin_imports`, `fin_import_rows(account_code, account_name, month, amount_pence)`, `fin_account_map(account_key, line null, area null, sign)`.
+**Rules:** accept a table of accounts by month or a single month; unmatched accounts always stay visible as "Not matched" and count in the total; the same file twice changes nothing; a new file for a month replaces the earlier one and keeps it on record; the reader shows estimate or accounts, never a sum; rows are text only (no formulas run) and capped at 5,000.
+
+- [ ] Tests first: totals agree to the file; not matched visible; repeat upload idempotent; negative and bracketed numbers; isolation. Commit.
+
+### Task 10: Budgets in the database
+
+**Files:** migration `…080`, `supabase/tests/fin_budgets_test.sql`, `src/modules/finance/budget.ts` + tests.
+
+**Tables:** `fin_budgets(id, organisation_id, location_id, year_start, name, version, status draft|sent|approved|replaced, based_on, author, approved_by, approved_at, approved_alone, reason)`; `fin_budget_lines(budget_id, month, area, line, amount_pence)`; `fin_budget_drivers(budget_id, month, driver, value)`; `fin_budget_parts(budget_id, department_id, assigned_to, ready_at)`; `fin_budget_capital(budget_id, name, month, amount_pence)`.
+**Drivers:** rooms available, share sold, room rate; covers, spend per head; events, value per event; treatments, value per treatment; pay rise % with start month; stock % of sales; price rise % with start month.
+**TypeScript:** `salesFromDrivers(d: Drivers): number`; `applyRise(monthly: number[], bp: number, fromMonth: number): number[]`.
+**Rules:** start from this year (actuals), another budget, a file or zero; several drafts; only one approved per property and year; approved is read-only; a change makes a new version with a reason; the author cannot approve unless nobody else holds `finance.approve_budget` with that property, and then `approved_alone` is true; a department manager with `finance.budget` sees and edits only their part's lines and never wages totals hidden from them; purchases stay outside EBITDA.
+
+- [ ] Tests first for every rule, plus isolation. Commit.
+
+### Task 11: Budget screens
+
+**Files:** `finance/budgets/page.tsx`, `finance/budgets/[id]/page.tsx`, components, tests.
+
+- [ ] Follow picture 6: twelve months, drivers, department parts, compare drafts, send, approve. Budget and difference columns appear in the profit and loss. Offer (never force) the approved wage budget to Rota. Browser checks. Commit. **Review; pictures to the owner.**
+
+### Task 12: Overview, key figures and finish
+
+- [ ] Overview (picture 1) and key figures (picture 7) from existing rows; each figure has its formula and is left out with a reason when records are missing. No bank balance until Part 5.
+- [ ] A complete example business as a local seed whose month matches a hand-worked sheet to the penny and agrees from both directions.
+- [ ] Help guide, CHANGELOG, DATABASE_SCHEMA migration log ("not live yet"), ARCHITECTURE decision, SECURITY, COMPLIANCE_CHECKLIST (financial records, retention, DPIA note on wages), CLAUDE.md suite list, ROADMAP.
+- [ ] All SQL suites on 17 and 16, `format:check`, `lint`, `typecheck`, `test`, `build`; speed of a year for five properties measured locally; fresh whole-branch review; fix findings.
+- [ ] Present to the owner. Ask before any live migration and before publishing.

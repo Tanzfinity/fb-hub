@@ -1,6 +1,6 @@
 # How the Finance module will be built
 
-Report for the owner, 26/12/2026. **Nothing here is built. It needs your approval first.**
+Report for the owner, 26/12/2026. **Approved by the owner 26/12/2026**, with the two rules in section 7. Building starts on a side branch; nothing is live.
 
 It is based on three research jobs finished today: business figures and CAPEX; how money moves through a hospitality business; and what Taventra already holds. Where this report and the earlier design differ, this report is newer.
 
