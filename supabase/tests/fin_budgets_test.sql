@@ -851,7 +851,8 @@ begin
     v := v || pg_temp.save(uo, org, d6, 'shared', 'wages', jsonb_build_object('months', pg_temp.months(900000 + i)));
     if exists (select 1 from private.fin_budget_lines l where l.budget_id = d6 and l.line = 'wages' and l.typed_by is distinct from uo) then v := v || ' not typed;'; end if;
     update private.fin_budgets b set status = 'replaced' where b.location_id = loc and b.status = 'approved';
-    update private.fin_budgets b set wage_people = 9 where b.id = d6; perform pg_temp.approved(d6);
+    -- the number of people is not asked for first: giving it would not help
+    update private.fin_budgets b set wage_people = case when i > 1 then 9 end where b.id = d6; perform pg_temp.approved(d6);
     r := pg_temp.as_user(uo, format('select count(*) from public.fin_budget_to_rota(%L, %L, true, true)', org, d6));
     if r not like 'ERR:22023:%started from the records%weekly labour budget in the Rota%' then v := v || format(' copy %s %s', i, r); end if;
     dc := d6; r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y + case when i = 2 then 1 else 0 end, 'name', 'Copy', 'from', 'budget', 'budget_id', d6, 'reason', 'Copy')); if r like 'ERR%' then v := v || r; end if; d6 := pg_temp.id(r);

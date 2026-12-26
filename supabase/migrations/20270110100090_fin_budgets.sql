@@ -1043,13 +1043,13 @@ begin
   if not exists (select 1 from private.rota_property_locations() l where l.organisation_id = p_org and l.location_id = b.location_id) then
     raise exception 'You do not plan the rota of this property.' using errcode = '42501';
   end if;
-  if coalesce(b.wage_people, 0) < (private.fin_settings_of(p_org)).min_pay_group then
-    raise exception 'Everybody who plans the rota would see these amounts, so the wages must be for at least % employees. Start a new version and enter for how many people they are.', (private.fin_settings_of(p_org)).min_pay_group using errcode = '22023';
-  end if;
   -- The same amounts are in the closed month, where this pay is hidden from those who plan the rota. Changing some of them hides nothing: the others, or what
   -- was taken from the total, still tell them. So it is never by month, and nothing that is done to the budget later changes it.
   if b.from_records then
     raise exception 'This budget, or one it was copied from, started from the records. Everybody who plans the rota would see these amounts, and they could give somebody''s pay away, also after changes. So its wages are never passed on. You can type a weekly labour budget in the Rota instead.' using errcode = '22023';
+  end if;
+  if coalesce(b.wage_people, 0) < (private.fin_settings_of(p_org)).min_pay_group then
+    raise exception 'Everybody who plans the rota would see these amounts, so the wages must be for at least % employees. Start a new version and enter for how many people they are.', (private.fin_settings_of(p_org)).min_pay_group using errcode = '22023';
   end if;
   -- somebody who typed some of them without pay access could take their own from the total
   if (select count(distinct case when l.pay then 'pay' else coalesce(l.typed_by::text, 'gone') end) from private.fin_budget_lines l where l.budget_id = p_id and l.line = 'wages' and l.amount_pence is not null) > 1 then
