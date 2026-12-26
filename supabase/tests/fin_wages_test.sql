@@ -306,6 +306,7 @@ begin
   r := pg_temp.as_user(ug, format('select public.fin_refresh(%L, %L, %L)', org, loc, '2026-06-01'))
     || pg_temp.as_user(ug, format('select public.fin_setup(%L)', org))
     || pg_temp.as_user(ug, format('select coalesce(string_agg(to_jsonb(x)::text, %L), %L) from public.fin_bills(%L, null, %L, %L) x', ' ', '', org, '2026-01-01', '2026-06-01'));
+  r := regexp_replace(r, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g');  -- a random id can hold these digits
   if r ~ '(ERR|250000|3000000|1250)' then v := v || ' ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W10' || v); end if;
 

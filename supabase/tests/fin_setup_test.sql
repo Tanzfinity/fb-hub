@@ -163,7 +163,7 @@ begin
   if not exists (select 1 from public.audit_logs where organisation_id = org and entity_type = 'fin_settings'
                  and changes -> 'fields' @> '["min_pay_group", "capex_min_pence"]' and actor_id = uo) then v := v || ' no row;'; end if;
   if exists (select 1 from public.audit_logs where organisation_id = org and entity_type like 'fin_%'
-             and ((changes - 'fields') <> '{}' or changes::text ~ '50000')) then v := v || ' more than names;'; end if;
+             and ((changes - 'fields') <> '{}' or regexp_replace(changes::text, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') ~ '50000')) then v := v || ' more than names;'; end if;
   select string_agg(c.relname, ', ') into r from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'private' and c.relname like 'fin\_%' and c.relkind = 'r' and has_table_privilege('authenticated', c.oid, 'select,insert,update,delete');
   if r is not null then v := v || ' reachable ' || r; end if;

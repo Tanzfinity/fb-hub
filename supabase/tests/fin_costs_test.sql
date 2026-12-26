@@ -189,7 +189,7 @@ begin
   if pg_temp.bill(ug, org, jsonb_build_object('location_id', loc, 'line', 'wages', 'area', 'spa')) not like 'ERR:42501%' then v := v || ' general manager writes;'; end if;
   r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'wages', 'area', 'spa', 'net_pence', 777700, 'note', 'Sam only'));
   if r like 'ERR%' then v := v || ' owner ' || r; end if;
-  if pg_temp.as_user(ug, format('select string_agg(to_jsonb(x)::text, %L) from public.fin_bills(%L, %L, %L, %L) x', ' ', org, loc, '2026-01-01', '2026-12-01')) ~ '(777700|Sam only)' then v := v || ' general manager reads;'; end if;
+  if regexp_replace(pg_temp.as_user(ug, format('select string_agg(to_jsonb(x)::text, %L) from public.fin_bills(%L, %L, %L, %L) x', ' ', org, loc, '2026-01-01', '2026-12-01')), '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') ~ '(777700|Sam only)' then v := v || ' general manager reads;'; end if;
   if pg_temp.as_user(uo, format('select string_agg(to_jsonb(x)::text, %L) from public.fin_bills(%L, %L, %L, %L) x', ' ', org, loc, '2026-01-01', '2026-12-01')) !~ '777700' then v := v || ' owner cannot read;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('C11' || v); end if;
 
@@ -247,7 +247,7 @@ begin
   r := pg_temp.as_user(ug, format('select string_agg(figure || %L || month || %L || net_pence, %L) from public.fin_sales(%L, null, %L, %L)', ' ', ' ', ',', org, '2026-01-01', '2026-12-01'));
   if r <> 'sales_rooms 2026-03-01 123456' then v := v || ' list ' || r; end if;
   if pg_temp.as_user(ub, format('select count(*) from public.fin_sales(%L, null, %L, %L)', org, '2026-01-01', '2026-12-01')) not like 'ERR:42501%' then v := v || ' read by B;'; end if;
-  if exists (select 1 from public.audit_logs where organisation_id = org and entity_type = 'fin_sales' and ((changes - 'fields') <> '{}' or changes::text ~ '123456'))
+  if exists (select 1 from public.audit_logs where organisation_id = org and entity_type = 'fin_sales' and ((changes - 'fields') <> '{}' or regexp_replace(changes::text, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') ~ '123456'))
      or not exists (select 1 from public.audit_logs where organisation_id = org and entity_type = 'fin_sales') then v := v || ' audit;'; end if;
   perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'sales_spa', 'takings'));
   if pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 100)', org, loc, 'sales_spa', '2026-03-01')) not like 'ERR:22023%takings%' then v := v || ' typed beside chosen takings;'; end if;
