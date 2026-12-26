@@ -16,12 +16,10 @@ import {
 import { loadView } from "@/modules/finance/profit-loss-load";
 import type { FinanceSetup } from "@/modules/finance/setup";
 import { reportBase, type BuildContext } from "./context";
+import { ReportBusy } from "./covers";
 
 /** The most months that the database reads at once, less one. */
 const MOST = 12;
-
-/** The database is working the months out for somebody else: say so, never send a file with gaps. */
-export class ProfitLossBusy extends Error {}
 
 /**
  * The profit and loss as a report, for the hub and for the page's own downloads. Every figure is read as the person who
@@ -50,7 +48,7 @@ export async function profitLossFile(
   // One after another: the database works on one month of a business at a time.
   for (const place of o.places) {
     const now = await loadView(ws, setup, place.id, { from, to }, part);
-    if (!now) throw new ProfitLossBusy();
+    if (!now) throw new ReportBusy();
     const before = await loadView(ws, setup, place.id, year, part).catch(() => null);
     current &&= now.data.current;
     if (now.data.workedOutAt) worked.push(now.data.workedOutAt);
@@ -85,6 +83,12 @@ export async function profitLossFile(
   const findings = profitLossFindings(t, inputs);
   return {
     ...base,
+    // Whole months, and at most 12 of them: not always the days that the hub was asked for.
+    covers: {
+      from,
+      to: addDays(addMonths(to, 1), -1),
+      place: o.places.length === 1 ? o.places[0] : null,
+    },
     meta: [
       ...base.meta,
       [t("pl.file.before"), words(year.from, year.to)],

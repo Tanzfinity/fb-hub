@@ -67,9 +67,19 @@ create table private.fin_closed_days (
 create index fin_closed_days_location_idx on private.fin_closed_days (location_id, organisation_id);
 create index fin_closed_days_created_by_idx on private.fin_closed_days (created_by);
 
+-- The months in which a property, or the people without a property, ever had an amount of pay when they were worked out. Only that
+-- fact: no amount, no name, no property. Nothing removes a row but the end of the business: the business's own pay stays hidden in
+-- that month for readers without pay access (6/7), whoever moves a start date or a shift away afterwards.
+create table private.fin_pay_months (
+  organisation_id uuid not null references public.organisations (id) on delete cascade,
+  month date not null check (extract(day from month) = 1),
+  primary key (organisation_id, month)
+);
+
 alter table private.fin_month_rows enable row level security;
 alter table private.fin_closed_days enable row level security;
-revoke all on private.fin_month_rows, private.fin_closed_days from public, anon, authenticated;
+alter table private.fin_pay_months enable row level security;
+revoke all on private.fin_month_rows, private.fin_closed_days, private.fin_pay_months from public, anon, authenticated;
 
 create function private.fin_trading_day(p_at timestamptz, p_ends time)
 returns date
@@ -105,6 +115,14 @@ $$;
 create type private.fin_row as (
   location_id uuid, month date, area text, line text, amount_pence bigint, status text, source text);
 revoke all on type private.fin_row from public;
+
+-- Whether an amount could be somebody's pay. An agency's own bill is not: private.fin_bills shows it already.
+create function private.fin_is_pay(p private.fin_row)
+returns boolean
+language sql immutable set search_path = '' as $$
+  select p.amount_pence is not null and (p.line in ('wages', 'employer_costs', 'accounts_not_matched')
+    or (p.line = 'agency' and p.source ~ '^(clock|accounts)'));
+$$;
 
 -- Wages, employer costs and agency from clocked hours and pay: completed in 5/7.
 create function private.fin_wage_rows(p_org uuid, p_location uuid, p_month date)
@@ -504,6 +522,13 @@ begin
   insert into private.fin_month_runs (organisation_id, location_id, month, seen, records, pay_people)
   values (p_org, p_location, m0, v_seen, v_records, private.fin_pay_people(p_org, p_location, m0))
   on conflict (organisation_id, location_id, month) do update set worked_out_at = now(), seen = excluded.seen, records = excluded.records, pay_people = excluded.pay_people;
+  -- people with pay by the clock, or typed or uploaded pay of a property (private.fin_is_pay)
+  insert into private.fin_pay_months (organisation_id, month)
+  select p_org, m0
+  where exists (select 1 from private.fin_month_runs r where r.organisation_id = p_org and r.location_id is not distinct from p_location and r.month = m0 and r.pay_people[67] > 0)
+     or (p_location is not null and exists (select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id = p_location and r.month = m0
+           and private.fin_is_pay(row(r.location_id, r.month, r.area, r.line, r.amount_pence, r.status, r.source)::private.fin_row)))
+  on conflict do nothing;
 end;
 $$;
 
@@ -660,7 +685,7 @@ exception
 end;
 $$;
 
-revoke all on function private.fin_trading_day(timestamptz, time), private.fin_takings(uuid, uuid, text, date, date, time),
+revoke all on function private.fin_is_pay(private.fin_row), private.fin_trading_day(timestamptz, time), private.fin_takings(uuid, uuid, text, date, date, time),
   private.fin_wage_rows(uuid, uuid, date), private.fin_pay_people(uuid, uuid, date), private.fin_module_rows(uuid, uuid, date, text), private.fin_booked_sales(uuid, uuid, date, text),
   private.fin_covered(uuid, uuid, text, date), private.fin_has_accounts(uuid, uuid, date), private.fin_account_people(uuid, uuid, date), private.fin_account_rows(uuid, uuid, date), private.fin_work_out_month(uuid, uuid, date), private.fin_ensure(uuid, uuid, date, date, interval),
   private.fin_scope(uuid, uuid, date, date), private.fin_check_months(uuid, date, date, integer), private.fin_days_without_takings(uuid, uuid, date),

@@ -30,6 +30,8 @@
 --    nobody has matched could be wages: until they are matched, every total stays hidden.
 --  * The business's own pay (its accounts, or wages typed for the whole business) is hidden in every month where a property,
 --    or the people without a property, has any pay recorded: shown or not, whatever the limit is, now or in the locked copy.
+--    It stays hidden once such a month was worked out (private.fin_pay_months): somebody who can change start dates or hours
+--    could otherwise move all of it away, look, and move it back. Nobody can clear that, and pay access never needs to.
 --    The difference between the two is pay too, and nobody can know that the properties are complete. It cannot depend on
 --    what is shown: a reader who raises min_pay_group or removes a shift would change that. The answer is the
 --    same whether one property or all of them are asked for, and for open and locked months. The pay of people without a
@@ -83,14 +85,6 @@ language sql stable security definer set search_path = '' as $$
   select r.location_id, r.month, r.area, r.line, r.amount_pence, r.status, r.source
   from private.fin_month_rows r
   where r.organisation_id = p_org and r.location_id is not distinct from p_location and r.month = p_month;
-$$;
-
--- Whether an amount could be somebody's pay. An agency's own bill is not: private.fin_bills shows it already.
-create function private.fin_is_pay(p private.fin_row)
-returns boolean
-language sql immutable set search_path = '' as $$
-  select p.amount_pence is not null and (p.line in ('wages', 'employer_costs', 'accounts_not_matched')
-    or (p.line = 'agency' and p.source ~ '^(clock|accounts)'));
 $$;
 
 -- The rows of one property and month as somebody without pay access reads them (see the header). p_people: fin_pay_people().
@@ -200,8 +194,8 @@ begin
     from z
   ), c as materialized (
     select w.*,
-      -- a property, or the people without one, has pay recorded in this month: now or in the locked copy, shown or not
-      bool_or(w.people[67] > 0 or w.run_people[67] > 0 or (w.location_id is not null and exists (select 1 from unnest(w.kept || w.live) a where private.fin_is_pay(a))))
+      -- a property, or the people without one, has pay recorded in this month: ever, now or in the locked copy, shown or not
+      exists (select 1 from private.fin_pay_months pm where pm.organisation_id = p_org and pm.month = w.month) or bool_or(w.people[67] > 0 or w.run_people[67] > 0 or (w.location_id is not null and exists (select 1 from unnest(w.kept || w.live) a where private.fin_is_pay(a))))
         over (partition by w.month) as beside,
       exists (select 1 from unnest(coalesce(w.kept, w.live)) a where a.source ~ '^accounts' or a.source = 'not_in_accounts') as accounts, w.status = 'locked' and exists (
         -- pay is left out for readers who cannot see it: "nothing has changed" could confirm a guess
@@ -244,7 +238,7 @@ declare
 begin
   perform private.require_finance(p_org, 'finance.bills', p_location);
   if m0 is null or p_status is null or p_status not in ('open', 'provisional', 'locked') then
-    raise exception 'Choose a month, and open, provisional or locked.' using errcode = '22023';
+    raise exception 'Choose a month, and open, provisional or closed.' using errcode = '22023';
   end if;
   perform private.fin_check_months(p_org, m0, m0, 1);
   -- always in this order: working months out, then saving
@@ -261,12 +255,12 @@ begin
   if char_length(v_reason) > 300 then raise exception 'The reason can have up to 300 letters.' using errcode = '22023'; end if;
   if p_status = 'locked' then
     if m0 >= date_trunc('month', private.org_today(p_org)) then
-      raise exception 'A month can be locked once it has ended.' using errcode = '22023';
+      raise exception 'A month can be closed once it has ended.' using errcode = '22023';
     end if;
     perform private.fin_work_out_month(p_org, p_location, m0);
     select string_agg(distinct r.line, ', ') into v_missing from private.fin_rows_of(p_org, p_location, m0) r where r.status in ('choose_source', 'missing', 'not_connected') or r.line = 'accounts_not_matched';
     if v_missing is not null then
-      raise exception 'This month cannot be locked yet: some figures are missing, not connected or need a choice.' using errcode = '22023', detail = v_missing;
+      raise exception 'This month cannot be closed yet: some figures are missing, not connected or need a choice.' using errcode = '22023', detail = v_missing;
     end if;
     if p_location is not null and not private.fin_has_accounts(p_org, p_location, m0) then
       v_days := nullif(array(select d.day from private.fin_days_without_takings(p_org, p_location, m0) d), '{}');
@@ -290,6 +284,6 @@ end;
 $$;
 
 revoke all on function private.fin_latest_months(uuid), private.fin_month_locked(uuid, uuid, date, date), private.fin_rows_of(uuid, uuid, date),
-  private.fin_is_pay(private.fin_row), private.fin_hide_pay(private.fin_row[], integer[], integer, boolean, boolean), public.fin_profit_and_loss(uuid, uuid, date, date),
+  private.fin_hide_pay(private.fin_row[], integer[], integer, boolean, boolean), public.fin_profit_and_loss(uuid, uuid, date, date),
   public.fin_set_month_status(uuid, uuid, date, text, text, boolean) from public, anon, authenticated;
 grant execute on function public.fin_profit_and_loss(uuid, uuid, date, date), public.fin_set_month_status(uuid, uuid, date, text, text, boolean) to authenticated;

@@ -319,7 +319,7 @@ begin
     perform private.fin_check_open(p_org, p_location, x.month, x.month);
   end loop;
   if p_seen is distinct from private.fin_import_seen(p_org, p_location) then
-    raise exception 'Someone changed these accounts, their matches or a locked month after you checked the file. Check it again.' using errcode = '22023';
+    raise exception 'Someone changed these accounts, their matches or a closed month after you checked the file. Check it again.' using errcode = '22023';
   end if;
 
   v_changed := private.fin_save_matches(p_org, p_location, p_matches);
@@ -371,7 +371,7 @@ begin
   perform private.fin_lock(p_org);
   if not exists (select 1 from private.fin_read_matches(p_org, p_location, p_matches)) then return 0; end if;
   if p_seen is distinct from private.fin_import_seen(p_org, p_location) then
-    raise exception 'Someone changed these accounts, their matches or a locked month after you opened the page. Look at what is saved now, then save again.' using errcode = '22023';
+    raise exception 'Someone changed these accounts, their matches or a closed month after you opened the page. Look at what is saved now, then save again.' using errcode = '22023';
   end if;
   return private.fin_save_matches(p_org, p_location, p_matches);
 end;
@@ -391,7 +391,7 @@ begin
   perform private.fin_lock(p_org);
   perform private.fin_check_open(p_org, i.location_id, i.month, i.month);
   if i.ended_at is not null or p_seen is distinct from private.fin_import_seen(p_org, i.location_id) then
-    raise exception 'Someone changed these accounts, their matches or a locked month after you opened the page. Look at what is saved now, then save again.' using errcode = '22023';
+    raise exception 'Someone changed these accounts, their matches or a closed month after you opened the page. Look at what is saved now, then save again.' using errcode = '22023';
   end if;
   if not private.fin_import_has_wages(i.id) then
     raise exception 'None of these accounts is matched to wages or employer costs, so there is no number to give.' using errcode = '22023';

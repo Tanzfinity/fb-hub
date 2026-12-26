@@ -7,6 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { getMfaLevel } from "@/core/mfa";
 import { getWorkspace } from "@/core/tenancy";
@@ -17,6 +18,7 @@ import { PropertyPicker, scopeQuery } from "@/modules/reporting/components/prope
 import { ReportView } from "@/modules/reporting/components/report-view";
 import { CALENDAR, type Period } from "@/modules/reporting/report";
 import { resolveScope } from "@/modules/reporting/reports/context";
+import { ReportBusy } from "@/modules/reporting/reports/covers";
 import { findReport } from "@/modules/reporting/reports/registry";
 import { PrintButton } from "@/modules/time/components/print-button";
 
@@ -91,7 +93,10 @@ export default async function ReportScreen({
     );
   }
   const scope = access.scope;
-  const report = await def.build({ ws, scope, generatedAt: new Date() });
+  const report = await def.build({ ws, scope, generatedAt: new Date() }).catch((error) => {
+    if (error instanceof ReportBusy) return null;
+    throw error;
+  });
 
   const query = (extra: Record<string, string>) => scopeQuery(scope, extra);
   const href = (p: Period) => {
@@ -111,7 +116,7 @@ export default async function ReportScreen({
     <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `${base}?${query({})}`, label: th("title") }}
-        title={report.title}
+        title={report?.title ?? name}
         actions={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <PrintButton label={t("common.print")} />
@@ -164,7 +169,11 @@ export default async function ReportScreen({
           <PropertyPicker action={here} scope={scope} id="report-location" />
         )}
       </div>
-      <ReportView report={report} problemWord={t("common.problem")} />
+      {report ? (
+        <ReportView report={report} problemWord={t("common.problem")} />
+      ) : (
+        <Alert tone="warning">{t("common.busy")}</Alert>
+      )}
     </div>
   );
 }

@@ -7,7 +7,8 @@ import { addDays, londonToday } from "@/core/time";
 import { loadSetup } from "@/modules/finance/data";
 import { addMonths, monthOf, parseMonth } from "@/modules/finance/months";
 import { partFrom, periodOf, placeFrom, spanFrom } from "@/modules/finance/profit-loss";
-import { ProfitLossBusy, profitLossFile } from "@/modules/reporting/reports/finance";
+import { busyResponse, ReportBusy } from "@/modules/reporting/reports/covers";
+import { profitLossFile } from "@/modules/reporting/reports/finance";
 
 /**
  * The profit and loss on the screen as a file (?format=xlsx|csv|pdf), with the same address: month, view, property and
@@ -61,10 +62,7 @@ export async function GET(
       slug,
     );
   } catch (error) {
-    if (!(error instanceof ProfitLossBusy)) throw error;
-    return new Response(t("busy"), {
-      status: 503,
-      headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "60" },
-    });
+    if (!(error instanceof ReportBusy)) throw error;
+    return busyResponse(t("busy"));
   }
 }

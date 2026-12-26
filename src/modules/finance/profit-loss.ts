@@ -35,7 +35,7 @@ export type Word = (typeof WORDS)[number];
 export type Cell = {
   pence: number | null;
   word: Word;
-  /** Hundredths of a per cent of sales. */
+  /** Share of sales, see marginBp(). */
   marginBp: number | null;
   margin: "known" | "no_sales" | "unknown" | "hidden";
   /** Why it is hidden; messages: finance.hidden. */

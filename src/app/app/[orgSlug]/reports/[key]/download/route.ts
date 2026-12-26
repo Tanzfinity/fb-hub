@@ -1,9 +1,11 @@
 import { propertyLimits } from "@/core/property-limits";
 import { reportAccess } from "@/modules/reporting/reports/access";
 import { type NextRequest } from "next/server";
+import { getTranslations } from "next-intl/server";
 import { getWorkspace } from "@/core/tenancy";
 import { deliverReport, formatOr400 } from "@/core/report-download";
 import { resolveScope } from "@/modules/reporting/reports/context";
+import { busyResponse, downloadOf, ReportBusy } from "@/modules/reporting/reports/covers";
 import { canOpen, findReport } from "@/modules/reporting/reports/registry";
 
 /**
@@ -26,21 +28,13 @@ export async function GET(
   if (access.state !== "open")
     return new Response(null, { status: access.state === "failed" ? 503 : 403 });
   const scope = access.scope;
-  const report = await def.build({ ws, scope, generatedAt: new Date() });
-  const place = scope.location === "all" ? "all-properties" : (scope.locations[0]?.name ?? "");
-  const slug = `${key}-${place}-${scope.from}-to-${scope.to}`
-    .replace(/[^a-z0-9]+/gi, "-")
-    .toLowerCase();
-  return deliverReport(
-    ws,
-    def.exportKind,
-    {
-      from: scope.from,
-      to: scope.to,
-      locationId: scope.location === "all" ? null : (scope.locations[0]?.id ?? null),
-    },
-    report,
-    format,
-    slug,
-  );
+  let report;
+  try {
+    report = await def.build({ ws, scope, generatedAt: new Date() });
+  } catch (error) {
+    if (!(error instanceof ReportBusy)) throw error;
+    return busyResponse((await getTranslations("reportScreens.common"))("busy"));
+  }
+  const { slug, detail } = downloadOf(key, scope, report.covers);
+  return deliverReport(ws, def.exportKind, detail, report, format, slug);
 }

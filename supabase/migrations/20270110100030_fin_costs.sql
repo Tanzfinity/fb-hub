@@ -151,7 +151,7 @@ returns void
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if private.fin_month_locked(p_org, p_location, p_from, p_to) then
-    raise exception 'This would change a month that is locked. Reopen the month first, or choose other months.' using errcode = '22023';
+    raise exception 'This would change a month that is closed. Reopen the month first, or choose other months.' using errcode = '22023';
   end if;
 end;
 $$;

@@ -193,9 +193,9 @@ begin
 
   -- P8 nothing is added to a locked month, or to a bill or cost that covers one
   v := '';
-  if pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', loc, 'supplier_name', 'Late', 'bill_date', '2026-05-02', 'line', 'it', 'net_pence', 5))) not like 'ERR:22023%locked%' then v := v || ' bill;'; end if;
-  if pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', loc, 'supplier_name', 'Late', 'bill_date', '2026-01-02', 'to_month', '2026-12-01', 'line', 'it', 'net_pence', 5))) not like 'ERR:22023%locked%' then v := v || ' spread bill;'; end if;
-  if pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Phone', 'line', 'it', 'net_pence', 5, 'from_month', '2026-01-01'))) not like 'ERR:22023%locked%' then v := v || ' regular;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', loc, 'supplier_name', 'Late', 'bill_date', '2026-05-02', 'line', 'it', 'net_pence', 5))) not like 'ERR:22023%closed%' then v := v || ' bill;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', loc, 'supplier_name', 'Late', 'bill_date', '2026-01-02', 'to_month', '2026-12-01', 'line', 'it', 'net_pence', 5))) not like 'ERR:22023%closed%' then v := v || ' spread bill;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Phone', 'line', 'it', 'net_pence', 5, 'from_month', '2026-01-01'))) not like 'ERR:22023%closed%' then v := v || ' regular;'; end if;
   if pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', loc2, 'supplier_name', 'Late', 'bill_date', '2026-05-02', 'line', 'it', 'net_pence', 5))) like 'ERR%' then v := v || ' other property;'; end if;
   if pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Phone', 'line', 'it', 'net_pence', 5, 'from_month', '2026-06-01'))) like 'ERR%' then v := v || ' from June;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P8' || v); end if;
@@ -280,14 +280,14 @@ begin
   -- P16 Finance on its own, from nothing to a locked month: refused without sales, or with a module that is not there
   v := '';
   perform pg_temp.as_user(ub, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org_b, loc_b, x)) from unnest(array['energy', 'rent', 'business_rates', 'insurance']) x;
-  r := pg_temp.close(ub, org_b, loc_b, '2026-03-01', 'locked'); if r not like 'ERR:22023:This month cannot be locked yet%' then v := v || ' without sales ' || r; end if;
+  r := pg_temp.close(ub, org_b, loc_b, '2026-03-01', 'locked'); if r not like 'ERR:22023:This month cannot be closed yet%' then v := v || ' without sales ' || r; end if;
   r := pg_temp.as_user(ub, format('select public.fin_save_sales(%L, %L, %L, %L, 5000000)', org_b, loc_b, 'sales_rooms', '2026-03-01')); if r <> '' then v := v || ' type ' || r; end if;
   perform pg_temp.as_user(ub, format('select public.fin_set_source(%L, %L, %L, %L, null)', org_b, loc_b, 'repairs', 'maintenance'));
-  r := pg_temp.close(ub, org_b, loc_b, '2026-03-01', 'locked'); if r not like 'ERR:22023:This month cannot be locked yet%' then v := v || ' not connected ' || r; end if;
+  r := pg_temp.close(ub, org_b, loc_b, '2026-03-01', 'locked'); if r not like 'ERR:22023:This month cannot be closed yet%' then v := v || ' not connected ' || r; end if;
   perform pg_temp.as_user(ub, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org_b, loc_b, 'repairs'));
   r := pg_temp.close(ub, org_b, loc_b, '2026-03-01', 'locked', null, false); if r <> '' then v := v || ' complete ' || r; end if;
   r := pg_temp.pl(ub, org_b, loc_b, '2026-03-01', 'sales_rooms'); if r <> 'rooms 5000000 locked' then v := v || ' read ' || r; end if;
-  r := pg_temp.as_user(ub, format('select public.fin_save_sales(%L, %L, %L, %L, 1)', org_b, loc_b, 'sales_rooms', '2026-03-01')); if r not like 'ERR:22023%locked%' then v := v || ' into a locked month ' || r; end if;
+  r := pg_temp.as_user(ub, format('select public.fin_save_sales(%L, %L, %L, %L, 1)', org_b, loc_b, 'sales_rooms', '2026-03-01')); if r not like 'ERR:22023%closed%' then v := v || ' into a locked month ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P16' || v); end if;
 
   if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/16): %', passed, array_to_string(fails, ' | '); end if;

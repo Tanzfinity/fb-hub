@@ -5,8 +5,8 @@ import { PARTS, type Cell, type PlRow, type Term } from "./profit-loss";
 /** The words of the profit and loss, the same on the screen and in a download. `t` is the "finance" namespace. */
 export type Say = (key: string, values?: Record<string, string | number>) => string;
 
-/** One decimal, half away from zero, the same in a file as on the screen: 2005 → 20.1. */
-export const shareOf = (bp: number) => (Math.sign(bp) * Math.round(Math.abs(bp) / 10)) / 10 || 0;
+/** One decimal, the same in a file as on the screen. Nothing is rounded here: marginBp() did, once. */
+export const shareOf = (bp: number) => bp / 100 || 0;
 export const formatShare = (bp: number) => `${shareOf(bp).toFixed(1)}%`;
 
 export const amountWords = (t: Say, c: Cell) =>

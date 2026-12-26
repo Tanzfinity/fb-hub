@@ -4,7 +4,7 @@
 --    that the person covers. Without a property it is the whole business, or every property they cover.
 --  * The file is made from public.fin_profit_and_loss(), read as the person who downloads it, so it hides what their
 --    screen hides. The log keeps the months, the property, the format and the number of rows; never an amount.
--- Previous definition: 20261222235060_report_department_limits (log_export), patched the same way here.
+-- Previous definition: 20270103100030_ev_invoice_attention (log_export), patched the same way here.
 -- Tests: supabase/tests/fin_export_test.sql.
 
 do $patch$

@@ -77,11 +77,11 @@ describe("buildStatement", () => {
   it("matches the hand-worked Example Hotel, from the top and from the bottom", () => {
     const s = buildStatement(EXAMPLE);
     expect(s.sales).toEqual(ok(2_000_000, 10_000));
-    expect(s.purchases).toEqual(ok(222_500, 1_113));
-    expect(s.grossProfit).toEqual(ok(1_777_500, 8_888));
-    expect(s.areas.rooms.profit).toEqual(ok(720_000, 6_545));
+    expect(s.purchases).toEqual(ok(222_500, 1_110));
+    expect(s.grossProfit).toEqual(ok(1_777_500, 8_890));
+    expect(s.areas.rooms.profit).toEqual(ok(720_000, 6_550));
     expect(s.areas.rooms.wages.pence).toBe(26_000_000);
-    expect(s.areas.food_drink.profit).toEqual(ok(117_500, 1_567));
+    expect(s.areas.food_drink.profit).toEqual(ok(117_500, 1_570));
     expect(s.areas.spa.profit).toEqual(ok(30_000, 3_000));
     expect(s.areas.other.profit).toEqual(ok(32_500, 6_500));
     expect(s.areas.events.profit).toEqual(ok(0, null));
@@ -94,7 +94,7 @@ describe("buildStatement", () => {
     expect(s.interest.pence).toBe(3_500_000);
     expect(s.profitBeforeTax).toEqual(ok(140_000, 700));
     expect(s.tax.pence).toBe(3_335_000);
-    expect(s.netProfit).toEqual(ok(106_650, 533));
+    expect(s.netProfit).toEqual(ok(106_650, 530));
     expect(s.ebitdaFromBottom).toEqual(s.ebitda);
     expect(s.agrees).toBe(true);
     expect(s.missing).toEqual([]);
@@ -160,7 +160,7 @@ describe("buildStatement", () => {
     expect(s.areas.spa.wages).toEqual({ pence: null, marginBp: null, state: "hidden" });
     expect(s.areas.spa.profit).toEqual({ pence: null, marginBp: null, state: "hidden" });
     expect(s.areas.spa.sales.pence).toBe(10_000_000);
-    expect(s.areas.rooms.profit).toEqual(ok(720_000, 6_545));
+    expect(s.areas.rooms.profit).toEqual(ok(720_000, 6_550));
     expect(s.gop).toEqual(ok(520_000, 2_600));
     expect(s.missing).toEqual([]);
   });
@@ -245,7 +245,7 @@ describe("buildStatement", () => {
       ...without("stock_food"),
       row("food_drink", "stock_food", 150_000, "estimate"),
     ]);
-    expect(s.grossProfit).toEqual({ pence: 177_750_000, marginBp: 8_888, state: "estimate" });
+    expect(s.grossProfit).toEqual({ pence: 177_750_000, marginBp: 8_890, state: "estimate" });
     expect(s.areas.rooms.profit.state).toBe("ok");
     expect(s.netProfit.state).toBe("estimate");
   });
@@ -258,7 +258,7 @@ describe("buildStatement", () => {
     ]);
     expect(s.ebitda).toEqual(ok(270_000, 1_350));
     expect(s.adjustedEbitda).toEqual(ok(290_000, 1_450));
-    expect(s.netProfit).toEqual(ok(106_650, 533));
+    expect(s.netProfit).toEqual(ok(106_650, 530));
     expect(s.purchases.pence).toBe(22_250_000);
   });
 
@@ -444,9 +444,14 @@ describe("labels", () => {
 
 describe("marginBp", () => {
   it("rounds half away from zero, both ways", () => {
-    expect(marginBp(1, 20_000)).toBe(1);
-    expect(marginBp(-1, 20_000)).toBe(-1);
+    expect(marginBp(1, 2_000)).toBe(10);
+    expect(marginBp(-1, 2_000)).toBe(-10);
     expect(marginBp(0, 20_000)).toBe(0);
+  });
+  it("rounds once, to the tenth that is shown", () => {
+    // 14,899.67 ÷ 17,000 = 87.645…%: 87.6%, and not 87.65% first and then 87.7%
+    expect(marginBp(1_489_967, 1_700_000)).toBe(8_760);
+    expect(marginBp(-1_489_967, 1_700_000)).toBe(-8_760);
   });
   it("is null without sales or without an amount", () => {
     expect(marginBp(100, 0)).toBeNull();

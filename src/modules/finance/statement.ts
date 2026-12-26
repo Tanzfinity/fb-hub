@@ -156,7 +156,7 @@ export type FigureState = "ok" | "estimate" | "incomplete" | "hidden";
 export type Figure = {
   /** null when the state is "incomplete" or "hidden". */
   pence: number | null;
-  /** Hundredths of a per cent of sales; null ("n/a") without sales. */
+  /** Share of sales, see marginBp(); null ("n/a") without sales. */
   marginBp: number | null;
   state: FigureState;
 };
@@ -197,10 +197,14 @@ export type Statement = {
   notes: Note[];
 };
 
-/** Hundredths of a per cent, half away from zero. null without an amount or without sales. */
+/**
+ * A share of sales in hundredths of a per cent, already rounded to the tenth of a per cent that is shown, half away from
+ * zero: 876.45 tenths are 8,760 and never 87.65% first and then 87.7%. This is the only rounding; pl-words.ts prints it.
+ * null without an amount or without sales.
+ */
 export function marginBp(pence: number | null, salesPence: number | null): number | null {
   if (pence === null || salesPence === null || salesPence <= 0) return null;
-  const bp = Math.round((Math.abs(pence) * 10_000) / salesPence);
+  const bp = Math.round((Math.abs(pence) * 1_000) / salesPence) * 10;
   return pence < 0 && bp !== 0 ? -bp : bp;
 }
 

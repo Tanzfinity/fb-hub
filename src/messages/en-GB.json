@@ -9824,7 +9824,7 @@
           },
           "again": {
             "title": "Correct a month later",
-            "body": "Upload a new file for the same month and it replaces the earlier one, which stays on the list. Uploading the same file twice changes nothing. A locked month can't be replaced. To go back to Taventra Hub's own records, open the month under <b>Accounts uploaded</b> and choose <b>Take these accounts away</b>."
+            "body": "Upload a new file for the same month and it replaces the earlier one, which stays on the list. Uploading the same file twice changes nothing. A closed month can't be replaced. To go back to Taventra Hub's own records, open the month under <b>Accounts uploaded</b> and choose <b>Take these accounts away</b>."
           },
           "pay": {
             "title": "Who can upload accounts",
@@ -13682,6 +13682,7 @@
   },
   "reportScreens": {
     "common": {
+      "busy": "Somebody else is working these figures out just now. Try again in a minute.",
       "allProperties": "All properties",
       "noProperty": "No property",
       "property": "Property",
@@ -18526,7 +18527,7 @@
       "confirm": "{count, plural, one {Save # month} other {Save # months}}",
       "confirmMatches": "Save the matches",
       "nothingToSave": "These accounts are already saved, so there is nothing to do.",
-      "noneOpen": "None of these months can be saved: they are locked, or the property had closed.",
+      "noneOpen": "None of these months can be saved: they are closed, or the property had closed for good.",
       "nothingChanged": "Nothing changed: these accounts were already saved.",
       "changedSince": "Something changed after you checked the file. Check it again.",
       "confirmDifference": "Tick the box to say that you have checked the difference.",
@@ -18566,7 +18567,7 @@
       },
       "uploadedBy": "Uploaded by {name} on {when}",
       "openAccounts": "{count, plural, one {# account not matched} other {# accounts not matched}}",
-      "locked": "The month is locked",
+      "locked": "The month is closed",
       "hidden": "Some of this is hidden. Accounts for wages and agency staff, accounts that aren't matched yet, and the profit are only shown to people who can see pay.",
       "detailTitle": "Accounts for {month}",
       "facts": {
@@ -18577,7 +18578,7 @@
         "status": "Status"
       },
       "saveMatches": "Save matches",
-      "lockedMatches": "This month is locked. A new match changes the open months only.",
+      "lockedMatches": "This month is closed. A new match changes the open months only.",
       "readOnlyOld": "These accounts don't count any more. They are kept as a record.",
       "noneVisible": "There is nothing here that you can see.",
       "remove": {

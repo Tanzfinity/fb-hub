@@ -60,6 +60,8 @@ export type ReportFile = {
   figures?: Figure[];
   /** "How to read this report": term and meaning. */
   glossary?: [string, string][];
+  /** What the file really holds, when that is not the period and property asked for: the download's name and record say this. */
+  covers?: { from: string; to: string; place: { id: string | null; name: string } | null };
   /** Problems found; when absent, rows with a problem are counted. */
   problemCount?: number;
   /** Printed at the foot of every PDF page and after the CSV/Excel rows. */

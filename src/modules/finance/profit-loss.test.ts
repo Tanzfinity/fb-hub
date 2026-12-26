@@ -69,10 +69,10 @@ describe("the profit and loss", () => {
     const v = view([...BASE, ...PAY]);
     expect(cell(v, "grossProfit")).toMatchObject({ pence: 9_000_000, marginBp: 9_000 });
     // 90,000 − 38,146 − 5,000 = 46,854; less rent 38,854; less 1,500; less tax 700
-    expect(cell(v, "gop")).toMatchObject({ pence: 4_685_400, marginBp: 4_685 });
-    expect(cell(v, "ebitda")).toMatchObject({ pence: 3_885_400, marginBp: 3_885, word: "ok" });
-    expect(cell(v, "profitBeforeTax")).toMatchObject({ pence: 3_735_400, marginBp: 3_735 });
-    expect(cell(v, "netProfit")).toMatchObject({ pence: 3_665_400, marginBp: 3_665 });
+    expect(cell(v, "gop")).toMatchObject({ pence: 4_685_400, marginBp: 4_690 });
+    expect(cell(v, "ebitda")).toMatchObject({ pence: 3_885_400, marginBp: 3_890, word: "ok" });
+    expect(cell(v, "profitBeforeTax")).toMatchObject({ pence: 3_735_400, marginBp: 3_740 });
+    expect(cell(v, "netProfit")).toMatchObject({ pence: 3_665_400, marginBp: 3_670 });
   });
 
   it("the lines of each section add up to its figures, and every figure says how", () => {
@@ -260,7 +260,7 @@ describe("the year so far", () => {
     const feb = [...BASE, ...PAY].map((r) => ({ ...r, month: FEB }));
     expect(cell(view([...BASE, ...PAY, ...feb]), "ebitda")).toMatchObject({
       pence: 7_770_800,
-      marginBp: 3_885,
+      marginBp: 3_890,
     });
     const v = view([...BASE, ...PAY, ...feb.filter((r) => r.line !== "tax")]);
     expect(cell(v, "tax")).toMatchObject({ pence: null, word: "missing", months: [FEB] });

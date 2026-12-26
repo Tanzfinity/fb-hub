@@ -13,7 +13,7 @@ const t = createTranslator({
 const cell = (over: Partial<Cell> = {}): Cell => ({
   pence: 123_456,
   word: "ok",
-  marginBp: 2_005,
+  marginBp: 2_010,
   margin: "known",
   reasons: [],
   missing: [],
@@ -28,7 +28,7 @@ describe("the words of the profit and loss", () => {
     expect([amountWords(t, cell()), shareWords(t, cell())]).toEqual(["£1,234.56", "20.1%"]);
     const loss = cell({ pence: -500, marginBp: -1_250 });
     expect([amountWords(t, loss), shareWords(t, loss)]).toEqual(["-£5.00", "-12.5%"]);
-    expect(shareWords(t, cell({ marginBp: -3 }))).toBe("0.0%");
+    expect(shareWords(t, cell({ marginBp: -0 }))).toBe("0.0%");
   });
 
   it("no state without an amount is empty, a dash or £0", () => {

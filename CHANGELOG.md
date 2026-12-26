@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: five corrections (26/12/2026, not live yet)
+
+- **The wages of the business itself stay hidden for good** in a month where a property ever had pay, for people who can't see pay. Moving start dates or shifts away no longer opens them.
+- **A share of sales is rounded once**, on the screen and in files: £14,899.67 of £17,000.00 is 87.6%, not 87.7%.
+- **The Finance report under Reports** covers whole months, 12 at most. Its file name and its record of the download now say those months and that place, not the days asked for. While the figures are being worked out it says so, instead of an error page.
+- Messages say "closed" for a month, never "locked".
+- No new database change: `20270110100030` to `20270110100080`, **not live yet**, were changed (`private.fin_pay_months` is new in `040`).
+
 ## Finance: the profit and loss (26/12/2026, not live yet)
 
 - **A page for the profit and loss**, for one month or the year so far, one property or the whole business, and one part of the business (rooms, food and drink, events, spa, other). Every line has its amount, its share of sales, and the same months a year before. EBITDA always shows its amount and its margin; gross profit, GOP, profit before tax and net profit do too.
