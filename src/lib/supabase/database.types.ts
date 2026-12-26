@@ -3158,6 +3158,115 @@ export type Database = {
         Args: { p_membership: string; p_starts_on?: string };
         Returns: undefined;
       };
+      // Finance (migrations 20270110100010 to 20270110100060; only what the screens call).
+      fin_setup: { Args: { p_org: string }; Returns: Json };
+      fin_save_settings: { Args: { p_org: string; p: Json }; Returns: undefined };
+      fin_set_source: {
+        Args: {
+          p_org: string;
+          p_location: string;
+          p_figure: string;
+          p_owner: string | null;
+          p_provider: string | null;
+          p_from?: string | null;
+          p_confirm_stops?: boolean;
+        };
+        Returns: undefined;
+      };
+      fin_set_not_used: {
+        Args: {
+          p_org: string;
+          p_location: string | null;
+          p_line: string;
+          p_state: string;
+          p_from?: string | null;
+        };
+        Returns: undefined;
+      };
+      fin_save_bill: { Args: { p_org: string; p: Json }; Returns: string };
+      fin_void_bill: { Args: { p_org: string; p_id: string; p_reason: string }; Returns: undefined };
+      fin_bills: {
+        Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
+        Returns: {
+          id: string;
+          location_id: string | null;
+          company_id: string;
+          supplier_id: string | null;
+          supplier_name: string;
+          reference: string | null;
+          bill_date: string;
+          due_date: string | null;
+          from_month: string;
+          to_month: string;
+          line: string;
+          area: string;
+          net_pence: number;
+          vat_pence: number;
+          is_credit: boolean;
+          is_capital: boolean;
+          one_off: boolean;
+          one_off_reason: string | null;
+          note: string | null;
+          created_at: string;
+          voided_at: string | null;
+          void_reason: string | null;
+        }[];
+      };
+      fin_save_regular_cost: { Args: { p_org: string; p: Json }; Returns: string };
+      fin_end_regular_cost: {
+        Args: { p_org: string; p_id: string; p_to_month: string };
+        Returns: undefined;
+      };
+      fin_regular_costs: {
+        Args: { p_org: string; p_location: string | null };
+        Returns: {
+          id: string;
+          location_id: string | null;
+          company_id: string;
+          name: string;
+          line: string;
+          area: string;
+          net_pence: number;
+          from_month: string;
+          to_month: string | null;
+        }[];
+      };
+      fin_save_sales: {
+        Args: {
+          p_org: string;
+          p_location: string;
+          p_figure: string;
+          p_month: string;
+          p_net_pence: number | null;
+        };
+        Returns: undefined;
+      };
+      fin_sales: {
+        Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
+        Returns: {
+          location_id: string;
+          figure: string;
+          month: string;
+          net_pence: number;
+          updated_at: string;
+        }[];
+      };
+      fin_profit_and_loss: {
+        Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
+        Returns: {
+          location_id: string | null;
+          month: string;
+          area: string;
+          line: string;
+          amount_pence: number | null;
+          status: string;
+          source: string;
+          month_status: string;
+          changed_since_lock: boolean;
+          worked_out_at: string | null;
+          lock_missing_days: number | null;
+        }[];
+      };
       fs_cleaning_schedule: {
         Args: { p_org: string; p_from: string; p_to: string };
         Returns: {

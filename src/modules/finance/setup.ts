@@ -1,0 +1,206 @@
+import { z } from "zod";
+import type { ModuleKey } from "@/core/modules";
+import { AREAS, type Area } from "./statement";
+
+/** What public.fin_setup() returns (migration 20270110100020), and what the screens work out from it. Pure. */
+
+export const FIGURES = [
+  "sales_rooms",
+  "sales_food_drink",
+  "sales_events",
+  "sales_spa",
+  "sales_other",
+  "stock",
+  "cleaning",
+  "repairs",
+  "wages",
+  "agency",
+] as const;
+export type Figure = (typeof FIGURES)[number];
+export const SALES_FIGURES = FIGURES.filter((f) => f.startsWith("sales_"));
+
+export const OWNERS = [
+  "takings",
+  "events",
+  "spa",
+  "stock",
+  "maintenance",
+  "clock",
+  "typed",
+  "bills",
+  "none",
+] as const;
+export type Owner = (typeof OWNERS)[number];
+export const LINE_STATES = ["used", "not_used", "business_wide"] as const;
+export type LineState = (typeof LINE_STATES)[number];
+export const ACCOUNTS_IN = [
+  "xero",
+  "quickbooks",
+  "sage",
+  "sage_50",
+  "other",
+  "accountant",
+  "spreadsheet",
+  "none",
+] as const;
+export const DATA_IN = ["typed", "spreadsheet"] as const;
+
+/** A choice "from the beginning" is stored with this day. */
+export const FROM_THE_BEGINNING = "2000-01-01";
+
+export type SetupLine = { key: string; section: string; by_area: boolean; needed: boolean };
+export type LineChoice = { line: string; from_month: string; state: LineState };
+export type FinanceLocation = {
+  id: string;
+  name: string;
+  company_id: string | null;
+  not_used: string[];
+  business_wide: string[];
+  line_choices: LineChoice[];
+  /** As it is today. `chosen` is false while the business has not said. */
+  sources: Partial<
+    Record<Figure, { owner: Owner; provider: string | null; connected: boolean; chosen: boolean }>
+  >;
+  choices: { figure: Figure; from_day: string; owner: Owner; provider: string | null }[];
+  /** The real systems that have sent sales. */
+  providers: string[];
+};
+export type FinanceSetup = {
+  whole_business: boolean;
+  sees_pay: boolean;
+  settings: {
+    accounts_in: (typeof ACCOUNTS_IN)[number] | null;
+    data_in: (typeof DATA_IN)[number];
+    year_start_month: number;
+    day_ends_at: string;
+    capex_min_pence: number | null;
+    set_up_at: string | null;
+    steps_done: string[];
+  };
+  companies: { id: string; name: string; archived: boolean }[];
+  /** Depreciation, interest and tax of the business itself. */
+  line_choices: LineChoice[];
+  locations: FinanceLocation[];
+  lines: SetupLine[];
+};
+
+// The set-up ---------------------------------------------------------------------------
+
+/**
+ * One question each. The smallest group whose wages are shown is left out until the owner has decided the
+ * rule for showing pay (plan, Task 7).
+ */
+export const STEPS = [
+  "accounts",
+  "figures",
+  "year",
+  "day",
+  "sources",
+  "costs",
+  "capex",
+  "people",
+] as const;
+export type Step = (typeof STEPS)[number];
+/** The steps about one property: all that somebody who does not cover the whole business may answer. */
+const PROPERTY_STEPS: readonly Step[] = ["sources", "costs"];
+
+export const setupSteps = (s: FinanceSetup): readonly Step[] =>
+  s.whole_business ? STEPS : PROPERTY_STEPS;
+
+/** The first step that nobody has answered yet; null when all are. */
+export const nextStep = (s: FinanceSetup): Step | null =>
+  setupSteps(s).find((step) => !s.settings.steps_done.includes(step)) ?? null;
+
+// Who counts a figure ------------------------------------------------------------------
+
+/** The choice that holds on a day, or null when the business has not said. */
+export function sourceAt(location: FinanceLocation, figure: Figure, day: string) {
+  return (
+    location.choices
+      .filter((c) => c.figure === figure && c.from_day <= day)
+      .sort((a, b) => a.from_day.localeCompare(b.from_day))
+      .at(-1) ?? null
+  );
+}
+
+const NEEDS: Partial<Record<Owner, readonly ModuleKey[]>> = {
+  takings: ["rota"],
+  events: ["events"],
+  spa: ["spa"],
+  stock: ["stock"],
+  maintenance: ["maintenance"],
+  clock: ["hr_pay", "time_attendance"],
+};
+
+/** Which sources can count a figure. A part that is switched off is offered only when it is chosen now. */
+export function ownerChoices(
+  figure: Figure,
+  modules: ReadonlySet<ModuleKey>,
+  current?: Owner,
+): Owner[] {
+  const all: Owner[] = figure.startsWith("sales_")
+    ? [
+        "takings",
+        ...(figure === "sales_events" ? (["events"] as const) : []),
+        ...(figure === "sales_spa" ? (["spa"] as const) : []),
+        "typed",
+        "none",
+      ]
+    : figure === "repairs"
+      ? ["maintenance", "bills", "none"]
+      : figure === "wages" || figure === "agency"
+        ? ["clock", "bills", "none"]
+        : ["stock", "bills", "none"];
+  return all.filter((o) => o === current || (NEEDS[o] ?? []).every((m) => modules.has(m)));
+}
+
+const counted = z.object({
+  name: z.string().nullable(),
+  reference: z.string().nullish(),
+  line: z.string(),
+  from_month: z.string(),
+  to_month: z.string().nullable(),
+});
+const stops = z.object({
+  bills: z.array(counted),
+  regular_costs: z.array(counted),
+  sales_months: z.array(z.string()),
+  more: z.number(),
+  pay_costs: z.boolean(),
+});
+/** What would stop counting after a change of source. */
+export type Stops = z.infer<typeof stops>;
+
+/** The list in the detail of the refusal of fin_set_source(); null when it was refused for another reason. */
+export function parseStops(error: { code: string; details: string | null }): Stops | null {
+  if (error.code !== "22023" || !error.details) return null;
+  try {
+    return stops.safeParse(JSON.parse(error.details)).data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// Cost lines -------------------------------------------------------------------------------
+
+export function lineStateAt(choices: LineChoice[], line: string, month: string): LineState {
+  return (
+    choices
+      .filter((c) => c.line === line && c.from_month <= month)
+      .sort((a, b) => a.from_month.localeCompare(b.from_month))
+      .at(-1)?.state ?? "used"
+  );
+}
+
+/** Pay is left out of these screens until the owner has decided who sees it (plan, Task 7). */
+export const isPayLine = (line: string) =>
+  line === "wages" || line === "employer_costs" || line === "agency";
+
+/** The lines a bill or a monthly cost can go on, for this person. */
+export const costLines = (s: FinanceSetup): SetupLine[] =>
+  s.lines.filter(
+    (l) =>
+      l.section !== "sales" && !isPayLine(l.key) && (l.section !== "below" || s.whole_business),
+  );
+
+export const areaChoices = (byArea: boolean): readonly Area[] => (byArea ? AREAS : ["shared"]);

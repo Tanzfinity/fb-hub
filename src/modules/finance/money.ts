@@ -1,0 +1,23 @@
+/** Typed amounts in Finance. Whole pence without VAT; the database accepts up to £1,000,000,000. */
+export const MAX_PENCE = 100_000_000_000;
+
+export type Parsed = { ok: true; pence: number | null } | { ok: false };
+
+/**
+ * What a person typed, in pence. Empty is null ("not entered") and £0 is an amount: the two are never mixed.
+ * Commas only where thousands go, so "12,50" is refused, not read as £1,250.
+ */
+export function parsePounds(typed: string | null | undefined): Parsed {
+  const text = (typed ?? "").replace(/\s/g, "").replace(/^£/, "");
+  if (text === "") return (typed ?? "").includes("£") ? { ok: false } : { ok: true, pence: null };
+  const match = /^(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$/.exec(text);
+  if (!match) return { ok: false };
+  const pence = Number(match[1].replace(/,/g, "")) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return pence <= MAX_PENCE ? { ok: true, pence } : { ok: false };
+}
+
+/** The value of an amount box: "1240.50", empty when nothing is entered. */
+export function penceToInput(pence: number | null): string {
+  if (pence === null) return "";
+  return `${Math.floor(pence / 100)}.${String(pence % 100).padStart(2, "0")}`;
+}

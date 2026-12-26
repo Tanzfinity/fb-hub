@@ -1,0 +1,247 @@
+import { z } from "zod";
+import { addMonths, monthOf } from "./months";
+import { parsePounds } from "./money";
+import {
+  ACCOUNTS_IN,
+  DATA_IN,
+  FIGURES,
+  isPayLine,
+  LINE_STATES,
+  OWNERS,
+  SALES_FIGURES,
+  type Figure,
+} from "./setup";
+import { AREAS, LINE_KEYS } from "./statement";
+
+/**
+ * The Finance forms. Each failure carries the name of a message under `finance.errors`, so the person is told
+ * which part to correct. The database checks everything again.
+ */
+export type FormValues = Record<string, FormDataEntryValue | null | undefined>;
+
+/** The value of the property list for a cost of the business itself. */
+export const WHOLE_BUSINESS = "business";
+
+const blank = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+const optional = <T extends z.ZodType>(schema: T) => z.preprocess(blank, schema.nullable());
+const tick = z
+  .unknown()
+  .optional()
+  .transform((v) => v === "on" || v === "1");
+const id = optional(z.uuid());
+
+const isDay = (v: string) => {
+  const at = new Date(`${v}T00:00:00Z`);
+  return (
+    /^20\d{2}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(v)
+  );
+};
+const day = (message: string) => z.string(message).refine(isDay, message);
+const month = (message: string) => day(message).refine((v) => v.endsWith("-01"), message);
+
+/** A property, or null for the whole business. An empty choice is refused. */
+const place = z
+  .string("property")
+  .refine((v) => v === WHOLE_BUSINESS || z.uuid().safeParse(v).success, "property")
+  .transform((v) => (v === WHOLE_BUSINESS ? null : v));
+
+const pounds = (message: string, { min }: { min: number }) =>
+  z
+    .unknown()
+    .optional()
+    .transform((v, ctx) => {
+      const read = parsePounds(typeof v === "string" ? v : null);
+      if (!read.ok || (read.pence !== null && read.pence < min)) {
+        ctx.addIssue({ code: "custom", message });
+        return z.NEVER;
+      }
+      return read.pence;
+    });
+const cost = pounds("amount", { min: 1 }).refine((v) => v !== null, "amount");
+
+const line = z
+  .enum(LINE_KEYS as [string, ...string[]], "line")
+  .refine((v) => !v.startsWith("sales_") && !v.startsWith("memo_") && !isPayLine(v), "line");
+const area = optional(z.enum(AREAS));
+
+// Bills and monthly costs --------------------------------------------------------------
+
+export const billSchema = z
+  .object({
+    id,
+    companyId: id,
+    locationId: place,
+    supplier: z.preprocess(blank, z.string("supplier").min(2, "supplier").max(120, "supplier")),
+    reference: optional(z.string().max(80, "reference")),
+    billDate: day("billDate"),
+    dueDate: optional(day("dueDate")),
+    line,
+    area,
+    from: optional(month("months")),
+    to: optional(month("months")),
+    net: cost,
+    vat: pounds("vat", { min: 0 }),
+    credit: tick,
+    capital: tick,
+    oneOff: tick,
+    reason: optional(z.string().max(300, "reason")),
+    note: optional(z.string().max(1000, "note")),
+  })
+  .transform((v, ctx) => {
+    const from = v.from ?? monthOf(v.billDate);
+    const to = v.to ?? from;
+    if (to < from || to >= addMonths(from, 36)) ctx.addIssue({ code: "custom", message: "months" });
+    if (v.oneOff && (v.reason ?? "").length < 2)
+      ctx.addIssue({ code: "custom", message: "reason" });
+    return {
+      id: v.id,
+      company_id: v.companyId,
+      location_id: v.locationId,
+      supplier_name: v.supplier,
+      reference: v.reference,
+      bill_date: v.billDate,
+      due_date: v.dueDate,
+      line: v.line,
+      area: v.area,
+      from_month: from,
+      to_month: to,
+      net_pence: v.net,
+      vat_pence: v.vat ?? 0,
+      is_credit: v.credit,
+      is_capital: v.capital,
+      one_off: v.oneOff,
+      one_off_reason: v.oneOff ? v.reason : null,
+      note: v.note,
+    };
+  });
+
+export const voidSchema = z.object({
+  id: z.uuid(),
+  reason: z.preprocess(blank, z.string("voidReason").min(2, "voidReason").max(300, "voidReason")),
+});
+
+export const regularCostSchema = z
+  .object({
+    id,
+    companyId: id,
+    locationId: place,
+    name: z.preprocess(blank, z.string("name").min(2, "name").max(120, "name")),
+    line,
+    area,
+    net: cost,
+    from: month("firstMonth"),
+    to: optional(month("months")),
+  })
+  .transform((v, ctx) => {
+    if (v.to && v.to < v.from) ctx.addIssue({ code: "custom", message: "months" });
+    return {
+      id: v.id,
+      company_id: v.companyId,
+      location_id: v.locationId,
+      name: v.name,
+      line: v.line,
+      area: v.area,
+      net_pence: v.net,
+      from_month: v.from,
+      to_month: v.to,
+    };
+  });
+
+export const endCostSchema = z.object({ id: z.uuid(), lastMonth: month("lastMonth") });
+
+// Sales of a month -----------------------------------------------------------------------
+
+/** `was_<figure>` is what the box held when the page was drawn: only what the person changed is saved. */
+export const salesSchema = z
+  .looseObject({ locationId: z.uuid("property"), month: month("month") })
+  .transform((v, ctx) => {
+    const changes: { figure: Figure; pence: number | null }[] = [];
+    for (const figure of SALES_FIGURES) {
+      if (typeof v[figure] !== "string") continue;
+      const typed = parsePounds(v[figure]);
+      if (!typed.ok) {
+        ctx.addIssue({ code: "custom", message: "sales" });
+        return z.NEVER;
+      }
+      const was = parsePounds(
+        typeof v[`was_${figure}`] === "string" ? String(v[`was_${figure}`]) : "",
+      );
+      if (was.ok && was.pence === typed.pence) continue;
+      changes.push({ figure, pence: typed.pence });
+    }
+    return { location_id: v.locationId, month: v.month, changes };
+  });
+
+// Set-up -----------------------------------------------------------------------------------
+
+export const sourceSchema = z
+  .object({
+    locationId: z.uuid(),
+    figure: z.enum(FIGURES),
+    /** Empty: take the choice back. */
+    owner: optional(z.enum(OWNERS)),
+    provider: optional(
+      z
+        .string()
+        .regex(/^[a-z][a-z0-9_]{1,40}$/)
+        .refine((v) => !v.startsWith("mock_")),
+    ),
+    from: optional(month("month")),
+    /** Only for a till that changes on another day than the 1st. */
+    day: optional(day("day")),
+    confirm: tick,
+  })
+  .transform((v) => {
+    const till = v.owner === "takings";
+    return {
+      location_id: v.locationId,
+      figure: v.figure,
+      owner: v.owner,
+      provider: till ? v.provider : null,
+      from: (till ? v.day : null) ?? v.from,
+      confirm: v.confirm,
+    };
+  });
+
+export const lineSchema = z
+  .object({
+    locationId: place,
+    line: z
+      .enum(LINE_KEYS as [string, ...string[]])
+      .refine((v) => !v.startsWith("sales_") && !v.startsWith("memo_")),
+    state: z.enum(LINE_STATES),
+    from: optional(month("month")),
+  })
+  .refine((v) => v.locationId !== null || v.state !== "business_wide")
+  .transform((v) => ({ location_id: v.locationId, line: v.line, state: v.state, from: v.from }));
+
+const step = <K extends string>(key: K) => z.literal(key);
+export const stepSchema = z
+  .discriminatedUnion("step", [
+    z.object({ step: step("accounts"), accountsIn: z.enum(ACCOUNTS_IN, "accountsIn") }),
+    z.object({ step: step("figures"), dataIn: z.enum(DATA_IN, "dataIn") }),
+    z.object({
+      step: step("year"),
+      yearStart: z.coerce
+        .number("yearStart")
+        .int("yearStart")
+        .min(1, "yearStart")
+        .max(12, "yearStart"),
+    }),
+    z.object({
+      step: step("day"),
+      dayEnds: z.string("dayEnds").regex(/^([01]\d|2[0-3]):[0-5]\d$/, "dayEnds"),
+    }),
+    z.object({ step: step("sources") }),
+    z.object({ step: step("costs") }),
+    z.object({ step: step("capex"), capex: pounds("capex", { min: 0 }) }),
+    z.object({ step: step("people") }),
+  ])
+  .transform((v) => ({
+    step_done: v.step,
+    ...(v.step === "accounts" ? { accounts_in: v.accountsIn } : {}),
+    ...(v.step === "figures" ? { data_in: v.dataIn } : {}),
+    ...(v.step === "year" ? { year_start_month: v.yearStart } : {}),
+    ...(v.step === "day" ? { day_ends_at: v.dayEnds } : {}),
+    ...(v.step === "capex" ? { capex_min_pence: v.capex } : {}),
+  }));
