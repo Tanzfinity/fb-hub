@@ -9,6 +9,8 @@
 #   R1 two bookings confirmed in one room          R2 a booking moved into a room as another takes it
 #   R3 two owners suspend each other               R4 two owners set each other's last day
 #   R5 one owner is deleted while the other is suspended
+#   R6 one visitor starts the public demo twice (both get the same demo)
+#   R7 the demo clean-up runs while a visitor with an old anonymous account starts a demo
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -18,8 +20,10 @@ q() { db_psql -qAt -v ON_ERROR_STOP=1 -c "$1"; }
 sfx="$(q "select substr(md5(random()::text), 1, 8)")"
 o1="$(q 'select gen_random_uuid()')"
 o2="$(q 'select gen_random_uuid()')"
+v="$(q 'select gen_random_uuid()')"
 org=""
 cleanup() {
+  q "delete from public.organisations where is_demo and created_by = '$v'; delete from auth.users where id = '$v'" >/dev/null || true
   [[ -n "$org" ]] && q "delete from public.organisations where id = '$org'" >/dev/null || true
   q "delete from public.access_grants where email like 'race-%-$sfx@example.test';
      delete from auth.users where id in ('$o1', '$o2')" >/dev/null || true
@@ -98,8 +102,45 @@ race "R5 one owner is deleted while the other is suspended" \
   "$o1" "select public.delete_member('$m2')" \
   "$o2" "update public.memberships set status = 'suspended' where id = '$m1'" "$owners" 1
 
+q "insert into auth.users (id, instance_id, aud, role, is_anonymous, created_at, updated_at)
+   values ('$v', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', true, now(), now())" >/dev/null
+start="select set_config('request.jwt.claims', '{\"sub\":\"$v\",\"role\":\"authenticated\",\"is_anonymous\":true}', false); set role authenticated"
+slugs="$(mktemp -d)"
+db_psql -qAt -v ON_ERROR_STOP=1 -c "$start" -c "begin" -c "select public.start_demo()" -c "select pg_sleep(1.5)" -c "commit" >"$slugs/1" 2>&1 &
+first=$!
+sleep 0.6
+db_psql -qAt -v ON_ERROR_STOP=1 -c "$start" -c "select public.start_demo()" >"$slugs/2" 2>&1 || true
+wait "$first" || true
+s1="$(grep -o '^demo-[0-9a-f]*$' "$slugs/1" || true)"
+s2="$(grep -o '^demo-[0-9a-f]*$' "$slugs/2" || true)"
+demos="$(q "select count(*) from public.organisations where is_demo and created_by = '$v'")"
+if [[ "$demos" == 1 && -n "$s1" && "$s1" == "$s2" ]]; then
+  echo "PASS R6 one visitor starts the public demo twice"
+else
+  echo "FAIL R6 one visitor starts the public demo twice ($demos demos: '$s1' and '$s2')"
+  grep -h ERROR "$slugs/1" "$slugs/2" || true
+  fails=$((fails + 1))
+fi
+rm -rf "$slugs"
+
+# The visitor's first demo is gone and the account is old enough to be deleted.
+q "delete from public.organisations where is_demo and created_by = '$v';
+   update auth.users set created_at = now() - interval '26 hours' where id = '$v'" >/dev/null
+db_psql -qAt -v ON_ERROR_STOP=1 -c "$start" -c "begin" -c "select public.start_demo()" -c "select pg_sleep(1.5)" -c "commit" >/dev/null 2>&1 &
+first=$!
+sleep 0.6
+q "select private.cleanup_demos()" >/dev/null || true
+wait "$first" || true
+kept="$(q "select count(*) from public.memberships m join auth.users u on u.id = m.user_id where u.id = '$v'")"
+if [[ "$kept" == 1 ]]; then
+  echo "PASS R7 the clean-up leaves an account that is starting a demo"
+else
+  echo "FAIL R7 the clean-up leaves an account that is starting a demo ($kept memberships left)"
+  fails=$((fails + 1))
+fi
+
 if ((fails > 0)); then
-  echo "$fails of 5 checks failed" >&2
+  echo "$fails of 7 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (5/5)"
+echo "RACE CHECKS PASSED (7/7)"

@@ -123,7 +123,7 @@ Hotel PMS, Guestline RezLynx (06/12/2026; COMPLIANCE_CHECKLIST §13):
   - a complaint form and log;
   - a way to object to stored preferences;
   - a whole-business export and deletion;
-  - a daily demo clean-up;
+  - a demo clean-up job (built 26/12/2026, migration `20270106100060`, not live yet);
   - retention jobs;
   - a fallback for clocking without location;
   - pinning the live AI location.
