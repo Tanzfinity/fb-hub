@@ -71,8 +71,10 @@ export type BudgetHead = {
   parts?: number;
   ready?: number;
 };
+/** "business": what the business pays itself, beside the lines of its properties. Only in a budget of the whole business. */
+export type BudgetArea = Area | "business";
 export type BudgetLine = {
-  area: Area | "all";
+  area: BudgetArea | "all";
   line: LineKey;
   month: string;
   amount_pence: number | null;
@@ -101,6 +103,8 @@ export type Budget = BudgetHead & {
     person: string | null;
     person_id: string | null;
     ready_at: string | null;
+    /** Moves with every line of the part that is saved or taken out, and with the rises. */
+    revision: number;
   }[];
   purchases?: Purchase[];
   assumed_at?: number;
@@ -108,6 +112,8 @@ export type Budget = BudgetHead & {
   notes?: {
     older?: { month: string; from: string }[];
     rises?: { rise: Rise; from: string }[];
+    /** Rises after this year: a copy for a later year has them. */
+    later?: { rise: Rise; from: string }[];
     left_out?: string[];
     to_fill?: string[];
   };
@@ -147,13 +153,6 @@ export const choiceOf = (
   place: string,
   status: string,
 ) => `${yearName(b.year_start)} v${b.version}, ${place}, ${status}: ${b.name}`;
-
-/** The highest revision among the lines of a part, as the page showed them; null when it has none. */
-export const partRevision = (lines: Pick<BudgetLine, "area" | "revision">[], area: Area) =>
-  lines.reduce<number | null>(
-    (most, l) => (l.area === area && l.revision !== null ? Math.max(most ?? 0, l.revision) : most),
-    null,
-  );
 
 /** Why wages are hidden, each reason once; messages: finance.hidden. */
 export const whyHidden = (lines: Pick<BudgetLine, "status" | "source">[]) => [
@@ -212,7 +211,7 @@ export const budgetRows = (
   lines.map((l) => ({
     locationId: place,
     month: l.month,
-    area: l.area,
+    area: l.area === "business" ? "shared" : l.area,
     line: l.line,
     amountPence: l.amount_pence,
     status: l.status as RowStatus,
@@ -221,7 +220,7 @@ export const budgetRows = (
 
 /** One line of a budget: what a person changes in one go. */
 export type LineYear = {
-  area: Area;
+  area: BudgetArea;
   line: LineKey;
   how: BudgetLine["how"];
   shareBp: number | null;
@@ -251,7 +250,7 @@ export function linesOf(b: Pick<Budget, "lines">): LineYear[] {
       }))
       .sort((a, z) => a.month.localeCompare(z.month));
     return {
-      area: list[0].area as Area,
+      area: list[0].area as BudgetArea,
       line: list[0].line,
       how: list[0].how,
       shareBp: list[0].share_bp,
@@ -269,8 +268,13 @@ export const lineId = (l: { area: string; line: string }) => `${l.area}:${l.line
 export function linesToAdd(
   have: { area: string; line: string }[],
   lines: { key: string; section: string; by_area: boolean }[],
-  o: { areas: readonly Area[]; whole: boolean },
-): { area: Area; line: LineKey }[] {
+  o: {
+    areas: readonly Area[];
+    whole: boolean;
+    /** The costs that the business was asked for beside its properties. */
+    own?: string[];
+  },
+): { area: BudgetArea; line: LineKey }[] {
   const taken = new Set(have.map(lineId));
   return lines
     .filter(
@@ -281,7 +285,8 @@ export function linesToAdd(
         l.section === "sales" ? [l.key.slice(6) as Area] : l.by_area ? [...o.areas] : ["shared"];
       return at
         .filter((area) => o.areas.includes(area))
-        .map((area) => ({ area, line: l.key as LineKey }));
+        .map<{ area: BudgetArea; line: LineKey }>((area) => ({ area, line: l.key as LineKey }))
+        .concat(o.own?.includes(l.key) ? [{ area: "business", line: l.key as LineKey }] : []);
     })
     .filter((l) => !taken.has(lineId(l)));
 }

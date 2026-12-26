@@ -12,7 +12,16 @@ import {
   planWord,
   type Say,
 } from "./pl-words";
-import { gapsOf, extraRows, findRow, type Cell, type PlRow, type PlView } from "./profit-loss";
+import {
+  findRow,
+  gapsOf,
+  shownRows,
+  shownSections,
+  type Cell,
+  type PlRow,
+  type PlView,
+  type ShownRow,
+} from "./profit-loss";
 
 /**
  * The profit and loss as a report: the rows, words and hidden figures of the page, and nothing else. A figure without an
@@ -39,7 +48,7 @@ export function profitLossSections(t: Say, input: FileInput): Section[] {
   const planned = (row: PlRow, now: Cell | null): FileCell[] => {
     if (!plan) return [];
     const cell = findRow(plan, row.key)?.cell;
-    const less = differenceOf(t, view, now, cell, row);
+    const less = differenceOf(t, view, now, plan, row);
     return [
       cell?.pence ?? planWord(t, cell),
       cell ? share(t, cell) : t("pl.budget.absent"),
@@ -99,24 +108,18 @@ export function profitLossSections(t: Say, input: FileInput): Section[] {
   };
   const isOpen = (r: PlRow) =>
     r.kind === "line" && ["missing", "not_connected", "choose_source"].includes(r.cell.word);
-  for (const s of view.sections) {
-    // The figure of a section stands last, after every line it adds up.
-    const tail = s.rows.findIndex((r) => r.kind !== "line");
-    const at = tail < 0 ? s.rows.length : tail;
-    for (const r of s.rows.slice(0, at)) add(line(r), isOpen(r));
-    const then = before ? extraRows(view, before, s.key) : [];
-    const more = plan ? extraRows(view, plan, s.key) : [];
-    for (const r of [...then, ...more.filter((x) => !then.some((y) => y.key === x.key))])
-      add(only(r));
-    for (const r of s.rows.slice(at)) add(line(r), isOpen(r));
-  }
+  const cells = ({ row, own }: ShownRow) => (own ? line(row) : only(row));
+  const beside = [plan, before];
+  for (const s of shownSections(view, beside))
+    for (const r of s.rows) add(cells(r), r.own && isOpen(r.row));
   const title = (words: string) => (input.name ? `${input.name}: ${words}` : words);
   const sections: Section[] = [{ heading: title(t("pl.title")), columns, rows, problems }];
-  if (view.parts.length)
+  const parts = input.part ? [] : shownRows(view, beside, "parts");
+  if (parts.length)
     sections.push({
       heading: title(t("pl.partsTitle")),
       columns,
-      rows: view.parts.map(line),
+      rows: parts.map(cells),
     });
   return sections;
 }

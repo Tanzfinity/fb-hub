@@ -18,6 +18,7 @@ import {
   shareOfSales,
   spreadYear,
   sumOf,
+  type BudgetArea,
   type BudgetLine,
   type SalesDriver,
 } from "../budget";
@@ -25,12 +26,12 @@ import { saveBudgetLine } from "../budget-actions";
 import { readDriver, readMonth } from "../budget-schemas";
 import { parsePercent, penceToInput } from "../money";
 import { formatMonth } from "../months";
-import type { Area, LineKey } from "../statement";
+import type { LineKey } from "../statement";
 
 export type LineFormProps = {
   orgSlug: string;
   id: string;
-  area: Area;
+  area: BudgetArea;
   line: LineKey;
   how: BudgetLine["how"];
   share: string;

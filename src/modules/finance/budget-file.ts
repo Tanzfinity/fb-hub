@@ -1,5 +1,5 @@
 import type { Section, Cell as FileCell } from "@/lib/report-file/model";
-import { linesOf, BUDGET_PARTS, type Budget, type LineYear } from "./budget";
+import { linesOf, BUDGET_PARTS, type Budget, type BudgetArea, type LineYear } from "./budget";
 import { parseAmount } from "./import/parse";
 import { periodOfHeading } from "./import/period";
 import { formatMonth } from "./months";
@@ -11,7 +11,7 @@ import { LINE_KEYS, lineSection, type Area, type LineKey } from "./statement";
  * A budget as a spreadsheet, and back. The first table is the one to change: every line as it was typed, before any rise.
  * The same sheet is read again; a line that still says what the budget says is left alone. Pure.
  */
-const AREAS = [...BUDGET_PARTS, "shared"] as const;
+const AREAS = [...BUDGET_PARTS, "shared", "business"] as const;
 
 /** What stands in the sheet for a month: what was typed, or what the line comes to when it is worked out. */
 const shown = (l: LineYear) => l.months.map((m) => (l.how === "typed" ? m.base : m.amount));
@@ -61,7 +61,7 @@ export function summarySection(
   };
 }
 
-export type SheetLine = { area: Area; line: LineKey; months: (number | null)[] };
+export type SheetLine = { area: BudgetArea; line: LineKey; months: (number | null)[] };
 export type SheetProblem =
   | { problem: "noTable" | "empty" | "unquoted" }
   | { problem: "months" | "unknown" | "twice" | "amount"; names: string[] };
@@ -106,7 +106,7 @@ export function readBudgetSheet(
     const name = [part, words].filter(Boolean).join(", ") || "?";
     const line = LINE_KEYS.find((k) => same(t(`lines.${k}`), words));
     const section = line && lineSection(line);
-    const area: Area | undefined =
+    const area: BudgetArea | undefined =
       section === "sales"
         ? (line!.slice(6) as Area)
         : (AREAS.find((a) => same(t(`areas.${a}`), part)) ?? (part ? undefined : "shared"));

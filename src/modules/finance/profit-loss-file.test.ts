@@ -4,14 +4,14 @@ import messages from "@/messages/en-GB.json";
 import { toCsvText } from "@/lib/report-file/csv";
 import { rowCount, type ReportFile } from "@/lib/report-file/model";
 import type { Say } from "./pl-words";
-import { buildView } from "./profit-loss";
+import { buildView, shownSections } from "./profit-loss";
 import {
   profitLossFindings,
   profitLossGlossary,
   profitLossSections,
   type FileInput,
 } from "./profit-loss-file";
-import type { FinRow } from "./statement";
+import { LINE_KEYS, lineSection, type FinRow } from "./statement";
 
 const t = createTranslator({
   locale: "en-GB",
@@ -251,5 +251,209 @@ describe("the budget beside the amounts", () => {
       "Hidden",
       "Hidden",
     ]);
+  });
+});
+
+describe("every line is there, so the rows add up to the figures", () => {
+  const view = (rows: FinRow[], place: string | null = null) =>
+    buildView(rows, { place, seesPay: true, inUse: () => [P] });
+  const tables = (rows: FinRow[], budget: FinRow[], place: string | null = null) =>
+    profitLossSections(t, {
+      view: view(rows, place),
+      before: null,
+      plan: view(budget, place),
+      several: false,
+    });
+
+  it("a budgeted line stays when nothing of its whole section was spent", () => {
+    const sales = [row("rooms", "sales_rooms", 10_000), row("shared", "rent", 1_000)];
+    const [s] = tables(sales, [...sales, row("rooms", "laundry", 2_000)]);
+    const names = s.rows.map((r) => r[0]);
+    const at = names.indexOf(messages.finance.lines.laundry);
+    expect(s.rows[at].slice(1, 7)).toEqual([
+      "None entered",
+      "n/a",
+      200_000,
+      20,
+      -200_000,
+      "Better than budget",
+    ]);
+    // Above the figure that it is in.
+    expect(at).toBeLessThan(names.indexOf("Operating profit (GOP)"));
+    expect(at).toBeGreaterThan(names.indexOf("Gross profit"));
+  });
+
+  it("a line of the budget stands above its figure, also beside one-off costs", () => {
+    const now = [
+      row("rooms", "sales_rooms", 10_000),
+      row("shared", "repairs", 900),
+      row("shared", "memo_one_off", 900),
+    ];
+    const names = tables(now, [
+      ...now.slice(0, 1),
+      row("shared", "insurance", 50),
+      row("shared", "depreciation", 70),
+    ])[0].rows.map((r) => r[0]);
+    const order = ["insurance", "depreciation"].map((k) =>
+      names.indexOf(messages.finance.lines[k as "insurance"]),
+    );
+    expect(order[0]).toBeLessThan(names.indexOf("EBITDA"));
+    expect(order[1]).toBeLessThan(names.indexOf("Profit before tax"));
+    expect(order[1]).toBeGreaterThan(names.indexOf("EBITDA"));
+  });
+
+  it("whatever is recorded, budgeted or was there a year before, in every column", () => {
+    let seed = 20_261_226;
+    const next = (n: number) => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return Math.floor((seed / 2_147_483_648) * n);
+    };
+    const lines = LINE_KEYS.filter((k) => !["memo", "unmatched"].includes(lineSection(k)));
+    const AREA = ["rooms", "food_drink", "events", "spa", "other"] as const;
+    const some = (place: string | null) =>
+      lines.flatMap((k) => {
+        const s = lineSection(k);
+        const always = s === "below" && place === null && !["amortisation"].includes(k);
+        if ((place !== null && s === "below") || (!always && next(3) > 0)) return [];
+        const area =
+          s === "sales"
+            ? (k.slice(6) as "rooms")
+            : ["stock", "wages", "direct"].includes(s)
+              ? AREA[next(5)]
+              : "shared";
+        return [
+          row(area, k, null, {
+            amountPence: next(9_000_000) - 500_000,
+            locationId: place,
+          }),
+        ];
+      });
+    const none = new Set(["None entered", "Not in the budget"]);
+    let totals = 0;
+    for (let i = 0; i < 400; i++) {
+      const place = i % 2 ? P : null;
+      const [now, budget, before] = [some(place), some(place), some(place)];
+      if (!now.length) continue;
+      const input = {
+        view: view(now, place),
+        before: view(before, place),
+        plan: view(budget, place),
+        several: false,
+      };
+      const [s] = profitLossSections(t, input);
+      const keys = shownSections(input.view, [input.before, input.plan]).flatMap((x) =>
+        x.rows.map((r) => r.row),
+      );
+      expect(s.rows).toHaveLength(keys.length);
+      for (const label of ["Amount", "Budget", "Difference", "The year before"]) {
+        const c = s.columns.findIndex((x) => x.label === label);
+        expect(c, label).toBeGreaterThan(0);
+        let sum = 0;
+        keys.forEach((k, n) => {
+          const cell = s.rows[n][c];
+          if (k.kind === "line") {
+            expect(typeof cell === "number" || none.has(String(cell)), `${k.key} ${cell}`).toBe(
+              true,
+            );
+            const adds = k.key.startsWith("sales_") || k.key === "interest_received";
+            sum += (adds ? 1 : -1) * (typeof cell === "number" ? cell : 0);
+          } else if (typeof cell === "number") {
+            totals++;
+            expect(cell, `${label}: ${k.key}, round ${i}`).toBe(sum);
+          }
+        });
+      }
+    }
+    expect(totals).toBeGreaterThan(3_000);
+  });
+});
+
+describe("a part of the business whose costs the budget has elsewhere", () => {
+  const now = [
+    row("rooms", "sales_rooms", 82_000),
+    row("food_drink", "sales_food_drink", 70_000),
+    row("food_drink", "stock_food", 21_000),
+    row("rooms", "wages", 19_000),
+    row("food_drink", "wages", 21_500),
+  ];
+  const plan = [
+    ...now.slice(0, 2),
+    row("food_drink", "stock_food", 20_000),
+    row("shared", "wages", 40_000),
+  ];
+  const parts = (a: FinRow[], b: FinRow[]) => {
+    const view = (rows: FinRow[]) => buildView(rows, { place: P, seesPay: true, inUse: () => [P] });
+    const s = profitLossSections(t, {
+      view: view(a),
+      before: null,
+      plan: view(b),
+      several: false,
+    })[1];
+    const c = s.columns.findIndex((x) => x.label === "Difference");
+    return Object.fromEntries(s.rows.map((r) => [r[0], [r[c], r[c + 1]]]));
+  };
+  const why =
+    "The budget and the records have Wages in different parts of the business, so this part can't be compared.";
+
+  it("can't be compared, and says why; the whole business still can", () => {
+    expect(parts(now, plan)).toEqual({
+      Rooms: ["Can't be compared", why],
+      "Food and drink": ["Can't be compared", why],
+    });
+    const [whole] = profitLossSections(t, {
+      view: buildView(now, { place: P, seesPay: true, inUse: () => [P] }),
+      before: null,
+      plan: buildView(plan, { place: P, seesPay: true, inUse: () => [P] }),
+      several: false,
+    });
+    const wages = whole.rows.find((r) => r[0] === "Wages")!;
+    expect(wages.slice(5, 7)).toEqual([50_000, "Worse than budget"]);
+  });
+  it("is compared when both have the cost in the same part, or when only one of them has it at all", () => {
+    const same = [...plan.slice(0, 3), row("rooms", "wages", 20_000)];
+    // Rooms like for like. Food and drink have wages that nobody budgeted, in no other part either.
+    expect(parts(now, same)).toEqual({
+      Rooms: [100_000, "Better than budget"],
+      "Food and drink": [-2_250_000, "Worse than budget"],
+    });
+    expect(parts(now, plan.slice(0, 3)).Rooms).toEqual([-1_900_000, "Worse than budget"]);
+  });
+  it("a cost that is partly shared in only one of them isn't like for like either", () => {
+    const partly = [
+      ...plan.slice(0, 3),
+      row("rooms", "wages", 5_000),
+      row("shared", "wages", 35_000),
+    ];
+    expect(parts(now, partly).Rooms).toEqual(["Can't be compared", why]);
+    // £0 in a part is nothing there.
+    expect(
+      parts(now, [...plan.slice(0, 3), row("rooms", "wages", 5_000), row("shared", "wages", 0)])
+        .Rooms[0],
+    ).toBe(-1_400_000);
+  });
+  it("the same when one part is looked at alone: its line and its profit, not its sales", () => {
+    const view = (rows: FinRow[]) =>
+      buildView(rows, { place: P, part: "rooms", seesPay: true, inUse: () => [P] });
+    const [s] = profitLossSections(t, {
+      view: view(now),
+      before: null,
+      plan: view(plan),
+      several: false,
+      part: true,
+    });
+    const c = s.columns.findIndex((x) => x.label === "Difference");
+    const of = (name: string) => s.rows.find((r) => r[0] === name)!.slice(c, c + 2);
+    expect(of("Wages")).toEqual(["Can't be compared", why]);
+    expect(of("Profit of this part")).toEqual(["Can't be compared", why]);
+    expect(of("Total sales")).toEqual([0, "On budget"]);
+  });
+  it("hidden pay stays hidden, and nothing is said about where it is", () => {
+    const hidden = (rows: FinRow[]) =>
+      rows.map((r) =>
+        r.line === "wages"
+          ? { ...r, amountPence: null, status: "hidden" as const, source: "no_wage_totals" }
+          : r,
+      );
+    expect(parts(hidden(now), hidden(plan)).Rooms).toEqual(["Hidden", "Hidden"]);
   });
 });

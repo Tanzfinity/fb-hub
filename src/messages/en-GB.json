@@ -18073,7 +18073,8 @@
       "events": "Events",
       "spa": "Spa",
       "other": "Other",
-      "shared": "Shared"
+      "shared": "Shared",
+      "business": "The business itself"
     },
     "figures": {
       "sales_rooms": "Room sales",
@@ -18895,6 +18896,8 @@
         "fromSeveral": "The budget comes from {names}, and {last}. The difference is the amount less the budget.",
         "unknown": "Not known",
         "absent": "Not in the budget",
+        "notAlike": "Can't be compared",
+        "notAlikeWhy": "The budget and the records have {lines} in different parts of the business, so this part can't be compared.",
         "against": "Against budget",
         "verdict": {
           "better": "Better than budget",
@@ -18962,14 +18965,19 @@
       "notes": {
         "older": "{months} {count, plural, one {comes} other {come}} from {from}, because the year before hadn't ended yet.",
         "riseAll": "The {rise} of {month} is already in the amounts of every month.",
-        "riseFrom": "The {rise} of {month} is already in the amounts from that month on.",
+        "riseLater": "The {rise} of {month} comes after this year, so it isn't in these amounts. A copy for a later year has it.",
         "rises": {
           "pay_rise": "pay rise",
           "price_rise": "price rise",
           "energy_rise": "energy price rise"
         },
         "leftOut": "Not copied, because only the whole business has it: {lines}.",
-        "toFill": "The business pays these itself for at least one property, so they are still to be filled in: {lines}. Enter the whole amount, with what the properties pay.",
+        "toFill": "The business pays some costs itself. Fill in only what the business pays, on the lines called The business itself. What the properties budgeted is in this budget already:",
+        "properties": {
+          "have": "{line}: the properties have {amount} for the year.",
+          "nothing": "{line}: the properties have nothing.",
+          "hidden": "{line}: what the properties have is hidden from you."
+        },
         "used": "Another approved budget covers some of the same months. For each month, the one approved last is used.",
         "usedThis": "{months}: this budget.",
         "usedOther": "{months}: {name}, version {version}."
@@ -19021,6 +19029,7 @@
         "close": "Close the line",
         "none": "There are no lines yet.",
         "mine": "Only you and people who can see pay can see these amounts.",
+        "business": "Enter only what the business itself pays.",
         "notInBudget": "Not in the budget yet"
       },
       "form": {

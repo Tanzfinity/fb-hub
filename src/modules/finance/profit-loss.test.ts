@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import messages from "@/messages/en-GB.json";
 import {
   buildView,
-  extraRows,
+  lateRows,
+  shownRows,
   findRow,
   periodOf,
   PL_ROWS,
@@ -282,11 +283,14 @@ describe("the year so far", () => {
     expect(periodOf("2026-04-01", "year", 4).from).toBe("2026-04-01");
   });
 
-  it("a line that only last year had is not lost", () => {
-    const before = view([...BASE, ...PAY, row("rooms", "laundry", 50)]);
-    expect(extraRows(view([...BASE, ...PAY]), before, "direct").map((r) => r.key)).toEqual([
-      "laundry",
-    ]);
+  it("a line that only last year had is not lost when it arrives later, and stands above the figure that it is in", () => {
+    const now = view([...BASE, ...PAY]);
+    const before = view([...BASE, ...PAY, row("rooms", "laundry", 50), row("shared", "it", 20)]);
+    const late = (section: "direct" | "shared", figure: string | null) =>
+      lateRows(shownRows(now, [], section), before, section, figure).map((r) => r.key);
+    expect(late("direct", null)).toEqual(["laundry"]);
+    expect(late("shared", "gop")).toEqual(["it"]);
+    expect(late("shared", null)).toEqual([]);
   });
 });
 

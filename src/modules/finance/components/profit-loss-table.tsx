@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { FactRows } from "@/components/ui/open-row";
 import { TintBox, type BoxTone } from "@/components/ui/tint-box";
@@ -18,13 +18,21 @@ import {
   termName,
   type Say,
 } from "../pl-words";
-import { extraRows, findRow, type PlRow, type PlSection, type PlView } from "../profit-loss";
+import {
+  findRow,
+  lateRows,
+  type PlRow,
+  type PlSection,
+  type PlView,
+  type ShownRow,
+} from "../profit-loss";
 
 /** The same view a year before: null when it did not load. Never waited for by the rest of the page. */
 export type Before = Promise<PlView | null>;
 /** The approved budget of the same months; null: there is none, and the table has no columns for it. */
 export type Plan = PlView | null;
-type Group = { key: PlSection | "parts"; heading?: string; rows: PlRow[] };
+/** `rows`: from shownRows(), with what only the budget has. What only the year before has is put in its place when it arrives. */
+type Group = { key: PlSection | "parts"; heading?: string; rows: ShownRow[] };
 
 const NAME = "px-5 py-2.5 text-left max-md:p-0";
 const NUMBER = "px-3 py-2.5 text-right align-top tabular-nums max-md:p-0";
@@ -107,35 +115,22 @@ export async function ProfitLossTable({
           </thead>
           {groups.map((g) => (
             <tbody key={g.key} role="rowgroup" className="max-md:block">
-              {g.heading ? (
-                <tr role="row" className="border-border border-t max-md:block">
-                  <th
-                    role="rowheader"
-                    scope="rowgroup"
-                    colSpan={plan ? 7 : 5}
-                    className="px-5 pt-4 pb-1.5 text-left font-bold max-md:block"
-                  >
-                    {g.heading}
-                  </th>
-                </tr>
+              {g.heading && g.rows.some((r) => r.row.kind === "line") ? (
+                <Heading span={plan ? 7 : 5}>{g.heading}</Heading>
               ) : null}
-              {g.rows.map((row, i) => (
-                <Rows
-                  key={row.key}
-                  t={t}
-                  row={row}
-                  view={view}
-                  before={before}
-                  plan={plan}
-                  several={several}
-                  extra={i === g.rows.length - 1 ? g.key : null}
-                />
+              {g.rows.map(({ row, own }) => (
+                <Fragment key={row.key}>
+                  {row.kind === "line" ? null : (
+                    <Late {...{ t, view, before, plan, group: g, figure: row.key }} />
+                  )}
+                  {own ? (
+                    <Rows {...{ t, row, view, before, plan, several }} />
+                  ) : (
+                    <OnlyBeside {...{ t, row, view, before, plan }} />
+                  )}
+                </Fragment>
               ))}
-              {g.rows.length === 0 ? (
-                <Suspense fallback={null}>
-                  <Extra t={t} group={g.key} {...{ view, before, plan, several }} />
-                </Suspense>
-              ) : null}
+              <Late {...{ t, view, before, plan, group: g, figure: null }} />
             </tbody>
           ))}
         </table>
@@ -144,32 +139,31 @@ export async function ProfitLossTable({
   );
 }
 
-type Shared = {
-  t: Say;
-  view: PlView;
-  before: Before;
-  plan: Plan;
-  several: boolean;
-};
+type Shared = { t: Say; view: PlView; before: Before; plan: Plan };
 
-function Rows({
-  row,
-  extra,
-  ...shared
-}: Shared & { row: PlRow; extra: PlSection | "parts" | null }) {
-  const { t, view, before, plan, several } = shared;
+function Heading({ span, children }: { span: number; children: React.ReactNode }) {
+  return (
+    <tr role="row" className="border-border border-t max-md:block">
+      <th
+        role="rowheader"
+        scope="rowgroup"
+        colSpan={span}
+        className="px-5 pt-4 pb-1.5 text-left font-bold max-md:block"
+      >
+        {children}
+      </th>
+    </tr>
+  );
+}
+
+function Rows({ row, several, ...shared }: Shared & { row: PlRow; several: boolean }) {
+  const { t, view, before, plan } = shared;
   const share = row.kind === "profit";
   const name = rowName(t, row);
   const notes = rowNotes(t, row, several);
   const strong = row.kind !== "line";
   return (
     <>
-      {/* Lines that only the year before had stand above the figure they belong to. */}
-      {extra ? (
-        <Suspense fallback={null}>
-          <Extra group={extra} {...shared} />
-        </Suspense>
-      ) : null}
       <tr role="row" data-pl={row.key} className={cn(ROW, tint(row), strong && "font-bold")}>
         <th
           role="rowheader"
@@ -245,7 +239,7 @@ function PlanCells({
 }) {
   const cell = findRow(plan, of.key)?.cell;
   const amount = planWord(t, cell);
-  const less = differenceOf(t, view, now, cell, of);
+  const less = differenceOf(t, view, now, plan, of);
   return (
     <>
       <td
@@ -267,8 +261,15 @@ function PlanCells({
       >
         <span className="md:hidden">{t("pl.budget.difference")}: </span>
         <span className="whitespace-nowrap">{less.words}</span>
-        {less.pence === null ? null : (
-          <span className="text-muted-foreground text-sm whitespace-nowrap md:block">
+        {less.verdict === less.words ? null : (
+          <span
+            className={cn(
+              "text-muted-foreground text-sm md:block",
+              less.pence === null
+                ? "max-md:block md:ml-auto md:max-w-56 md:min-w-44"
+                : "whitespace-nowrap",
+            )}
+          >
             {" "}
             {less.verdict}
           </span>
@@ -322,18 +323,50 @@ async function BeforeCells({ t, of, before }: { t: Say; of: PlRow; before: Befor
   );
 }
 
-/** What the year before or the budget had and this one has not, so its total never holds a line that is not there. */
-async function Extra({ t, group, view, before, plan }: Shared & { group: PlSection | "parts" }) {
-  const other = await before;
-  const then = other ? extraRows(view, other, group) : [];
-  const planned = plan ? extraRows(view, plan, group) : [];
-  const rows = [...then, ...planned.filter((r) => !then.some((x) => x.key === r.key))];
-  return rows.map((row) => (
-    <tr key={row.key} role="row" data-pl={row.key} className={ROW}>
+/** What only the year before had, above the figure it belongs to: not waited for, and never left out. */
+function Late(props: Shared & { group: Group; figure: string | null }) {
+  return (
+    <Suspense fallback={null}>
+      <LateRows {...props} />
+    </Suspense>
+  );
+}
+async function LateRows({
+  group,
+  figure,
+  ...shared
+}: Shared & { group: Group; figure: string | null }) {
+  const then = await shared.before;
+  const rows = then ? lateRows(group.rows, then, group.key, figure) : [];
+  // The first lines of their kind bring the heading.
+  const first =
+    group.heading &&
+    rows.some((r) => r.kind === "line") &&
+    !group.rows.some((r) => r.row.kind === "line");
+  return (
+    <>
+      {first ? <Heading span={shared.plan ? 7 : 5}>{group.heading}</Heading> : null}
+      {rows.map((row) => (
+        <OnlyBeside key={row.key} row={row} {...shared} />
+      ))}
+    </>
+  );
+}
+
+/** A row that only the budget or the year before has. */
+function OnlyBeside({ t, row, view, before, plan }: Shared & { row: PlRow }) {
+  const strong = row.kind !== "line";
+  return (
+    <tr role="row" data-pl={row.key} className={cn(ROW, tint(row))}>
       <th
         role="rowheader"
         scope="row"
-        className={cn(NAME, PHONE_NAME, "font-normal md:pl-9 md:align-top")}
+        className={cn(
+          NAME,
+          PHONE_NAME,
+          "md:align-top",
+          strong ? "font-bold" : "font-normal md:pl-9",
+        )}
       >
         {rowName(t, row)}
       </th>
@@ -344,9 +377,11 @@ async function Extra({ t, group, view, before, plan }: Shared & { group: PlSecti
         {t("pl.marginWords.no_sales")}
       </td>
       {plan ? <PlanCells t={t} view={view} now={null} of={row} plan={plan} /> : null}
-      <BeforeCells t={t} of={row} before={before} />
+      <Suspense fallback={<BeforeWords yearBefore={t("pl.yearBefore")} amount={t("pl.loading")} />}>
+        <BeforeCells t={t} of={row} before={before} />
+      </Suspense>
     </tr>
-  ));
+  );
 }
 
 /** The parts of a profit and its margin, from the same amounts as the rows. */

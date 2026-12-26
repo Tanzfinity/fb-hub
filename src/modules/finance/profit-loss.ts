@@ -99,6 +99,10 @@ export type PlView = {
   estimate: boolean;
   /** Nothing was worked out, so nothing is known: not the same as nothing spent. */
   empty: boolean;
+  /** The part that is looked at alone. */
+  part: Part | null;
+  /** The parts of the business that have something of a stock, wage or department cost. Hidden pay is not in it. */
+  places: ReadonlyMap<LineKey, ReadonlySet<Area>>;
 };
 
 const GAPS = ["choose_source", "not_connected", "missing"] as const;
@@ -264,6 +268,16 @@ export function buildView(
     };
   };
   const estimate = rows.some((r) => r.status === "estimate");
+  const places = new Map<LineKey, Set<Area>>();
+  for (const r of rows)
+    if (
+      ["stock", "wages", "direct"].includes(lineSection(r.line)) &&
+      r.area !== "all" &&
+      r.status !== "hidden" &&
+      r.status !== "held_by_business" &&
+      r.amountPence !== 0
+    )
+      places.set(r.line, (places.get(r.line) ?? new Set()).add(r.area));
   if (o.part) {
     const part = o.part;
     const here = (r: FinRow) => r.area === part;
@@ -291,6 +305,8 @@ export function buildView(
       statement: st,
       estimate,
       empty: rows.length === 0,
+      part,
+      places,
     };
   }
 
@@ -401,6 +417,8 @@ export function buildView(
     statement: st,
     estimate,
     empty: rows.length === 0,
+    part: null,
+    places,
   };
 }
 
@@ -419,11 +437,103 @@ const allRows = (v: PlView) => [...v.sections.flatMap((s) => s.rows), ...v.parts
 export const findRow = (v: PlView, key: string): PlRow | undefined =>
   allRows(v).find((r) => r.key === key);
 
-/** The lines of a section that only the other view has: an amount of last year is never left out. */
-export function extraRows(v: PlView, other: PlView, section: PlSection | "parts"): PlRow[] {
-  const list = (x: PlView) =>
-    section === "parts" ? x.parts : (x.sections.find((s) => s.key === section)?.rows ?? []);
-  return list(other).filter((r) => !list(v).some((own) => own.key === r.key));
+const linesIn = (section: Section) => LINE_KEYS.filter((k) => lineSection(k) === section);
+/** Every row in its place: a line always stands above the figures that it is in. */
+const ORDER: string[] = [
+  ...linesIn("sales"),
+  "sales",
+  ...linesIn("stock"),
+  "grossProfit",
+  "pay",
+  ...linesIn("wages"),
+  ...linesIn("direct"),
+  "partProfit",
+  ...linesIn("shared"),
+  "gop",
+  ...linesIn("property"),
+  "ebitda",
+  "adjustedEbitda",
+  ...linesIn("below").filter((k) => k !== "tax"),
+  "profitBeforeTax",
+  "tax",
+  "accounts_not_matched",
+  "netProfit",
+  ...PARTS,
+];
+const placeOf = (row: PlRow) => ORDER.indexOf(row.key);
+
+export type ShownRow = {
+  row: PlRow;
+  /** False: only the budget or the year before has it. */
+  own: boolean;
+};
+export type ShownSection = { key: PlSection | "parts"; rows: ShownRow[] };
+const rowsIn = (v: PlView, section: PlSection | "parts") =>
+  section === "parts" ? v.parts : (v.sections.find((s) => s.key === section)?.rows ?? []);
+
+/**
+ * The rows of a statement with what only the views beside it have, each in its place. The page and the files are both made from
+ * this, so an amount that is in a total is never left out, also where the statement itself has nothing of the kind.
+ */
+export function shownSections(v: PlView, others: (PlView | null | undefined)[]): ShownSection[] {
+  return PL_SECTIONS.map((key) => ({ key, rows: shownRows(v, others, key) })).filter(
+    (s) => s.rows.length > 0,
+  );
+}
+export function shownRows(
+  v: PlView,
+  others: (PlView | null | undefined)[],
+  section: PlSection | "parts",
+): ShownRow[] {
+  const rows = rowsIn(v, section).map((row) => ({ row, own: true }));
+  for (const other of others)
+    for (const row of other ? rowsIn(other, section) : [])
+      if (!rows.some((r) => r.row.key === row.key)) rows.push({ row, own: false });
+  return rows.sort((a, b) => placeOf(a.row) - placeOf(b.row));
+}
+
+/**
+ * What a view that arrives later adds to rows that are on the page already: the rows that belong above `figure` and below the
+ * figure before it. null: those below the last figure.
+ */
+export function lateRows(
+  shown: ShownRow[],
+  later: PlView,
+  section: PlSection | "parts",
+  figure: string | null,
+): PlRow[] {
+  const figures = shown.filter((r) => r.row.kind !== "line").map((r) => r.row);
+  const i = figure === null ? figures.length : figures.findIndex((r) => r.key === figure);
+  const from = i > 0 ? placeOf(figures[i - 1]) : -1;
+  const to = figure === null ? ORDER.length : placeOf(figures[i]);
+  return rowsIn(later, section)
+    .filter((r) => !shown.some((s) => s.row.key === r.key))
+    .filter((r) => placeOf(r) > from && placeOf(r) < to)
+    .sort((a, b) => placeOf(a) - placeOf(b));
+}
+
+/**
+ * The costs that stand in another part of the business in one of the two, so that a part, or a cost of it, can't be compared. Like
+ * for like is: both have the cost in this part and neither or both share some of it, or one of them has it nowhere at all.
+ */
+export function misplaced(v: PlView, plan: PlView, row: Pick<PlRow, "key" | "kind">): LineKey[] {
+  const part = PARTS.find((p) => p === row.key) ?? v.part;
+  if (!part || row.kind === "total") return [];
+  const asked =
+    row.kind === "profit"
+      ? LINE_KEYS
+      : row.key === "pay"
+        ? (["wages", "employer_costs"] as const)
+        : [row.key as LineKey];
+  return asked.filter((line) => {
+    const a = v.places.get(line);
+    const b = plan.places.get(line);
+    if (!a || !b) return false;
+    if (a.has(part) && b.has(part)) return a.has("shared") !== b.has("shared");
+    if (!a.has(part) && !b.has(part)) return false;
+    const [has, not] = a.has(part) ? [a, b] : [b, a];
+    return [...not].some((x) => !has.has(x));
+  });
 }
 
 // The address ------------------------------------------------------------------------------

@@ -21,7 +21,9 @@ import {
   partFrom,
   PARTS,
   periodOf,
+  PL_SECTIONS,
   placeFrom,
+  shownRows,
   spanFrom,
   type Part,
   type Span,
@@ -178,6 +180,7 @@ async function Figures({ ws, setup, place, month, span, part, now }: View) {
       : []),
     ...(place && !part ? [t("pl.netElsewhere")] : []),
   ];
+  const parts = part ? [] : shownRows(view, [plan?.view], "parts");
   const partName = part ? t(`areas.${part}`) : "";
 
   return (
@@ -205,14 +208,13 @@ async function Figures({ ws, setup, place, month, span, part, now }: View) {
         }
         {...table}
         view={view}
-        groups={view.sections.map((s) => ({
-          key: s.key,
-          // A part without such costs has only its profit there.
-          heading: s.rows.some((r) => r.kind === "line") ? t(`pl.sections.${s.key}`) : undefined,
-          rows: s.rows,
+        groups={PL_SECTIONS.map((key) => ({
+          key,
+          heading: t(`pl.sections.${key}`),
+          rows: shownRows(view, [plan?.view], key),
         }))}
       />
-      {view.parts.length ? (
+      {parts.length ? (
         <ProfitLossTable
           id="parts"
           tone="peach"
@@ -220,7 +222,7 @@ async function Figures({ ws, setup, place, month, span, part, now }: View) {
           description={t("pl.partsHint")}
           {...table}
           view={view}
-          groups={[{ key: "parts", rows: view.parts }]}
+          groups={[{ key: "parts", rows: parts }]}
         />
       ) : null}
       {about.length ? (

@@ -24,7 +24,6 @@ import {
   linesOf,
   linesToAdd,
   lineId,
-  partRevision,
   RISES,
   riseOf,
   SALES_DRIVERS,
@@ -33,10 +32,11 @@ import {
   yearMonths,
   yearName,
   type Budget,
+  type BudgetArea,
   type LineYear,
   type Rise,
 } from "@/modules/finance/budget";
-import { noteWords } from "@/modules/finance/budget-notes";
+import { noteWords, propertiesWords } from "@/modules/finance/budget-notes";
 import { loadBudget, loadBudgets, loadRotaOffer } from "@/modules/finance/budget-load";
 import { changeOf, groupsOf, roomFigures, tableOf } from "@/modules/finance/budget-table";
 import {
@@ -467,13 +467,7 @@ function Mine({ t, b, on, edits }: { t: Say; b: Budget; on: On; edits: boolean }
             alert={!p.ready_at}
           >
             {edits ? (
-              <ReadyForm
-                {...on}
-                seen={partRevision(b.lines, p.area)}
-                area={p.area}
-                ready={!!p.ready_at}
-                mine
-              />
+              <ReadyForm {...on} seen={p.revision} area={p.area} ready={!!p.ready_at} mine />
             ) : null}
           </ActionRow>
         ))}
@@ -501,7 +495,7 @@ function Lines({
   base: string;
   on: On;
 }) {
-  const name = (l: { area: Area; line: LineKey }) =>
+  const name = (l: { area: BudgetArea; line: LineKey }) =>
     lineSection(l.line) === "sales"
       ? t(`lines.${l.line}`)
       : `${t(`lines.${l.line}`)}, ${t(`areas.${l.area}`)}`;
@@ -514,7 +508,7 @@ function Lines({
           section: lineSection(key),
           by_area: BY_AREA.has(lineSection(key)),
         })),
-        { areas, whole: b.location_id === null },
+        { areas, whole: b.location_id === null, own: b.notes?.to_fill },
       )
     : [];
   const chosen = lines.find((l) => lineId(l) === open);
@@ -639,7 +633,7 @@ function EditLine({
   t: Say;
   b: Budget;
   on: On;
-  at: { area: Area; line: LineKey };
+  at: { area: BudgetArea; line: LineKey };
   line: LineYear | undefined;
   months: string[];
 }) {
@@ -668,7 +662,7 @@ function EditLine({
       (l) =>
         l.month === m &&
         lineSection(l.line) === "sales" &&
-        (at.area === "shared" || l.area === at.area),
+        (at.area === "shared" || at.area === "business" || l.area === at.area),
     );
     return list.length ? sumOf(list.map((l) => l.amount_pence)) : null;
   });
@@ -676,6 +670,11 @@ function EditLine({
     <>
       {wage && !b.sees_pay && line?.months.some((m) => m.amount !== null) ? (
         <p className="text-muted-foreground max-w-3xl text-sm">{t("budgets.lines.mine")}</p>
+      ) : null}
+      {at.area === "business" ? (
+        <Alert tone="info">
+          {t("budgets.lines.business")} {propertiesWords(t, b, at.line)}
+        </Alert>
       ) : null}
       {line ? null : <Alert tone="info">{t("budgets.lines.notInBudget")}</Alert>}
       <BudgetLineForm
@@ -784,7 +783,7 @@ function Departments({ t, b, on }: { t: Say; b: Budget; on: On }) {
                 <div className="flex flex-wrap gap-3">
                   <ReadyForm
                     {...on}
-                    seen={partRevision(b.lines, p.area)}
+                    seen={p.revision}
                     area={p.area}
                     ready={!!p.ready_at}
                     mine={b.my_parts.includes(p.area)}

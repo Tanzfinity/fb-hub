@@ -8,6 +8,8 @@
 --    treatments), or a share of sales. base_pence is what was typed; amount_pence is what counts, after pay and price
 --    rises, rounded once for each month, half away from zero (private.fin_budget_work_out). An amount that nobody filled in is
 --    null and says "missing": never £0, and it cannot be sent for approval.
+--  * What the business pays itself for a cost that its properties do not pay, or pay only in part, is a line of its own (area business) beside the
+--    lines of the properties, in a budget of the whole business only. Nothing of a property is lost or counted twice; the profit and loss reads it as shared.
 --  * draft -> sent -> approved, or back to draft with a reason. A person sends and a person approves. Only a draft can be
 --    changed. An approved budget never changes: a new version starts from it, with a reason, and replaces it when it is
 --    approved. One approved budget for each place and year. When the first month of the business's year changes, two approved
@@ -78,7 +80,7 @@ create index fin_budgets_approved_by_idx on private.fin_budgets (approved_by);
 create table private.fin_budget_lines (
   budget_id uuid not null references private.fin_budgets (id) on delete cascade,
   month date not null check (extract(day from month) = 1),
-  area text not null check (area in ('rooms', 'food_drink', 'events', 'spa', 'other', 'shared')),
+  area text not null check (area in ('rooms', 'food_drink', 'events', 'spa', 'other', 'shared', 'business')),   -- business: what the business pays itself
   line text not null references private.fin_lines (key),
   how text not null default 'typed' check (how in ('typed', 'drivers', 'share')),
   base_pence bigint check (base_pence between -100000000000 and 100000000000),   -- typed or copied, before any rise
@@ -94,7 +96,8 @@ create index fin_budget_lines_line_idx on private.fin_budget_lines (line);
 create index fin_budget_lines_typed_by_idx on private.fin_budget_lines (typed_by);
 
 -- Whole numbers: rooms, covers, events and treatments; pence without VAT; hundredths of a per cent for shares and rises.
--- rooms_available is a night: the nights of the month are counted, so a leap year has one more. For a rise, month is where it starts.
+-- rooms_available is a night: the nights of the month are counted, so a leap year has one more. For a rise, month is where it starts: in
+-- a copy for an earlier year it can be after the year, so that a later copy still has it.
 create table private.fin_budget_drivers (
   budget_id uuid not null references private.fin_budgets (id) on delete cascade,
   month date not null check (extract(day from month) = 1),
@@ -113,6 +116,7 @@ create table private.fin_budget_parts (
   department_id uuid not null references public.departments (id) on delete cascade,
   assigned_to uuid not null references public.profiles (id) on delete cascade,
   ready_at timestamptz,
+  revision bigint not null default 1,      -- the budget's revision when anything of this part changed last: a line saved or taken out, or a rise
   primary key (budget_id, area)
 );
 create index fin_budget_parts_department_idx on private.fin_budget_parts (department_id);
@@ -292,7 +296,7 @@ begin
       -- a month with sales nobody has filled in has no share of them
       select case when count(*) = count(s.amount_pence) and count(*) > 0 then round(sum(s.amount_pence) * l.share_bp / 10000.0)::bigint end
       from private.fin_budget_lines s join private.fin_lines sk on sk.key = s.line and sk.section = 'sales'
-      where s.budget_id = l.budget_id and s.month = l.month and (l.area = 'shared' or s.area = l.area))
+      where s.budget_id = l.budget_id and s.month = l.month and (l.area in ('shared', 'business') or s.area = l.area))
     else round(l.base_pence * (10000 + coalesce((
       select r.value from private.fin_budget_drivers r where r.budget_id = l.budget_id and r.month <= l.month
         and r.driver = private.fin_budget_rise(l.line, k.section, l.pay)), 0)) / 10000.0)::bigint end
@@ -450,22 +454,24 @@ begin
   returning id into v_id;
 
   if v_from = 'budget' then
-    -- The same year keeps how each amount is worked out. In another year a rise that has started by then is in every month's amount, rounded
-    -- once, and is not a rise any more. A property has no company tax.
+    -- A rise that started before the new year is in every month's amount, rounded once, and is not a rise any more. One that starts in the year or after
+    -- it stays a rise from its own month, so no copy loses it. A property has no company tax, and nothing that the business pays itself.
     insert into private.fin_budget_lines (budget_id, month, area, line, how, base_pence, share_bp, pay, typed_by)
-    select v_id, n.m, l.area, l.line, l.how, case when l.how <> 'typed' or o.year_start = v_year then l.base_pence else
-        round(l.base_pence * (10000 + coalesce((select r.value from private.fin_budget_drivers r where r.budget_id = o.id and r.month <= n.m and r.driver = private.fin_budget_rise(l.line, k.section, l.pay)), 0)) / 10000.0)::bigint end,
+    select v_id, n.m, l.area, l.line, l.how, case when l.how <> 'typed' then l.base_pence else
+        round(l.base_pence * (10000 + coalesce((select r.value from private.fin_budget_drivers r where r.budget_id = o.id and r.month < v_year and r.driver = private.fin_budget_rise(l.line, k.section, l.pay)), 0)) / 10000.0)::bigint end,
       l.share_bp, l.pay, l.typed_by
     from private.fin_budget_lines l join private.fin_lines k on k.key = l.line cross join lateral (select private.fin_budget_same_month(l.month, v_year)) n(m)
-    where l.budget_id = o.id and (v_loc is null or l.line <> 'tax');
+    where l.budget_id = o.id and (v_loc is null or (l.line <> 'tax' and l.area <> 'business'));
     v_notes := jsonb_build_object(
-      'left_out', (select jsonb_agg(distinct l.line) from private.fin_budget_lines l where l.budget_id = o.id and v_loc is not null and l.line = 'tax'),
+      'left_out', (select jsonb_agg(q.line order by q.sort) from (select distinct l.line, k.sort from private.fin_budget_lines l join private.fin_lines k on k.key = l.line
+                   where l.budget_id = o.id and v_loc is not null and (l.line = 'tax' or l.area = 'business')) q),
       'rises', (select jsonb_agg(jsonb_build_object('rise', d.driver, 'from', d.month) order by d.driver) from private.fin_budget_drivers d
-                where d.budget_id = o.id and d.driver like '%\_rise' and d.value > 0 and o.year_start <> v_year and d.month < v_year + interval '1 year'),
-      'older', case when o.year_start = v_year then o.notes -> 'older' end);
+                where d.budget_id = o.id and d.driver like '%\_rise' and d.value > 0 and d.month < v_year),
+      'to_fill', case when v_loc is null then o.notes -> 'to_fill' end)
+      || case when o.year_start = v_year then jsonb_strip_nulls(jsonb_build_object('older', o.notes -> 'older', 'rises', o.notes -> 'rises')) else '{}' end;
     insert into private.fin_budget_drivers (budget_id, month, driver, value)
-    select v_id, private.fin_budget_same_month(d.month, v_year), d.driver, d.value
-    from private.fin_budget_drivers d where d.budget_id = o.id and (o.year_start = v_year or d.driver not like '%\_rise');
+    select v_id, case when d.driver like '%\_rise' then d.month else private.fin_budget_same_month(d.month, v_year) end, d.driver, d.value
+    from private.fin_budget_drivers d where d.budget_id = o.id and (d.driver not like '%\_rise' or d.month >= v_year);
     if o.year_start = v_year then
       insert into private.fin_budget_capital (budget_id, name, month, area, amount_pence)
       select v_id, c.name, c.month, c.area, c.amount_pence from private.fin_budget_capital c where c.budget_id = o.id;
@@ -491,13 +497,11 @@ begin
     insert into private.fin_budget_capital (budget_id, name, month, area, amount_pence)
     select v_id, c.name, c.month, c.area, c.amount_pence from private.fin_budget_capital c join private.fin_budgets b on b.id = c.budget_id
     where b.organisation_id = p_org and b.location_id is not null and b.year_start = v_year and b.status = 'approved';
-    -- What the business pays itself is in no budget of a property: the line is empty, whatever the properties have of it, until somebody
-    -- fills in the whole amount.
+    -- What the business pays itself is in no budget of a property. It is asked for beside what the properties have, and is only its own part.
     v_names := array(select k.key from private.fin_lines k where k.section not in ('sales', 'memo', 'unmatched') and exists (select 1 from public.locations a
                  where a.organisation_id = p_org and a.archived_at is null and private.fin_line_state(p_org, a.id, k.key, v_year) in ('business_wide', 'both')) order by k.sort);
-    insert into private.fin_budget_lines as l (budget_id, month, area, line, pay)
-    select v_id, g, 'shared', n, false from unnest(v_names) n cross join private.fin_budget_months(v_year) g
-    on conflict (budget_id, area, line, month) do update set base_pence = null;
+    insert into private.fin_budget_lines (budget_id, month, area, line, pay)
+    select v_id, g, 'business', n, false from unnest(v_names) n cross join private.fin_budget_months(v_year) g;
     v_notes := jsonb_build_object(
       'to_fill', case when cardinality(v_names) > 0 then to_jsonb(v_names) end,
       'older', (select jsonb_agg(distinct n.older) from private.fin_budgets b cross join lateral jsonb_array_elements(b.notes -> 'older') n(older)
@@ -520,8 +524,9 @@ begin
     end if;
   end if;
 
-  -- What every business has, and the sales this place makes: empty until somebody fills them in or takes them out.
-  if v_from <> 'budget' then
+  -- What every business has, and the sales this place makes: empty until somebody fills them in or takes them out. The approved budgets of the
+  -- properties have answered that already.
+  if v_from not in ('budget', 'properties') then
     insert into private.fin_budget_lines (budget_id, month, area, line, pay)
     select v_id, g.g, case when k.section = 'sales' then substr(k.key, 7) else 'shared' end, k.key, false
     from private.fin_lines k cross join private.fin_budget_months(v_year) g(g)
@@ -561,8 +566,9 @@ begin
   for x in select * from jsonb_array_elements(p_lines) loop
     v_area := x ->> 'area';
     select * into k from private.fin_lines f where f.key = x ->> 'line';
-    if k.key is null or v_area is null or v_area not in ('rooms', 'food_drink', 'events', 'spa', 'other', 'shared') or k.section in ('memo', 'unmatched')
-       or (k.section = 'sales' and v_area <> substr(k.key, 7)) or (not k.by_area and v_area <> 'shared')
+    if k.key is null or v_area is null or v_area not in ('rooms', 'food_drink', 'events', 'spa', 'other', 'shared', 'business') or k.section in ('memo', 'unmatched')
+       or (k.section = 'sales' and v_area <> substr(k.key, 7)) or (not k.by_area and v_area not in ('shared', 'business'))
+       or (v_area = 'business' and b.location_id is not null)
        or (k.key = 'tax' and b.location_id is not null) then
       raise exception 'That line is not part of a budget.' using errcode = '22023';
     end if;
@@ -625,6 +631,7 @@ begin
     end if;
   end loop;
   update private.fin_budgets c set revision = c.revision + 1 where c.id = p_id;
+  update private.fin_budget_parts q set revision = b.revision + 1 where q.budget_id = p_id and q.area in (select y ->> 'area' from jsonb_array_elements(p_lines) y);
   perform private.fin_budget_changed(p_id);
   perform private.fin_audit(p_org, 'update', 'fin_budgets', p_id, array(select distinct (y ->> 'line') from jsonb_array_elements(p_lines) y));
 exception
@@ -651,7 +658,8 @@ begin
   foreach k in array array['pay_rise', 'price_rise', 'energy_rise'] loop
     if not p ? (k || '_bp') then continue; end if;
     v_bp := private.fin_budget_number(p -> (k || '_bp'), 0, 10000);
-    delete from private.fin_budget_drivers d where d.budget_id = p_id and d.driver = k;
+    -- a rise after this year is only kept for a later copy: it goes when another one takes its place
+    delete from private.fin_budget_drivers d where d.budget_id = p_id and d.driver = k and (v_bp > 0 or d.month < b.year_start + interval '1 year');
     if coalesce(v_bp, 0) = 0 then continue; end if;
     v_month := (p ->> (k || '_from'))::date;
     if v_month is null or v_month not in (select private.fin_budget_months(b.year_start)) then raise exception 'Choose the month the rise starts in.' using errcode = '22023'; end if;
@@ -660,6 +668,7 @@ begin
   update private.fin_budgets c set revision = c.revision + 1, assumed_at = c.revision + 1, name = coalesce(btrim(p ->> 'name'), c.name),
     wage_people = case when p ? 'wage_people' then private.fin_budget_number(p -> 'wage_people', 1, 100000) else c.wage_people end
   where c.id = p_id;
+  update private.fin_budget_parts q set revision = b.revision + 1 where q.budget_id = p_id;   -- a rise changes the amounts of every part
   perform private.fin_budget_changed(p_id);
   perform private.fin_audit(p_org, 'update', 'fin_budgets', p_id, array(select f from jsonb_object_keys(p) f where f <> 'seen'));
 end;
@@ -731,22 +740,23 @@ begin
 end;
 $$;
 
--- p_seen: the highest revision among the lines of the part that the person was shown (null: it has none).
+-- p_seen: the revision of the part that the person was shown. It moves with every line saved or taken out, and with the rises.
 create function public.fin_ready_budget_part(p_org uuid, p_id uuid, p_area text, p_ready boolean, p_seen bigint default null)
 returns void
 language plpgsql security definer set search_path = '' set lock_timeout = '5s' as $$
-declare b private.fin_budgets := private.require_budget(p_org, p_id);
+declare b private.fin_budgets := private.require_budget(p_org, p_id); v_now bigint;
 begin
   if not private.fin_budget_can(b, 'finance.budget') and (p_area = any (private.fin_budget_my_parts(b))) is not true then
     raise exception 'You do not have permission to do that.' using errcode = '42501';
   end if;
   if b.status <> 'draft' then raise exception 'This budget cannot be changed now.' using errcode = '22023'; end if;
-  perform private.fin_budget_check_seen((select max(l.revision) from private.fin_budget_lines l where l.budget_id = p_id and l.area = p_area), p_seen);
+  select q.revision into v_now from private.fin_budget_parts q where q.budget_id = p_id and q.area = p_area;
+  if v_now is null then raise exception 'Nobody was asked for this part.' using errcode = '22023'; end if;
+  perform private.fin_budget_check_seen(v_now, p_seen);
   if p_ready and exists (select 1 from private.fin_budget_lines l where l.budget_id = p_id and l.area = p_area and l.amount_pence is null) then
     raise exception 'Fill in every month first, or take the line out.' using errcode = '22023';
   end if;
   update private.fin_budget_parts p set ready_at = case when p_ready then now() end where p.budget_id = p_id and p.area = p_area;
-  if not found then raise exception 'Nobody was asked for this part.' using errcode = '22023'; end if;
   if p_ready then
     perform private.notify(p_org, b.author, 'finance.budget_part', 'A part of your budget is ready', b.name, '/finance/budgets/' || p_id);
   end if;
@@ -901,10 +911,10 @@ begin
     'sees_pay', v_pay,
     'lines', (select coalesce(jsonb_agg(to_jsonb(s) order by k.sort, s.area, s.month), '[]') from private.fin_budget_seen(b.id, v_areas) s join private.fin_lines k on k.key = s.line),
     'drivers', (select coalesce(jsonb_agg(jsonb_build_object('driver', d.driver, 'month', d.month, 'value', d.value) order by d.driver, d.month), '[]')
-                from private.fin_budget_drivers d where d.budget_id = b.id and (d.driver <> 'pay_rise' or v_pay)
+                from private.fin_budget_drivers d where d.budget_id = b.id and (d.driver <> 'pay_rise' or v_pay) and d.month < b.year_start + interval '1 year'
                   and (v_whole or d.driver like '%\_rise' or case when d.driver like 'room%' then 'rooms' when d.driver in ('covers', 'spend_per_head') then 'food_drink'
                         when d.driver in ('events', 'value_per_event') then 'events' else 'spa' end = any (v_mine))),
-    'part_list', (select coalesce(jsonb_agg(jsonb_build_object('area', p.area, 'department', d.name, 'person', pr.full_name, 'person_id', case when v_whole then p.assigned_to end, 'ready_at', p.ready_at) order by p.area), '[]')
+    'part_list', (select coalesce(jsonb_agg(jsonb_build_object('area', p.area, 'department', d.name, 'person', pr.full_name, 'person_id', case when v_whole then p.assigned_to end, 'ready_at', p.ready_at, 'revision', p.revision) order by p.area), '[]')
               from private.fin_budget_parts p join public.departments d on d.id = p.department_id join public.profiles pr on pr.id = p.assigned_to
               where p.budget_id = b.id and (v_whole or p.area = any (v_mine))))
     || case when not v_whole then '{}' else jsonb_build_object(
@@ -912,7 +922,10 @@ begin
                     from private.fin_budget_capital c where c.budget_id = b.id),
       'assumed_at', b.assumed_at,
       'revision', b.revision,
-      'notes', case when v_pay or not b.notes ? 'rises' then b.notes else b.notes || jsonb_build_object('rises', (select coalesce(jsonb_agg(x), '[]') from jsonb_array_elements(b.notes -> 'rises') x where x ->> 'rise' <> 'pay_rise')) end,
+      'notes', jsonb_strip_nulls(b.notes || jsonb_build_object(
+        'rises', (select jsonb_agg(x) from jsonb_array_elements(b.notes -> 'rises') x where v_pay or x ->> 'rise' <> 'pay_rise'),
+        'later', (select jsonb_agg(jsonb_build_object('rise', d.driver, 'from', d.month) order by d.driver) from private.fin_budget_drivers d
+                  where d.budget_id = b.id and d.month >= b.year_start + interval '1 year' and (v_pay or d.driver <> 'pay_rise')))),
       -- which approved budget each month is used from, when another one covers some of the same months
       'used', case when b.status = 'approved' and exists (select 1 from private.fin_budgets c where c.organisation_id = p_org and c.location_id is not distinct from b.location_id and c.status = 'approved' and c.id <> b.id
                      and c.year_start < b.year_start + interval '1 year' and b.year_start < c.year_start + interval '1 year') then
@@ -944,7 +957,7 @@ begin
     b as (select x.* from private.fin_budgets x where x.id in (select m.id from m))
     select jsonb_build_object(
       'budgets', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'version', b.version, 'year_start', b.year_start) order by b.year_start), '[]') from b),
-      'rows', (select coalesce(jsonb_agg(jsonb_build_object('month', s.month, 'area', s.area, 'line', s.line, 'amount_pence', s.amount_pence, 'status', s.status, 'source', s.source) order by s.month, k.sort, s.area), '[]')
+      'rows', (select coalesce(jsonb_agg(jsonb_build_object('month', s.month, 'area', case s.area when 'business' then 'shared' else s.area end, 'line', s.line, 'amount_pence', s.amount_pence, 'status', s.status, 'source', s.source) order by s.month, k.sort, s.area), '[]')
                from b cross join lateral private.fin_budget_seen(b.id, null) s join private.fin_lines k on k.key = s.line
                where (s.month, b.id) in (select m.month, m.id from m))));
 end;

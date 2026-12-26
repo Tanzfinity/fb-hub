@@ -1,6 +1,15 @@
 import { formatPence } from "@/core/money";
 import { formatMonth } from "./months";
-import { gapsOf, PARTS, type Cell, type PlRow, type PlView, type Term } from "./profit-loss";
+import {
+  findRow,
+  gapsOf,
+  misplaced,
+  PARTS,
+  type Cell,
+  type PlRow,
+  type PlView,
+  type Term,
+} from "./profit-loss";
 import { addsToProfit, lineSection, type LineKey } from "./statement";
 
 /** The words of the profit and loss, the same on the screen and in a download. `t` is the "finance" namespace. */
@@ -90,7 +99,7 @@ export type Difference = {
   /** The amount less the budget; null when it is not known or hidden. */
   pence: number | null;
   words: string;
-  /** Better or worse than the budget; the same words as above when there is no amount. */
+  /** Better or worse than the budget; why the two can't be compared; otherwise the same words when there is no amount. */
   verdict: string;
 };
 /**
@@ -102,11 +111,24 @@ export function differenceOf(
   view: PlView,
   /** null: only the budget has the row. */
   now: Cell | null,
-  plan: Cell | undefined,
+  planView: PlView,
   row: Pick<PlRow, "key" | "kind">,
 ): Difference {
+  const plan = findRow(planView, row.key)?.cell;
   const none = (words: string): Difference => ({ pence: null, words, verdict: words });
   if (now?.word === "hidden" || plan?.word === "hidden") return none(t("pl.words.hidden"));
+  const elsewhere = misplaced(view, planView, row);
+  if (elsewhere.length)
+    return {
+      pence: null,
+      words: t("pl.budget.notAlike"),
+      verdict: t("pl.budget.notAlikeWhy", {
+        lines: elsewhere.map((k) => t(`lines.${k}`)).join(", "),
+      }),
+    };
+  // A figure that one of the two does not have is not £0 there.
+  if (row.kind === "profit" && !isPart(row.key) && (!now || !plan))
+    return none(t("pl.budget.unknown"));
   const wages = row.key === "pay" ? ["wages", "employer_costs"] : [row.key];
   const open = view.empty || gapsOf(view).some((k) => wages.includes(k));
   const amount = now ? (now.word === "held_by_business" ? 0 : now.pence) : open ? null : 0;

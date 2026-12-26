@@ -6,7 +6,6 @@ import {
   daysIn,
   linesOf,
   linesToAdd,
-  partRevision,
   riseOf,
   salesFromDrivers,
   shareOfSales,
@@ -165,10 +164,18 @@ describe("choosing between budgets", () => {
 describe("what the page passes on and explains", () => {
   const row = (area: BudgetLine["area"], revision: number | null, source = "budget") =>
     ({ area, revision, source, status: source === "budget" ? "ok" : "hidden" }) as BudgetLine;
-  it("the highest revision of a part, and none for a part without lines", () => {
-    const lines = [row("rooms", 3), row("rooms", 7), row("spa", 9), row("all", null)];
-    expect(partRevision(lines, "rooms")).toBe(7);
-    expect(partRevision(lines, "events")).toBeNull();
+  it("the profit and loss reads what the business pays itself as shared", () => {
+    const [r] = budgetRows([{ ...row("rooms", 1), area: "business", month: "2027-01-01" }], null);
+    expect(r.area).toBe("shared");
+  });
+  it("only the lines that the business was asked for can be added as its own", () => {
+    const lines = [{ key: "it", section: "shared", by_area: false }];
+    const o = { areas: ["shared"] as const, whole: true };
+    expect(linesToAdd([], lines, o)).toEqual([{ area: "shared", line: "it" }]);
+    expect(linesToAdd([], lines, { ...o, own: ["it"] })).toContainEqual({
+      area: "business",
+      line: "it",
+    });
   });
   it("each reason for hidden wages once", () => {
     expect(

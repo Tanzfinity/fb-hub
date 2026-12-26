@@ -1,3 +1,4 @@
+import { formatPence } from "@/core/money";
 import type { Budget } from "./budget";
 import { addMonths, formatMonth } from "./months";
 import type { Say } from "./pl-words";
@@ -25,12 +26,28 @@ function runs<T extends { month: string }>(list: T[], same: (a: T, b: T) => bool
   return out;
 }
 
+/** What the properties have budgeted for a cost that the business pays itself too. */
+export function propertiesWords(t: Say, b: Pick<Budget, "lines">, line: string): string {
+  const theirs = b.lines.filter((x) => x.line === line && x.area !== "business");
+  const key = theirs.some((x) => x.status === "hidden")
+    ? "hidden"
+    : theirs.some((x) => x.amount_pence)
+      ? "have"
+      : "nothing";
+  const amount = formatPence(theirs.reduce((n, x) => n + (x.amount_pence ?? 0), 0));
+  return t(`budgets.notes.properties.${key}`, { line: t(`lines.${line}`), amount });
+}
+
 export function noteWords(t: Say, b: Noted): string[] {
-  const { older = [], rises = [], left_out = [], to_fill = [] } = b.notes ?? {};
+  const { older = [], rises = [], later = [], left_out = [], to_fill = [] } = b.notes ?? {};
   const names = (lines: string[]) => lines.map((l) => t(`lines.${l}`)).join(", ");
   const open = to_fill.filter((l) =>
-    b.lines.some((x) => x.line === l && x.area === "shared" && x.status === "missing"),
+    b.lines.some((x) => x.line === l && x.area === "business" && x.status === "missing"),
   );
+  const rise = (r: { rise: string; from: string }) => ({
+    rise: t(`budgets.notes.rises.${r.rise}`),
+    month: formatMonth(r.from),
+  });
   return [
     ...(older.length
       ? runs(older, (x, y) => addMonths(x.from, 1) === y.from).map((r) =>
@@ -47,14 +64,12 @@ export function noteWords(t: Say, b: Noted): string[] {
           }),
         )
       : []),
-    ...rises.map((r) =>
-      t(`budgets.notes.${r.from <= b.year_start ? "riseAll" : "riseFrom"}`, {
-        rise: t(`budgets.notes.rises.${r.rise}`),
-        month: formatMonth(r.from),
-      }),
-    ),
+    ...rises.map((r) => t("budgets.notes.riseAll", rise(r))),
+    ...later.map((r) => t("budgets.notes.riseLater", rise(r))),
     ...(left_out.length ? [t("budgets.notes.leftOut", { lines: names(left_out) })] : []),
-    ...(open.length ? [t("budgets.notes.toFill", { lines: names(open) })] : []),
+    ...(open.length
+      ? [t("budgets.notes.toFill"), ...open.map((l) => propertiesWords(t, b, l))]
+      : []),
     ...(b.used?.length
       ? [
           t("budgets.notes.used"),

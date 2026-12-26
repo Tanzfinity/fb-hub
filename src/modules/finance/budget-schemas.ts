@@ -46,7 +46,7 @@ export function readMonth(typed: string): number | null | undefined {
 export const budgetLineSchema = z
   .looseObject({
     id,
-    area,
+    area: z.enum([...AREAS, "business"], "line"),
     line: z.enum(LINE_KEYS as [string, ...string[]], "line"),
     how: z.enum(["typed", "drivers", "share"], "line"),
     seen: optional(z.coerce.number().int().min(0)),

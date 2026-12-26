@@ -35,20 +35,33 @@ describe("what starting a budget did, in words", () => {
     expect(words({ notes: { rises: [{ rise: "pay_rise", from: "2026-04-01" }] } })).toEqual([
       "The pay rise of April 2026 is already in the amounts of every month.",
     ]);
-    expect(words({ notes: { rises: [{ rise: "energy_rise", from: "2027-10-01" }] } })).toEqual([
-      "The energy price rise of October 2027 is already in the amounts from that month on.",
+    expect(words({ notes: { later: [{ rise: "energy_rise", from: "2028-02-01" }] } })).toEqual([
+      "The energy price rise of February 2028 comes after this year, so it isn't in these amounts. A copy for a later year has it.",
     ]);
   });
-  it("names what was left out, and what the business pays itself until it is filled in", () => {
-    expect(words({ notes: { left_out: ["tax"] } })).toEqual([
-      "Not copied, because only the whole business has it: Company tax.",
+  it("names what was left out", () => {
+    expect(words({ notes: { left_out: ["insurance", "tax"] } })).toEqual([
+      "Not copied, because only the whole business has it: Insurance, Company tax.",
     ]);
+  });
+  it("asks for the business's own part only, and shows what the properties have", () => {
+    const year = (area: string, line: string, pence: number | null, status = "ok") =>
+      months.map((month) => ({ area, line, month, amount_pence: pence, status }));
     const lines = [
-      { area: "shared", line: "insurance", month: months[0], status: "missing" },
-      { area: "shared", line: "it", month: months[0], status: "ok" },
+      ...year("rooms", "laundry", 150_000),
+      ...year("food_drink", "laundry", 50_000),
+      ...year("business", "laundry", null, "missing"),
+      ...year("business", "insurance", null, "missing"),
+      ...year("rooms", "wages", null, "hidden"),
+      ...year("business", "wages", null, "missing"),
+      ...year("business", "it", 100),
     ] as Budget["lines"];
-    expect(words({ notes: { to_fill: ["insurance", "it"] }, lines })).toEqual([
-      "The business pays these itself for at least one property, so they are still to be filled in: Insurance. Enter the whole amount, with what the properties pay.",
+    const to_fill = ["wages", "laundry", "it", "insurance"];
+    expect(words({ notes: { to_fill }, lines })).toEqual([
+      "The business pays some costs itself. Fill in only what the business pays, on the lines called The business itself. What the properties budgeted is in this budget already:",
+      "Wages: what the properties have is hidden from you.",
+      "Laundry and linen: the properties have £24,000.00 for the year.",
+      "Insurance: the properties have nothing.",
     ]);
   });
   it("says which months an approved budget is used for when another one covers some of them", () => {
