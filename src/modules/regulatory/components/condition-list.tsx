@@ -38,6 +38,7 @@ export async function ConditionList({
       <OpenRows>
         {conditions.map((c) => (
           <OpenRow
+            phoneFit
             key={c.id}
             title={
               <span className="whitespace-pre-line">

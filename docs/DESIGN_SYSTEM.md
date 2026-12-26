@@ -24,6 +24,7 @@ These rules win over every older section below, inside `/app/[orgSlug]` and the 
 - **Empty because of the property:** `OtherPropertyLine` under the tabs, rendered only when the page is empty (it reads then, and only then). For modules kept per property.
 - **Lines of an action:** `ActionMeta` says what a number or date is; only "Overdue" and "Critical" are red.
 - **Names:** a page's title is its name in the menu.
+- **Long words in a row on a phone:** `phoneFit` on `OpenRow`, `ActionRow`, `FactRows` and `ListRow` puts a long value or status under the text below 768 px; an amount stays in one piece. With `className={FACT_UNDER}` a long fact goes under its name. Opt-in per page, because it makes some rows taller.
 - **`CardTitle as="h1"`** when the card is the whole page; `OpenRow openLabel` when "Open" does not say what happens.
 - **Checking a page:** `scripts/redesign/page-snapshot.mjs` lists every button, field and sentence before and after a change and says what was lost.
 

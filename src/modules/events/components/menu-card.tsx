@@ -161,7 +161,7 @@ export function MenuCard({
   function row(m: MenuItem) {
     return (
       <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 basis-40 flex-col md:basis-0">
           <span className="font-semibold break-words">{m.file_name}</span>
           <span className="text-muted-foreground text-sm">
             {t("versionLine", {
