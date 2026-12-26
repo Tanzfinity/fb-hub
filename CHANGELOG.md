@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Crystal-clear phone buttons (26/12/2026, not live yet)
+
+- **The bar at the bottom of the phone looks like the iPhone's own:** a floating, rounded bar of clear glass with the page faintly visible behind it. Each button is an icon over its name, the open one sits in a glass pill, and the count is a small red badge on the icon.
+- Managers and staff now have the same style. The buttons, their order, names, links and counts are unchanged, and so are the colours, the header and larger screens.
+- The bar turns solid for people who ask their device for less transparency or more contrast, and buttons do not shrink when pressed for people who ask for less motion.
+- Moving through a page with a keyboard no longer hides the chosen item behind the bar, and the "unsaved moves" bar on the rota's day view sits above it.
+- No database change.
+
 ## Staff from another property, and frozen temperatures (26/12/2026)
 
 - **A manager can add someone who works at another property of the business to their own.** People has a button, **Add from another property**: find the person by name, choose the whole property or departments, and add them. It shows a name, a job and where they work, never an email address.

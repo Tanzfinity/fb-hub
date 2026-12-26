@@ -80,8 +80,8 @@ function Small({ children }: { children: ReactNode }) {
 }
 
 /**
- * The manager phone's Menu (the owner's picture): it fills the page between the header and the
- * bottom bar with the areas as large words, then All pages, Settings and Help in a row and Manager Assistant.
+ * The manager phone's Menu (the owner's picture): it fills the page below the header, behind
+ * the bottom bar, with the areas as large words, then All pages, Settings and Help in a row and Manager Assistant.
  * An area opens its grouped pages, and Settings the settings and the person's account, each with
  * "Back to menu". Menu again, another tab or Escape closes it.
  */
@@ -121,16 +121,14 @@ export function MenuSheet({
   }
   const shown = menus.find((m) => m.key === view);
 
-  // Between the header (which a demo notice can push down) and the bar. The page under it is out
-  // of reach and does not scroll while the menu is open.
+  // From the header (which a demo notice can push down) to the bottom edge: the glass bar floats
+  // over it, with room kept below the last item. The page under it is out of reach and does not scroll while the menu is open.
   useLayoutEffect(() => {
     if (!open) return;
     const fit = () => {
       const header = document.querySelector("[data-phone-header]")?.getBoundingClientRect();
-      const bar = document.querySelector("[data-bottom-bar]")?.getBoundingClientRect();
       if (!panel.current) return;
       panel.current.style.top = `${header?.bottom ?? 0}px`;
-      panel.current.style.bottom = `${bar?.height ?? 0}px`;
       // Turned to a wide screen: the menu is not shown there.
       if (!header?.height) onClose();
     };
@@ -177,7 +175,7 @@ export function MenuSheet({
       id={id}
       hidden={!open}
       aria-labelledby={titleId}
-      className="bg-background text-foreground fixed inset-x-0 top-(--app-header-h) bottom-16 z-10 overflow-y-auto overscroll-contain px-[22px] py-[18px] md:hidden print:hidden"
+      className="bg-background text-foreground fixed inset-x-0 top-(--app-header-h) bottom-0 z-10 scroll-pb-[calc(5.5rem+env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain px-[22px] pt-[18px] pb-[calc(6rem+env(safe-area-inset-bottom))] md:hidden print:hidden"
     >
       <h2
         id={titleId}

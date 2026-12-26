@@ -6,17 +6,19 @@ import { ItemCount } from "./live-badge";
 import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { CountPill, countText } from "./count-pill";
+import { CountPill } from "./count-pill";
 import { NavIcon, type NavItem } from "./nav-link";
 import { isNavItemActive } from "./nav-model";
 import { activePhoneTab } from "./phone-tabs";
 import { MenuSheet, type MenuSheetProps } from "./phone-menu-sheet";
 
 /**
- * The phone bottom bar (below 768 px): the tabs from `phoneTabs`, flush with the bottom edge and
- * clear of the home indicator. Managers' tabs are words, 56 px high, with a 3 px line over the
- * open one (design 2026-12-23); staff keep their icons. The page is padded by the bar's height
- * plus the safe area (see MainColumn), so the bar never covers content.
+ * The phone bottom bar (below 768 px): the tabs from `phoneTabs` on one floating capsule of clear
+ * glass, like the iPhone's own tab bar (owner, 26/12/2026). Each tab is its icon, with any count
+ * on the corner, over its name; the open one sits in a glass pill. Managers and staff look the
+ * same. The glass is `.phone-glass` in globals.css. The bar is 4 rem high and ends 4.75 rem from
+ * the bottom edge (or 4 rem above the home indicator); the page is padded by more than that (see
+ * MainColumn), so it never covers the end of a page.
  */
 export function PhoneTabBar({
   tabs,
@@ -53,9 +55,9 @@ export function PhoneTabBar({
       <nav
         data-bottom-bar
         aria-label={label}
-        className="bg-surface border-border fixed inset-x-0 bottom-0 z-20 border-t pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden print:hidden"
+        className="phone-glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto max-w-lg rounded-full md:hidden print:hidden"
       >
-        <ul className={cn("flex items-stretch px-2", menu ? "h-14" : "h-[4.5rem] gap-1 py-1.5")}>
+        <ul className="flex h-16 items-stretch p-1">
           {tabs.map((tab, i) => (
             <li key={tab.href} className="flex min-w-0 flex-1">
               <Link
@@ -72,42 +74,11 @@ export function PhoneTabBar({
                     }
                   : {})}
                 className={cn(
-                  "flex min-h-11 w-full min-w-11 items-center justify-center px-0.5 transition-colors",
-                  menu
-                    ? cn(
-                        "gap-[5px] text-base whitespace-nowrap focus-visible:outline-offset-[-3px] max-[359px]:text-sm",
-                        i === lit
-                          ? "text-foreground font-bold shadow-[inset_0_3px_var(--accent-text)]"
-                          : "text-muted-foreground font-medium",
-                      )
-                    : cn(
-                        "flex-col gap-1 rounded-2xl",
-                        i === lit
-                          ? // Filled with the band gradient (landing style, board APP5): white stays 4.5:1.
-                            "bg-(image:--band) font-bold text-white"
-                          : "text-muted-foreground hover:text-foreground font-semibold",
-                      ),
+                  "text-foreground flex min-h-11 w-full min-w-11 flex-col items-center justify-center gap-0.5 rounded-full transition-transform duration-150 focus-visible:outline-offset-[-3px] motion-safe:active:scale-94",
+                  i === lit ? "phone-glass-pill font-bold" : "font-semibold",
                 )}
               >
-                {menu ? (
-                  <>
-                    {tab.label}
-                    <ItemCount item={tab}>
-                      {(n) => (
-                        <>
-                          {n ? <span className="sr-only"> ({n})</span> : null}
-                          {n ? (
-                            <b aria-hidden className="text-danger tabular-nums">
-                              {countText(n)}
-                            </b>
-                          ) : null}
-                        </>
-                      )}
-                    </ItemCount>
-                  </>
-                ) : (
-                  <IconTab tab={tab} />
-                )}
+                <TabFace tab={tab} />
               </Link>
             </li>
           ))}
@@ -118,17 +89,22 @@ export function PhoneTabBar({
   );
 }
 
-/** A staff tab: its icon, with any count on the corner, over its name. */
-function IconTab({ tab }: { tab: NavItem }) {
+/**
+ * A tab's icon, with any count on its corner, over its name. Both grow with the reader's text size
+ * only as far as a quarter of the narrowest phone allows, so nothing is cut off.
+ */
+function TabFace({ tab }: { tab: NavItem }) {
   return (
     <>
       <span className="relative">
-        <NavIcon name={tab.icon} className="size-5" />
+        <NavIcon name={tab.icon} className="size-[min(1.5rem,7.5vw)]" />
         <ItemCount item={tab}>
-          {(n) => <CountPill count={n} corner className="-top-2 -right-3.5" />}
+          {(n) => (
+            <CountPill count={n} corner className="-top-1 left-2/3 min-w-[18px] leading-[18px]" />
+          )}
         </ItemCount>
       </span>
-      <span className="line-clamp-2 max-w-full text-center text-[11px] leading-[13px] min-[400px]:text-xs min-[400px]:leading-[15px]">
+      <span className="text-[min(0.6875rem,3.75vw)] leading-[1.25] whitespace-nowrap">
         {tab.label}
         <ItemCount item={tab}>
           {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}

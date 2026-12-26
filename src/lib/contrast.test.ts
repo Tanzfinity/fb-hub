@@ -536,3 +536,23 @@ describe.each(["sunrise light", "sunrise dark"] as const)("%s", (theme) => {
       );
   });
 });
+
+/** The phone bar is see-through (.phone-glass), so its words are checked over any page behind it. */
+describe.each(["sunrise light", "sunrise dark"] as const)("the glass phone bar, %s", (theme) => {
+  const css = globals.slice(globals.indexOf(".phone-glass::after"));
+  const pill = css.slice(css.indexOf(".phone-glass-pill"));
+  const accentShare = Number(/var\(--primary\) (\d+)%/.exec(pill)?.[1]) / 100;
+  const pillShare = Number(/var\(--surface\)\) (\d+)%/.exec(pill)?.[1]) / 100;
+  // The dark value is set with the dark blocks after the first :root.
+  const fills = [...globals.matchAll(/--bar-fill: (\d+)%/g)].map((m) => Number(m[1]) / 100);
+
+  it.each(["#000000", "#ffffff", "#808080"])("names are 4.5:1 over %s", (page) => {
+    expect(fills).toHaveLength(3);
+    expect(fills[1]).toBe(fills[2]);
+    const surface = colour(theme, "surface");
+    const bar = mixOver(surface, page, theme === "sunrise light" ? fills[0] : fills[1]);
+    expect(contrastRatio(colour(theme, "foreground"), bar)).toBeGreaterThanOrEqual(4.5);
+    const open = mixOver(mixOver(colour(theme, "primary"), surface, accentShare), bar, pillShare);
+    expect(contrastRatio(colour(theme, "accent-text"), open)).toBeGreaterThanOrEqual(4.5);
+  });
+});

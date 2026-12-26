@@ -597,10 +597,18 @@
 :root {
   --app-header-h: 3.75rem;
 }
+/* Phones: what gets the focus, or is jumped to, stays clear of the floating bottom bar, which ends
+   4.75rem from the edge (4rem above the home indicator). */
+html:has([data-bottom-bar]) {
+  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
 /* From 768 px the 12b header scrolls away with the page (not sticky), so nothing sits under it. */
 @media (width >= 48rem) {
   :root {
     --app-header-h: 0rem;
+  }
+  html:has([data-bottom-bar]) {
+    scroll-padding-bottom: auto;
   }
 }
 
@@ -1359,6 +1367,118 @@
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
+  }
+}
+
+/*
+ * The phone bottom bar (owner, 26/12/2026): "Make the buttons look like iPhone buttons, keep the
+ * same colour pallet and make them clear crystal". One capsule of clear glass, tinted with the
+ * theme's own surface; the only layer with a backdrop filter, so scrolling stays smooth.
+ *  - .phone-glass: the capsule. --bar-fill is as thin as it can be while the names keep 4.5:1 over
+ *    pure black (light) and pure white (dark) behind it: measure again before lowering it.
+ *  - .phone-glass-pill: the open tab, a tint of the current accent on the same glass.
+ * Without backdrop filters, or when the reader asks for less transparency or more contrast, both
+ * are solid.
+ */
+:root {
+  --bar-fill: 58%;
+  --bar-rim: rgb(255 255 255 / 0.95);
+  --bar-rim-soft: rgb(255 255 255 / 0.45);
+  --bar-sheen: rgb(255 255 255 / 0.5);
+  --bar-edge: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --bar-shadow: 0 10px 28px -8px rgb(63 36 52 / 0.32), 0 2px 6px rgb(63 36 52 / 0.1);
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bar-fill: 66%;
+    --bar-rim: rgb(255 255 255 / 0.5);
+    --bar-rim-soft: rgb(255 255 255 / 0.12);
+    --bar-sheen: rgb(255 255 255 / 0.12);
+    --bar-edge: rgb(0 0 0 / 0.4);
+    --bar-shadow: 0 12px 30px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.3);
+  }
+}
+@media screen {
+  :root[data-theme="dark"] {
+    --bar-fill: 66%;
+    --bar-rim: rgb(255 255 255 / 0.5);
+    --bar-rim-soft: rgb(255 255 255 / 0.12);
+    --bar-sheen: rgb(255 255 255 / 0.12);
+    --bar-edge: rgb(0 0 0 / 0.4);
+    --bar-shadow: 0 12px 30px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.3);
+  }
+}
+.phone-glass {
+  background-color: var(--surface);
+  box-shadow:
+    0 0 0 0.5px var(--bar-edge),
+    var(--bar-shadow);
+}
+/* The bright rim: light caught at the top left and bottom right, as on a cut edge. */
+.phone-glass::before,
+.phone-glass-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    160deg,
+    var(--bar-rim),
+    var(--bar-rim-soft) 35%,
+    var(--bar-rim-soft) 65%,
+    var(--bar-rim)
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.phone-glass-pill {
+  position: relative;
+  color: var(--accent-text);
+  background-color: color-mix(in srgb, var(--primary) 16%, var(--surface));
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media not ((prefers-reduced-transparency: reduce) or (prefers-contrast: more) or (forced-colors: active)) {
+    .phone-glass {
+      background-color: transparent;
+    }
+    /* Larger than the bar and cut back to it: a blur fades out near its own edges, which left the
+       page's words sharp behind the names. */
+    .phone-glass::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: -2rem -0.75rem;
+      clip-path: inset(2rem 0.75rem round 2rem);
+      background-color: color-mix(in srgb, var(--surface) var(--bar-fill), transparent);
+      /* The soft light along the top; gone before the names. */
+      background-image: linear-gradient(var(--bar-sheen) 2rem, transparent 4rem);
+      -webkit-backdrop-filter: blur(8px) saturate(170%);
+      backdrop-filter: blur(8px) saturate(170%);
+      pointer-events: none;
+    }
+    .phone-glass-pill {
+      background-color: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--primary) 16%, var(--surface)) 72%,
+        transparent
+      );
+    }
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .phone-glass {
+    border: 1px solid var(--foreground);
+  }
+  .phone-glass-pill {
+    outline: 2px solid var(--foreground);
+    outline-offset: -2px;
+  }
+  .phone-glass::before,
+  .phone-glass-pill::before {
+    content: none;
   }
 }
 
