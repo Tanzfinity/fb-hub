@@ -5,12 +5,13 @@ import { TintBox, type BoxTone } from "@/components/ui/tint-box";
 import { cn } from "@/lib/utils";
 import {
   amountWords,
-  differenceWords,
+  differenceOf,
   formatShare,
   howShare,
   howWords,
   marginName,
   noneWords,
+  planWord,
   rowName,
   rowNotes,
   shareWords,
@@ -209,7 +210,7 @@ function Rows({
             <span className="md:hidden"> {t("pl.ofSalesShort")}</span>
           )}
         </td>
-        {plan ? <PlanCells t={t} now={row.cell} of={row} plan={plan} /> : null}
+        {plan ? <PlanCells t={t} view={view} now={row.cell} of={row} plan={plan} /> : null}
         <Suspense
           fallback={<BeforeWords yearBefore={t("pl.yearBefore")} amount={t("pl.loading")} />}
         >
@@ -227,28 +228,24 @@ function Rows({
   );
 }
 
-/** The budget, and the amount less the budget. A line without a budget has none planned. */
+/** The budget, and the amount less the budget with better or worse in words. */
 function PlanCells({
   t,
+  view,
   now,
   of,
   plan,
 }: {
   t: Say;
+  view: PlView;
   /** null: only the budget has the line. */
   now: PlRow["cell"] | null;
   of: PlRow;
   plan: PlView;
 }) {
   const cell = findRow(plan, of.key)?.cell;
-  const amount = cell
-    ? cell.pence === null && cell.word !== "hidden"
-      ? t("budgets.table.notFilled")
-      : amountWords(t, cell)
-    : t("pl.none");
-  const difference = now
-    ? differenceWords(t, now, cell)
-    : t(cell?.word === "hidden" ? "pl.words.hidden" : "pl.budget.unknown");
+  const amount = planWord(t, cell);
+  const less = differenceOf(t, view, now, cell, of);
   return (
     <>
       <td
@@ -269,7 +266,13 @@ function PlanCells({
         className={cn(NUMBER, "font-normal max-md:basis-full max-md:text-left max-md:text-sm")}
       >
         <span className="md:hidden">{t("pl.budget.difference")}: </span>
-        {difference}
+        <span className="whitespace-nowrap">{less.words}</span>
+        {less.pence === null ? null : (
+          <span className="text-muted-foreground text-sm whitespace-nowrap md:block">
+            {" "}
+            {less.verdict}
+          </span>
+        )}
       </td>
     </>
   );
@@ -340,7 +343,7 @@ async function Extra({ t, group, view, before, plan }: Shared & { group: PlSecti
       <td role="cell" className={cn(NUMBER, "max-md:sr-only")}>
         {t("pl.marginWords.no_sales")}
       </td>
-      {plan ? <PlanCells t={t} now={null} of={row} plan={plan} /> : null}
+      {plan ? <PlanCells t={t} view={view} now={null} of={row} plan={plan} /> : null}
       <BeforeCells t={t} of={row} before={before} />
     </tr>
   ));

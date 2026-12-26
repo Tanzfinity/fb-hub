@@ -211,10 +211,10 @@ async function Comparison({
   ].map((r) => ({ key: r.key, kind: r.kind }));
   const of = (rows: typeof one, key: string): Cell | undefined =>
     rows.find((r) => r.key === key)?.year;
-  const words = (c: Cell | undefined) => (c ? amountWords(t, c) : t("pl.none"));
+  const words = (c: Cell | undefined) => (c ? amountWords(t, c) : t("pl.budget.absent"));
   const share = (c: Cell | undefined, kind: string) =>
     kind === "profit" && c?.margin === "known"
-      ? ` (${t("budgets.figures.ofSales", { share: formatShare(c.marginBp!) })})`
+      ? t("budgets.figures.ofSales", { share: formatShare(c.marginBp!) })
       : "";
   const difference = (x: Cell | undefined, y: Cell | undefined) => {
     if (x?.word === "hidden" || y?.word === "hidden") return t("pl.words.hidden");
@@ -232,11 +232,8 @@ async function Comparison({
     key,
     kind,
     name: groupName(t, key),
-    values: [
-      words(of(one, key)) + share(of(one, key), kind),
-      words(of(other, key)) + share(of(other, key), kind),
-      difference(of(one, key), of(other, key)),
-    ],
+    values: [words(of(one, key)), words(of(other, key)), difference(of(one, key), of(other, key))],
+    shares: [share(of(one, key), kind), share(of(other, key), kind)],
   }));
   const heading = [name(first), name(second), t("budgets.compare.difference")];
   return (
@@ -248,7 +245,18 @@ async function Comparison({
             <FactRows
               phoneFit
               className="border-t-0"
-              facts={l.values.map((value, i) => ({ label: heading[i]!, value }))}
+              facts={l.values.map((value, i) => ({
+                // The share stands under the name: an amount has to fit in one piece.
+                label: (
+                  <>
+                    {heading[i]}
+                    {l.shares[i] ? (
+                      <span className="text-muted-foreground block text-sm">{l.shares[i]}</span>
+                    ) : null}
+                  </>
+                ),
+                value,
+              }))}
             />
           </section>
         ))}
@@ -284,6 +292,11 @@ async function Comparison({
                 {l.values.map((v, i) => (
                   <td key={i} className="px-5 py-2.5 text-right tabular-nums">
                     {v}
+                    {l.shares[i] ? (
+                      <span className="text-muted-foreground block text-sm font-normal">
+                        {l.shares[i]}
+                      </span>
+                    ) : null}
                   </td>
                 ))}
               </tr>

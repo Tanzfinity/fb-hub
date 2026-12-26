@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 9: yearly budgets.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 10.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE BUDGETS TESTS PASSED (27/27)". Development database only.
+-- Self-rolling-back. success → "FINANCE BUDGETS TESTS PASSED (32/32)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -430,10 +430,10 @@ begin
   delete from public.role_permissions rp where rp.role_id = r_w and rp.permission_key = 'locations.access_all';
   if v = '' then passed := passed + 1; else fails := fails || ('B17' || v); end if;
 
-  -- B18 another year from a budget: the same calendar months, at what they came to, without the old rises
+  -- B18 another year from a budget: the same calendar months, at the level after its rises, which are in force by then
   v := '';
   r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y + 1, 'name', 'After', 'from', 'budget', 'budget_id', d3)); if r like 'ERR%' then v := v || ' start ' || r; else dc := r::uuid; end if;
-  r := pg_temp.seen(uo, org, dc, 'wages', 3) || '; ' || pg_temp.seen(uo, org, dc, 'wages', 4); if r <> 'food_drink 600000, shared 250000; food_drink 624000, shared 250000' then v := v || ' ' || r; end if;
+  r := pg_temp.seen(uo, org, dc, 'wages', 3) || '; ' || pg_temp.seen(uo, org, dc, 'wages', 4); if r <> 'food_drink 624000, shared 250000; food_drink 624000, shared 250000' then v := v || ' ' || r; end if;
   if (select min(l.month) from private.fin_budget_lines l where l.budget_id = dc) <> make_date(y + 1, 1, 1) or (select count(distinct l.month) from private.fin_budget_lines l where l.budget_id = dc) <> 12 then v := v || ' months;'; end if;
   if exists (select 1 from private.fin_budget_drivers x where x.budget_id = dc and x.driver like '%rise') then v := v || ' rises;'; end if;
   if pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y + 9, 'name', 'Far', 'from', 'empty')) not like 'ERR:22023%' then v := v || ' far away;'; end if;
@@ -445,7 +445,7 @@ begin
   if not found then insert into private.fin_settings (organisation_id, year_start_month) values (org, 4); end if;
   r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'April', 'from', 'budget', 'budget_id', d3)); if r like 'ERR%' then v := v || ' start ' || r; else dc := r::uuid; end if;
   select min(l.month) || ' ' || max(l.month) || ' ' || count(distinct l.month) into r from private.fin_budget_lines l where l.budget_id = dc; if r <> y || '-04-01 ' || y + 1 || '-03-01 12' then v := v || ' ' || r; end if;
-  r := pg_temp.seen(uo, org, dc, 'wages', 3); if r <> 'food_drink 600000, shared 250000' then v := v || ' March stays March ' || r; end if;
+  r := pg_temp.seen(uo, org, dc, 'wages', 3); if r <> 'food_drink 624000, shared 250000' then v := v || ' the March after the rise ' || r; end if;
   update private.fin_settings s set year_start_month = 1 where s.organisation_id = org;
   if v = '' then passed := passed + 1; else fails := fails || ('B19' || v); end if;
 
@@ -540,6 +540,106 @@ begin
   end loop;
   if v = '' then passed := passed + 1; else fails := fails || ('B27' || v); end if;
 
+  -- B28 the approved budgets of the properties hold nothing of what the business pays itself: those lines are empty, and named, until somebody fills them in
+  v := '';
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L)', org, q.l, q.x, q.s)) from (values
+    (loc, 'insurance', 'business_wide'), (loc2, 'insurance', 'business_wide'), (loc, 'it', 'business_wide'), (loc2, 'marketing', 'both')) q(l, x, s);
+  select b.id into d5 from private.fin_budgets b where b.location_id = loc2 and b.year_start = y0 and b.status = 'approved';
+  insert into private.fin_budget_lines (budget_id, month, area, line, base_pence, amount_pence) select d5, m, 'shared', x, 700, 700 from private.fin_budget_months(y0) m, unnest(array['it', 'marketing', 'training']) x;
+  r := pg_temp.start(uo, org, jsonb_build_object('year', y, 'name', 'Paid by the business', 'from', 'properties')); if r like 'ERR%' then v := v || ' start ' || r; end if; dc := pg_temp.id(r);
+  foreach r in array array['insurance', 'it', 'marketing'] loop
+    if pg_temp.seen(uo, org, dc, r, 5) <> 'shared missing' then v := v || ' ' || r || ' ' || pg_temp.seen(uo, org, dc, r, 5); end if;
+  end loop;
+  r := pg_temp.seen(uo, org, dc, 'training', 5); if r <> 'shared 700' then v := v || ' training ' || r; end if;
+  r := pg_temp.js(pg_temp.budget(uo, org, dc)) #>> '{notes,to_fill}'; if r is distinct from '["it", "marketing", "insurance"]' then v := v || ' named ' || coalesce(r, 'none'); end if;
+  if pg_temp.move(uo, org, dc, 'sent') not like 'ERR:22023:Some lines are not filled in%' then v := v || ' sent;'; end if;
+  for r, k in select distinct l.area, l.line from private.fin_budget_lines l where l.budget_id = dc and l.amount_pence is null and l.line <> 'insurance' loop
+    v := v || pg_temp.save(uo, org, dc, r, k, jsonb_build_object('months', pg_temp.months(1000)));
+  end loop;
+  if pg_temp.move(uo, org, dc, 'sent') not like 'ERR:22023:Some lines are not filled in%' then v := v || ' sent without insurance;'; end if;
+  v := v || pg_temp.save(uo, org, dc, 'shared', 'insurance', jsonb_build_object('months', pg_temp.months(1000))) || pg_temp.move(uo, org, dc, 'sent') || pg_temp.move(uo, org, dc, 'draft');
+  if v = '' then passed := passed + 1; else fails := fails || ('B28' || v); end if;
+
+  -- B29 only the whole business has company tax: a copy for one property goes without it, and says so
+  v := '';
+  v := v || pg_temp.save(uo, org, dc, 'shared', 'tax', jsonb_build_object('months', pg_temp.months(900)));
+  r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'From the whole', 'from', 'budget', 'budget_id', dc, 'reason', 'Look')); if r like 'ERR%' then v := v || ' start ' || r; end if; d5 := pg_temp.id(r);
+  r := pg_temp.seen(uo, org, d5, 'tax', 1); if r <> 'none' then v := v || ' tax ' || r; end if;
+  r := pg_temp.js(pg_temp.budget(uo, org, d5)) #>> '{notes,left_out}'; if r is distinct from '["tax"]' then v := v || ' says ' || coalesce(r, 'nothing'); end if;
+  if pg_temp.seen(uo, org, d5, 'it', 1) <> 'shared 1000' then v := v || ' the rest;'; end if;
+  r := pg_temp.start(uo, org, jsonb_build_object('year', y, 'name', 'Whole again', 'from', 'budget', 'budget_id', dc)); d6 := pg_temp.id(r);
+  if pg_temp.seen(uo, org, d6, 'tax', 1) <> 'shared 900' or pg_temp.js(pg_temp.budget(uo, org, d6)) #> '{notes,left_out}' is not null then v := v || ' the whole business keeps it;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B29' || v); end if;
+
+  -- B30 which months came from an earlier year, for whoever approves; a copy for the same year still has them, one for another year not
+  v := '';
+  select jsonb_agg(jsonb_build_object('month', m, 'from', (m - interval '2 years')::date) order by m) into j from private.fin_budget_months(y0) m where m - interval '1 year' >= date_trunc('month', private.org_today(org));
+  r := pg_temp.start(ug, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Months', 'from', 'year_before')); if r like 'ERR%' then v := v || ' start ' || r; end if; d5 := pg_temp.id(r);
+  if pg_temp.js(pg_temp.budget(ua, org, d5)) #> '{notes,older}' is distinct from j then v := v || ' months ' || coalesce(pg_temp.js(pg_temp.budget(ua, org, d5)) #>> '{notes,older}', 'none') || ' not ' || coalesce(j::text, 'none'); end if;
+  r := pg_temp.start(ug, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Months 2', 'from', 'budget', 'budget_id', d5)); if pg_temp.js(pg_temp.budget(ua, org, pg_temp.id(r))) #> '{notes,older}' is distinct from j then v := v || ' the copy;'; end if;
+  r := pg_temp.start(ug, org, jsonb_build_object('location_id', loc, 'year', y + 1, 'name', 'Months 3', 'from', 'budget', 'budget_id', d5)); if pg_temp.js(pg_temp.budget(ua, org, pg_temp.id(r))) #> '{notes,older}' is not null then v := v || ' another year;'; end if;
+  -- the records of December 2025 stand in for those of a December that has not ended
+  if private.fin_budget_older(org, y0, 'two_years_before') is not null then v := v || ' two years before;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B30' || v); end if;
+
+  -- B31 rises that start during a year are in force in every month of a later one; a copy for the same year keeps its months
+  v := '';
+  r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Rises', 'from', 'empty')); if r like 'ERR%' then v := v || ' start ' || r; end if; d5 := pg_temp.id(r);
+  delete from private.fin_budget_lines l where l.budget_id = d5;
+  v := v || pg_temp.save(uo, org, d5, 'rooms', 'sales_rooms', jsonb_build_object('months', pg_temp.months(50000))) || pg_temp.save(uo, org, d5, 'rooms', 'laundry', jsonb_build_object('months', pg_temp.months(10001)))
+         || pg_temp.save(uo, org, d5, 'shared', 'energy', jsonb_build_object('months', pg_temp.months(333))) || pg_temp.save(uo, org, d5, 'shared', 'wages', jsonb_build_object('months', pg_temp.months(20050)))
+         || pg_temp.save(uo, org, d5, 'rooms', 'commissions', '{"how": "share", "share_bp": 1500}')
+         || pg_temp.assume(uo, org, d5, jsonb_build_object('price_rise_bp', 250, 'price_rise_from', make_date(y, 4, 1), 'energy_rise_bp', 700, 'energy_rise_from', make_date(y, 10, 1), 'pay_rise_bp', 300, 'pay_rise_from', make_date(y, 4, 1)));
+  r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y + 1, 'name', 'Risen', 'from', 'budget', 'budget_id', d5)); if r like 'ERR%' then v := v || ' copy ' || r; end if; d6 := pg_temp.id(r);
+  -- 10,001 x 1.025 = 10,251.025; 333 x 1.07 = 356.31; 20,050 x 1.03 = 20,651.5, a half goes up; 15% of 50,000 stays 7,500
+  foreach n in array array[1, 3, 4, 12]::bigint[] loop
+    select string_agg(l.line || ' ' || l.amount_pence, ', ' order by l.line) into r from private.fin_budget_lines l where l.budget_id = d6 and l.month = make_date(y + 1, n::int, 1);
+    if r <> 'commissions 7500, energy 356, laundry 10251, sales_rooms 50000, wages 20652' then v := v || ' month ' || n || ' ' || r; end if;
+  end loop;
+  if exists (select 1 from private.fin_budget_drivers x where x.budget_id = d6) then v := v || ' a rise again;'; end if;
+  r := pg_temp.js(pg_temp.budget(uo, org, d6)) #>> '{notes,rises}';
+  if r::jsonb is distinct from jsonb_build_array(jsonb_build_object('rise', 'energy_rise', 'from', make_date(y, 10, 1)), jsonb_build_object('rise', 'pay_rise', 'from', make_date(y, 4, 1)), jsonb_build_object('rise', 'price_rise', 'from', make_date(y, 4, 1))) then v := v || ' says ' || coalesce(r, 'nothing'); end if;
+  r := pg_temp.budget(ug, org, d6); if r like 'ERR%' or r ~ 'pay_rise' or r !~ 'price_rise' then v := v || ' the pay rise is told;'; end if;
+  r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Same year', 'from', 'budget', 'budget_id', d5)); d6 := pg_temp.id(r);
+  select string_agg(l.amount_pence::text, ' ' order by l.month) into r from private.fin_budget_lines l where l.budget_id = d6 and l.line = 'laundry' and extract(month from l.month) in (3, 4); if r <> '10001 10251' then v := v || ' same year ' || r; end if;
+  if (select count(*) from private.fin_budget_drivers x where x.budget_id = d6) <> 3 or pg_temp.js(pg_temp.budget(uo, org, d6)) #> '{notes,rises}' is not null then v := v || ' rises of the same year;'; end if;
+  -- an earlier year is before the rise
+  r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y - 1, 'name', 'Before', 'from', 'budget', 'budget_id', d5)); d6 := pg_temp.id(r);
+  select string_agg(distinct l.amount_pence::text, ' ') into r from private.fin_budget_lines l where l.budget_id = d6 and l.line = 'laundry'; if r <> '10001' then v := v || ' an earlier year ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B31' || v); end if;
+
+  -- B32 the first month of the year changes: for each place and month one approved budget counts, the one approved last
+  v := '';
+  select b.id into d5 from private.fin_budgets b where b.location_id = loc and b.year_start = y0 and b.status = 'approved';
+  update private.fin_budgets b set approved_at = now() - interval '1 day' where b.id = d5;
+  update private.fin_settings s set year_start_month = 4 where s.organisation_id = org;
+  r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'From April', 'from', 'budget', 'budget_id', d5)); if r like 'ERR%' then v := v || ' start ' || r; end if; d6 := pg_temp.id(r);
+  v := v || pg_temp.move(uo, org, d6, 'sent') || pg_temp.move(ua, org, d6, 'approved', null, true);
+  if (select b.status from private.fin_budgets b where b.id = d5) <> 'approved' then v := v || ' the old one is not approved any more;'; end if;
+  k := 'select public.fin_budget_rows(%L, %L, %L, %L)::text';
+  j := pg_temp.js(pg_temp.as_user(uo, format(k, org, loc, make_date(y, 5, 1), make_date(y, 5, 1))));
+  if j #>> '{budgets,0,id}' <> d6::text or jsonb_array_length(j -> 'budgets') <> 1 then v := v || ' May has ' || (j ->> 'budgets'); end if;
+  if (select count(*) from jsonb_array_elements(j -> 'rows') q where q ->> 'line' = 'sales_rooms') <> 1 then v := v || ' twice in May;'; end if;
+  j := pg_temp.js(pg_temp.as_user(uo, format(k, org, loc, make_date(y, 1, 1), make_date(y, 4, 1))));
+  if (select count(*) from jsonb_array_elements(j -> 'rows') q where q ->> 'line' = 'sales_rooms') <> 4 or jsonb_array_length(j -> 'budgets') <> 2 then v := v || ' January to April;'; end if;
+  -- both pages say which months each is used for
+  foreach dc in array array[d5, d6] loop
+    select string_agg(coalesce(q.x ->> 'month', '?') || case when q.x ->> 'id' = d5::text then 'o' else 'n' end, ' ' order by q.x ->> 'month') into r from jsonb_array_elements(pg_temp.js(pg_temp.budget(ug, org, dc)) -> 'used') q(x);
+    if r is distinct from (select string_agg(m || case when m < make_date(y, 4, 1) then 'o' else 'n' end, ' ' order by m) from private.fin_budget_months(case when dc = d5 then y0 else make_date(y, 4, 1) end) m) then v := v || ' used ' || coalesce(r, 'nothing'); end if;
+  end loop;
+  -- a total of wages only where the budget counts, so two approved ones are not compared either; and only those weeks go to the Rota
+  update private.fin_budgets b set wage_people = 60 where b.id in (d5, d6);
+  if pg_temp.seen(uw, org, d5, 'wages', 3) !~ 'all [0-9]+' or pg_temp.seen(uw, org, d5, 'wages', 5) !~ 'budget_not_used' or pg_temp.seen(uw, org, d5, 'wages', 5) ~ 'all [0-9]+' then v := v || ' totals ' || pg_temp.seen(uw, org, d5, 'wages', 3) || '; ' || pg_temp.seen(uw, org, d5, 'wages', 5); end if;
+  r := pg_temp.as_user(uo, format('select max(q.week_start) + 6 from public.fin_budget_to_rota(%L, %L, false) q', org, d5)); if r like 'ERR%' or r = '' or r::date >= make_date(y, 4, 1) then v := v || ' the rota until ' || r; end if;
+  -- approved again later, the other way round
+  update private.fin_budgets b set approved_at = now() + interval '1 hour' where b.id = d5;
+  j := pg_temp.js(pg_temp.as_user(uo, format(k, org, loc, make_date(y, 5, 1), make_date(y, 5, 1)))); if j #>> '{budgets,0,id}' <> d5::text or jsonb_array_length(j -> 'budgets') <> 1 then v := v || ' the last approved;'; end if;
+  -- one budget alone says nothing about months
+  update private.fin_budgets b set status = 'replaced' where b.id = d6;
+  if pg_temp.js(pg_temp.budget(uo, org, d5)) #> '{used}' <> 'null' then v := v || ' alone;'; end if;
+  update private.fin_settings s set year_start_month = 1 where s.organisation_id = org;
+  if v = '' then passed := passed + 1; else fails := fails || ('B32' || v); end if;
+
   -- B20 the Rota: an offer that somebody who can see pay accepts, for enough people, whole weeks that have not started
   v := '';
   r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'For the rota', 'from', 'budget', 'budget_id', d1, 'reason', 'Days')); dc := pg_temp.id(r); if r like 'ERR%' then v := v || ' start ' || r; end if;
@@ -603,7 +703,7 @@ begin
   if v = '' then passed := passed + 1; else fails := fails || ('B22' || v); end if;
 
   if cardinality(fails) > 0 then
-    raise exception 'FINANCE BUDGETS TESTS FAILED (%/27): %', passed, array_to_string(fails, ' | ');
+    raise exception 'FINANCE BUDGETS TESTS FAILED (%/32): %', passed, array_to_string(fails, ' | ');
   end if;
-  raise exception 'FINANCE BUDGETS TESTS PASSED (%/27)', passed;
+  raise exception 'FINANCE BUDGETS TESTS PASSED (%/32)', passed;
 end $t$;

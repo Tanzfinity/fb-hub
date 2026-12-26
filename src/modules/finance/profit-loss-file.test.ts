@@ -168,6 +168,7 @@ describe("the budget beside the amounts", () => {
           r[labels.indexOf("Budget")],
           r[labels.indexOf("Share, budget")],
           r[labels.indexOf("Difference")],
+          r[labels.indexOf("Against budget")],
         ];
       },
     };
@@ -183,12 +184,54 @@ describe("the budget beside the amounts", () => {
   it("has no columns without an approved budget", () => {
     expect(table(BASE, null).labels).not.toContain("Budget");
   });
-  it("is the amount less the budget, and a line that only the budget has is not known", () => {
+  it("is the amount less the budget, with better or worse in words; a line without an entry counts as nothing spent, as in the profit", () => {
     const x = table(BASE, BUDGET);
-    expect(x.of(messages.finance.lines.sales_rooms)).toEqual([5_000_000, 55.6, 1_000_000]);
-    expect(x.of(messages.finance.lines.energy)).toEqual([300_000, 3.3, "Not known"]);
+    expect(x.of(messages.finance.lines.sales_rooms)).toEqual([
+      5_000_000,
+      55.6,
+      1_000_000,
+      "Better than budget",
+    ]);
+    expect(x.of(messages.finance.lines.energy)).toEqual([
+      300_000,
+      3.3,
+      -300_000,
+      "Better than budget",
+    ]);
+    expect(x.of(messages.finance.lines.rent)).toEqual([
+      "Not in the budget",
+      "Not in the budget",
+      800_000,
+      "Worse than budget",
+    ]);
+    expect(x.of(messages.finance.lines.sales_food_drink).slice(2)).toEqual([0, "On budget"]);
     // 90,000 - 12,000 - 3,000
-    expect(x.of("EBITDA").slice(0, 2)).toEqual([7_500_000, 83.3]);
+    expect(x.of("EBITDA")).toEqual([7_500_000, 83.3, 700_000, "Better than budget"]);
+  });
+  it("the differences of the lines add up to that of EBITDA; a missing amount leaves both unknown", () => {
+    const lines = ["sales_rooms", "sales_food_drink", "stock_food", "energy", "rent"] as const;
+    const x = table(BASE, BUDGET);
+    const sum = lines.reduce(
+      (n, k) => n + (k.startsWith("sales") ? 1 : -1) * Number(x.of(messages.finance.lines[k])[2]),
+      0,
+    );
+    expect(sum).toBe(x.of("EBITDA")[2]);
+    const gap = table([...BASE, row("shared", "energy", null, { status: "missing" })], BUDGET);
+    for (const name of [messages.finance.lines.energy, "EBITDA"])
+      expect(gap.of(name).slice(2)).toEqual(["Not known", "Not known"]);
+  });
+  it("a cost that the business holds is nothing at the property, as in its profit", () => {
+    const held = row("shared", "energy", null, {
+      status: "held_by_business",
+      source: "business_wide",
+    });
+    expect(table([...BASE, held], BUDGET).of(messages.finance.lines.energy)[2]).toBe(-300_000);
+  });
+  it("nothing is known of a month without any figures", () => {
+    expect(table([], BUDGET).of(messages.finance.lines.energy).slice(2)).toEqual([
+      "Not known",
+      "Not known",
+    ]);
   });
   it("hides the difference when either of them holds wages that are hidden", () => {
     const wages = (rows: FinRow[]) => [
@@ -200,9 +243,13 @@ describe("the budget beside the amounts", () => {
       [BASE, wages(BUDGET)],
       [[...BASE, ...HIDDEN], wages(BUDGET)],
     ]) {
-      const [, , difference] = table(now, then, false).of("EBITDA");
-      expect(difference).toBe("Hidden");
+      expect(table(now, then, false).of("EBITDA").slice(2)).toEqual(["Hidden", "Hidden"]);
     }
-    expect(table(BASE, wages(BUDGET), false).of("EBITDA")).toEqual(["Hidden", "Hidden", "Hidden"]);
+    expect(table(BASE, wages(BUDGET), false).of("EBITDA")).toEqual([
+      "Hidden",
+      "Hidden",
+      "Hidden",
+      "Hidden",
+    ]);
   });
 });

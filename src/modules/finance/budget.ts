@@ -104,6 +104,15 @@ export type Budget = BudgetHead & {
   }[];
   purchases?: Purchase[];
   assumed_at?: number;
+  /** What starting it did: the months from an earlier year, the rises already in, what was not copied or is still to fill in. */
+  notes?: {
+    older?: { month: string; from: string }[];
+    rises?: { rise: Rise; from: string }[];
+    left_out?: string[];
+    to_fill?: string[];
+  };
+  /** The approved budget of each month, when another one covers some of the same. */
+  used?: { month: string; id: string; name: string; version: number }[] | null;
   /** Goes with every move, so an old page never moves other figures. */
   revision?: number;
   wage_people?: number | null;

@@ -27,6 +27,7 @@ import {
   type Span,
 } from "@/modules/finance/profit-loss";
 import { loadPlan } from "@/modules/finance/budget-load";
+import { planWords } from "@/modules/finance/budget-notes";
 import { loadView } from "@/modules/finance/profit-loss-load";
 import type { FinanceSetup } from "@/modules/finance/setup";
 
@@ -188,9 +189,7 @@ async function Figures({ ws, setup, place, month, span, part, now }: View) {
             to === now && t("pl.openNow", { month: formatMonth(to) }),
             data.workedOutAt && t("pl.asOf", { when: formatDateTime(data.workedOutAt) }),
             t("pl.delay"),
-            plan
-              ? t("pl.budget.from", { name: plan.name, version: plan.version })
-              : t("pl.budget.none"),
+            plan ? planWords(t, plan.budgets) : t("pl.budget.none"),
           ]
             .filter(Boolean)
             .join(" ")}

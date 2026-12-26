@@ -78,6 +78,8 @@ const ADDS: ReadonlySet<string> = new Set<LineKey>([
   "sales_other",
   "interest_received",
 ]);
+/** More of it is better: sales, and interest received. */
+export const addsToProfit = (line: LineKey) => ADDS.has(line);
 /**
  * Below EBITDA: a month without a row for one of these has not been answered. Nobody can assume that there is no
  * depreciation, interest or tax: it is entered, or the business says that it has none.
@@ -135,6 +137,7 @@ export const HIDDEN_REASONS = [
   "property_pay_recorded",
   "accounts_not_matched",
   "budget_not_approved",
+  "budget_not_used",
   "budget_people",
   "budget_mixed",
   "budget_whole_business",

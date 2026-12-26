@@ -1,6 +1,7 @@
 import { formatPence } from "@/core/money";
 import { formatMonth } from "./months";
-import { PARTS, type Cell, type PlRow, type Term } from "./profit-loss";
+import { gapsOf, PARTS, type Cell, type PlRow, type PlView, type Term } from "./profit-loss";
+import { addsToProfit, lineSection, type LineKey } from "./statement";
 
 /** The words of the profit and loss, the same on the screen and in a download. `t` is the "finance" namespace. */
 export type Say = (key: string, values?: Record<string, string | number>) => string;
@@ -84,9 +85,48 @@ export function howShare(t: Say, row: PlRow, sales: Cell): string {
 /** A difference with its sign: "+£1,200.00", "−£12.00", "£0.00". */
 export const signedPence = (pence: number) =>
   pence === 0 ? formatPence(0) : `${pence > 0 ? "+" : "\u2212"}${formatPence(Math.abs(pence))}`;
-/** The amount less the budget. Hidden when either is; not known when either is. */
-export function differenceWords(t: Say, now: Cell, plan: Cell | undefined): string {
-  if (now.word === "hidden" || plan?.word === "hidden") return t("pl.words.hidden");
-  if (now.pence === null || plan?.pence === null) return t("pl.budget.unknown");
-  return signedPence(now.pence - (plan?.pence ?? 0));
+
+export type Difference = {
+  /** The amount less the budget; null when it is not known or hidden. */
+  pence: number | null;
+  words: string;
+  /** Better or worse than the budget; the same words as above when there is no amount. */
+  verdict: string;
+};
+/**
+ * One row against the budget. It counts as the profit counts it, so the rows add up to the totals: nothing entered, or a cost
+ * that the business holds, is nothing spent, and a missing amount leaves the row and the totals unknown.
+ */
+export function differenceOf(
+  t: Say,
+  view: PlView,
+  /** null: only the budget has the row. */
+  now: Cell | null,
+  plan: Cell | undefined,
+  row: Pick<PlRow, "key" | "kind">,
+): Difference {
+  const none = (words: string): Difference => ({ pence: null, words, verdict: words });
+  if (now?.word === "hidden" || plan?.word === "hidden") return none(t("pl.words.hidden"));
+  const wages = row.key === "pay" ? ["wages", "employer_costs"] : [row.key];
+  const open = view.empty || gapsOf(view).some((k) => wages.includes(k));
+  const amount = now ? (now.word === "held_by_business" ? 0 : now.pence) : open ? null : 0;
+  if (amount === null || plan?.pence === null) return none(t("pl.budget.unknown"));
+  const pence = amount - (plan?.pence ?? 0);
+  const cost = row.kind === "line" && (row.key === "pay" || !addsToProfit(row.key as LineKey));
+  const neutral =
+    row.kind === "line" && row.key !== "pay" && lineSection(row.key as LineKey) === "unmatched";
+  const key = pence === 0 ? "same" : pence > 0 === !cost ? "better" : "worse";
+  return {
+    pence,
+    words: signedPence(pence),
+    verdict: neutral ? t("pl.budget.unknown") : t(`pl.budget.verdict.${key}`),
+  };
 }
+
+/** The budget of a row. A row that the budget has not says so: nobody could have entered it. */
+export const planWord = (t: Say, plan: Cell | undefined) =>
+  !plan
+    ? t("pl.budget.absent")
+    : plan.pence === null && plan.word !== "hidden"
+      ? t("budgets.table.notFilled")
+      : amountWords(t, plan);

@@ -36,6 +36,7 @@ import {
   type LineYear,
   type Rise,
 } from "@/modules/finance/budget";
+import { noteWords } from "@/modules/finance/budget-notes";
 import { loadBudget, loadBudgets, loadRotaOffer } from "@/modules/finance/budget-load";
 import { changeOf, groupsOf, roomFigures, tableOf } from "@/modules/finance/budget-table";
 import {
@@ -410,6 +411,7 @@ function Approval({ t, b, on }: { t: Say; b: Budget; on: On }) {
     b.approved_changed && t("budgets.move.wasChanged"),
     b.approved_unseen && t("budgets.move.wasUnseen"),
     b.status === "replaced" && t("budgets.move.replaced"),
+    ...noteWords(t, b),
   ].filter((x): x is string => !!x);
   return (
     <TintBox

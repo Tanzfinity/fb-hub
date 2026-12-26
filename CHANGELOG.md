@@ -12,6 +12,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Wages stay hidden** from people who can't see pay: in the lines, EBITDA, differences, department parts and files.
 - New guide in the Help Centre: Plan a yearly budget and have it approved.
 - **After the security review**: a copy keeps everybody who made its figures, so they can't approve it themselves; an old page can't approve, return, send or delete other figures; a wage total shows only on the approved budget; the number of people isn't carried to another place; mixed wages aren't offered to the Rota; and the business's own pay stays hidden while anybody has a pay rate.
+- **After the check of the sums**: a business budget made from its properties leaves the costs that the business pays itself empty and names them; when the year of a business changes, each month uses one approved budget, the one approved last, and the page says which; a copy for a later year starts after the rises of the old one; a property's copy leaves out company tax and says so; the page names the months that came from an earlier year. In the profit and loss, a budgeted line with nothing entered has its whole budget as the difference, so the rows add up to the totals; every difference says better or worse; and a line without a budget says "Not in the budget".
 
 ## Finance: five corrections (26/12/2026, not live yet)
 

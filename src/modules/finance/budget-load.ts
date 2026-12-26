@@ -27,7 +27,11 @@ export const loadBudget = cache(async (ws: Workspace, id: string): Promise<Budge
   return data as unknown as Budget;
 });
 
-export type PlanView = { view: PlView; name: string; version: number };
+export type PlanView = {
+  view: PlView;
+  /** More than one when the first month of the business's year changed. */
+  budgets: { name: string; version: number }[];
+};
 
 /**
  * The approved budget for the months of a profit and loss, through the same view, so it hides the same. Null unless it has
@@ -62,7 +66,7 @@ export async function loadPlan(
         inUse: () => (place === null ? [] : [place]),
       })
     : budgetView(list, place, o.seesPay);
-  return { view, name: budgets[0].name, version: budgets[0].version };
+  return { view, budgets: budgets.map(({ name, version }) => ({ name, version })) };
 }
 
 export type RotaOffer = {

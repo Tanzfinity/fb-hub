@@ -97,6 +97,8 @@ export type PlView = {
   statement: Statement;
   /** Whether any amount is an estimate. */
   estimate: boolean;
+  /** Nothing was worked out, so nothing is known: not the same as nothing spent. */
+  empty: boolean;
 };
 
 const GAPS = ["choose_source", "not_connected", "missing"] as const;
@@ -288,6 +290,7 @@ export function buildView(
       parts: [],
       statement: st,
       estimate,
+      empty: rows.length === 0,
     };
   }
 
@@ -397,6 +400,7 @@ export function buildView(
     parts: PARTS.filter((a) => rows.some((r) => r.area === a)).map((a) => partRow(a, a)),
     statement: st,
     estimate,
+    empty: rows.length === 0,
   };
 }
 

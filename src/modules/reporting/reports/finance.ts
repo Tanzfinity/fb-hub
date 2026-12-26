@@ -5,6 +5,7 @@ import { addDays, formatDateTime } from "@/core/time";
 import type { ReportFile } from "@/lib/report-file/model";
 import { loadSetup } from "@/modules/finance/data";
 import { loadPlan } from "@/modules/finance/budget-load";
+import { planWords } from "@/modules/finance/budget-notes";
 import { addMonths, formatMonth, monthOf, monthsBetween } from "@/modules/finance/months";
 import type { Say } from "@/modules/finance/pl-words";
 import { gapsOf, type Part } from "@/modules/finance/profit-loss";
@@ -53,7 +54,7 @@ export async function profitLossFile(
     if (!now) throw new ReportBusy();
     const before = await loadView(ws, setup, place.id, year, part).catch(() => null);
     const plan = await loadPlan(ws, place.id, { from, to }, { seesPay: setup.sees_pay, part });
-    if (plan) plans.push(t("pl.budget.from", { name: plan.name, version: plan.version }));
+    if (plan) plans.push(planWords(t, plan.budgets));
     current &&= now.data.current;
     if (now.data.workedOutAt) worked.push(now.data.workedOutAt);
     inputs.push({

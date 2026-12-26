@@ -290,6 +290,10 @@ Where this differs from the section above, this is right. The rule for showing p
 - A budget can be downloaded (Excel, CSV, PDF), changed and uploaded into a draft. Everything in the file is saved or nothing is, and the lines that changed are named. Hidden wages stay as they are.
 - The offer to the Rota has whole weeks from the next Monday, and only the wages line. It needs pay access. Weeks that already have a budget keep it, unless the person ticks to replace them.
 - People with only `finance.budget` or `finance.approve_budget` see Budgets and no other Finance page.
+- **After the two reviews (26/12/2026).** Only the approved budget gives a reader of wage totals a total. A move carries the revision of the page. Everybody who made the figures is carried into copies. A budget added up from the properties leaves every line that the business pays itself, wholly or in part, empty until somebody fills in the whole amount.
+- For each place and month one approved budget counts, the one approved last (`private.fin_budget_of()`); two can only cover the same month when the first month of the year changed. The profit and loss, the wage total and the offer to the Rota all follow it, and the budget's page lists its months.
+- A copy for another year has the rises that have started by each of its months in the amounts, rounded once, and no rises of its own. For a later year that is every month, unless its year overlaps the old one before the rise. A copy for the same year is unchanged. The page says which rises, which months came from an earlier year, and that company tax was not copied to a property (`fin_budgets.notes`).
+- In the profit and loss, a row counts against the budget as the profit counts it: nothing entered, or a cost that the business holds, is nothing spent; a missing amount leaves the row and the totals not known. Each difference says better or worse than budget, in a column of its own in files.
 
 ### Task 12: Overview, key figures and finish
 

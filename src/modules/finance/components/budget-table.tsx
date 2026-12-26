@@ -65,7 +65,11 @@ export async function BudgetTable({
           <>
             {/* The phone layout has them to the penny. */}
             {big ? <span className="max-md:hidden">{t("budgets.table.roundNote")} </span> : null}
-            {before?.soFar ? t("budgets.table.soFarNote", { year: before.label }) : null}
+            {before?.soFar ? (
+              t("budgets.table.soFarNote", { year: before.label })
+            ) : (
+              <span className="md:hidden">{t("budgets.table.phoneNote")}</span>
+            )}
           </>
         ) : undefined
       }

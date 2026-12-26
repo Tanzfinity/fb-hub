@@ -8,7 +8,8 @@ import {
   shareOf,
   shareWords,
   amountWords,
-  differenceWords,
+  differenceOf,
+  planWord,
   type Say,
 } from "./pl-words";
 import { gapsOf, extraRows, findRow, type Cell, type PlRow, type PlView } from "./profit-loss";
@@ -38,16 +39,12 @@ export function profitLossSections(t: Say, input: FileInput): Section[] {
   const planned = (row: PlRow, now: Cell | null): FileCell[] => {
     if (!plan) return [];
     const cell = findRow(plan, row.key)?.cell;
-    const less = now ? differenceWords(t, now, cell) : null;
+    const less = differenceOf(t, view, now, cell, row);
     return [
-      cell
-        ? (cell.pence ??
-          (cell.word === "hidden" ? amountWords(t, cell) : t("budgets.table.notFilled")))
-        : noneWords(t, row.kind),
-      cell ? share(t, cell) : t("pl.marginWords.no_sales"),
-      now && now.pence !== null && cell?.pence !== null
-        ? now.pence - (cell?.pence ?? 0)
-        : (less ?? t(cell?.word === "hidden" ? "pl.words.hidden" : "pl.budget.unknown")),
+      cell?.pence ?? planWord(t, cell),
+      cell ? share(t, cell) : t("pl.budget.absent"),
+      less.pence ?? less.words,
+      less.verdict,
     ];
   };
   const earlier = (row: PlRow): [FileCell, FileCell] => {
@@ -66,6 +63,7 @@ export function profitLossSections(t: Say, input: FileInput): Section[] {
           { label: t("pl.budget.column"), kind: "pence" },
           { label: t("pl.file.budgetShare"), kind: "percent" },
           { label: t("pl.budget.difference"), kind: "pence" },
+          { label: t("pl.budget.against") },
         ] as Section["columns"])
       : []),
     { label: t("pl.yearBefore"), kind: "pence" },

@@ -9840,7 +9840,7 @@
         "steps": {
           "start": {
             "title": "Start the budget",
-            "body": "Open <b>Finance</b>, then <b>Budgets</b>. Under <b>Start a budget</b> choose the property or the whole business <m>1</m>, the year, and what to start from <m>2</m>, such as the year before. Then select <b>Start the budget</b> <m>3</m>. A month without records stays empty, never £0.",
+            "body": "Open <b>Finance</b>, then <b>Budgets</b>. Under <b>Start a budget</b> choose the property or the whole business <m>1</m>, the year, and what to start from <m>2</m>, such as the year before. Then select <b>Start the budget</b> <m>3</m>. A month without records stays empty, never £0. The budget's page says which months came from an earlier year, and which rises were taken over from another budget.",
             "alt": "The form to start a budget, with the property, the year, what to start from and the name."
           },
           "lines": {
@@ -9853,19 +9853,19 @@
           },
           "send": {
             "title": "Send and approve",
-            "body": "Select <b>Send for approval</b> when every month is filled in. Somebody who approves budgets then approves or returns it. You can't approve a budget that you made or sent, unless nobody else can, and then the record says so."
+            "body": "Select <b>Send for approval</b> when every month is filled in. Somebody who approves budgets then approves or returns it. You can't approve a budget that you made or sent, or one copied from yours, unless nobody else can, and then the record says so."
           },
           "change": {
             "title": "Change an approved budget",
-            "body": "An approved budget can't be changed. Select <b>Start a new version</b> and say why. It replaces the old one when it is approved, and both stay in the list."
+            "body": "An approved budget can't be changed. Select <b>Start a new version</b> and say why. It replaces the old one when it is approved, and both stay in the list. If the first month of your business's year changes, two approved budgets can cover the same month: the one approved last is used, and their pages say which months."
           },
           "pay": {
             "title": "Who sees wages",
-            "body": "Wages show only to people who can see pay. With <b>See wage totals</b> a person sees one total, once somebody who can see pay has said how many employees it is for. Everybody else sees <b>Hidden</b>, also for EBITDA."
+            "body": "Wages show only to people who can see pay. With <b>See wage totals</b> a person sees one total in the approved budget, once somebody who can see pay has said how many employees it is for. Everybody else sees <b>Hidden</b>, also for EBITDA."
           },
           "compare": {
             "title": "Compare it with what happens",
-            "body": "The <b>Profit and loss</b> shows the approved budget and the difference beside each amount. The approved wages can also become the weekly wage budgets in the Rota, when somebody accepts the offer on the budget's page."
+            "body": "The <b>Profit and loss</b> shows the approved budget and the difference beside each amount, with <b>Better than budget</b> or <b>Worse than budget</b> under it. Nothing entered counts as nothing spent. The approved wages can also become the weekly wage budgets in the Rota, when somebody accepts the offer on the budget's page."
           }
         }
       }
@@ -18001,6 +18001,7 @@
       "property_pay_recorded": "Hidden because wages are recorded for a single property in this month too, or for people without a property. The difference could give somebody's pay away.",
       "accounts_not_matched": "Some accounts aren't matched yet. They could hold wages, so only people who can see pay see them.",
       "budget_not_approved": "Hidden until the budget is approved. Only the approved budget shows a wage total: comparing two versions could give somebody's pay away.",
+      "budget_not_used": "Hidden because another approved budget is used for this month. Comparing the two could give somebody's pay away.",
       "budget_people": "Hidden because the budget doesn't say how many people its wages are for. Somebody who can see pay can start a new version and fill it in under What the budget assumes.",
       "budget_mixed": "Hidden because some of the wages in this budget were typed by somebody who can't see pay. Their own amounts could be taken from the total.",
       "budget_whole_business": "Hidden because the budget of the whole business, less those of its properties, would give away the pay of the business itself."
@@ -18891,7 +18892,15 @@
         "phone": "Budget: {amount}",
         "phoneDifference": "Difference: {amount}",
         "from": "The budget is {name}, version {version}. The difference is the amount less the budget.",
-        "unknown": "Not known"
+        "fromSeveral": "The budget comes from {names}, and {last}. The difference is the amount less the budget.",
+        "unknown": "Not known",
+        "absent": "Not in the budget",
+        "against": "Against budget",
+        "verdict": {
+          "better": "Better than budget",
+          "worse": "Worse than budget",
+          "same": "On budget"
+        }
       }
     },
     "budgets": {
@@ -18926,7 +18935,7 @@
           "file": "A spreadsheet",
           "empty": "An empty budget"
         },
-        "hint": "A month that hasn't ended yet comes from the year before that. A month without records stays empty.",
+        "hint": "A month that hasn't ended yet comes from the year before that. A month without records stays empty. A copy for a later year starts at the prices and pay after the rises of the budget it comes from.",
         "payNote": "You can't see pay, so wages from the records show as Hidden. You can put your own amounts in their place.",
         "budget": "Which budget",
         "reason": "Why it changes",
@@ -18950,6 +18959,21 @@
         "link": "Compare budgets",
         "hidden": "A hidden figure stays hidden here, and so does its difference."
       },
+      "notes": {
+        "older": "{months} {count, plural, one {comes} other {come}} from {from}, because the year before hadn't ended yet.",
+        "riseAll": "The {rise} of {month} is already in the amounts of every month.",
+        "riseFrom": "The {rise} of {month} is already in the amounts from that month on.",
+        "rises": {
+          "pay_rise": "pay rise",
+          "price_rise": "price rise",
+          "energy_rise": "energy price rise"
+        },
+        "leftOut": "Not copied, because only the whole business has it: {lines}.",
+        "toFill": "The business pays these itself for at least one property, so they are still to be filled in: {lines}. Enter the whole amount, with what the properties pay.",
+        "used": "Another approved budget covers some of the same months. For each month, the one approved last is used.",
+        "usedThis": "{months}: this budget.",
+        "usedOther": "{months}: {name}, version {version}."
+      },
       "figures": {
         "sales": "Sales",
         "ebitda": "EBITDA",
@@ -18971,6 +18995,7 @@
         "year": "Year",
         "change": "Change",
         "soFar": "{year} so far",
+        "phoneNote": "Open a row to see its months.",
         "roundNote": "Amounts are rounded to £ thousands here. The lines below have them to the penny.",
         "soFarNote": "{year} isn't over, so there is no change to show yet.",
         "scroll": "Month by month, scroll sideways",
