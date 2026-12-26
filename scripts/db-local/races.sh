@@ -168,7 +168,7 @@ hold="reset role; lock table private.fin_closed_days in access exclusive mode"
 close() { echo "select public.fin_set_month_status('$org', '$1', '2026-06-01', 'locked', null, true)"; }
 one="(select t.membership_id from public.time_entries t where t.location_id = '$pay1' order by t.membership_id limit 1)"
 # as the records say, given out, the wages that are kept and the wages that are told
-kept() { echo "select concat_ws(' ', private.fin_clock_same('$org', m.location_id, m.month, m.rows), (select count(*) from private.fin_releases r where r.month_id = m.id),
+kept() { echo "select concat_ws(' ', private.fin_clock_same('$org', m.location_id, m.month, m.rows, m.pension_bp), (select count(*) from private.fin_releases r where r.month_id = m.id),
   (select sum((x ->> 'amount_pence')::bigint) from jsonb_array_elements(m.rows) x where x ->> 'line' = 'wages')) from private.fin_months m where m.location_id = '$1' and m.status = 'locked'"; }
 race "R15 a pay rise while the month is being closed" \
   "$o1" "$hold; update private.pay_rates set amount_pence = 2000 where membership_id = $one" "$o2" "$(close "$pay1")" "$(kept "$pay1")" "t 1 700000"

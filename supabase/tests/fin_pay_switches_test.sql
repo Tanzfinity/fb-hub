@@ -291,6 +291,19 @@ begin
   perform private.fin_work_out_month(org, sp, '2026-05-01'), private.fin_work_out_month(org, sp, m0);
   if was <> jsonb_build_array(pg_temp.told(ug, org, sp, '2026-05-01'), pg_temp.told(ug, org, sp, m0)) then v := v || ' pension at 100%: ' || pg_temp.told(ug, org, sp, m0); end if;
   r := pg_temp.again(uo, org, sp, '2026-05-01') || pg_temp.told(ug, org, sp, '2026-05-01'); if r <> 'all wages reopened / hidden / ' then v := v || ' pension, closed again: ' || r; end if;
+  -- Three properties, closed one after another. Another pension percentage in between is nobody's pay: the later ones show. It says nothing new, because the
+  -- released amounts are compared with the percentage they were closed with. So two people who earn the same and change places are still found, by the
+  -- National Insurance that only one of them has: the sums of wages alone would not find them.
+  org := pg_temp.biz(uo, ug, 'fin-q-' || sfx); places := array[pg_temp.site(org, ug, 'One'), pg_temp.site(org, ug, 'Two'), pg_temp.site(org, ug, 'Three')];
+  perform pg_temp.person(org, y.l, null, 'salary', 2400000) from unnest(places) y(l), generate_series(1, 7);
+  select m.membership_id into bill from public.employee_assignments m join private.pay_rates p on p.membership_id = m.membership_id where m.location_id = places[1] limit 1;
+  insert into private.staff_personal (membership_id, organisation_id, date_of_birth) values (bill, org, '2008-01-01') on conflict (membership_id) do update set date_of_birth = excluded.date_of_birth;
+  r := pg_temp.close(uo, org, places[1], '2026-05-01') || pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 800}')) || pg_temp.close(uo, org, places[2], '2026-05-01'); if r <> '' then v := v || ' percentage: ' || r; end if;
+  r := pg_temp.told(ug, org, places[2], '2026-05-01'); if r !~ '^shared wages [0-9]+ / ' then v := v || ' after another percentage: ' || r; end if;
+  perform set_config('request.jwt.claims', '', true);
+  update public.employee_assignments m set location_id = places[3] where m.membership_id = bill;
+  update public.employee_assignments m set location_id = places[1] where m.id = (select o.id from public.employee_assignments o join private.pay_rates p on p.membership_id = o.membership_id where o.location_id = places[3] and o.membership_id <> bill limit 1);
+  r := pg_temp.close(uo, org, places[3], '2026-05-01') || pg_temp.told(ug, org, places[3], '2026-05-01'); if r !~ '^all wages pay_changed' then v := v || ' two who changed places: ' || r; end if;
   -- a department changes while Finance is switched off
   org := pg_temp.biz(uo, ug, 'fin-i-' || sfx); sp := pg_temp.site(org, ug, 'Switched');
   perform pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'salary', 2400000 + i) from generate_series(1, 6) i; perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 2500000 + i) from generate_series(1, 5) i;

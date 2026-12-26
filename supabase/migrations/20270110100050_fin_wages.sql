@@ -53,7 +53,8 @@ values ('2026-04-06', '2027-04-05', 1500, 41700, 418900, 52000, 418917, 'publish
 
 -- One row for each person, property (null = people who belong to no property) and part of the business.
 -- Pence are not rounded here: that happens once, for each stored row. Never return this to a browser.
-create function private.fin_wage_parts(p_org uuid, p_month date)
+-- p_pension_bp: another pension percentage than the one in the settings.
+create function private.fin_wage_parts(p_org uuid, p_month date, p_pension_bp integer default null)
 returns table (location_id uuid, membership_id uuid, area text, wages_pence numeric, employer_pence numeric, agency boolean,
                uncosted boolean, no_department boolean, minutes bigint)
 language sql stable security definer set search_path = '' set jit = 'off' as $$
@@ -61,7 +62,7 @@ language sql stable security definer set search_path = '' set jit = 'off' as $$
     select date_trunc('month', p_month)::date as m0, (date_trunc('month', p_month) + interval '1 month - 1 day')::date as m1
   ), cfg as (
     select m.m0, m.m1, m.m1 - m.m0 + 1 as days, m.m0::timestamp at time zone 'Europe/London' as t0,
-      (m.m1 + 1)::timestamp at time zone 'Europe/London' as t1, (private.fin_settings_of(p_org)).pension_bp as pension_bp,
+      (m.m1 + 1)::timestamp at time zone 'Europe/London' as t1, coalesce(p_pension_bp, (private.fin_settings_of(p_org)).pension_bp) as pension_bp,
       (select case when count(*) = 1 then (array_agg(l.id))[1] end from public.locations l
        where l.organisation_id = p_org and (l.archived_at is null or l.archived_at >= m.m0::timestamp at time zone 'Europe/London')) as only_location
     from months m
@@ -184,22 +185,22 @@ language sql stable security definer set search_path = '' set jit = 'off' as $$
 $$;
 
 -- The same for one property.
-create function private.fin_wage_people(p_org uuid, p_location uuid, p_month date)
+create function private.fin_wage_people(p_org uuid, p_location uuid, p_month date, p_pension_bp integer default null)
 returns table (membership_id uuid, area text, wages_pence numeric, employer_pence numeric, agency boolean,
                uncosted boolean, no_department boolean, minutes bigint)
 language sql stable security definer set search_path = '' as $$
   select w.membership_id, w.area, w.wages_pence, w.employer_pence, w.agency, w.uncosted, w.no_department, w.minutes
-  from private.fin_wage_parts(p_org, p_month) w where w.location_id is not distinct from p_location;
+  from private.fin_wage_parts(p_org, p_month, p_pension_bp) w where w.location_id is not distinct from p_location;
 $$;
 
-create or replace function private.fin_wage_rows(p_org uuid, p_location uuid, p_month date)
+create or replace function private.fin_wage_rows(p_org uuid, p_location uuid, p_month date, p_pension_bp integer default null)
 returns table (area text, line text, pence bigint, status text, source text)
 language sql stable security definer set search_path = '' set jit = 'off' as $$
   with o as (
     select (select s.owner = 'clock' and s.connected from private.fin_source(p_org, p_location, 'wages', p_month) s) as wages,
            (select s.owner = 'clock' and s.connected from private.fin_source(p_org, p_location, 'agency', p_month) s) as agency
   ), w as materialized (
-    select x.* from o cross join lateral private.fin_wage_people(p_org, p_location, p_month) x
+    select x.* from o cross join lateral private.fin_wage_people(p_org, p_location, p_month, p_pension_bp) x
     where (o.wages or o.agency) and case when x.agency then o.agency else o.wages end
   ), a as (
     select w.area, w.agency, sum(w.wages_pence) as pence, bool_or(w.uncosted) as uncosted,
@@ -215,4 +216,4 @@ language sql stable security definer set search_path = '' set jit = 'off' as $$
   from a where not a.agency;
 $$;
 
-revoke all on function private.fin_wage_parts(uuid, date), private.fin_wage_people(uuid, uuid, date), private.fin_wage_rows(uuid, uuid, date) from public, anon, authenticated;
+revoke all on function private.fin_wage_parts(uuid, date, integer), private.fin_wage_people(uuid, uuid, date, integer), private.fin_wage_rows(uuid, uuid, date, integer) from public, anon, authenticated;

@@ -115,7 +115,7 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- Wages, employer costs and agency from clocked hours and pay: completed in 5/7.
-create function private.fin_wage_rows(p_org uuid, p_location uuid, p_month date)
+create function private.fin_wage_rows(p_org uuid, p_location uuid, p_month date, p_pension_bp integer default null)
 returns table (area text, line text, pence bigint, status text, source text)
 language sql stable security definer set search_path = '' as $$
   select null::text, null::text, null::bigint, null::text, null::text where false;
@@ -676,7 +676,7 @@ end;
 $$;
 
 revoke all on function private.fin_is_pay(private.fin_row), private.fin_trading_day(timestamptz, time), private.fin_takings(uuid, uuid, text, date, date, time),
-  private.fin_wage_rows(uuid, uuid, date), private.fin_module_rows(uuid, uuid, date, text), private.fin_booked_sales(uuid, uuid, date, text),
+  private.fin_wage_rows(uuid, uuid, date, integer), private.fin_module_rows(uuid, uuid, date, text), private.fin_booked_sales(uuid, uuid, date, text),
   private.fin_covered(uuid, uuid, text, date), private.fin_has_accounts(uuid, uuid, date), private.fin_account_people(uuid, uuid, date), private.fin_account_rows(uuid, uuid, date), private.fin_work_out_month(uuid, uuid, date), private.fin_ensure(uuid, uuid, date, date, interval),
   private.fin_scope(uuid, uuid, date, date), private.fin_check_months(uuid, date, date, integer), private.fin_days_without_takings(uuid, uuid, date),
   public.fin_refresh(uuid, uuid, date, boolean), public.fin_missing_days(uuid, uuid, date),

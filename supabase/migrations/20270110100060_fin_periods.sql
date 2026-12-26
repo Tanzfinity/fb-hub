@@ -30,7 +30,7 @@
 --    stored without its amount. Agency staff are a sum of their own: the agency's bill can tell what they cost.
 --  * That holds only when all releases of a month tell the same records. So a place whose month is released later stays hidden ("pay_changed") when the
 --    clocked pay of a place released before is not what it was: people who were moved in between would be in both. No list of people is kept for this:
---    the closed amounts are compared with the records.
+--    the closed amounts are compared with the records, with the pension percentage they were closed with: another one in the settings is nobody's pay.
 --  * People and amounts are read by one statement, so a change saved at that moment is in both or in none.
 --  * Wages typed or taken from accounts are one amount, told only when the entry says that it is for enough people (private.fin_typed_people,
 --    private.fin_account_people).
@@ -49,6 +49,7 @@ create table private.fin_months (
   rows jsonb,
   typed_people integer,                   -- for how many people somebody said that the typed wages are, when it was locked (private.fin_typed_people)
   account_people integer,                 -- the same for the wages in the accounts (private.fin_account_people)
+  pension_bp integer,                     -- the pension percentage that its employer costs were worked out with
   missing_days date[],                    -- days without takings that closed_by confirmed when locking
   closed_by uuid references public.profiles (id) on delete set null,
   closed_at timestamptz not null default now(),
@@ -105,23 +106,24 @@ language sql stable security definer set search_path = '' as $$
   where r.organisation_id = p_org and r.location_id is not distinct from p_location and r.month = p_month;
 $$;
 
--- The clocked pay of a place and month as private.fin_work_out_month() stores it, from the records as they are.
-create function private.fin_clock_pay(p_org uuid, p_location uuid, p_month date)
+-- The clocked pay of a place and month as private.fin_work_out_month() stores it, from the records as they are, with this pension percentage (null: the one in the settings).
+create function private.fin_clock_pay(p_org uuid, p_location uuid, p_month date, p_pension_bp integer)
 returns table (area text, line text, pence bigint)
 language sql stable security definer set search_path = '' set jit = 'off' as $$
   select coalesce(w.area, k.area), coalesce(w.line, k.line), coalesce(w.pence, 0) + coalesce(k.credit_pence, 0)
-  from private.fin_wage_rows(p_org, p_location, p_month) w
+  from private.fin_wage_rows(p_org, p_location, p_month, p_pension_bp) w
   full join (select c.* from private.fin_cost_rows(p_org, p_location, p_month) c cross join lateral private.fin_source(p_org, p_location, private.fin_line_figure(c.line), p_month) f
              where private.fin_line_figure(c.line) in ('wages', 'agency') and c.credit_pence <> 0 and f.owner = 'clock' and f.connected and not f.chosen) k on k.area = w.area and k.line = w.line;
 $$;
 
--- Whether the clocked pay in the rows of a month is what the records say now.
-create function private.fin_clock_same(p_org uuid, p_location uuid, p_month date, p_rows jsonb)
+-- Whether the clocked pay in the rows of a month is what the records say now. p_pension_bp: the percentage the rows were made with. Another one in the settings
+-- is nobody's pay, and must not look like a change of it.
+create function private.fin_clock_same(p_org uuid, p_location uuid, p_month date, p_rows jsonb, p_pension_bp integer default null)
 returns boolean
 language sql stable security definer set search_path = '' set jit = 'off' as $$
   with a as materialized (select r.area, r.line, r.amount_pence as pence, r.source from jsonb_populate_recordset(null::private.fin_row, p_rows) r),
   k as (select a.area, a.line, a.pence from a where a.line in ('wages', 'employer_costs', 'agency') and a.source like 'clock%'),
-  l as materialized (select * from private.fin_clock_pay(p_org, p_location, p_month))
+  l as materialized (select * from private.fin_clock_pay(p_org, p_location, p_month, p_pension_bp))
   select exists (select 1 from a where a.source ~ '^accounts' or a.source = 'not_in_accounts')
       or not exists ((select * from k except select * from l) union all (select * from l except select * from k));
 $$;
@@ -175,9 +177,9 @@ begin
   v_limit := (private.fin_settings_of(m.organisation_id)).min_pay_group;
 
   -- one statement, so one moment: the people, and whether every amount told for this month is still theirs
-  select private.fin_clock_same(m.organisation_id, m.location_id, m.month, m.rows),
+  select private.fin_clock_same(m.organisation_id, m.location_id, m.month, m.rows, m.pension_bp),
     not exists (select 1 from private.fin_releases r join private.fin_months o on o.id = r.month_id
-                where o.organisation_id = m.organisation_id and o.month = m.month and not private.fin_clock_same(o.organisation_id, o.location_id, o.month, o.rows)),
+                where o.organisation_id = m.organisation_id and o.month = m.month and not private.fin_clock_same(o.organisation_id, o.location_id, o.month, o.rows, o.pension_bp)),
     (select coalesce(jsonb_agg(g), '[]') from private.fin_pay_groups(m.organisation_id, m.location_id, m.month, m.rows) g)
   into v_same, v_others, v_groups;
   if not v_same then return false; end if;
@@ -318,7 +320,7 @@ declare
   o private.fin_months;
   v_from text;
   v_missing text;
-  v_rows jsonb; v_counts jsonb; v_typed integer; v_accounts integer; v_same boolean := false;
+  v_rows jsonb; v_counts jsonb; v_typed integer; v_accounts integer; v_pension integer; v_same boolean := false;
   v_days date[];
   v_id uuid;
   v_reason constant text := nullif(btrim(p_reason), '');
@@ -363,14 +365,14 @@ begin
         end if;
       end if;
       select k.k, private.fin_clock_same(p_org, p_location, m0, k.k), case when p_location is not null then private.fin_count_month(p_org, p_location, m0) end,
-        private.fin_typed_people(p_org, p_location, m0), private.fin_account_people(p_org, p_location, m0)
-      into v_rows, v_same, v_counts, v_typed, v_accounts from (select coalesce(jsonb_agg(to_jsonb(r)), '[]') as k from private.fin_rows_of(p_org, p_location, m0) r offset 0) k;
+        private.fin_typed_people(p_org, p_location, m0), private.fin_account_people(p_org, p_location, m0), (private.fin_settings_of(p_org)).pension_bp
+      into v_rows, v_same, v_counts, v_typed, v_accounts, v_pension from (select coalesce(jsonb_agg(to_jsonb(r)), '[]') as k from private.fin_rows_of(p_org, p_location, m0) r offset 0) k;
       exit when v_same;
     end loop;
     if not v_same then raise lock_not_available; end if;
   end if;
-  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, typed_people, account_people, counts, missing_days, closed_by, reason)
-  values (p_org, p_location, m0, coalesce(o.version, 0) + 1, p_status, v_rows, v_typed, v_accounts, v_counts, v_days,
+  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, typed_people, account_people, pension_bp, counts, missing_days, closed_by, reason)
+  values (p_org, p_location, m0, coalesce(o.version, 0) + 1, p_status, v_rows, v_typed, v_accounts, v_pension, v_counts, v_days,
           (select auth.uid()), v_reason) returning id into v_id;
   if p_status = 'locked' and private.fin_sees_pay(p_org) and not private.fin_release(v_id) then raise lock_not_available; end if;
   perform private.fin_audit(p_org, 'update', 'fin_months', p_location, array['status'] || case when v_days is not null then array['missing_days'] end);
@@ -405,7 +407,7 @@ end;
 $$;
 
 revoke all on function private.fin_count_month(uuid, uuid, date), private.fin_latest_months(uuid), private.fin_month_locked(uuid, uuid, date, date), private.fin_rows_of(uuid, uuid, date),
-  private.fin_clock_pay(uuid, uuid, date), private.fin_clock_same(uuid, uuid, date, jsonb), private.fin_pay_groups(uuid, uuid, date, jsonb), private.fin_choose(jsonb, integer, boolean, integer), private.fin_release(uuid),
+  private.fin_clock_pay(uuid, uuid, date, integer), private.fin_clock_same(uuid, uuid, date, jsonb, integer), private.fin_pay_groups(uuid, uuid, date, jsonb), private.fin_choose(jsonb, integer, boolean, integer), private.fin_release(uuid),
   public.fin_release_wages(uuid, uuid, date), public.fin_profit_and_loss(uuid, uuid, date, date),
   public.fin_set_month_status(uuid, uuid, date, text, text, boolean) from public, anon, authenticated;
 grant execute on function public.fin_profit_and_loss(uuid, uuid, date, date), public.fin_set_month_status(uuid, uuid, date, text, text, boolean), public.fin_release_wages(uuid, uuid, date) to authenticated;
