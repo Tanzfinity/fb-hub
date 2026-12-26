@@ -229,4 +229,13 @@ export const costLines = (s: FinanceSetup): SetupLine[] =>
       l.section !== "sales" && !isPayLine(l.key) && (l.section !== "below" || s.whole_business),
   );
 
+/**
+ * The lines an account can be matched to, for somebody who can see pay. Company tax belongs to the company, so it is
+ * never in the accounts of one property.
+ */
+export const accountLines = (s: FinanceSetup, property: string | null): SetupLine[] =>
+  s.lines.filter(
+    (l) => (l.section !== "below" || s.whole_business) && !(l.key === "tax" && property !== null),
+  );
+
 export const areaChoices = (byArea: boolean): readonly Area[] => (byArea ? AREAS : ["shared"]);

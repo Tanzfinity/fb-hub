@@ -1,0 +1,212 @@
+"use client";
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/form-controls";
+import { BoxBody, OpenRows } from "@/components/ui/open-row";
+import { formatPence } from "@/core/money";
+import { removeAccounts, saveMatches } from "../import/actions";
+import { hasArea, LEFT_OUT, matchOf, type MatchLine } from "../import/match";
+import { changedMatches, same, type Choices } from "../import/preview";
+import { formatMonth } from "../months";
+import type { SetupLine } from "../setup";
+import { AREAS } from "../statement";
+
+export type AccountToMatch = { key: string; code: string; name: string; pence: number };
+const SECTIONS = ["sales", "stock", "wages", "direct", "shared", "property", "below"] as const;
+/** Rows drawn at once: each holds two lists, and a file can have thousands. */
+const STEP = 25;
+
+/** An amount in words: what it does to the profit. */
+export function useEffectWords() {
+  const t = useTranslations("finance.import.match");
+  return (pence: number) =>
+    t(pence < 0 ? "out" : "in", { amount: formatPence(Math.abs(pence) || 0) });
+}
+
+/** One group of accounts, each with its line and, where the line has one, its part of the business. */
+export function MatchRows({
+  title,
+  hint,
+  accounts,
+  choices,
+  onChange,
+  lines,
+}: {
+  title: string;
+  hint: string;
+  accounts: AccountToMatch[];
+  choices: Choices;
+  onChange: (key: string, line: MatchLine | null, area?: string) => void;
+  /** The lines this person can use here (accountLines). */
+  lines: readonly SetupLine[];
+}) {
+  const t = useTranslations("finance.import.match");
+  const tf = useTranslations("finance");
+  const words = useEffectWords();
+  const [shown, setShown] = useState(STEP);
+  if (accounts.length === 0) return null;
+  return (
+    <section aria-label={title} className="border-border border-t">
+      <div className="px-5 pt-4 pb-3">
+        <h3 className="flex justify-between gap-3 font-bold">
+          {title}
+          <span className="shrink-0">{t("count", { count: accounts.length })}</span>
+        </h3>
+        <p className="text-muted-foreground text-sm">{hint}</p>
+      </div>
+      <OpenRows className="rounded-none">
+        {accounts.slice(0, shown).map((a) => {
+          const m = choices[a.key] ?? null;
+          const name = [a.code, a.name].filter(Boolean).join(" ");
+          const line = m?.line ?? "";
+          // A line somebody else chose, which this person cannot choose, stays what it is.
+          const kept = line && line !== LEFT_OUT && !lines.some((l) => l.key === line);
+          return (
+            <div
+              key={a.key}
+              className="grid gap-x-4 gap-y-2 px-5 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:items-center"
+            >
+              <div className="min-w-0">
+                <p className="leading-[1.45] font-semibold break-words">{name}</p>
+                <p className="text-muted-foreground text-sm">{words(a.pence)}</p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Select
+                  aria-label={t("line", { name })}
+                  value={line}
+                  onChange={(e) => onChange(a.key, (e.target.value || null) as MatchLine | null)}
+                >
+                  <option value="">{t("none")}</option>
+                  {SECTIONS.map((s) => {
+                    const inside = lines.filter((l) => l.section === s);
+                    return inside.length ? (
+                      <optgroup key={s} label={tf(`sections.${s}`)}>
+                        {inside.map((l) => (
+                          <option key={l.key} value={l.key}>
+                            {tf(`lines.${l.key}` as "lines.rent")}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null;
+                  })}
+                  <optgroup label={t("leftOutGroup")}>
+                    {kept ? (
+                      <option value={line}>{tf(`lines.${line}` as "lines.rent")}</option>
+                    ) : null}
+                    <option value={LEFT_OUT}>{t("leftOut")}</option>
+                  </optgroup>
+                </Select>
+                {m && hasArea(m.line) ? (
+                  <Select
+                    aria-label={t("area", { name })}
+                    value={m.area}
+                    onChange={(e) => onChange(a.key, m.line, e.target.value)}
+                  >
+                    {AREAS.map((x) => (
+                      <option key={x} value={x}>
+                        {tf(`areas.${x}`)}
+                      </option>
+                    ))}
+                  </Select>
+                ) : null}
+              </div>
+            </div>
+          );
+        })}
+      </OpenRows>
+      {accounts.length > shown ? (
+        <div className="border-border border-t px-5 py-3">
+          <Button type="button" variant="outline" onClick={() => setShown(shown + STEP * 4)}>
+            {t("more", { count: accounts.length - shown })}
+          </Button>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** The new match when a line or a part of the business is chosen. */
+export const chosen = (line: MatchLine | null, area?: string) =>
+  line ? matchOf(line, (area ?? "shared") as (typeof AREAS)[number]) : null;
+
+/** The accounts of a month that is already in: match them again. */
+export function SavedMatches({
+  orgSlug,
+  locationId,
+  seen,
+  accounts,
+  saved,
+  lines,
+}: {
+  orgSlug: string;
+  locationId: string;
+  seen: string;
+  accounts: AccountToMatch[];
+  saved: Choices;
+  lines: readonly SetupLine[];
+}) {
+  const t = useTranslations("finance.import");
+  const [choices, setChoices] = useState(saved);
+  const changed = changedMatches(choices, saved);
+  const set = (key: string, line: MatchLine | null, area?: string) =>
+    setChoices((old) => ({ ...old, [key]: chosen(line, area) }));
+  // The groups follow what is saved, so a row does not jump away while its line is being chosen.
+  const open = accounts.filter((a) => same(saved[a.key], null));
+  const done = accounts.filter((a) => !same(saved[a.key], null));
+  return (
+    <ActionForm action={saveMatches} className="gap-0">
+      <input type="hidden" name="orgSlug" value={orgSlug} />
+      <input type="hidden" name="locationId" value={locationId} />
+      <input type="hidden" name="seen" value={seen} />
+      <input type="hidden" name="matches" value={JSON.stringify(changed)} />
+      <MatchRows
+        title={t("match.notMatched")}
+        hint={t("match.notMatchedHint")}
+        accounts={open}
+        choices={choices}
+        onChange={set}
+        lines={lines}
+      />
+      <MatchRows
+        title={t("match.matched")}
+        hint={t("match.matchedHint")}
+        accounts={done}
+        choices={choices}
+        onChange={set}
+        lines={lines}
+      />
+      <BoxBody>
+        <p className="text-muted-foreground text-sm">{t("match.leftOutNote")}</p>
+        <SubmitButton className="self-start" disabled={changed.length === 0}>
+          {t("saveMatches")}
+        </SubmitButton>
+      </BoxBody>
+    </ActionForm>
+  );
+}
+
+export function RemoveAccounts({
+  orgSlug,
+  id,
+  month,
+}: {
+  orgSlug: string;
+  id: string;
+  month: string;
+}) {
+  const t = useTranslations("finance.import.remove");
+  return (
+    <ActionForm action={removeAccounts}>
+      <input type="hidden" name="orgSlug" value={orgSlug} />
+      <input type="hidden" name="id" value={id} />
+      <p className="text-muted-foreground">{t("body", { month: formatMonth(month) })}</p>
+      <SubmitButton variant="destructive" className="self-start">
+        {t("action")}
+      </SubmitButton>
+    </ActionForm>
+  );
+}

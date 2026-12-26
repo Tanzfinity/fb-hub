@@ -290,6 +290,7 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
           { key: "finance", path: "/finance" },
           { key: "financeSales", path: "/finance/sales", show: finance },
           { key: "financeCosts", path: "/finance/costs", show: finance },
+          { key: "financeImport", path: "/finance/import", show: finance },
           {
             key: "financeSetup",
             path: "/finance/setup",

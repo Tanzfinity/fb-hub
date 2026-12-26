@@ -3291,6 +3291,10 @@ export type Database = {
           hidden: boolean;
         }[];
       };
+      fin_accounts_places: {
+        Args: { p_org: string; p_month: string };
+        Returns: { location_id: string | null }[];
+      };
       fin_import_accounts: {
         Args: { p_org: string; p_import: string };
         Returns: {

@@ -10,6 +10,7 @@ import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
+import { FromAccounts } from "@/modules/finance/components/from-accounts";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { RemoveSalesForm, SalesForm } from "@/modules/finance/components/sales-form";
 import { loadSales, loadSetup } from "@/modules/finance/data";
@@ -94,6 +95,7 @@ export default async function FinanceSalesPage({
         property={property.id}
         hidden={{ month: month.slice(0, 7) }}
       />
+      <FromAccounts ws={ws} month={month} places={[{ value: property.id, label: property.name }]} />
       <TintBox
         heading="h2"
         tone="peach"

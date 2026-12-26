@@ -380,16 +380,37 @@ begin
 end;
 $$;
 
+-- Where a month comes from the accounts: the properties of this person, and null for the business itself. What is typed
+-- for such a month is kept and does not count, and the pages for sales and bills say so.
+create function public.fin_accounts_places(p_org uuid, p_month date)
+returns table (location_id uuid)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare v_mine uuid[]; v_whole boolean;
+begin
+  if not coalesce(private.fin_can(p_org, 'finance.view'), false) then
+    raise exception 'You do not have permission to do that.' using errcode = '42501';
+  end if;
+  v_mine := array(select private.fin_locations(p_org));
+  v_whole := coalesce(private.fin_whole_business(p_org), false);
+  return query
+  select i.location_id from private.fin_imports i
+  where i.organisation_id = p_org and i.month = p_month and i.ended_at is null and (i.location_id = any (v_mine) or (i.location_id is null and v_whole))
+  order by 1;
+end;
+$$;
+
 do $g$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('public', 'private') and p.proname in ('fin_account_effect', 'fin_is_pay_line', 'fin_has_accounts', 'fin_account_rows',
              'fin_import_seen', 'fin_require_accounts', 'fin_read_matches', 'fin_save_matches', 'fin_read_accounts', 'fin_import', 'fin_match_accounts',
-             'fin_remove_import', 'fin_imports', 'fin_import_accounts') loop
+             'fin_remove_import', 'fin_imports', 'fin_import_accounts', 'fin_accounts_places') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
 end;
 $g$;
 grant execute on function public.fin_import(uuid, uuid, text, jsonb, jsonb, text, boolean, jsonb), public.fin_match_accounts(uuid, uuid, jsonb, text),
-  public.fin_remove_import(uuid, uuid), public.fin_imports(uuid, uuid), public.fin_import_accounts(uuid, uuid) to authenticated;
+  public.fin_remove_import(uuid, uuid), public.fin_imports(uuid, uuid), public.fin_import_accounts(uuid, uuid),
+  public.fin_accounts_places(uuid, date) to authenticated;

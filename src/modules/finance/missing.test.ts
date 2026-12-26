@@ -79,6 +79,17 @@ describe("missingByProperty", () => {
     expect(reasonFor(rent, { ...can, match: false })).toBe("accountsNoneAsk");
   });
 
+  it("a cost in the accounts that the business pays too has its own words", () => {
+    const m: MissingLine = {
+      line: "rent",
+      status: "choose_source",
+      source: "accounts_and_business",
+      fix: "sources",
+    };
+    expect(reasonFor(m, { manage: true, whole: true })).toBe("accountsBusiness");
+    expect(reasonFor(m, { manage: false, whole: false })).toBe("accountsBusinessAsk");
+  });
+
   it("says nothing about pay that is hidden: it is not missing", () => {
     expect(
       missingByProperty([

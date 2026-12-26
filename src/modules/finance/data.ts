@@ -145,6 +145,59 @@ export async function loadRegularCosts(ws: Workspace, location: string | null) {
   return must("The monthly costs", result);
 }
 
+export type Import = Database["public"]["Functions"]["fin_imports"]["Returns"][number];
+export type ImportedAccount =
+  Database["public"]["Functions"]["fin_import_accounts"]["Returns"][number];
+
+/** The accounts uploaded for one property, or for the business itself (null): newest month first. */
+export async function loadImports(ws: Workspace, location: string | null) {
+  const supabase = await createClient();
+  const result = await fetchAll<Import>((from, to) =>
+    supabase
+      .rpc("fin_imports", { p_org: ws.organisation.id, p_location: location })
+      .order("month", { ascending: false })
+      .order("imported_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  return must("The accounts", result);
+}
+
+export async function loadImportAccounts(ws: Workspace, id: string) {
+  const supabase = await createClient();
+  const result = await fetchAll<ImportedAccount>((from, to) =>
+    supabase
+      .rpc("fin_import_accounts", { p_org: ws.organisation.id, p_import: id })
+      .order("name")
+      .order("account_key")
+      .range(from, to),
+  );
+  return must("The accounts", result);
+}
+
+/** Where this month comes from the accounts: property ids, and null for the business itself. */
+export async function loadAccountsPlaces(ws: Workspace, month: string): Promise<(string | null)[]> {
+  const supabase = await createClient();
+  const result = await supabase.rpc("fin_accounts_places", {
+    p_org: ws.organisation.id,
+    p_month: month,
+  });
+  return must("The accounts", result).map((x) => x.location_id);
+}
+
+/** The stamp that a change to the matches is compared with. Only for someone who can match. */
+export async function loadMatchesSeen(ws: Workspace, location: string | null): Promise<string> {
+  const supabase = await createClient();
+  const result = await supabase.rpc("fin_import", {
+    p_org: ws.organisation.id,
+    p_location: location,
+    p_file_name: "",
+    p_accounts: [],
+    p_check: true,
+  });
+  return (must("The matches", result) as { seen: string }).seen;
+}
+
 /** Sales typed for one property: at most five a month. */
 export async function loadSales(ws: Workspace, location: string, from: string, to: string) {
   const supabase = await createClient();

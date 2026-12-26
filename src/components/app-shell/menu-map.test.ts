@@ -119,7 +119,7 @@ describe("the menus", () => {
         "Team: Staff, New starters, Skills matrix, Qualifications",
         "Payroll: Pay & payroll, Sickness cost, HR access log",
       ],
-      ["Finance", ": Finance, Monthly sales, Bills and monthly costs, Finance set-up"],
+      ["Finance", ": Finance, Monthly sales, Bills and monthly costs, Accounts from a spreadsheet, Finance set-up"],
       [
         "Safety & Compliance",
         "Food safety: Food safety, Cleaning, Delivery checks, HACCP plan, Inspection records",
@@ -179,6 +179,7 @@ describe("the menus", () => {
     ["/finance", ["finance"], ["finance.view"]],
     ["/finance/sales", ["finance"], ["finance.view"]],
     ["/finance/costs", ["finance"], ["finance.view"]],
+    ["/finance/import", ["finance"], ["finance.view"]],
   ];
   it.each(GATES)("%s shows only when its module and permission are both there", (p, mods, any) => {
     expect(paths({ modules: mods, perms: any })).toContain(p);
@@ -197,6 +198,7 @@ describe("the menus", () => {
       "/finance",
       "/finance/sales",
       "/finance/costs",
+      "/finance/import",
     ]);
     expect(at({ modules: ["finance"], perms: ["finance.view", "finance.manage"] })).toContain(
       "/finance/setup",

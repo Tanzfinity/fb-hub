@@ -22,6 +22,7 @@ import {
   missingByProperty,
   reasonFor,
   unanswered,
+  usesAccounts,
   type Fix,
   type MissingLine,
 } from "@/modules/finance/missing";
@@ -61,6 +62,7 @@ export default async function FinancePage({
   const links = [
     { href: `${base}/sales`, title: "salesTitle", meta: "goSales" },
     { href: `${base}/costs`, title: "costsTitle", meta: "goCosts" },
+    { href: `${base}/import`, title: "accountsTitle", meta: "goAccounts" },
     ...(manage ? [{ href: `${base}/setup`, title: "setUpTitle", meta: "goSetup" }] : []),
   ] as const;
 
@@ -173,9 +175,12 @@ async function Missing({
   const loaded = await loadMonth(ws, setup, month);
   if (loaded === null) return <Alert tone="warning">{tf("busy")}</Alert>;
   const { rows, workedOutAt, current } = loaded;
-  const properties = locationsIn(setup, month);
+  // With accounts of the whole business the properties' own figures are not added, so nothing is asked of them.
+  const whole = setup.whole_business && usesAccounts(rows, null);
+  const all = locationsIn(setup, month);
+  const properties = whole ? [] : all;
   const missing = missingByProperty(
-    rows,
+    whole ? rows.filter((r) => r.location_id === null) : rows,
     (place, line) =>
       lineStateAt(properties.find((l) => l.id === place)?.line_choices ?? [], line, month) ===
       "business_wide",
@@ -183,7 +188,7 @@ async function Missing({
   // Only the whole business can answer these. The others are told that they are not in their list.
   if (setup.whole_business) {
     const below = unanswered(
-      rows,
+      whole ? rows.filter((r) => r.location_id === null) : rows,
       properties.map((l) => l.id),
     );
     if (below.length) missing.set(null, [...(missing.get(null) ?? []), ...below]);
@@ -205,12 +210,14 @@ async function Missing({
         .join(" ")}
     </p>
   );
+  const only = whole ? <p>{t("wholeAccounts", { month: words })}</p> : null;
   const complete = missing.size === 0 && [...days.values()].every((d) => d.length === 0);
   if (complete && current)
     return (
       <>
         <TintBox heading="h3" tone="peach" title={t("complete")}>
           <BoxBody>
+            {only}
             <p>
               {t(setup.whole_business ? "completeBody" : "completeBodyProperty", { month: words })}
             </p>
@@ -240,6 +247,9 @@ async function Missing({
   /** Where the person closes the gap; none when it is not theirs to close. */
   const hrefOf = (place: string | null, m: MissingLine) => {
     const at = place ?? WHOLE_BUSINESS;
+    if (m.fix === "accounts") return `${base}/finance/import?property=${at}`;
+    if (m.source === "accounts_and_business")
+      return manage ? `${base}/finance/setup?step=costs&property=${at}` : undefined;
     if (m.fix === "sources")
       return manage && place ? `${base}/finance/setup?step=sources&property=${place}` : undefined;
     const records = RECORDS[m.fix];
@@ -265,9 +275,16 @@ async function Missing({
   const why = (place: string | null, m: MissingLine) => {
     if (m.fix === "takings" && !canChoose(place)) return t("daysClosed");
     const names = properties.filter((l) => m.places?.includes(l.id)).map((l) => l.name);
-    const words = t(`why.${reasonFor(m, { manage, whole: setup.whole_business })}`, {
-      places: names.join(", "),
-    });
+    const words = t(
+      `why.${reasonFor(m, {
+        manage,
+        whole: setup.whole_business,
+        match: manage && setup.sees_pay,
+      })}`,
+      {
+        places: names.join(", "),
+      },
+    );
     const elsewhere = m.fix !== "pay" && RECORDS[m.fix] && hrefOf(place, m);
     return [words, elsewhere && chooseFirst(place)].filter(Boolean).join(" ");
   };
@@ -304,6 +321,7 @@ async function Missing({
   return (
     <>
       {stale}
+      {only}
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         {places.map((place) => {
           const list = missing.get(place.id) ?? [];

@@ -17,6 +17,7 @@ import { can, getWorkspace } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { BillForm, VoidBillForm } from "@/modules/finance/components/bill-form";
 import type { CostChoices } from "@/modules/finance/components/cost-fields";
+import { FromAccounts } from "@/modules/finance/components/from-accounts";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { EndCostForm, RegularCostForm } from "@/modules/finance/components/regular-cost-form";
 import {
@@ -314,6 +315,13 @@ export default async function FinanceCostsPage({
             property={place}
             hidden={tab === "monthly" ? { tab } : { month: month.slice(0, 7) }}
           />
+          {tab === "bills" ? (
+            <FromAccounts
+              ws={ws}
+              month={month}
+              places={place ? places.filter((p) => p.value === place) : places}
+            />
+          ) : null}
           {tab === "bills" ? (
             <BillList
               bills={bills}

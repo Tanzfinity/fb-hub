@@ -117,6 +117,7 @@ export function reasonFor(
     if (m.status === "not_matched") return can.match ? "accountsMatch" : "accountsMatchAsk";
     return can.match ? "accountsNone" : "accountsNoneAsk";
   }
+  if (m.source === "accounts_and_business") return inSetup("accountsBusiness");
   if (m.status === "choose_source") return inSetup("choose_source");
   if (m.fix === "sources") return inSetup(isPayLine(m.line) ? "payConnect" : "connect");
   if (m.source === "stock_not_entered") return "stockNone";

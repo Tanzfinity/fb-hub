@@ -696,6 +696,7 @@
       "fiStart": "Start",
       "fiSales": "Monthly sales",
       "fiCosts": "Bills and monthly costs",
+      "fiImport": "Accounts",
       "fiSetup": "Set-up"
     },
     "search": {
@@ -1070,6 +1071,7 @@
         "finance": "Finance",
         "financeSales": "Monthly sales",
         "financeCosts": "Bills and monthly costs",
+        "financeImport": "Accounts from a spreadsheet",
         "financeSetup": "Finance set-up",
         "foodSafety": "Food safety",
         "cleaning": "Cleaning",
@@ -17926,6 +17928,7 @@
     "sections": {
       "sales": "Sales",
       "stock": "Goods bought to sell",
+      "wages": "Pay",
       "direct": "Department costs",
       "shared": "Shared costs",
       "property": "Building costs",
@@ -18357,7 +18360,6 @@
       "monthHint": "Only needed when the file has one month and doesn't name it, or to take a single month from it.",
       "monthInFile": "The months in the file",
       "check": "Check the file",
-      "checking": "Checking…",
       "previewTitle": "Check before you save",
       "previewFile": "{file}: {count, plural, one {# account} other {# accounts}} for {place}",
       "notSaved": "Nothing is saved yet.",
@@ -18367,23 +18369,15 @@
         "ledger": "This file shows income with a minus and costs with a plus, so every amount is turned round.",
         "debitCredit": "Read as credit less debit."
       },
-      "col": {
-        "month": "Month",
-        "total": "Profit from the accounts",
-        "own": "Profit in the file",
-        "difference": "Difference",
-        "state": "What happens"
-      },
-      "noOwn": "Not in the file",
       "agrees": "Agrees",
       "state": {
-        "new": "Added",
-        "replaces": "Replaces the accounts from {when}",
-        "same": "The same as before, nothing changes",
-        "locked": "Locked, so it stays as it is",
-        "closed": "After the property closed, so it isn't saved"
+        "new": "Added.",
+        "replaces": "Replaces the accounts from {when}.",
+        "same": "The same as before, nothing changes.",
+        "locked": "Locked, so it stays as it is.",
+        "closed": "After the property closed, so it isn't saved."
       },
-      "leftOutAmount": "{amount} is in accounts you leave out",
+      "leftOutAmount": "{amount} is in accounts you leave out.",
       "differs": "The accounts and the file's own profit don't agree. Look at what was left out and at the signs. If a row is missing, correct the file and check it again.",
       "noOwnTitle": "The file has no profit of its own to compare with. Check the amounts before you save.",
       "accept": "I have checked this and want to save it",
@@ -18435,8 +18429,10 @@
         "leftOut": "Leave out: not part of this profit",
         "leftOutGroup": "Other",
         "leftOutNote": "Leave out bank, VAT, money owed, and company tax in the accounts of one property.",
-        "profit": "Effect on profit",
-        "more": "Show {count} more"
+        "more": "Show {count} more",
+        "in": "{amount} income",
+        "out": "{amount} cost",
+        "allMonths": "The amounts below are for all the months in the file together."
       },
       "listTitle": "Accounts uploaded",
       "none": "No accounts uploaded for {place} yet.",
@@ -18445,10 +18441,8 @@
         "replaced": "Replaced",
         "removed": "Taken away"
       },
-      "uploaded": "Uploaded on {when}",
       "uploadedBy": "Uploaded by {name} on {when}",
-      "accounts": "{count, plural, one {# account} other {# accounts}}",
-      "openAccounts": "{count, plural, one {# not matched} other {# not matched}}",
+      "openAccounts": "{count, plural, one {# account not matched} other {# accounts not matched}}",
       "locked": "The month is locked",
       "hidden": "Some of this is hidden. Accounts for wages and agency staff, accounts that aren't matched yet, and the profit are only shown to people who can see pay.",
       "detailTitle": "Accounts for {month}",
@@ -18484,8 +18478,20 @@
         "monthNotInFile": "The month you chose isn't in the file.",
         "onlyLater": "The file only has months that haven't started yet.",
         "unreadableAmount": "Some amounts aren't numbers: {names}. Correct them in the file, or save the formulas as values.",
-        "noAccounts": "No accounts with amounts were found in the file."
-      }
+        "noAccounts": "No accounts with amounts were found in the file.",
+        "tooMuch": "The file and its matches are too large to send together. Export fewer months."
+      },
+      "monthTotal": "Profit from the accounts: {amount}.",
+      "monthOwn": "The file says {amount}.",
+      "noOwn": "The file gives no profit.",
+      "loss": "a loss of {amount}",
+      "notCompared": "Not compared",
+      "apart": "{amount} apart",
+      "andMore": "{names} and {count} more",
+      "checkAgain": "Check the file again",
+      "uploadedOn": "Uploaded on {when}",
+      "lossOf": "Loss of {amount}",
+      "byWhen": "{name}, {when}"
     }
   }
 }

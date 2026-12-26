@@ -287,6 +287,11 @@ begin
   r := pg_temp.go(uo, org, loc2, (select jsonb_agg(jsonb_build_object('key', 'a' || i, 'name', 'Account ' || i, 'amounts', jsonb_build_object(m2, 1))) from generate_series(1, 5000) i));
   if r like 'ERR%' then v := v || ' ' || r; end if;
   r := pg_temp.pl(uo, org, loc2, m2, 'accounts_not_matched'); if r <> 'accounts_not_matched -5000' then v := v || ' ' || r; end if;
+  -- which places use accounts that month: only the person's own places, and nobody else's business
+  k := format('select coalesce(string_agg(coalesce(location_id::text, ''business''), '' ''), ''-'') from public.fin_accounts_places(%L, %L)', org, m2);
+  r := pg_temp.as_user(uo, k); if position(loc2::text in r) = 0 then v := v || ' places:' || r; end if;
+  r := pg_temp.as_user(ug, k); if r like 'ERR%' or position(loc2::text in r) > 0 or r ~ 'business' then v := v || ' places of a manager:' || r; end if;
+  if pg_temp.as_user(ub, k) not like 'ERR:42501%' or pg_temp.as_user(uo, k, 'aal1') not like 'ERR:42501%' then v := v || ' places open;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I19' || v); end if;
 
   -- I20 the log says that accounts were imported and matched: no names, no amounts
