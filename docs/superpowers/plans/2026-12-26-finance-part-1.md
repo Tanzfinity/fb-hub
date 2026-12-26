@@ -239,6 +239,9 @@ Where this differs from the section above, this is right. The rule for showing p
 - **Strict on pay while N1 and N2 are with the owner:** the whole import needs pay access, also for a file without wages; pay from accounts and unmatched accounts are hidden from the others in locked months too.
 - Whether amounts are costs or income is chosen by which reading agrees with the file's own profit; without one, by the account names. `assumed` marks an account whose side is not known.
 - One-off costs from bills are not used for adjusted EBITDA in a month from accounts.
+- **After the review:** `import/period.ts` reads what headings and titles say about time; `unproved` makes the page and the server ask for "for that month only". `questions` are rows that may be totals, and `answered()` applies what the person said. `src/lib/spreadsheet-amounts.ts` finds the separator and the decimals of a text file, for amounts only: the staff and rota imports read as before.
+- In an .xlsx, hidden rows and columns are read (the sheet's own totals count them), a merged cell counts once, and a hidden first sheet is passed over.
+- A cost of the whole business beside the same line in a property's accounts is `choose_source` (`business_and_accounts`). The way out is "Paid by both" or "Paid by the whole business" in the set-up of the property, or leaving the account out.
 
 ### Task 10: Budgets in the database
 

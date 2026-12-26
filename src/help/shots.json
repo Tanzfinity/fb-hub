@@ -2226,7 +2226,7 @@
     ]
   },
   "finance-accounts": {
-    "src": "/help/finance-accounts.823c2eba.webp",
+    "src": "/help/finance-accounts.7544289f.webp",
     "width": 2880,
     "height": 1288,
     "device": "desktop",
@@ -2262,7 +2262,7 @@
     ]
   },
   "finance-accounts-check": {
-    "src": "/help/finance-accounts-check.20a0752a.webp",
+    "src": "/help/finance-accounts-check.830e3845.webp",
     "width": 2880,
     "height": 1120,
     "device": "desktop",
@@ -2386,7 +2386,7 @@
     ]
   },
   "finance-costs-used": {
-    "src": "/help/finance-costs-used.7ef3b9c3.webp",
+    "src": "/help/finance-costs-used.05535b2a.webp",
     "width": 2880,
     "height": 1120,
     "device": "desktop",
@@ -2394,9 +2394,9 @@
       {
         "n": 1,
         "x": 3.68,
-        "y": 42.71,
+        "y": 38.07,
         "w": 92.64,
-        "h": 14.5
+        "h": 24
       }
     ]
   },

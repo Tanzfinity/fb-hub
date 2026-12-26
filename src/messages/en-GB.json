@@ -9682,7 +9682,7 @@
           },
           "costs": {
             "title": "Say which costs you don't have",
-            "body": "Under <b>Costs you use</b>, open a cost and choose <b>Not used</b>, or <b>Paid by the whole business</b> when head office pays it for the property <m>1</m>. Finance stops asking for that cost at that property.",
+            "body": "Under <b>Costs you use</b>, open a cost and choose <b>Not used</b>, or <b>Paid by the whole business</b> when head office pays it for the property <m>1</m>. Finance stops asking for that cost at that property. Choose <b>Paid by both</b> when each pays its own part.",
             "alt": "One cost, with its three choices highlighted."
           },
           "missing": {
@@ -9748,7 +9748,7 @@
         "steps": {
           "file": {
             "title": "Export the profit and loss",
-            "body": "In your accounting software, export the profit and loss for one month, or with a column for each month, as Excel (.xlsx) or CSV. The accounts must be on the first sheet, with their names in one column. Totals and blank rows can stay."
+            "body": "In your accounting software, export the profit and loss for one month, or with a column for each month, as Excel (.xlsx) or CSV. A year in one column can't be used. The accounts must be on the first sheet, with their names in one column. Totals and blank rows can stay."
           },
           "upload": {
             "title": "Choose the place and the file",
@@ -9757,7 +9757,7 @@
           },
           "check": {
             "title": "Check it against the file",
-            "body": "Under <b>Check before you save</b> <m>1</m>, each month shows its profit beside the file's own profit, and says whether they agree. Open <b>Rows left out</b> <m>2</m> to see every total that wasn't counted. If the two differ, look for a missing row or a wrong sign, correct the file and check it again.",
+            "body": "Under <b>Check before you save</b> <m>1</m>, each month shows its profit beside the file's own profit, and says whether they agree. Open <b>Rows left out</b> <m>2</m> to see every total that wasn't counted. If the two differ, look for a missing row or a wrong sign, correct the file and check it again. When the file doesn't prove that it covers one month, or a row could be an account or a total, you are asked before you can save.",
             "alt": "The check of a file that agrees, with the heading and the rows left out highlighted."
           },
           "match": {
@@ -18415,7 +18415,7 @@
         "locked": "Locked, so it stays as it is.",
         "closed": "After the property closed, so it isn't saved."
       },
-      "leftOutAmount": "That is without {amount} in accounts you leave out.",
+      "leftOutAmount": "You leave out {amount}. Without it, the profit that is saved is {profit}.",
       "differs": "The accounts and the file's own profit don't agree. Look at what was left out and at the signs. If a row is missing, correct the file and check it again.",
       "noOwnTitle": "The file has no profit of its own to compare with. Check the amounts before you save.",
       "accept": "I have checked this and want to save it",
@@ -18531,7 +18531,7 @@
         "decimals": "Some amounts have more than two decimals: {names}. If the point is for thousands, take it out, or save the file as .xlsx.",
         "splitAmounts": "Some amounts are cut at their comma: {names}. Export without commas for thousands, or save the file as .xlsx."
       },
-      "monthTotal": "Profit from the accounts: {amount}.",
+      "monthTotal": "All the accounts together: {amount}.",
       "monthOwn": "The file says {amount}.",
       "noOwn": "The file gives no profit.",
       "loss": "a loss of {amount}",

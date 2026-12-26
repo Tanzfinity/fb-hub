@@ -251,14 +251,21 @@ function CheckedAccounts({
             meta={
               <>
                 <p>
-                  {t("monthTotal", { amount: profit(m.total - m.leftOut) })}{" "}
+                  {t("monthTotal", { amount: profit(m.total) })}{" "}
                   {m.own === null ? t("noOwn") : t("monthOwn", { amount: profit(m.own) })}
                 </p>
                 <p>
                   {t(`state.${m.state}`, { when: m.importedAt ? formatDate(m.importedAt) : "" })}
                   {m.month === now ? ` ${t("openMonth")}` : ""}
                 </p>
-                {m.isLeftOut ? <p>{t("leftOutAmount", { amount: words(m.leftOut) })}</p> : null}
+                {m.isLeftOut ? (
+                  <p>
+                    {t("leftOutAmount", {
+                      amount: words(m.leftOut),
+                      profit: profit(m.total - m.leftOut),
+                    })}
+                  </p>
+                ) : null}
               </>
             }
             word={
