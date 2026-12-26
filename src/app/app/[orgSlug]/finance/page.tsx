@@ -18,6 +18,7 @@ import { AddProperty } from "@/modules/finance/components/add-property";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { loadMonth, loadSetup } from "@/modules/finance/data";
 import {
+  BESIDE_ACCOUNTS,
   daysToAsk,
   missingByProperty,
   reasonFor,
@@ -182,8 +183,7 @@ async function Missing({
   const missing = missingByProperty(
     whole ? rows.filter((r) => r.location_id === null) : rows,
     (place, line) =>
-      lineStateAt(properties.find((l) => l.id === place)?.line_choices ?? [], line, month) ===
-      "business_wide",
+      lineStateAt(properties.find((l) => l.id === place)?.line_choices ?? [], line, month),
   );
   // Only the whole business can answer these. The others are told that they are not in their list.
   if (setup.whole_business) {
@@ -250,6 +250,10 @@ async function Missing({
     if (m.fix === "accounts") return `${base}/finance/import?property=${at}`;
     if (m.source === "accounts_and_business")
       return manage ? `${base}/finance/setup?step=costs&property=${at}` : undefined;
+    if (m.source === BESIDE_ACCOUNTS)
+      return manage && m.places?.length
+        ? `${base}/finance/setup?step=costs&property=${m.places[0]}`
+        : undefined;
     if (m.fix === "sources")
       return manage && place ? `${base}/finance/setup?step=sources&property=${place}` : undefined;
     const records = RECORDS[m.fix];

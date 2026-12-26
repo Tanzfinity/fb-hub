@@ -230,7 +230,7 @@ export const lineSchema = z
     from: optional(month("month")),
     confirm: tick,
   })
-  .refine((v) => v.locationId !== null || v.state !== "business_wide")
+  .refine((v) => v.locationId !== null || v.state === "used" || v.state === "not_used")
   .transform((v) => ({
     location_id: v.locationId,
     line: v.line,

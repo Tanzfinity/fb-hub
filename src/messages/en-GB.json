@@ -18052,9 +18052,11 @@
         "accountsMatchAsk": "Some accounts aren't matched to a line yet. Someone who manages Finance and can see pay can match them.",
         "accountsNone": "The accounts have no amount for it. Match an account to it, or say in the set-up that it isn't used.",
         "accountsNoneAsk": "The accounts have no amount for it. Someone who manages Finance and can see pay can match an account to it.",
-        "accountsBusiness": "The accounts have it, and the business pays it for the property too. Say in the set-up who pays it, or leave the account out.",
+        "accountsBusiness": "The accounts have it, and the business pays it for the property too. Say in the set-up who pays it: if both do, choose that. Or leave the account out.",
         "accountsBusinessAsk": "The accounts have it, and the business pays it for the property too. Someone who manages Finance needs to say who pays it.",
-        "accountsNoneAll": "The accounts have no amount for it. Match an account to it, or say in the set-up of each property that it isn't used."
+        "accountsNoneAll": "The accounts have no amount for it. Match an account to it, or say in the set-up of each property that it isn't used.",
+        "businessAccounts": "The accounts of {places} have it too, so it could count twice. Say in the set-up of each property who pays it, or leave the account out.",
+        "businessAccountsAsk": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance needs to say who pays it."
       },
       "goTitle": "Where to go",
       "salesTitle": "Monthly sales",
@@ -18335,12 +18337,14 @@
       "states": {
         "used": "Used",
         "not_used": "Not used",
-        "business_wide": "Paid by the whole business"
+        "business_wide": "Paid by the whole business",
+        "both": "Paid by both"
       },
       "stateHint": {
         "used": "This property pays for it itself.",
         "not_used": "This property doesn't have this cost.",
-        "business_wide": "Enter it once for the whole business, not for this property."
+        "business_wide": "Enter it once for the whole business, not for this property.",
+        "both": "The property and the whole business each pay their own part, and both count."
       },
       "stateLegend": "How this cost works here",
       "historyState": "{from}: {state}",

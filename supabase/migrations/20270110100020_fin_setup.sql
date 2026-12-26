@@ -127,10 +127,10 @@ create table private.fin_not_used (
   location_id uuid,                       -- null = the business itself (depreciation, interest and tax only)
   line text not null references private.fin_lines (key),
   from_month date not null default '2000-01-01' check (extract(day from from_month) = 1),   -- until the next choice for the same line
-  state text not null default 'not_used' check (state in ('used', 'not_used', 'business_wide')),
+  state text not null default 'not_used' check (state in ('used', 'not_used', 'business_wide', 'both')),
   constraint fin_not_used_once unique nulls not distinct (organisation_id, location_id, line, from_month),
   constraint fin_not_used_business_check check (
-    location_id is not null or (state <> 'business_wide' and line in ('depreciation', 'amortisation', 'interest_paid', 'interest_received', 'tax'))),
+    location_id is not null or (state in ('used', 'not_used') and line in ('depreciation', 'amortisation', 'interest_paid', 'interest_received', 'tax'))),
   constraint fin_not_used_tax_check check (line <> 'tax' or location_id is null),
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id) on delete cascade
 );
@@ -315,7 +315,8 @@ language sql stable security definer set search_path = '' as $$
   from public.departments d where d.id = p_department;
 $$;
 
--- 'used' (it must be entered), 'not_used' or 'business_wide': what the business has said about a cost line in a month.
+-- 'used' (it must be entered), 'not_used', 'business_wide' or 'both': what the business has said about a cost line in a month.
+-- 'both' is 'used', and says that the whole business has another cost on the same line: both count (4/7).
 create function private.fin_line_state(p_org uuid, p_location uuid, p_line text, p_month date)
 returns text
 language sql stable security definer set search_path = '' as $$
@@ -611,7 +612,8 @@ exception
 end;
 $$;
 
--- p_state: 'used' (it must be entered), 'not_used', or 'business_wide' (a cost of the whole business covers this property).
+-- p_state: 'used' (it must be entered), 'not_used', 'business_wide' (a cost of the whole business covers this property), or
+-- 'both' (the property and the whole business each have this cost).
 -- p_location null: depreciation, interest and tax of the business itself, 'used' or 'not_used'.
 -- From p_from on (null: for all time); choices that start later are replaced, once p_confirm_later says so: without it nothing
 -- changes and the error's detail lists them, {"later": [{"from": ..., "choice": ...}]}. Sales that a property does not have: the source 'none'.
@@ -624,8 +626,8 @@ begin
   if not exists (select 1 from private.fin_lines x where x.key = p_line and x.section not in ('sales', 'unmatched', 'memo')) then
     raise exception 'That cost line was not found.' using errcode = '22023';
   end if;
-  if p_state is null or p_state not in ('used', 'not_used', 'business_wide') then
-    raise exception 'Choose used, not used, or covered by the whole business.' using errcode = '22023';
+  if p_state is null or p_state not in ('used', 'not_used', 'business_wide', 'both') then
+    raise exception 'Choose used, not used, paid by the whole business, or paid by both.' using errcode = '22023';
   end if;
   perform private.fin_check_day(p_from);
   if extract(day from v_from) <> 1 then raise exception 'Choose the first day of a month.' using errcode = '22023'; end if;
@@ -643,6 +645,8 @@ begin
     insert into private.fin_not_used (organisation_id, location_id, line, from_month, state) values (p_org, p_location, p_line, v_from, p_state);
   end if;
   perform private.fin_mark_stale(p_org, false, p_location, p_from, null);
+  -- the costs of the whole business ask about this answer
+  if p_location is not null then perform private.fin_mark_stale(p_org, false, null, p_from, null); end if;
   perform private.fin_audit(p_org, 'update', 'fin_not_used', p_location, array[p_line]);
 exception
   when check_violation then

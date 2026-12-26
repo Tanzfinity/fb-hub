@@ -241,6 +241,7 @@ declare
   v_status text;
   v_source text;
   v_accounts boolean;
+  v_asked text[] := '{}';
 begin
   perform pg_advisory_xact_lock(private.fin_refresh_key(p_org));
   -- the business's own figures look at its properties first
@@ -259,13 +260,23 @@ begin
     insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
     select p_org, a.location_id, a.month, a.area, a.line, a.amount_pence, a.status, a.source from private.fin_account_rows(p_org, p_location, m0) a;
   else
+  if p_location is null then
+    -- A cost of the whole business on a line that a property's accounts have too: perhaps the same money. Like bills beside
+    -- the clock, neither is added until the business has said for that property: 'both', or 'business_wide' (then the
+    -- property's own line asks, below). Or the account is left out. Food, drink and other stock are one figure here.
+    v_asked := array(
+      select distinct k.line from private.fin_cost_rows(p_org, null, m0) k
+      join private.fin_month_rows r on r.organisation_id = p_org and r.location_id is not null and r.month = m0 and r.source ~ '^accounts' and r.amount_pence is not null
+        and coalesce(private.fin_line_figure(r.line), r.line) = coalesce(private.fin_line_figure(k.line), k.line)
+      where private.fin_line_state(p_org, r.location_id, k.line, m0) not in ('both', 'business_wide'));
+  end if;
   -- Costs that nothing else in Taventra counts
   select array_agg(row(p_location, m0, k.area, k.line, k.pence, 'ok', k.source)::private.fin_row) into v_out
   from private.fin_cost_rows(p_org, p_location, m0) k where private.fin_line_figure(k.line) is null;
   v_out := coalesce(v_out, '{}');
   select coalesce(sum(k.one_off_pence), 0), count(k.one_off_pence) into v_one_off_sum, v_one_offs
   from private.fin_cost_rows(p_org, p_location, m0) k join private.fin_lines l on l.key = k.line
-  where private.fin_line_figure(k.line) is null and l.section <> 'below';
+  where private.fin_line_figure(k.line) is null and l.section <> 'below' and k.line <> all (v_asked);
 
   -- Figures that bills or a module can count: one of them, never both
   for x in select * from (values ('stock', 'stock', 'bills_and_stock'), ('cleaning', 'stock', 'bills_and_stock'), ('repairs', 'maintenance', 'bills_and_maintenance'),
@@ -302,7 +313,7 @@ begin
       v_out := v_out || array(select row(p_location, m0, k.area, k.line, k.pence, 'ok', k.source)::private.fin_row
                               from private.fin_cost_rows(p_org, p_location, m0) k where private.fin_line_figure(k.line) = x.figure);
       select coalesce(sum(k.one_off_pence), 0), count(k.one_off_pence) into v_one_off, v_n
-      from private.fin_cost_rows(p_org, p_location, m0) k where private.fin_line_figure(k.line) = x.figure;
+      from private.fin_cost_rows(p_org, p_location, m0) k where private.fin_line_figure(k.line) = x.figure and k.line <> all (v_asked);
       -- never wages: the memo would give them away
       if x.figure <> 'wages' then v_one_off_sum := v_one_off_sum + v_one_off; v_one_offs := v_one_offs + v_n; end if;
     elsif f.owner = x.module then
@@ -318,7 +329,9 @@ begin
   end loop;
 
   insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
-  select p_org, r.location_id, r.month, r.area, r.line, r.amount_pence, r.status, r.source from unnest(v_out) r;
+  select p_org, r.location_id, r.month, r.area, r.line, case when r.amount_pence is null or r.line <> all (v_asked) then r.amount_pence end,
+         case when r.amount_pence is null or r.line <> all (v_asked) then r.status else 'choose_source' end,
+         case when r.amount_pence is null or r.line <> all (v_asked) then r.source else 'business_and_accounts' end from unnest(v_out) r;
   if v_one_offs > 0 then
     insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
     values (p_org, p_location, m0, 'shared', 'memo_one_off', v_one_off_sum, 'ok', 'bills');

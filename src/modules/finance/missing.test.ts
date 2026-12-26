@@ -92,6 +92,31 @@ describe("missingByProperty", () => {
     expect(reasonFor(m, { manage: true, whole: true })).toBe("accountsBusiness");
     expect(reasonFor(m, { manage: false, whole: false })).toBe("accountsBusinessAsk");
   });
+  it("a cost of the whole business that the accounts of properties have too names those without an answer", () => {
+    const row = (location_id: string | null, line: string, source: string, status = "ok") => ({
+      location_id,
+      area: "shared",
+      line,
+      status,
+      source,
+    });
+    const rows = [
+      row(null, "stock_food", "business_and_accounts", "choose_source"),
+      row("a", "stock_drink", "accounts"),
+      row("b", "stock_food", "accounts"),
+      row("c", "stock_food", "bills"),
+      row("a", "rent", "accounts"),
+    ];
+    const list = (state: Record<string, "both" | "used">) =>
+      missingByProperty(rows, (place) => state[place] ?? "used").get(null);
+    const [m] = list({})!;
+    expect(m).toMatchObject({ line: "stock_food", fix: "sources", places: ["a", "b"] });
+    expect(list({ a: "both" })![0].places).toEqual(["b"]);
+    expect(reasonFor(m, { manage: true, whole: true })).toBe("businessAccounts");
+    expect(reasonFor(m, { manage: false, whole: true })).toBe("businessAccountsAsk");
+    // It is not a month that comes from accounts of the whole business.
+    expect(usesAccounts(rows, null)).toBe(false);
+  });
 
   it("says nothing about pay that is hidden: it is not missing", () => {
     expect(
@@ -123,7 +148,8 @@ describe("missingByProperty", () => {
   });
 
   it("a cost the business pays for the property is entered once, for the whole business", () => {
-    const held = (place: string, line: string) => place === "a" && line === "rent";
+    const held = (place: string, line: string) =>
+      place === "a" && line === "rent" ? "business_wide" : "used";
     const list = missingByProperty([row({}), row({ line: "energy" })], held).get("a");
     expect(list).toMatchObject([
       { line: "energy", fix: "costs" },

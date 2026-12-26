@@ -1,12 +1,12 @@
 -- Taventra Hub · Finance 7/7: accounts from a spreadsheet.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 9.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE IMPORT TESTS PASSED (20/20)". Development database only.
+-- Self-rolling-back. success → "FINANCE IMPORT TESTS PASSED (22/22)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
   org uuid; org_b uuid; loc uuid; loc2 uuid; loc3 uuid;
-  v text; r text; r2 text; k text; n bigint; b1 uuid; passed int := 0; fails text[] := '{}';
+  v text; r text; r2 text; k text; m3 date; n bigint; b1 uuid; passed int := 0; fails text[] := '{}';
   m1 constant date := (date_trunc('month', now()) - interval '4 months')::date;   -- a month that has ended
   m2 constant date := (date_trunc('month', now()) - interval '3 months')::date;
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); up uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
@@ -279,7 +279,7 @@ begin
   if pg_temp.go(uo, org, loc2, pg_temp.accounts(m2, 'rooms 1, rooms 2')) not like 'ERR:22023%' then v := v || ' twice;'; end if;
   if pg_temp.go(uo, org, loc2, '{"key": 1}') not like 'ERR:22023%' or pg_temp.go(uo, org, loc2, '[{"key": "x", "name": "x", "amounts": {"soon": "much"}}]') not like 'ERR:22023%' then v := v || ' shape;'; end if;
   if pg_temp.go(uo, org, loc2, (select jsonb_agg(jsonb_build_object('key', 'a' || i, 'name', 'a', 'amounts', jsonb_build_object(m2, 1))) from generate_series(1, 5001) i)) not like 'ERR:22023%' then v := v || ' 5001;'; end if;
-  if pg_temp.go(up, org, loc, pg_temp.accounts(m2, 'dep -1'), pg_temp.matches('dep depreciation')) not like 'ERR:42501%' then v := v || ' below without the whole business;'; end if;
+  if pg_temp.go(up, org, loc, pg_temp.accounts(m2, 'dep -1'), pg_temp.matches('dep depreciation')) not like 'ERR:22023%whole business%account is dep.' then v := v || ' below without the whole business;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I18' || v); end if;
 
   -- I19 5,000 accounts and a year are saved and read back whole
@@ -301,7 +301,48 @@ begin
   if r ~ '(rooms|pay|mystery|xlsx|\d{4,})' then v := v || ' ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I20' || v); end if;
 
-  if cardinality(fails) = 0 then raise exception 'FINANCE IMPORT TESTS PASSED (%/20)', passed;
-  else raise exception 'FINANCE IMPORT: %/20 passed. FAILED: %', passed, array_to_string(fails, ' || '); end if;
+  -- I21 a cost of the whole business on a line that a property's accounts have too: nobody has said that both count
+  v := '';
+  m3 := (m1 - interval '3 months')::date;
+  perform pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org,
+    jsonb_build_object('location_id', null, 'name', 'Rent of the office', 'line', 'rent', 'net_pence', 30000, 'from_month', m3, 'to_month', m3)));
+  perform pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org,
+    jsonb_build_object('location_id', null, 'name', 'Food for all', 'line', 'stock_food', 'area', 'food_drink', 'net_pence', 700, 'from_month', m3, 'to_month', m3)));
+  r := pg_temp.go(uo, org, loc2, pg_temp.accounts(m3, 'rooms 1000, rent -500, wine -90'), pg_temp.matches('rent rent, wine stock_drink food_drink, rooms sales_rooms'));
+  if r like 'ERR%' then v := v || ' import ' || r; end if;
+  foreach r in array array['- rent choose_source 500, stock_food choose_source -',    -- not asked yet
+                           'both rent 30000 500, stock_food choose_source -',        -- two costs: both count
+                           'used rent choose_source 500, stock_food choose_source -', -- "used" says nothing about the other one
+                           'not_used rent choose_source 500, stock_food choose_source -',
+                           'business_wide rent 30000 choose_source, stock_food choose_source -',
+                           'both rent 30000 500, stock_food choose_source -'] loop
+    if r not like '- %' then
+      k := pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, ''rent'', %L)', org, loc2, split_part(r, ' ', 1)));
+      if k like 'ERR%' then v := v || ' ' || k; end if;
+    end if;
+    perform pg_temp.pl(uo, org, null, m3);
+    select string_agg(b.line || ' ' || coalesce(b.amount_pence::text, b.status) || ' ' || coalesce((select coalesce(o.amount_pence::text, o.status) from private.fin_month_rows o
+             where o.location_id = loc2 and o.month = m3 and o.line = b.line), '-'), ', ' order by b.line) into k
+    from private.fin_month_rows b where b.organisation_id = org and b.location_id is null and b.month = m3;
+    if k is distinct from substr(r, strpos(r, ' ') + 1) then v := v || ' ' || split_part(r, ' ', 1) || ': ' || coalesce(k, 'nothing'); end if;
+  end loop;
+  if (select string_agg(distinct b.source, ',') from private.fin_month_rows b where b.organisation_id = org and b.location_id is null and b.month = m3 and b.status = 'choose_source')
+     is distinct from 'business_and_accounts' then v := v || ' source;'; end if;
+  -- the other way out: the account is left out
+  perform pg_temp.as_user(uo, format('select public.fin_match_accounts(%L, %L, %L, %L)', org, loc2, pg_temp.matches('wine left_out'), pg_temp.look(uo, org, loc2)));
+  perform pg_temp.pl(uo, org, null, m3);
+  if not exists (select 1 from private.fin_month_rows b where b.organisation_id = org and b.location_id is null and b.month = m3 and b.line = 'stock_food' and b.amount_pence = 700) then v := v || ' left out;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('I21' || v); end if;
+
+  -- I22 a refused match names its account
+  v := '';
+  r := pg_temp.go(uo, org, loc, pg_temp.accounts(m2, 'corporationtax -1'), pg_temp.matches('corporationtax tax'));
+  if r not like 'ERR:22023%corporationtax%' then v := v || ' tax ' || r; end if;
+  r := pg_temp.go(uo, org, loc, pg_temp.accounts(m2, 'odd -1'), pg_temp.matches('odd wages'));
+  if r not like 'ERR:22023%odd%' then v := v || ' area ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('I22' || v); end if;
+
+  if cardinality(fails) = 0 then raise exception 'FINANCE IMPORT TESTS PASSED (%/22)', passed;
+  else raise exception 'FINANCE IMPORT: %/22 passed. FAILED: %', passed, array_to_string(fails, ' || '); end if;
 end;
 $t$;

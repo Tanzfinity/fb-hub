@@ -31,7 +31,8 @@ export const OWNERS = [
   "none",
 ] as const;
 export type Owner = (typeof OWNERS)[number];
-export const LINE_STATES = ["used", "not_used", "business_wide"] as const;
+/** `both`: used here, and the whole business has another cost on the same line. */
+export const LINE_STATES = ["used", "not_used", "business_wide", "both"] as const;
 export type LineState = (typeof LINE_STATES)[number];
 export const ACCOUNTS_IN = [
   "xero",

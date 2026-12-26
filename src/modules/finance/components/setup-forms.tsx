@@ -457,12 +457,14 @@ export function LineForm({
         name="state"
         legend={t("stateLegend")}
         value={state}
-        className={whole ? "sm:grid-cols-2" : "lg:grid-cols-3"}
-        options={LINE_STATES.filter((s) => !whole || s !== "business_wide").map((value) => ({
-          value,
-          label: t(`states.${value}`),
-          hint: whole ? undefined : t(`stateHint.${value}`),
-        }))}
+        className="sm:grid-cols-2"
+        options={LINE_STATES.filter((s) => !whole || s === "used" || s === "not_used").map(
+          (value) => ({
+            value,
+            label: t(`states.${value}`),
+            hint: whole ? undefined : t(`stateHint.${value}`),
+          }),
+        )}
       />
       <div className="max-w-sm">
         <Field id={`line-${line}-from`} label={t("from")} hint={t("fromHint")}>

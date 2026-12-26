@@ -139,6 +139,8 @@ language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
   v_bad text;
+  v_key text;
+  v_whole boolean := coalesce(private.fin_whole_business(p_org), false);
 begin
   if p is null or jsonb_typeof(p) <> 'array' or jsonb_array_length(p) > 5000 then
     raise exception 'The matches could not be read. Check the file again.' using errcode = '22023';
@@ -148,14 +150,15 @@ begin
               when l.key is null then 'Choose a line of the profit and loss for each account.'
               when l.key = 'tax' and p_location is not null then 'Company tax belongs to the company, not to one property. Leave it out here, or upload the accounts of the whole business.'
               when l.by_area and l.section <> 'sales' and coalesce(x.area, '') not in ('rooms', 'food_drink', 'events', 'spa', 'other', 'shared')
-                then 'Choose the part of the business for each account that needs one.' end into v_bad
+                then 'Choose the part of the business for each account that needs one.'
+              when l.section = 'below' and not v_whole then 'Only someone who covers the whole business can match an account to depreciation, amortisation, interest or tax.' end,
+         left(x.key, 120) into v_bad, v_key
   from (select e ->> 'key' as key, e ->> 'line' as line, e ->> 'area' as area, count(*) over (partition by e ->> 'key') as n from jsonb_array_elements(p) e) x
   left join private.fin_lines l on l.key = x.line and l.section not in ('unmatched', 'memo')
   order by 1 nulls last limit 1;
-  if v_bad is not null then raise exception '%', v_bad using errcode = '22023'; end if;
-  if exists (select 1 from jsonb_array_elements(p) e join private.fin_lines l on l.key = e ->> 'line' where l.section = 'below')
-     and not coalesce(private.fin_whole_business(p_org), false) then
-    raise exception 'Depreciation, interest and tax need access to the whole business.' using errcode = '42501';
+  if v_bad is not null then
+    if v_key is not null then v_bad := v_bad || ' The account is ' || v_key || '.'; end if;
+    raise exception '%', v_bad using errcode = '22023';
   end if;
   return query
   select x.key, x.line, x.area, x.left_out

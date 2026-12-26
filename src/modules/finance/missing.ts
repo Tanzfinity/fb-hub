@@ -1,4 +1,4 @@
-import { isPayLine } from "./setup";
+import { isPayLine, type LineState } from "./setup";
 import { isBelowEbitda, LINE_KEYS, unansweredLines, type LineKey } from "./statement";
 
 /** A row of public.fin_profit_and_loss() without its amount: this list never needs one. */
@@ -33,7 +33,7 @@ export type MissingLine = {
   status: Gap;
   source: string;
   fix: Fix;
-  /** `below`: the properties without an answer, when others have one. */
+  /** The properties without an answer: `below`, when others have one, and for a cost that is in their accounts too. */
   places?: string[];
 };
 
@@ -51,6 +51,12 @@ function fixOf(line: string, status: Gap, source: string): Fix {
 export const usesAccounts = (rows: MonthRow[], place: string | null) =>
   rows.some((r) => r.location_id === place && /^accounts|^not_in_accounts$/.test(r.source));
 
+/** A cost of the whole business that the accounts of a property have too (migration 20270110100040). */
+export const BESIDE_ACCOUNTS = "business_and_accounts";
+/** Lines that are one figure there: private.fin_line_figure(). */
+const figureOf = (line: string) =>
+  line.startsWith("stock_") ? "stock" : line === "employer_costs" ? "wages" : line;
+
 /** An account nobody has matched has an amount, and still leaves the month open: also for somebody it is hidden from. */
 const statusOf = (r: MonthRow) => (r.line === "accounts_not_matched" ? "not_matched" : r.status);
 
@@ -60,8 +66,8 @@ const statusOf = (r: MonthRow) => (r.line === "accounts_not_matched" ? "not_matc
  */
 export function missingByProperty(
   rows: MonthRow[],
-  /** Whether the set-up says that the whole business pays this cost for the property that month. */
-  heldByBusiness: (place: string, line: string) => boolean = () => false,
+  /** What the set-up says about this cost at a property that month. */
+  stateOf: (place: string, line: string) => LineState = () => "used",
 ): Map<string | null, MissingLine[]> {
   const found = new Map<string | null, MissingLine[]>();
   for (const status of GAPS)
@@ -70,9 +76,25 @@ export function missingByProperty(
       const list = found.get(row.location_id) ?? [];
       if (list.some((x) => x.line === row.line)) continue;
       const own = fixOf(row.line, status, row.source);
-      const held = own === "costs" && row.location_id && heldByBusiness(row.location_id, row.line);
+      const held =
+        own === "costs" &&
+        row.location_id &&
+        stateOf(row.location_id, row.line) === "business_wide";
       const fix = held ? "business" : own;
-      list.push({ line: row.line as LineKey, status, source: row.source, fix });
+      const places =
+        row.source === BESIDE_ACCOUNTS
+          ? rows
+              .filter((r) => /^accounts/.test(r.source) && figureOf(r.line) === figureOf(row.line))
+              .flatMap((r) => (r.location_id ? [r.location_id] : []))
+              .filter((p) => !["both", "business_wide"].includes(stateOf(p, row.line)))
+          : null;
+      list.push({
+        line: row.line as LineKey,
+        status,
+        source: row.source,
+        fix,
+        ...(places ? { places: [...new Set(places)] } : {}),
+      });
       found.set(row.location_id, list);
     }
   for (const [place, list] of found) {
@@ -124,6 +146,7 @@ export function reasonFor(
     return can.everywhere && !isBelowEbitda(m.line) ? "accountsNoneAll" : "accountsNone";
   }
   if (m.source === "accounts_and_business") return inSetup("accountsBusiness");
+  if (m.source === BESIDE_ACCOUNTS) return inSetup("businessAccounts");
   if (m.status === "choose_source") return inSetup("choose_source");
   if (m.fix === "sources") return inSetup(isPayLine(m.line) ? "payConnect" : "connect");
   if (m.source === "stock_not_entered") return "stockNone";
