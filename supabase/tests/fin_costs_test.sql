@@ -199,8 +199,15 @@ begin
   if r like 'ERR%' then v := v || ' owner ' || r; end if;
   if pg_temp.as_user(ug, format('select count(*) from public.fin_bills(%L, %L, %L, %L) where line in (%L, %L)', org, loc, '2026-01-01', '2026-12-01', 'wages', 'employer_costs')) <> '0' then v := v || ' listed;'; end if;
   r := pg_temp.bill(ug, org, jsonb_build_object('location_id', loc, 'supplier_name', 'jane secret', 'reference', 'pay-1')); if r like 'ERR%' then v := v || ' given away by its reference ' || r; end if;
-  if pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'people', 5)) not like 'ERR:22023%' then v := v || ' people;'; end if;
-  perform pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Sam', 'line', 'wages', 'area', 'spa', 'net_pence', 500, 'from_month', '2026-01-01')));
+  if pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'people', 5)) not like 'ERR:22023%' then v := v || ' people on another line;'; end if;
+  foreach k in array array['0', '-1', '2.5', '100001'] loop
+    if pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'wages', 'area', 'spa', 'people', k)) not like 'ERR:22023%' then v := v || ' ' || k || ' people;'; end if;
+  end loop;
+  r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'employer_costs', 'area', 'spa', 'reference', 'PAY-2', 'people', 7));
+  if r like 'ERR%' then v := v || ' seven people ' || r;
+  elsif pg_temp.as_user(uo, format('select people from public.fin_bills(%L, %L, %L, %L) where id = %L', org, loc, '2026-01-01', '2026-12-01', r)) <> '7' then v := v || ' number not listed;'; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Sam', 'line', 'wages', 'area', 'spa', 'net_pence', 500, 'from_month', '2026-01-01', 'people', 6)));
+  if pg_temp.as_user(uo, format('select people from public.fin_regular_costs(%L, %L) where line = %L', org, loc, 'wages')) <> '6' then v := v || ' regular number;'; end if;
   if pg_temp.as_user(ug, format('select count(*) from public.fin_regular_costs(%L, %L) where line = %L', org, loc, 'wages')) <> '0' then v := v || ' regular listed;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('C12' || v); end if;
 

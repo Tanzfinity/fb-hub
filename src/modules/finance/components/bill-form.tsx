@@ -77,6 +77,7 @@ export function BillForm({
         company={bill?.company_id}
         line={bill?.line ?? start.line}
         area={bill?.area}
+        people={bill?.people}
       />
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 font-semibold">{t("months")}</legend>

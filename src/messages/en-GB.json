@@ -9743,8 +9743,8 @@
             "alt": "Monthly costs, with the tab and Add a monthly cost highlighted."
           },
           "pay": {
-            "title": "Leave wages out",
-            "body": "Wages and agency staff are not entered here yet. Don't put them under another cost, or people who can't see pay would see them."
+            "title": "Enter wages, if you can see pay",
+            "body": "Without Taventra Hub's own hours and pay, somebody who can see pay can enter wages here, as a bill or a monthly cost. Fill in <b>How many people is this for?</b>: it decides whether people who see wage totals, but not pay, see the month's total. If you can't see pay, leave wages out and don't put them under another cost, or others would see them. Agency staff are not entered here yet."
           }
         }
       },
@@ -17911,6 +17911,7 @@
       "clocked_agency": "The cost of agency workers from their hours only shows inside the total.",
       "typed_pay": "Wages that were typed in only show as one total for the property.",
       "accounts_pay": "Wages from the accounts only show as one total.",
+      "people_not_typed": "Hidden because the wages typed for this month don't say how many people they are for. Somebody who can see pay can fill in \"How many people is this for?\" under Bills and monthly costs.",
       "people_not_known": "Hidden because Taventra Hub knows of too few paid people here this month, so the total could show what somebody is paid. To see it, add everyone who works here under People, with their pay rate, and record their hours for the month. Somebody who can see pay may need to do this.",
       "small_place": "Hidden because one property, or the people who work at no property, has too few paid people. The wages and profit of the whole business would show what those few people are paid: anybody could take the other properties away from the total.",
       "accounts_not_matched": "Some accounts aren't matched yet. They could hold wages, so only people who can see pay see them."
@@ -18131,7 +18132,8 @@
       "costsCount": "{count, plural, one {# cost} other {# costs}}",
       "noBills": "No bills count in this month.",
       "noCosts": "No monthly costs yet. Rent and insurance are good ones to start with.",
-      "payNote": "Wages and agency staff are not entered here yet.",
+      "payNote": "Only somebody who can see pay can enter wages. Agency staff are not entered here yet.",
+      "payNoteSeen": "Only people who can see pay see wages here. Agency staff are not entered here yet.",
       "col": {
         "supplier": "Supplier",
         "line": "Cost",
@@ -18166,12 +18168,14 @@
         "line": "Cost",
         "area": "Part of the business",
         "property": "Property",
+        "people": "People it is for",
         "months": "Counts in",
         "oneOff": "One-off",
         "note": "Note",
         "voided": "Voided because"
       },
       "none": "None",
+      "noPeople": "Not filled in",
       "edit": "Change the bill",
       "close": "Close",
       "newBill": "Add a bill",
@@ -18188,6 +18192,8 @@
         "line": "What it is for",
         "area": "Part of the business",
         "areaHint": "Choose Shared when it belongs to no single part.",
+        "people": "How many people is this for?",
+        "peopleHint": "Leave it empty if you don't know. People who see wage totals, but not pay, then see no total for the month.",
         "net": "Amount without VAT",
         "vat": "VAT",
         "vatHint": "Leave empty if there is none.",
@@ -18381,6 +18387,7 @@
       "billDate": "Choose the date on the bill.",
       "dueDate": "Check the due date.",
       "line": "Choose what the cost is for.",
+      "people": "Type a whole number of people, 1 or more, or leave it empty.",
       "amount": "Type the amount without VAT, more than £0, for example 1,240.00.",
       "vat": "Type the VAT, for example 248.00, or leave it empty.",
       "months": "Check the months. The last month can't be before the first, and a bill can cover up to 36 months.",

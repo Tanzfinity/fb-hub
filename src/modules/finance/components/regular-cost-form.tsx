@@ -56,6 +56,7 @@ export function RegularCostForm({
         company={cost?.company_id}
         line={cost?.line ?? start.line}
         area={cost?.area}
+        people={cost?.people}
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field

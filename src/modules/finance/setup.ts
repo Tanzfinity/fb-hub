@@ -219,16 +219,28 @@ export function lineStateAt(choices: LineChoice[], line: string, month: string):
   );
 }
 
-/** Pay is left out of these screens until the owner has decided who sees it (plan, Task 7). */
+/** Wages, employer costs and agency staff. */
 export const isPayLine = (line: string) =>
   line === "wages" || line === "employer_costs" || line === "agency";
 
-/** The lines a bill or a monthly cost can go on, for this person. */
+/** The costs other than pay that this person can use. */
 export const costLines = (s: FinanceSetup): SetupLine[] =>
   s.lines.filter(
     (l) =>
       l.section !== "sales" && !isPayLine(l.key) && (l.section !== "below" || s.whole_business),
   );
+
+/** Wages that are typed in as a bill or a monthly cost. They say how many people they are for. */
+export const isTypedPay = (line: string) => line === "wages" || line === "employer_costs";
+
+/**
+ * The lines a bill or a monthly cost can go on, for this person: wages only for somebody who can see pay (the database
+ * checks it). Agency staff are not entered here yet.
+ */
+export const billLines = (s: FinanceSetup): SetupLine[] => [
+  ...costLines(s),
+  ...(s.sees_pay ? s.lines.filter((l) => isTypedPay(l.key)) : []),
+];
 
 /**
  * Pay in the set-up of a property, for somebody who can see it. Where pay comes from is a source; the only question here

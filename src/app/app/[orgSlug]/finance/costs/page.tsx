@@ -37,14 +37,14 @@ import {
 import { financeGate } from "@/modules/finance/open";
 import { isLive, newestOf } from "@/modules/finance/regular-costs";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
-import { costLines, locationsFor } from "@/modules/finance/setup";
+import { billLines, isTypedPay, locationsFor } from "@/modules/finance/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("finance.costs");
   return { title: t("title") };
 }
 
-/** Bills by the month they count in, and costs that repeat every month. Pay is not on this page. */
+/** Bills by the month they count in, and costs that repeat every month. Wages are only here for somebody who can see pay. */
 export default async function FinanceCostsPage({
   params,
   searchParams,
@@ -75,8 +75,8 @@ export default async function FinanceCostsPage({
     ...(setup.whole_business ? [{ value: WHOLE_BUSINESS, label: t("wholeBusiness") }] : []),
   ];
   const place = places.find((p) => p.value === sp.property)?.value ?? "";
-  const lines = costLines(setup);
-  // Someone who can see pay is sent wages too; this page never lists them.
+  const lines = billLines(setup);
+  // Only the lines this person can use: wages only for somebody who can see pay, and never agency staff.
   const shown = new Set(lines.map((l) => l.key));
   const mine = <T extends { location_id: string | null; line: string }>(rows: T[]) =>
     rows.filter((r) => shown.has(r.line) && (place !== WHOLE_BUSINESS || r.location_id === null));
@@ -364,7 +364,9 @@ export default async function FinanceCostsPage({
               }
             />
           )}
-          <p className="text-muted-foreground -mt-3 text-sm">{t("costs.payNote")}</p>
+          <p className="text-muted-foreground -mt-3 text-sm">
+            {t(setup.sees_pay ? "costs.payNoteSeen" : "costs.payNote")}
+          </p>
         </>
       ) : null}
       <FootNote />
@@ -521,6 +523,7 @@ async function BillDetail({
           { label: f("line"), value: t(`lines.${b.line as "rent"}`) },
           { label: f("area"), value: t(`areas.${b.area as "shared"}`) },
           { label: f("property"), value: place },
+          isTypedPay(b.line) && { label: f("people"), value: b.people ?? t("costs.noPeople") },
           { label: f("months"), value: b.is_capital ? t("costs.status.capital") : months },
           b.one_off && { label: f("oneOff"), value: b.one_off_reason },
           !!b.note && { label: f("note"), value: b.note },
@@ -593,6 +596,10 @@ async function CostList({
                 { label: t("costs.col.amount"), value: formatPence(c.net_pence) },
                 { label: t("costs.facts.area"), value: t(`areas.${c.area as "shared"}`) },
                 name && { label: t("costs.facts.property"), value: name(c.location_id) },
+                isTypedPay(c.line) && {
+                  label: t("costs.facts.people"),
+                  value: c.people ?? t("costs.noPeople"),
+                },
                 { label: t("costs.facts.months"), value: months(c.from_month, c.to_month) },
                 c.from_month > now && {
                   label: t("costs.col.status"),

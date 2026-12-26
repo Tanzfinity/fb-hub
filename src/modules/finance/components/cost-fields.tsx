@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { formatMonth } from "../months";
 import { WHOLE_BUSINESS } from "../schemas";
-import { areaChoices, type SetupLine } from "../setup";
+import { areaChoices, isTypedPay, type SetupLine } from "../setup";
 
 export type CostChoices = {
   /** Properties, and the whole business for someone who covers it. */
@@ -17,7 +17,7 @@ export type CostChoices = {
   /** Newest first. */
   months: string[];
 };
-const SECTIONS = ["stock", "direct", "shared", "property", "below"] as const;
+const SECTIONS = ["stock", "wages", "direct", "shared", "property", "below"] as const;
 
 /** Where a cost belongs: the property, the company, the line and the part of the business. */
 export function CostPlaceFields({
@@ -26,12 +26,14 @@ export function CostPlaceFields({
   company,
   line: savedLine,
   area,
+  people,
 }: {
   choices: CostChoices;
   place?: string;
   company?: string;
   line?: string;
   area?: string;
+  people?: number | null;
 }) {
   const t = useTranslations("finance.costs.form");
   const tf = useTranslations("finance");
@@ -106,6 +108,18 @@ export function CostPlaceFields({
         ) : (
           <input type="hidden" name="area" value="shared" />
         )}
+        {isTypedPay(line) ? (
+          <Field id="cost-people" label={t("people")} hint={t("peopleHint")}>
+            <Input
+              type="number"
+              name="people"
+              inputMode="numeric"
+              min={1}
+              max={100_000}
+              defaultValue={people ?? ""}
+            />
+          </Field>
+        ) : null}
       </div>
     </>
   );

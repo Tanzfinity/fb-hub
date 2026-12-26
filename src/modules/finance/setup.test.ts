@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ModuleKey } from "@/core/modules";
 import {
   areaChoices,
+  billLines,
   costLines,
   lineStateAt,
   locationsFor,
@@ -133,6 +134,21 @@ describe("cost lines", () => {
       "laundry",
       "rent",
     ]);
+  });
+  it("wages go on a bill or a monthly cost only for somebody who sees pay, and agency staff never", () => {
+    const pay = ["wages", "employer_costs", "agency"].map((key) => ({
+      key,
+      section: "wages",
+      by_area: true,
+      needed: false,
+    }));
+    const s = {
+      ...setup(),
+      lines: [...setup().lines.filter((l) => l.section !== "wages"), ...pay],
+    };
+    const keys = (sees_pay: boolean) => billLines({ ...s, sees_pay }).map((l) => l.key);
+    expect(keys(false)).toEqual(costLines(s).map((l) => l.key));
+    expect(keys(true)).toEqual([...costLines(s).map((l) => l.key), "wages", "employer_costs"]);
   });
   it("offers the pay lines in the set-up of a property only to somebody who sees pay", () => {
     const pay = [

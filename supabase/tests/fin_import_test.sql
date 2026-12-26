@@ -6,7 +6,7 @@ do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
   org uuid; org_b uuid; loc uuid; loc2 uuid; loc3 uuid;
-  v text; r text; r2 text; k text; m3 date; n bigint; b1 uuid; passed int := 0; fails text[] := '{}';
+  v text; r text; r2 text; k text; m3 date; n bigint; b1 uuid; b2 uuid; passed int := 0; fails text[] := '{}';
   m1 constant date := (date_trunc('month', now()) - interval '4 months')::date;   -- a month that has ended
   m2 constant date := (date_trunc('month', now()) - interval '3 months')::date;
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); up uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
@@ -385,7 +385,7 @@ begin
   -- there, and nothing while an account is not matched. It opens no import. The accounts of the whole business show their pay
   -- only when no property, and no group without a property, is too small to be told by the difference.
   v := '';
-  m3 := (m1 - interval '5 months')::date;
+  m3 := '2026-06-01';   -- a month with published employer figures, before every other month here
   perform set_config('request.jwt.claims', '', true);
   insert into public.role_permissions (organisation_id, role_id, permission_key) select org, m.role_id, 'pay.manage' from public.memberships m where m.user_id = uo and m.organisation_id = org;
   insert into public.role_permissions (organisation_id, role_id, permission_key) select org, m.role_id, 'finance.wage_totals' from public.memberships m where m.user_id = ug and m.organisation_id = org;
@@ -407,6 +407,9 @@ begin
       perform private.fin_work_out_month(p_org, z.location_id, z.month) from private.fin_scope(p_org, p_loc, p_month, p_month) z;
       return pg_temp.as_user(p_uid, format('select string_agg(area || %L || coalesce(amount_pence::text, source), %L order by area, line) from public.fin_profit_and_loss(%L, %L, %L, %L) where line in (%L, %L)', ' ', ', ', p_org, p_loc, p_month, p_month, 'wages', 'accounts_not_matched'));
     end $b$ $f$;
+  -- the clock and pay are what counts wages at the other property
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source) select org, 'module', x, 'manual' from unnest(array['time_attendance', 'hr_pay']) x;
+  insert into public.organisation_modules (organisation_id, module_key) select org, x from unnest(array['time_attendance', 'hr_pay']) x on conflict do nothing;
   perform pg_temp.staff(org, loc, 4);
   r := pg_temp.go(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, pay -500000, other -4321'), pg_temp.matches('rooms sales_rooms, pay wages rooms')); if r like 'ERR%' then v := v || ' ' || r; end if;
   r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all accounts_not_matched, rooms accounts_not_matched, shared accounts_not_matched' then v := v || ' not matched: ' || r; end if;
@@ -421,11 +424,11 @@ begin
   -- the whole business: 3 people at the other property, then 5, then one who belongs to none
   r := pg_temp.go(uo, org, null, pg_temp.accounts(m3, 'sales 2000000, pay -900000'), pg_temp.matches('sales sales_rooms, pay wages shared')); if r like 'ERR%' then v := v || ' ' || r; end if;
   delete from public.role_permissions p using public.memberships m where m.user_id = uo and p.role_id = m.role_id and p.permission_key = 'pay.manage';
+  update public.locations set archived_at = '2026-01-15' where id = loc3;
   perform pg_temp.staff(org, loc2, 3);
   r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all small_place, shared accounts_pay' then v := v || ' small property: ' || r; end if;
   perform pg_temp.staff(org, loc2, 2);
   r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 900000, shared accounts_pay' then v := v || ' two properties: ' || r; end if;
-  insert into public.locations (organisation_id, name) values (org, 'Site Three');
   perform pg_temp.staff(org, null, 1);
   r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all small_place, shared accounts_pay' then v := v || ' one at the head office: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I24' || v); end if;

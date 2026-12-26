@@ -127,6 +127,7 @@ export const HIDDEN_REASONS = [
   "clocked_agency",
   "typed_pay",
   "accounts_pay",
+  "people_not_typed",
   "people_not_known",
   "small_place",
   "accounts_not_matched",

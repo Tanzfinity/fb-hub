@@ -262,7 +262,7 @@ begin
 
   -- P14 how many people were counted, and nothing about any of them, is kept with a locked month; none of it reaches a browser
   v := '';
-  if not exists (select 1 from private.fin_months m where m.status = 'locked' and m.location_id = loc and cardinality(m.pay_people) = 65 and m.pay_people[63] = 12) then v := v || ' no counts;'; end if;
+  if not exists (select 1 from private.fin_months m where m.status = 'locked' and m.location_id = loc and cardinality(m.pay_people) = 66 and m.pay_people[63] = 12) then v := v || ' no counts;'; end if;
   if to_regclass('private.fin_lock_people') is not null then v := v || ' amounts by person;'; end if;
   if pg_temp.as_user(ug, 'select count(*) from private.fin_months') not like 'ERR:42501%' then v := v || ' table;'; end if;
   if pg_temp.as_user(ug, format('select string_agg(to_jsonb(x)::text, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x', ' ', org, loc, '2026-05-01', '2026-05-01')) ~ 'person|people":' then v := v || ' answer;'; end if;

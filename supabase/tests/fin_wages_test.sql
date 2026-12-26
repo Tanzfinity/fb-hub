@@ -237,7 +237,7 @@ begin
         coalesce(sum(case h.area when 'rooms' then c[1] when 'food_drink' then c[2] when 'shared' then c[3] end) filter (where h.status = 'hidden' and h.area <> 'all'), 0) as rest,
         sum(h.amount_pence) as known, bool_or(h.area <> 'all' and h.status <> 'hidden') as some
       into g from private.fin_hide_pay(array(select row(sp, '2026-06-01', x.a, 'wages', x.n * 100, 'estimate', 'clock')::private.fin_row
-        from (values ('rooms', c[1]), ('food_drink', c[2]), ('shared', c[3])) x(a, n) where x.n > 0), p || 0, 5, true, true) h;
+        from (values ('rooms', c[1]), ('food_drink', c[2]), ('shared', c[3])) x(a, n) where x.n > 0), p || 0, 5, true, null) h;
       if g.small > 0 or (g.total and g.rest < 5) or (g.rest > 0 and not g.total and (g.some or g.rest >= 5)) or (g.total and g.known <> (c[1] + c[2] + c[3]) * 100) then v := v || ' sizes ' || c::text; end if;
     end;
   end loop;
@@ -258,19 +258,34 @@ begin
   r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'shared:wages=missing spa:agency=4300' then v := v || ' bill ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W8' || v); end if;
 
-  -- W9 typed wages do not say who they are for: one total, once Taventra knows of five people paid there; never by group
+  -- W9 typed wages say how many people they are for. The largest number of one entry that counts that month opens the one total;
+  -- people known from the clock do not, and an empty number keeps it hidden.
   v := '';
   sp := pg_temp.site(org, ug, 'Nine');
   perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, sp, 'wages', 'bills'));
-  r := pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', sp, 'supplier_name', 'Payroll', 'bill_date', '2026-06-02', 'line', 'wages', 'area', 'rooms', 'net_pence', 777777)));
+  perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 1200000) from generate_series(1, 5);
+  -- the review's case: payroll in June only, and one director every month
+  r := pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', sp, 'supplier_name', 'Payroll', 'bill_date', '2026-06-02', 'line', 'wages', 'area', 'rooms', 'net_pence', 777777, 'people', 12)));
   if r like 'ERR%' then v := v || ' type ' || r; end if;
-  r := pg_temp.seen(ug, org, sp, '2026-06-01') || ' / ' || pg_temp.seen(uo, org, sp, '2026-06-01'); if r <> 'all:wages=hidden rooms:wages=hidden / rooms:wages=777777' then v := v || ' typed ' || r; end if;
-  r := pg_temp.why(ug, org, sp, '2026-06-01'); if r <> 'people_not_known,typed_pay' then v := v || ' why ' || r; end if;
-  perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 1200000) from generate_series(1, 4);
-  bx := pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'hourly', 2000, null, 'agency'); perform pg_temp.worked(bx, sp, '2026-06-03 09:00+01', 10);
-  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r !~ '^all:wages=hidden' then v := v || ' four and an agency worker ' || r; end if;
-  perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 1200000);
-  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r !~ '^all:wages=[0-9]+ .*rooms:wages=hidden$' then v := v || ' five ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', sp, 'name', 'Directors pay', 'line', 'wages', 'area', 'shared', 'net_pence', 313131, 'from_month', '2026-06-01')));
+  if r like 'ERR%' then v := v || ' regular ' || r; end if;
+  r := pg_temp.seen(ug, org, sp, '2026-06-01') || ' / ' || pg_temp.seen(uo, org, sp, '2026-06-01');
+  if r <> 'all:wages=1090908 rooms:wages=hidden shared:wages=hidden / rooms:wages=777777 shared:wages=313131' then v := v || ' June ' || r; end if;
+  r := pg_temp.seen(ug, org, sp, '2026-07-01') || ' ' || pg_temp.why(ug, org, sp, '2026-07-01');
+  if r <> 'all:wages=hidden shared:wages=hidden people_not_typed,typed_pay' then v := v || ' July, no number ' || r; end if;
+  -- several entries for few people never add up to enough
+  for i in 2..4 loop
+    r := pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', sp, 'name', 'Team ' || i, 'line', 'wages', 'area', 'shared', 'net_pence', 1000, 'from_month', '2026-07-01', 'people', i)));
+    if r like 'ERR%' then v := v || ' team ' || r; end if;
+  end loop;
+  r := pg_temp.seen(ug, org, sp, '2026-07-01') || ' ' || pg_temp.why(ug, org, sp, '2026-07-01');
+  if r <> 'all:wages=hidden shared:wages=hidden few_people,typed_pay' then v := v || ' 2, 3 and 4 ' || r; end if;
+  -- a credit note takes the payroll away again: what is left is the director's
+  perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', sp, 'supplier_name', 'Payroll', 'bill_date', '2026-06-20', 'line', 'wages', 'area', 'rooms', 'net_pence', 777777, 'people', 12, 'is_credit', true)));
+  r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r !~ '^all:wages=hidden' then v := v || ' credited ' || r; end if;
+  -- without Rota or HR & Pay the number is all there is
+  r := pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', sp, 'supplier_name', 'Payroll', 'bill_date', '2025-06-02', 'line', 'wages', 'area', 'rooms', 'net_pence', 500, 'people', 5)));
+  r := pg_temp.seen(ug, org, sp, '2025-06-01'); if r <> 'all:wages=500 rooms:wages=hidden' then v := v || ' five typed ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W9' || v); end if;
 
   -- W10 who may see pay, and nobody's rate comes out of any finance function

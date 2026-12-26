@@ -60,7 +60,14 @@ describe("a bill", () => {
       one_off: false,
       one_off_reason: null,
       note: null,
+      people: null,
     });
+  });
+  it("typed wages say how many people they are for; other costs never do", () => {
+    const wages = { ...bill, line: "wages", area: "spa" };
+    expect(billSchema.parse({ ...wages, people: " 12 " }).people).toBe(12);
+    expect(billSchema.parse({ ...wages, people: "" }).people).toBeNull();
+    expect(billSchema.parse({ ...bill, people: "12" }).people).toBeNull();
   });
   it("takes the whole business as no property", () => {
     expect(billSchema.parse({ ...bill, locationId: "business" }).location_id).toBeNull();
@@ -80,9 +87,11 @@ describe("a bill", () => {
     [{ dueDate: "soon" }, "dueDate"],
     [{ line: "sales_rooms" }, "line"],
     [{ line: "memo_waste" }, "line"],
-    // Pay is not typed on this screen until the owner has decided who sees it.
-    [{ line: "wages" }, "line"],
+    // Agency staff are not typed on this screen yet.
     [{ line: "agency" }, "line"],
+    [{ line: "wages", people: "0" }, "people"],
+    [{ line: "wages", people: "2.5" }, "people"],
+    [{ line: "wages", people: "ten" }, "people"],
     [{ from: "2026-12-01", to: "2026-11-01" }, "months"],
     [{ from: "2026-01-01", to: "2029-01-01" }, "months"],
     [{ from: "2026-01-15" }, "months"],
@@ -132,7 +141,10 @@ describe("the other forms", () => {
       to_month: null,
     });
     expect(why(regularCostSchema, { ...cost, to: "2025-12-01" })).toBe("months");
-    expect(why(regularCostSchema, { ...cost, line: "employer_costs" })).toBe("line");
+    expect(why(regularCostSchema, { ...cost, line: "agency" })).toBe("line");
+    expect(regularCostSchema.parse({ ...cost, line: "employer_costs", people: "6" })).toMatchObject(
+      { line: "employer_costs", people: 6 },
+    );
   });
 
   it("sales: empty is taken away, £0 is kept, and only what changed is sent", () => {

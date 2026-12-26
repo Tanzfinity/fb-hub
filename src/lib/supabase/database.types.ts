@@ -3212,6 +3212,7 @@ export type Database = {
           voided_at: string | null;
           void_reason: string | null;
           seen: string;
+          people: number | null;
         }[];
       };
       fin_save_regular_cost: { Args: { p_org: string; p: Json }; Returns: string };
@@ -3232,6 +3233,7 @@ export type Database = {
           from_month: string;
           to_month: string | null;
           replaced_by: string | null;
+          people: number | null;
         }[];
       };
       fin_save_sales: {

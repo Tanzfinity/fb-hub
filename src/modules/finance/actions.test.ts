@@ -169,7 +169,7 @@ describe.each(CASES)("%s", (name, permission, fn, values) => {
 describe("what each one sends", () => {
   it("names the part of the form to correct", async () => {
     expect((await run("saveBill", { ...BILL, net: "12,50" })).message).toBe(e.amount);
-    expect((await run("saveBill", { ...BILL, line: "wages" })).message).toBe(e.line);
+    expect((await run("saveBill", { ...BILL, line: "agency" })).message).toBe(e.line);
   });
 
   it("shows what would stop counting, and saves only once it is confirmed", async () => {

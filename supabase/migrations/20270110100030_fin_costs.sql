@@ -12,6 +12,8 @@
 --    locked month is allowed: the month keeps its figures and says "changed since locking".
 --  * Typed wages and employer costs need pay access to write or read. The lists leave them out for everybody else,
 --    without saying so: a date or a supplier would already say something about one person's pay.
+--  * Typed wages say how many people they are for ("people"). private.fin_typed_people() gives the number that decides whether
+--    somebody with finance.wage_totals sees the month's typed total (6/7). An empty number keeps it hidden.
 --  * The same supplier and reference twice is refused only when the caller may see the first one; a credit note may
 --    quote the number of the bill it corrects.
 --  * Costs below EBITDA need the whole business. Tax belongs to the company, never to a property.
@@ -42,6 +44,7 @@ create table private.fin_bills (
   one_off boolean not null default false,
   one_off_reason text check (char_length(btrim(one_off_reason)) between 2 and 300),
   note text check (char_length(note) <= 1000),
+  people integer check (people between 1 and 100000),   -- how many people these wages are for
   created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -51,6 +54,7 @@ create table private.fin_bills (
   constraint fin_bills_months_check check (to_month >= from_month and to_month < from_month + interval '36 months'),
   constraint fin_bills_one_off_check check (not one_off or one_off_reason is not null),
   constraint fin_bills_void_check check ((voided_at is null) = (void_reason is null)),
+  constraint fin_bills_people_line_check check (people is null or line in ('wages', 'employer_costs')),
   constraint fin_bills_tax_check check (line <> 'tax' or location_id is null),
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id),
   foreign key (company_id, organisation_id) references private.fin_companies (id, organisation_id)
@@ -76,12 +80,14 @@ create table private.fin_regular_costs (
   net_pence bigint not null check (net_pence between 1 and 100000000000),
   from_month date not null check (extract(day from from_month) = 1),
   to_month date check (extract(day from to_month) = 1),
+  people integer check (people between 1 and 100000),
   created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
   ended_by uuid references public.profiles (id) on delete set null,
   -- the row that carries on after a change. It is changed there, never here: two rows would count the same months.
   replaced_by uuid references private.fin_regular_costs (id),
   constraint fin_regular_costs_months_check check (to_month is null or to_month >= from_month - interval '1 month'),
+  constraint fin_regular_costs_people_line_check check (people is null or line in ('wages', 'employer_costs')),
   constraint fin_regular_costs_tax_check check (line <> 'tax' or location_id is null),
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id),
   foreign key (company_id, organisation_id) references private.fin_companies (id, organisation_id)
@@ -234,7 +240,7 @@ declare
   o private.fin_bills;
   n private.fin_bills;
   v_keys constant text[] := array['id', 'seen', 'location_id', 'company_id', 'supplier_id', 'supplier_name', 'reference', 'bill_date', 'due_date',
-    'from_month', 'to_month', 'line', 'area', 'net_pence', 'vat_pence', 'is_credit', 'is_capital', 'one_off', 'one_off_reason', 'note'];
+    'from_month', 'to_month', 'line', 'area', 'net_pence', 'vat_pence', 'is_credit', 'is_capital', 'one_off', 'one_off_reason', 'note', 'people'];
 begin
   -- Before anything is said about the content: the module, the permission and two-step sign-in.
   if not coalesce(private.fin_can(p_org, 'finance.bills'), false) then
@@ -296,17 +302,17 @@ begin
 
   if o.id is null then
     insert into private.fin_bills (organisation_id, location_id, company_id, supplier_id, supplier_name, reference, bill_date, due_date,
-      from_month, to_month, line, area, net_pence, vat_pence, is_credit, is_capital, one_off, one_off_reason, note, created_by)
+      from_month, to_month, line, area, net_pence, vat_pence, is_credit, is_capital, one_off, one_off_reason, note, people, created_by)
     values (p_org, n.location_id, n.company_id, n.supplier_id, n.supplier_name, n.reference, n.bill_date, n.due_date,
       n.from_month, n.to_month, n.line, n.area, n.net_pence, n.vat_pence, n.is_credit, n.is_capital, n.one_off, n.one_off_reason,
-      n.note, (select auth.uid()))
+      n.note, n.people, (select auth.uid()))
     returning id into n.id;
   else
     update private.fin_bills b set location_id = n.location_id, company_id = n.company_id, supplier_id = n.supplier_id,
       supplier_name = n.supplier_name, reference = n.reference, bill_date = n.bill_date, due_date = n.due_date,
       from_month = n.from_month, to_month = n.to_month, line = n.line, area = n.area, net_pence = n.net_pence, vat_pence = n.vat_pence,
       is_credit = n.is_credit, is_capital = n.is_capital, one_off = n.one_off, one_off_reason = n.one_off_reason,
-      note = n.note, updated_at = clock_timestamp()
+      note = n.note, people = n.people, updated_at = clock_timestamp()
     where b.id = o.id;
     perform private.fin_mark_stale(p_org, o.location_id is null, o.location_id, o.from_month, o.to_month);
   end if;
@@ -319,7 +325,7 @@ exception
   when check_violation or not_null_violation or foreign_key_violation or data_exception then
     -- our own messages come through as they are
     if sqlstate = '22023' then raise; end if;
-    raise exception 'Check the bill: supplier, dates, up to 36 months, an amount above £0, and a reason if it is a one-off.' using errcode = '22023';
+    raise exception 'Check the bill: supplier, dates, up to 36 months, an amount above £0, and a reason if it is a one-off. A number of people is for wages only.' using errcode = '22023';
 end;
 $$;
 
@@ -357,7 +363,7 @@ create function public.fin_bills(p_org uuid, p_location uuid, p_from date, p_to 
 returns table (id uuid, location_id uuid, company_id uuid, supplier_id uuid, supplier_name text, reference text, bill_date date,
   due_date date, from_month date, to_month date, line text, area text, net_pence bigint, vat_pence bigint, is_credit boolean,
   is_capital boolean, one_off boolean, one_off_reason text, note text, created_at timestamptz, voided_at timestamptz,
-  void_reason text, seen text)
+  void_reason text, seen text, people integer)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
@@ -374,7 +380,7 @@ begin
   v_mine := array(select private.fin_locations(p_org));
   return query
   select b.id, b.location_id, b.company_id, b.supplier_id, b.supplier_name, b.reference, b.bill_date, b.due_date, b.from_month, b.to_month,
-    b.line, b.area, b.net_pence, b.vat_pence, b.is_credit, b.is_capital, b.one_off, b.one_off_reason, b.note, b.created_at, b.voided_at, b.void_reason, b.updated_at::text
+    b.line, b.area, b.net_pence, b.vat_pence, b.is_credit, b.is_capital, b.one_off, b.one_off_reason, b.note, b.created_at, b.voided_at, b.void_reason, b.updated_at::text, b.people
   from private.fin_bills b
   where b.organisation_id = p_org and b.from_month <= p_to and b.to_month >= date_trunc('month', p_from)::date
     and (v_pay or private.fin_line_figure(b.line) is distinct from 'wages')
@@ -395,7 +401,7 @@ declare
   o private.fin_regular_costs;
   n private.fin_regular_costs;
   b private.fin_regular_costs;
-  v_keys constant text[] := array['id', 'location_id', 'company_id', 'name', 'line', 'area', 'net_pence', 'from_month', 'to_month'];
+  v_keys constant text[] := array['id', 'location_id', 'company_id', 'name', 'line', 'area', 'net_pence', 'from_month', 'to_month', 'people'];
 begin
   if not coalesce(private.fin_can(p_org, 'finance.bills'), false) then
     raise exception 'You do not have permission to do that.' using errcode = '42501';
@@ -435,8 +441,8 @@ begin
   perform private.fin_ensure_company(p_org);
   n.company_id := coalesce(n.company_id, private.fin_company_of(p_org, n.location_id));
   if n.company_id is null then raise exception 'Choose which company this cost belongs to.' using errcode = '22023'; end if;
-  insert into private.fin_regular_costs (organisation_id, location_id, company_id, name, line, area, net_pence, from_month, to_month, created_by)
-  values (p_org, n.location_id, n.company_id, n.name, n.line, n.area, n.net_pence, n.from_month, n.to_month, (select auth.uid()))
+  insert into private.fin_regular_costs (organisation_id, location_id, company_id, name, line, area, net_pence, from_month, to_month, people, created_by)
+  values (p_org, n.location_id, n.company_id, n.name, n.line, n.area, n.net_pence, n.from_month, n.to_month, n.people, (select auth.uid()))
   returning id into n.id;
   update private.fin_regular_costs c set replaced_by = n.id where c.id = o.id;
   perform private.fin_mark_stale(p_org, n.location_id is null, n.location_id, n.from_month, n.to_month);
@@ -446,7 +452,7 @@ begin
 exception
   when check_violation or not_null_violation or foreign_key_violation or data_exception then
     if sqlstate = '22023' then raise; end if;
-    raise exception 'Check the cost: a name, a cost line, an amount above £0 and the month it starts.' using errcode = '22023';
+    raise exception 'Check the cost: a name, a cost line, an amount above £0 and the month it starts. A number of people is for wages only.' using errcode = '22023';
 end;
 $$;
 
@@ -500,7 +506,7 @@ end;
 $$;
 
 create function public.fin_regular_costs(p_org uuid, p_location uuid)
-returns table (id uuid, location_id uuid, company_id uuid, name text, line text, area text, net_pence bigint, from_month date, to_month date, replaced_by uuid)
+returns table (id uuid, location_id uuid, company_id uuid, name text, line text, area text, net_pence bigint, from_month date, to_month date, replaced_by uuid, people integer)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
@@ -515,7 +521,7 @@ begin
   v_whole := private.fin_whole_business(p_org);
   v_mine := array(select private.fin_locations(p_org));
   return query
-  select c.id, c.location_id, c.company_id, c.name, c.line, c.area, c.net_pence, c.from_month, c.to_month, c.replaced_by
+  select c.id, c.location_id, c.company_id, c.name, c.line, c.area, c.net_pence, c.from_month, c.to_month, c.replaced_by, c.people
   from private.fin_regular_costs c
   where c.organisation_id = p_org and (v_pay or private.fin_line_figure(c.line) is distinct from 'wages')
     and case when p_location is not null then c.location_id = p_location
@@ -547,6 +553,25 @@ language sql stable security definer set search_path = '' as $$
          count(*) filter (where not x.is_credit)::integer
   from parts x
   group by x.line, x.area;
+$$;
+
+-- The largest number of people that one typed wage of this month is for: null when none says. Never added up, because two
+-- entries can be for the same people. An entry that the month's credit notes could cancel does not count, and neither does
+-- a credit note: what is left could be somebody else's pay.
+create function private.fin_typed_people(p_org uuid, p_location uuid, p_month date)
+returns integer
+language sql stable security definer set search_path = '' as $$
+  with parts as (
+    select b.people, s.pence, b.is_credit
+    from private.fin_bills b cross join lateral private.fin_spread(b.net_pence, b.from_month, b.to_month) s
+    where b.organisation_id = p_org and b.location_id is not distinct from p_location and b.voided_at is null and not b.is_capital
+      and private.fin_line_figure(b.line) = 'wages' and p_month between b.from_month and b.to_month and s.month = p_month
+    union all
+    select c.people, c.net_pence, false from private.fin_regular_costs c
+    where c.organisation_id = p_org and c.location_id is not distinct from p_location and private.fin_line_figure(c.line) = 'wages'
+      and c.from_month <= p_month and (c.to_month is null or c.to_month >= p_month)
+  )
+  select max(x.people) filter (where not x.is_credit and x.pence > (select coalesce(sum(k.pence) filter (where k.is_credit), 0) from parts k)) from parts x;
 $$;
 
 -- p_net_pence null: take the amount away. Refused when the business has chosen another source for these sales that month, and

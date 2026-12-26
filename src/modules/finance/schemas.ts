@@ -7,7 +7,7 @@ import {
   ACCOUNTS_IN,
   DATA_IN,
   FIGURES,
-  isPayLine,
+  isTypedPay,
   lineStates,
   LINE_STATES,
   OWNERS,
@@ -69,10 +69,14 @@ const line = z
       !v.startsWith("sales_") &&
       !v.startsWith("memo_") &&
       v !== "accounts_not_matched" &&
-      !isPayLine(v),
+      v !== "agency",
     "line",
   );
 const area = optional(z.enum(AREAS));
+/** How many people typed wages are for. It may stay empty: then their total stays hidden from people without pay access. */
+const people = optional(
+  z.coerce.number("people").int("people").min(1, "people").max(100_000, "people"),
+);
 
 // Bills and monthly costs --------------------------------------------------------------
 
@@ -98,6 +102,7 @@ export const billSchema = z
     oneOff: tick,
     reason: optional(z.string().max(300, "reason")),
     note: optional(z.string().max(1000, "note")),
+    people,
   })
   .transform((v, ctx) => {
     const from = v.from ?? monthOf(v.billDate);
@@ -125,6 +130,7 @@ export const billSchema = z
       one_off: v.oneOff,
       one_off_reason: v.oneOff ? v.reason : null,
       note: v.note,
+      people: isTypedPay(v.line) ? v.people : null,
     };
   });
 
@@ -144,6 +150,7 @@ export const regularCostSchema = z
     net: cost,
     from: month("firstMonth"),
     to: optional(month("months")),
+    people,
   })
   .transform((v, ctx) => {
     if (v.to && v.to < v.from) ctx.addIssue({ code: "custom", message: "months" });
@@ -157,6 +164,7 @@ export const regularCostSchema = z
       net_pence: v.net,
       from_month: v.from,
       to_month: v.to,
+      people: isTypedPay(v.line) ? v.people : null,
     };
   });
 
