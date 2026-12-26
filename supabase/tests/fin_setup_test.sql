@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 2/6: set-up, companies, cost lines and who counts each figure.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 2.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (6/6)". Development database only.
+-- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (8/8)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -76,7 +76,7 @@ begin
      or j #>> '{settings,set_up_at}' is not null then v := v || ' settings ' || (j -> 'settings')::text; end if;
   select string_agg(x.key || '=' || (x.value ->> 'owner'), ',' order by x.key) into r
   from jsonb_array_elements(j -> 'locations') l, jsonb_each(l -> 'sources') x where l ->> 'id' = loc::text;
-  if r is distinct from 'repairs=maintenance,sales_events=events,sales_food_drink=takings,sales_other=takings,sales_rooms=takings,sales_spa=spa,stock=stock,wages=clock' then
+  if r is distinct from 'agency=clock,cleaning=stock,repairs=maintenance,sales_events=events,sales_food_drink=takings,sales_other=takings,sales_rooms=takings,sales_spa=spa,stock=stock,wages=clock' then
     v := v || ' every module: ' || coalesce(r, 'none'); end if;
   select string_agg(d ->> 'area', ',' order by d ->> 'name') into r from jsonb_array_elements(j -> 'departments') d;
   if r is distinct from 'rooms,food_drink,shared,spa' then v := v || ' areas ' || coalesce(r, 'none'); end if;
@@ -85,7 +85,7 @@ begin
   j := pg_temp.as_user(ub, format('select public.fin_setup(%L)', org_b))::jsonb;
   select string_agg(x.key || '=' || (x.value ->> 'owner'), ',' order by x.key) into r
   from jsonb_array_elements(j -> 'locations') l, jsonb_each(l -> 'sources') x;
-  if r is distinct from 'repairs=bills,sales_events=takings,sales_food_drink=takings,sales_other=takings,sales_rooms=takings,sales_spa=takings,stock=bills,wages=bills' then
+  if r is distinct from 'agency=bills,cleaning=bills,repairs=bills,sales_events=takings,sales_food_drink=takings,sales_other=takings,sales_rooms=takings,sales_spa=takings,stock=bills,wages=bills' then
     v := v || ' finance only: ' || coalesce(r, 'none'); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S1' || v); end if;
 
@@ -110,10 +110,10 @@ begin
   if pg_temp.as_user(ug, format('select public.fin_save_company(%L, null, %L, null)', org, 'New Ltd')) not like 'ERR:42501%' then v := v || ' company;'; end if;
   if pg_temp.as_user(ug, format('select public.fin_set_location_company(%L, %L, %L)', org, loc, co)) not like 'ERR:42501%' then v := v || ' company of a property;'; end if;
   if pg_temp.as_user(ug, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc2, 'stock', 'bills')) not like 'ERR:42501%' then v := v || ' source of Site Two;'; end if;
-  if pg_temp.as_user(ug, format('select public.fin_set_not_used(%L, %L, %L, true)', org, loc2, 'rent')) not like 'ERR:42501%' then v := v || ' not used at Site Two;'; end if;
+  if pg_temp.as_user(ug, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org, loc2, 'rent')) not like 'ERR:42501%' then v := v || ' not used at Site Two;'; end if;
   r := pg_temp.as_user(ug, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'stock', 'bills'));
   if r like 'ERR%' then v := v || ' own source ' || r; end if;
-  r := pg_temp.as_user(ug, format('select public.fin_set_not_used(%L, %L, %L, true)', org, loc, 'rent'));
+  r := pg_temp.as_user(ug, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org, loc, 'rent'));
   if r like 'ERR%' then v := v || ' own not used ' || r; end if;
   j := pg_temp.as_user(ug, format('select public.fin_setup(%L)', org))::jsonb;
   if jsonb_array_length(j -> 'locations') <> 1 or j #>> '{locations,0,id}' <> loc::text or j #>> '{locations,0,sources,stock,owner}' <> 'bills'
@@ -134,8 +134,8 @@ begin
     format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'stock', 'events'),
     format('select public.fin_set_source(%L, %L, %L, %L, %L)', org, loc, 'sales_rooms', 'takings', 'mock_epos'),
     format('select public.fin_set_source(%L, %L, %L, %L, %L)', org, loc, 'stock', 'bills', 'square'),
-    format('select public.fin_set_not_used(%L, %L, %L, true)', org, loc, 'lottery'),
-    format('select public.fin_set_not_used(%L, %L, %L, true)', org, loc, 'sales_rooms'),
+    format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org, loc, 'lottery'),
+    format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org, loc, 'sales_rooms'),
     format('select public.fin_set_department_area(%L, %L, %L)', org, d_kt, 'garden'),
     format('select public.fin_save_settings(%L, %L)', org, '{"accounts_in": "abacus"}'),
     format('select public.fin_save_settings(%L, %L)', org, '{"day_ends_at": "teatime"}'),
@@ -169,7 +169,35 @@ begin
   if r is not null then v := v || ' reachable ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S6' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/6): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE SETUP TESTS PASSED (%/6)', passed;
+  -- S7 who counts a figure has a start: the months before keep theirs; a till can change on any day, a module only from the 1st
+  v := '';
+  perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, null)', org, loc2, 'stock', 'bills'));
+  r := pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, %L)', org, loc2, 'stock', 'stock', '2026-06-01'));
+  if r like 'ERR%' then v := v || ' from June ' || r; end if;
+  execute format('select string_agg(s.owner, %L order by d) from unnest(array[%L, %L, %L]::date[]) d cross join lateral private.fin_source(%L, %L, %L, d) s',
+    ',', '2026-05-01', '2026-06-01', '2026-09-01', org, loc2, 'stock') into r;
+  if r is distinct from 'bills,stock,stock' then v := v || ' by month ' || coalesce(r, 'none'); end if;
+  if pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, %L)', org, loc2, 'stock', 'bills', '2026-07-15')) not like 'ERR:22023%' then v := v || ' stock from the 15th;'; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, %L, %L)', org, loc2, 'sales_rooms', 'takings', 'toast', '2026-06-15'));
+  if r like 'ERR%' then v := v || ' till from the 15th ' || r; end if;
+  if pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, %L)', org, loc2, 'stock', 'bills', 'infinity')) not like 'ERR:22023%' then v := v || ' infinity;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S7' || v); end if;
+
+  -- S8 a figure nobody knows never reaches the audit log; how a cost is used is one of three words
+  v := '';
+  if pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, null, null)', org, loc, repeat('x', 100000))) not like 'ERR:22023%' then v := v || ' long figure;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, %L)', org, loc, 'sales_rooms', 'takings', repeat('x', 100000))) not like 'ERR:22023%' then v := v || ' long provider;'; end if;
+  if (select max(length(changes::text)) from public.audit_logs where organisation_id = org and entity_type like 'fin_%') > 500 then v := v || ' long audit row;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L)', org, loc, 'rent', 'perhaps')) not like 'ERR:22023%' then v := v || ' perhaps;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, null, %L, %L)', org, 'rent', 'not_used')) not like 'ERR:22023%' then v := v || ' rent of the business itself;'; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, null, %L, %L)', org, 'tax', 'not_used')); if r like 'ERR%' then v := v || ' no tax ' || r; end if;
+  if pg_temp.as_user(ug, format('select public.fin_set_not_used(%L, null, %L, %L)', org, 'tax', 'not_used')) not like 'ERR:42501%' then v := v || ' by a property manager;'; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L)', org, loc2, 'insurance', 'business_wide')); if r like 'ERR%' then v := v || ' covered ' || r; end if;
+  j := pg_temp.as_user(uo, format('select public.fin_setup(%L)', org))::jsonb;
+  if j -> 'not_used' is distinct from '["tax"]' or not exists (select 1 from jsonb_array_elements(j -> 'locations') l where l ->> 'id' = loc2::text and l -> 'business_wide' = '["insurance"]') then v := v || ' set-up does not say so;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S8' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/8): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE SETUP TESTS PASSED (%/8)', passed;
 end;
 $t$;

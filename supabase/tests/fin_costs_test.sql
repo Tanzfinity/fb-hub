@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 3/6: bills and regular monthly costs.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 3.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE COSTS TESTS PASSED (11/11)". Development database only.
+-- Self-rolling-back. success → "FINANCE COSTS TESTS PASSED (15/15)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -55,8 +55,11 @@ begin
       select pg_temp.as_user(p_uid, format('select public.fin_save_bill(%L, %L)', p_org,
         '{"supplier_name": "Acme", "bill_date": "2026-03-10", "area": "shared", "line": "marketing", "net_pence": 10000, "vat_pence": 2000}'::jsonb || p), p_aal);
     $b$;
-    create function pg_temp.cost(p_org uuid, p_loc uuid, p_month date, p_line text) returns bigint language sql as $b$
-      select sum(x.pence)::bigint from private.fin_cost_rows(p_org, p_loc, p_month) x where x.line = p_line;
+    create function pg_temp.cost(p_org uuid, p_loc uuid, p_month date, p_line text) returns bigint language plpgsql as $b$
+    begin
+      perform private.fin_work_out_month(p_org, p_loc, p_month);
+      return (select sum(r.amount_pence)::bigint from private.fin_month_rows r where r.organisation_id = p_org and r.location_id is not distinct from p_loc and r.month = p_month and r.line = p_line);
+    end
     $b$ $f$;
 
   -- Business A: Finance and Stock. Business B: Finance only.
@@ -184,13 +187,51 @@ begin
   -- C11 typed wages: only someone who can see pay writes or reads them
   v := '';
   if pg_temp.bill(ug, org, jsonb_build_object('location_id', loc, 'line', 'wages', 'area', 'spa')) not like 'ERR:42501%' then v := v || ' general manager writes;'; end if;
-  r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'wages', 'area', 'spa', 'net_pence', 777700, 'note', 'Sam only', 'people', 1));
+  r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'wages', 'area', 'spa', 'net_pence', 777700, 'note', 'Sam only'));
   if r like 'ERR%' then v := v || ' owner ' || r; end if;
   if pg_temp.as_user(ug, format('select string_agg(to_jsonb(x)::text, %L) from public.fin_bills(%L, %L, %L, %L) x', ' ', org, loc, '2026-01-01', '2026-12-01')) ~ '(777700|Sam only)' then v := v || ' general manager reads;'; end if;
   if pg_temp.as_user(uo, format('select string_agg(to_jsonb(x)::text, %L) from public.fin_bills(%L, %L, %L, %L) x', ' ', org, loc, '2026-01-01', '2026-12-01')) !~ '777700' then v := v || ' owner cannot read;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('C11' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE COSTS TESTS FAILED (%/11): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE COSTS TESTS PASSED (%/11)', passed;
+  -- C12 a wages bill is left out of what others see, and nothing says that it exists
+  v := '';
+  r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'wages', 'area', 'spa', 'supplier_name', 'Jane Secret', 'reference', 'PAY-1'));
+  if r like 'ERR%' then v := v || ' owner ' || r; end if;
+  if pg_temp.as_user(ug, format('select count(*) from public.fin_bills(%L, %L, %L, %L) where line in (%L, %L)', org, loc, '2026-01-01', '2026-12-01', 'wages', 'employer_costs')) <> '0' then v := v || ' listed;'; end if;
+  r := pg_temp.bill(ug, org, jsonb_build_object('location_id', loc, 'supplier_name', 'jane secret', 'reference', 'pay-1')); if r like 'ERR%' then v := v || ' given away by its reference ' || r; end if;
+  if pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'people', 5)) not like 'ERR:22023%' then v := v || ' people;'; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Sam', 'line', 'wages', 'area', 'spa', 'net_pence', 500, 'from_month', '2026-01-01')));
+  if pg_temp.as_user(ug, format('select count(*) from public.fin_regular_costs(%L, %L) where line = %L', org, loc, 'wages')) <> '0' then v := v || ' regular listed;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C12' || v); end if;
+
+  -- C13 the same reference: at another property nobody is told; the owner, who covers both, is; a credit note may quote it
+  v := '';
+  r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc2, 'supplier_name', 'Two Ltd', 'reference', 'T-1')); if r like 'ERR%' then v := v || ' first ' || r; end if;
+  r := pg_temp.bill(ug, org, jsonb_build_object('location_id', loc, 'supplier_name', 'two ltd', 'reference', 't-1')); if r like 'ERR%' then v := v || ' given away ' || r; end if;
+  if pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'supplier_name', 'Two Ltd', 'reference', 'T-1')) not like 'ERR:22023%already%' then v := v || ' owner not told;'; end if;
+  r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc2, 'supplier_name', 'Two Ltd', 'reference', 'T-1', 'is_credit', true)); if r like 'ERR%' then v := v || ' credit note ' || r; end if;
+  if pg_temp.bill(uo, org, jsonb_build_object('location_id', loc2, 'supplier_name', 'Two Ltd', 'reference', 'T-1', 'is_credit', true)) not like 'ERR:22023%already%' then v := v || ' credit note twice;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C13' || v); end if;
+
+  -- C14 dates that are not real ones
+  v := '';
+  foreach r in array array['infinity', '-infinity', '0001-01-01', '2990-01-01'] loop
+    if pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'bill_date', r)) not like 'ERR:22023%' then v := v || ' bill ' || r; end if;
+    if pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'due_date', r)) not like 'ERR:22023%' then v := v || ' due ' || r; end if;
+    if pg_temp.as_user(uo, format('select count(*) from public.fin_bills(%L, %L, %L, %L)', org, loc, r, r)) not like 'ERR:22023%' then v := v || ' list ' || r; end if;
+    if pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Odd', 'line', 'it', 'net_pence', 5, 'from_month', r))) not like 'ERR:22023%' then v := v || ' regular ' || r; end if;
+    if pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Odd', 'line', 'it', 'net_pence', 5, 'from_month', '2026-01-01', 'to_month', r))) not like 'ERR:22023%' then v := v || ' regular to ' || r; end if;
+    if pg_temp.as_user(uo, format('select public.fin_end_regular_cost(%L, %L, %L)', org, c2, r)) not like 'ERR:22023%' then v := v || ' end ' || r; end if;
+  end loop;
+  if v = '' then passed := passed + 1; else fails := fails || ('C14' || v); end if;
+
+  -- C15 a credit note for stock is taken while Stock counts the purchases; an ordinary stock bill is not
+  v := '';
+  r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'stock_food', 'area', 'food_drink', 'is_credit', true, 'net_pence', 300)); if r like 'ERR%' then v := v || ' ' || r; end if;
+  if pg_temp.cost(org, loc, '2026-03-01', 'stock_food') is distinct from -300 then v := v || ' counted as ' || coalesce(pg_temp.cost(org, loc, '2026-03-01', 'stock_food')::text, 'none'); end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C15' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE COSTS TESTS FAILED (%/15): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE COSTS TESTS PASSED (%/15)', passed;
 end;
 $t$;

@@ -5,8 +5,14 @@
 --  * Nothing about a business is fixed here: a missing row means "as it starts" (private.fin_source,
 --    private.fin_department_area and private.fin_settings_of work out the default each time, so a
 --    module switched on later is picked up).
---  * One owner per figure and property: the till ("takings"), a Taventra module, or bills. "none" means
---    the property does not have it.
+--  * One owner per figure, property and day: the till ("takings"), a Taventra module, or bills. "none" means
+--    the property does not have it. A choice has a first day (the 1st of a month, except for a change of till),
+--    and the months before keep the source they had.
+--  * A cost line at a property can be "not used", or "business_wide": then a cost entered for the whole business
+--    covers it in the months that have one. Only the business says so; it is never assumed. For the business
+--    itself, depreciation, interest and tax can be "not used": that is a £0 somebody has confirmed.
+--  * Saving never waits for a month being worked out. A change writes a number in private.fin_month_changes; a
+--    month remembers the last number it had seen when it started, and is out of date once there is a later one.
 --  * Pay privacy: min_pay_group is 5 or more, checked by the table itself.
 --  * Moving a department between areas needs pay access too: comparing an area before and after the
 --    move would show what that department's people earn.
@@ -85,19 +91,22 @@ create index fin_department_areas_org_idx on private.fin_department_areas (organ
 create table private.fin_sources (
   organisation_id uuid not null,
   location_id uuid not null,
-  figure text not null check (figure in ('sales_rooms', 'sales_food_drink', 'sales_events', 'sales_spa', 'sales_other', 'stock', 'repairs', 'wages')),
+  figure text not null check (figure in ('sales_rooms', 'sales_food_drink', 'sales_events', 'sales_spa', 'sales_other', 'stock', 'cleaning', 'repairs', 'wages', 'agency')),
+  from_day date not null default '2000-01-01',   -- until the next choice for the same figure
   owner text not null,
   provider text,
-  primary key (location_id, figure),
+  primary key (location_id, figure, from_day),
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id) on delete cascade,
   constraint fin_sources_owner_check check (
     owner = 'none'
     or (figure like 'sales\_%' and owner = 'takings')
     or (figure = 'sales_events' and owner = 'events')
     or (figure = 'sales_spa' and owner = 'spa')
-    or (figure = 'stock' and owner in ('stock', 'bills'))
+    or (figure in ('stock', 'cleaning') and owner in ('stock', 'bills'))
     or (figure = 'repairs' and owner in ('maintenance', 'bills'))
-    or (figure = 'wages' and owner in ('clock', 'bills'))),
+    or (figure in ('wages', 'agency') and owner in ('clock', 'bills'))),
+  -- only a till changes in the middle of a month: its takings are kept by day
+  constraint fin_sources_day_check check (extract(day from from_day) = 1 or owner = 'takings'),
   -- a real system only: practice data never enters Finance
   constraint fin_sources_provider_check check (
     provider is null
@@ -107,24 +116,44 @@ create index fin_sources_location_idx on private.fin_sources (location_id, organ
 
 create table private.fin_not_used (
   organisation_id uuid not null,
-  location_id uuid not null,
+  location_id uuid,                       -- null = the business itself (depreciation, interest and tax only)
   line text not null references private.fin_lines (key),
-  primary key (location_id, line),
+  state text not null default 'not_used' check (state in ('not_used', 'business_wide')),
+  constraint fin_not_used_once unique nulls not distinct (organisation_id, location_id, line),
+  constraint fin_not_used_business_check check (
+    location_id is not null or (state = 'not_used' and line in ('depreciation', 'amortisation', 'interest_paid', 'interest_received', 'tax'))),
+  constraint fin_not_used_tax_check check (line <> 'tax' or location_id is null),
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id) on delete cascade
 );
 create index fin_not_used_location_idx on private.fin_not_used (location_id, organisation_id);
 create index fin_not_used_line_idx on private.fin_not_used (line);
 
--- Which months have been worked out, and when. No row: work it out again before anyone reads it.
+-- Which months have been worked out, when, and the last change they had seen when they started.
 create table private.fin_month_runs (
   organisation_id uuid not null references public.organisations (id) on delete cascade,
   location_id uuid,                       -- null = costs of the whole business
   month date not null check (extract(day from month) = 1),
   worked_out_at timestamptz not null default now(),
+  seen bigint not null default 0,
   unique nulls not distinct (organisation_id, location_id, month),
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id) on delete cascade
 );
 create index fin_month_runs_location_idx on private.fin_month_runs (location_id, organisation_id);
+
+-- The last change to each range of months. Savers hold private.fin_lock until they commit, so the numbers of one
+-- business become visible in order.
+create sequence private.fin_change_numbers;
+create table private.fin_month_changes (
+  organisation_id uuid not null references public.organisations (id) on delete cascade,
+  location_id uuid,                       -- null = the business itself, or everywhere
+  everywhere boolean not null,
+  from_month date not null,
+  to_month date not null,
+  number bigint not null default nextval('private.fin_change_numbers'),
+  constraint fin_month_changes_once unique nulls not distinct (organisation_id, location_id, everywhere, from_month, to_month),
+  foreign key (location_id, organisation_id) references public.locations (id, organisation_id) on delete cascade
+);
+create index fin_month_changes_location_idx on private.fin_month_changes (location_id, organisation_id);
 
 alter table private.fin_lines enable row level security;
 alter table private.fin_settings enable row level security;
@@ -134,9 +163,11 @@ alter table private.fin_department_areas enable row level security;
 alter table private.fin_sources enable row level security;
 alter table private.fin_not_used enable row level security;
 alter table private.fin_month_runs enable row level security;
+alter table private.fin_month_changes enable row level security;
 revoke all on private.fin_lines, private.fin_settings, private.fin_companies, private.fin_location_companies,
-  private.fin_department_areas, private.fin_sources, private.fin_not_used, private.fin_month_runs
-  from public, anon, authenticated;
+  private.fin_department_areas, private.fin_sources, private.fin_not_used, private.fin_month_runs,
+  private.fin_month_changes from public, anon, authenticated;
+revoke all on sequence private.fin_change_numbers from public, anon, authenticated;
 
 -- Who may see one person's pay. Without the HR & Pay module the permission and two-step sign-in still count,
 -- so a business that has Finance only can read the wages it typed in.
@@ -154,12 +185,27 @@ language sql security definer set search_path = '' as $$
   values (p_org, (select auth.uid()), p_action, p_entity, p_id, jsonb_build_object('fields', to_jsonb(coalesce(p_fields, '{}'::text[]))));
 $$;
 
--- One writer at a time per business: a month is never stored from half-changed records.
+-- A real day: from 2000 to ten years from now. "infinity" and the year 0001 are dates to the database. Null passes.
+create function private.fin_check_day(p_day date)
+returns void
+language plpgsql stable set search_path = '' as $$
+begin
+  if p_day is not null and (not isfinite(p_day) or p_day < date '2000-01-01' or p_day > (now() + interval '10 years')::date) then
+    raise exception 'That date is too far away. Check the year.' using errcode = '22023';
+  end if;
+end;
+$$;
+
+-- One saver at a time per business. Working a month out does not take this lock (private.fin_refresh_lock does).
 create function private.fin_lock(p_org uuid)
 returns void
 language sql security definer set search_path = '' as $$
   select pg_advisory_xact_lock(hashtextextended('finance:' || p_org::text, 0));
 $$;
+
+create function private.fin_refresh_key(p_org uuid)
+returns bigint
+language sql immutable set search_path = '' as $$ select hashtextextended('finance refresh:' || p_org::text, 0); $$;
 
 -- Call after a change: the months are worked out again before they are read. Null dates: every month.
 -- p_everywhere: every property and the business itself; otherwise only p_location (null = the business itself).
@@ -168,10 +214,24 @@ returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.fin_lock(p_org);
-  delete from private.fin_month_runs r
-  where r.organisation_id = p_org and (p_everywhere or r.location_id is not distinct from p_location)
-    and (p_from is null or r.month >= date_trunc('month', p_from)::date) and (p_to is null or r.month <= p_to);
+  insert into private.fin_month_changes (organisation_id, location_id, everywhere, from_month, to_month)
+  values (p_org, case when not p_everywhere then p_location end, p_everywhere,
+          date_trunc('month', coalesce(p_from, date '2000-01-01'))::date, date_trunc('month', coalesce(p_to, date '2100-01-01'))::date)
+  on conflict (organisation_id, location_id, everywhere, from_month, to_month) do update set number = excluded.number;
 end;
+$$;
+
+-- Worked out, no older than p_older (null: any age), and nothing has changed since it started.
+create function private.fin_is_fresh(p_org uuid, p_location uuid, p_month date, p_older interval)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from private.fin_month_runs r
+    where r.organisation_id = p_org and r.location_id is not distinct from p_location and r.month = p_month
+      and (p_older is null or r.worked_out_at > now() - p_older)
+      and not exists (select 1 from private.fin_month_changes c
+                      where c.organisation_id = p_org and c.number > r.seen and p_month between c.from_month and c.to_month
+                        and (c.everywhere or c.location_id is not distinct from p_location)));
 $$;
 
 create function private.fin_settings_of(p_org uuid)
@@ -201,8 +261,10 @@ language sql stable security definer set search_path = '' as $$
   from public.departments d where d.id = p_department;
 $$;
 
--- Who counts a figure at a property. connected is false when the owner is a module that is not switched on.
-create function private.fin_source(p_org uuid, p_location uuid, p_figure text)
+-- Who counts a figure at a property on a day (null: the latest choice). connected is false when the owner is a module
+-- that is not switched on. chosen is false when the business has not said: then whichever has figures counts, and if
+-- two have them the business is asked (private.fin_work_out_month).
+create function private.fin_source(p_org uuid, p_location uuid, p_figure text, p_day date default null)
 returns table (owner text, provider text, connected boolean, chosen boolean)
 language sql stable security definer set search_path = '' as $$
   select o.owner, s.provider,
@@ -216,14 +278,20 @@ language sql stable security definer set search_path = '' as $$
       else true end,
     s.owner is not null
   from (select 1) one
-  left join private.fin_sources s on s.organisation_id = p_org and s.location_id = p_location and s.figure = p_figure
+  left join lateral (select x.owner, x.provider from private.fin_sources x
+                     where x.organisation_id = p_org and x.location_id = p_location and x.figure = p_figure and (p_day is null or x.from_day <= p_day)
+                     order by x.from_day desc limit 1) s on true
   cross join lateral (select coalesce(s.owner, case
       when p_figure = 'sales_events' and private.module_enabled(p_org, 'events') then 'events'
       when p_figure = 'sales_spa' and private.module_enabled(p_org, 'spa') then 'spa'
       when p_figure like 'sales\_%' then 'takings'
-      when p_figure = 'stock' and private.module_enabled(p_org, 'stock') then 'stock'
+      when p_figure in ('stock', 'cleaning') and private.module_enabled(p_org, 'stock') then 'stock'
       when p_figure = 'repairs' and private.module_enabled(p_org, 'maintenance') then 'maintenance'
       when p_figure = 'wages' and private.module_enabled(p_org, 'hr_pay') and private.module_enabled(p_org, 'time_attendance') then 'clock'
+      -- a business that types its wages is taken to type its agency costs too, until it says otherwise
+      when p_figure = 'agency' and private.module_enabled(p_org, 'hr_pay') and private.module_enabled(p_org, 'time_attendance')
+           and coalesce((select x.owner from private.fin_sources x where x.location_id = p_location and x.figure = 'wages'
+                         and (p_day is null or x.from_day <= p_day) order by x.from_day desc limit 1), 'clock') = 'clock' then 'clock'
       else 'bills' end) as owner) o;
 $$;
 
@@ -264,13 +332,19 @@ begin
     'companies', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'year_start_month', c.year_start_month,
                     'archived', c.archived_at is not null) order by c.created_at, c.id), '[]')
                   from private.fin_companies c where c.organisation_id = p_org),
+    -- depreciation, interest and tax that the business has said it does not have
+    'not_used', (select coalesce(jsonb_agg(n.line order by n.line), '[]') from private.fin_not_used n where n.organisation_id = p_org and n.location_id is null),
     'locations', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'name', l.name,
                     'company_id', private.fin_company_of(p_org, l.id),
-                    'not_used', (select coalesce(jsonb_agg(n.line order by n.line), '[]') from private.fin_not_used n where n.location_id = l.id),
+                    'not_used', (select coalesce(jsonb_agg(n.line order by n.line), '[]') from private.fin_not_used n where n.location_id = l.id and n.state = 'not_used'),
+                    'business_wide', (select coalesce(jsonb_agg(n.line order by n.line), '[]') from private.fin_not_used n where n.location_id = l.id and n.state = 'business_wide'),
                     'sources', (select jsonb_object_agg(f, jsonb_build_object('owner', x.owner, 'provider', x.provider,
                                          'connected', x.connected, 'chosen', x.chosen))
-                                from unnest(array['sales_rooms', 'sales_food_drink', 'sales_events', 'sales_spa', 'sales_other', 'stock', 'repairs', 'wages']) f
-                                cross join lateral private.fin_source(p_org, l.id, f) x),
+                                from unnest(array['sales_rooms', 'sales_food_drink', 'sales_events', 'sales_spa', 'sales_other', 'stock', 'cleaning', 'repairs', 'wages', 'agency']) f
+                                cross join lateral private.fin_source(p_org, l.id, f, private.org_today(p_org)) x),
+                    -- every choice with its first day (2000-01-01: from the beginning)
+                    'choices', (select coalesce(jsonb_agg(jsonb_build_object('figure', c.figure, 'from_day', c.from_day, 'owner', c.owner,
+                                         'provider', c.provider) order by c.figure, c.from_day), '[]') from private.fin_sources c where c.location_id = l.id),
                     -- the real systems that have sent sales, to choose from when two send the same figure
                     'providers', (select coalesce(jsonb_agg(distinct r.source), '[]') from public.sales_records r
                                   where r.organisation_id = p_org and r.location_id = l.id and r.source <> 'manual' and r.source !~ '^mock_'))
@@ -370,21 +444,32 @@ begin
 end;
 $$;
 
--- p_owner null: back to how it starts.
-create function public.fin_set_source(p_org uuid, p_location uuid, p_figure text, p_owner text, p_provider text)
+-- From p_from on, this owner counts the figure; choices that started later are replaced. p_from null: for all time.
+-- p_owner null: choices that start on p_from or later are taken back.
+create function public.fin_set_source(p_org uuid, p_location uuid, p_figure text, p_owner text, p_provider text, p_from date default null)
 returns void
 language plpgsql security definer set search_path = '' as $$
+declare v_from date := coalesce(p_from, date '2000-01-01');
 begin
   if p_location is null then raise exception 'Choose a property.' using errcode = '22023'; end if;
   perform private.require_finance(p_org, 'finance.manage', p_location);
-  if p_owner is null then
-    delete from private.fin_sources s where s.location_id = p_location and s.figure = p_figure;
-  else
-    insert into private.fin_sources (organisation_id, location_id, figure, owner, provider)
-    values (p_org, p_location, p_figure, p_owner, p_provider)
-    on conflict (location_id, figure) do update set owner = excluded.owner, provider = excluded.provider;
+  -- before anything is stored or written to the audit log
+  if p_figure is null or p_figure not in ('sales_rooms', 'sales_food_drink', 'sales_events', 'sales_spa', 'sales_other', 'stock', 'cleaning', 'repairs', 'wages', 'agency') then
+    raise exception 'That figure was not found.' using errcode = '22023';
   end if;
-  perform private.fin_mark_stale(p_org, false, p_location, null, null);
+  perform private.fin_check_day(p_from);
+  perform private.fin_lock(p_org);
+  if extract(day from v_from) <> 1 and (p_owner is distinct from 'takings'
+      or (select s.owner from private.fin_source(p_org, p_location, p_figure, v_from - 1) s) <> 'takings') then
+    raise exception 'Choose the first day of a month. Only a change from one till to another can be on any day.' using errcode = '22023';
+  end if;
+  delete from private.fin_sources s where s.location_id = p_location and s.figure = p_figure and s.from_day >= v_from;
+  if p_owner is not null then
+    insert into private.fin_sources (organisation_id, location_id, figure, from_day, owner, provider)
+    values (p_org, p_location, p_figure, v_from, p_owner, p_provider);
+  end if;
+  -- the business's own figures depend on who counts what at its properties
+  perform private.fin_mark_stale(p_org, false, x, p_from, null) from unnest(array[p_location, null]) x;
   perform private.fin_audit(p_org, 'update', 'fin_sources', p_location, array[p_figure]);
 exception
   when check_violation or not_null_violation then
@@ -418,22 +503,28 @@ exception
 end;
 $$;
 
-create function public.fin_set_not_used(p_org uuid, p_location uuid, p_line text, p_not_used boolean)
+-- p_state: 'used' (it must be entered), 'not_used', or 'business_wide' (a cost of the whole business covers this property).
+-- p_location null: depreciation, interest and tax of the business itself, 'used' or 'not_used'.
+create function public.fin_set_not_used(p_org uuid, p_location uuid, p_line text, p_state text)
 returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if p_location is null then raise exception 'Choose a property.' using errcode = '22023'; end if;
   perform private.require_finance(p_org, 'finance.manage', p_location);
   if not exists (select 1 from private.fin_lines x where x.key = p_line and x.section not in ('sales', 'memo')) then
     raise exception 'That cost line was not found.' using errcode = '22023';
   end if;
-  if coalesce(p_not_used, false) then
-    insert into private.fin_not_used (organisation_id, location_id, line) values (p_org, p_location, p_line) on conflict do nothing;
-  else
-    delete from private.fin_not_used n where n.location_id = p_location and n.line = p_line;
+  if p_state is null or p_state not in ('used', 'not_used', 'business_wide') then
+    raise exception 'Choose used, not used, or covered by the whole business.' using errcode = '22023';
+  end if;
+  delete from private.fin_not_used n where n.organisation_id = p_org and n.location_id is not distinct from p_location and n.line = p_line;
+  if p_state <> 'used' then
+    insert into private.fin_not_used (organisation_id, location_id, line, state) values (p_org, p_location, p_line, p_state);
   end if;
   perform private.fin_mark_stale(p_org, false, p_location, null, null);
   perform private.fin_audit(p_org, 'update', 'fin_not_used', p_location, array[p_line]);
+exception
+  when check_violation then
+    raise exception 'This cost line cannot be set like that here.' using errcode = '22023';
 end;
 $$;
 
@@ -447,5 +538,5 @@ begin
 end;
 $g$;
 grant execute on function public.fin_setup(uuid), public.fin_save_settings(uuid, jsonb), public.fin_save_company(uuid, uuid, text, integer),
-  public.fin_set_location_company(uuid, uuid, uuid), public.fin_set_source(uuid, uuid, text, text, text),
-  public.fin_set_department_area(uuid, uuid, text), public.fin_set_not_used(uuid, uuid, text, boolean) to authenticated;
+  public.fin_set_location_company(uuid, uuid, uuid), public.fin_set_source(uuid, uuid, text, text, text, date),
+  public.fin_set_department_area(uuid, uuid, text), public.fin_set_not_used(uuid, uuid, text, text) to authenticated;

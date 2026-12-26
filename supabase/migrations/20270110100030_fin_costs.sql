@@ -3,14 +3,17 @@
 --
 --  * Amounts are whole pence without VAT. A bill covering several months (36 at most) is split evenly:
 --    the parts differ by a penny at most and always add back to the bill (private.fin_spread).
---  * A figure that another part of Taventra counts cannot be billed as well. If the business changes who
---    counts it later, old bills stay on record and stop counting: one source per line, always.
+--  * A figure that another part of Taventra counts cannot be billed as well, except a credit note for stock: it comes
+--    off what Stock counted. Older bills beside a module are never dropped or added quietly: the business chooses
+--    (private.fin_work_out_month).
 --  * Nothing is deleted. A bill is voided with a reason; a regular cost whose amount changes ends the
 --    month before and a new row starts. A regular cost ended the month before it starts never counts.
 --  * Nothing is added to a locked month (private.fin_month_locked, completed in 6/6). Voiding a bill of a
 --    locked month is allowed: the month keeps its figures and says "changed since locking".
---  * Typed wages and employer costs need pay access to write or read. "people" says how many paid people
---    the amount covers; without it, the amount is hidden from readers who cannot see pay.
+--  * Typed wages and employer costs need pay access to write or read. The lists leave them out for everybody else,
+--    without saying so: a date or a supplier would already say something about one person's pay.
+--  * The same supplier and reference twice is refused only when the caller may see the first one; a credit note may
+--    quote the number of the bill it corrects.
 --  * Costs below EBITDA need the whole business. Tax belongs to the company, never to a property.
 -- Tests: supabase/tests/fin_costs_test.sql.
 
@@ -34,7 +37,6 @@ create table private.fin_bills (
   is_capital boolean not null default false,
   one_off boolean not null default false,
   one_off_reason text check (char_length(btrim(one_off_reason)) between 2 and 300),
-  people integer check (people between 1 and 100000),
   note text check (char_length(note) <= 1000),
   created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
@@ -49,7 +51,7 @@ create table private.fin_bills (
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id),
   foreign key (company_id, organisation_id) references private.fin_companies (id, organisation_id)
 );
-create unique index fin_bills_once_idx on private.fin_bills (organisation_id, lower(btrim(supplier_name)), lower(btrim(reference)))
+create index fin_bills_reference_idx on private.fin_bills (organisation_id, lower(btrim(supplier_name)), lower(btrim(reference)))
   where voided_at is null and reference is not null;
 create index fin_bills_months_idx on private.fin_bills (organisation_id, location_id, from_month, to_month);
 create index fin_bills_location_idx on private.fin_bills (location_id, organisation_id);
@@ -70,7 +72,6 @@ create table private.fin_regular_costs (
   net_pence bigint not null check (net_pence between 1 and 100000000000),
   from_month date not null check (extract(day from from_month) = 1),
   to_month date check (extract(day from to_month) = 1),
-  people integer check (people between 1 and 100000),
   created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
   ended_by uuid references public.profiles (id) on delete set null,
@@ -106,7 +107,7 @@ create function private.fin_line_figure(p_line text)
 returns text
 language sql immutable set search_path = '' as $$
   select case when p_line in ('stock_food', 'stock_drink', 'stock_other') then 'stock'
-              when p_line = 'repairs' then 'repairs'
+              when p_line in ('cleaning', 'repairs', 'agency') then p_line
               when p_line in ('wages', 'employer_costs') then 'wages' end;
 $$;
 
@@ -126,7 +127,8 @@ end;
 $$;
 
 -- What every bill and regular cost must respect. p_counts false: a purchase kept out of profit.
-create function private.fin_check_cost(p_org uuid, p_location uuid, p_line text, p_area text, p_counts boolean)
+-- p_from, p_to: the months it covers (p_to null: no end).
+create function private.fin_check_cost(p_org uuid, p_location uuid, p_line text, p_area text, p_counts boolean, p_credit boolean, p_from date, p_to date)
 returns void
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -151,12 +153,20 @@ begin
   end if;
   if v_figure is not null and p_counts then
     select loc.name, s.owner into x
-    from public.locations loc cross join lateral private.fin_source(p_org, loc.id, v_figure) s
+    from public.locations loc
+    -- as it is when the cost starts, and at each later choice in the months it covers
+    cross join lateral (select p_from as day union select c.from_day from private.fin_sources c
+                        where c.location_id = loc.id and c.figure = v_figure and c.from_day > p_from and (p_to is null or c.from_day <= p_to)) d
+    cross join lateral private.fin_source(p_org, loc.id, v_figure, d.day) s
     where loc.organisation_id = p_org and (loc.id = p_location or (p_location is null and loc.archived_at is null)) and s.owner <> 'bills'
+      -- cleaning and agency are often bought both ways: refused only once the business has chosen
+      and (s.chosen or v_figure not in ('cleaning', 'agency'))
+      and not (p_credit and v_figure = 'stock' and s.owner = 'stock')
     order by loc.name limit 1;
     if found then
       raise exception '% for % %. Change this in Finance settings to use bills instead.',
-        case v_figure when 'stock' then 'Stock purchases' when 'repairs' then 'Repairs' else 'Wages' end, x.name,
+        case v_figure when 'stock' then 'Stock purchases' when 'repairs' then 'Repairs' when 'cleaning' then 'Cleaning materials'
+             when 'agency' then 'Agency costs' else 'Wages' end, x.name,
         case x.owner when 'stock' then 'come from Stock' when 'maintenance' then 'come from Maintenance'
                      when 'clock' then 'come from Time & Attendance and pay' else 'are set as not used' end
         using errcode = '22023';
@@ -172,7 +182,7 @@ declare
   o private.fin_bills;
   n private.fin_bills;
   v_keys constant text[] := array['id', 'location_id', 'company_id', 'supplier_id', 'supplier_name', 'reference', 'bill_date', 'due_date',
-    'from_month', 'to_month', 'line', 'area', 'net_pence', 'vat_pence', 'is_credit', 'is_capital', 'one_off', 'one_off_reason', 'people', 'note'];
+    'from_month', 'to_month', 'line', 'area', 'net_pence', 'vat_pence', 'is_credit', 'is_capital', 'one_off', 'one_off_reason', 'note'];
 begin
   -- Before anything is said about the content: the module, the permission and two-step sign-in.
   if not coalesce(private.fin_can(p_org, 'finance.bills'), false) then
@@ -182,6 +192,7 @@ begin
     raise exception 'This bill is not valid.' using errcode = '22023';
   end if;
   n := jsonb_populate_record(null::private.fin_bills, p);
+  perform private.fin_check_day(d) from unnest(array[n.bill_date, n.due_date, n.from_month, n.to_month]) d;
   n.supplier_name := btrim(n.supplier_name);
   n.reference := nullif(btrim(n.reference), '');
   n.one_off_reason := nullif(btrim(n.one_off_reason), '');
@@ -209,7 +220,7 @@ begin
     if o.voided_at is not null then raise exception 'This bill was voided and cannot change. Add it again.' using errcode = '22023'; end if;
     if not o.is_capital then perform private.fin_check_open(p_org, o.location_id, o.from_month, o.to_month); end if;
   end if;
-  perform private.fin_check_cost(p_org, n.location_id, n.line, n.area, not n.is_capital);
+  perform private.fin_check_cost(p_org, n.location_id, n.line, n.area, not n.is_capital, n.is_credit, n.from_month, n.to_month);
   if n.supplier_id is not null then
     select coalesce(n.supplier_name, s.name) into n.supplier_name from public.suppliers s where s.id = n.supplier_id and s.organisation_id = p_org;
     if not found then raise exception 'That supplier was not found.' using errcode = '22023'; end if;
@@ -218,30 +229,37 @@ begin
   n.company_id := coalesce(n.company_id, private.fin_company_of(p_org, n.location_id));
   if n.company_id is null then raise exception 'Choose which company this bill belongs to.' using errcode = '22023'; end if;
   if not n.is_capital then perform private.fin_check_open(p_org, n.location_id, n.from_month, n.to_month); end if;
+  if n.reference is not null and exists (
+      select 1 from private.fin_bills b
+      where b.organisation_id = p_org and b.voided_at is null and b.id is distinct from o.id and b.is_credit = n.is_credit
+        and lower(btrim(b.supplier_name)) = lower(n.supplier_name) and lower(btrim(b.reference)) = lower(n.reference)
+        and case when b.location_id is null then private.fin_whole_business(p_org) else b.location_id in (select private.fin_locations(p_org)) end
+        and (private.fin_line_figure(b.line) is distinct from 'wages' or coalesce(private.fin_sees_pay(p_org), false))) then
+    raise exception 'A bill from this supplier with this reference is already entered.' using errcode = '22023';
+  end if;
 
   if o.id is null then
     insert into private.fin_bills (organisation_id, location_id, company_id, supplier_id, supplier_name, reference, bill_date, due_date,
-      from_month, to_month, line, area, net_pence, vat_pence, is_credit, is_capital, one_off, one_off_reason, people, note, created_by)
+      from_month, to_month, line, area, net_pence, vat_pence, is_credit, is_capital, one_off, one_off_reason, note, created_by)
     values (p_org, n.location_id, n.company_id, n.supplier_id, n.supplier_name, n.reference, n.bill_date, n.due_date,
       n.from_month, n.to_month, n.line, n.area, n.net_pence, n.vat_pence, n.is_credit, n.is_capital, n.one_off, n.one_off_reason,
-      n.people, n.note, (select auth.uid()))
+      n.note, (select auth.uid()))
     returning id into n.id;
   else
     update private.fin_bills b set location_id = n.location_id, company_id = n.company_id, supplier_id = n.supplier_id,
       supplier_name = n.supplier_name, reference = n.reference, bill_date = n.bill_date, due_date = n.due_date,
       from_month = n.from_month, to_month = n.to_month, line = n.line, area = n.area, net_pence = n.net_pence, vat_pence = n.vat_pence,
-      is_credit = n.is_credit, is_capital = n.is_capital, one_off = n.one_off, one_off_reason = n.one_off_reason, people = n.people,
+      is_credit = n.is_credit, is_capital = n.is_capital, one_off = n.one_off, one_off_reason = n.one_off_reason,
       note = n.note, updated_at = now()
     where b.id = o.id;
-    perform private.fin_mark_stale(p_org, false, o.location_id, o.from_month, o.to_month);
+    perform private.fin_mark_stale(p_org, o.location_id is null, o.location_id, o.from_month, o.to_month);
   end if;
-  perform private.fin_mark_stale(p_org, false, n.location_id, n.from_month, n.to_month);
+  -- a cost of the whole business can cover any property
+  perform private.fin_mark_stale(p_org, n.location_id is null, n.location_id, n.from_month, n.to_month);
   perform private.fin_audit(p_org, case when o.id is null then 'insert' else 'update' end, 'fin_bills', n.id,
     array(select k from jsonb_object_keys(p) k where k <> 'id' order by k));
   return n.id;
 exception
-  when unique_violation then
-    raise exception 'A bill from this supplier with this reference is already entered.' using errcode = '22023';
   when check_violation or not_null_violation or foreign_key_violation or data_exception then
     -- our own messages come through as they are
     if sqlstate = '22023' then raise; end if;
@@ -272,18 +290,18 @@ begin
     raise exception 'Say why the bill is voided.' using errcode = '22023';
   end if;
   update private.fin_bills b set voided_at = now(), voided_by = (select auth.uid()), void_reason = btrim(p_reason), updated_at = now() where b.id = p_id;
-  perform private.fin_mark_stale(p_org, false, o.location_id, o.from_month, o.to_month);
+  perform private.fin_mark_stale(p_org, o.location_id is null, o.location_id, o.from_month, o.to_month);
   perform private.fin_audit(p_org, 'update', 'fin_bills', p_id, array['voided_at', 'void_reason']);
 end;
 $$;
 
 -- Bills that touch the months asked for, newest first. p_location null: every property the caller covers,
--- and the business-wide bills if they cover the whole business. Wages are blanked without pay access.
+-- and the business-wide bills if they cover the whole business. Wages are left out without pay access.
 create function public.fin_bills(p_org uuid, p_location uuid, p_from date, p_to date)
 returns table (id uuid, location_id uuid, company_id uuid, supplier_id uuid, supplier_name text, reference text, bill_date date,
   due_date date, from_month date, to_month date, line text, area text, net_pence bigint, vat_pence bigint, is_credit boolean,
-  is_capital boolean, one_off boolean, one_off_reason text, people integer, note text, created_at timestamptz, voided_at timestamptz,
-  void_reason text, amount_hidden boolean)
+  is_capital boolean, one_off boolean, one_off_reason text, note text, created_at timestamptz, voided_at timestamptz,
+  void_reason text)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
@@ -295,17 +313,15 @@ begin
     raise exception 'You do not have permission to do that.' using errcode = '42501';
   end if;
   if p_location is not null then perform private.require_finance(p_org, 'finance.view', p_location); end if;
+  perform private.fin_check_day(p_from), private.fin_check_day(p_to);
   v_whole := private.fin_whole_business(p_org);
   v_mine := array(select private.fin_locations(p_org));
   return query
-  select b.id, b.location_id, b.company_id, case when not h.hid then b.supplier_id end, case when not h.hid then b.supplier_name end,
-    case when not h.hid then b.reference end, b.bill_date, b.due_date, b.from_month, b.to_month, b.line, b.area,
-    case when not h.hid then b.net_pence end, case when not h.hid then b.vat_pence end, b.is_credit, b.is_capital, b.one_off,
-    case when not h.hid then b.one_off_reason end, case when not h.hid then b.people end, case when not h.hid then b.note end,
-    b.created_at, b.voided_at, case when not h.hid then b.void_reason end, h.hid
+  select b.id, b.location_id, b.company_id, b.supplier_id, b.supplier_name, b.reference, b.bill_date, b.due_date, b.from_month, b.to_month,
+    b.line, b.area, b.net_pence, b.vat_pence, b.is_credit, b.is_capital, b.one_off, b.one_off_reason, b.note, b.created_at, b.voided_at, b.void_reason
   from private.fin_bills b
-  cross join lateral (select not v_pay and private.fin_line_figure(b.line) is not distinct from 'wages' as hid) h
   where b.organisation_id = p_org and b.from_month <= p_to and b.to_month >= date_trunc('month', p_from)::date
+    and (v_pay or private.fin_line_figure(b.line) is distinct from 'wages')
     and case when p_location is not null then b.location_id = p_location
              when b.location_id is null then v_whole
              else b.location_id = any (v_mine) end
@@ -320,7 +336,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   o private.fin_regular_costs;
   n private.fin_regular_costs;
-  v_keys constant text[] := array['id', 'location_id', 'company_id', 'name', 'line', 'area', 'net_pence', 'from_month', 'to_month', 'people'];
+  v_keys constant text[] := array['id', 'location_id', 'company_id', 'name', 'line', 'area', 'net_pence', 'from_month', 'to_month'];
 begin
   if not coalesce(private.fin_can(p_org, 'finance.bills'), false) then
     raise exception 'You do not have permission to do that.' using errcode = '42501';
@@ -329,6 +345,7 @@ begin
     raise exception 'This cost is not valid.' using errcode = '22023';
   end if;
   n := jsonb_populate_record(null::private.fin_regular_costs, p);
+  perform private.fin_check_day(n.from_month), private.fin_check_day(n.to_month);
   n.name := btrim(n.name);
   n.from_month := date_trunc('month', n.from_month)::date;
   n.to_month := date_trunc('month', n.to_month)::date;
@@ -338,7 +355,7 @@ begin
   end if;
 
   perform private.fin_lock(p_org);
-  perform private.fin_check_cost(p_org, n.location_id, n.line, n.area, true);
+  perform private.fin_check_cost(p_org, n.location_id, n.line, n.area, true, false, n.from_month, n.to_month);
   perform private.fin_check_open(p_org, n.location_id, n.from_month, coalesce(n.to_month, 'infinity'::date));
   if n.id is not null then
     select * into o from private.fin_regular_costs c where c.id = n.id and c.organisation_id = p_org for update;
@@ -348,10 +365,10 @@ begin
   perform private.fin_ensure_company(p_org);
   n.company_id := coalesce(n.company_id, private.fin_company_of(p_org, n.location_id));
   if n.company_id is null then raise exception 'Choose which company this cost belongs to.' using errcode = '22023'; end if;
-  insert into private.fin_regular_costs (organisation_id, location_id, company_id, name, line, area, net_pence, from_month, to_month, people, created_by)
-  values (p_org, n.location_id, n.company_id, n.name, n.line, n.area, n.net_pence, n.from_month, n.to_month, n.people, (select auth.uid()))
+  insert into private.fin_regular_costs (organisation_id, location_id, company_id, name, line, area, net_pence, from_month, to_month, created_by)
+  values (p_org, n.location_id, n.company_id, n.name, n.line, n.area, n.net_pence, n.from_month, n.to_month, (select auth.uid()))
   returning id into n.id;
-  perform private.fin_mark_stale(p_org, false, n.location_id, n.from_month, n.to_month);
+  perform private.fin_mark_stale(p_org, n.location_id is null, n.location_id, n.from_month, n.to_month);
   perform private.fin_audit(p_org, case when o.id is null then 'insert' else 'update' end, 'fin_regular_costs', n.id,
     array(select k from jsonb_object_keys(p) k where k <> 'id' order by k));
   return n.id;
@@ -379,7 +396,7 @@ begin
   end if;
   perform private.fin_check_open(p_org, o.location_id, (p_last + interval '1 month')::date, coalesce(o.to_month, 'infinity'::date));
   update private.fin_regular_costs c set to_month = p_last, ended_by = (select auth.uid()) where c.id = o.id;
-  perform private.fin_mark_stale(p_org, false, o.location_id, p_last, o.to_month);
+  perform private.fin_mark_stale(p_org, o.location_id is null, o.location_id, p_last, o.to_month);
 end;
 $$;
 
@@ -392,6 +409,7 @@ begin
   if not coalesce(private.fin_can(p_org, 'finance.bills'), false) then
     raise exception 'You do not have permission to do that.' using errcode = '42501';
   end if;
+  perform private.fin_check_day(p_to_month);
   perform private.fin_lock(p_org);
   select * into o from private.fin_regular_costs c where c.id = p_id and c.organisation_id = p_org for update;
   if o.id is null then raise exception 'That cost was not found.' using errcode = '22023'; end if;
@@ -404,8 +422,7 @@ end;
 $$;
 
 create function public.fin_regular_costs(p_org uuid, p_location uuid)
-returns table (id uuid, location_id uuid, company_id uuid, name text, line text, area text, net_pence bigint, from_month date, to_month date,
-  people integer, amount_hidden boolean)
+returns table (id uuid, location_id uuid, company_id uuid, name text, line text, area text, net_pence bigint, from_month date, to_month date)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
@@ -420,11 +437,9 @@ begin
   v_whole := private.fin_whole_business(p_org);
   v_mine := array(select private.fin_locations(p_org));
   return query
-  select c.id, c.location_id, c.company_id, case when not h.hid then c.name end, c.line, c.area, case when not h.hid then c.net_pence end,
-    c.from_month, c.to_month, case when not h.hid then c.people end, h.hid
+  select c.id, c.location_id, c.company_id, c.name, c.line, c.area, c.net_pence, c.from_month, c.to_month
   from private.fin_regular_costs c
-  cross join lateral (select not v_pay and private.fin_line_figure(c.line) is not distinct from 'wages' as hid) h
-  where c.organisation_id = p_org
+  where c.organisation_id = p_org and (v_pay or private.fin_line_figure(c.line) is distinct from 'wages')
     and case when p_location is not null then c.location_id = p_location
              when c.location_id is null then v_whole
              else c.location_id = any (v_mine) end
@@ -432,28 +447,27 @@ begin
 end;
 $$;
 
--- Bills and regular costs of one property (null = the business itself) in one month, one row for each line,
--- area and kind. one_off_pence: the part from bills marked as one-off. people: the smallest group behind the amount, null when any part does not say.
+-- Bills and regular costs of one property (null = the business itself) in one month, whoever counts the figure: one row
+-- for each line and area. one_off_pence: the part from bills marked as one-off. credit_pence: the part from credit notes.
+-- bills: how many parts are not credit notes.
 create function private.fin_cost_rows(p_org uuid, p_location uuid, p_month date)
-returns table (line text, area text, pence bigint, people integer, source text, one_off_pence bigint)
+returns table (line text, area text, pence bigint, source text, one_off_pence bigint, credit_pence bigint, bills integer)
 language sql stable security definer set search_path = '' as $$
   with parts as (
-    select b.line, b.area, case when b.is_credit then -s.pence else s.pence end as pence, b.people, 'bills' as kind, b.one_off
+    select b.line, b.area, case when b.is_credit then -s.pence else s.pence end as pence, 'bills' as kind, b.one_off, b.is_credit
     from private.fin_bills b cross join lateral private.fin_spread(b.net_pence, b.from_month, b.to_month) s
     where b.organisation_id = p_org and b.location_id is not distinct from p_location and b.voided_at is null and not b.is_capital
       and p_month between b.from_month and b.to_month and s.month = p_month
     union all
-    select c.line, c.area, c.net_pence, c.people, 'regular', false
+    select c.line, c.area, c.net_pence, 'regular', false, false
     from private.fin_regular_costs c
     where c.organisation_id = p_org and c.location_id is not distinct from p_location
       and c.from_month <= p_month and (c.to_month is null or c.to_month >= p_month)
   )
-  select x.line, x.area, sum(x.pence)::bigint, case when bool_and(x.people is not null) then min(x.people) end,
-         case when count(distinct x.kind) = 2 then 'bills_and_regular' else min(x.kind) end,
-         sum(x.pence) filter (where x.one_off)::bigint
+  select x.line, x.area, sum(x.pence)::bigint, case when count(distinct x.kind) = 2 then 'bills_and_regular' else min(x.kind) end,
+         sum(x.pence) filter (where x.one_off)::bigint, coalesce(sum(x.pence) filter (where x.is_credit), 0)::bigint,
+         count(*) filter (where not x.is_credit)::integer
   from parts x
-  where private.fin_line_figure(x.line) is null or p_location is null
-     or (select s.owner from private.fin_source(p_org, p_location, private.fin_line_figure(x.line)) s) = 'bills'
   group by x.line, x.area;
 $$;
 
