@@ -6,6 +6,10 @@
  * it belongs to has no amount and says why. EBITDA here is after rent. Profit before tax needs depreciation
  * and interest, and net profit needs tax: entered, or marked as "none" by the business (a £0 row). Without a
  * row in every month they are incomplete, and named in "missing".
+ *
+ * A cost that the business holds for a property is a row without an amount ("held_by_business"). It is not missing:
+ * the property's profit is shown, before that cost. It is named in "heldByBusiness", with a note, unless the
+ * business's own row for the same line and month is in the statement too.
  */
 
 export const AREAS = ["rooms", "food_drink", "events", "spa", "other", "shared"] as const;
@@ -76,6 +80,7 @@ export const NOTES = [
   "stock_some_costs_missing",
   "events_not_completed",
   "spa_not_completed",
+  "before_costs_held_by_business",
 ] as const;
 export type Note = (typeof NOTES)[number];
 
@@ -93,7 +98,7 @@ export const HIDDEN_REASONS = [
 ] as const;
 
 export type RowStatus =
-  "ok" | "estimate" | "missing" | "not_connected" | "choose_source" | "hidden";
+  "ok" | "estimate" | "missing" | "not_connected" | "choose_source" | "held_by_business" | "hidden";
 
 export type FinRow = {
   /** null: a cost of the business itself. */
@@ -148,6 +153,8 @@ export type Statement = {
   /** EBITDA from the top equals EBITDA from the bottom; null when either is not known. */
   agrees: boolean | null;
   missing: LineKey[];
+  /** Costs left out of the profit because the business holds them, wholly or in part. */
+  heldByBusiness: LineKey[];
   notes: Note[];
 };
 
@@ -169,6 +176,7 @@ const minus = (a: Sum, ...rest: Sum[]) => rest.reduce((t, b) => plus(t, b, -1), 
 
 function rowState(row: FinRow): FigureState {
   if (row.status === "hidden") return "hidden";
+  if (row.status === "held_by_business") return "ok";
   if (row.amountPence === null) return "incomplete";
   return row.status === "ok" || row.status === "estimate" ? row.status : "incomplete";
 }
@@ -263,6 +271,16 @@ export function buildStatement(rows: FinRow[]): Statement {
     ...rows.filter((r) => rowState(r) === "incomplete").map((r) => r.line),
     ...unentered,
   ]);
+  const held = new Set(
+    rows
+      .filter(
+        (r) =>
+          r.locationId !== null &&
+          (r.status === "held_by_business" || r.source.endsWith("_partly_held_by_business")) &&
+          !rows.some((b) => b.locationId === null && b.line === r.line && b.month === r.month),
+      )
+      .map((r) => r.line),
+  );
   const fromClock = rows.some(
     (r) =>
       section(r) === "wages" &&
@@ -273,9 +291,10 @@ export function buildStatement(rows: FinRow[]): Statement {
     purchases_not_stock_used: rows.some((r) => section(r) === "stock" && r.amountPence !== null),
     employer_costs_assumed: fromClock,
     employment_allowance_left_out: fromClock,
-    stock_some_costs_missing: rows.some((r) => r.source === "stock_some_costs_missing"),
+    stock_some_costs_missing: rows.some((r) => r.source.startsWith("stock_some_costs_missing")),
     events_not_completed: rows.some((r) => r.source === "events_not_completed"),
     spa_not_completed: rows.some((r) => r.source === "spa_not_completed"),
+    before_costs_held_by_business: held.size > 0,
   };
 
   return {
@@ -296,6 +315,7 @@ export function buildStatement(rows: FinRow[]): Statement {
     ebitdaFromBottom: figure(fromBottom),
     agrees: isKnown(ebitda) && isKnown(fromBottom) ? ebitda.pence === fromBottom.pence : null,
     missing: LINE_KEYS.filter((key) => absent.has(key)),
+    heldByBusiness: LINE_KEYS.filter((key) => held.has(key)),
     notes: NOTES.filter((note) => noted[note]),
   };
 }

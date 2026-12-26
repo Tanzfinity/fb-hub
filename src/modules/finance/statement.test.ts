@@ -300,7 +300,54 @@ describe("buildStatement", () => {
       row("spa", "sales_spa", 1, "estimate", { source: "spa_not_completed" }),
       row("all", "wages", 1, "estimate", { source: "pay_combined" }),
     ]);
-    expect(t.notes).toEqual(NOTES.filter((n) => n !== "events_not_completed"));
+    expect(t.notes).toEqual(
+      NOTES.filter((n) => n !== "events_not_completed" && n !== "before_costs_held_by_business"),
+    );
+  });
+});
+
+describe("costs held by the business", () => {
+  const held = (line: FinRow["line"], over: Partial<FinRow> = {}) =>
+    row("shared", line, null, "held_by_business", { source: "business_wide", ...over });
+
+  it("says that a property's profit is before them, and counts nothing for them", () => {
+    const s = buildStatement([...without("rent"), held("rent")]);
+    expect(s.ebitda.pence).toBe(45_000_000);
+    expect(s.ebitda.state).toBe("ok");
+    expect(s.agrees).toBe(true);
+    expect(s.missing).toEqual([]);
+    expect(s.heldByBusiness).toEqual(["rent"]);
+    expect(s.notes).toContain("before_costs_held_by_business");
+  });
+
+  it("also when the property pays a part itself", () => {
+    const source = "bills_partly_held_by_business";
+    const s = buildStatement([row("shared", "rent", 100, "ok", { source })]);
+    expect(s.ebitda.pence).toBe(-10_000);
+    expect(s.heldByBusiness).toEqual(["rent"]);
+  });
+
+  it("needs no note once the business's own cost is in the same statement and month", () => {
+    const rent = { locationId: null };
+    const s = buildStatement([
+      ...without("rent"),
+      held("rent"),
+      row("shared", "rent", 9, "ok", rent),
+    ]);
+    expect(s.heldByBusiness).toEqual([]);
+    expect(s.notes).not.toContain("before_costs_held_by_business");
+    const other = buildStatement([
+      held("rent"),
+      row("shared", "rent", 9, "ok", { ...rent, month: "2026-07-01" }),
+    ]);
+    expect(other.heldByBusiness).toEqual(["rent"]);
+  });
+
+  it("has no margin or profit from a mark alone", () => {
+    expect(buildStatement([held("rent")]).sales.pence).toBe(0);
+    expect(buildStatement([row("rooms", "sales_rooms", null, "missing")]).heldByBusiness).toEqual(
+      [],
+    );
   });
 });
 

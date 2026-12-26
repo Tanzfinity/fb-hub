@@ -17762,7 +17762,8 @@
       "employment_allowance_left_out": "The Employment Allowance is not taken off. If your business claims it, employer costs are lower than shown.",
       "stock_some_costs_missing": "Some deliveries have no cost, so purchases are higher than shown.",
       "events_not_completed": "Some past events are not marked as completed. Their sales may be missing.",
-      "spa_not_completed": "Some past treatments are not marked as completed. Their price is included."
+      "spa_not_completed": "Some past treatments are not marked as completed. Their price is included.",
+      "before_costs_held_by_business": "This profit is before costs held by the business. The business pays them for this property, so they are not taken off here."
     },
     "hidden": {
       "shown_when_locked": "Shown when the month is locked.",
