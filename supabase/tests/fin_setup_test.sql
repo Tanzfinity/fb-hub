@@ -1,0 +1,175 @@
+-- Taventra Hub · Finance 2/6: set-up, companies, cost lines and who counts each figure.
+-- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 2.
+-- Every check runs; the message lists all that fail.
+-- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (6/6)". Development database only.
+do $t$
+declare
+  sfx text := substr(md5(random()::text), 1, 8);
+  org uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; d_kt uuid; d_rc uuid; d_mg uuid; d_sp uuid; d_b uuid;
+  co uuid; co_b uuid; v text; r text; j jsonb; k text; passed int := 0; fails text[] := '{}';
+  uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
+begin
+  execute $f$
+    create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
+    declare r text;
+    begin
+      perform set_config('request.jwt.claims',
+        json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
+      begin
+        perform set_config('role', 'authenticated', true);
+        execute p_sql into r;
+        perform set_config('role', 'none', true);
+        return coalesce(r, '');
+      exception when others then
+        perform set_config('role', 'none', true);
+        return 'ERR:' || sqlstate || ':' || sqlerrm;
+      end;
+    end $b$ $f$;
+
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+  select u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+         'fin-' || substr(u::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
+  from unnest(array[uo, ug, ud, ub]) u;
+  insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
+
+  perform pg_temp.as_user(uo, format('select id from public.create_organisation(%L, %L, %L, %L)', 'Fin Org A', 'fin-a-' || sfx, '{hotel}', 'Site A'));
+  perform pg_temp.as_user(ub, format('select id from public.create_organisation(%L, %L, %L, %L)', 'Fin Org B', 'fin-b-' || sfx, '{hotel}', 'Site B'));
+  select id into org from public.organisations where slug = 'fin-a-' || sfx;
+  select id into org_b from public.organisations where slug = 'fin-b-' || sfx;
+  select id into loc from public.locations where organisation_id = org;
+  select id into loc_b from public.locations where organisation_id = org_b;
+  insert into public.locations (organisation_id, name) values (org, 'Site Two') returning id into loc2;
+  delete from public.departments where organisation_id in (org, org_b);
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc, 'Fin kitchen', 'kitchen') returning id into d_kt;
+
+  -- People: ug is the general manager of Site A only; ud is a department manager in its kitchen.
+  insert into public.memberships (organisation_id, user_id, role_id)
+  select org, x.u, r.id from (values (ug, 'general_manager'), (ud, 'department_manager')) x(u, k)
+  join public.roles r on r.organisation_id = org and r.key = x.k;
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
+  select org, m.id, loc, case when m.user_id = ud then d_kt end
+  from public.memberships m where m.organisation_id = org and m.user_id in (ug, ud);
+
+  -- Business A has every module; business B has Finance only. The general manager also manages Finance.
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org, 'module', key, 'manual' from public.modules where status = 'available';
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source) values (org_b, 'module', 'finance', 'manual');
+  foreach k in array array['staff', 'rota', 'time_attendance', 'hr_pay', 'stock', 'events', 'maintenance', 'spa', 'finance'] loop
+    insert into public.organisation_modules (organisation_id, module_key) values (org, k) on conflict do nothing;
+  end loop;
+  insert into public.organisation_modules (organisation_id, module_key) values (org_b, 'finance');
+  insert into public.role_permissions (organisation_id, role_id, permission_key)
+  select org, id, 'finance.manage' from public.roles where organisation_id = org and key = 'general_manager';
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc, 'Fin desk', 'reception') returning id into d_rc;
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc, 'Fin office', 'management') returning id into d_mg;
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc, 'Fin wellness', 'other') returning id into d_sp;
+  insert into public.departments (organisation_id, location_id, name, kind) values (org_b, loc_b, 'Fin bar', 'bar') returning id into d_b;
+  insert into public.spa_settings (location_id, organisation_id, department_id) values (loc, org, d_sp)
+  on conflict (location_id) do update set department_id = excluded.department_id;
+
+  -- S1 what a business starts with
+  v := '';
+  j := pg_temp.as_user(uo, format('select public.fin_setup(%L)', org))::jsonb;
+  if j #>> '{settings,min_pay_group}' <> '5' or j #>> '{settings,pension_bp}' <> '300' or j #>> '{settings,day_ends_at}' <> '05:00'
+     or j #>> '{settings,year_start_month}' <> '1' or j #>> '{settings,data_in}' <> 'typed'
+     or j #>> '{settings,accounts_in}' is not null or j #>> '{settings,capex_min_pence}' is not null
+     or j #>> '{settings,set_up_at}' is not null then v := v || ' settings ' || (j -> 'settings')::text; end if;
+  select string_agg(x.key || '=' || (x.value ->> 'owner'), ',' order by x.key) into r
+  from jsonb_array_elements(j -> 'locations') l, jsonb_each(l -> 'sources') x where l ->> 'id' = loc::text;
+  if r is distinct from 'repairs=maintenance,sales_events=events,sales_food_drink=takings,sales_other=takings,sales_rooms=takings,sales_spa=spa,stock=stock,wages=clock' then
+    v := v || ' every module: ' || coalesce(r, 'none'); end if;
+  select string_agg(d ->> 'area', ',' order by d ->> 'name') into r from jsonb_array_elements(j -> 'departments') d;
+  if r is distinct from 'rooms,food_drink,shared,spa' then v := v || ' areas ' || coalesce(r, 'none'); end if;
+  if jsonb_array_length(j -> 'lines') < 35 or not (j -> 'lines') @> '[{"key": "rent", "section": "property", "needed": true, "by_area": false}, {"key": "energy", "needed": true}]'
+     then v := v || ' lines;'; end if;
+  j := pg_temp.as_user(ub, format('select public.fin_setup(%L)', org_b))::jsonb;
+  select string_agg(x.key || '=' || (x.value ->> 'owner'), ',' order by x.key) into r
+  from jsonb_array_elements(j -> 'locations') l, jsonb_each(l -> 'sources') x;
+  if r is distinct from 'repairs=bills,sales_events=takings,sales_food_drink=takings,sales_other=takings,sales_rooms=takings,sales_spa=takings,stock=bills,wages=bills' then
+    v := v || ' finance only: ' || coalesce(r, 'none'); end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S1' || v); end if;
+
+  -- S2 the pay group can be raised, never lowered; saving makes the first company
+  v := '';
+  r := pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 4}'));
+  if r not like 'ERR:22023%' then v := v || ' 4 accepted ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org,
+    '{"min_pay_group": 8, "accounts_in": "sage", "day_ends_at": "04:00", "capex_min_pence": 50000, "set_up": true}'));
+  if r like 'ERR%' then v := v || ' 8 refused ' || r; end if;
+  j := pg_temp.as_user(uo, format('select public.fin_setup(%L)', org))::jsonb;
+  if j #>> '{settings,min_pay_group}' <> '8' or j #>> '{settings,accounts_in}' <> 'sage' or j #>> '{settings,day_ends_at}' <> '04:00'
+     or j #>> '{settings,capex_min_pence}' <> '50000' or j #>> '{settings,set_up_at}' is null or j #>> '{settings,data_in}' <> 'typed'
+     then v := v || ' saved ' || (j -> 'settings')::text; end if;
+  if jsonb_array_length(j -> 'companies') <> 1 or j #>> '{companies,0,name}' <> 'Fin Org A' then v := v || ' company ' || (j -> 'companies')::text; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S2' || v); end if;
+  co := (j #>> '{companies,0,id}')::uuid;
+
+  -- S3 a manager of one property: their property yes, the business and the other property no
+  v := '';
+  if pg_temp.as_user(ug, format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 400}')) not like 'ERR:42501%' then v := v || ' settings;'; end if;
+  if pg_temp.as_user(ug, format('select public.fin_save_company(%L, null, %L, null)', org, 'New Ltd')) not like 'ERR:42501%' then v := v || ' company;'; end if;
+  if pg_temp.as_user(ug, format('select public.fin_set_location_company(%L, %L, %L)', org, loc, co)) not like 'ERR:42501%' then v := v || ' company of a property;'; end if;
+  if pg_temp.as_user(ug, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc2, 'stock', 'bills')) not like 'ERR:42501%' then v := v || ' source of Site Two;'; end if;
+  if pg_temp.as_user(ug, format('select public.fin_set_not_used(%L, %L, %L, true)', org, loc2, 'rent')) not like 'ERR:42501%' then v := v || ' not used at Site Two;'; end if;
+  r := pg_temp.as_user(ug, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'stock', 'bills'));
+  if r like 'ERR%' then v := v || ' own source ' || r; end if;
+  r := pg_temp.as_user(ug, format('select public.fin_set_not_used(%L, %L, %L, true)', org, loc, 'rent'));
+  if r like 'ERR%' then v := v || ' own not used ' || r; end if;
+  j := pg_temp.as_user(ug, format('select public.fin_setup(%L)', org))::jsonb;
+  if jsonb_array_length(j -> 'locations') <> 1 or j #>> '{locations,0,id}' <> loc::text or j #>> '{locations,0,sources,stock,owner}' <> 'bills'
+     or j #> '{locations,0,not_used}' <> '["rent"]' then v := v || ' what they see ' || (j -> 'locations')::text; end if;
+  -- Moving a department between areas would show what its people earn: it needs pay access as well.
+  if pg_temp.as_user(ug, format('select public.fin_set_department_area(%L, %L, %L)', org, d_kt, 'shared')) not like 'ERR:42501%' then v := v || ' area without pay access;'; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_set_department_area(%L, %L, %L)', org, d_kt, 'events'));
+  if r like 'ERR%' or private.fin_department_area(d_kt) <> 'events' then v := v || ' owner area ' || r; end if;
+  if pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'stock', 'bills'), 'aal1') not like 'ERR:42501%' then v := v || ' aal1;'; end if;
+  if pg_temp.as_user(ud, format('select public.fin_setup(%L)', org)) not like 'ERR:42501%' then v := v || ' no permission;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S3' || v); end if;
+
+  -- S4 unknown words
+  v := '';
+  foreach r in array array[
+    format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'sales_lottery', 'takings'),
+    format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'stock', 'till'),
+    format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'stock', 'events'),
+    format('select public.fin_set_source(%L, %L, %L, %L, %L)', org, loc, 'sales_rooms', 'takings', 'mock_epos'),
+    format('select public.fin_set_source(%L, %L, %L, %L, %L)', org, loc, 'stock', 'bills', 'square'),
+    format('select public.fin_set_not_used(%L, %L, %L, true)', org, loc, 'lottery'),
+    format('select public.fin_set_not_used(%L, %L, %L, true)', org, loc, 'sales_rooms'),
+    format('select public.fin_set_department_area(%L, %L, %L)', org, d_kt, 'garden'),
+    format('select public.fin_save_settings(%L, %L)', org, '{"accounts_in": "abacus"}'),
+    format('select public.fin_save_settings(%L, %L)', org, '{"day_ends_at": "teatime"}'),
+    format('select public.fin_save_settings(%L, %L)', org, '{"year_start_month": 13}'),
+    format('select public.fin_save_settings(%L, %L)', org, '{"colour": "red"}')] loop
+    if pg_temp.as_user(uo, r) not like 'ERR:22023%' then v := v || ' ' || r || ' → ' || pg_temp.as_user(uo, r) || ';'; end if;
+  end loop;
+  r := pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, %L)', org, loc, 'sales_rooms', 'takings', 'square'));
+  if r like 'ERR%' then v := v || ' real provider ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S4' || v); end if;
+
+  -- S5 another business's ids
+  v := '';
+  co_b := pg_temp.as_user(ub, format('select public.fin_save_company(%L, null, %L, 4)', org_b, 'B Ltd'))::uuid;
+  if pg_temp.as_user(ub, format('select public.fin_setup(%L)', org)) not like 'ERR:42501%' then v := v || ' read;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc_b, 'stock', 'bills')) not like 'ERR:42501%' then v := v || ' property;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_set_location_company(%L, %L, %L)', org, loc, co_b)) not like 'ERR:%' then v := v || ' company;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_save_company(%L, %L, %L, null)', org, co_b, 'Mine')) not like 'ERR:%' then v := v || ' rename;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_set_department_area(%L, %L, %L)', org, d_b, 'spa')) not like 'ERR:%' then v := v || ' department;'; end if;
+  if exists (select 1 from private.fin_companies where id = co_b and (name <> 'B Ltd' or organisation_id <> org_b)) then v := v || ' changed;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S5' || v); end if;
+
+  -- S6 the audit log has the names of what changed, never the amounts
+  v := '';
+  if not exists (select 1 from public.audit_logs where organisation_id = org and entity_type = 'fin_settings'
+                 and changes -> 'fields' @> '["min_pay_group", "capex_min_pence"]' and actor_id = uo) then v := v || ' no row;'; end if;
+  if exists (select 1 from public.audit_logs where organisation_id = org and entity_type like 'fin_%'
+             and ((changes - 'fields') <> '{}' or changes::text ~ '50000')) then v := v || ' more than names;'; end if;
+  select string_agg(c.relname, ', ') into r from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'private' and c.relname like 'fin\_%' and c.relkind = 'r' and has_table_privilege('authenticated', c.oid, 'select,insert,update,delete');
+  if r is not null then v := v || ' reachable ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S6' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/6): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE SETUP TESTS PASSED (%/6)', passed;
+end;
+$t$;
