@@ -63,7 +63,7 @@ export default async function ReportScreen({
       <div className="flex flex-col gap-6">
         <PageHeader back={{ href: base, label: th("title") }} title={name} />
         <div role="note" className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span>{th("locked")}</span>
+          <span>{th(def.group === "finance" ? "lockedFinance" : "locked")}</span>
           <Link
             href={turnOn}
             className="text-accent-text inline-flex min-h-11 items-center font-bold underline underline-offset-4"

@@ -10,7 +10,8 @@ import type { ReportFormat } from "@/lib/report-file/model";
  * Pay (owner, 10/12/2026): shown to people with pay permission; without a two-step (aal2)
  * session the cards are locked (no download links) and say how to turn it on.
  */
-export type ReportGroupKey = "operations" | "foodSafety" | "people" | "rotaTime" | "pay";
+export type ReportGroupKey =
+  "operations" | "foodSafety" | "people" | "rotaTime" | "pay" | "finance";
 export type ReportKey =
   | "operations"
   | "foodSafety"
@@ -20,7 +21,8 @@ export type ReportKey =
   | "rota"
   | "timesheets"
   | "payroll"
-  | "labourCost";
+  | "labourCost"
+  | "profitLoss";
 
 export type ReportCard = {
   key: ReportKey;
@@ -130,9 +132,25 @@ const DEFS: Def[] = [
     pay: true,
     allowed: pay,
   },
+  {
+    key: "profitLoss",
+    group: "finance",
+    open: "reports/profit-and-loss",
+    download: "reports/profit-and-loss/download",
+    period: "ops",
+    pay: true,
+    allowed: (ws) => ws.enabledModules.has("finance") && can(ws, "finance.view"),
+  },
 ];
 
-const GROUPS: ReportGroupKey[] = ["operations", "foodSafety", "people", "rotaTime", "pay"];
+const GROUPS: ReportGroupKey[] = [
+  "operations",
+  "foodSafety",
+  "people",
+  "rotaTime",
+  "pay",
+  "finance",
+];
 
 export function reportCatalogue(
   ws: Workspace,

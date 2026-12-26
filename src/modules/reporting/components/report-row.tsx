@@ -72,7 +72,7 @@ export async function ReportRow({
       <BoxRow
         href={turnOnHref}
         title={name}
-        sub={`${sub} ${t("locked")}`}
+        sub={`${sub} ${t(def.group === "finance" ? "lockedFinance" : "locked")}`}
         word={null}
         open={t("turnOn")}
         buttons={
@@ -91,13 +91,15 @@ export async function ReportRow({
       title={name}
       sub={sub}
       word={
-        <Suspense
-          fallback={
-            <span className="text-muted-foreground font-medium">{ts("common.counting")}</span>
-          }
-        >
-          <ProblemCount def={def} ctx={ctx} />
-        </Suspense>
+        def.uncounted ? null : (
+          <Suspense
+            fallback={
+              <span className="text-muted-foreground font-medium">{ts("common.counting")}</span>
+            }
+          >
+            <ProblemCount def={def} ctx={ctx} />
+          </Suspense>
+        )
       }
       open={t("open")}
       buttons={

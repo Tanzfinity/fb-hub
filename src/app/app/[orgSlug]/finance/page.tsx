@@ -62,6 +62,7 @@ export default async function FinancePage({
   const setup = await loadSetup(ws);
   const manage = can(ws, "finance.manage");
   const links = [
+    { href: `${base}/profit-and-loss`, title: "profitTitle", meta: "goProfit" },
     { href: `${base}/sales`, title: "salesTitle", meta: "goSales" },
     { href: `${base}/costs`, title: "costsTitle", meta: "goCosts" },
     { href: `${base}/import`, title: "accountsTitle", meta: "goAccounts" },

@@ -1,0 +1,164 @@
+import { getTranslations } from "next-intl/server";
+import Link from "@/components/ui/link";
+import { ActionRow, BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { can, type Workspace } from "@/core/tenancy";
+import { addDays, formatDate, formatDateTime } from "@/core/time";
+import { loadMissingDays, type FinanceRows } from "../data";
+import { missingByProperty } from "../missing";
+import { addMonths, formatMonth } from "../months";
+import { WHOLE_BUSINESS } from "../schemas";
+import type { FinanceSetup } from "../setup";
+import { ClosedDaysForm, CloseMonthForm, OpenDayForm, ReopenMonthForm } from "./close-forms";
+
+const DAYS_NAMED = 5;
+
+/** The status of a month for the business itself and each property, with closing, reopening and closed days. */
+export async function CloseMonth({
+  ws,
+  setup,
+  data,
+  month,
+  now,
+}: {
+  ws: Workspace;
+  setup: FinanceSetup;
+  data: FinanceRows;
+  month: string;
+  now: string;
+}) {
+  const t = await getTranslations("finance.pl.close");
+  const tw = await getTranslations("finance.pl");
+  const tf = await getTranslations("finance");
+  const bills = can(ws, "finance.bills");
+  const manage = can(ws, "finance.manage");
+  const ended = month < now;
+  const names = new Map([...setup.locations, ...setup.closed_locations].map((l) => [l.id, l.name]));
+  const order = [null, ...names.keys()];
+  const places = [...data.months].sort((a, b) => order.indexOf(a.place) - order.indexOf(b.place));
+  const gaps = missingByProperty(
+    data.rows.map((r) => ({
+      location_id: r.locationId,
+      area: r.area,
+      line: r.line,
+      status: r.status,
+      source: r.source,
+    })),
+  );
+  const days = new Map(
+    await Promise.all(
+      places
+        .filter((p) => p.place && p.status !== "locked")
+        .map(
+          async (p) =>
+            [p.place, (await loadMissingDays(ws, p.place!, month)).map((d) => d.day)] as const,
+        ),
+    ),
+  );
+  const last = addDays(addMonths(month, 1), -1);
+  const finance = `/app/${ws.organisation.slug}/finance`;
+
+  return (
+    <TintBox heading="h2" tone="cream" title={t("title")} description={t("description")}>
+      <OpenRows>
+        {places.map((p) => {
+          const name = p.place === null ? tf("wholeBusiness") : (names.get(p.place) ?? "");
+          const at = {
+            orgSlug: ws.organisation.slug,
+            place: p.place ?? WHOLE_BUSINESS,
+            month,
+          };
+          const word = t(`status.${p.status}`);
+          if (p.status === "locked") {
+            const meta = [
+              p.at && t("closedOn", { when: formatDateTime(p.at) }),
+              p.days > 0 && t("withDays", { count: p.days }),
+              p.changed && t("changed"),
+            ]
+              .filter(Boolean)
+              .join(" ");
+            return manage && bills ? (
+              <OpenRow
+                phoneFit
+                key={at.place}
+                title={name}
+                meta={meta}
+                word={word}
+                openLabel={t("openLabel")}
+              >
+                <ReopenMonthForm {...at} />
+              </OpenRow>
+            ) : (
+              <ActionRow
+                phoneFit
+                key={at.place}
+                title={name}
+                meta={`${meta} ${t("noReopen")}`}
+                word={word}
+              />
+            );
+          }
+          const missing = gaps.get(p.place) ?? [];
+          const free = [...(days.get(p.place) ?? [])].sort();
+          const named = free.slice(0, DAYS_NAMED).map(formatDate).join(", ");
+          const meta = [
+            missing.length
+              ? t("gaps", {
+                  lines: missing
+                    .map((m) =>
+                      t("gapWord", {
+                        line: tf(`lines.${m.line as "rent"}`),
+                        word: tw(`words.${m.status}`),
+                      }),
+                    )
+                    .join(", "),
+                })
+              : ended
+                ? free.length === 0 && t("ready")
+                : t("notEnded"),
+            free.length > 0 &&
+              t("days", {
+                count: free.length,
+                days:
+                  free.length > DAYS_NAMED
+                    ? t("daysMore", { days: named, count: free.length - DAYS_NAMED })
+                    : named,
+              }),
+            !bills && t("noClose"),
+          ]
+            .filter(Boolean)
+            .join(" ");
+          const mayClose = ended && missing.length === 0;
+          if (!bills || (p.place === null && !mayClose))
+            return <ActionRow phoneFit key={at.place} title={name} meta={meta} word={word} />;
+          return (
+            <OpenRow
+              phoneFit
+              key={at.place}
+              title={name}
+              meta={meta}
+              word={word}
+              openLabel={mayClose ? t("closeLabel") : undefined}
+            >
+              <div className="flex flex-col gap-6">
+                {mayClose ? <CloseMonthForm {...at} askDays={free.length > 0} /> : null}
+                {free.length ? <ClosedDaysForm {...at} days={free} /> : null}
+                {p.place ? <OpenDayForm {...at} first={month} last={last} /> : null}
+              </div>
+            </OpenRow>
+          );
+        })}
+      </OpenRows>
+      {gaps.size ? (
+        <BoxBody className="py-2">
+          <Link
+            href={`${finance}?month=${month.slice(0, 7)}`}
+            className="text-accent-text inline-flex min-h-11 items-center self-start font-semibold underline underline-offset-4"
+          >
+            {tw("seeGaps")}: {formatMonth(month)}
+          </Link>
+        </BoxBody>
+      ) : null}
+    </TintBox>
+  );
+}

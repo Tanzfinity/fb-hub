@@ -6,7 +6,8 @@ import type { Workspace } from "@/core/tenancy";
 import type { ReportFile } from "@/lib/report-file/model";
 import type { BuildContext } from "./context";
 
-export type ReportGroupKey = "operations" | "foodSafety" | "people" | "rotaTime" | "pay";
+export type ReportGroupKey =
+  "operations" | "foodSafety" | "people" | "rotaTime" | "pay" | "finance";
 
 /** One report: who may see it, what it covers and how it is built (screen and file alike). */
 export type ReportDef = {
@@ -18,8 +19,10 @@ export type ReportDef = {
   usesPeriod: boolean;
   /** False for business-wide reports (allergen chart): no property picker. */
   scoped?: false;
-  /** Pay reports: shown only with pay.manage and need a two-step (aal2) session. */
+  /** Needs a two-step (aal2) session; without one the row is locked and says how to turn it on. */
   pay?: true;
+  /** The hub shows no problem count: working this report out only for a number would be slow. */
+  uncounted?: true;
   /**
    * Whose work it is: shown only for the properties where that is this person's (reportAccess).
    * Without one, the figures are the person's own reach already, or have no department.
@@ -269,9 +272,26 @@ export const REPORTS: ReportDef[] = [
     allowed: pay,
     build: async (c) => (await import("./labour-cost")).buildLabourCost(c),
   },
+  {
+    key: "profit-and-loss",
+    group: "finance",
+    exportKind: "profit_loss",
+    usesPeriod: true,
+    pay: true,
+    uncounted: true,
+    allowed: (ws) => mod(ws, "finance") && can(ws, "finance.view"),
+    build: async (c) => (await import("./finance")).buildProfitLoss(c),
+  },
 ];
 
-export const GROUPS: ReportGroupKey[] = ["operations", "foodSafety", "people", "rotaTime", "pay"];
+export const GROUPS: ReportGroupKey[] = [
+  "operations",
+  "foodSafety",
+  "people",
+  "rotaTime",
+  "pay",
+  "finance",
+];
 
 export function findReport(key: string): ReportDef | undefined {
   return REPORTS.find((r) => r.key === key);

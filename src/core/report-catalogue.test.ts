@@ -93,6 +93,14 @@ describe("reportCatalogue", () => {
     ]);
   });
 
+  it("offers the profit and loss with finance.view, locked until two-step sign-in", () => {
+    const at = (aal: "aal1" | "aal2", perms: PermissionKey[] = ["finance.view"]) =>
+      reportCatalogue(ws(["finance"], perms, aal), period);
+    expect(keys(at("aal2"))).toEqual([["finance", ["profitLoss"]]]);
+    expect(at("aal1")[0].cards[0]).toMatchObject({ locked: true, downloads: null });
+    expect(at("aal2", ["pay.manage", "reports.view"])).toEqual([]);
+  });
+
   it("follows the modules: no food safety card without Food safety, nothing without modules", () => {
     const noFood = ALL_MODULES.filter((m) => m !== "food_safety" && m !== "allergens");
     const groups = reportCatalogue(ws(noFood, OWNER, "aal2"), period);

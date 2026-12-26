@@ -22,7 +22,8 @@ export type ExportKind =
   | "haccp"
   | "refusals"
   | "spa"
-  | "dish_costing";
+  | "dish_costing"
+  | "profit_loss";
 
 /**
  * Records a download in the audit log: who, what, which week or period and

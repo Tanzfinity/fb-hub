@@ -121,7 +121,7 @@ describe("the menus", () => {
       ],
       [
         "Finance",
-        ": Finance, Monthly sales, Bills and monthly costs, Accounts from a spreadsheet, Finance set-up",
+        ": Finance, Profit and loss, Monthly sales, Bills and monthly costs, Accounts from a spreadsheet, Finance set-up",
       ],
       [
         "Safety & Compliance",
@@ -180,6 +180,7 @@ describe("the menus", () => {
     ["/regulatory/martyns-law", ["regulatory_intelligence"], ["regulatory.protect"]],
     ["/reports/performance", ["reporting"], ["reports.view"]],
     ["/finance", ["finance"], ["finance.view"]],
+    ["/finance/profit-and-loss", ["finance"], ["finance.view"]],
     ["/finance/sales", ["finance"], ["finance.view"]],
     ["/finance/costs", ["finance"], ["finance.view"]],
     ["/finance/import", ["finance"], ["finance.view"]],
@@ -199,6 +200,7 @@ describe("the menus", () => {
     expect(at({ modules: EVERY_MODULE.filter((m) => m !== "finance") })).toEqual([]);
     expect(at({ modules: ["finance"], perms: ["finance.view", "finance.bills"] })).toEqual([
       "/finance",
+      "/finance/profit-and-loss",
       "/finance/sales",
       "/finance/costs",
       "/finance/import",

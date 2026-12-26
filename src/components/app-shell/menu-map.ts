@@ -288,6 +288,7 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
         heading: false,
         pages: [
           { key: "finance", path: "/finance" },
+          { key: "financeProfit", path: "/finance/profit-and-loss", show: finance },
           { key: "financeSales", path: "/finance/sales", show: finance },
           { key: "financeCosts", path: "/finance/costs", show: finance },
           { key: "financeImport", path: "/finance/import", show: finance },

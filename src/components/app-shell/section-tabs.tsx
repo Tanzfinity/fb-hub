@@ -136,6 +136,7 @@ export async function FinanceTabs({ ws }: { ws: Workspace }) {
   const base = `/app/${ws.organisation.slug}/finance`;
   const tabs: SectionTab[] = [
     { href: base, label: t("fiStart"), exact: true },
+    { href: `${base}/profit-and-loss`, label: t("fiProfit") },
     { href: `${base}/sales`, label: t("fiSales") },
     { href: `${base}/costs`, label: t("fiCosts") },
     { href: `${base}/import`, label: t("fiImport") },
