@@ -9,7 +9,9 @@
 --       before do not come back, the history keeps them. Invited to the same property: as before.
 --   MV6 A swap that gives back a shift of another property is not for the second manager to approve.
 --   MV7 The search stops after 51 names, so that the page can say there are more; accents don't matter.
--- Self-rolling-back. success → "OTHER PROPERTY MOVES TESTS PASSED (7/7)". Development database only.
+--   MV8 Changing the departments of a visitor, by anybody who manages them, leaves them a visitor.
+--   MV9 A property's own place that goes leaves its other places there its own, not a visitor's.
+-- Self-rolling-back. success → "OTHER PROPERTY MOVES TESTS PASSED (9/9)". Development database only.
 create function pg_temp.mv_try(q text) returns text language plpgsql as $f$
 declare n int;
 begin
@@ -40,7 +42,7 @@ declare
   tok text := repeat('m', 32) || substr(md5(random()::text), 1, 8);
   r text; n int; x record; passed int := 0;
 begin
-  select array_agg(gen_random_uuid()) into us from generate_series(1, 12);
+  select array_agg(gen_random_uuid()) into us from generate_series(1, 14);
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select y, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'mv-' || substr(y::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
@@ -104,6 +106,47 @@ begin
   reset role;
   perform pg_temp.mv_commit();
   if pg_temp.mv_places(ms[1]) <> 'A-,B+' then raise exception 'OTHER PROPERTY MOVES TEST FAILED: MV1 out and in again gave %', pg_temp.mv_places(ms[1]); end if;
+  passed := passed + 1;
+
+  -- MV8 -----------------------------------------------------------------------------------------
+  -- Beta gets a second department; the owner moves the visitor about there, then takes them out and adds them again.
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, lb, 'MV Beta kitchen', 'kitchen') returning id into keep;
+  perform pg_temp.mv_as(uo);
+  set local role authenticated;
+  for x in select * from (values ('bar', array[bar], bar), ('kitchen', array[keep], keep), ('both', array[bar, keep], bar),
+                                 ('whole property', '{}'::uuid[], null)) v(what, d, p) loop
+    perform public.set_member_departments(ms[13], lb, x.d, x.p);
+    perform pg_temp.mv_commit();
+    if pg_temp.mv_places(ms[13]) <> 'A-,B+' then reset role; raise exception 'OTHER PROPERTY MOVES TEST FAILED: MV8 % gave %', x.what, pg_temp.mv_places(ms[13]); end if;
+  end loop;
+  reset role;
+  perform pg_temp.mv_as(ub);
+  set local role authenticated;
+  if private.can_manage_member(ms[13], 'people.manage') then reset role; raise exception 'OTHER PROPERTY MOVES TEST FAILED: MV8 the visitor''s manager gained authority'; end if;
+  reset role;
+  perform pg_temp.mv_as(uo);
+  set local role authenticated;
+  perform public.set_member_departments(ms[13], lb, null, null);
+  perform pg_temp.mv_commit();
+  perform public.set_member_departments(ms[13], lb, '{}', null);
+  perform pg_temp.mv_commit();
+  reset role;
+  if pg_temp.mv_places(ms[13]) <> 'A-,B-' then raise exception 'OTHER PROPERTY MOVES TEST FAILED: MV8 taken out and added again gave %', pg_temp.mv_places(ms[13]); end if;
+  passed := passed + 1;
+
+  -- MV9 -----------------------------------------------------------------------------------------
+  -- Own at Alpha's kitchen and at Gamma, and in Alpha's bar with a mark: moved to the bar only.
+  delete from public.employee_assignments where membership_id = ms[14];
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id, added_from_elsewhere)
+  values (org, ms[14], la, da, false), (org, ms[14], lg, null, false), (org, ms[14], la, da2, true), (org, ms[14], lb, null, true);
+  perform pg_temp.mv_commit();
+  perform pg_temp.mv_as(ua);
+  set local role authenticated;
+  perform public.set_member_departments(ms[14], la, array[da2], da2);
+  perform pg_temp.mv_commit();
+  if not private.can_manage_member(ms[14], 'people.manage') or pg_temp.mv_places(ms[14]) <> 'A-,B+,G-' then
+    reset role; raise exception 'OTHER PROPERTY MOVES TEST FAILED: MV9 Alpha lost its own person (%)', pg_temp.mv_places(ms[14]); end if;
+  reset role;
   passed := passed + 1;
 
   -- MV2 -----------------------------------------------------------------------------------------
@@ -283,6 +326,6 @@ begin
   reset role;
   passed := passed + 1;
 
-  raise exception 'OTHER PROPERTY MOVES TESTS PASSED (%/7)', passed;
+  raise exception 'OTHER PROPERTY MOVES TESTS PASSED (%/9)', passed;
 end;
 $t$;

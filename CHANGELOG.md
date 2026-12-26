@@ -8,6 +8,8 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Adding someone gives no authority over them.** The manager plans the person's work and times at their own property, and can change or end only that work. Role, access, dates, leave, contract, certificates and records stay with the managers of the person's own property. The rota shows the days the person cannot work, without the reason.
 - The person and the managers of their own property are told, and the change is in the audit log. An invitation or import by such a manager follows the same rule.
 - When the person stops working at their own property, they become ordinary staff of the one that is left, and stay so when a third property adds them. Changing their departments, or archiving a property or department, does not do this.
+- Moving a visitor to another department of the second property, even by the owner, leaves them a visitor. Only taking them out and adding them again puts that property in charge.
+- A visiting therapist's leave also shows on the spa's day.
 - **Somebody who was deleted and is invited by a different property** starts there as ordinary staff. Their places from before do not come back; the audit log and Deleted people keep them. Invited again to their own property, everything returns as before.
 - **A swap that gives back a shift at another property** cannot be approved by a manager who only plans the person's work at theirs. They can decline it.
 - **The search shows 50 names** and says when there are more. It looks through everybody, not only the names shown.

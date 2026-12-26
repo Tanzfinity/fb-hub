@@ -147,7 +147,7 @@ export const loadSpaDay = cache(
     const rota = ws.enabledModules.has("rota") && (can(ws, "rota.view") || can(ws, "rota.manage"));
     const none = Promise.resolve({ data: [] as never[], error: null });
     const supabase = await createClient();
-    const [appointments, links, shifts, frame, leave] = await Promise.all([
+    const [appointments, links, shifts, frame, leave, away] = await Promise.all([
       fetchAll<AppointmentRow>(
         (from, to) =>
           supabase
@@ -201,9 +201,21 @@ export const loadSpaDay = cache(
             .lte("starts_on", day)
             .gte("ends_on", day)
         : none,
+      // Leave of a therapist from another property: only their days, never the kind or the reason.
+      rota && can(ws, "rota.manage")
+        ? supabase.rpc("rota_visitors_away", { p_org: org, p_from: day, p_to: day })
+        : none,
     ]);
-    const error = appointments.error ?? links.error ?? shifts.error ?? leave.error;
-    if (error || !appointments.data || !links.data || !shifts.data || !frame || !leave.data)
+    const error = appointments.error ?? links.error ?? shifts.error ?? leave.error ?? away.error;
+    if (
+      error ||
+      !appointments.data ||
+      !links.data ||
+      !shifts.data ||
+      !frame ||
+      !leave.data ||
+      !away.data
+    )
       return failed("read", error);
 
     const t = await getTranslations("common");
@@ -246,7 +258,11 @@ export const loadSpaDay = cache(
                 draft: s.status !== "published",
               }))
           : null,
-        onLeave: new Set(leave.data.map((l) => l.membership_id).filter((id) => people.has(id))),
+        onLeave: new Set(
+          [...leave.data, ...away.data.filter((a) => a.kind === "leave")]
+            .map((l) => l.membership_id)
+            .filter((id) => people.has(id)),
+        ),
         closed: frame.closedOn(day),
         openHours: frame.hoursOn(day),
         blocks: frame.blocks,

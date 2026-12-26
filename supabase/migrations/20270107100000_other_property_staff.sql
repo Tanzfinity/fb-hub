@@ -260,6 +260,15 @@ language sql stable security definer set search_path to '' as $$
                   where ea.membership_id = m.id and ea.location_id <> p_location and not ea.added_from_elsewhere));
 $$;
 
+-- Somebody who is only a visitor at this property: every place they have there is marked.
+create function private.is_visitor_at(p_membership uuid, p_location uuid)
+returns boolean
+language sql stable security definer set search_path to '' as $$
+  select coalesce(bool_and(ea.added_from_elsewhere), false)
+  from public.employee_assignments ea
+  where ea.membership_id = p_membership and ea.location_id = p_location;
+$$;
+
 create or replace function private.employee_assignment_guard()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -278,8 +287,12 @@ begin
     raise exception 'You can''t give access to that property or department.' using errcode = '42501';
   end if;
   if tg_op = 'INSERT' then
+    -- A visitor moved to another department here is still a visitor, whoever moves them. Only taking
+    -- them out of the property and adding them again puts its manager in charge.
     new.added_from_elsewhere := not private.can_manage_member(new.membership_id, 'people.manage');
-    if new.added_from_elsewhere and not private.can_add_from_elsewhere(new.membership_id, new.location_id) then
+    if not new.added_from_elsewhere then
+      new.added_from_elsewhere := private.is_visitor_at(new.membership_id, new.location_id);
+    elsif not private.can_add_from_elsewhere(new.membership_id, new.location_id) then
       raise exception 'This person cannot be added here. Ask someone with access to all properties to add them.'
         using errcode = '42501', hint = 'person_out_of_reach';
     end if;
@@ -399,8 +412,13 @@ language plpgsql security definer set search_path to '' as $$
 begin
   update public.employee_assignments ea set added_from_elsewhere = false
   where ea.membership_id = old.membership_id and ea.added_from_elsewhere
-    and not exists (select 1 from public.employee_assignments o
-                    where o.membership_id = old.membership_id and not o.added_from_elsewhere);
+    and (not exists (select 1 from public.employee_assignments o
+                     where o.membership_id = old.membership_id and not o.added_from_elsewhere)
+         -- Their own place at one property goes and a marked one there stays: still that property's own.
+         or (ea.location_id = old.location_id
+             and not exists (select 1 from public.employee_assignments o
+                             where o.membership_id = old.membership_id and o.location_id = old.location_id
+                               and not o.added_from_elsewhere)));
   return null;
 end;
 $$;
@@ -514,11 +532,13 @@ revoke all on function private.rls_visiting_members(text) from public, anon;
 revoke all on function private.can_manage_visitor(uuid, text, uuid) from public, anon;
 revoke all on function private.rls_visitor_swaps() from public, anon;
 revoke all on function private.can_add_from_elsewhere(uuid, uuid) from public, anon;
+revoke all on function private.is_visitor_at(uuid, uuid) from public, anon;
 revoke all on function public.rota_visitors_away(uuid, date, date) from public, anon;
 revoke all on function public.people_at_other_properties(uuid, uuid, text) from public, anon;
 grant execute on function private.rls_visiting_members(text) to authenticated;
 grant execute on function private.can_manage_visitor(uuid, text, uuid) to authenticated;
 grant execute on function private.rls_visitor_swaps() to authenticated;
 grant execute on function private.can_add_from_elsewhere(uuid, uuid) to authenticated;
+grant execute on function private.is_visitor_at(uuid, uuid) to authenticated;
 grant execute on function public.rota_visitors_away(uuid, date, date) to authenticated, service_role;
 grant execute on function public.people_at_other_properties(uuid, uuid, text) to authenticated, service_role;
