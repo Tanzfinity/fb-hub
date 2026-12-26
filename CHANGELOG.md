@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Squeezed text on phones: more pages (26/12/2026, not live yet)
+## Squeezed text on phones: more pages (26/12/2026)
 
 - **Event prices, Stock and event enquiries read properly on a phone.** A long price or stock level goes under the item's name, where it used to push the name into a thin column and break words in the middle. Short ones stay beside it.
 - On an enquiry, an email address, a name or a phone number that does not fit beside its label goes under it, on one line when it fits the full width.
