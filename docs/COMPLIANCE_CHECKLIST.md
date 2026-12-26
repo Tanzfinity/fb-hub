@@ -401,7 +401,13 @@ Built on the local harness only; the migrations are not yet on the live database
 
 - [ ] Only people with more access than ordinary staff can read colleagues' addresses. Release 1 is live since 23/12/2026 (the app no longer reads the column; evidence: `staff_emails_test.sql` 7/7). Open until release 2 removes the column's grant: until then a signed-in person can still read addresses with a direct call. [V]
 
-## 31. Finance: pay in the profit and loss (26/12/2026, not live yet)
+## 31. Staff who work at two properties (26/12/2026)
+
+- [x] A manager who adds somebody from another property sees only what that work needs: name, job, shifts and times there, and the days the person cannot work without the reason. Leave, sickness, certificates, contract and contact details stay with the person's own managers. The person is told. Evidence: `other_property_staff_test.sql` 13/13 and `other_property_moves_test.sql` 7/7 on the local database. [V]
+- [ ] Working Time limits and the rules for under-18s count all the hours a person works for the business, but the rota checks leave out hours at a property the manager does not see, and say so. Somebody with access to all properties should check people who work at two. [A]
+- [ ] The business's staff privacy notice should say that managers of its other properties can find staff by name and job. [A]
+
+## 32. Finance: pay in the profit and loss (26/12/2026, not live yet)
 
 - [x] Nothing about one person is kept in the profit and loss: only the figures, and for each part of the business how many people the pay is for. No function returns those counts. Evidence: `fin_periods_test.sql` P14. [V]
 - [x] Wages, and every figure that holds them, are hidden without pay access or the permission "See wage totals" (`finance.wage_totals`). Only the Owner role has it to start with, and only somebody with full owner access can add it to a role or give a role that has it. This is checked in the database on every way in: the role editor, new roles, invitations, imported invitations, changing or moving people, and bringing somebody back. Evidence: `fin_module_test.sql` M7 and M8, `fin_wages_test.sql` W6, `statement.test.ts`. [V]

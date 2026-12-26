@@ -60,6 +60,8 @@ function mediaMatches(prelude: string, env: Env): boolean {
     if (p === "(prefers-contrast: more), (forced-colors: active)") return false;
     // The browser draws its own drop-down arrow there; it sets no theme tokens either.
     if (p === "(forced-colors: active)") return false;
+    // The see-through phone bar; it sets no theme tokens and never prints.
+    if (p.startsWith("not ((prefers-reduced-transparency: reduce)")) return true;
     throw new Error(`Unknown media feature in test: ${p}`);
   });
 }

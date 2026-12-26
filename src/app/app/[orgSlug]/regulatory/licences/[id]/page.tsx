@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
-import { BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { BoxBody, FACT_UNDER, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import Link from "@/components/ui/link";
 import { listTeam } from "@/core/people";
@@ -108,6 +108,8 @@ export default async function LicencePage({
         }
       >
         <FactRows
+          phoneFit
+          className={FACT_UNDER}
           facts={[
             {
               label: t("licences.fields.status"),

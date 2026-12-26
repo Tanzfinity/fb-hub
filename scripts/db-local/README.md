@@ -8,7 +8,7 @@ A throwaway PostgreSQL that applies every migration in `supabase/migrations` and
 scripts/db-local/up.sh --migrate   # fresh cluster + Supabase stand-ins + all migrations (about 10 s)
 scripts/db-local/test.sh           # every suite; prints suite → PASS/FAIL with the raised message
 scripts/db-local/test.sh rls_core hr_pay push_test   # chosen suites (name, name_test or a path)
-scripts/db-local/races.sh          # two sessions at once: event rooms, the last owner and the demo (7 checks; not in CI)
+scripts/db-local/races.sh          # two sessions at once: event rooms, the last owner, the demo and second workplaces (9 checks; not in CI)
 scripts/db-local/migrate.sh        # apply migrations added since the last run (applied ones are skipped)
 scripts/db-local/down.sh           # stop and delete (down.sh --keep: stop only)
 ```

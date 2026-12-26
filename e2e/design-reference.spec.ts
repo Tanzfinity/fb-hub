@@ -178,20 +178,6 @@ test("long property name keeps the phone header in one row at 360 px", async ({ 
   }
 });
 
-/** WCAG contrast ratio of two computed rgb() colours. */
-function contrast(a: string, b: string) {
-  const lum = (rgb: string) => {
-    const [r, g, bl] = (rgb.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
-    const ch = (c: number) => {
-      const v = c / 255;
-      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    };
-    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(bl);
-  };
-  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
 for (const dark of [false, true])
   test(`phone bar has Home, My work, Rota, Menu with 44 px targets (${dark ? "dark" : "light"})`, async ({
     page,
@@ -210,15 +196,10 @@ for (const dark of [false, true])
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
-    // The current tab: one, Home here, and its text reads at 4.5:1 or more on the bar.
+    // The current tab: one, Home here. Its contrast on the glass is in src/lib/contrast.test.ts.
     const current = bar.locator(':scope > ul [aria-current="page"]');
     await expect(current).toHaveCount(1);
     await expect(current).toHaveText("Home");
-    const { bg, fg } = await current.evaluate((el) => ({
-      bg: getComputedStyle(el.closest("[data-bottom-bar]")!).backgroundColor,
-      fg: getComputedStyle(el).color,
-    }));
-    expect(contrast(bg, fg)).toBeGreaterThanOrEqual(4.5);
 
     // The header: the brand, search and New; the desktop header is hidden.
     const header = page.locator("[data-phone-header]");
@@ -237,7 +218,7 @@ for (const width of [390, 360])
       await expect(page.locator("h1:visible").first()).toBeVisible();
       await page.waitForLoadState("networkidle");
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      const { last, barTop, padding, barHeight } = await page.evaluate(() => {
+      const { last, barTop, padding, barSpace } = await page.evaluate(() => {
         const focusable = [
           ...document.querySelectorAll<HTMLElement>(
             "main a[href], main button, main input, main select, main textarea, main [tabindex]",
@@ -253,14 +234,14 @@ for (const width of [390, 360])
         return {
           last: focusable.at(-1)!.getBoundingClientRect().bottom,
           barTop: bar.top,
-          barHeight: bar.height,
+          barSpace: window.innerHeight - bar.top,
           padding: parseFloat(getComputedStyle(document.querySelector("main")!).paddingBottom),
         };
       });
       expect(last, path || "/").toBeLessThanOrEqual(barTop);
-      // The page keeps the bar's height free below its content (plus the safe area on phones
-      // with a home indicator, which the padding adds through env(safe-area-inset-bottom)).
-      expect(padding).toBeGreaterThanOrEqual(barHeight);
+      // The page keeps the bar and the gap under it free below its content (plus the safe area on
+      // phones with a home indicator, which the padding adds through env(safe-area-inset-bottom)).
+      expect(padding).toBeGreaterThanOrEqual(barSpace);
     }
   });
 

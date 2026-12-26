@@ -15,8 +15,9 @@
 --        business. The simultaneous cases need two sessions: scripts/db-local/races.sh.
 --   AF12 Another business still changes nobody here.
 --   AF13 Giving somebody a place of work does not bring them within reach: refused for people who
---        work elsewhere or nowhere, directly and through set_member_departments; deleting, dates,
---        reactivating and job positions follow the same reach.
+--        work nowhere, directly and through set_member_departments; somebody who works elsewhere can be
+--        added (owner, 26/12/2026, other_property_staff_test), but suspending, deleting, dates,
+--        reactivating and their job position elsewhere stay out of reach.
 --   AF14 Every ordinary change of a place of work still works: departments swapped, the main one,
 --        the whole property, moving between two properties a manager runs, the owner placing anybody.
 --   AF15 Joining still places people: an accepted invitation and an accepted import.
@@ -269,18 +270,22 @@ begin
   insert into public.job_positions (organisation_id, name) values (org_a, 'AF position') returning id into pos;
   perform set_config('request.jwt.claims', json_build_object('sub', ug, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  foreach inv in array array[m2, m3] loop
+  foreach inv in array array[m3] loop
     v_hint := null;
     begin insert into public.employee_assignments (organisation_id, membership_id, location_id) values (org_a, inv, loc1);
     exception when insufficient_privilege then get stacked diagnostics v_hint = pg_exception_hint; end;
     if v_hint is distinct from 'person_out_of_reach' then
-      reset role; raise exception 'AUDIT FIXES TEST FAILED: AF13 a manager took in somebody who works %', case when inv = m2 then 'elsewhere' else 'nowhere' end; end if;
+      reset role; raise exception 'AUDIT FIXES TEST FAILED: AF13 a manager took in somebody who works nowhere'; end if;
     v_hint := null;
     begin perform public.set_member_departments(inv, loc1, array[d_bar], d_bar);
     exception when insufficient_privilege then get stacked diagnostics v_hint = pg_exception_hint; end;
     if v_hint is distinct from 'person_out_of_reach' then
       reset role; raise exception 'AUDIT FIXES TEST FAILED: AF13 set_member_departments took in somebody'; end if;
   end loop;
+  perform public.set_member_departments(m2, loc1, array[d_bar], d_bar);
+  update public.memberships set status = 'suspended' where id = m2;
+  get diagnostics n = row_count;
+  if n <> 0 then reset role; raise exception 'AUDIT FIXES TEST FAILED: AF13 suspended somebody added from elsewhere'; end if;
   for x in select * from (values
     ('delete', format('select public.delete_member(%L)', m2)),
     ('dates', format('select public.set_member_dates(%L, null, current_date + 5)', m2)),
@@ -290,6 +295,7 @@ begin
     begin execute x.q; exception when insufficient_privilege then ok := true; end;
     if not ok then reset role; raise exception 'AUDIT FIXES TEST FAILED: AF13 % worked on somebody elsewhere', x.what; end if;
   end loop;
+  perform public.set_member_departments(m2, loc1, null, null);
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', ud, 'role', 'authenticated')::text, true);
   set local role authenticated;

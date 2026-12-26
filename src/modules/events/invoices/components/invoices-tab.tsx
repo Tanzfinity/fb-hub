@@ -47,6 +47,7 @@ export async function InvoicesTab({
               // An invoice from the property the booking was at before opens only for people there.
               href={i.total_pence !== null ? `${events}/invoices/${i.invoice_id}` : undefined}
               fullTitle
+              phoneFit
               title={t("numbered", { kind: t(`kinds.${i.kind}`), number: i.number })}
               meta={[
                 i.total_pence !== null ? formatPence(i.total_pence) : null,

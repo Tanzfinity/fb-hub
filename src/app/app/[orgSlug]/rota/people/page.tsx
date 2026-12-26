@@ -80,7 +80,8 @@ export default async function RotaPeoplePage({
   const today = londonToday();
   const byId = new Map((settings ?? []).map((s) => [s.membership_id, s]));
   const people = team
-    .filter((m) => !current || m.locationIds.includes(current.id))
+    // Contracted hours and leave belong to the managers of the person's own property.
+    .filter((m) => m.inReach && (!current || m.locationIds.includes(current.id)))
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
   const slug = ws.organisation.slug;
 

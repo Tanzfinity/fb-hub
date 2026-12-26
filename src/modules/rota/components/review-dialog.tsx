@@ -53,6 +53,7 @@ export function ReviewDialog({
 }) {
   const t = useTranslations("rota.board");
   const tw = useTranslations("rota.warnings");
+  const tr = useTranslations("rota");
   const ref = useRef<HTMLDialogElement>(null);
   const [review, setReview] = useState<BoardReview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -220,6 +221,7 @@ export function ReviewDialog({
                   : t("confirmPublish")}
               </label>
             ) : null}
+            {review.elsewhere ? <p className="text-sm">{tr("hoursElsewhere")}</p> : null}
             <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
           </>
         ) : null}

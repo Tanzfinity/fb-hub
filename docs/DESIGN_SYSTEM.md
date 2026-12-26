@@ -18,12 +18,16 @@ These rules win over every older section below, inside `/app/[orgSlug]` and the 
 - **Empty:** one sentence (`EmptyState`), never a picture or a second copy of the page's button.
 - **Tabs, filters and open forms** are in the address, so Back works.
 - **`Card`, `Badge` and `Button`** take this look by CSS, so older pages match. Buttons with words hide their symbol; icon-only buttons keep it.
+- **Phone bottom bar (owner, 26/12/2026; replaces the flush bars of older sections):** one floating capsule of clear glass, like the iPhone's tab bar, the same for managers and staff (`phone-bar.tsx`, `.phone-glass`). 64px high, 12px from the sides and the bottom edge (or on top of the home indicator), at most 512px wide. Each tab is a 24px icon over an 11px name in `--foreground`; the open one is `--accent-text` in a glass pill tinted with `--primary`; the count is the red `CountPill` on the icon's corner.
+  - **Glass:** `--surface` at `--bar-fill` (58% light, 66% dark) over an 8px blur, with a bright rim. That is as clear as it can be with names at 4.5:1 over pure black or pure white; `src/lib/contrast.test.ts` fails below it. Only one layer blurs. It is solid without backdrop filters, and for reduced transparency, more contrast and forced colours.
+  - **Room for it:** it ends 4.75rem from the bottom edge. `main`, toasts and sticky save bars keep `6.5rem` plus the safe area; `scroll-padding-bottom` is `5.5rem` plus the safe area. The Menu runs behind the bar and keeps `6rem` below its last item.
 - **One way back:** the path on a computer, the back link on a phone. A page inside a record (a booking's sheet, a contract) has `keepBack`: the path does not name the record.
 - **Drop-down:** the arrow is the `.select-arrow` class in `globals.css`, used by `Select`; forced colours fall back to the browser's own. Not a Tailwind background class with the picture in it: a value with spaces makes no class at all. A narrow select sets `--select-arrow-gap`.
 - **Previous and next:** `PreviousNext` ("‹ Previous", "Next ›"), with the date before it. The rota keeps its own buttons, which it copies.
 - **Empty because of the property:** `OtherPropertyLine` under the tabs, rendered only when the page is empty (it reads then, and only then). For modules kept per property.
 - **Lines of an action:** `ActionMeta` says what a number or date is; only "Overdue" and "Critical" are red.
 - **Names:** a page's title is its name in the menu.
+- **Long words in a row on a phone:** `phoneFit` on `OpenRow`, `ActionRow`, `FactRows` and `ListRow` puts a long value or status under the text below 768 px; an amount stays in one piece. With `className={FACT_UNDER}` a long fact goes under its name. Opt-in per page, because it makes some rows taller.
 - **`CardTitle as="h1"`** when the card is the whole page; `OpenRow openLabel` when "Open" does not say what happens.
 - **Checking a page:** `scripts/redesign/page-snapshot.mjs` lists every button, field and sentence before and after a change and says what was lost.
 

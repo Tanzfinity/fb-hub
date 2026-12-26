@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { Alert } from "@/components/ui/feedback";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -14,6 +15,7 @@ import { isoToLondonLocal } from "@/core/time";
 import { deleteShift } from "@/modules/rota/actions";
 import { candidateContext, managerScope } from "@/modules/rota/data";
 import { rankCandidates } from "@/modules/rota/planning";
+import { worksBeyond } from "@/modules/rota/visitors-away";
 import { assignShift } from "@/modules/rota/planning-actions";
 import { ShiftForm } from "@/modules/rota/components/shift-form";
 import { mondayOf, parseWeek, weekDays } from "@/modules/rota/week";
@@ -101,6 +103,10 @@ export default async function ShiftPage({
         people: ctx.people.map((p) => p.membershipId).filter((id) => inTeam(id) && canStaff(id)),
       })
     : [];
+  const suggested = new Set(suggestions.map((c) => c.membershipId));
+  const hoursElsewhere = team.some(
+    (m) => suggested.has(m.membershipId) && worksBeyond(ws, m.locationIds),
+  );
   const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
   const backWeek = parseWeek(sp.week, monday);
   const base = `/app/${ws.organisation.slug}/rota`;
@@ -143,7 +149,9 @@ export default async function ShiftPage({
             <CardTitle>{t("suggest.title")}</CardTitle>
             <CardDescription>{t("suggest.hint")}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-3">
+            {ctx?.awayFailed ? <Alert tone="warning">{t("visitorsAwayFailed")}</Alert> : null}
+            {hoursElsewhere ? <p className="text-sm">{t("hoursElsewhere")}</p> : null}
             <ul className="divide-border flex flex-col divide-y">
               {suggestions.map((c) => (
                 <li

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliveryCheckRows } from "@/modules/reporting/reports/delivery-rows";
+import { deliveryCheckRows, withoutFrozen } from "@/modules/reporting/reports/delivery-rows";
 import { deliveryTooWarm } from "./constants";
 import { deliveryNeedsReason } from "./suppliers/rules";
 
@@ -100,5 +100,34 @@ describe("deliveryTooWarm", () => {
     expect(deliveryTooWarm("accepted", 8)).toBe(false);
     expect(deliveryTooWarm("accepted", null)).toBe(false);
     expect(deliveryTooWarm("accepted_with_issue", 12)).toBe(false);
+  });
+});
+
+describe("the frozen column of the delivery report", () => {
+  const col = (label: string) => ({ label });
+  const columns = "received supplier status items chilled frozen packaging dates outcome issue by"
+    .split(" ")
+    .map(col);
+  const report = (frozen: (number | null)[]) => {
+    const { rows } = deliveryCheckRows(
+      frozen.map((frozen_temp_c) => ({ ...base, frozen_temp_c, packaging_ok: false })),
+      t,
+      () => "",
+    );
+    return withoutFrozen({ columns, rows });
+  };
+
+  it("goes when nothing in view has a reading, and the red cells move with it", () => {
+    const { columns: cols, rows } = report([null, null]);
+    expect(cols.map((c) => c.label)).not.toContain("frozen");
+    expect(rows[0].cells).toHaveLength(cols.length);
+    expect(rows[0].bad!.map((i) => cols[i].label)).toEqual(["packaging"]);
+  });
+
+  it("stays when an old delivery has one", () => {
+    const { columns: cols, rows } = report([null, -19]);
+    expect(cols).toEqual(columns);
+    expect(rows[1].cells[5]).toBe("-19 °C");
+    expect(rows[1].bad).toEqual([6]);
   });
 });

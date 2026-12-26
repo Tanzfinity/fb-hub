@@ -97,6 +97,7 @@ export default async function ModuleDepartmentsPage({
               const shared = (nameCount.get(dept.name.trim().toLowerCase()) ?? 0) > 1;
               return (
                 <OpenRow
+                  phoneFit
                   key={dept.id}
                   title={dept.name}
                   meta={noneOn ? `${loc.name} · ${t("noneOn")}` : loc.name}

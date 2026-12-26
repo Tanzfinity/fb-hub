@@ -4,7 +4,7 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { retryAfterTimeout } from "@/lib/supabase/retry";
-import type { Workspace } from "@/core/tenancy";
+import { can, type Workspace } from "@/core/tenancy";
 import type { PropertyScope } from "@/core/properties";
 import { listTeam } from "@/core/people";
 import { addDays, londonLocalToIso, nowMs } from "@/core/time";
@@ -180,7 +180,7 @@ export const loadShiftsToday = cache(
       dayShifts(org, scope.locationIds, today),
       timeOn ? dayEntries(org, scope.locationIds, today) : none,
       timeOn ? openBreaks(org, today) : none,
-      leaveOn(org, today),
+      leaveOn(org, today, can(ws, "rota.manage")),
     ]);
     const error = shifts.error ?? entries.error ?? breaks.error ?? leave.error;
     if (error || !shifts.data) return failed("shifts today", error);

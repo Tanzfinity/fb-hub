@@ -125,6 +125,28 @@ describe("changing what belongs to the kitchen", () => {
     expect(db.updated).toHaveLength(3);
   });
 
+  it.each(["-19", "not a number"])(
+    "records a delivery from a page opened before the frozen field went (%s), without that reading",
+    async (frozenTemp) => {
+      const result = await food.recordDelivery(
+        {},
+        form({
+          locationId: ID,
+          supplierId: ID,
+          chilledTemp: "4",
+          frozenTemp,
+          packagingOk: "yes",
+          datesOk: "yes",
+          outcome: "accepted",
+        }),
+      );
+      expect(result.status).toBe("success");
+      expect(result.warning).toMatch(/frozen temperature was not saved/i);
+      expect(db.inserted).toEqual([expect.objectContaining({ chilled_temp_c: 4 })]);
+      expect(db.inserted[0]).not.toHaveProperty("frozen_temp_c");
+    },
+  );
+
   it("records a delivery with a new supplier's name when the list is not theirs to change", async () => {
     db.error = REFUSED;
     const result = await food.recordDelivery(

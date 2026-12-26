@@ -218,3 +218,10 @@ export function ActionRow({
     </div>
   );
 }
+
+/**
+ * `className` for `FactRows phoneFit` where facts can be long (names, emails, addresses): on a phone a fact that does
+ * not fit beside its name goes under it and has the whole line. From 768 px up nothing changes.
+ */
+export const FACT_UNDER =
+  "max-md:[&>div]:flex-wrap max-md:[&>div]:gap-y-0.5 max-md:[&>div>dt]:max-w-full max-md:[&>div>dd]:ml-auto";

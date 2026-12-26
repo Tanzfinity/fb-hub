@@ -1,7 +1,7 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
+import { Alert, Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
 import { can, type Workspace } from "@/core/tenancy";
@@ -39,6 +39,7 @@ export async function WorkingToday({
   within?: readonly string[];
 }) {
   const t = await getTranslations("rota.today");
+  const tr = await getTranslations("rota");
   const { current } = await getCurrentProperty(ws);
   if (!current) return null;
   const supabase = await createClient();
@@ -53,7 +54,7 @@ export async function WorkingToday({
     listTeam(ws),
     timeOn ? dayEntries(org, places, today) : none,
     timeOn ? openBreaks(org, today) : none,
-    leaveOn(org, today),
+    leaveOn(org, today, can(ws, "rota.manage")),
     supabase.from("leave_types").select("id, name").eq("organisation_id", org),
   ]);
   const data = (allShifts.data ?? []).filter((s) => s.location_id === current.id);
@@ -71,7 +72,10 @@ export async function WorkingToday({
   const leaveName = new Map<string, string | null>();
   const typeName = new Map((types.data ?? []).map((x) => [x.id, x.name]));
   for (const l of leave.data ?? [])
-    leaveName.set(l.membership_id, (l.leave_type_id && typeName.get(l.leave_type_id)) || null);
+    leaveName.set(
+      l.membership_id,
+      l.visitor ? tr("visitorAway") : (l.leave_type_id && typeName.get(l.leave_type_id)) || null,
+    );
   const hhmm = (iso: string) => isoToLondonLocal(iso).slice(11, 16);
   const now = new Date(nowMs()).toISOString();
 
@@ -148,6 +152,7 @@ export async function WorkingToday({
         <CardDescription>{t("summary", { now: onNow, total: shiftCount })}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
+        {leave.error ? <Alert tone="warning">{t("leaveFailed")}</Alert> : null}
         {rows.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("none")}</p>
         ) : (

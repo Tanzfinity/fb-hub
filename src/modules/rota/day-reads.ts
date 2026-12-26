@@ -3,6 +3,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { addDays, londonLocalToIso } from "@/core/time";
+import { awayBetween } from "./visitors-away";
 
 /**
  * One day's rota, clocking and leave, as the Overview, Today and "Who's working" cards read
@@ -102,18 +103,37 @@ export const openBreaks = cache(async (org: string, day: string) => {
   );
 });
 
-/** Approved leave covering the day (what the viewer may see). */
-export const leaveOn = cache(async (org: string, day: string) => {
+type DayLeave = { membership_id: string; leave_type_id: string | null; visitor?: true };
+
+/**
+ * Approved leave covering the day (what the viewer may see). For somebody who plans the rota
+ * (`planner`), also the days away of people from another property: `visitor`, without the reason.
+ */
+export const leaveOn = cache(async (org: string, day: string, planner: boolean) => {
   const supabase = await createClient();
-  return fetchAll<{ membership_id: string; leave_type_id: string | null }>((a, b) =>
-    supabase
-      .from("leave_requests")
-      .select("membership_id, leave_type_id")
-      .eq("organisation_id", org)
-      .eq("status", "approved")
-      .lte("starts_on", day)
-      .gte("ends_on", day)
-      .order("id")
-      .range(a, b),
-  );
+  const [own, away] = await Promise.all([
+    fetchAll<DayLeave>((a, b) =>
+      supabase
+        .from("leave_requests")
+        .select("membership_id, leave_type_id")
+        .eq("organisation_id", org)
+        .eq("status", "approved")
+        .lte("starts_on", day)
+        .gte("ends_on", day)
+        .order("id")
+        .range(a, b),
+    ),
+    planner ? awayBetween(supabase, org, day, day) : null,
+  ]);
+  return {
+    data: [
+      ...(own.data ?? []),
+      ...(away?.days ?? []).map((d): DayLeave => ({
+        membership_id: d.membership_id,
+        leave_type_id: null,
+        visitor: true,
+      })),
+    ],
+    error: own.error ?? away?.error ?? null,
+  };
 });

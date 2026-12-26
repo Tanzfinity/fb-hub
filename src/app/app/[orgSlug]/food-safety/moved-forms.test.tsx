@@ -207,11 +207,15 @@ describe("lists with their add form behind a button", () => {
     const html = await both(() => import("./deliveries/page"));
     expect(across(html, named)).toMatchInlineSnapshot(`
       [
-        "orgSlug=x locationId=00000000-0000-4000-8000-000000000001 clientId supplierId= invoiceRef items chilledTemp frozenTemp packagingOk datesOk outcome issue photoPath=",
+        "orgSlug=x locationId=00000000-0000-4000-8000-000000000001 clientId supplierId= invoiceRef items chilledTemp packagingOk datesOk outcome issue photoPath=",
       ]
     `);
     for (const w of ["Nobody else could deliver", "One pint out of date", "Ref A1"])
       expect(words(html[0])).toContain(w);
+    // Frozen temperatures are logged in the chefs' checks (owner, 26/12/2026); old readings stay.
+    expect(words(html.join())).not.toMatch(/frozen/i);
+    (page.tables.fs_deliveries as { frozen_temp_c: number | null }[])[0].frozen_temp_c = -19;
+    expect(words(await show(import("./deliveries/page")))).toMatch(/Frozen .19/);
   });
 
   it("equipment", async () => {

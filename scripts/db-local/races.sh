@@ -11,9 +11,11 @@
 #   R5 one owner is deleted while the other is suspended
 #   R6 one visitor starts the public demo twice (both get the same demo)
 #   R7 the demo clean-up runs while a visitor with an old anonymous account starts a demo
-#   R8 two people change one monthly cost          R9 two people save one bill
-#   R10 one person changes a monthly cost as another ends it
-#   R11 two people upload the same accounts        R12 two people upload different accounts
+#   R8 the last own workplace ends while another property adds the person   R9 the other way round
+#      (nobody is left with only places added from elsewhere)
+#   R10 two people change one monthly cost          R11 two people save one bill
+#   R12 one person changes a monthly cost as another ends it
+#   R13 two people upload the same accounts        R14 two people upload different accounts
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -24,12 +26,15 @@ sfx="$(q "select substr(md5(random()::text), 1, 8)")"
 o1="$(q 'select gen_random_uuid()')"
 o2="$(q 'select gen_random_uuid()')"
 v="$(q 'select gen_random_uuid()')"
+g1="$(q 'select gen_random_uuid()')"
+g2="$(q 'select gen_random_uuid()')"
+p="$(q 'select gen_random_uuid()')"
 org=""
 cleanup() {
   q "delete from public.organisations where is_demo and created_by = '$v'; delete from auth.users where id = '$v'" >/dev/null || true
   [[ -n "$org" ]] && q "delete from public.organisations where id = '$org'" >/dev/null || true
   q "delete from public.access_grants where email like 'race-%-$sfx@example.test';
-     delete from auth.users where id in ('$o1', '$o2')" >/dev/null || true
+     delete from auth.users where id in ('$o1', '$o2', '$g1', '$g2', '$p')" >/dev/null || true
 }
 trap cleanup EXIT
 
@@ -108,19 +113,19 @@ race "R5 one owner is deleted while the other is suspended" \
 q "$both; insert into public.organisation_modules (organisation_id, module_key) values ('$org', 'finance') on conflict do nothing" >/dev/null
 rent() { echo "select public.fin_save_regular_cost('$org', '{\"location_id\": \"$loc\", \"name\": \"Rent\", \"line\": \"rent\", $1}')"; }
 r1="$(q "$(as "$o1") $(rent '"net_pence": 100, "from_month": "2026-01-01"')" | tail -1)"
-race "R8 two people change one monthly cost" \
+race "R10 two people change one monthly cost" \
   "$o1" "$(rent "\"id\": \"$r1\", \"net_pence\": 200, \"from_month\": \"2026-03-01\"")" \
   "$o2" "$(rent "\"id\": \"$r1\", \"net_pence\": 300, \"from_month\": \"2026-03-01\"")" \
   "select string_agg(net_pence::text, ',') from private.fin_regular_costs where organisation_id = '$org' and to_month is null" 200
 r2="$(q "$(as "$o1") $(rent '"net_pence": 100, "from_month": "2026-01-01"')" | tail -1)"
-race "R10 one person changes a monthly cost as another ends it" \
+race "R12 one person changes a monthly cost as another ends it" \
   "$o1" "$(rent "\"id\": \"$r2\", \"net_pence\": 200, \"from_month\": \"2026-06-01\"")" \
   "$o2" "select public.fin_end_regular_cost('$org', '$r2', '2026-03-01')" \
   "select to_month from private.fin_regular_costs where id = '$r2'" 2026-05-01
 bill() { echo "select public.fin_save_bill('$org', '{\"location_id\": \"$loc\", \"supplier_name\": \"Printer\", \"bill_date\": \"2026-01-05\", \"line\": \"marketing\", $1}')"; }
 b1="$(q "$(as "$o1") $(bill '"net_pence": 100')" | tail -1)"
 seen="$(q "select updated_at from private.fin_bills where id = '$b1'")"
-race "R9 two people save one bill" \
+race "R11 two people save one bill" \
   "$o1" "$(bill "\"id\": \"$b1\", \"seen\": \"$seen\", \"net_pence\": 200")" \
   "$o2" "$(bill "\"id\": \"$b1\", \"seen\": \"$seen\", \"net_pence\": 300")" \
   "select net_pence from private.fin_bills where id = '$b1'" 200
@@ -129,11 +134,11 @@ acc="$(q "select date_trunc('month', now() - interval '2 months')::date")"
 acc2="$(q "select date_trunc('month', now() - interval '3 months')::date")"
 seen="$(q "$(as "$o1") select public.fin_import('$org', '$loc', 'a.csv', '[]', '[]', null, true) ->> 'seen'" | tail -1)"
 accounts() { echo "select public.fin_import('$org', '$loc', '$1.csv', '[{\"key\": \"sales\", \"name\": \"Sales\", \"amounts\": {\"$2\": $3}}]', '[]', '$seen')"; }
-race "R11 two people upload the same accounts" \
+race "R13 two people upload the same accounts" \
   "$o1" "$(accounts first "$acc" 500)" "$o2" "$(accounts second "$acc" 500)" \
   "select string_agg(file_name, ',') from private.fin_imports where organisation_id = '$org'" first.csv
 seen="$(q "$(as "$o1") select public.fin_import('$org', '$loc', 'a.csv', '[]', '[]', null, true) ->> 'seen'" | tail -1)"
-race "R12 two people upload different accounts for one month" \
+race "R14 two people upload different accounts for one month" \
   "$o1" "$(accounts first "$acc2" 500)" "$o2" "$(accounts second "$acc2" 600)" \
   "select string_agg(r.amount_pence::text, ',') from private.fin_imports i join private.fin_import_rows r on r.import_id = i.id where i.organisation_id = '$org' and i.month = '$acc2'" 500
 
@@ -174,8 +179,27 @@ else
   fails=$((fails + 1))
 fi
 
+site2="$(q "insert into public.locations (organisation_id, name) values ('$org', 'Site two') returning id")"
+q "insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'race-' || substr(x::text, 1, 8) || '-$sfx@example.test', now(), now(), now()
+   from unnest(array['$g1', '$g2', '$p']::uuid[]) x;
+   insert into public.memberships (organisation_id, user_id, role_id)
+   select '$org', y.u, r.id from (values ('$g1'::uuid, 'general_manager'), ('$g2', 'general_manager'), ('$p', 'team_member')) y(u, k)
+   join public.roles r on r.organisation_id = '$org' and r.key = y.k;
+   insert into public.employee_assignments (organisation_id, membership_id, location_id, is_primary)
+   select '$org', m.id, y.l, true from (values ('$g1'::uuid, '$loc'::uuid), ('$g2', '$site2'), ('$p', '$loc')) y(u, l)
+   join public.memberships m on m.organisation_id = '$org' and m.user_id = y.u" >/dev/null
+mp="$(q "select id from public.memberships where organisation_id = '$org' and user_id = '$p'")"
+state="select count(*) filter (where added_from_elsewhere) || '/' || count(*) from public.employee_assignments where membership_id = '$mp'"
+ends="select public.set_member_departments('$mp', '$loc', null, null)"
+adds="select public.set_member_departments('$mp', '$site2', '{}', null)"
+race "R8 the last own workplace ends while another property adds the person" "$g1" "$ends" "$g2" "$adds" "$state" 0/0
+q "insert into public.employee_assignments (organisation_id, membership_id, location_id, is_primary) values ('$org', '$mp', '$loc', true)" >/dev/null
+race "R9 another property adds the person while the last own workplace ends" "$g2" "$adds" "$g1" "$ends" "$state" 0/1
+
 if ((fails > 0)); then
-  echo "$fails of 12 checks failed" >&2
+  echo "$fails of 14 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (12/12)"
+echo "RACE CHECKS PASSED (14/14)"

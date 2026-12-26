@@ -5,6 +5,7 @@ import {
   hasDepartmentPages,
   invitablePlaces,
   reachesPerson,
+  sharesPlace,
   type DepartmentAccessSubject,
 } from "./department-access";
 
@@ -125,9 +126,10 @@ describe("invitablePlaces (mirrors the invitation policies)", () => {
 });
 
 describe("reachesPerson (mirrors private.rls_manageable_members)", () => {
-  const at = (location_id: string, department_id: string | null) => ({
+  const at = (location_id: string, department_id: string | null, added_from_elsewhere = false) => ({
     location_id,
     department_id,
+    added_from_elsewhere,
   });
   const bar = who({ departmentIds: new Set(["d-bar"]) });
 
@@ -146,6 +148,18 @@ describe("reachesPerson (mirrors private.rls_manageable_members)", () => {
     const duty = who({ wholePropertyLocationIds: new Set(["l1"]) });
     expect(reachesPerson(duty, ["l1"], [at("l1", "d-kitchen")])).toBe(true);
     expect(reachesPerson(duty, ["l1"], [at("l2", "d-other")])).toBe(false);
+  });
+
+  it("not somebody another property's manager added, while they have a place of their own", () => {
+    const gm = who({ wholePropertyLocationIds: new Set(["l2"]) });
+    const added = [at("l1", null), at("l2", "d-bar", true)];
+    expect(reachesPerson(gm, ["l2"], added)).toBe(false);
+    expect(sharesPlace(gm, ["l2"], added)).toBe(true);
+    // Their own manager keeps them; when they stop there, they belong to the second property.
+    expect(reachesPerson(who({ wholePropertyLocationIds: new Set(["l1"]) }), ["l1"], added)).toBe(
+      true,
+    );
+    expect(reachesPerson(gm, ["l2"], [at("l2", "d-bar", true)])).toBe(true);
   });
 
   it("all departments still means their own properties; all properties means everyone", () => {

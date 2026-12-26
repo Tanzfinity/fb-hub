@@ -98,6 +98,43 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Past events and treatments that nobody marked as completed** are pointed out beside the sales figure.
 - Six database changes, **not live yet**: `20270110100010_fin_module.sql` to `20270110100060_fin_periods.sql`.
 
+## Crystal-clear phone buttons (26/12/2026)
+
+- **The bar at the bottom of the phone looks like the iPhone's own:** a floating, rounded bar of clear glass with the page faintly visible behind it. Each button is an icon over its name, the open one sits in a glass pill, and the count is a small red badge on the icon.
+- Managers and staff now have the same style. The buttons, their order, names, links and counts are unchanged, and so are the colours, the header and larger screens.
+- The bar turns solid for people who ask their device for less transparency or more contrast, and buttons do not shrink when pressed for people who ask for less motion.
+- Moving through a page with a keyboard no longer hides the chosen item behind the bar, and the "unsaved moves" bar on the rota's day view sits above it.
+- No database change.
+
+## Squeezed text on phones (26/12/2026)
+
+- **Four pages read properly on a phone:** Modules by department, Deliveries, a licence and an event booking. A long status or value goes under its text, where it used to push the text into a thin column and break words in the middle.
+- Amounts stay in one piece. A very long email address, web address or reference can still break anywhere.
+- On an event, the menu's file name has the room it needs beside or above its buttons, and a long status of a proposal, contract or invoice goes under it.
+- Nothing changes from 768 px up, and no words, colours or functions change. No database change.
+
+## Staff from another property, and frozen temperatures (26/12/2026)
+
+- **A manager can add someone who works at another property of the business to their own.** People has a button, **Add from another property**: find the person by name, choose the whole property or departments, and add them. It shows a name, a job and where they work, never an email address.
+- **Adding someone gives no authority over them.** The manager plans the person's work and times at their own property, and can change or end only that work. Role, access, dates, leave, contract, certificates and records stay with the managers of the person's own property. The rota shows the days the person cannot work, without the reason.
+- The person and the managers of their own property are told, and the change is in the audit log. An invitation or import by such a manager follows the same rule.
+- When the person stops working at their own property, they become ordinary staff of the one that is left, and stay so when a third property adds them. Changing their departments, or archiving a property or department, does not do this.
+- Moving a visitor to another department of the second property, even by the owner, leaves them a visitor. Only taking them out and adding them again puts that property in charge.
+- A visiting therapist's leave also shows on the spa's day.
+- **Somebody who was deleted and is invited by a different property** starts there as ordinary staff. Their places from before do not come back; the audit log and Deleted people keep them. Invited again to their own property, everything returns as before.
+- **A swap that gives back a shift at another property** cannot be approved by a manager who only plans the person's work at theirs. They can decline it.
+- **The search shows 50 names** and says when there are more. It looks through everybody, not only the names shown.
+- **Days away of people from another property** also show in Working today and on Home. When they cannot be loaded, the rota says so, and nothing is suggested, saved or published until they can.
+- The rota, its review before saving or publishing, and the suggestions for a shift say **"Hours at other properties are not included in the rest and weekly-hours checks"** when someone also works where the manager does not see the shifts. This includes the checks for under-18s.
+- People whom somebody with access to all properties placed at two properties are unchanged: both managers look after them.
+- **Deliveries no longer ask for a frozen temperature.** Frozen readings are logged in the kitchen's checks (Temperatures and checklists). Readings on older deliveries still show; the report leaves the column out when there are none. The suggested HACCP plan and the help guide say the same. Published plans and SOPs are not changed.
+- One database change, live since 26/12/2026: `20270107100000_other_property_staff.sql`. It went live before the app, because the People, rota and timesheet pages read what it adds.
+
+## Wage totals stay with their property (26/12/2026)
+
+- **Fixed a privacy gap:** somebody with pay access and two-step sign-in, but only one property, could ask the database for another property's daily wage totals. The screens never offered it. Individual pay was not in those totals. Both functions now refuse a property the person cannot open.
+- One database change, live since 26/12/2026: `20270107100100_labour_cost_property.sql`.
+
 ## The demo tries again by itself (26/12/2026)
 
 - **Starting the public demo** is tried up to three times when the database is too busy to finish, and the visitor is told. Before, one slow start showed "The demo isn't available right now".

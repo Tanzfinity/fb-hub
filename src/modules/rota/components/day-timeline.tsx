@@ -79,7 +79,7 @@ export function DayTimeline({
       {moves.size ? (
         <div
           role="status"
-          className="bg-surface border-border sticky bottom-3 z-20 flex flex-wrap items-center gap-3 rounded-[10px] border p-3 shadow-md"
+          className="bg-surface border-border sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-3 rounded-[10px] border p-3 shadow-md md:bottom-3"
         >
           <span className="text-sm font-semibold">{t("unsaved", { count: moves.size })}</span>
           <Button size="sm" onClick={() => setReviewing(true)}>

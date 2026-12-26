@@ -28,6 +28,10 @@ vi.mock("@/lib/supabase/server", () => ({
       b.then = (done: (r: Result) => unknown) => done(db.results[table] as Result);
       return b;
     },
+    rpc: (name: string, args: unknown) => {
+      db.calls.push([name, args]);
+      return Promise.resolve(db.results[name]);
+    },
   }),
 }));
 
@@ -203,6 +207,24 @@ describe("loadSpaDay", () => {
     const { data } = await loadSpaDay(ws(["spa.view"]), "loc", DAY);
     expect(data?.shifts).toBeNull();
     expect(db.calls.map((c) => c[0])).not.toContain("shifts");
+  });
+
+  it("shows a therapist from another property as away, by their days only", async () => {
+    const rows = [
+      { membership_id: "p2", kind: "leave", starts_on: DAY, ends_on: DAY },
+      { membership_id: "p1", kind: "unavailable", weekday: 2 },
+      { membership_id: "someone", kind: "leave", starts_on: DAY, ends_on: DAY },
+    ];
+    db.results.rota_visitors_away = { data: rows, error: null };
+    const planner = ws(["spa.view", "rota.view", "rota.manage"]);
+    const { data } = await loadSpaDay(planner, "loc", DAY);
+    expect([...(data?.onLeave ?? [])]).toEqual(["p2"]);
+    expect(db.calls).toContainEqual([
+      "rota_visitors_away",
+      { p_org: "org", p_from: DAY, p_to: DAY },
+    ]);
+    db.results.rota_visitors_away = FAIL;
+    expect(await loadSpaDay({ ...planner }, "loc", DAY)).toEqual({ data: null, error: "failed" });
   });
 
   it("asks for no health answers, contact details, notes or prices", async () => {

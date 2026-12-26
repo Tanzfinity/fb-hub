@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Finding, ReportFile } from "@/lib/report-file/model";
 import type { BuildContext } from "./context";
-import { deliveryCheckRows, type DeliveryCheck } from "./delivery-rows";
+import { deliveryCheckRows, withoutFrozen, type DeliveryCheck } from "./delivery-rows";
 import { cleaningOutcome, cleaningPeriods } from "./due";
 import {
   check,
@@ -188,20 +188,22 @@ export async function buildDeliveryChecks(ctx: BuildContext): Promise<ReportFile
     tables: [
       {
         heading: t("heading"),
-        columns: [
-          { label: t("col.received"), width: 1.6 },
-          { label: t("col.supplier"), width: 2 },
-          { label: t("col.supplierStatus"), width: 2 },
-          { label: t("col.items"), width: 3 },
-          { label: t("col.chilled") },
-          { label: t("col.frozen") },
-          { label: t("col.packaging") },
-          { label: t("col.dates") },
-          { label: t("col.outcome"), width: 1.6 },
-          { label: t("col.issue"), width: 3 },
-          { label: t("col.by"), width: 2 },
-        ],
-        rows,
+        ...withoutFrozen({
+          columns: [
+            { label: t("col.received"), width: 1.6 },
+            { label: t("col.supplier"), width: 2 },
+            { label: t("col.supplierStatus"), width: 2 },
+            { label: t("col.items"), width: 3 },
+            { label: t("col.chilled") },
+            { label: t("col.frozen") },
+            { label: t("col.packaging") },
+            { label: t("col.dates") },
+            { label: t("col.outcome"), width: 1.6 },
+            { label: t("col.issue"), width: 3 },
+            { label: t("col.by"), width: 2 },
+          ],
+          rows,
+        }),
         empty: t("empty"),
       },
     ],

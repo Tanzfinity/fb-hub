@@ -198,8 +198,7 @@ export async function recordDelivery(_: ActionResult, fd: FormData) {
       throw new ActionError(t("errors.issue"));
     }
     const chilled = optionalTemp(fd, "chilledTemp");
-    const frozen = optionalTemp(fd, "frozenTemp");
-    if (!chilled.ok || !frozen.ok) throw new ActionError(t("errors.reading"));
+    if (!chilled.ok) throw new ActionError(t("errors.reading"));
     const supplierId =
       d.supplierId ?? (await resolveTypedSupplier({ ws, supabase }, d.supplierName as string));
     const { error } = await supabase.from("fs_deliveries").insert({
@@ -212,7 +211,6 @@ export async function recordDelivery(_: ActionResult, fd: FormData) {
       items: d.items,
       invoice_ref: d.invoiceRef,
       chilled_temp_c: chilled.value,
-      frozen_temp_c: frozen.value,
       packaging_ok: fd.get("packagingOk") === "yes",
       dates_ok: fd.get("datesOk") === "yes",
       outcome: d.outcome,
@@ -227,9 +225,17 @@ export async function recordDelivery(_: ActionResult, fd: FormData) {
       }
       await throwDbError(error);
     }
+    // Frozen temperatures belong to the kitchen's checks (owner, 26/12/2026). A page opened before
+    // then may still send one: the delivery is recorded and the person is told the reading was not.
+    const warning = [
+      deliveryTooWarm(d.outcome, chilled.value) && t("deliveries.tooWarm"),
+      get(fd, "frozenTemp") && t("deliveries.frozenNotSaved"),
+    ]
+      .filter(Boolean)
+      .join(" ");
     return {
       message: d.outcome === "accepted" ? t("deliveries.recorded") : t("deliveries.recordedIssue"),
-      ...(deliveryTooWarm(d.outcome, chilled.value) ? { warning: t("deliveries.tooWarm") } : {}),
+      ...(warning ? { warning } : {}),
     };
   });
 }

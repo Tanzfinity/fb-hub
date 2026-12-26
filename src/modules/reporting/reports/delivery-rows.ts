@@ -19,6 +19,23 @@ export type DeliveryCheck = {
   unapproved_reason: string | null;
 };
 
+/** The frozen column: only older deliveries have a reading (now logged in the kitchen's checks). */
+const FROZEN = 5;
+
+/** The table without its frozen column when no delivery in view has a frozen reading. */
+export function withoutFrozen<C>(table: { columns: C[]; rows: ListRow[] }) {
+  if (table.rows.some((r) => r.cells[FROZEN] !== "")) return table;
+  const keep = (_: unknown, i: number) => i !== FROZEN;
+  return {
+    columns: table.columns.filter(keep),
+    rows: table.rows.map((r) => ({
+      ...r,
+      cells: r.cells.filter(keep),
+      bad: r.bad?.map((i) => (i > FROZEN ? i - 1 : i)),
+    })),
+  };
+}
+
 type T = (key: string, values?: Record<string, string | number>) => string;
 
 const deg = (v: number | string | null) =>

@@ -71,6 +71,7 @@ export async function DocumentsTab({
                   key={d.id}
                   href={`${base}/view/${d.id}`}
                   fullTitle
+                  phoneFit
                   title={t("versionN", { version: d.version })}
                   meta={[
                     t("madeOn", { date: formatDate(d.issued_at) }),
