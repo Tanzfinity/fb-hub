@@ -100,7 +100,6 @@ test("HACCP plan and supplier approval", async ({ page }) => {
       .selectOption({ label: "E2E Seafood Ltd (suspended)" });
     await expect(page.getByText(/E2E Seafood Ltd is .* on your supplier list/)).toBeVisible();
     await page.getByLabel("What was delivered").fill("Frozen prawns");
-    await page.getByLabel("Frozen food temperature (°C)").fill("-19");
     await page.getByLabel("Why are you taking this delivery?").fill("Usual supplier out of stock.");
     await shot(page, "delivery-unapproved");
     await page.getByRole("button", { name: "Record delivery" }).click();

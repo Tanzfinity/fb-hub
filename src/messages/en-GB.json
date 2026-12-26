@@ -6884,7 +6884,6 @@
         "invoice": "Delivery note or invoice number",
         "items": "What was delivered",
         "chilled": "Chilled food temperature (°C)",
-        "frozen": "Frozen food temperature (°C)",
         "packagingOk": "Packaging clean and undamaged?",
         "datesOk": "Use-by and best-before dates acceptable?",
         "outcome": "Outcome",
@@ -6902,6 +6901,7 @@
       "add": "Record delivery",
       "recorded": "Delivery recorded.",
       "recordedIssue": "Delivery recorded and a corrective action opened.",
+      "frozenNotSaved": "The frozen temperature was not saved with the delivery. Log it in Temperatures or in a checklist.",
       "tooWarm": "You accepted chilled food recorded above 8°C, and no issue was noted. Ask your manager before it is used, and report an issue so that the decision is on record.",
       "recentTitle": "Recent deliveries",
       "none": "No deliveries recorded at this property yet.",
@@ -7104,7 +7104,7 @@
             "hazards": {
               "microbiological": {
                 "description": "Harmful bacteria grow in chilled or frozen food delivered too warm.",
-                "control": "Buy from approved suppliers; check chilled and frozen food temperatures on arrival."
+                "control": "Buy from approved suppliers; check the temperature of chilled food on arrival, and that frozen food is still frozen solid."
               },
               "physical": {
                 "description": "Damaged packaging lets in dirt, glass or pests.",
@@ -8182,7 +8182,7 @@
         "steps": {
           "invite": {
             "title": "Create an invitation link",
-            "body": "Select <b>All pages</b>, <b>Settings & permissions</b>, then <b>People</b>, and press <b>Invite someone</b>. Type the person's email address <m>1</m>, choose their role <m>2</m> and the property where they work <m>3</m>, then press <b>Create invitation link</b> <m>4</m>.",
+            "body": "Select <b>All pages</b>, <b>Settings & permissions</b>, then <b>People</b>, and press <b>Invite someone</b>. Type the person's email address <m>1</m>, choose their role <m>2</m> and the property where they work <m>3</m>, then press <b>Create invitation link</b> <m>4</m>. If the person already works at another property of your business, use <b>Add from another property</b> instead.",
             "alt": "The Invite someone form, with the email address, role, property and Create invitation link button highlighted."
           },
           "send": {
@@ -8490,7 +8490,7 @@
           },
           "deliveries": {
             "title": "Check in a delivery",
-            "body": "Under <b>Deliveries</b>, press <b>Record a delivery</b>. Choose the supplier <m>1</m> and record the chilled and frozen temperatures <m>2</m>. Say whether it was accepted, accepted with an issue <m>3</m> or rejected, then press <b>Record delivery</b>.",
+            "body": "Under <b>Deliveries</b>, press <b>Record a delivery</b>. Choose the supplier <m>1</m> and record the temperature of chilled food <m>2</m>. Frozen temperatures are logged in the kitchen's own checks, under <b>Temperatures</b> or in a checklist. Say whether it was accepted, accepted with an issue <m>3</m> or rejected, then press <b>Record delivery</b>.",
             "tip": "Follow your own food safety procedures for what to accept. Taventra Hub keeps the record; it does not decide what is safe.",
             "alt": "The Record a delivery form, with the supplier, chilled temperature and Accepted with an issue highlighted."
           }

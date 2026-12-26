@@ -160,18 +160,6 @@ export default async function DeliveriesPage({
                     className="tabular-nums"
                   />
                 </Field>
-                <Field
-                  id="delivery-frozen"
-                  label={t("deliveries.fields.frozen")}
-                  optionalLabel={t("optional")}
-                >
-                  <Input
-                    name="frozenTemp"
-                    inputMode="decimal"
-                    placeholder="°C"
-                    className="tabular-nums"
-                  />
-                </Field>
               </div>
               {(["packagingOk", "datesOk"] as const).map((name) => (
                 <fieldset key={name}>

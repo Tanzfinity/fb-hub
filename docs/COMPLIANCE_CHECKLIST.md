@@ -400,3 +400,8 @@ Built on the local harness only; the migrations are not yet on the live database
 ## 30. Staff email addresses (23/12/2026)
 
 - [ ] Only people with more access than ordinary staff can read colleagues' addresses. Release 1 is live since 23/12/2026 (the app no longer reads the column; evidence: `staff_emails_test.sql` 7/7). Open until release 2 removes the column's grant: until then a signed-in person can still read addresses with a direct call. [V]
+
+## 31. Staff who work at two properties (26/12/2026)
+
+- [x] A manager who adds somebody from another property sees only what that work needs: name, job, shifts and times there, and the days the person cannot work without the reason. Leave, sickness, certificates, contract and contact details stay with the person's own managers. The person is told. Evidence: `other_property_staff_test.sql` 13/13 on the local database. [V]
+- [ ] The business's staff privacy notice should say that managers of its other properties can find staff by name and job. [A]
