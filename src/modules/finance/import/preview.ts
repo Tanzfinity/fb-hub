@@ -92,8 +92,26 @@ export function monthsOf(p: ParsedAccounts, check: ImportCheck, choices: Choices
   };
 }
 
+type Rows = ReturnType<typeof readAmounts>["rows"];
+
+/** The same, month by month: added together, an amount cut at its comma (1 and 200) can't be seen. */
+export const monthEffects = (
+  rows: Rows,
+  choices: Choices,
+  months: readonly string[],
+): Record<string, { month: string; pence: number }[]> =>
+  Object.fromEntries(
+    rows.map(({ key, amounts, assumed }) => [
+      key,
+      months.map((month) => ({
+        month,
+        pence: readEffect(amounts[month] ?? 0, assumed, choices[key]?.line ?? null),
+      })),
+    ]),
+  );
+
 /** What each account does to the profit, all months together. */
-export const effectsOf = (rows: ReturnType<typeof readAmounts>["rows"], choices: Choices) =>
+export const effectsOf = (rows: Rows, choices: Choices) =>
   Object.fromEntries(
     rows.map(({ key, amounts, assumed }) => [
       key,

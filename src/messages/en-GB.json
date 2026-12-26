@@ -18479,10 +18479,12 @@
         "more": "Show {count} more",
         "in": "{amount} income",
         "out": "{amount} cost",
-        "allMonths": "The amounts below are for all the months in the file together.",
+        "allMonths": "The file has more than one month. Look at each month's amount: an amount cut at its comma, such as 1 and 200 for 1,200, shows up there.",
         "nothing": "No amount",
         "notMine": "This looks like {line}. Someone who covers the whole business can match it.",
-        "taxNote": "This looks like company tax, which belongs to the company. Leave it out here, or upload the accounts of the whole business."
+        "taxNote": "This looks like company tax, which belongs to the company. Leave it out here, or upload the accounts of the whole business.",
+        "together": "All months together: {amount}",
+        "byMonth": "Open the {count} months"
       },
       "listTitle": "Accounts uploaded",
       "none": "No accounts uploaded for {place} yet.",

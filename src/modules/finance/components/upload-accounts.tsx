@@ -22,6 +22,7 @@ import {
   confirmation,
   effectsOf,
   linesNotMine,
+  monthEffects,
   monthsOf,
   same,
   savedChoices,
@@ -202,11 +203,13 @@ function CheckedAccounts({
     ]),
   );
   const effects = effectsOf(rows, choices);
+  const byMonth = monthEffects(rows, choices, parsed.months);
   const accounts = rows.map((r): AccountToMatch & { key: string } => ({
     key: r.key,
     code: r.code,
     name: r.name,
     pence: effects[r.key],
+    months: byMonth[r.key],
   }));
   // The groups are those of the check, so a row does not jump away while its line is being chosen.
   const isSaved = (key: string) => !same(saved[key], null);

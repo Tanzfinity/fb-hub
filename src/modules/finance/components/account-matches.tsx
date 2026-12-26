@@ -15,10 +15,20 @@ import { formatMonth } from "../months";
 import type { SetupLine } from "../setup";
 import { AREAS } from "../statement";
 
-export type AccountToMatch = { key: string; code: string; name: string; pence: number };
+export type MonthAmount = { month: string; pence: number };
+export type AccountToMatch = {
+  key: string;
+  code: string;
+  name: string;
+  pence: number;
+  /** Month by month, when there is more than one. */
+  months?: MonthAmount[];
+};
 const SECTIONS = ["sales", "stock", "wages", "direct", "shared", "property", "below"] as const;
 /** Rows drawn at once: each holds two lists, and a file can have thousands. */
 const STEP = 25;
+/** More months than this are opened. */
+const MONTHS_SHOWN = 3;
 
 /** An amount in words: what it does to the profit. */
 export function useEffectWords() {
@@ -27,6 +37,32 @@ export function useEffectWords() {
     pence === 0
       ? t("nothing")
       : t(pence < 0 ? "out" : "in", { amount: formatPence(Math.abs(pence)) });
+}
+
+/** The amount of each month: added together, one that was cut at its comma can't be seen. */
+export function MonthAmounts({ months }: { months?: MonthAmount[] }) {
+  const t = useTranslations("finance.import.match");
+  const words = useEffectWords();
+  if (!months || months.length < 2) return null;
+  const list = (
+    <ul className="text-sm">
+      {months.map((m) => (
+        <li key={m.month} className="flex flex-wrap justify-between gap-x-4 sm:justify-start">
+          <span className="sm:w-36">{formatMonth(m.month)}</span>
+          <span>{words(m.pence)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+  if (months.length <= MONTHS_SHOWN) return list;
+  return (
+    <details>
+      <summary className="text-accent-text min-h-6 w-fit cursor-pointer text-sm font-bold">
+        {t("byMonth", { count: months.length })}
+      </summary>
+      {list}
+    </details>
+  );
 }
 
 /** One group of accounts, each with its line and, where the line has one, its part of the business. */
@@ -77,7 +113,12 @@ export function MatchRows({
             >
               <div className="min-w-0">
                 <p className="leading-[1.45] font-semibold break-words">{name}</p>
-                <p className="text-muted-foreground text-sm">{words(a.pence)}</p>
+                <p className="text-muted-foreground text-sm">
+                  {a.months && a.months.length > 1
+                    ? t("together", { amount: words(a.pence) })
+                    : words(a.pence)}
+                </p>
+                <MonthAmounts months={a.months} />
                 {!m && notes[a.key] ? <p className="text-sm">{notes[a.key]}</p> : null}
               </div>
               <div className="grid gap-2 sm:grid-cols-2">

@@ -5,6 +5,7 @@ import { parseAccounts, type ParsedAccounts } from "./parse";
 import {
   confirmation,
   effectsOf,
+  monthEffects,
   linesNotMine,
   monthsOf,
   startingChoices,
@@ -72,6 +73,21 @@ describe("what is left out is said", () => {
     const both = parsed("Account,Dec 2026\nIncome\nBank current account,20\nVAT control,-20\n");
     const choices = { "bank current account": matchOf(LEFT_OUT), "vat control": matchOf(LEFT_OUT) };
     expect(monthsOf(both, check, choices).months[0]).toMatchObject({ leftOut: 0, isLeftOut: true });
+  });
+});
+
+it("an amount cut at its comma shows in its months, though the sum looks like an amount", () => {
+  const p = parsed("Account,Nov 2026,Dec 2026\nIncome\nSales,1,200\nRooms,5,\n");
+  const { rows } = monthsOf(p, check, {});
+  expect(monthEffects(rows, {}, p.months)).toEqual({
+    sales: [
+      { month: "2026-11-01", pence: 100 },
+      { month: DEC, pence: 20000 },
+    ],
+    rooms: [
+      { month: "2026-11-01", pence: 500 },
+      { month: DEC, pence: 0 },
+    ],
   });
 });
 
