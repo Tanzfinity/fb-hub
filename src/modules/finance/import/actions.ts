@@ -95,7 +95,7 @@ export async function importAccounts(_: ActionResult, fd: FormData): Promise<Act
     const form = await read(fd, importSchema, t);
     const parsed = await readFile(t, form.file, form.month);
     const sent = Object.fromEntries(
-      form.matches.map((m) => [m.key, m.line ? matchOf(m.line, m.area) : null]),
+      form.choices.map((m) => [m.key, m.line ? matchOf(m.line, m.area) : null]),
     );
     const choicesOf = (c: ImportCheck): Choices => {
       const saved = savedChoices(c);
@@ -143,7 +143,7 @@ export async function saveMatches(_: ActionResult, fd: FormData): Promise<Action
     const { data, error } = await supabase.rpc("fin_match_accounts", {
       p_org: ws.organisation.id,
       p_location: form.locationId,
-      p_matches: form.matches,
+      p_matches: form.choices,
       p_seen: form.seen,
     });
     if (error) return refuse(error, t);

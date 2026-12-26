@@ -49,7 +49,7 @@ const NOV = "2026-11-01";
 
 const form = (values: Record<string, string> = {}, csv = CSV, name = "accounts.csv") => {
   const fd = new FormData();
-  const all = { orgSlug: "acme", locationId: ID, matches: "[]", seen: SEEN, id: ID, ...values };
+  const all = { orgSlug: "acme", locationId: ID, choices: "[]", seen: SEEN, id: ID, ...values };
   for (const [k, v] of Object.entries(all)) fd.set(k, v);
   fd.set("file", new File([csv], name));
   return fd;
@@ -131,7 +131,7 @@ describe("importAccounts", () => {
     { key: "not in the file", line: "rent", area: "shared" },
   ]);
   it("saves what each account does to the profit, the matches and what was seen", async () => {
-    expect(await actions.importAccounts({}, form({ matches }))).toMatchObject({
+    expect(await actions.importAccounts({}, form({ choices: matches }))).toMatchObject({
       status: "success",
       message: "Accounts saved for November 2026",
     });
@@ -152,7 +152,7 @@ describe("importAccounts", () => {
     });
   });
   it("the whole business has no property", async () => {
-    await actions.importAccounts({}, form({ matches, locationId: "business" }));
+    await actions.importAccounts({}, form({ choices: matches, locationId: "business" }));
     expect(saves()[0][1].p_location).toBeNull();
   });
   it("a difference, or no total to compare with, has to be confirmed", async () => {
@@ -170,7 +170,7 @@ describe("importAccounts", () => {
   });
   it("is refused when something changed since the check", async () => {
     state.check.seen = "fedcba9876543210";
-    expect(await actions.importAccounts({}, form({ matches }))).toMatchObject({
+    expect(await actions.importAccounts({}, form({ choices: matches }))).toMatchObject({
       status: "error",
       message: words.changedSince,
     });
@@ -201,7 +201,7 @@ describe("importAccounts", () => {
   });
   it("refuses matches that are not real, before the database", async () => {
     for (const bad of ["x", "[1]", '[{"key":"a","line":"memo_waste","area":"shared"}]'])
-      expect(await actions.importAccounts({}, form({ matches: bad }))).toMatchObject({
+      expect(await actions.importAccounts({}, form({ choices: bad }))).toMatchObject({
         status: "error",
       });
     expect(state.rpc).not.toHaveBeenCalled();

@@ -61,6 +61,8 @@ const LINE_SECTIONS = {
 } as const;
 export type LineKey = keyof typeof LINE_SECTIONS;
 export const LINE_KEYS = Object.keys(LINE_SECTIONS) as LineKey[];
+/** Depreciation, interest and tax: the business itself can answer these. */
+export const isBelowEbitda = (line: LineKey) => LINE_SECTIONS[line] === "below";
 
 /**
  * Whether a line adds to the net profit or takes from it. Kept apart from the sections on purpose: the bottom

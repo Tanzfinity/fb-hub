@@ -258,9 +258,13 @@ async function ImportDetail({
                               ? tf(`lines.${m.line}`)
                               : `${tf(`lines.${m.line}`)}, ${tf(`areas.${m.area}`)}`
                       }
-                      word={t(a.amount_pence < 0 ? "match.out" : "match.in", {
-                        amount: formatPence(Math.abs(a.amount_pence)),
-                      })}
+                      word={
+                        a.amount_pence === 0
+                          ? t("match.nothing")
+                          : t(a.amount_pence < 0 ? "match.out" : "match.in", {
+                              amount: formatPence(Math.abs(a.amount_pence)),
+                            })
+                      }
                     />
                   </li>
                 );

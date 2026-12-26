@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
+import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
 import { ActionRow, BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
@@ -27,7 +28,7 @@ import {
 } from "../import/preview";
 import { formatMonth } from "../months";
 import type { SetupLine } from "../setup";
-import { chosen, MatchRows, type AccountToMatch } from "./account-matches";
+import { chosen, MatchRows, useEffectWords, type AccountToMatch } from "./account-matches";
 import { MonthSelect } from "./cost-fields";
 
 type Place = { orgSlug: string; locationId: string; name: string };
@@ -161,6 +162,7 @@ function CheckedAccounts({
   const t = useTranslations("finance.import");
   const tc = useTranslations("common");
   const profit = useProfitWords();
+  const words = useEffectWords();
   const title = useRef<HTMLDivElement>(null);
   // The form is gone and the answer is in its place: keyboard and screen readers go there.
   useEffect(() => title.current?.focus(), []);
@@ -225,16 +227,14 @@ function CheckedAccounts({
             meta={
               <>
                 <p>
-                  {t("monthTotal", { amount: profit(m.total) })}{" "}
+                  {t("monthTotal", { amount: profit(m.total - m.leftOut) })}{" "}
                   {m.own === null ? t("noOwn") : t("monthOwn", { amount: profit(m.own) })}
                 </p>
                 <p>
                   {t(`state.${m.state}`, { when: m.importedAt ? formatDate(m.importedAt) : "" })}
                   {m.month === now ? ` ${t("openMonth")}` : ""}
                 </p>
-                {m.leftOut ? (
-                  <p>{t("leftOutAmount", { amount: formatPence(Math.abs(m.leftOut)) })}</p>
-                ) : null}
+                {m.leftOut ? <p>{t("leftOutAmount", { amount: words(m.leftOut) })}</p> : null}
               </>
             }
             word={
@@ -276,7 +276,7 @@ function CheckedAccounts({
         ) : null}
       </OpenRows>
       {parsed.months.length > 1 ? (
-        <p className="border-border text-muted-foreground border-t px-5 pt-4 text-sm">
+        <p className="border-border text-muted-foreground border-t px-5 py-4 text-sm">
           {t("match.allMonths")}
         </p>
       ) : null}
@@ -311,7 +311,7 @@ function CheckedAccounts({
               const body = JSON.stringify(matches);
               if (file.size + new Blob([body]).size > REQUEST_MAX)
                 return { status: "error", message: t("file.tooMuch") };
-              send(fd).set("matches", body);
+              send(fd).set("choices", body);
               return importAccounts(prev, fd);
             }}
             onSuccess={close}
@@ -319,10 +319,7 @@ function CheckedAccounts({
             <input type="hidden" name="seen" value={checked.seen} />
             {fresh.length ? <p className="max-w-3xl">{t("replacesNote")}</p> : null}
             {wrong.length || noOwn ? (
-              <label className="flex min-h-11 items-center gap-3 font-semibold">
-                <input type="checkbox" name="accept" required className="size-5 shrink-0" />
-                {t("accept")}
-              </label>
+              <CheckboxTile name="accept" value="on" label={t("accept")} className="self-start" />
             ) : null}
             <SubmitButton className="self-start">
               {fresh.length ? t("confirm", { count: fresh.length }) : t("confirmMatches")}

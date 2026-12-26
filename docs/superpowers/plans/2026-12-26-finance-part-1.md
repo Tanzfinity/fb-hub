@@ -228,7 +228,17 @@ Where this differs from the section above, this is right. The rule for showing p
 **Tables:** `fin_imports`, `fin_import_rows(account_code, account_name, month, amount_pence)`, `fin_account_map(account_key, line null, area null, sign)`.
 **Rules:** accept a table of accounts by month or a single month; unmatched accounts always stay visible as "Not matched" and count in the total; the same file twice changes nothing; a new file for a month replaces the earlier one and keeps it on record; the reader shows estimate or accounts, never a sum; rows are text only (no formulas run) and capped at 5,000.
 
-- [ ] Tests first: totals agree to the file; not matched visible; repeat upload idempotent; negative and bracketed numbers; isolation. Commit.
+- [x] Tests first: totals agree to the file; not matched visible; repeat upload idempotent; negative and bracketed numbers; isolation. Commit.
+
+**As built (26/12/2026):**
+
+- `import/parse.ts` reads the table, `match.ts` suggests lines, `preview.ts` holds what the page and the server both work out, `actions.ts` checks and saves. The file is sent twice and read again when saving; `fin_import(..., p_check)` gives the `seen` that a save needs.
+- **A month is replaced whole.** With accounts in, that place has no takings, bills, hours or typed sales in the month. There is no mix of sources by line. Accounts of the whole business are read alone. **Task 8 needs no change for this**: `fin_profit_and_loss()` does it. It must show the new section `unmatched` and the hidden reasons `accounts_pay` and `accounts_not_matched`.
+- `left_out` is a match for what is not part of the profit: bank, VAT, money owed, and company tax in the accounts of one property.
+- Matches are kept for each place and hold for every open month. A locked month keeps its figures.
+- **Strict on pay while N1 and N2 are with the owner:** the whole import needs pay access, also for a file without wages; pay from accounts and unmatched accounts are hidden from the others in locked months too.
+- Whether amounts are costs or income is chosen by which reading agrees with the file's own profit; without one, by the account names. `assumed` marks an account whose side is not known.
+- One-off costs from bills are not used for adjusted EBITDA in a month from accounts.
 
 ### Task 10: Budgets in the database
 

@@ -9741,6 +9741,39 @@
             "body": "Wages and agency staff are not entered here yet. Don't put them under another cost, or people who can't see pay would see them."
           }
         }
+      },
+      "upload-accounts-from-a-spreadsheet": {
+        "title": "Upload accounts from a spreadsheet",
+        "summary": "Use the profit and loss from your accounting software in Finance, whichever software it is.",
+        "steps": {
+          "file": {
+            "title": "Export the profit and loss",
+            "body": "In your accounting software, export the profit and loss for one month, or with a column for each month, as Excel (.xlsx) or CSV. The accounts must be on the first sheet, with their names in one column. Totals and blank rows can stay."
+          },
+          "upload": {
+            "title": "Choose the place and the file",
+            "body": "Open <b>Finance</b>, then <b>Accounts</b>. Choose the property, or the whole business <m>1</m>, and the file <m>2</m>. Choose the month <m>3</m> only when the file has one month and doesn't name it. Select <b>Check the file</b> <m>4</m>. Nothing is saved yet.",
+            "alt": "The upload form, with the property, the file, the month and Check the file highlighted."
+          },
+          "check": {
+            "title": "Check it against the file",
+            "body": "Under <b>Check before you save</b> <m>1</m>, each month shows its profit beside the file's own profit, and says whether they agree. Open <b>Rows left out</b> <m>2</m> to see every total that wasn't counted. If the two differ, look for a missing row or a wrong sign, correct the file and check it again.",
+            "alt": "The check of a file that agrees, with the heading and the rows left out highlighted."
+          },
+          "match": {
+            "title": "Match the accounts and save",
+            "body": "Choose a line for each account that isn't matched <m>1</m>, and check the ones that are suggested <m>2</m>. Finance remembers them for next time. An account you leave as <b>Not matched</b> still counts in the profit, but the other figures stay open. Then save <m>3</m>.",
+            "alt": "The list of accounts, with an account that isn't matched, a suggested one and the save button highlighted."
+          },
+          "again": {
+            "title": "Correct a month later",
+            "body": "Upload a new file for the same month and it replaces the earlier one, which stays on the list. Uploading the same file twice changes nothing. A locked month can't be replaced. To go back to Taventra Hub's own records, open the month under <b>Accounts uploaded</b> and choose <b>Take these accounts away</b>."
+          },
+          "pay": {
+            "title": "Who can upload accounts",
+            "body": "Accounts usually hold wages, so only someone who manages Finance and can see pay, with two-step sign-in, can upload or match them. Other people in Finance see that accounts were uploaded, but not the pay, the accounts that aren't matched or the profit."
+          }
+        }
       }
     }
   },
@@ -18020,7 +18053,8 @@
         "accountsNone": "The accounts have no amount for it. Match an account to it, or say in the set-up that it isn't used.",
         "accountsNoneAsk": "The accounts have no amount for it. Someone who manages Finance and can see pay can match an account to it.",
         "accountsBusiness": "The accounts have it, and the business pays it for the property too. Say in the set-up who pays it, or leave the account out.",
-        "accountsBusinessAsk": "The accounts have it, and the business pays it for the property too. Someone who manages Finance needs to say who pays it."
+        "accountsBusinessAsk": "The accounts have it, and the business pays it for the property too. Someone who manages Finance needs to say who pays it.",
+        "accountsNoneAll": "The accounts have no amount for it. Match an account to it, or say in the set-up of each property that it isn't used."
       },
       "goTitle": "Where to go",
       "salesTitle": "Monthly sales",
@@ -18377,7 +18411,7 @@
         "locked": "Locked, so it stays as it is.",
         "closed": "After the property closed, so it isn't saved."
       },
-      "leftOutAmount": "{amount} is in accounts you leave out.",
+      "leftOutAmount": "That is without {amount} in accounts you leave out.",
       "differs": "The accounts and the file's own profit don't agree. Look at what was left out and at the signs. If a row is missing, correct the file and check it again.",
       "noOwnTitle": "The file has no profit of its own to compare with. Check the amounts before you save.",
       "accept": "I have checked this and want to save it",
@@ -18432,7 +18466,8 @@
         "more": "Show {count} more",
         "in": "{amount} income",
         "out": "{amount} cost",
-        "allMonths": "The amounts below are for all the months in the file together."
+        "allMonths": "The amounts below are for all the months in the file together.",
+        "nothing": "No amount"
       },
       "listTitle": "Accounts uploaded",
       "none": "No accounts uploaded for {place} yet.",

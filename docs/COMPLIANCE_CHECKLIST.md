@@ -408,3 +408,11 @@ Built on the local harness only; the migrations are not yet on the live database
 - [ ] Known limits, to be told to the owner before launch: combining three or more locked months, or several properties, can still give an amount for a few people in rare cases; so can people who share what they know. [V]
 - [ ] Decide how long these amounts are kept after a person is removed. Today they stay with the locked month, under a number that no longer leads to a name, until the business is deleted. Add this to the privacy notice and the retention list. [A]
 - [ ] Employer costs are an estimate: everyone is counted as in the pension scheme, the Employment Allowance and the apprenticeship levy are left out. The screens must show these notes (`finance.notes`). [V]
+
+### Accounts from a spreadsheet (26/12/2026, not live yet)
+
+- [x] Accounts can hold pay. Importing and matching need `finance.manage` and pay access with two-step sign-in, checked in the database. Without pay access no name or amount of a pay account or an unmatched account is returned, and no total from which pay could be worked out. Evidence: `fin_import_test.sql` 20/20 (cross-business isolation, property limits, roles, nothing for anonymous visitors); browser check as a general manager. [V]
+- [x] The uploaded file is read in memory and not stored. Kept: its name, who uploaded it and when, the names and amounts of the accounts, and the matches. The audit log has no account names or amounts. Evidence: `fin_import_test.sql` I20. [V]
+- [ ] Account names are free text from the customer's own books, and can hold a person's name (a director's loan, a self-employed worker). Say so in the privacy notice and the record of processing, and tell customers to export the profit and loss, not the list of transactions. [A]
+- [ ] Decide how long replaced and removed accounts are kept. Today they stay until the business is deleted. Add this to the retention list (1.9). [A]
+- [ ] The figures are for management and are not statutory accounts; the pages say so (`finance.footNote`). Keep that note on every page and export that shows them. [V]

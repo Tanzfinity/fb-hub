@@ -1,5 +1,5 @@
 import { isPayLine } from "./setup";
-import { LINE_KEYS, unansweredLines, type LineKey } from "./statement";
+import { isBelowEbitda, LINE_KEYS, unansweredLines, type LineKey } from "./statement";
 
 /** A row of public.fin_profit_and_loss() without its amount: this list never needs one. */
 export type MonthRow = {
@@ -110,12 +110,18 @@ export const unanswered = (rows: MonthRow[], inUse: string[]): MissingLine[] =>
  */
 export function reasonFor(
   m: MissingLine,
-  can: { manage: boolean; whole: boolean; /** Import and match accounts. */ match?: boolean },
+  can: {
+    manage: boolean;
+    whole: boolean;
+    /** Import and match accounts. */ match?: boolean;
+    /** The accounts of the whole business. */ everywhere?: boolean;
+  },
 ) {
   const inSetup = <K extends string>(key: K) => (can.manage ? key : (`${key}Ask` as const));
   if (m.fix === "accounts") {
     if (m.status === "not_matched") return can.match ? "accountsMatch" : "accountsMatchAsk";
-    return can.match ? "accountsNone" : "accountsNoneAsk";
+    if (!can.match) return "accountsNoneAsk";
+    return can.everywhere && !isBelowEbitda(m.line) ? "accountsNoneAll" : "accountsNone";
   }
   if (m.source === "accounts_and_business") return inSetup("accountsBusiness");
   if (m.status === "choose_source") return inSetup("choose_source");

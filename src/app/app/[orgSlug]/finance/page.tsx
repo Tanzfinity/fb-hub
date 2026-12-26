@@ -280,6 +280,7 @@ async function Missing({
         manage,
         whole: setup.whole_business,
         match: manage && setup.sees_pay,
+        everywhere: place === null,
       })}`,
       {
         places: names.join(", "),

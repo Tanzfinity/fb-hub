@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: accounts from a spreadsheet (26/12/2026, not live yet)
+
+- **Upload a profit and loss from any accounting software** as Excel or CSV: one month, or a column for each month, for one property or the whole business. Brackets, minus signs, Cr and Dr, and separate debit and credit columns are read. The first sheet is read, up to 5,000 rows, 24 months and 700 KB. The file is not kept.
+- **Checked before anything is saved.** Each month is compared with the file's own profit, and a difference has to be confirmed. Totals, results, blank rows and unused columns are never counted, and are listed with the reason.
+- **Accounts are matched to the lines of the profit and loss** and remembered for next time. Likely matches are suggested. An account that is not matched stays visible as "Not matched" and counts in the profit; every other figure stays open.
+- **One source for a month:** the accounts replace Taventra Hub's own records for that place and month, and are never added to them. The pages for sales and bills say so. Taking the accounts away brings the records back.
+- **A new file for a month replaces the earlier one**, which stays on the list. The same file twice changes nothing, a locked month is refused, and two people uploading at once cannot overwrite each other.
+- **Pay:** accounts hold wages, so only someone who manages Finance and can see pay can upload or match them. Others in Finance see that something is hidden, not the pay, the unmatched accounts or the profit.
+- A help guide with pictures. One database change, **not live yet**: `20270110100070_fin_import.sql`. `…020` to `…060`, also not live, were changed to make room for it.
+
 ## Finance: the first screens (26/12/2026, not live yet)
 
 - **A Finance menu**, seen only with permission to see finance and where the module is on. It is off for every business. Its pages ask for two-step sign-in.

@@ -272,7 +272,7 @@ export const stepSchema = z
 
 // Accounts from a spreadsheet ------------------------------------------------------------
 
-/** Matches as the form sends them, in JSON: only the ones that were changed. A null line takes the match away. */
+/** Matches as the form sends them ("choices": a field called "matches" would hide form.matches()), in JSON: only the changed ones. A null line takes the match away. */
 const matches = z
   .string("matches")
   .transform((v, ctx) => {
@@ -302,6 +302,6 @@ export const checkFileSchema = z.object({
   month: optional(month("month")),
   file: z.instanceof(File, { message: "file" }),
 });
-export const importSchema = checkFileSchema.extend({ matches, seen, accept: tick });
-export const matchesSchema = z.object({ locationId: place, matches, seen });
+export const importSchema = checkFileSchema.extend({ choices: matches, seen, accept: tick });
+export const matchesSchema = z.object({ locationId: place, choices: matches, seen });
 export const removeImportSchema = z.object({ id: z.uuid() });

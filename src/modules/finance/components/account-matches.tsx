@@ -24,7 +24,9 @@ const STEP = 25;
 export function useEffectWords() {
   const t = useTranslations("finance.import.match");
   return (pence: number) =>
-    t(pence < 0 ? "out" : "in", { amount: formatPence(Math.abs(pence) || 0) });
+    pence === 0
+      ? t("nothing")
+      : t(pence < 0 ? "out" : "in", { amount: formatPence(Math.abs(pence)) });
 }
 
 /** One group of accounts, each with its line and, where the line has one, its part of the business. */
@@ -162,7 +164,7 @@ export function SavedMatches({
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="locationId" value={locationId} />
       <input type="hidden" name="seen" value={seen} />
-      <input type="hidden" name="matches" value={JSON.stringify(changed)} />
+      <input type="hidden" name="choices" value={JSON.stringify(changed)} />
       <MatchRows
         title={t("match.notMatched")}
         hint={t("match.notMatchedHint")}

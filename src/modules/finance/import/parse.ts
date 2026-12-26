@@ -474,7 +474,8 @@ function withKeys(items: (AccountRow & { block: number })[]): AccountRow[] {
     headings.set(base(x), set);
   }
   const found = new Map<string, AccountRow>();
-  for (const { block: _, ...x } of items) {
+  for (const { block, ...x } of items) {
+    void block;
     const key =
       headings.get(base(x))!.size > 1 ? `${base(x)} | ${keyOf(x.heading ?? "")}` : base(x);
     const same = found.get(key);

@@ -628,6 +628,23 @@ export const helpGuides: HelpGuide[] = [
     related: ["set-up-finance", "type-monthly-sales", "order-receive-and-waste-stock"],
   },
   {
+    slug: "upload-accounts-from-a-spreadsheet",
+    routes: ["finance/import"],
+    section: "modules",
+    audience: "managers",
+    device: "desktop",
+    minutes: 8,
+    steps: [
+      { key: "file" },
+      { key: "upload", shot: "finance-accounts" },
+      { key: "check", shot: "finance-accounts-check" },
+      { key: "match", shot: "finance-accounts-match" },
+      { key: "again" },
+      { key: "pay", guide: "turn-on-two-step-sign-in" },
+    ],
+    related: ["set-up-finance", "add-bills-and-monthly-costs", "turn-on-two-step-sign-in"],
+  },
+  {
     slug: "plan-an-event",
     routes: ["events"],
     section: "modules",

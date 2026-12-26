@@ -75,6 +75,9 @@ describe("missingByProperty", () => {
     const can = { manage: true, whole: true, match: true };
     expect(reasonFor(m, can)).toBe("accountsMatch");
     expect(reasonFor(rent, can)).toBe("accountsNone");
+    // The accounts of the whole business: every property has to say that it does not use it.
+    expect(reasonFor(rent, { ...can, everywhere: true })).toBe("accountsNoneAll");
+    expect(reasonFor({ ...rent, line: "tax" }, { ...can, everywhere: true })).toBe("accountsNone");
     expect(reasonFor(m, { ...can, match: false })).toBe("accountsMatchAsk");
     expect(reasonFor(rent, { ...can, match: false })).toBe("accountsNoneAsk");
   });

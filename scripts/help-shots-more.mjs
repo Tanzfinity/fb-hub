@@ -61,6 +61,21 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
     await settle(page);
   };
 
+  /** A small month of made-up accounts, up to the check: nothing is saved. */
+  const checkAccounts = async (page) => {
+    const rows = "Income\nRoom sales,42150\nExpenses\nSundries,212.40\nWages,15870";
+    await css("#accounts-file")(page).setInputFiles({
+      name: "November accounts.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        `Account,Nov 2026\n${rows}\nTotal expenses,16082.40\nNet profit,26067.60\n`,
+      ),
+    });
+    await press(page, button("Check the file"));
+    await heading("Check before you save")(page).waitFor();
+    await page.waitForTimeout(300);
+  };
+
   const shot = (id, path, marks, { run, view, ...rest } = {}) => {
     const options = {
       device: "desktop",
@@ -1110,6 +1125,24 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         "/finance/costs?tab=monthly",
         [link("Monthly costs", 1), link("Add a monthly cost")],
         two,
+      ),
+      shot(
+        "finance-accounts",
+        "/finance/import",
+        [field("Property"), css("#accounts-file"), field("Month"), button("Check the file")],
+        two,
+      ),
+      shot(
+        "finance-accounts-check",
+        "/finance/import",
+        [heading("Check before you save"), row("Rows left out")],
+        { ...two, run: checkAccounts, view: "first" },
+      ),
+      shot(
+        "finance-accounts-match",
+        "/finance/import",
+        [field("Line for Sundries"), field("Line for Wages"), button("Save 1 month")],
+        { ...two, run: checkAccounts },
       ),
     ])({ twoStep: true }),
 
