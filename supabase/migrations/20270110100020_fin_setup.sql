@@ -34,8 +34,9 @@ from (values
   ('rent', 'property', 27), ('business_rates', 'property', 28), ('insurance', 'property', 29), ('management_fees', 'property', 30),
   ('depreciation', 'below', 31), ('amortisation', 'below', 32), ('interest_paid', 'below', 33), ('interest_received', 'below', 34),
   ('tax', 'below', 35),
-  -- Shown beside the profit and loss and never added: it is already inside stock.
-  ('memo_waste', 'memo', 36)) x(key, section, ord);
+  -- Shown beside the profit and loss and never added: waste is already inside stock, one-off costs inside
+  -- their own lines (they are added back for the adjusted EBITDA only).
+  ('memo_waste', 'memo', 36), ('memo_one_off', 'memo', 37)) x(key, section, ord);
 
 create table private.fin_settings (
   organisation_id uuid primary key references public.organisations (id) on delete cascade,

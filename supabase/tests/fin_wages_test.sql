@@ -113,6 +113,12 @@ begin
   perform pg_temp.worked(s1, loc, '2026-06-02 09:00+01', 12);
   r := pg_temp.pay(h1, loc, '2026-06-01'); if r <> 'food_drink 19062.50 0.00' then v := v || ' hourly ' || r; end if;
   r := pg_temp.pay(s1, loc, '2026-06-01'); if r <> 'food_drink 250000.00 37185.00' then v := v || ' salaried ' || r; end if;
+  -- a rise in the middle of the month, entered twice for the same day: the later entry counts, from that day
+  bx := pg_temp.person(org, loc, d_kt, 'hourly', 1000);
+  insert into private.pay_rates (organisation_id, membership_id, pay_type, amount_pence, effective_from, created_at)
+  values (org, bx, 'hourly', 9000, '2026-10-15', now()), (org, bx, 'hourly', 2000, '2026-10-15', now() + interval '1 hour');
+  perform pg_temp.worked(bx, loc, '2026-10-14 09:00+01', 1), pg_temp.worked(bx, loc, '2026-10-15 09:00+01', 1);
+  r := pg_temp.pay(bx, loc, '2026-10-01'); if r <> 'food_drink 3000.00 0.00' then v := v || ' rise ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W1' || v); end if;
 
   -- W2 a salaried person who never clocks in

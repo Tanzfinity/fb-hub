@@ -1,0 +1,229 @@
+-- Taventra Hub · Finance 6/6: reading the profit and loss, and closing a month.
+-- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 6.
+-- Every check runs; the message lists all that fail.
+-- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (11/11)". Development database only.
+do $t$
+declare
+  sfx text := substr(md5(random()::text), 1, 8);
+  org uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; d_kt uuid; d_rc uuid;
+  v text; r text; k text; n bigint; b1 uuid; passed int := 0; fails text[] := '{}';
+  uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
+begin
+  execute $f$
+    create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
+    declare r text;
+    begin
+      perform set_config('request.jwt.claims',
+        json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
+      begin
+        perform set_config('role', 'authenticated', true);
+        execute p_sql into r;
+        perform set_config('role', 'none', true);
+        return coalesce(r, '');
+      exception when others then
+        perform set_config('role', 'none', true);
+        return 'ERR:' || sqlstate || ':' || sqlerrm;
+      end;
+    end $b$ $f$;
+
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+  select u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+         'fin-' || substr(u::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
+  from unnest(array[uo, ug, ud, ub]) u;
+  insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
+
+  perform pg_temp.as_user(uo, format('select id from public.create_organisation(%L, %L, %L, %L)', 'Fin Org A', 'fin-a-' || sfx, '{hotel}', 'Site A'));
+  perform pg_temp.as_user(ub, format('select id from public.create_organisation(%L, %L, %L, %L)', 'Fin Org B', 'fin-b-' || sfx, '{hotel}', 'Site B'));
+  select id into org from public.organisations where slug = 'fin-a-' || sfx;
+  select id into org_b from public.organisations where slug = 'fin-b-' || sfx;
+  select id into loc from public.locations where organisation_id = org;
+  select id into loc_b from public.locations where organisation_id = org_b;
+  insert into public.locations (organisation_id, name) values (org, 'Site Two') returning id into loc2;
+  delete from public.departments where organisation_id in (org, org_b);
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc, 'Fin kitchen', 'kitchen') returning id into d_kt;
+
+  -- People: ug is the general manager of Site A only; ud is a department manager in its kitchen.
+  insert into public.memberships (organisation_id, user_id, role_id)
+  select org, x.u, r.id from (values (ug, 'general_manager'), (ud, 'department_manager')) x(u, k)
+  join public.roles r on r.organisation_id = org and r.key = x.k;
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
+  select org, m.id, loc, case when m.user_id = ud then d_kt end
+  from public.memberships m where m.organisation_id = org and m.user_id in (ug, ud);
+
+  execute $f$
+    -- A person with a rate (and a date of birth) at a property and department.
+    create function pg_temp.person(p_org uuid, p_loc uuid, p_dep uuid, p_type text, p_pence int, p_dob date default null, p_emp text default 'full_time', p_start date default null)
+    returns uuid language plpgsql as $b$
+    declare u uuid := gen_random_uuid(); m uuid;
+    begin
+      insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+      values (u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'finp-' || u || '@example.test', now(), now(), now());
+      insert into public.memberships (organisation_id, user_id, role_id)
+      select p_org, u, r.id from public.roles r where r.organisation_id = p_org and r.key = 'team_member' returning id into m;
+      insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id, is_primary) values (p_org, m, p_loc, p_dep, true);
+      insert into public.staff_profiles (membership_id, organisation_id, employment_type, start_date) values (m, p_org, p_emp, p_start)
+      on conflict (membership_id) do update set employment_type = excluded.employment_type, start_date = excluded.start_date;
+      if p_dob is not null then
+        insert into private.staff_personal (membership_id, organisation_id, date_of_birth) values (m, p_org, p_dob)
+        on conflict (membership_id) do update set date_of_birth = excluded.date_of_birth;
+      end if;
+      if p_type is not null then
+        insert into private.pay_rates (organisation_id, membership_id, pay_type, amount_pence, effective_from) values (p_org, m, p_type, p_pence, '2024-01-01');
+      end if;
+      return m;
+    end $b$;
+    -- One line of the profit and loss as this person reads it: "area amount-or-status month-status changed".
+    create function pg_temp.pl(p_uid uuid, p_org uuid, p_loc uuid, p_month date, p_line text) returns text language sql as $b$
+      select pg_temp.as_user(p_uid, format('select coalesce(string_agg(x.area || %L || coalesce(x.amount_pence::text, x.status) || %L || x.month_status || case when x.changed_since_lock then %L else %L end, %L
+        order by x.area, x.amount_pence, x.month_status), %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x where x.line = %L', ' ', ' ', ' changed', '', ', ', 'none', p_org, p_loc, p_month, p_month, p_line));
+    $b$;
+    create function pg_temp.close(p_uid uuid, p_org uuid, p_loc uuid, p_month date, p_status text, p_reason text default null) returns text language sql as $b$
+      select pg_temp.as_user(p_uid, format('select public.fin_set_month_status(%L, %L, %L, %L, %L)', p_org, p_loc, p_month, p_status, p_reason));
+    $b$ $f$;
+
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org, 'module', key, 'manual' from public.modules where status = 'available';
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source) values (org_b, 'module', 'finance', 'manual');
+  foreach k in array array['staff', 'rota', 'time_attendance', 'hr_pay', 'maintenance', 'finance'] loop
+    insert into public.organisation_modules (organisation_id, module_key) values (org, k) on conflict do nothing;
+  end loop;
+  insert into public.organisation_modules (organisation_id, module_key) values (org_b, 'finance');
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc, 'Fin desk', 'reception') returning id into d_rc;
+
+  -- Site A, 2026: takings on 5 of each month; 6 salaried in the kitchen, 5 at the desk, 1 in no department (shared).
+  -- Site Two: 4 salaried people.
+  insert into public.sales_records (organisation_id, location_id, day, stream, source, net_pence)
+  select org, l, make_date(2026, m, 5), 'rooms', 'manual', 5000000 from generate_series(1, 12) m, unnest(array[loc, loc2]) l;
+  perform pg_temp.person(org, loc, d_kt, 'salary', 1200000) from generate_series(1, 6);
+  perform pg_temp.person(org, loc, d_rc, 'salary', 1200000) from generate_series(1, 5);
+  perform pg_temp.person(org, loc, null, 'salary', 3600000);
+  perform pg_temp.person(org, loc2, null, 'salary', 1200000) from generate_series(1, 4);
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, true)', org, l, x)) from unnest(array[loc, loc2]) l, unnest(array['energy', 'business_rates', 'insurance']) x;
+  perform pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org,
+    jsonb_build_object('location_id', l, 'name', 'Rent', 'line', 'rent', 'net_pence', 180000, 'from_month', '2026-01-01'))) from unnest(array[loc, loc2]) l;
+  b1 := pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org,
+    jsonb_build_object('location_id', loc, 'supplier_name', 'Printer', 'bill_date', '2026-06-02', 'line', 'marketing', 'net_pence', 4000, 'one_off', true, 'one_off_reason', 'Opening')))::uuid;
+
+  -- P1 a locked month keeps its figures when a bill is voided, and says it has changed
+  v := '';
+  r := pg_temp.pl(ug, org, loc, '2026-06-01', 'marketing'); if r <> 'shared 4000 open' then v := v || ' before ' || r; end if;
+  r := pg_temp.pl(ug, org, loc, '2026-06-01', 'memo_one_off'); if r <> 'shared 4000 open' then v := v || ' one-off ' || r; end if;
+  r := pg_temp.close(ug, org, loc, '2026-06-01', 'provisional') || pg_temp.close(ug, org, loc, '2026-06-01', 'locked');
+  if r <> '' then v := v || ' lock ' || r; end if;
+  r := pg_temp.pl(ug, org, loc, '2026-06-01', 'marketing'); if r <> 'shared 4000 locked' then v := v || ' locked ' || r; end if;
+  r := pg_temp.as_user(ug, format('select public.fin_void_bill(%L, %L, %L)', org, b1, 'Not ours')); if r like 'ERR%' then v := v || ' void ' || r; end if;
+  r := pg_temp.pl(ug, org, loc, '2026-06-01', 'marketing'); if r <> 'shared 4000 locked changed' then v := v || ' after ' || r; end if;
+  r := pg_temp.pl(ug, org, loc, '2026-05-01', 'rent'); if r <> 'shared 180000 open' then v := v || ' May ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P1' || v); end if;
+
+  -- P2 nothing is locked with figures missing, before the month ends, or with a system still to choose
+  v := '';
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, false)', org, loc, 'energy'));
+  if pg_temp.close(uo, org, loc, '2026-05-01', 'locked') not like 'ERR:22023%' then v := v || ' missing energy;'; end if;
+  if pg_temp.close(uo, org, loc, '2026-05-01', 'provisional') like 'ERR%' then v := v || ' provisional refused;'; end if;
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, true)', org, loc, 'energy'));
+  insert into public.sales_records (organisation_id, location_id, day, stream, source, net_pence) values (org, loc, '2026-05-06', 'rooms', 'square', 1), (org, loc, '2026-05-07', 'rooms', 'toast', 1);
+  if pg_temp.close(uo, org, loc, '2026-05-01', 'locked') not like 'ERR:22023%' then v := v || ' two systems;'; end if;
+  delete from public.sales_records where organisation_id = org and source <> 'manual';
+  if pg_temp.close(uo, org, loc, '2026-05-01', 'locked') like 'ERR%' then v := v || ' complete month refused ' || pg_temp.close(uo, org, loc, '2026-05-01', 'locked'); end if;
+  if pg_temp.close(uo, org, loc, date_trunc('month', now())::date, 'locked') not like 'ERR:22023%' then v := v || ' this month;'; end if;
+  if pg_temp.close(uo, org, loc, '2026-07-01', 'finished') not like 'ERR:22023%' then v := v || ' unknown status;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P2' || v); end if;
+
+  -- P3 reopening: a reason and finance.manage; every version stays
+  v := '';
+  if pg_temp.close(ug, org, loc, '2026-06-01', 'open', 'Found a bill') not like 'ERR:42501%' then v := v || ' without manage;'; end if;
+  if pg_temp.close(uo, org, loc, '2026-06-01', 'open', ' ') not like 'ERR:22023%' then v := v || ' without a reason;'; end if;
+  r := pg_temp.close(uo, org, loc, '2026-06-01', 'open', 'Found a bill'); if r <> '' then v := v || ' reopen ' || r; end if;
+  r := pg_temp.pl(uo, org, loc, '2026-06-01', 'marketing'); if r <> 'none' then v := v || ' figures ' || r; end if;
+  select string_agg(version || ' ' || status || case when rows is null then '' else ' kept' end || coalesce(' ' || reason, ''), ', ' order by version) into r
+  from private.fin_months where location_id = loc and month = '2026-06-01';
+  if r is distinct from '1 provisional, 2 locked kept, 3 open Found a bill' then v := v || ' versions ' || coalesce(r, 'none'); end if;
+  if exists (select 1 from public.audit_logs where organisation_id = org and entity_type = 'fin_months' and (changes - 'fields') <> '{}')
+     or not exists (select 1 from public.audit_logs where organisation_id = org and entity_type = 'fin_months') then v := v || ' audit;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P3' || v); end if;
+
+  -- P4 kept apart
+  v := '';
+  foreach r in array array[
+    format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org, loc2, '2026-05-01', '2026-05-01'),
+    format('select count(*) from public.fin_profit_and_loss(%L, null, %L, %L)', org, '2026-05-01', '2026-05-01'),
+    format('select public.fin_set_month_status(%L, %L, %L, %L, null)', org, loc2, '2026-05-01', 'locked'),
+    format('select public.fin_set_month_status(%L, null, %L, %L, null)', org, '2026-05-01', 'locked')] loop
+    if pg_temp.as_user(ug, r) not like 'ERR:42501%' then v := v || ' manager of Site A: ' || r; end if;
+    if pg_temp.as_user(ub, r) not like 'ERR:42501%' then v := v || ' business B: ' || r; end if;
+    if pg_temp.as_user(uo, r, 'aal1') not like 'ERR:42501%' then v := v || ' aal1: ' || r; end if;
+  end loop;
+  if pg_temp.as_user(uo, format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org, loc_b, '2026-05-01', '2026-05-01')) not like 'ERR:42501%' then v := v || ' property of B;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P4' || v); end if;
+
+  -- P5 pay privacy when reading, the same for a locked month (May) and an open one (April). One shared person is
+  -- hidden, the five at the desk with them; the kitchen and the total are shown. The owner sees everything.
+  v := '';
+  foreach k in array array['2026-05-01 locked', '2026-04-01 open'] loop
+    r := pg_temp.pl(uo, org, loc, split_part(k, ' ', 1)::date, 'wages');
+    if r <> replace('food_drink 600000 X, rooms 500000 X, shared 300000 X', 'X', split_part(k, ' ', 2)) then v := v || ' owner ' || r; end if;
+    r := pg_temp.pl(ug, org, loc, split_part(k, ' ', 1)::date, 'wages');
+    -- 800,000 of wages and 5 x 10,185 + (300,000 - 41,700) x 15% + (300,000 - 52,000) x 3% = 97,110 of employer costs
+    if r <> replace('all 897110 X, food_drink 600000 X, rooms hidden X, shared hidden X', 'X', split_part(k, ' ', 2)) then v := v || ' manager ' || r; end if;
+    r := pg_temp.pl(ug, org, loc, split_part(k, ' ', 1)::date, 'employer_costs');
+    if r <> replace('food_drink 61110 X, rooms hidden X, shared hidden X', 'X', split_part(k, ' ', 2)) then v := v || ' employer costs ' || r; end if;
+  end loop;
+  if v = '' then passed := passed + 1; else fails := fails || ('P5' || v); end if;
+
+  -- P6 a year: every month and every row
+  r := pg_temp.as_user(uo, format('select count(*) || %L || count(distinct month) || %L || sum(amount_pence) filter (where line = %L) from public.fin_profit_and_loss(%L, %L, %L, %L)',
+    ' ', ' ', 'rent', org, loc, '2026-01-01', '2026-12-01'));
+  select count(*) into n from private.fin_month_rows where location_id = loc and month between '2026-01-01' and '2026-12-01';
+  if r = n || ' 12 2160000' and n > 90 then passed := passed + 1; else fails := fails || ('P6 ' || r || ' of ' || n); end if;
+
+  -- P7 the whole business for a reader without pay access: Site Two (4 people) cannot be worked out
+  v := '';
+  insert into public.role_permissions (organisation_id, role_id, permission_key)
+  select org, id, 'locations.access_all' from public.roles where organisation_id = org and key = 'general_manager';
+  r := pg_temp.pl(ug, org, null, '2026-05-01', 'wages');
+  -- 897,110 and Site Two's 4 x (100,000 + 10,185) = 440,740 as one amount
+  if r <> 'all 1337850 open, food_drink 600000 locked, rooms hidden locked, shared hidden locked, shared hidden open' then v := v || ' business ' || r; end if;
+  r := pg_temp.pl(ug, org, loc, '2026-05-01', 'wages'); if r not like 'all hidden locked, food_drink 600000 locked,%' then v := v || ' Site A ' || r; end if;
+  r := pg_temp.pl(ug, org, loc2, '2026-05-01', 'wages'); if r <> 'all hidden open, shared hidden open' then v := v || ' Site Two ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P7' || v); end if;
+
+  -- P8 nothing is added to a locked month, or to a bill or cost that covers one
+  v := '';
+  if pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', loc, 'supplier_name', 'Late', 'bill_date', '2026-05-02', 'line', 'it', 'net_pence', 5))) not like 'ERR:22023%locked%' then v := v || ' bill;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', loc, 'supplier_name', 'Late', 'bill_date', '2026-01-02', 'to_month', '2026-12-01', 'line', 'it', 'net_pence', 5))) not like 'ERR:22023%locked%' then v := v || ' spread bill;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Phone', 'line', 'it', 'net_pence', 5, 'from_month', '2026-01-01'))) not like 'ERR:22023%locked%' then v := v || ' regular;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', loc2, 'supplier_name', 'Late', 'bill_date', '2026-05-02', 'line', 'it', 'net_pence', 5))) like 'ERR%' then v := v || ' other property;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Phone', 'line', 'it', 'net_pence', 5, 'from_month', '2026-06-01'))) like 'ERR%' then v := v || ' from June;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P8' || v); end if;
+
+  -- P9 one bill for the whole business is not missing in the business's view; it still is at the property
+  v := '';
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, false)', org, l, 'insurance')) from unnest(array[loc, loc2]) l;
+  perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, '{"supplier_name": "Insurer", "bill_date": "2026-04-02", "line": "insurance", "net_pence": 700}'));
+  r := pg_temp.pl(uo, org, null, '2026-04-01', 'insurance'); if r <> 'shared 700 open' then v := v || ' business ' || r; end if;
+  r := pg_temp.pl(uo, org, loc, '2026-04-01', 'insurance'); if r <> 'shared missing open' then v := v || ' property ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P9' || v); end if;
+
+  -- P10 months that never were worked out are worked out before reading, future months and long periods refused
+  v := '';
+  r := pg_temp.pl(ub, org_b, loc_b, '2026-03-01', 'sales_rooms'); if r <> 'rooms not_connected open' then v := v || ' first read ' || r; end if;
+  if pg_temp.pl(ub, org_b, loc_b, '2040-03-01', 'sales_rooms') not like 'ERR:22023%' then v := v || ' future;'; end if;
+  if pg_temp.as_user(ub, format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org_b, loc_b, '2025-01-01', '2026-02-01')) not like 'ERR:22023%' then v := v || ' 14 months;'; end if;
+  if pg_temp.as_user(ub, format('select count(*) from public.fin_profit_and_loss(%L)', org_b)) not like 'ERR:22023%' then v := v || ' no months;'; end if;
+  -- a property that was closed for good before the month is not asked for its costs
+  update public.locations set archived_at = '2026-05-10' where id = loc2;
+  r := pg_temp.pl(uo, org, null, '2026-08-01', 'rent'); if r <> 'shared 180000 open' then v := v || ' archived ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P10' || v); end if;
+
+  -- P11 Finance on its own: typed wages show for the owner, who has no HR & Pay module
+  v := '';
+  r := pg_temp.as_user(ub, format('select public.fin_save_bill(%L, %L)', org_b, jsonb_build_object('location_id', loc_b, 'supplier_name', 'Payroll', 'bill_date', '2026-03-31', 'line', 'wages', 'area', 'food_drink', 'net_pence', 900000)));
+  if r like 'ERR%' then v := v || ' type ' || r; end if;
+  r := pg_temp.pl(ub, org_b, loc_b, '2026-03-01', 'wages'); if r <> 'food_drink 900000 open' then v := v || ' read ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P11' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/11): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE PERIODS TESTS PASSED (%/11)', passed;
+end;
+$t$;

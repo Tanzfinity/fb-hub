@@ -110,22 +110,28 @@ language sql stable security definer set search_path = '' set jit = 'off' as $$
     left join public.shifts sh on sh.id = te.shift_id
     left join dep sd on sd.id = sh.department_id
     left join place pl on pl.membership_id = te.membership_id and pl.location_id = te.location_id
+  ), rate as materialized (
+    -- the rate in force between two dates; of two set for the same day, the later one counts (as private.rate_on)
+    select pr.membership_id, pr.pay_type, pr.amount_pence, pr.effective_from as from_day,
+      coalesce(lead(pr.effective_from) over (partition by pr.membership_id order by pr.effective_from, pr.created_at) - 1, 'infinity'::date) as to_day
+    from private.pay_rates pr where pr.organisation_id = p_org
+  ), rolled as materialized (
+    select g::date as day from cfg c cross join generate_series(c.m0, c.m1, interval '1 day') g where private.rolled_up_on(p_org, g::date)
   ), clocked as materialized (
+    -- joins, not a function for each entry: a busy month has thousands
     select e.membership_id, e.location_id, e.area, bool_or(e.no_dep) as no_dep, sum(e.mins) as mins, bool_or(r.pay_type is null) as uncosted,
       coalesce(sum(e.mins * r.amount_pence / 60.0
-        * case when private.rolled_up_on(p_org, e.day) and private.holiday_basis(e.membership_id, e.day) = 'irregular' then 1.1207 else 1 end)
+        * case when d.day is not null and private.holiday_basis(e.membership_id, e.day) = 'irregular' then 1.1207 else 1 end)
         filter (where r.pay_type = 'hourly'), 0) as pence
-    from entry e left join lateral private.rate_on(e.membership_id, e.day) r on true
+    from entry e
+    left join rate r on r.membership_id = e.membership_id and e.day between r.from_day and r.to_day
+    left join rolled d on d.day = e.day
     group by e.membership_id, e.location_id, e.area
-  ), rate as (
-    select pr.membership_id, pr.pay_type, pr.amount_pence, pr.effective_from as from_day,
-      lead(pr.effective_from) over (partition by pr.membership_id order by pr.effective_from, pr.created_at) - 1 as to_day
-    from private.pay_rates pr where pr.organisation_id = p_org
   ), extra as (
     -- salaries: a twelfth of the year, for the days of the month in contract
     select r.membership_id, r.amount_pence / 12.0
-      * greatest(0, least(coalesce(r.to_day, c.m1), coalesce(p.last_day, c.m1), c.m1) - greatest(r.from_day, coalesce(p.starts_on, c.m0), c.m0) + 1) / c.days as pence
-    from cfg c join rate r on r.pay_type = 'salary' and r.from_day <= c.m1 and coalesce(r.to_day, c.m1) >= c.m0
+      * greatest(0, least(r.to_day, coalesce(p.last_day, c.m1), c.m1) - greatest(r.from_day, coalesce(p.starts_on, c.m0), c.m0) + 1) / c.days as pence
+    from cfg c join rate r on r.pay_type = 'salary' and r.from_day <= c.m1 and r.to_day >= c.m0
     join person p on p.id = r.membership_id
     union all
     -- paid leave of hourly people, priced as the payroll file does (irregular hours at the 52-week average)

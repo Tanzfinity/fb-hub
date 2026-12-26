@@ -433,23 +433,24 @@ end;
 $$;
 
 -- Bills and regular costs of one property (null = the business itself) in one month, one row for each line,
--- area and kind. people: the smallest group behind the amount, null when any part does not say.
+-- area and kind. one_off_pence: the part from bills marked as one-off. people: the smallest group behind the amount, null when any part does not say.
 create function private.fin_cost_rows(p_org uuid, p_location uuid, p_month date)
-returns table (line text, area text, pence bigint, people integer, source text)
+returns table (line text, area text, pence bigint, people integer, source text, one_off_pence bigint)
 language sql stable security definer set search_path = '' as $$
   with parts as (
-    select b.line, b.area, case when b.is_credit then -s.pence else s.pence end as pence, b.people, 'bills' as kind
+    select b.line, b.area, case when b.is_credit then -s.pence else s.pence end as pence, b.people, 'bills' as kind, b.one_off
     from private.fin_bills b cross join lateral private.fin_spread(b.net_pence, b.from_month, b.to_month) s
     where b.organisation_id = p_org and b.location_id is not distinct from p_location and b.voided_at is null and not b.is_capital
       and p_month between b.from_month and b.to_month and s.month = p_month
     union all
-    select c.line, c.area, c.net_pence, c.people, 'regular'
+    select c.line, c.area, c.net_pence, c.people, 'regular', false
     from private.fin_regular_costs c
     where c.organisation_id = p_org and c.location_id is not distinct from p_location
       and c.from_month <= p_month and (c.to_month is null or c.to_month >= p_month)
   )
   select x.line, x.area, sum(x.pence)::bigint, case when bool_and(x.people is not null) then min(x.people) end,
-         case when count(distinct x.kind) = 2 then 'bills_and_regular' else min(x.kind) end
+         case when count(distinct x.kind) = 2 then 'bills_and_regular' else min(x.kind) end,
+         sum(x.pence) filter (where x.one_off)::bigint
   from parts x
   where private.fin_line_figure(x.line) is null or p_location is null
      or (select s.owner from private.fin_source(p_org, p_location, private.fin_line_figure(x.line)) s) = 'bills'

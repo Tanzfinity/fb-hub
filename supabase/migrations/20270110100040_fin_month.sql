@@ -14,7 +14,7 @@
 --    takings keep their day. Events, treatments, deliveries and repairs count on their London day.
 --  * Stock is purchases, not stock used: there is no month-end count yet, so its status is "estimate".
 --    Repairs from Maintenance are an estimate too: it is not recorded whether they include VAT.
---  * Waste is a memo: it is already inside the purchases.
+--  * Waste and one-off costs are memos: they are already inside other lines.
 --  * private.fin_wage_rows is empty here and completed in 5/6.
 -- Tests: supabase/tests/fin_month_test.sql.
 
@@ -115,6 +115,12 @@ begin
   insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, people, status, source)
   select p_org, p_location, m0, c.area, c.line, c.pence, c.people, 'ok', c.source
   from private.fin_cost_rows(p_org, p_location, m0) c;
+  -- One-off costs above EBITDA, as a memo. Never wages: that would give a hidden group away.
+  insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
+  select p_org, p_location, m0, 'shared', 'memo_one_off', sum(c.one_off_pence)::bigint, 'ok', 'bills'
+  from private.fin_cost_rows(p_org, p_location, m0) c join private.fin_lines l on l.key = c.line
+  where c.one_off_pence is not null and l.section not in ('wages', 'below')
+  having count(*) > 0;
 
   -- Wages from the clock and pay; agency hours only while no agency bill covers the month here.
   insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, people, status, source)
@@ -246,6 +252,18 @@ begin
 end;
 $$;
 
+-- The properties and months to work out or read. p_location null: the business itself and every property.
+-- A property that closed for good is left out from the month after.
+create function private.fin_scope(p_org uuid, p_location uuid, p_from date, p_to date)
+returns table (location_id uuid, month date)
+language sql stable security definer set search_path = '' as $$
+  select p.id, g::date
+  from (select l.id, l.archived_at from public.locations l where l.organisation_id = p_org and (p_location is null or l.id = p_location)
+        union all select null::uuid, null::timestamptz where p_location is null) p
+  cross join generate_series(date_trunc('month', p_from), date_trunc('month', p_to), interval '1 month') g
+  where p.archived_at is null or p.archived_at >= g;
+$$;
+
 -- Works out the months that were never worked out, are out of date, or are older than p_older.
 -- p_location null: the business itself and every property. Returns how many were worked out.
 create function private.fin_ensure(p_org uuid, p_location uuid, p_from date, p_to date, p_older interval)
@@ -254,10 +272,7 @@ language plpgsql security definer set search_path = '' as $$
 declare x record; n integer := 0;
 begin
   for x in
-    select p.id, g::date as month
-    from (select l.id from public.locations l where l.organisation_id = p_org and (p_location is null or l.id = p_location)
-          union all select null::uuid where p_location is null) p
-    cross join generate_series(date_trunc('month', p_from), date_trunc('month', p_to), interval '1 month') g
+    select z.location_id as id, z.month from private.fin_scope(p_org, p_location, p_from, p_to) z order by z.month, z.location_id nulls last
   loop
     if exists (select 1 from private.fin_month_runs r where r.organisation_id = p_org and r.location_id is not distinct from x.id
                and r.month = x.month and (p_older is null or r.worked_out_at > now() - p_older)) then continue; end if;
@@ -345,6 +360,7 @@ $$;
 
 revoke all on function private.fin_trading_day(timestamptz, time), private.fin_takings(uuid, uuid, text, text, date, date, time),
   private.fin_wage_rows(uuid, uuid, date), private.fin_work_out_month(uuid, uuid, date), private.fin_ensure(uuid, uuid, date, date, interval),
+  private.fin_scope(uuid, uuid, date, date),
   private.fin_check_months(uuid, date, date, integer), public.fin_refresh(uuid, uuid, date, date, boolean),
   public.fin_missing_days(uuid, uuid, date), public.fin_set_closed_day(uuid, uuid, date, text) from public, anon, authenticated;
 grant execute on function public.fin_refresh(uuid, uuid, date, date, boolean), public.fin_missing_days(uuid, uuid, date),
