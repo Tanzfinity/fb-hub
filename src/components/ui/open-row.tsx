@@ -119,6 +119,9 @@ export function BoxBody({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+/** A sum of money as text: "£1,234.50", "−£12". */
+const isAmount = (v: React.ReactNode) => typeof v === "string" && /^[-−–]?£[\d,]+(\.\d+)?$/.test(v);
+
 /** Facts about one record: the name on the left, the fact in bold on the right. */
 export function FactRows({
   facts,
@@ -129,7 +132,7 @@ export function FactRows({
   facts: (
     { label: React.ReactNode; value: React.ReactNode; alert?: boolean } | null | false | undefined
   )[];
-  /** The fact gets narrower first, never narrower than its longest word: an amount stays in one piece. */
+  /** An amount stays in one piece. Any other fact gets narrower before its name does, and breaks anywhere if it has to. */
   phoneFit?: boolean;
   className?: string;
 }) {
@@ -142,7 +145,10 @@ export function FactRows({
             <dd
               className={cn(
                 "min-w-0 text-right font-semibold break-words",
-                phoneFit && "max-w-[70%] min-w-min shrink-[999]",
+                phoneFit &&
+                  (isAmount(f.value)
+                    ? "shrink-0 whitespace-nowrap"
+                    : "max-w-[70%] min-w-[40%] shrink-[999] wrap-anywhere"),
                 f.alert && "text-(--danger-text)",
               )}
             >

@@ -23,8 +23,24 @@ describe("rows on a phone", () => {
     const fit = rows(true);
     expect(fit.match(/flex-wrap gap-y/g)).toHaveLength(2);
     expect(fit.match(/basis-40/g)).toHaveLength(2);
-    // An amount is never narrower than its longest word.
-    expect(fit).toMatch(/<dd class="[^"]*min-w-min/);
     expect(fit).not.toMatch(/<dt class="shrink-0"/);
+  });
+
+  it("keep an amount in one piece and let every other fact break anywhere", () => {
+    const fact = (value: React.ReactNode) =>
+      renderToStaticMarkup(<FactRows phoneFit facts={[{ label: "Fact", value }]} />);
+    for (const amount of ["£1,234.50", "−£12", "-£1,000,000.00"])
+      expect(fact(amount)).toMatch(/<dd class="[^"]*whitespace-nowrap/);
+    for (const long of [
+      "a.very.long.address.of.a.guest@example.test",
+      "accounts-of-the-whole-business-november-2026-final-version.csv",
+      "£5 off",
+      <a key="a" href="/x">
+        £5
+      </a>,
+    ]) {
+      expect(fact(long)).not.toMatch(/whitespace-nowrap|min-w-min/);
+      expect(fact(long)).toMatch(/<dd class="[^"]*wrap-anywhere/);
+    }
   });
 });
