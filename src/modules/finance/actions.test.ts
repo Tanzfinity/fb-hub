@@ -71,6 +71,14 @@ const CASES = [
     "fin_save_regular_cost",
     { locationId: ID, name: "Rent", line: "rent", net: "9500", from: "2026-01-01" },
   ],
+  ["closeMonth", "finance.bills", "fin_set_month_status", { locationId: ID, month: "2026-11-01" }],
+  [
+    "saveClosedDays",
+    "finance.bills",
+    "fin_set_closed_day",
+    { locationId: ID, reason: "Christmas Day", "day_2026-12-25": "on" },
+  ],
+  ["reopenDay", "finance.bills", "fin_set_closed_day", { locationId: ID, day: "2026-12-25" }],
   ["endRegularCost", "finance.bills", "fin_end_regular_cost", { id: ID, lastMonth: "2026-12-01" }],
   [
     "saveSales",
@@ -313,5 +321,62 @@ describe("what each one sends", () => {
       );
       expect((await run("saveSetupStep", { step: "year", yearStart: "4" })).status).toBe("success");
     });
+  });
+});
+
+describe("closing and reopening a month", () => {
+  const values = { locationId: "business", month: "2026-11-01" };
+  const run = (name: "closeMonth" | "reopenMonth" | "saveClosedDays", v: Record<string, string>) =>
+    actions[name]({}, form(v));
+  beforeEach(() => {
+    state.permissions = new Set(["finance.view", "finance.bills", "finance.manage"]);
+    state.aal = "aal2";
+    state.rpc.mockReset().mockResolvedValue({ data: null, error: null });
+  });
+
+  it("closes the business itself, and says when the days without takings were confirmed", async () => {
+    await run("closeMonth", { ...values, confirmDays: "on" });
+    expect(state.rpc).toHaveBeenCalledWith("fin_set_month_status", {
+      p_org: "org-1",
+      p_location: null,
+      p_month: "2026-11-01",
+      p_status: "locked",
+      p_reason: null,
+      p_confirm_missing_days: true,
+    });
+  });
+
+  it("reopens only with finance.manage and a reason", async () => {
+    expect((await run("reopenMonth", values)).message).toBe(e.reopenReason);
+    expect((await run("reopenMonth", { ...values, reason: "Late bill" })).status).toBe("success");
+    state.permissions.delete("finance.manage");
+    expect((await run("reopenMonth", { ...values, reason: "Late bill" })).message).toBe(
+      say.forbidden,
+    );
+    expect(state.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("the database's own words reach the person", async () => {
+    state.rpc.mockResolvedValue({ data: null, error: { code: "22023", message: "Not yet." } });
+    expect((await run("closeMonth", values)).message).toBe("Not yet.");
+  });
+
+  it("saves each closed day, and says which were saved when one fails", async () => {
+    const days = {
+      locationId: ID,
+      reason: "Refit",
+      "day_2026-11-02": "on",
+      "day_2026-11-01": "on",
+    };
+    expect((await run("saveClosedDays", { locationId: ID, reason: "Refit" })).message).toBe(
+      e.closedDays,
+    );
+    state.rpc
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: null, error: { code: "55P03" } });
+    expect((await run("saveClosedDays", days)).message).toBe(
+      `1 saved. 02/11/2026 wasn't: ${e.busy}`,
+    );
+    expect(state.rpc.mock.calls.map((c) => c[1].p_day)).toEqual(["2026-11-01", "2026-11-02"]);
   });
 });

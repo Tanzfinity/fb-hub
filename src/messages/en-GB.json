@@ -694,6 +694,7 @@
       "spaVouchers": "Vouchers",
       "financeLabel": "Finance sections",
       "fiStart": "Start",
+      "fiProfit": "Profit and loss",
       "fiSales": "Monthly sales",
       "fiCosts": "Bills and monthly costs",
       "fiImport": "Accounts",
@@ -3172,13 +3173,15 @@
       "pdf": "PDF"
     },
     "locked": "Pay reports open only with the two-step sign-in.",
+    "lockedFinance": "Finance reports open only with the two-step sign-in.",
     "turnOn": "Turn it on",
     "groups": {
       "operations": "Operations",
       "foodSafety": "Food safety",
       "people": "People",
       "rotaTime": "Rota & time",
-      "pay": "Pay"
+      "pay": "Pay",
+      "finance": "Finance"
     },
     "cards": {
       "operations": "Checklists, tasks, issues, handovers and briefings.",
@@ -3207,7 +3210,8 @@
       "leave-sickness": "Holiday taken, sickness and unauthorised absence.",
       "labour-budget": "Hours and cost against the budget.",
       "haccp-suppliers": "HACCP plans, critical control point monitoring and supplier approval.",
-      "dish-costing": "Expected cost, price and GP for each dish, by site."
+      "dish-costing": "Expected cost, price and GP for each dish, by site.",
+      "profit-and-loss": "Sales, costs, EBITDA and net profit by month, compared with the year before."
     },
     "usesNow": "As it stands today",
     "figures": "Figures by area",
@@ -13692,7 +13696,8 @@
       "leave-sickness": "Leave and sickness",
       "labour-budget": "Labour against budget",
       "haccp-suppliers": "HACCP and suppliers",
-      "dish-costing": "Recipe costing"
+      "dish-costing": "Recipe costing",
+      "profit-and-loss": "Profit and loss"
     },
     "timesheets": {
       "title": "Timesheets report",
@@ -18077,6 +18082,7 @@
       "goTitle": "Where to go",
       "salesTitle": "Monthly sales",
       "costsTitle": "Bills and monthly costs",
+      "profitTitle": "Profit and loss",
       "goSales": "Type sales for businesses with no till link",
       "goCosts": "What the business spends, bill by bill and every month",
       "goSetup": "Change any answer you gave",
@@ -18089,12 +18095,13 @@
       "days": "Days without takings",
       "daysMeta": "{count, plural, one {{days}.} other {# days: {days}.}}",
       "daysMore": "{days} and {count} more",
-      "daysEnter": "Enter them. For a day you were closed, enter £0.",
+      "daysEnter": "Enter them. If you were closed, say so under Profit and loss.",
       "daysClosed": "This property has closed, so Takings can't be opened for it any more. Someone who manages Finance can choose to type its sales by month instead.",
       "choosePlace": "The page opens at {current}: choose {name} at the top of it.",
       "accountsTitle": "Accounts from a spreadsheet",
       "goAccounts": "Upload a month's accounts from any accounting software",
-      "wholeAccounts": "The accounts of the whole business are in for {month}, so they are the only source for it. The properties' own figures aren't added."
+      "wholeAccounts": "The accounts of the whole business are in for {month}, so they are the only source for it. The properties' own figures aren't added.",
+      "goProfit": "Sales, costs and profit by month and for the year so far. Close a month here."
     },
     "sales": {
       "title": "Monthly sales",
@@ -18413,7 +18420,11 @@
       "capex": "Type an amount in pounds, for example 500, or leave it empty.",
       "minPay": "Type a whole number of people, 5 or more.",
       "file": "Choose a file.",
-      "matches": "The matches could not be read. Open the page again."
+      "matches": "The matches could not be read. Open the page again.",
+      "closeReason": "Write a note of 2 to 300 characters, or leave it empty.",
+      "reopenReason": "Say why the month is reopened, in 2 to 300 characters.",
+      "closedDays": "Choose at least one day.",
+      "closedReason": "Say why you were closed, in 2 to 200 characters."
     },
     "fromAccounts": "{month} comes from the accounts for {places}. What you enter here is kept, but doesn't count in that month.",
     "import": {
@@ -18606,6 +18617,182 @@
         "save": "Save the number"
       },
       "peopleSaved": "Number of people saved"
+    },
+    "pl": {
+      "title": "Profit and loss",
+      "description": "What the business earned, what it cost, and what is left. Amounts are without VAT.",
+      "spanLabel": "Month or year so far",
+      "month": "Month",
+      "year": "Year so far",
+      "partLabel": "Part",
+      "allParts": "The whole profit and loss",
+      "tableTitle": "From sales to net profit",
+      "tableTitleProperty": "From sales to EBITDA",
+      "partTitle": "{part}: from sales to profit",
+      "partsTitle": "Profit by part of the business",
+      "partsHint": "After its own stock, wages and costs, and before shared costs. Each share is of that part's own sales.",
+      "line": "Line",
+      "amount": "Amount",
+      "ofSales": "Share of sales",
+      "before": "{period}",
+      "beforeShare": "Share of sales, {period}",
+      "period": "{from} to {to}",
+      "sections": {
+        "sales": "Sales, without VAT",
+        "stock": "Stock bought",
+        "wages": "Wages",
+        "direct": "Other department costs",
+        "shared": "Costs shared by the whole business",
+        "property": "Rent, rates and insurance",
+        "below": "After EBITDA"
+      },
+      "rows": {
+        "sales": "Total sales",
+        "pay": "Wages and employer costs",
+        "grossProfit": "Gross profit",
+        "gop": "Operating profit (GOP)",
+        "ebitda": "EBITDA",
+        "adjustedEbitda": "Adjusted EBITDA",
+        "profitBeforeTax": "Profit before tax",
+        "netProfit": "Net profit",
+        "partProfit": "Profit of this part",
+        "stock": "Stock bought",
+        "wages": "Wages, employer costs and agency staff",
+        "direct": "Other department costs",
+        "shared": "Shared costs",
+        "property": "Rent, rates, insurance and management fees",
+        "oneOff": "One-off costs",
+        "writtenOff": "Depreciation and amortisation",
+        "interest": "Interest paid less interest received",
+        "tax": "Company tax",
+        "unmatched": "Accounts that aren't matched"
+      },
+      "margins": {
+        "grossProfit": "Gross profit margin",
+        "gop": "GOP margin",
+        "ebitda": "EBITDA margin",
+        "adjustedEbitda": "Adjusted EBITDA margin",
+        "profitBeforeTax": "Margin before tax",
+        "netProfit": "Net profit margin",
+        "partProfit": "Profit margin"
+      },
+      "words": {
+        "ok": "Entered",
+        "estimate": "Estimate",
+        "missing": "Missing",
+        "not_connected": "Not connected",
+        "choose_source": "Choose a source",
+        "held_by_business": "Paid by the business",
+        "not_matched": "Not matched",
+        "incomplete": "Not complete",
+        "hidden": "Hidden"
+      },
+      "marginWords": {
+        "no_sales": "n/a",
+        "unknown": "Not known",
+        "hidden": "Hidden"
+      },
+      "none": "None entered",
+      "loading": "Loading",
+      "failed": "Didn't load",
+      "meta": {
+        "missing": "No amount has been entered.",
+        "not_connected": "The part of Taventra Hub that counts this is not switched on.",
+        "choose_source": "Two places have an amount. Somebody who manages Finance can choose one.",
+        "held_by_business": "The whole business pays this for the property, so there is no amount here.",
+        "not_matched": "These accounts aren't matched to a line yet. They only count in the net profit.",
+        "months": "In {months}.",
+        "missingLines": "Missing: {lines}.",
+        "holdsPay": "Hidden because it holds wages that you can't see.",
+        "holdsAccounts": "Hidden because some accounts aren't matched yet and could hold wages."
+      },
+      "how": {
+        "title": "How this is worked out",
+        "grossProfit": "Sales less the stock that was bought.",
+        "gop": "Gross operating profit: what is left after stock, wages, department costs and shared costs. Rent, rates and insurance come after it.",
+        "ebitda": "Earnings before interest, tax, depreciation and amortisation. Here it is after rent. It is not cash: loan repayments, tax and big purchases are not in it.",
+        "adjustedEbitda": "EBITDA with the costs that were marked as one-off added back.",
+        "profitBeforeTax": "EBITDA less depreciation, amortisation and interest.",
+        "netProfit": "What is left after company tax.",
+        "partProfit": "The sales of this part less its own stock, wages and costs. Shared costs are not in it.",
+        "less": "Less: {name}",
+        "plus": "Plus: {name}",
+        "share": "{margin}: {amount} ÷ {sales} sales × 100 = {share}.",
+        "shareNone": "There are no sales, so there is no {margin}.",
+        "shareUnknown": "{margin}: not known until the amounts above are.",
+        "shareHidden": "{margin}: hidden, because the amount is."
+      },
+      "seeGaps": "See what is missing",
+      "notesTitle": "About these figures",
+      "heldNote": "Paid by the business: {lines}.",
+      "netElsewhere": "Company tax and net profit belong to the whole business, so they aren't shown for one property.",
+      "asOf": "Worked out on {when}.",
+      "delay": "Changes to hours or pay can take up to 15 minutes to show.",
+      "openNow": "{month} hasn't ended, so its figures will still change.",
+      "stale": "These figures could not be brought up to date just now. Something new may be missing. Try again in a few minutes.",
+      "empty": "There are no figures for {period} yet.",
+      "beforeFailed": "The year before didn't load. The other figures are complete without it.",
+      "close": {
+        "title": "Close the month",
+        "description": "A closed month keeps its figures, also when a record changes later. Close it when you have checked it.",
+        "titleYear": "Closed months",
+        "yearCount": "{closed, plural, =0 {No month of this period is closed.} other {# of {all} months are closed.}}",
+        "status": {
+          "open": "Open",
+          "provisional": "Provisional",
+          "locked": "Closed"
+        },
+        "closedOn": "Closed on {when}.",
+        "withDays": "{count, plural, one {# day} other {# days}} without takings {count, plural, one {was} other {were}} confirmed.",
+        "changed": "A record has changed since. The figures here are the ones it was closed with. To take the change in, reopen the month.",
+        "notEnded": "You can close it when the month has ended.",
+        "gaps": "Can't be closed yet. {lines}.",
+        "gapWord": "{line}: {word}",
+        "ready": "Nothing is missing.",
+        "days": "{count, plural, one {# day has} other {# days have}} no takings: {days}.",
+        "daysMore": "{days} and {count} more",
+        "confirmDays": "The month is right without takings on these days",
+        "reason": "Note",
+        "reasonOptional": "optional",
+        "reopenReason": "Why is it reopened?",
+        "reopenHint": "The figures are worked out again from the records. The closed figures are kept.",
+        "button": "Close {month}",
+        "reopen": "Reopen {month}",
+        "openLabel": "Reopen",
+        "closeLabel": "Close the month",
+        "closed": "The month is closed.",
+        "reopened": "The month is open again.",
+        "noClose": "You can't close a month. Somebody who can add bills in Finance can.",
+        "noReopen": "Only somebody who manages Finance can reopen it."
+      },
+      "closedDays": {
+        "title": "Days without takings",
+        "legend": "Which days were you closed?",
+        "reason": "Why were you closed?",
+        "reasonHint": "For example: Christmas Day.",
+        "save": "Save closed days",
+        "saved": "The closed days are saved.",
+        "partly": "{saved} saved. {day} wasn't: {reason}",
+        "add": "Were you open? Add the takings of that day.",
+        "addLink": "Add takings",
+        "undoTitle": "A day was open after all",
+        "undoDay": "Day",
+        "undo": "Mark as open",
+        "undone": "{day} counts as open again."
+      },
+      "file": {
+        "name": "Profit and loss",
+        "about": "Sales, costs and profit without VAT, from Taventra Hub's own records or uploaded accounts. A figure that is missing or hidden says so in words and is never shown as £0.",
+        "period": "Months",
+        "before": "Compared with",
+        "part": "Section",
+        "note": "Note",
+        "state": "State",
+        "findGaps": "Missing: {lines}.",
+        "findHidden": "Some figures are hidden because they hold wages that the person who made this file can't see.",
+        "findStale": "The figures could not be brought up to date when this file was made.",
+        "worked": "Worked out"
+      }
     }
   }
 }

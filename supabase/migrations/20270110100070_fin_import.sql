@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 1 (7/7): accounts from a spreadsheet, from any accounting package (26/12/2026).
+-- Taventra Hub · Finance Part 1 (7/8): accounts from a spreadsheet, from any accounting package (26/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 9.
 --
 --  * private.fin_imports: the accounts of one property (or of the whole business, location_id null) for one month. The

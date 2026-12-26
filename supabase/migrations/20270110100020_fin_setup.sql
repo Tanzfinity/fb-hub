@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 1 (2/7): set-up, companies, cost lines and who counts each figure (26/12/2026).
+-- Taventra Hub · Finance Part 1 (2/8): set-up, companies, cost lines and who counts each figure (26/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 2.
 --
 --  * Every table is in schema private with no grants: only the public.fin_* functions reach them.

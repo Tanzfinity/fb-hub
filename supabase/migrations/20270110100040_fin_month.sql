@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 1 (4/7): a month worked out from Taventra's own records (26/12/2026).
+-- Taventra Hub · Finance Part 1 (4/8): a month worked out from Taventra's own records (26/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 4.
 --
 --  * private.fin_month_rows: one stored row for each property, month, area and line. Whole pence without

@@ -344,3 +344,34 @@ export const importSchema = checkFileSchema.extend({
 export const importPeopleSchema = z.object({ id: z.uuid(), seen, people });
 export const matchesSchema = z.object({ locationId: place, choices: matches, seen });
 export const removeImportSchema = z.object({ id: z.uuid() });
+
+// Closing a month --------------------------------------------------------------------------
+
+const words = (message: string, max: number) =>
+  z.string(message).trim().min(2, message).max(max, message);
+export const closeSchema = z.object({
+  locationId: place,
+  month: month("month"),
+  reason: optional(words("closeReason", 300)),
+  confirmDays: tick,
+});
+export const reopenSchema = z.object({
+  locationId: place,
+  month: month("month"),
+  reason: words("reopenReason", 300),
+});
+export const closedDaysSchema = z
+  .looseObject({ locationId: z.uuid("property"), reason: words("closedReason", 200) })
+  .transform((v, ctx) => {
+    // One tick box for each day: "day_2026-12-25".
+    const days = Object.keys(v)
+      .filter((k) => k.startsWith("day_"))
+      .map((k) => k.slice(4))
+      .sort();
+    if (!days.length || days.length > 31 || !days.every(isDay)) {
+      ctx.addIssue({ code: "custom", message: "closedDays" });
+      return z.NEVER;
+    }
+    return { locationId: v.locationId, reason: v.reason, days };
+  });
+export const openDaySchema = z.object({ locationId: z.uuid("property"), day: day("closedDays") });

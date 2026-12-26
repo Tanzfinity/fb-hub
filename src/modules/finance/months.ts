@@ -8,6 +8,13 @@ export function addMonths(month: string, n: number): string {
   return `${String(Math.floor(at / 12)).padStart(4, "0")}-${String((at % 12) + 1).padStart(2, "0")}-01`;
 }
 
+/** Every month from the first to the last. */
+export function monthsBetween(from: string, to: string): string[] {
+  const list: string[] = [];
+  for (let m = from; m <= to; m = addMonths(m, 1)) list.push(m);
+  return list;
+}
+
 const WORDS = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 /** "December 2026" */
 export const formatMonth = (month: string) => WORDS.format(new Date(`${month}T00:00:00Z`));

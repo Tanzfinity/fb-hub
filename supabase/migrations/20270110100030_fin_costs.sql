@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 1 (3/7): bills, regular monthly costs and typed sales (26/12/2026).
+-- Taventra Hub · Finance Part 1 (3/8): bills, regular monthly costs and typed sales (26/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 3.
 --
 --  * Amounts are whole pence without VAT. A bill covering several months (36 at most) is split evenly:

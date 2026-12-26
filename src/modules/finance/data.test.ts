@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc }) })
 vi.mock("@/lib/supabase/fetch-all", () => ({
   fetchAll: (page: (from: number, to: number) => unknown) => page(0, 999),
 }));
-const { loadMonth } = await import("./data");
+const { loadMonth, loadRows } = await import("./data");
 
 const ws = { organisation: { id: "org-1" } } as Workspace;
 const place = (id: string, last_month?: string) => ({ id, name: id, last_month });
@@ -38,6 +38,10 @@ beforeEach(() => {
       status: "missing",
       source: "not_entered",
       amount_pence: 5,
+      month: "2026-11-01",
+      month_status: "locked",
+      changed_since_lock: null,
+      lock_missing_days: null,
       worked_out_at: at[args.p_location ?? ""] ?? "2026-12-26T10:00:00Z",
     };
     const result = { data: fn === "fin_missing_days" ? [] : [row], error: null };
@@ -93,5 +97,29 @@ describe("loadMonth", () => {
     await loadMonth(ws, setup(false), "2026-10-01");
     expect(calls("fin_refresh").map((c) => c.p_location)).toEqual(["a", "b", "c"]);
     expect(calls("fin_missing_days").map((c) => c.p_location)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("loadRows", () => {
+  it("works out each month in turn, then reads them together for the same place", async () => {
+    const got = await loadRows(ws, "a", "2026-09-01", "2026-11-01");
+    expect(calls("fin_refresh").map((c) => [c.p_location, c.p_month])).toEqual([
+      ["a", "2026-09-01"],
+      ["a", "2026-10-01"],
+      ["a", "2026-11-01"],
+    ]);
+    expect(rpc.mock.calls.at(-1)).toEqual([
+      "fin_profit_and_loss",
+      { p_org: "org-1", p_location: "a", p_from: "2026-09-01", p_to: "2026-11-01" },
+    ]);
+    expect(got).toMatchObject({ current: true, workedOutAt: null });
+    expect(got!.rows[0]).toMatchObject({ locationId: "a", line: "rent", amountPence: 5 });
+    expect(got!.months[0]).toMatchObject({ status: "locked", changed: false, days: 0 });
+  });
+
+  it("goes on after a month that fails, and says that it is not up to date", async () => {
+    answers = [{ data: null, error: { code: "57014" } }];
+    expect((await loadRows(ws, null, "2026-10-01", "2026-11-01"))?.current).toBe(false);
+    expect(calls("fin_refresh")).toHaveLength(2);
   });
 });

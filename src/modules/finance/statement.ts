@@ -61,6 +61,8 @@ const LINE_SECTIONS = {
 } as const;
 export type LineKey = keyof typeof LINE_SECTIONS;
 export const LINE_KEYS = Object.keys(LINE_SECTIONS) as LineKey[];
+export type Section = (typeof LINE_SECTIONS)[LineKey];
+export const lineSection = (line: LineKey): Section => LINE_SECTIONS[line];
 /** Depreciation, interest and tax: the business itself can answer these. */
 export const isBelowEbitda = (line: LineKey) => LINE_SECTIONS[line] === "below";
 

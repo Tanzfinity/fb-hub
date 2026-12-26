@@ -3247,6 +3247,21 @@ export type Database = {
         };
         Returns: undefined;
       };
+      fin_set_closed_day: {
+        Args: { p_org: string; p_location: string; p_day: string; p_reason: string | null };
+        Returns: undefined;
+      };
+      fin_set_month_status: {
+        Args: {
+          p_org: string;
+          p_location: string | null;
+          p_month: string;
+          p_status: string;
+          p_reason: string | null;
+          p_confirm_missing_days?: boolean;
+        };
+        Returns: undefined;
+      };
       fin_sales: {
         Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
         Returns: {

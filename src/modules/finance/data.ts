@@ -6,7 +6,9 @@ import type { Database } from "@/lib/supabase/database.types";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import type { MonthRow } from "./missing";
+import { monthsBetween } from "./months";
 import { locationsIn, type FinanceSetup } from "./setup";
+import type { FinRow } from "./statement";
 
 type Rows<F extends "fin_bills" | "fin_regular_costs" | "fin_sales"> =
   Database["public"]["Functions"][F]["Returns"][number];
@@ -44,6 +46,34 @@ const WAITS = 3;
 const WAIT = 700;
 
 /**
+ * Asks the database to work out what is newer than its rows, one month after another: it works on one month of a
+ * business at a time. False when any of them could not be done.
+ */
+async function bringUpToDate(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  p_org: string,
+  places: (string | null)[],
+  months: string[],
+): Promise<boolean> {
+  let current = true;
+  let waits = WAITS;
+  for (const p_month of months)
+    for (const p_location of places) {
+      const ask = async () => {
+        const { data, error } = await supabase.rpc("fin_refresh", { p_org, p_location, p_month });
+        return error ? null : data;
+      };
+      let answer = await ask();
+      for (; answer === "running" && waits > 0; waits--) {
+        await new Promise((done) => setTimeout(done, WAIT));
+        answer = await ask();
+      }
+      if (answer !== "worked_out" && answer !== "recent") current = false;
+    }
+  return current;
+}
+
+/**
  * What each line of a month is, without the amounts: the start page never holds a figure, so it cannot show pay
  * or profit by accident. The month is worked out first when records are newer than its rows (public.fin_refresh()
  * decides; nothing is done when it was just now). Null while another request holds the month.
@@ -58,25 +88,7 @@ export async function loadMonth(
   const properties = locationsIn(setup, month).map((l) => l.id);
   const places = setup.whole_business ? [null] : properties;
 
-  // One after another: the database works on one month of a business at a time.
-  let current = true;
-  let waits = WAITS;
-  for (const place of places) {
-    const ask = async () => {
-      const { data, error } = await supabase.rpc("fin_refresh", {
-        p_org,
-        p_location: place,
-        p_month: month,
-      });
-      return error ? null : data;
-    };
-    let answer = await ask();
-    for (; answer === "running" && waits > 0; waits--) {
-      await new Promise((done) => setTimeout(done, WAIT));
-      answer = await ask();
-    }
-    if (answer !== "worked_out" && answer !== "recent") current = false;
-  }
+  const current = await bringUpToDate(supabase, p_org, places, [month]);
 
   const [results, missing] = await Promise.all([
     Promise.all(
@@ -112,6 +124,86 @@ export async function loadMonth(
     current,
     days: new Map(properties.map((id, i) => [id, must("The days without takings", missing[i])])),
   };
+}
+
+export type PlaceMonth = {
+  place: string | null;
+  month: string;
+  status: "open" | "provisional" | "locked";
+  /** When it was closed, or when its figures were worked out. */
+  at: string | null;
+  /** Closed, and a record has changed since. */
+  changed: boolean;
+  /** Closed with this many days without takings. */
+  days: number;
+};
+export type FinanceRows = {
+  rows: FinRow[];
+  months: PlaceMonth[];
+  workedOutAt: string | null;
+  current: boolean;
+};
+
+/**
+ * The rows of up to 12 months as this person may see them: the database decides what is hidden, and nothing here
+ * tells more. `place` null: the whole business. Null while another request holds the months.
+ */
+export async function loadRows(
+  ws: Workspace,
+  place: string | null,
+  from: string,
+  to: string,
+): Promise<FinanceRows | null> {
+  const supabase = await createClient();
+  const p_org = ws.organisation.id;
+  const current = await bringUpToDate(supabase, p_org, [place], monthsBetween(from, to));
+  const result = await fetchAll((first, last) =>
+    supabase
+      .rpc("fin_profit_and_loss", { p_org, p_location: place, p_from: from, p_to: to })
+      .order("month")
+      .order("location_id")
+      .order("line")
+      .order("area")
+      .range(first, last),
+  );
+  if (result.error?.code === "55P03") return null;
+  const all = must("The profit and loss", result);
+  const months = new Map<string, PlaceMonth>();
+  for (const r of all)
+    months.set(`${r.month} ${r.location_id}`, {
+      place: r.location_id,
+      month: r.month,
+      status: r.month_status as PlaceMonth["status"],
+      at: r.worked_out_at,
+      changed: r.changed_since_lock === true,
+      days: r.lock_missing_days ?? 0,
+    });
+  const times = [...months.values()].flatMap((m) => (m.status !== "locked" && m.at ? [m.at] : []));
+  return {
+    rows: all.map((r) => ({
+      locationId: r.location_id,
+      month: r.month,
+      area: r.area as FinRow["area"],
+      line: r.line as FinRow["line"],
+      amountPence: r.amount_pence,
+      status: r.status as FinRow["status"],
+      source: r.source,
+    })),
+    months: [...months.values()],
+    workedOutAt: times.sort().at(0) ?? null,
+    current,
+  };
+}
+
+/** The days without takings that closing a month asks about. */
+export async function loadMissingDays(ws: Workspace, location: string, month: string) {
+  const supabase = await createClient();
+  const result = await supabase.rpc("fin_missing_days", {
+    p_org: ws.organisation.id,
+    p_location: location,
+    p_month: month,
+  });
+  return must("The days without takings", result);
 }
 
 /** Bills that count in a month, newest first: every property the person covers, or one. */

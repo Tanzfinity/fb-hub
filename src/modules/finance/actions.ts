@@ -2,12 +2,17 @@
 
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/core/action-result";
+import { formatDate } from "@/core/time";
 import { finance, read, refuse } from "./action-tools";
 import {
   billSchema,
+  closedDaysSchema,
+  closeSchema,
   endCostSchema,
   lineSchema,
+  openDaySchema,
   regularCostSchema,
+  reopenSchema,
   salesSchema,
   sourceSchema,
   stepSchema,
@@ -191,5 +196,80 @@ export async function saveLine(_: ActionResult, fd: FormData): Promise<ActionRes
     if (stops) return { status: "error", message: error!.message, data: stops };
     if (error) return refuse(error, t);
     return { message: t("setup.saved") };
+  });
+}
+
+/** Locks the figures of one place and month. The database refuses it while something is missing. */
+export async function closeMonth(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
+    const { locationId, month, reason, confirmDays } = await read(fd, closeSchema, t);
+    const { error } = await supabase.rpc("fin_set_month_status", {
+      p_org: ws.organisation.id,
+      p_location: locationId,
+      p_month: month,
+      p_status: "locked",
+      p_reason: reason,
+      p_confirm_missing_days: confirmDays,
+    });
+    if (error) return refuse(error, t);
+    return { message: t("pl.close.closed") };
+  });
+}
+
+export async function reopenMonth(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, ["finance.bills", "finance.manage"], async ({ ws, supabase, t }) => {
+    const { locationId, month, reason } = await read(fd, reopenSchema, t);
+    const { error } = await supabase.rpc("fin_set_month_status", {
+      p_org: ws.organisation.id,
+      p_location: locationId,
+      p_month: month,
+      p_status: "open",
+      p_reason: reason,
+    });
+    if (error) return refuse(error, t);
+    return { message: t("pl.close.reopened") };
+  });
+}
+
+/** Days on which a property was closed, so nobody asks for their takings. Each is its own save. */
+export async function saveClosedDays(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
+    const { locationId, reason, days } = await read(fd, closedDaysSchema, t);
+    let saved = 0;
+    for (const day of days) {
+      const { error } = await supabase.rpc("fin_set_closed_day", {
+        p_org: ws.organisation.id,
+        p_location: locationId,
+        p_day: day,
+        p_reason: reason,
+      });
+      if (error && saved)
+        // Returned, not thrown: the page is brought up to date with the days that were saved.
+        return {
+          status: "error",
+          message: t("pl.closedDays.partly", {
+            saved,
+            day: formatDate(day),
+            reason: error.code === "22023" ? error.message : t("errors.busy"),
+          }),
+        };
+      if (error) return refuse(error, t);
+      saved++;
+    }
+    return { message: t("pl.closedDays.saved") };
+  });
+}
+
+export async function reopenDay(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
+    const { locationId, day } = await read(fd, openDaySchema, t);
+    const { error } = await supabase.rpc("fin_set_closed_day", {
+      p_org: ws.organisation.id,
+      p_location: locationId,
+      p_day: day,
+      p_reason: null,
+    });
+    if (error) return refuse(error, t);
+    return { message: t("pl.closedDays.undone", { day: formatDate(day) }) };
   });
 }

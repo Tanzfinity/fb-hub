@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 1 (6/7): closing a month, pay privacy, and reading the profit and loss (26/12/2026).
+-- Taventra Hub · Finance Part 1 (6/8): closing a month, pay privacy, and reading the profit and loss (26/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 6. Rulings: 2026-12-26-finance-part-1-review.md.
 --
 --  * public.fin_profit_and_loss() is the only way out for the monthly rows. It works out any month that was never
