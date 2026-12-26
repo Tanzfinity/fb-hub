@@ -11,6 +11,7 @@
 #   R5 one owner is deleted while the other is suspended
 #   R6 one visitor starts the public demo twice (both get the same demo)
 #   R7 the demo clean-up runs while a visitor with an old anonymous account starts a demo
+#   R8 two people change one monthly cost          R9 two people save one bill
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -102,6 +103,21 @@ race "R5 one owner is deleted while the other is suspended" \
   "$o1" "select public.delete_member('$m2')" \
   "$o2" "update public.memberships set status = 'suspended' where id = '$m1'" "$owners" 1
 
+q "$both; insert into public.organisation_modules (organisation_id, module_key) values ('$org', 'finance') on conflict do nothing" >/dev/null
+rent() { echo "select public.fin_save_regular_cost('$org', '{\"location_id\": \"$loc\", \"name\": \"Rent\", \"line\": \"rent\", $1}')"; }
+r1="$(q "$(as "$o1") $(rent '"net_pence": 100, "from_month": "2026-01-01"')" | tail -1)"
+race "R8 two people change one monthly cost" \
+  "$o1" "$(rent "\"id\": \"$r1\", \"net_pence\": 200, \"from_month\": \"2026-03-01\"")" \
+  "$o2" "$(rent "\"id\": \"$r1\", \"net_pence\": 300, \"from_month\": \"2026-03-01\"")" \
+  "select string_agg(net_pence::text, ',') from private.fin_regular_costs where organisation_id = '$org' and to_month is null" 200
+bill() { echo "select public.fin_save_bill('$org', '{\"location_id\": \"$loc\", \"supplier_name\": \"Printer\", \"bill_date\": \"2026-01-05\", \"line\": \"marketing\", $1}')"; }
+b1="$(q "$(as "$o1") $(bill '"net_pence": 100')" | tail -1)"
+seen="$(q "select updated_at from private.fin_bills where id = '$b1'")"
+race "R9 two people save one bill" \
+  "$o1" "$(bill "\"id\": \"$b1\", \"seen\": \"$seen\", \"net_pence\": 200")" \
+  "$o2" "$(bill "\"id\": \"$b1\", \"seen\": \"$seen\", \"net_pence\": 300")" \
+  "select net_pence from private.fin_bills where id = '$b1'" 200
+
 q "insert into auth.users (id, instance_id, aud, role, is_anonymous, created_at, updated_at)
    values ('$v', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', true, now(), now())" >/dev/null
 start="select set_config('request.jwt.claims', '{\"sub\":\"$v\",\"role\":\"authenticated\",\"is_anonymous\":true}', false); set role authenticated"
@@ -143,4 +159,4 @@ if ((fails > 0)); then
   echo "$fails of 7 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (7/7)"
+echo "RACE CHECKS PASSED (9/9)"

@@ -79,6 +79,8 @@ create table private.fin_regular_costs (
   created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
   ended_by uuid references public.profiles (id) on delete set null,
+  -- the row that carries on after a change. It is changed there, never here: two rows would count the same months.
+  replaced_by uuid references private.fin_regular_costs (id),
   constraint fin_regular_costs_months_check check (to_month is null or to_month >= from_month - interval '1 month'),
   constraint fin_regular_costs_tax_check check (line <> 'tax' or location_id is null),
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id),
@@ -90,6 +92,7 @@ create index fin_regular_costs_company_idx on private.fin_regular_costs (company
 create index fin_regular_costs_line_idx on private.fin_regular_costs (line);
 create index fin_regular_costs_created_by_idx on private.fin_regular_costs (created_by);
 create index fin_regular_costs_ended_by_idx on private.fin_regular_costs (ended_by);
+create index fin_regular_costs_replaced_by_idx on private.fin_regular_costs (replaced_by);
 
 -- Sales of a month typed in Finance: one amount without VAT for each property and type of sales. £0 is an amount.
 create table private.fin_sales (
@@ -147,6 +150,17 @@ begin
 end;
 $$;
 
+-- A cost for a month that no screen can open would be lost.
+create function private.fin_check_ahead(p_org uuid, p_month date)
+returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_month > date_trunc('month', private.org_today(p_org)) + make_interval(months => private.fin_months_ahead()) then
+    raise exception 'Choose months up to % months from now.', private.fin_months_ahead() using errcode = '22023';
+  end if;
+end;
+$$;
+
 -- What every bill and regular cost must respect. p_counts false: a purchase kept out of profit.
 -- p_from, p_to: the months it covers (p_to null: no end).
 create function private.fin_check_cost(p_org uuid, p_location uuid, p_line text, p_area text, p_counts boolean, p_credit boolean, p_from date, p_to date)
@@ -196,13 +210,14 @@ begin
 end;
 $$;
 
+-- To change a bill, "seen" is its version from public.fin_bills(). Somebody else may have saved it since the form was opened.
 create function public.fin_save_bill(p_org uuid, p jsonb)
 returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   o private.fin_bills;
   n private.fin_bills;
-  v_keys constant text[] := array['id', 'location_id', 'company_id', 'supplier_id', 'supplier_name', 'reference', 'bill_date', 'due_date',
+  v_keys constant text[] := array['id', 'seen', 'location_id', 'company_id', 'supplier_id', 'supplier_name', 'reference', 'bill_date', 'due_date',
     'from_month', 'to_month', 'line', 'area', 'net_pence', 'vat_pence', 'is_credit', 'is_capital', 'one_off', 'one_off_reason', 'note'];
 begin
   -- Before anything is said about the content: the module, the permission and two-step sign-in.
@@ -225,6 +240,7 @@ begin
   n.from_month := date_trunc('month', coalesce(n.from_month, n.bill_date))::date;
   n.to_month := date_trunc('month', coalesce(n.to_month, n.from_month))::date;
   if n.area is null and exists (select 1 from private.fin_lines l where l.key = n.line and not l.by_area) then n.area := 'shared'; end if;
+  perform private.fin_check_ahead(p_org, greatest(n.from_month, n.to_month));
 
   perform private.fin_lock(p_org);
   if n.id is not null then
@@ -239,6 +255,9 @@ begin
       raise exception 'Depreciation, interest and tax need access to the whole business.' using errcode = '42501';
     end if;
     if o.voided_at is not null then raise exception 'This bill was voided and cannot change. Add it again.' using errcode = '22023'; end if;
+    if p ->> 'seen' is distinct from o.updated_at::text then
+      raise exception 'Someone changed this bill after you opened it. Nothing was saved. Open the bill again to see it as it is now, then make your change.' using errcode = '22023';
+    end if;
     if not o.is_capital then perform private.fin_check_open(p_org, o.location_id, o.from_month, o.to_month); end if;
   end if;
   perform private.fin_check_cost(p_org, n.location_id, n.line, n.area, not n.is_capital, n.is_credit, n.from_month, n.to_month);
@@ -271,14 +290,14 @@ begin
       supplier_name = n.supplier_name, reference = n.reference, bill_date = n.bill_date, due_date = n.due_date,
       from_month = n.from_month, to_month = n.to_month, line = n.line, area = n.area, net_pence = n.net_pence, vat_pence = n.vat_pence,
       is_credit = n.is_credit, is_capital = n.is_capital, one_off = n.one_off, one_off_reason = n.one_off_reason,
-      note = n.note, updated_at = now()
+      note = n.note, updated_at = clock_timestamp()
     where b.id = o.id;
     perform private.fin_mark_stale(p_org, o.location_id is null, o.location_id, o.from_month, o.to_month);
   end if;
   -- a cost of the whole business can cover any property
   perform private.fin_mark_stale(p_org, n.location_id is null, n.location_id, n.from_month, n.to_month);
   perform private.fin_audit(p_org, case when o.id is null then 'insert' else 'update' end, 'fin_bills', n.id,
-    array(select k from jsonb_object_keys(p) k where k <> 'id' order by k));
+    array(select k from jsonb_object_keys(p) k where k not in ('id', 'seen') order by k));
   return n.id;
 exception
   when check_violation or not_null_violation or foreign_key_violation or data_exception then
@@ -310,7 +329,7 @@ begin
   if char_length(btrim(coalesce(p_reason, ''))) not between 2 and 300 then
     raise exception 'Say why the bill is voided.' using errcode = '22023';
   end if;
-  update private.fin_bills b set voided_at = now(), voided_by = (select auth.uid()), void_reason = btrim(p_reason), updated_at = now() where b.id = p_id;
+  update private.fin_bills b set voided_at = now(), voided_by = (select auth.uid()), void_reason = btrim(p_reason), updated_at = clock_timestamp() where b.id = p_id;
   perform private.fin_mark_stale(p_org, o.location_id is null, o.location_id, o.from_month, o.to_month);
   perform private.fin_audit(p_org, 'update', 'fin_bills', p_id, array['voided_at', 'void_reason']);
 end;
@@ -322,7 +341,7 @@ create function public.fin_bills(p_org uuid, p_location uuid, p_from date, p_to 
 returns table (id uuid, location_id uuid, company_id uuid, supplier_id uuid, supplier_name text, reference text, bill_date date,
   due_date date, from_month date, to_month date, line text, area text, net_pence bigint, vat_pence bigint, is_credit boolean,
   is_capital boolean, one_off boolean, one_off_reason text, note text, created_at timestamptz, voided_at timestamptz,
-  void_reason text)
+  void_reason text, seen text)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
@@ -339,7 +358,7 @@ begin
   v_mine := array(select private.fin_locations(p_org));
   return query
   select b.id, b.location_id, b.company_id, b.supplier_id, b.supplier_name, b.reference, b.bill_date, b.due_date, b.from_month, b.to_month,
-    b.line, b.area, b.net_pence, b.vat_pence, b.is_credit, b.is_capital, b.one_off, b.one_off_reason, b.note, b.created_at, b.voided_at, b.void_reason
+    b.line, b.area, b.net_pence, b.vat_pence, b.is_credit, b.is_capital, b.one_off, b.one_off_reason, b.note, b.created_at, b.voided_at, b.void_reason, b.updated_at::text
   from private.fin_bills b
   where b.organisation_id = p_org and b.from_month <= p_to and b.to_month >= date_trunc('month', p_from)::date
     and (v_pay or private.fin_line_figure(b.line) is distinct from 'wages')
@@ -350,13 +369,16 @@ begin
 end;
 $$;
 
--- With an id: from the month given, the cost is as described here; the earlier row ends the month before.
+-- With an id: from the month given, the cost is as described here; the earlier row ends the month before, and so does any
+-- row before that one. A row is changed once. After that the row that replaced it is the one to change: a page that was opened
+-- earlier, or the same form sent twice, would otherwise count two amounts in the same months.
 create function public.fin_save_regular_cost(p_org uuid, p jsonb)
 returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   o private.fin_regular_costs;
   n private.fin_regular_costs;
+  b private.fin_regular_costs;
   v_keys constant text[] := array['id', 'location_id', 'company_id', 'name', 'line', 'area', 'net_pence', 'from_month', 'to_month'];
 begin
   if not coalesce(private.fin_can(p_org, 'finance.bills'), false) then
@@ -371,6 +393,7 @@ begin
   n.from_month := date_trunc('month', n.from_month)::date;
   n.to_month := date_trunc('month', n.to_month)::date;
   if n.area is null and exists (select 1 from private.fin_lines l where l.key = n.line and not l.by_area) then n.area := 'shared'; end if;
+  perform private.fin_check_ahead(p_org, greatest(n.from_month, n.to_month));
   if n.from_month is null or n.to_month < n.from_month then
     raise exception 'Choose the month it starts, and a last month that is not earlier.' using errcode = '22023';
   end if;
@@ -381,7 +404,17 @@ begin
   if n.id is not null then
     select * into o from private.fin_regular_costs c where c.id = n.id and c.organisation_id = p_org for update;
     if o.id is null then raise exception 'That cost was not found.' using errcode = '22023'; end if;
+    if o.replaced_by is not null then
+      perform private.require_finance(p_org, 'finance.bills', o.location_id);
+      raise exception 'This cost was already changed. Nothing was saved. Open it again in the list and change the newest amount.' using errcode = '22023';
+    end if;
     perform private.fin_end_cost(p_org, o, (greatest(o.from_month, n.from_month) - interval '1 month')::date);
+    for b in with recursive earlier as (
+               select c.* from private.fin_regular_costs c where c.replaced_by = o.id
+               union all select c.* from earlier e join private.fin_regular_costs c on c.replaced_by = e.id)
+             select e.* from earlier e where e.to_month >= greatest(e.from_month, n.from_month) loop
+      perform private.fin_end_cost(p_org, b, (greatest(b.from_month, n.from_month) - interval '1 month')::date);
+    end loop;
   end if;
   perform private.fin_ensure_company(p_org);
   n.company_id := coalesce(n.company_id, private.fin_company_of(p_org, n.location_id));
@@ -389,6 +422,7 @@ begin
   insert into private.fin_regular_costs (organisation_id, location_id, company_id, name, line, area, net_pence, from_month, to_month, created_by)
   values (p_org, n.location_id, n.company_id, n.name, n.line, n.area, n.net_pence, n.from_month, n.to_month, (select auth.uid()))
   returning id into n.id;
+  update private.fin_regular_costs c set replaced_by = n.id where c.id = o.id;
   perform private.fin_mark_stale(p_org, n.location_id is null, n.location_id, n.from_month, n.to_month);
   perform private.fin_audit(p_org, case when o.id is null then 'insert' else 'update' end, 'fin_regular_costs', n.id,
     array(select k from jsonb_object_keys(p) k where k <> 'id' order by k));
@@ -431,6 +465,7 @@ begin
     raise exception 'You do not have permission to do that.' using errcode = '42501';
   end if;
   perform private.fin_check_day(p_to_month);
+  perform private.fin_check_ahead(p_org, p_to_month);
   perform private.fin_lock(p_org);
   select * into o from private.fin_regular_costs c where c.id = p_id and c.organisation_id = p_org for update;
   if o.id is null then raise exception 'That cost was not found.' using errcode = '22023'; end if;
@@ -443,7 +478,7 @@ end;
 $$;
 
 create function public.fin_regular_costs(p_org uuid, p_location uuid)
-returns table (id uuid, location_id uuid, company_id uuid, name text, line text, area text, net_pence bigint, from_month date, to_month date)
+returns table (id uuid, location_id uuid, company_id uuid, name text, line text, area text, net_pence bigint, from_month date, to_month date, replaced_by uuid)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
@@ -458,7 +493,7 @@ begin
   v_whole := private.fin_whole_business(p_org);
   v_mine := array(select private.fin_locations(p_org));
   return query
-  select c.id, c.location_id, c.company_id, c.name, c.line, c.area, c.net_pence, c.from_month, c.to_month
+  select c.id, c.location_id, c.company_id, c.name, c.line, c.area, c.net_pence, c.from_month, c.to_month, c.replaced_by
   from private.fin_regular_costs c
   where c.organisation_id = p_org and (v_pay or private.fin_line_figure(c.line) is distinct from 'wages')
     and case when p_location is not null then c.location_id = p_location
@@ -492,14 +527,16 @@ language sql stable security definer set search_path = '' as $$
   group by x.line, x.area;
 $$;
 
--- p_net_pence null: take the amount away. Refused when the business has chosen another source for these sales that month.
-create function public.fin_save_sales(p_org uuid, p_location uuid, p_figure text, p_month date, p_net_pence bigint)
+-- p_net_pence null: take the amount away. Refused when the business has chosen another source for these sales that month, and
+-- when p_was_pence, the amount the person had in front of them (null: none), is not the one that is saved.
+create function public.fin_save_sales(p_org uuid, p_location uuid, p_figure text, p_month date, p_net_pence bigint, p_was_pence bigint default null)
 returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   m0 constant date := date_trunc('month', p_month)::date;
   s record;
   v_found boolean;
+  v_now bigint;
 begin
   if p_location is null then raise exception 'Choose a property.' using errcode = '22023'; end if;
   perform private.require_finance(p_org, 'finance.bills', p_location);
@@ -512,7 +549,10 @@ begin
   end if;
   perform private.fin_lock(p_org);
   perform private.fin_check_open(p_org, p_location, m0, m0);
-  select true into v_found from private.fin_sales x where x.location_id = p_location and x.figure = p_figure and x.month = m0;
+  select true, x.net_pence into v_found, v_now from private.fin_sales x where x.location_id = p_location and x.figure = p_figure and x.month = m0;
+  if v_now is distinct from p_was_pence and v_now is distinct from p_net_pence then
+    raise exception 'Someone changed this amount after you opened the page. Open the month again to see it, then make your change.' using errcode = '22023';
+  end if;
   if p_net_pence is null then
     if v_found is null then return; end if;
     delete from private.fin_sales x where x.location_id = p_location and x.figure = p_figure and x.month = m0;
@@ -602,7 +642,7 @@ language sql stable security definer set search_path = '' as $$
                               filter (where t.listed and t.kind = 'regular'), '[]'),
     'sales_months', coalesce(jsonb_agg(t.from_month order by t.n) filter (where t.listed and t.kind = 'sales'), '[]'),
     'more', case when p_figure = 'wages' and not coalesce(private.fin_sees_pay(p_org), false) then 0 else count(*) filter (where not t.listed) end,
-    'pay_costs', p_figure = 'wages')
+    'pay_costs', p_figure = 'wages' and not coalesce(private.fin_sees_pay(p_org), false))
   from told t having count(*) > 0;
 $$;
 
@@ -618,4 +658,4 @@ end;
 $g$;
 grant execute on function public.fin_save_bill(uuid, jsonb), public.fin_void_bill(uuid, uuid, text), public.fin_bills(uuid, uuid, date, date),
   public.fin_save_regular_cost(uuid, jsonb), public.fin_end_regular_cost(uuid, uuid, date), public.fin_regular_costs(uuid, uuid),
-  public.fin_save_sales(uuid, uuid, text, date, bigint), public.fin_sales(uuid, uuid, date, date) to authenticated;
+  public.fin_save_sales(uuid, uuid, text, date, bigint, bigint), public.fin_sales(uuid, uuid, date, date) to authenticated;

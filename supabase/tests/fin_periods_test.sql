@@ -206,7 +206,8 @@ begin
   perform pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, '{"supplier_name": "Insurer", "bill_date": "2026-04-02", "line": "insurance", "net_pence": 700}'));
   r := pg_temp.pl(uo, org, null, '2026-04-01', 'insurance'); if r <> 'shared 700 open, shared missing open, shared missing open' then v := v || ' business ' || r; end if;
   perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''business_wide'')', org, loc, 'insurance'));
-  r := pg_temp.pl(uo, org, null, '2026-04-01', 'insurance'); if r <> 'shared 700 open, shared missing open, shared held_by_business open' then v := v || ' one covered ' || r; end if;
+  r := pg_temp.pl(uo, org, null, '2026-04-01', 'insurance'); -- the two properties come in the order of their ids
+  if r not in ('shared 700 open, shared missing open, shared held_by_business open', 'shared 700 open, shared held_by_business open, shared missing open') then v := v || ' one covered ' || r; end if;
   if pg_temp.close(uo, org, loc2, '2026-04-01', 'locked') not like 'ERR:22023%' then v := v || ' locked with insurance missing;'; end if;
   r := pg_temp.close(uo, org, loc, '2026-04-01', 'locked'); if r <> '' then v := v || ' covered but refused ' || r; end if;
   r := pg_temp.pl(uo, org, loc, '2026-03-01', 'insurance'); if r <> 'shared missing open' then v := v || ' March has no such bill ' || r; end if;

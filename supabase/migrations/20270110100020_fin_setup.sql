@@ -142,6 +142,7 @@ create table private.fin_month_runs (
   month date not null check (extract(day from month) = 1),
   worked_out_at timestamptz not null default now(),
   seen bigint not null default 0,
+  records text not null default '',       -- private.fin_records_stamp() when it started
   unique nulls not distinct (organisation_id, location_id, month),
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id) on delete cascade
 );
@@ -203,6 +204,11 @@ begin
 end;
 $$;
 
+-- How many months from now a cost can be entered for. The screens read it from public.fin_setup().
+create function private.fin_months_ahead()
+returns integer
+language sql immutable set search_path = '' as $$ select 36; $$;
+
 -- One saver at a time per business. Working a month out does not take this lock (private.fin_refresh_lock does).
 create function private.fin_lock(p_org uuid)
 returns void
@@ -228,14 +234,53 @@ begin
 end;
 $$;
 
--- Worked out, no older than p_older (null: any age), and nothing has changed since it started.
+-- What the takings, stock, events, treatments and repairs of a month were, in a few numbers: any new, changed or removed
+-- record gives other ones. They are saved in other parts of Taventra, which know nothing about Finance and mark nothing.
+-- p_location null: every property. Hours and pay are left out: people clock in all day, and 15 minutes is soon enough.
+create function private.fin_records_stamp(p_org uuid, p_location uuid, p_month date)
+returns text
+language sql stable security definer set search_path = '' as $$
+  with t as (
+    select date_trunc('month', p_month)::date as m0, (date_trunc('month', p_month) + interval '1 month')::date as m1,
+           date_trunc('month', p_month)::date::timestamp at time zone 'Europe/London' as t0,
+           (date_trunc('month', p_month) + interval '1 month')::date::timestamp at time zone 'Europe/London' as t1
+  ), x as (
+    select concat_ws('|', r.id, r.day, r.starts_at, r.stream, r.source, r.net_pence) as v
+    from t join public.sales_records r on r.organisation_id = p_org and r.day between t.m0 - 1 and t.m1
+    where p_location is null or r.location_id = p_location
+    union all
+    select concat_ws('|', m.id, m.quantity_change, m.unit_cost_pence)
+    from t join public.st_movements m on m.organisation_id = p_org and m.occurred_at >= t.t0 and m.occurred_at < t.t1
+    where m.kind in ('delivery', 'waste') and (p_location is null or m.location_id = p_location)
+    union all
+    select concat_ws('|', e.id, e.status, d.quoted_total_pence, md5(f.content::text),
+                     (select sum(i.total_pence) || '/' || count(*) from public.ev_invoices i where i.event_id = e.id and i.organisation_id = p_org))
+    from t join public.ev_events e on e.organisation_id = p_org and e.starts_at >= t.t0 and e.starts_at < t.t1
+    left join public.ev_event_details d on d.event_id = e.id
+    left join public.ev_invoice_drafts f on f.event_id = e.id and f.kind = 'final'
+    where p_location is null or e.location_id = p_location
+    union all
+    select concat_ws('|', a.id, a.status, a.price_pence, 'vat', a.vat_rate_bp)
+    from t join public.spa_appointments a on a.organisation_id = p_org and a.starts_at >= t.t0 and a.starts_at < t.t1
+    where p_location is null or a.location_id = p_location
+    union all
+    select concat_ws('|', j.id, c.id, c.cost_pence)
+    from t join public.mt_jobs j on j.organisation_id = p_org and j.fixed_at >= t.t0 and j.fixed_at < t.t1
+    join public.mt_job_costs c on c.job_id = j.id
+    where j.status = 'fixed' and (p_location is null or j.location_id = p_location)
+  )
+  select count(*) || ' ' || coalesce(sum(hashtextextended(x.v, 0)::numeric), 0) from x;
+$$;
+
+-- Worked out, and nothing in Finance has changed since it started. With p_older also: no longer ago than that, and no
+-- new records in the other parts of Taventra.
 create function private.fin_is_fresh(p_org uuid, p_location uuid, p_month date, p_older interval)
 returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from private.fin_month_runs r
     where r.organisation_id = p_org and r.location_id is not distinct from p_location and r.month = p_month
-      and (p_older is null or r.worked_out_at > now() - p_older)
+      and (p_older is null or (r.worked_out_at > now() - p_older and r.records = private.fin_records_stamp(p_org, p_location, p_month)))
       and not exists (select 1 from private.fin_month_changes c
                       where c.organisation_id = p_org and c.number > r.seen and p_month between c.from_month and c.to_month
                         and (c.everywhere or c.location_id is not distinct from p_location)));
@@ -342,13 +387,38 @@ declare
   v_whole boolean := private.fin_whole_business(p_org);
   v_mine uuid[] := array(select private.fin_locations(p_org));
   v_today date := private.org_today(p_org);
+  v_open jsonb;
+  v_closed jsonb;
 begin
   if not coalesce(private.fin_can(p_org, 'finance.view'), false) then
     raise exception 'You do not have permission to do that.' using errcode = '42501';
   end if;
   s := private.fin_settings_of(p_org);
+  select coalesce(jsonb_agg(x.place order by x.name, x.id) filter (where x.last_month is null), '[]'),
+         coalesce(jsonb_agg(x.place || jsonb_build_object('last_month', x.last_month) order by x.name, x.id) filter (where x.last_month is not null), '[]')
+  into v_open, v_closed
+  from (select l.id, l.name, date_trunc('month', l.archived_at)::date as last_month, jsonb_build_object('id', l.id, 'name', l.name,
+            'company_id', private.fin_company_of(p_org, l.id),
+            'not_used', (select coalesce(jsonb_agg(n.line order by n.line), '[]') from (select distinct u.line from private.fin_not_used u where u.location_id = l.id) n
+                         where private.fin_line_state(p_org, l.id, n.line, v_today) = 'not_used'),
+            'business_wide', (select coalesce(jsonb_agg(n.line order by n.line), '[]') from (select distinct u.line from private.fin_not_used u where u.location_id = l.id) n
+                              where private.fin_line_state(p_org, l.id, n.line, v_today) = 'business_wide'),
+            'line_choices', (select coalesce(jsonb_agg(jsonb_build_object('line', n.line, 'from_month', n.from_month, 'state', n.state) order by n.line, n.from_month), '[]')
+                             from private.fin_not_used n where n.location_id = l.id),
+            'sources', (select jsonb_object_agg(f, jsonb_build_object('owner', x.owner, 'provider', x.provider,
+                                 'connected', x.connected, 'chosen', x.chosen))
+                        from unnest(array['sales_rooms', 'sales_food_drink', 'sales_events', 'sales_spa', 'sales_other', 'stock', 'cleaning', 'repairs', 'wages', 'agency']) f
+                        cross join lateral private.fin_source(p_org, l.id, f, private.org_today(p_org)) x),
+            -- every choice with its first day (2000-01-01: from the beginning)
+            'choices', (select coalesce(jsonb_agg(jsonb_build_object('figure', c.figure, 'from_day', c.from_day, 'owner', c.owner,
+                                 'provider', c.provider) order by c.figure, c.from_day), '[]') from private.fin_sources c where c.location_id = l.id),
+            -- the real systems that have sent sales, to choose from when two send the same figure
+            'providers', (select coalesce(jsonb_agg(distinct r.source), '[]') from public.sales_records r
+                          where r.organisation_id = p_org and r.location_id = l.id and r.source <> 'manual' and r.source !~ '^mock_')) as place
+        from public.locations l where l.organisation_id = p_org and l.id = any (v_mine)) x;
   return jsonb_build_object(
     'whole_business', v_whole,
+    'months_ahead', private.fin_months_ahead(),
     'sees_pay', coalesce(private.fin_sees_pay(p_org), false),
     'settings', to_jsonb(s) - 'organisation_id' - 'updated_by' || jsonb_build_object('day_ends_at', to_char(s.day_ends_at, 'HH24:MI')),
     'companies', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'year_start_month', c.year_start_month,
@@ -360,26 +430,9 @@ begin
     -- every choice with its first month (2000-01-01: from the beginning)
     'line_choices', (select coalesce(jsonb_agg(jsonb_build_object('line', n.line, 'from_month', n.from_month, 'state', n.state) order by n.line, n.from_month), '[]')
                      from private.fin_not_used n where n.organisation_id = p_org and n.location_id is null),
-    'locations', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'name', l.name,
-                    'company_id', private.fin_company_of(p_org, l.id),
-                    'not_used', (select coalesce(jsonb_agg(n.line order by n.line), '[]') from (select distinct u.line from private.fin_not_used u where u.location_id = l.id) n
-                                 where private.fin_line_state(p_org, l.id, n.line, v_today) = 'not_used'),
-                    'business_wide', (select coalesce(jsonb_agg(n.line order by n.line), '[]') from (select distinct u.line from private.fin_not_used u where u.location_id = l.id) n
-                                      where private.fin_line_state(p_org, l.id, n.line, v_today) = 'business_wide'),
-                    'line_choices', (select coalesce(jsonb_agg(jsonb_build_object('line', n.line, 'from_month', n.from_month, 'state', n.state) order by n.line, n.from_month), '[]')
-                                     from private.fin_not_used n where n.location_id = l.id),
-                    'sources', (select jsonb_object_agg(f, jsonb_build_object('owner', x.owner, 'provider', x.provider,
-                                         'connected', x.connected, 'chosen', x.chosen))
-                                from unnest(array['sales_rooms', 'sales_food_drink', 'sales_events', 'sales_spa', 'sales_other', 'stock', 'cleaning', 'repairs', 'wages', 'agency']) f
-                                cross join lateral private.fin_source(p_org, l.id, f, private.org_today(p_org)) x),
-                    -- every choice with its first day (2000-01-01: from the beginning)
-                    'choices', (select coalesce(jsonb_agg(jsonb_build_object('figure', c.figure, 'from_day', c.from_day, 'owner', c.owner,
-                                         'provider', c.provider) order by c.figure, c.from_day), '[]') from private.fin_sources c where c.location_id = l.id),
-                    -- the real systems that have sent sales, to choose from when two send the same figure
-                    'providers', (select coalesce(jsonb_agg(distinct r.source), '[]') from public.sales_records r
-                                  where r.organisation_id = p_org and r.location_id = l.id and r.source <> 'manual' and r.source !~ '^mock_'))
-                    order by l.name, l.id), '[]')
-                  from public.locations l where l.organisation_id = p_org and l.archived_at is null and l.id = any (v_mine)),
+    'locations', v_open,
+    -- closed for good, with the last month that still counts (private.fin_scope)
+    'closed_locations', v_closed,
     'departments', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name, 'location_id', d.location_id,
                       'area', private.fin_department_area(d.id),
                       'chosen', exists (select 1 from private.fin_department_areas a where a.department_id = d.id)) order by d.name, d.id), '[]')
@@ -475,10 +528,11 @@ begin
 end;
 $$;
 
--- From p_from on, this owner counts the figure; choices that started later are replaced. p_from null: for all time.
+-- From p_from on, this owner counts the figure; choices that start later are replaced. p_from null: for all time.
 -- p_owner null: choices that start on p_from or later are taken back.
--- p_confirm_stops: needed when bills, regular costs or typed sales that count now would stop counting. Without it nothing changes
--- and the error's detail lists them: {"bills": [...], "regular_costs": [...], "sales_months": [...], "more": 0, "pay_costs": false}.
+-- p_confirm_stops: needed when bills, regular costs or typed sales that count now would stop counting, or when choices with a later
+-- start would be replaced by this one. Without it nothing changes and the error's detail lists them: {"bills": [...],
+-- "regular_costs": [...], "sales_months": [...], "more": 0, "pay_costs": false, "later": [{"from": ..., "choice": ..., "provider": ...}]}.
 create function public.fin_set_source(p_org uuid, p_location uuid, p_figure text, p_owner text, p_provider text, p_from date default null,
   p_confirm_stops boolean default false)
 returns void
@@ -487,6 +541,7 @@ declare
   v_from date := coalesce(p_from, date '2000-01-01');
   v_counted private.fin_counted[];
   v_stops jsonb;
+  v_later jsonb;
 begin
   if p_location is null then raise exception 'Choose a property.' using errcode = '22023'; end if;
   perform private.require_finance(p_org, 'finance.manage', p_location);
@@ -500,15 +555,24 @@ begin
       or (select s.owner from private.fin_source(p_org, p_location, p_figure, v_from - 1) s) <> 'takings') then
     raise exception 'Choose the first day of a month. Only a change from one till to another can be on any day.' using errcode = '22023';
   end if;
-  if not coalesce(p_confirm_stops, false) then v_counted := array(select c from private.fin_counting(p_org, p_location, p_figure, v_from) c); end if;
+  if not coalesce(p_confirm_stops, false) then
+    v_counted := array(select c from private.fin_counting(p_org, p_location, p_figure, v_from) c);
+    if p_owner is not null then
+      select jsonb_agg(jsonb_build_object('from', s.from_day, 'choice', s.owner, 'provider', s.provider) order by s.from_day) into v_later
+      from private.fin_sources s where s.location_id = p_location and s.figure = p_figure and s.from_day > v_from;
+    end if;
+  end if;
   delete from private.fin_sources s where s.location_id = p_location and s.figure = p_figure and s.from_day >= v_from;
   if p_owner is not null then
     insert into private.fin_sources (organisation_id, location_id, figure, from_day, owner, provider)
     values (p_org, p_location, p_figure, v_from, p_owner, p_provider);
   end if;
   v_stops := private.fin_stops(p_org, p_location, p_figure, v_from, v_counted);
-  if v_stops is not null then
-    raise exception 'Some amounts that were typed in would stop counting. Check them, then confirm.' using errcode = '22023', detail = v_stops::text;
+  if v_stops is not null or v_later is not null then
+    raise exception '%', case when v_stops is null then 'This would replace choices with a later start. Check them, then confirm.'
+                              else 'Some amounts that were typed in would stop counting. Check them, then confirm.' end
+      using errcode = '22023', detail = (coalesce(v_stops, '{"bills": [], "regular_costs": [], "sales_months": [], "more": 0, "pay_costs": false}')
+                                         || jsonb_build_object('later', coalesce(v_later, '[]')))::text;
   end if;
   -- the business's own figures depend on who counts what at its properties
   perform private.fin_mark_stale(p_org, false, x, p_from, null) from unnest(array[p_location, null]) x;
@@ -547,11 +611,12 @@ $$;
 
 -- p_state: 'used' (it must be entered), 'not_used', or 'business_wide' (a cost of the whole business covers this property).
 -- p_location null: depreciation, interest and tax of the business itself, 'used' or 'not_used'.
--- From p_from on (null: for all time); choices that start later are replaced. Sales that a property does not have: the source 'none'.
-create function public.fin_set_not_used(p_org uuid, p_location uuid, p_line text, p_state text, p_from date default null)
+-- From p_from on (null: for all time); choices that start later are replaced, once p_confirm_later says so: without it nothing
+-- changes and the error's detail lists them, {"later": [{"from": ..., "choice": ...}]}. Sales that a property does not have: the source 'none'.
+create function public.fin_set_not_used(p_org uuid, p_location uuid, p_line text, p_state text, p_from date default null, p_confirm_later boolean default false)
 returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_from date := coalesce(p_from, date '2000-01-01');
+declare v_from date := coalesce(p_from, date '2000-01-01'); v_later jsonb;
 begin
   perform private.require_finance(p_org, 'finance.manage', p_location);
   if not exists (select 1 from private.fin_lines x where x.key = p_line and x.section not in ('sales', 'memo')) then
@@ -563,6 +628,13 @@ begin
   perform private.fin_check_day(p_from);
   if extract(day from v_from) <> 1 then raise exception 'Choose the first day of a month.' using errcode = '22023'; end if;
   perform private.fin_lock(p_org);
+  if not coalesce(p_confirm_later, false) then
+    select jsonb_agg(jsonb_build_object('from', n.from_month, 'choice', n.state) order by n.from_month) into v_later from private.fin_not_used n
+    where n.organisation_id = p_org and n.location_id is not distinct from p_location and n.line = p_line and n.from_month > v_from;
+    if v_later is not null then
+      raise exception 'This would replace choices with a later start. Check them, then confirm.' using errcode = '22023', detail = jsonb_build_object('later', v_later)::text;
+    end if;
+  end if;
   delete from private.fin_not_used n
   where n.organisation_id = p_org and n.location_id is not distinct from p_location and n.line = p_line and n.from_month >= v_from;
   if private.fin_line_state(p_org, p_location, p_line, v_from) <> p_state then
@@ -587,4 +659,4 @@ end;
 $g$;
 grant execute on function public.fin_setup(uuid), public.fin_save_settings(uuid, jsonb), public.fin_save_company(uuid, uuid, text, integer),
   public.fin_set_location_company(uuid, uuid, uuid), public.fin_set_source(uuid, uuid, text, text, text, date, boolean),
-  public.fin_set_department_area(uuid, uuid, text), public.fin_set_not_used(uuid, uuid, text, text, date) to authenticated;
+  public.fin_set_department_area(uuid, uuid, text), public.fin_set_not_used(uuid, uuid, text, text, date, boolean) to authenticated;

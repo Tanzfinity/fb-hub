@@ -1,12 +1,12 @@
 -- Taventra Hub · Finance 3/6: bills and regular monthly costs.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 3.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE COSTS TESTS PASSED (17/17)". Development database only.
+-- Self-rolling-back. success → "FINANCE COSTS TESTS PASSED (20/20)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
   org uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; d_kt uuid;
-  v text; r text; n bigint; b1 uuid; b2 uuid; c1 uuid; c2 uuid; sup_b uuid; passed int := 0; fails text[] := '{}';
+  v text; r text; k text; n bigint; b1 uuid; b2 uuid; c1 uuid; c2 uuid; sup_b uuid; passed int := 0; fails text[] := '{}';
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
 begin
   execute $f$
@@ -251,7 +251,7 @@ begin
      or not exists (select 1 from public.audit_logs where organisation_id = org and entity_type = 'fin_sales') then v := v || ' audit;'; end if;
   perform pg_temp.as_user(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc, 'sales_spa', 'takings'));
   if pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 100)', org, loc, 'sales_spa', '2026-03-01')) not like 'ERR:22023%takings%' then v := v || ' typed beside chosen takings;'; end if;
-  r := pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, null)', org, loc, 'sales_rooms', '2026-03-01')); if r <> '' then v := v || ' remove ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, null, 123456)', org, loc, 'sales_rooms', '2026-03-01')); if r <> '' then v := v || ' remove ' || r; end if;
   if pg_temp.as_user(uo, format('select count(*) from public.fin_sales(%L, %L, %L, %L)', org, loc, '2026-01-01', '2026-12-01')) <> '0' then v := v || ' not removed;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('C16' || v); end if;
 
@@ -300,9 +300,70 @@ begin
   insert into public.role_permissions (organisation_id, role_id, permission_key) select org, id, 'finance.manage' from public.roles where organisation_id = org and key = 'general_manager' on conflict do nothing;
   r := pg_temp.src(ug, org, loc, 'wages', 'none', null, false); if r not like '22023%"pay_costs": true%' or r ~ 'Payroll|2026' then v := v || ' wages without pay access ' || r; end if;
   if pg_temp.src(uo, org, loc, 'wages', 'none', null, false) not like '22023%Payroll of Pat%' then v := v || ' wages;'; end if;
+  -- somebody who sees every wage in the list is not told of costs they cannot see
+  r := pg_temp.src(uo, org, loc, 'wages', 'none', null, false); if r not like '%"pay_costs": false%' then v := v || ' hidden costs for a pay reader ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('C17' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE COSTS TESTS FAILED (%/17): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE COSTS TESTS PASSED (%/17)', passed;
+  -- C18 a regular cost is changed once from each row: whatever is sent, a month has one amount
+  v := '';
+  delete from private.fin_regular_costs where organisation_id = org;
+  execute $f$
+    create function pg_temp.rent(p_uid uuid, p_org uuid, p_loc uuid, p_id text, p_pence bigint, p_from text) returns text language sql as $b$
+      select pg_temp.as_user(p_uid, format('select public.fin_save_regular_cost(%L, %L)', p_org, jsonb_strip_nulls(jsonb_build_object('id', p_id, 'location_id', p_loc,
+        'name', 'Rent', 'line', 'rent', 'net_pence', p_pence, 'from_month', p_from))));
+    $b$ $f$;
+  c1 := pg_temp.rent(uo, org, loc, null, 100, '2026-06-01')::uuid;
+  c2 := pg_temp.rent(uo, org, loc, c1::text, 200, '2026-07-01')::uuid;
+  -- the same form again, and a third change sent from a page that still shows the first row
+  if pg_temp.rent(uo, org, loc, c1::text, 200, '2026-07-01') not like 'ERR:22023%already changed%' then v := v || ' sent twice;'; end if;
+  if pg_temp.rent(uo, org, loc, c1::text, 300, '2026-09-01') not like 'ERR:22023%already changed%' then v := v || ' from the old row;'; end if;
+  if pg_temp.rent(uo, org, loc, c1::text, 300, '2026-06-01') not like 'ERR:22023%already changed%' then v := v || ' from the old row, its first month;'; end if;
+  r := pg_temp.rent(uo, org, loc, c2::text, 300, '2026-09-01'); if r like 'ERR%' then v := v || ' from the new row ' || r; else c2 := r::uuid; end if;
+  r := pg_temp.as_user(ug, format('select string_agg(net_pence || %L || (replaced_by is not null), %L order by from_month) from public.fin_regular_costs(%L, %L)', ' ', ',', org, loc));
+  if r is distinct from '100 true,200 true,300 false' then v := v || ' list ' || r; end if;
+  -- a change that starts before the row does takes those months from the rows before it
+  r := pg_temp.rent(uo, org, loc, c2::text, 400, '2026-08-01'); if r like 'ERR%' then v := v || ' earlier ' || r; end if;
+  select string_agg(extract(month from m) || ':' || (select coalesce(string_agg(c.net_pence::text, '+'), 'none') from private.fin_regular_costs c
+    where c.location_id = loc and c.from_month <= m and (c.to_month is null or c.to_month >= m)), ' ' order by m) into r
+  from generate_series(date '2026-05-01', '2026-10-01', interval '1 month') m;
+  if r is distinct from '5:none 6:100 7:200 8:400 9:400 10:400' then v := v || ' by month ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C18' || v); end if;
+
+  -- C19 a form that was opened before somebody else saved never overwrites what they saved
+  v := '';
+  b1 := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'supplier_name', 'Stale Ltd'))::uuid;
+  execute format('select pg_temp.as_user(%L, %L)', uo, format('select seen from public.fin_bills(%L, %L, %L, %L) where id = %L', org, loc, '2026-01-01', '2026-12-01', b1)) into k;
+  if k like 'ERR%' or k = '' then v := v || ' no version ' || k; end if;
+  r := pg_temp.bill(ug, org, jsonb_build_object('id', b1, 'seen', k, 'location_id', loc, 'supplier_name', 'Stale Ltd', 'net_pence', 20000)); if r like 'ERR%' then v := v || ' first ' || r; end if;
+  if pg_temp.bill(uo, org, jsonb_build_object('id', b1, 'seen', k, 'location_id', loc, 'supplier_name', 'Stale Ltd', 'net_pence', 30000)) not like 'ERR:22023%changed%' then v := v || ' second save;'; end if;
+  if pg_temp.bill(uo, org, jsonb_build_object('id', b1, 'location_id', loc, 'supplier_name', 'Stale Ltd', 'net_pence', 30000)) not like 'ERR:22023%changed%' then v := v || ' without a version;'; end if;
+  if (select net_pence from private.fin_bills where id = b1) is distinct from 20000 then v := v || ' overwritten;'; end if;
+  delete from private.fin_sources where location_id = loc and figure = 'sales_other';
+  r := pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 100, null)', org, loc, 'sales_other', '2026-04-01')); if r <> '' then v := v || ' sales ' || r; end if;
+  -- saved twice: the amount is already there
+  r := pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 100, null)', org, loc, 'sales_other', '2026-04-01')); if r <> '' then v := v || ' the same again ' || r; end if;
+  foreach r in array array['200, null', 'null, 50', '200, 50'] loop
+    if pg_temp.as_user(ug, format('select public.fin_save_sales(%L, %L, %L, %L, %s)', org, loc, 'sales_other', '2026-04-01', r)) not like 'ERR:22023%changed%' then v := v || ' stale sales ' || r; end if;
+  end loop;
+  r := pg_temp.as_user(ug, format('select public.fin_save_sales(%L, %L, %L, %L, 200, 100)', org, loc, 'sales_other', '2026-04-01')); if r <> '' then v := v || ' fresh sales ' || r; end if;
+  if (select net_pence from private.fin_sales where location_id = loc and figure = 'sales_other' and month = '2026-04-01') is distinct from 200 then v := v || ' sales kept;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C19' || v); end if;
+
+  -- C20 no month further ahead than the screens can open: 36 months from now
+  v := '';
+  for n, k in select x.n, (date_trunc('month', private.org_today(org)) + make_interval(months => x.n::integer))::date::text from (values (36), (37)) x(n) loop
+    foreach r in array array[
+      pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'from_month', k)),
+      pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'from_month', (k::date - interval '1 month')::date, 'to_month', k)),
+      pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'bill_date', k)),
+      pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Far', 'line', 'it', 'net_pence', 5, 'from_month', k))),
+      pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Far', 'line', 'it', 'net_pence', 5, 'from_month', '2026-01-01', 'to_month', k)))] loop
+      if (r like 'ERR:22023%36 months%') is distinct from (n = 37) then v := v || ' ' || k || ' ' || r; end if;
+    end loop;
+  end loop;
+  if v = '' then passed := passed + 1; else fails := fails || ('C20' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE COSTS TESTS FAILED (%/20): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE COSTS TESTS PASSED (%/20)', passed;
 end;
 $t$;

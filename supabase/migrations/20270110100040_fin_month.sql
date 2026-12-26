@@ -205,6 +205,7 @@ declare
   m1 constant date := (date_trunc('month', p_month) + interval '1 month - 1 day')::date;
   s private.fin_settings := private.fin_settings_of(p_org);
   v_seen bigint;
+  v_records text;
   x record;
   f record;
   c record;
@@ -234,6 +235,7 @@ begin
   end if;
   -- before anything is read: a change saved from here on makes this month out of date again
   v_seen := coalesce((select max(h.number) from private.fin_month_changes h where h.organisation_id = p_org), 0);
+  v_records := private.fin_records_stamp(p_org, p_location, m0);
   delete from private.fin_month_rows r where r.organisation_id = p_org and r.location_id is not distinct from p_location and r.month = m0;
 
   -- Costs that nothing else in Taventra counts
@@ -375,7 +377,8 @@ begin
                        and r.line like 'stock\_%')
        and not private.fin_covered(p_org, p_location, 'stock_food', m0) then
       insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
-      values (p_org, p_location, m0, 'food_drink', 'stock_food', 'missing', 'not_entered');
+      -- a bill would be refused where Stock counts the purchases
+      values (p_org, p_location, m0, 'food_drink', 'stock_food', 'missing', case when f.owner = 'stock' then 'stock_not_entered' else 'not_entered' end);
     end if;
 
     -- Costs that every business has: missing until entered, marked as not used here, or covered by the whole business.
@@ -413,8 +416,8 @@ begin
     end loop;
   end if;
 
-  insert into private.fin_month_runs (organisation_id, location_id, month, seen) values (p_org, p_location, m0, v_seen)
-  on conflict (organisation_id, location_id, month) do update set worked_out_at = now(), seen = excluded.seen;
+  insert into private.fin_month_runs (organisation_id, location_id, month, seen, records) values (p_org, p_location, m0, v_seen, v_records)
+  on conflict (organisation_id, location_id, month) do update set worked_out_at = now(), seen = excluded.seen, records = excluded.records;
 end;
 $$;
 
@@ -465,7 +468,7 @@ end;
 $$;
 
 -- One month at a time: the app asks for each month in turn. 'worked_out'; 'recent': worked out less than 15 minutes ago
--- (2 minutes when forced) and nothing has changed since; 'running': somebody else is doing it, ask again in a moment.
+-- (2 minutes when forced), and no cost, takings, stock, event, treatment or repair has changed since; 'running': somebody else is doing it, ask again in a moment.
 create function public.fin_refresh(p_org uuid, p_location uuid, p_month date, p_force boolean default false)
 returns text
 language plpgsql security definer set search_path = '' as $$

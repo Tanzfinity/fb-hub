@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 4/6: a month worked out from Taventra's own records, against a hand-worked January 2026.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 4.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE MONTH TESTS PASSED (25/25)". Development database only.
+-- Self-rolling-back. success → "FINANCE MONTH TESTS PASSED (27/27)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -430,7 +430,48 @@ begin
   r := pg_temp.f(org, loc3, '2026-05-01', 'stock_food') || ' ' || pg_temp.f(org, loc3, '2026-06-01', 'stock_food'); if r <> 'null missing none' then v := v || ' from June ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('F25' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE MONTH TESTS FAILED (%/25): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE MONTH TESTS PASSED (%/25)', passed;
+  -- F26 no stock at all: when Stock counts it, the gap is one for Stock. A bill would be refused there.
+  v := '';
+  delete from private.fin_sources where location_id = loc3;
+  delete from private.fin_not_used where location_id = loc3;
+  insert into private.fin_sources (organisation_id, location_id, figure, owner) values (org, loc3, 'sales_food_drink', 'typed');
+  insert into private.fin_sales (organisation_id, location_id, figure, month, net_pence) values (org, loc3, 'sales_food_drink', '2026-04-01', 50000) on conflict do nothing;
+  foreach k in array array['usual stock_not_entered', 'stock stock_not_entered', 'bills not_entered'] loop
+    delete from private.fin_sources where location_id = loc3 and figure = 'stock';
+    if k not like 'usual%' then insert into private.fin_sources (organisation_id, location_id, figure, owner) values (org, loc3, 'stock', split_part(k, ' ', 1)); end if;
+    r := pg_temp.f(org, loc3, '2026-04-01', 'stock_food');
+    r := r || ' ' || (select source from private.fin_month_rows where location_id = loc3 and month = '2026-04-01' and line = 'stock_food');
+    if r is distinct from 'null missing ' || split_part(k, ' ', 2) then v := v || ' ' || k || ': ' || coalesce(r, 'none'); end if;
+  end loop;
+  if v = '' then passed := passed + 1; else fails := fails || ('F26' || v); end if;
+
+  -- F27 new takings, stock, events, treatments and repairs are seen at once; without any, a month is left alone for 15 minutes
+  v := '';
+  execute $f$
+    create function pg_temp.again(p_uid uuid, p_org uuid, p_loc uuid, p_month date) returns text language sql as $b$
+      select pg_temp.as_user(p_uid, format('select public.fin_refresh(%L, %L, %L)', p_org, p_loc, p_month)) $b$ $f$;
+  perform pg_temp.again(uo, org, null, '2026-01-01');
+  r := pg_temp.again(uo, org, loc, '2026-01-01') || ' ' || pg_temp.again(uo, org, null, '2026-01-01'); if r <> 'recent recent' then v := v || ' nothing new ' || r; end if;
+  foreach k in array array[
+    format('insert into public.sales_records (organisation_id, location_id, day, stream, source, net_pence) values (%L, %L, %L, %L, %L, 4200)', org, loc, '2026-01-29', 'other', 'manual'),
+    format('update public.sales_records set net_pence = 4300 where location_id = %L and day = %L and stream = %L', loc, '2026-01-29', 'other'),
+    format('delete from public.sales_records where location_id = %L and day = %L and stream = %L', loc, '2026-01-29', 'other'),
+    format('insert into public.st_movements (organisation_id, location_id, item_id, kind, quantity_change, quantity_after, unit_cost_pence, occurred_at) select organisation_id, location_id, item_id, kind, 1, 1, 50, occurred_at from public.st_movements where location_id = %L and kind = %L and occurred_at between %L and %L limit 1', loc, 'delivery', '2026-01-02', '2026-01-30'),
+    format('insert into public.ev_event_details as d (event_id, organisation_id, quoted_total_pence) select id, organisation_id, 700 from public.ev_events where location_id = %L and starts_at between %L and %L on conflict (event_id) do update set quoted_total_pence = coalesce(d.quoted_total_pence, 0) + 100', loc, '2026-01-02', '2026-01-30'),
+    format('update public.spa_appointments set price_pence = coalesce(price_pence, 0) + 100 where location_id = %L and starts_at between %L and %L', loc, '2026-01-02', '2026-01-30'),
+    format('update public.mt_job_costs c set cost_pence = c.cost_pence + 100 from public.mt_jobs j where j.id = c.job_id and j.location_id = %L and j.fixed_at between %L and %L', loc, '2026-01-02', '2026-01-30')] loop
+    execute k;
+    get diagnostics n = row_count;
+    if n = 0 then v := v || ' touched nothing: ' || k; end if;
+    r := pg_temp.again(uo, org, loc, '2026-01-01') || ' ' || pg_temp.again(uo, org, loc, '2026-01-01'); if r <> 'worked_out recent' then v := v || ' ' || left(k, 50) || ' ' || r; end if;
+  end loop;
+  -- another month is not worked out for it
+  perform pg_temp.again(uo, org, loc, '2026-03-01');
+  insert into public.sales_records (organisation_id, location_id, day, stream, source, net_pence) values (org, loc, '2026-01-29', 'other', 'manual', 4200);
+  r := pg_temp.again(uo, org, loc, '2026-03-01') || ' ' || pg_temp.again(uo, org, null, '2026-01-01') || ' ' || pg_temp.again(ug, org, loc, '2026-01-01'); if r <> 'recent worked_out recent' then v := v || ' months ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F27' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE MONTH TESTS FAILED (%/27): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE MONTH TESTS PASSED (%/27)', passed;
 end;
 $t$;

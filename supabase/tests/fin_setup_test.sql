@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 2/6: set-up, companies, cost lines and who counts each figure.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 2.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (10/10)". Development database only.
+-- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (12/12)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -212,7 +212,7 @@ begin
   if not exists (select 1 from jsonb_array_elements(j -> 'locations') l where l ->> 'id' = loc2::text
                  and l -> 'line_choices' @> '[{"line": "rent", "state": "not_used", "from_month": "2026-04-01"}, {"line": "rent", "state": "used", "from_month": "2026-08-01"}]') then v := v || ' set-up does not list them;'; end if;
   -- an earlier start replaces the later ones
-  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L, %L)', org, loc2, 'rent', 'not_used', '2026-02-01'));
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L, %L, true)', org, loc2, 'rent', 'not_used', '2026-02-01'));
   select count(*) || ' ' || min(state) into r from private.fin_not_used where location_id = loc2 and line = 'rent';
   if r is distinct from '1 not_used' then v := v || ' replaced ' || coalesce(r, 'none'); end if;
   if pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, %L, %L)', org, loc2, 'rent', 'not_used', '2026-02-15')) not like 'ERR:22023%' then v := v || ' from the 15th;'; end if;
@@ -231,7 +231,53 @@ begin
   if pg_temp.as_user(ub, format('select public.fin_save_settings(%L, %L)', org_b, '{"step_done": "tea"}')) not like 'ERR:22023%' then v := v || ' unknown step;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S10' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/10): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE SETUP TESTS PASSED (%/10)', passed;
+  -- S11 a save that would replace choices with a later start lists them, and changes nothing until confirmed
+  v := '';
+  execute $f$
+    create function pg_temp.said(p_uid uuid, p_sql text) returns text language plpgsql as $b$
+    declare d text; m text;
+    begin
+      perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+      perform set_config('role', 'authenticated', true);
+      execute p_sql;
+      perform set_config('role', 'none', true);
+      return 'saved';
+    exception when others then
+      get stacked diagnostics d = pg_exception_detail, m = message_text;
+      perform set_config('role', 'none', true);
+      return sqlstate || ' ' || m || ' ' || coalesce(d, '');
+    end $b$ $f$;
+  delete from private.fin_sources where location_id = loc2;
+  delete from private.fin_not_used where location_id = loc2;
+  perform pg_temp.said(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, %L)', org, loc2, 'stock', x.o, x.d)) from (values (1, 'bills', '2026-02-01'), (2, 'stock', '2026-06-01'), (3, 'bills', '2026-09-01')) x(n, o, d);
+  -- the choice that starts in the same month is the one being changed
+  r := pg_temp.said(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, %L)', org, loc2, 'stock', 'none', '2026-09-01')); if r <> 'saved' then v := v || ' the last one ' || r; end if;
+  r := pg_temp.said(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, %L)', org, loc2, 'stock', 'none', '2026-06-01'));
+  if r not like '22023 %later%"from": "2026-09-01"%' or r like '%2026-06-01%' then v := v || ' from June ' || r; end if;
+  r := pg_temp.said(uo, format('select public.fin_set_source(%L, %L, %L, %L, null)', org, loc2, 'stock', 'bills'));
+  if r not like '22023 %later%2026-02-01%2026-06-01%2026-09-01%' then v := v || ' from the beginning ' || r; end if;
+  if (select count(*) from private.fin_sources where location_id = loc2 and figure = 'stock') <> 3 then v := v || ' replaced without asking;'; end if;
+  r := pg_temp.said(uo, format('select public.fin_set_source(%L, %L, %L, %L, null, null, true)', org, loc2, 'stock', 'bills')); if r <> 'saved' then v := v || ' confirmed ' || r; end if;
+  if (select count(*) from private.fin_sources where location_id = loc2 and figure = 'stock') <> 1 then v := v || ' not replaced;'; end if;
+  perform pg_temp.said(uo, format('select public.fin_set_not_used(%L, %L, %L, %L, %L)', org, loc2, 'rent', x.o, x.d)) from (values (1, 'not_used', '2026-02-01'), (2, 'business_wide', '2026-06-01')) x(n, o, d);
+  r := pg_temp.said(uo, format('select public.fin_set_not_used(%L, %L, %L, %L)', org, loc2, 'rent', 'used'));
+  if r not like '22023 %later%2026-02-01%not_used%2026-06-01%business_wide%' then v := v || ' rent ' || r; end if;
+  if (select count(*) from private.fin_not_used where location_id = loc2 and line = 'rent') <> 2 then v := v || ' rent replaced without asking;'; end if;
+  r := pg_temp.said(uo, format('select public.fin_set_not_used(%L, %L, %L, %L, null, true)', org, loc2, 'rent', 'used')); if r <> 'saved' then v := v || ' rent confirmed ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S11' || v); end if;
+
+  -- S12 a property that closed is named, with its last month, to those who covered it: its months can still have gaps
+  v := '';
+  update public.locations set archived_at = '2026-10-15' where id = loc2;
+  j := pg_temp.as_user(uo, format('select public.fin_setup(%L)', org))::jsonb;
+  if exists (select 1 from jsonb_array_elements(j -> 'locations') l where l ->> 'id' = loc2::text) then v := v || ' still open;'; end if;
+  if j #>> '{closed_locations,0,id}' is distinct from loc2::text or j #>> '{closed_locations,0,last_month}' is distinct from '2026-10-01'
+     or j #> '{closed_locations,0,sources}' is null then v := v || ' closed ' || coalesce((j -> 'closed_locations')::text, 'none'); end if;
+  j := pg_temp.as_user(ug, format('select public.fin_setup(%L)', org))::jsonb;
+  if j -> 'closed_locations' is distinct from '[]' then v := v || ' for a manager of another property ' || coalesce((j -> 'closed_locations')::text, 'none'); end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('S12' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/12): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE SETUP TESTS PASSED (%/12)', passed;
 end;
 $t$;
