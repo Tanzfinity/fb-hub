@@ -38,10 +38,13 @@ export type MissingLine = {
   places?: string[];
 };
 
+/** Wages: agency staff have hours, nobody else has, and not everybody who belongs to the property is agency staff (migration 20270110100040). */
+export const BESIDE_AGENCY = "beside_agency";
 function fixOf(line: string, status: Gap, source: string): Fix {
   if (status === "not_matched" || source === "not_in_accounts") return "accounts";
   if (status !== "missing") return "sources";
-  if (isPayLine(line)) return source.startsWith("clock") ? "pay" : "sources";
+  if (isPayLine(line))
+    return source.startsWith("clock") || source === BESIDE_AGENCY ? "pay" : "sources";
   const records = RECORDS.find((r) => source.startsWith(r));
   if (records) return records;
   if (!line.startsWith("sales_")) return "costs";
@@ -122,7 +125,7 @@ export const isBudgeted = (m: Pick<MissingLine, "source">) =>
 export const canBeNothing = (m: MissingLine) =>
   isBudgeted(m) ||
   (m.status === "missing" &&
-    (m.source === "not_entered" || m.source === "stock_not_entered") &&
+    ["not_entered", "stock_not_entered", BESIDE_AGENCY].includes(m.source) &&
     (m.line === "wages" ||
       m.fix === "costs" ||
       m.fix === "stock" ||
@@ -191,6 +194,7 @@ export function reasonFor(
   if (m.source === "accounts_and_business") return inSetup("accountsBusiness");
   if (m.source === BESIDE_ACCOUNTS)
     return isPayLine(m.line) && !can.match ? "businessAccountsPay" : inSetup("businessAccounts");
+  if (m.source === BESIDE_AGENCY) return can.enter ? "agencyOthers" : "agencyOthersAsk";
   // Where pay comes from is chosen by somebody who can see pay.
   const here = <K extends string>(key: K) =>
     isPayLine(m.line) && !can.match ? (`${key}Ask` as const) : inSetup(key);

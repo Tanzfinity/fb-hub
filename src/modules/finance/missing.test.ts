@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import messages from "@/messages/en-GB.json";
 import {
+  canBeNothing,
   daysToAsk,
   missingByProperty,
   reasonFor,
@@ -90,6 +91,19 @@ describe("missingByProperty", () => {
     expect(reasonFor(m("wages", "not_connected"), can)).toBe("payConnectAsk");
     expect(reasonFor(m("agency", "choose_source"), { ...can, match: true })).toBe("choose_source");
     expect(reasonFor(m("stock_food", "choose_source"), can)).toBe("choose_source");
+  });
+
+  it("wages beside agency staff have their own words, and can be said to be nothing", () => {
+    const list = missingByProperty([
+      row({ line: "wages", status: "missing", source: "beside_agency" }),
+      row({ line: "agency", status: "estimate", source: "clock" }),
+    ]);
+    const [m] = [...list.values()][0];
+    expect(m).toMatchObject({ line: "wages", fix: "pay" });
+    expect(canBeNothing(m)).toBe(true);
+    const can = { manage: true, whole: true };
+    expect(reasonFor(m, { ...can, enter: true })).toBe("agencyOthers");
+    expect(reasonFor(m, can)).toBe("agencyOthersAsk");
   });
 
   it("a cost in the accounts that the business pays too has its own words", () => {

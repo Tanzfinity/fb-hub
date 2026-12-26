@@ -303,6 +303,13 @@ begin
   sp := pg_temp.site(org, ug, 'Agency bill');
   perform pg_temp.as_user(ug, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', sp, 'supplier_name', 'Any Agency', 'bill_date', '2026-06-02', 'line', 'agency', 'area', 'spa', 'net_pence', 4300)));
   r := pg_temp.seen(ug, org, sp, '2026-06-01'); if r <> 'all:wages=hidden events:wages=hidden food_drink:wages=hidden other:wages=hidden rooms:wages=hidden shared:wages=hidden shared:wages=missing spa:agency=4300 spa:wages=hidden' then v := v || ' bill ' || r; end if;
+  -- one person who is not agency staff belongs there, without hours or pay: the month stays open and says why, naming nobody, until pay access says there was nothing
+  k := format('select string_agg(distinct x.source, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x where x.line = %L and x.status = %L', ',', org, sp, '2026-06-01', '2026-06-01', 'wages', 'missing');
+  if pg_temp.as_user(ug, k) <> 'beside_agency' or pg_temp.as_user(uo, k) <> 'beside_agency' then v := v || ' beside agency staff: ' || pg_temp.as_user(uo, k); end if;
+  r := pg_temp.give(uo, ug, org, sp, '2026-06-01'); if r not like 'ERR:22023:This month cannot be closed yet%' then v := v || ' closed without an answer ' || r; end if;
+  r := format('select public.fin_set_nothing_spent(%L, %L, %L, %L)', org, sp, 'wages', '2026-06-01');
+  if pg_temp.as_user(ug, r) not like 'ERR:42501%' then v := v || ' said without pay access;'; end if;
+  r := pg_temp.as_user(uo, r) || pg_temp.give(uo, ug, org, sp, '2026-06-01'); if r <> 'all:wages=0 spa:agency=4300' then v := v || ' answered ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W8' || v); end if;
 
   -- W9 typed wages say how many people they are for. The largest number of one entry that counts that month opens the one total;

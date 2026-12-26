@@ -18221,6 +18221,8 @@
         "choose_sourceAsk": "Two places have an amount. Someone who manages Finance needs to say which one counts.",
         "takingsAsk": "No takings for this month. Enter them.",
         "costsAsk": "Add a bill or a monthly cost. If there is none, someone who manages Finance can record that.",
+        "agencyOthers": "An agency cost is entered here and nobody else has hours or pay, but other people belong to this property. Enter their hours or pay. If only agency staff worked here, say that nothing was spent.",
+        "agencyOthersAsk": "An agency cost is entered here and nobody else has hours or pay, but other people belong to this property. Someone who can see pay needs to enter it, or say that nothing was spent.",
         "payConnectAsk": "No hours or pay yet. Someone who manages Finance needs to say where pay comes from.",
         "connectAsk": "Its source isn't connected. Someone who manages Finance needs to check it.",
         "belowAsk": "Enter it. If there is none, someone who manages Finance can record that.",

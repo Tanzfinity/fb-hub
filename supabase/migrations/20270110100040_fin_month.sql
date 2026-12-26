@@ -246,6 +246,7 @@ declare
   v_n integer;
   v_systems integer;
   v_ever boolean;
+  v_beside boolean;
   v_had text[];
   v_typed bigint;
   v_owner text;
@@ -480,10 +481,11 @@ begin
       end if;
       select * into f from private.fin_source(p_org, p_location, 'wages', m0);
       if f.owner = 'none' then continue; end if;
-      -- everybody who works here comes from an agency, and what that cost is entered: nobody's wages are missing
-      if not v_accounts and f.connected
-         and exists (select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id = p_location and r.month = m0 and r.line = 'agency' and r.amount_pence is not null)
-         and (select coalesce(bool_and(coalesce(sp.employment_type = 'agency', false)), false)
+      -- Everybody who works here comes from an agency, and what that cost is entered: nobody's wages are missing. With one other person who has no hours or pay they
+      -- can be: a salary that was never entered looks the same. So the month stays open until somebody who can see pay says that nothing was spent.
+      v_beside := not v_accounts and f.connected
+         and exists (select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id = p_location and r.month = m0 and r.line = 'agency' and r.amount_pence is not null);
+      if v_beside and (select coalesce(bool_and(coalesce(sp.employment_type = 'agency', false)), false)
               from public.employee_assignments ea join public.memberships m on m.id = ea.membership_id and m.deleted_at is null and (m.ends_on is null or m.ends_on >= m0)
               left join public.staff_profiles sp on sp.membership_id = m.id where ea.organisation_id = p_org and ea.location_id = p_location) then continue; end if;
       -- one row for each part of the business that sold something, so that no part shows a profit without wages
@@ -492,7 +494,7 @@ begin
           union select 'shared') loop
         insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
         values (p_org, p_location, m0, v_area, 'wages', case when f.connected or v_accounts then 'missing' else 'not_connected' end,
-                case when v_accounts then 'not_in_accounts' else 'not_entered' end);
+                case when v_accounts then 'not_in_accounts' when v_beside then 'beside_agency' else 'not_entered' end);
       end loop;
     end loop;
 
