@@ -1,4 +1,4 @@
-import { createTranslator } from "next-intl";
+import { createFormatter, createTranslator } from "next-intl";
 import { vi } from "vitest";
 import messages from "@/messages/en-GB.json";
 import { drawn } from "./drawn";
@@ -29,7 +29,10 @@ vi.mock("next-intl", async (orig) => ({
   useTranslations: (n: string) => translator(n),
   useLocale: () => "en-GB",
 }));
-vi.mock("next-intl/server", () => ({ getTranslations: async (n: string) => translator(n) }));
+vi.mock("next-intl/server", () => ({
+  getTranslations: async (n: string) => translator(n),
+  getFormatter: async () => createFormatter({ locale: "en-GB", timeZone: "Europe/London" }),
+}));
 vi.mock("next/navigation", async (orig) => ({
   ...(await orig<object>()),
   useRouter: () => ({ refresh() {}, push() {}, prefetch() {}, replace() {} }),

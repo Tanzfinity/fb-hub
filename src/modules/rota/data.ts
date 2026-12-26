@@ -1,4 +1,5 @@
 import "server-only";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchAllInWindows } from "@/lib/supabase/fetch-all";
 import { listTeam } from "@/core/people";
@@ -9,6 +10,7 @@ import { asAnnounced } from "./announced";
 import { coverage, type Cover } from "./planning";
 import { planningScope, plansDepartment } from "./scope";
 import { REFERENCE_WEEKS, workingTimeWarnings } from "./working-time";
+import { visitorsAway } from "./visitors-away";
 import { withYoungWorkers, type RotaWarning, type YoungBand } from "./young-workers";
 
 type BandRow = { membership_id: string; band: string; from_date: string; to_date: string };
@@ -71,6 +73,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     profilesRes,
     removalsRes,
     bandsRes,
+    away,
   ] = await Promise.all([
     listTeam(ws),
     // This week's shifts at every property (people also work elsewhere).
@@ -212,7 +215,9 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
           p_to: addDays(monday, 6),
         })
       : none,
+    visitorsAway(ws, supabase, monday, addDays(monday, 6)),
   ]);
+  const awayLabel = (await getTranslations("rota"))("visitorAway");
   // Departments each person is assigned to at this property (main department first).
   const memberDepts = new Map<string, string[]>();
   for (const a of [...(assignmentsRes.data ?? [])].sort(
@@ -255,12 +260,23 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
   const departments = departmentsRes.data ?? [];
   const plannable = departments.filter((d) => inScope(d.id));
   const typeNames = new Map((typesRes.data ?? []).map((t) => [t.id, t.name]));
-  const leave = (leaveRes.data ?? []).map((l) => ({
-    ...l,
-    type_name: typeNames.get(l.leave_type_id) ?? null,
-  }));
+  const leave = [
+    ...(leaveRes.data ?? []).map((l) => ({
+      ...l,
+      type_name: typeNames.get(l.leave_type_id) ?? null,
+    })),
+    // Somebody from another property: the days only, and no record to open here (no id).
+    ...away.days.map((l) => ({
+      ...l,
+      id: "",
+      status: "approved",
+      kind: "other",
+      leave_type_id: null,
+      type_name: awayLabel,
+    })),
+  ];
   const bankHolidays = new Map((bankRes.data ?? []).map((b) => [b.holiday_on, b.name]));
-  const availability = availabilityRes.data ?? [];
+  const availability = [...(availabilityRes.data ?? []), ...away.unavailable];
   const settings = peopleRes.data ?? [];
 
   let warnings: RotaWarning[] = [];
@@ -399,7 +415,7 @@ export async function candidateContext(ws: Workspace, locationId: string, monday
   const { startIso, endIso } = weekBounds(monday);
   const from = new Date(new Date(startIso).getTime() - 24 * 3600 * 1000).toISOString();
   const to = new Date(new Date(endIso).getTime() + 24 * 3600 * 1000).toISOString();
-  const [team, shiftsRes, leaveRes, availabilityRes, settingsRes] = await Promise.all([
+  const [team, shiftsRes, leaveRes, availabilityRes, settingsRes, away] = await Promise.all([
     listTeam(ws),
     fetchAll((a, b) =>
       supabase
@@ -436,6 +452,7 @@ export async function candidateContext(ws: Workspace, locationId: string, monday
       .from("rota_people")
       .select("membership_id, wtr_opt_out, contracted_hours")
       .eq("organisation_id", org),
+    visitorsAway(ws, supabase, addDays(monday, -1), addDays(monday, 7)),
   ]);
   const people = team
     .filter((m) => m.locationIds.includes(locationId))
@@ -452,12 +469,12 @@ export async function candidateContext(ws: Workspace, locationId: string, monday
       endsAt: s.ends_at,
       breakMinutes: s.break_minutes,
     })),
-    leave: (leaveRes.data ?? []).map((l) => ({
+    leave: [...(leaveRes.data ?? []), ...away.days].map((l) => ({
       membershipId: l.membership_id,
       startsOn: l.starts_on,
       endsOn: l.ends_on,
     })),
-    unavailable: (availabilityRes.data ?? []).map((a) => ({
+    unavailable: [...(availabilityRes.data ?? []), ...away.unavailable].map((a) => ({
       membershipId: a.membership_id,
       weekday: a.weekday,
       startTime: a.start_time,

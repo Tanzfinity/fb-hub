@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
 import type { Workspace } from "@/core/tenancy";
 import { addDays, nowMs } from "@/core/time";
+import { visitorsAway } from "@/modules/rota/visitors-away";
 import { weekBounds } from "@/modules/rota/week";
 import {
   entryFlags,
@@ -51,7 +52,7 @@ export async function loadTimesheetRange(
   const startIso = weekBounds(fromDay).startIso;
   const endIso = weekBounds(addDays(toDay, 1)).startIso;
   const nowIso = new Date(nowMs()).toISOString();
-  const [team, entriesRes, shiftsRes, leaveRes] = await Promise.all([
+  const [team, entriesRes, shiftsRes, leaveRes, away] = await Promise.all([
     listTeam(ws),
     fetchAll((from, to) =>
       supabase
@@ -94,6 +95,7 @@ export async function loadTimesheetRange(
         .order("id")
         .range(from, to),
     ),
+    visitorsAway(ws, supabase, addDays(fromDay, -1), addDays(toDay, 1)),
   ]);
   const ids = (entriesRes.data ?? []).map((e) => e.id);
   // In batches (a long id list overflows the request URL), each read in full
@@ -116,7 +118,7 @@ export async function loadTimesheetRange(
   const failed = {
     time: Boolean(entriesRes.error) || breakPages.some((p) => p.error),
     shifts: Boolean(shiftsRes.error),
-    leave: Boolean(leaveRes.error),
+    leave: Boolean(leaveRes.error || away.error),
   };
   const breaksData = breakPages.flatMap((p) => p.data ?? []);
   const breaks: Break[] = (breaksData ?? []).map((b) => ({
@@ -197,7 +199,7 @@ export async function loadTimesheetRange(
             shifts,
             rows.map((r) => r.entry),
             nowIso,
-            (leaveRes.data ?? []).map((l) => ({
+            [...(leaveRes.data ?? []), ...away.days].map((l) => ({
               membershipId: l.membership_id,
               startsOn: l.starts_on,
               endsOn: l.ends_on,

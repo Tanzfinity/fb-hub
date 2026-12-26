@@ -32,17 +32,34 @@ export function canOpenDepartment(who: DepartmentAccessSubject, dept: Department
   return who.wholePropertyLocationIds.has(dept.location_id);
 }
 
+export type PlaceOfWork = {
+  location_id: string;
+  department_id: string | null;
+  added_from_elsewhere: boolean;
+};
+
 /**
  * Whether someone's staff records are this person's to see: they share a department, or the person
  * covers the property they work at. Mirrors private.rls_manageable_members() (own records apart), so
- * a screen can leave people out instead of showing their hidden records as "none".
+ * a screen can leave people out instead of showing their hidden records as "none". A place added by
+ * another property's manager gives no reach while the person has a place of their own.
  */
 export function reachesPerson(
   who: DepartmentAccessSubject,
   myLocationIds: Iterable<string>,
-  theirs: readonly { location_id: string; department_id: string | null }[],
+  theirs: readonly PlaceOfWork[],
 ): boolean {
   if (who.permissions.has("locations.access_all")) return true;
+  const own = theirs.filter((a) => !a.added_from_elsewhere);
+  return sharesPlace(who, myLocationIds, own.length > 0 ? own : theirs);
+}
+
+/** Whether the person works somewhere the caller runs, whoever added them (name and work there only). */
+export function sharesPlace(
+  who: DepartmentAccessSubject,
+  myLocationIds: Iterable<string>,
+  theirs: readonly PlaceOfWork[],
+): boolean {
   const mine = new Set(myLocationIds);
   const allDepartments = who.permissions.has("departments.access_all");
   return theirs.some(

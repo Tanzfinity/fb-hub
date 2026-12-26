@@ -128,8 +128,8 @@ begin
   if not (private.module_member(p_org, 'rota') and private.has_permission(p_org, 'rota.manage')) then
     raise exception 'Not allowed' using errcode = '42501';
   end if;
-  if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 100 then
-    raise exception 'Choose a range of up to 100 days.' using errcode = '22023';
+  if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 400 then
+    raise exception 'Choose a range of up to 400 days.' using errcode = '22023';
   end if;
   return query
   with v as (select distinct x.membership_id as mid from private.rls_visiting_members('rota.manage') x)
@@ -446,7 +446,7 @@ begin
   from found f
   where not exists (select 1 from unnest(v_words) w where position(w in lower(coalesce(f.name, ''))) = 0)
   order by lower(f.name), f.id
-  limit 200;
+  limit 1000;
 end;
 $$;
 

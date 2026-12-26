@@ -19,6 +19,7 @@ import { mondayOf, rangeDays } from "@/modules/rota/week";
 import { ViewPicker } from "@/modules/rota/components/view-picker";
 import { workedHours } from "@/modules/rota/working-time";
 import { leaveLabel, leaveTypeNames } from "@/modules/rota/leave-label";
+import { visitorsAway } from "@/modules/rota/visitors-away";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
@@ -77,7 +78,7 @@ export default async function RotaRangePage({
   const org = ws.organisation.id;
   const fromIso = londonLocalToIso(`${days[0]}T00:00`)!;
   const toIso = londonLocalToIso(`${addDays(days[days.length - 1], 1)}T00:00`)!;
-  const [team, shiftsRes, leaveRes, departmentsRes, typesRes] = await Promise.all([
+  const [team, shiftsRes, leaveRes, departmentsRes, typesRes, away] = await Promise.all([
     listTeam(ws),
     fetchAll((from, to) =>
       supabase
@@ -105,6 +106,7 @@ export default async function RotaRangePage({
       .eq("location_id", current.id),
     // Owner decision M5: a leave block names its type (RLS still decides which rows show).
     supabase.from("leave_types").select("id, name").eq("organisation_id", org),
+    visitorsAway(ws, supabase, days[0], days[days.length - 1]),
   ]);
   const typeNames = leaveTypeNames(typesRes.data);
   const colour = new Map((departmentsRes.data ?? []).map((d) => [d.id, d.colour]));
@@ -117,7 +119,11 @@ export default async function RotaRangePage({
   );
   const dept = deptSel.param;
   const shifts = (shiftsRes.data ?? []).filter((s) => matchesDept(deptSel, s.department_id));
-  const leave = leaveRes.data ?? [];
+  const leave = [
+    ...(leaveRes.data ?? []),
+    // Somebody from another property: the days only, without the kind of leave.
+    ...away.days.map((l) => ({ ...l, leave_type_id: null })),
+  ];
   const hours = (s: (typeof shifts)[number]) =>
     workedHours({ startsAt: s.starts_at, endsAt: s.ends_at, breakMinutes: s.break_minutes });
   const people = team

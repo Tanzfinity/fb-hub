@@ -347,6 +347,45 @@ export async function inviteMember(_: ActionResult, fd: FormData) {
   });
 }
 
+const otherPropertySchema = z.object({
+  membershipId: uuidSchema,
+  locationId: uuidSchema,
+  whole: z.boolean(),
+  departments: z.array(uuidSchema).max(50),
+  primary: z.union([z.literal(""), uuidSchema]),
+});
+
+/**
+ * Gives somebody who works at another property a second workplace here. The database decides who can
+ * be added and where, marks the place as added from elsewhere and tells the people concerned; the
+ * manager gets no authority over the person (migration 20270107100000).
+ */
+export async function addFromOtherProperty(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ supabase, t }) => {
+    if (!str(fd, "membershipId")) throw new ActionError(t("people.otherProperty.choosePerson"));
+    const parsed = otherPropertySchema.safeParse({
+      membershipId: fd.get("membershipId"),
+      locationId: fd.get("locationId"),
+      whole: str(fd, "whole") === "1",
+      departments: [...new Set(fd.getAll("departmentIds").map(String))],
+      primary: str(fd, "primaryDepartmentId"),
+    });
+    if (!parsed.success) invalid(t);
+    const { membershipId, locationId, whole, departments, primary } = parsed.data;
+    if (!whole && departments.length === 0)
+      throw new ActionError(t("people.otherProperty.choosePlace"));
+    const { error } = await supabase.rpc("set_member_departments", {
+      p_membership: membershipId,
+      p_location: locationId,
+      p_departments: whole ? [] : departments,
+      p_primary: whole ? null : primary || null,
+    });
+    if (error?.code === "42501") throw new ActionError(t("people.otherProperty.refused"));
+    if (error) dbError(t, error);
+    return { message: t("people.otherProperty.added") };
+  });
+}
+
 export async function revokeInvitation(_: ActionResult, fd: FormData) {
   return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
     const id = uuidSchema.safeParse(fd.get("invitationId"));

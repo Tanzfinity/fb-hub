@@ -351,7 +351,7 @@ export default async function WorkforceReportsPage({
                         <TableCell className="text-right">{r.late_minutes}</TableCell>
                         <TableCell className="text-right">{r.early_count}</TableCell>
                         <TableCell className="text-right">{r.no_shows}</TableCell>
-                        <TableCell className="text-right">{r.recorded_absences}</TableCell>
+                        <TableCell className="text-right">{r.recorded_absences ?? "–"}</TableCell>
                       </TableRow>
                     ))}
                   </ShowMoreRows>

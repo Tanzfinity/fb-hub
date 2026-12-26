@@ -37,7 +37,8 @@ export type AttendanceRow = {
   late_minutes: number;
   early_count: number;
   no_shows: number;
-  recorded_absences: number;
+  /** Null for somebody from another property: their leave is their own manager's. */
+  recorded_absences: number | null;
 };
 export type OvertimeRow = {
   membership_id: string;

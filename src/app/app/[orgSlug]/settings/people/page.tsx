@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { ListRow, ListRows, type RowStatus } from "@/components/ui/list-row";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { PeopleSearchForm } from "@/components/people/people-search-form";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
-import { invitablePlaces, reachesPerson } from "@/core/department-access";
+import { invitablePlaces, reachesPerson, sharesPlace } from "@/core/department-access";
 import { byName, matchesSearch, searchWords } from "@/core/people-search";
 import { staffEmails } from "@/core/staff-emails";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
@@ -21,6 +21,7 @@ import { legalPaths } from "@/legal/links";
 import { SettingsTop } from "../_parts/settings-top";
 import { revokeInvitation } from "../actions";
 import { InviteForm } from "./invite-form";
+import { OtherPropertyForm } from "./other-property-form";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings.nav");
@@ -38,6 +39,7 @@ export default async function PeoplePage({
   if (!can(workspace, "people.view")) notFound();
   const canManage = can(workspace, "people.manage");
   const inviting = canManage && newParam === "person";
+  const addingOther = canManage && newParam === "other-property";
   const t = await getTranslations("settings.people");
   const ts = await getTranslations("peopleSearch");
   const tc = await getTranslations("common");
@@ -74,7 +76,9 @@ export default async function PeoplePage({
     fetchAll((from, to) =>
       supabase
         .from("employee_assignments")
-        .select("membership_id, location_id, department_id, is_main_department")
+        .select(
+          "membership_id, location_id, department_id, is_main_department, added_from_elsewhere",
+        )
         .eq("organisation_id", orgId)
         .order("membership_id")
         .order("id")
@@ -106,7 +110,7 @@ export default async function PeoplePage({
     workspace.wholePropertyLocationIds.size > 0;
   const placesOf = (id: string) => (assignments ?? []).filter((a) => a.membership_id === id);
   const visible = (memberships ?? []).filter(
-    (m) => wide || m.id === workspace.membershipId || reachesPerson(workspace, [], placesOf(m.id)),
+    (m) => wide || m.id === workspace.membershipId || sharesPlace(workspace, [], placesOf(m.id)),
   );
   const people = visible;
   const leftCount = people.filter(hasLeft).length;
@@ -135,6 +139,22 @@ export default async function PeoplePage({
     locations ?? [],
     (departments ?? []).filter((d) => !d.archived_at),
   );
+  // Managers of some properties see only their own; people of the others are found by name and job
+  // (people_at_other_properties). Somebody with access to all properties uses the person's page.
+  const canAddOther =
+    canManage &&
+    !places.anywhere &&
+    places.locations.length > 0 &&
+    (assignments ?? []).some((a) => !locationName.has(a.location_id));
+  const others =
+    addingOther && canAddOther
+      ? await Promise.all(
+          places.locations.map((l) =>
+            supabase.rpc("people_at_other_properties", { p_org: orgId, p_location: l.id }),
+          ),
+        )
+      : [];
+  const othersFailed = others.some((r) => r.error);
 
   // Each person as one row: who they are, what they do, where they work and whether they have left.
   const everyone = people.map((m) => {
@@ -159,7 +179,16 @@ export default async function PeoplePage({
     return {
       m,
       name: p?.preferred_name || p?.full_name || tc("unnamedColleague"),
-      meta: [roleName.get(m.role_id) ?? "—", emails.get(m.id), sites.join("; ")]
+      meta: [
+        roleName.get(m.role_id) ?? "—",
+        // Added from another property: a name and a role, as on the person's page.
+        !mine.some((a) => a.added_from_elsewhere) ||
+        reachesPerson(workspace, workspace.assignedLocationIds, placesOf(m.id))
+          ? emails.get(m.id)
+          : null,
+        sites.join("; "),
+        mine.some((a) => a.added_from_elsewhere) ? t("otherProperty.tag") : null,
+      ]
         .filter(Boolean)
         .join(" · "),
     };
@@ -212,6 +241,13 @@ export default async function PeoplePage({
               <Button asChild variant="secondary">
                 <Link href={`${base}/import`}>{t("import.open")}</Link>
               </Button>
+              {canAddOther && !addingOther ? (
+                <Button asChild variant="secondary">
+                  <Link href={`${base}?new=other-property#other-property`}>
+                    {t("otherProperty.title")}
+                  </Link>
+                </Button>
+              ) : null}
               {inviting ? null : (
                 <Button asChild>
                   <Link href={`${base}?new=person#new-person`}>{t("inviteTitle")}</Link>
@@ -245,6 +281,44 @@ export default async function PeoplePage({
               defaultRoleId={defaultRole?.id}
               cancel={{ href: base, label: tc("closeRow") }}
             />
+          </BoxBody>
+        </TintBox>
+      ) : null}
+
+      {addingOther && canAddOther ? (
+        <TintBox
+          heading="h2"
+          id="other-property"
+          title={t("otherProperty.title")}
+          description={t("otherProperty.description")}
+          tone="mauve"
+          className="scroll-mt-24"
+        >
+          <BoxBody>
+            {othersFailed ? (
+              <Alert tone="danger">{t("otherProperty.failed")}</Alert>
+            ) : (
+              <OtherPropertyForm
+                orgSlug={workspace.organisation.slug}
+                places={places.locations.map((l, i) => ({
+                  id: l.id,
+                  name: l.name,
+                  whole:
+                    can(workspace, "departments.access_all") ||
+                    workspace.wholePropertyLocationIds.has(l.id),
+                  departments: places.departments
+                    .filter((d) => d.location_id === l.id)
+                    .map((d) => ({ id: d.id, name: d.name, archived: false })),
+                  people: (others[i]?.data ?? []).map((p) => ({
+                    id: p.membership_id,
+                    name: p.full_name || tc("unnamedColleague"),
+                    job: p.job,
+                    properties: format.list(p.properties),
+                  })),
+                }))}
+                cancel={{ href: base, label: tc("closeRow") }}
+              />
+            )}
           </BoxBody>
         </TintBox>
       ) : null}

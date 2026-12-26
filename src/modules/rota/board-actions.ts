@@ -15,6 +15,7 @@ import { checkRota, eachDay, gate, readRules, type CheckShift, type Issue } from
 import { londonParts, REFERENCE_WEEKS } from "./working-time";
 import { weekBounds, weekDays } from "./week";
 import { loadBlackouts } from "./calendar";
+import { visitorsAway } from "./visitors-away";
 import { fetchAll, fetchAllInWindows } from "@/lib/supabase/fetch-all";
 
 /**
@@ -123,6 +124,7 @@ async function buildReview(
     reqRes,
     settingsRes,
     bandsRes,
+    away,
   ] = await Promise.all([
     fetchAllInWindows(historyStart, endIso, 4, (a, b, from, to) =>
       supabase
@@ -192,6 +194,7 @@ async function buildReview(
       p_from: d.week,
       p_to: addDays(d.week, 6),
     }),
+    visitorsAway(ws, supabase, addDays(d.week, -1), addDays(d.week, 7)),
   ]);
   if (shiftsRes.error) await throwDbError(shiftsRes.error);
   // Fail closed: without the bands the young-worker rules cannot be checked.
@@ -282,7 +285,7 @@ async function buildReview(
   const skills = new Map<string, Set<string>>();
   for (const x of skillsRes.data ?? [])
     skills.set(x.membership_id, (skills.get(x.membership_id) ?? new Set()).add(x.skill_id));
-  const leave = (leaveRes.data ?? []).map((l) => ({
+  const leave = [...(leaveRes.data ?? []), ...away.days].map((l) => ({
     membershipId: l.membership_id,
     startsOn: l.starts_on,
     endsOn: l.ends_on,
@@ -323,7 +326,7 @@ async function buildReview(
     })),
     leave: [...leave, ...newLeave],
     newLeave,
-    unavailable: (availRes.data ?? []).map((a) => ({
+    unavailable: [...(availRes.data ?? []), ...away.unavailable].map((a) => ({
       membershipId: a.membership_id,
       weekday: a.weekday,
       startTime: a.start_time,

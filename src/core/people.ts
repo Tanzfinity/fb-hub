@@ -3,7 +3,7 @@ import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
-import { reachesPerson } from "./department-access";
+import { reachesPerson, type PlaceOfWork } from "./department-access";
 import { can, type Workspace } from "./tenancy";
 
 export type Person = { userId: string; name: string; roleId: string };
@@ -82,7 +82,7 @@ export const listTeam = cache(async (ws: Workspace): Promise<TeamMember[]> => {
     fetchAll((from, to) =>
       supabase
         .from("employee_assignments")
-        .select("membership_id, location_id, department_id")
+        .select("membership_id, location_id, department_id, added_from_elsewhere")
         .eq("organisation_id", ws.organisation.id)
         .order("membership_id")
         .order("id")
@@ -92,7 +92,7 @@ export const listTeam = cache(async (ws: Workspace): Promise<TeamMember[]> => {
   ]);
   const roleName = new Map((roles ?? []).map((r) => [r.id, r.name]));
   const sites = new Map<string, string[]>();
-  const places = new Map<string, { location_id: string; department_id: string | null }[]>();
+  const places = new Map<string, PlaceOfWork[]>();
   for (const a of assignments ?? []) {
     sites.set(a.membership_id, [...(sites.get(a.membership_id) ?? []), a.location_id]);
     places.set(a.membership_id, [...(places.get(a.membership_id) ?? []), a]);

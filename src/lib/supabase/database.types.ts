@@ -162,6 +162,7 @@ export type Database = {
       };
       employee_assignments: {
         Row: {
+          added_from_elsewhere: boolean;
           created_at: string;
           department_id: string | null;
           id: string;
@@ -3671,7 +3672,7 @@ export type Database = {
         Args: { p_location: string; p_from: string; p_to: string; p_grace?: number };
         Returns: {
           membership_id: string; full_name: string; shifts: number; late_count: number; late_minutes: number;
-          early_count: number; no_shows: number; recorded_absences: number;
+          early_count: number; no_shows: number; recorded_absences: number | null;
         }[];
       };
       overtime_summary: {
@@ -3847,6 +3848,17 @@ export type Database = {
         Returns: undefined;
       };
       access_challenge: { Args: Record<string, never>; Returns: Json };
+      people_at_other_properties: {
+        Args: { p_org: string; p_location: string; p_search?: string };
+        Returns: { membership_id: string; full_name: string | null; job: string; properties: string[] }[];
+      };
+      rota_visitors_away: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: {
+          membership_id: string; kind: string; starts_on: string | null; ends_on: string | null;
+          weekday: number | null; start_time: string | null; end_time: string | null;
+        }[];
+      };
       staff_emails: {
         Args: { p_org: string; p_memberships: string[] };
         Returns: { membership_id: string; email: string }[];

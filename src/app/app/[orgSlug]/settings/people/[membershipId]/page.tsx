@@ -11,7 +11,7 @@ import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
-import { reachesPerson } from "@/core/department-access";
+import { invitablePlaces, reachesPerson, sharesPlace } from "@/core/department-access";
 import { uuidSchema } from "@/core/schemas";
 import { staffEmails } from "@/core/staff-emails";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
@@ -78,7 +78,9 @@ export default async function MemberPage({
       .order("name"),
     supabase
       .from("employee_assignments")
-      .select("id, location_id, department_id, job_position_id, is_main_department")
+      .select(
+        "id, location_id, department_id, job_position_id, is_main_department, added_from_elsewhere",
+      )
       .eq("membership_id", member.id),
     supabase
       .from("departments")
@@ -98,6 +100,20 @@ export default async function MemberPage({
   // (the database holds the same rule).
   const reaches = reachesPerson(workspace, workspace.assignedLocationIds, assignments ?? []);
   const canEditRole = reaches && (currentRole?.assignable ?? false);
+  // Works here, but belongs to another property (employee_assignments.added_from_elsewhere): the
+  // manager changes the workplace here and nothing else about the person.
+  const visiting =
+    !reaches && sharesPlace(workspace, workspace.assignedLocationIds, assignments ?? []);
+  const canEditPlaces = canEditRole || (visiting && (currentRole?.assignable ?? false));
+  // Whose departments may be chosen: all of them for the whole person, otherwise the manager's own.
+  const myDepartments = new Set(
+    invitablePlaces(
+      workspace,
+      workspace.assignedLocationIds,
+      locations ?? [],
+      departments ?? [],
+    ).departments.map((d) => d.id),
+  );
   // Per property: not there (no rows), the whole property (a row without a department),
   // or one or more departments.
   const rowsAt = (locationId: string) =>
@@ -113,7 +129,12 @@ export default async function MemberPage({
 
   const base = `/app/${slug}/settings/people/${member.id}`;
   // Leaving holds only changes, so someone who may not make them is not shown an empty tab.
-  const tabs = ["details", "access", "departments", ...(canEditRole ? ["leaving"] : [])] as const;
+  const tabs = [
+    "details",
+    ...(visiting ? [] : ["access"]),
+    "departments",
+    ...(canEditRole ? ["leaving"] : []),
+  ] as const;
   const { tab: tabParam } = await searchParams;
   const tab = tabs.find((x) => x === tabParam) ?? "details";
 
@@ -124,7 +145,8 @@ export default async function MemberPage({
         title={name}
         eyebrow={[
           currentRole?.name,
-          emails.get(member.id),
+          // Somebody else's staff: a name and a role, no address.
+          reaches ? emails.get(member.id) : null,
           member.starts_on ? t("startedOn", { date: formatDate(member.starts_on) }) : null,
         ]
           .filter(Boolean)
@@ -146,7 +168,11 @@ export default async function MemberPage({
         <Alert tone="info">{t("leftExplainer", { date: formatDate(member.ends_on!) })}</Alert>
       ) : null}
       {!canEditRole ? (
-        <Alert tone="info">{t(reaches ? "cannotEditHigherRole" : "outOfReach")}</Alert>
+        <Alert tone="info">
+          {t(
+            reaches ? "cannotEditHigherRole" : visiting ? "otherProperty.explainer" : "outOfReach",
+          )}
+        </Alert>
       ) : null}
 
       <LinkTabs
@@ -190,7 +216,7 @@ export default async function MemberPage({
                         <Select
                           name={`position_${a.id}`}
                           defaultValue={a.job_position_id ?? ""}
-                          disabled={!canEditRole}
+                          disabled={!canEditPlaces}
                         >
                           <option value="">{t("noPosition")}</option>
                           {(positions ?? [])
@@ -205,27 +231,29 @@ export default async function MemberPage({
                       </Field>
                     ))}
                   </div>
-                  {canEditRole ? (
+                  {canEditPlaces ? (
                     <SubmitButton className="self-start">{t("savePositions")}</SubmitButton>
                   ) : null}
                 </ActionForm>
               )}
             </BoxBody>
           </TintBox>
-          <TintBox
-            heading="h2"
-            title={t("requestHistory.title")}
-            description={t("requestHistory.description")}
-            tone="mauve"
-          >
-            <BoxBody>
-              <Button asChild variant="secondary" className="self-start">
-                <a href={`/app/${slug}/settings/people/${member.id}/requests-export`} download>
-                  {t("requestHistory.download")}
-                </a>
-              </Button>
-            </BoxBody>
-          </TintBox>
+          {reaches ? (
+            <TintBox
+              heading="h2"
+              title={t("requestHistory.title")}
+              description={t("requestHistory.description")}
+              tone="mauve"
+            >
+              <BoxBody>
+                <Button asChild variant="secondary" className="self-start">
+                  <a href={`/app/${slug}/settings/people/${member.id}/requests-export`} download>
+                    {t("requestHistory.download")}
+                  </a>
+                </Button>
+              </BoxBody>
+            </TintBox>
+          ) : null}
         </>
       ) : null}
 
@@ -314,6 +342,11 @@ export default async function MemberPage({
                       >
                         <legend className="float-left mb-1 w-full font-semibold">{l.name}</legend>
                         <input type="hidden" name={`assign_${l.id}`} value="1" />
+                        {!visiting && here.some((a) => a.added_from_elsewhere) ? (
+                          <p className="text-muted-foreground text-sm">
+                            {t("otherProperty.addedHere")}
+                          </p>
+                        ) : null}
                         <DepartmentPicker
                           idPrefix={`assign-${l.id}`}
                           wholeName={`whole_${l.id}`}
@@ -323,6 +356,7 @@ export default async function MemberPage({
                             .filter(
                               (d) =>
                                 d.location_id === l.id &&
+                                (!visiting || myDepartments.has(d.id) || mine.includes(d.id)) &&
                                 // An archived department only while they're still in it,
                                 // so saving doesn't quietly remove it.
                                 (!d.archived_at || mine.includes(d.id)),
@@ -333,7 +367,7 @@ export default async function MemberPage({
                           initialPrimary={
                             here.find((a) => a.is_main_department)?.department_id ?? null
                           }
-                          disabled={!canEditRole}
+                          disabled={!canEditPlaces}
                         />
                       </fieldset>
                     );
@@ -341,7 +375,7 @@ export default async function MemberPage({
                   <p className="text-muted-foreground text-sm">{t("departmentHint")}</p>
                 </div>
               )}
-              {canEditRole && (locations ?? []).length > 0 ? (
+              {canEditPlaces && (locations ?? []).length > 0 ? (
                 <SubmitButton className="self-start">{t("saveLocations")}</SubmitButton>
               ) : null}
             </ActionForm>
