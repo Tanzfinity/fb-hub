@@ -127,6 +127,7 @@ export type Note = (typeof NOTES)[number];
 export const HIDDEN_REASONS = [
   "no_wage_totals",
   "not_released",
+  "reopened",
   "pay_changed",
   "few_people",
   "hidden_with_others",
@@ -140,14 +141,7 @@ export const HIDDEN_REASONS = [
   "property_pay_recorded",
   "business_pay_shown",
   "accounts_not_matched",
-  "budget_not_approved",
-  "budget_not_used",
-  "budget_people",
-  "budget_agency",
-  "budget_mixed",
-  "budget_whole_business",
-  "budget_approved_unseen",
-  "budget_changed",
+  "budget_wages",
 ] as const;
 
 export type RowStatus =

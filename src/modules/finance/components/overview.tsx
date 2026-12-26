@@ -171,7 +171,7 @@ export async function Overview({
     asked.complete &&
     gaps.current &&
     can(ws, "finance.bills") &&
-    data.months.some((m) => m.status !== "locked")
+    data.months.some((m) => m.status !== "locked" && (seesPay || m.totals !== "ended"))
       ? [
           {
             key: "close",
@@ -189,6 +189,9 @@ export async function Overview({
   return (
     <div className="flex flex-col gap-5">
       {data.current ? null : <Alert tone="warning">{t("pl.stale")}</Alert>}
+      {data.rows.some((r) => r.source === "reopened") ? (
+        <Alert tone="info">{t("hidden.reopened")}</Alert>
+      ) : null}
       <Strip {...{ t, view, plan: plan?.view ?? null, open }} />
       <p className="text-muted-foreground text-sm">
         {[

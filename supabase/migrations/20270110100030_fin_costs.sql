@@ -483,8 +483,7 @@ begin
   perform private.require_finance(p_org, 'finance.bills', p_location);
   perform private.fin_check_day(p_month);
   select * into l from private.fin_lines f where f.key = p_line and f.section not in ('sales', 'unmatched', 'memo');
-  -- wages are never nothing by accident: they come from hours, a bill or the accounts
-  if l.key is null or l.key = 'wages' or m0 is null then raise exception 'Choose a cost line and a month.' using errcode = '22023'; end if;
+  if l.key is null or m0 is null then raise exception 'Choose a cost line and a month.' using errcode = '22023'; end if;
   if l.key = 'tax' and p_location is not null then raise exception 'Tax belongs to the company, not to a property.' using errcode = '22023'; end if;
   if l.section = 'below' and not private.fin_whole_business(p_org) then
     raise exception 'Depreciation, interest and tax need access to the whole business.' using errcode = '42501';
@@ -500,7 +499,9 @@ begin
     if private.fin_has_accounts(p_org, p_location, m0) then
       raise exception 'The figures of this month come from the accounts.' using errcode = '22023';
     end if;
-    if exists (select 1 from private.fin_cost_rows(p_org, p_location, m0) c where c.line = l.key) then
+    if exists (select 1 from private.fin_cost_rows(p_org, p_location, m0) c where c.line = l.key)
+       -- wages are never nothing by accident: not while anybody has hours or pay there
+       or (l.key = 'wages' and exists (select 1 from private.fin_wage_rows(p_org, p_location, m0) w where w.line = 'wages')) then
       raise exception 'Something is entered for this cost in this month already.' using errcode = '22023';
     end if;
     insert into private.fin_nothing_spent (organisation_id, location_id, line, month, said_by) values (p_org, p_location, l.key, m0, (select auth.uid()))

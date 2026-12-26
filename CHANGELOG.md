@@ -2,14 +2,27 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: a month's wage totals are shown once (26/12/2026, not live yet)
+
+Owner approved 26/12/2026: wage totals show to people without pay access only after somebody with pay access has closed the month. This replaces the earlier choice of showing them straight away.
+
+- **Reopening ends them.** People with "See wage totals" who can't see pay read a month's wages from its first closing with them until somebody reopens the month. From then on those wages, and every total they are in (the whole business, the year so far), stay hidden from these readers for good, also when the month is closed again. Before, four closings of one month could give one person's pay away. The page says so before you reopen, and where the figure was.
+- **Nothing starts it afresh**: not archiving a property, turning Finance off and on, another source for wages, nor typed or uploaded pay.
+- **A property closed later** shows its wages only while the hours and pay of the properties shown earlier for that month are still what they were closed with. Somebody could have been moved from one to the other.
+- **People who are paid in more than one part or property** don't count towards the smallest group, so more totals stay hidden.
+- **Budgets hide their wages** from everybody who can't see pay, also after approval, and every figure that holds them. Only somebody who types wages in a draft sees their own amounts, until it is sent.
+- **Only wages that somebody typed** can go from a budget to the Rota, never ones copied from the records.
+- **A property with only agency staff can close its month**: with the agency's cost, or when somebody who can see pay says that nothing was spent on wages.
+- **Closing a month while somebody changes hours or pay** keeps one moment's figures, or asks you to try again.
+- The fingerprints of each person's pay and the ids kept with a closed month are gone. `20270110100030`, `040`, `060`, `090` and `100`, not live, were changed.
+
 ## Finance: wage totals come with the closed month (26/12/2026, not live yet)
 
 - **People with "See wage totals" who can't see pay read a fixed copy.** When somebody who can see pay closes a month, its wages are stored as totals of enough people. These readers see that copy and nothing else: no change to settings, modules, properties, departments, bills or hours moves it. Before, the totals were worked out again each time, and a change followed by a second look could give one person's pay away.
 - **An open month says so**: "Wage totals show once somebody who can see pay has closed the month." The profit, prime cost, hours and every other figure with wages in follow the same rule.
 - **Closed by somebody who can't see pay?** Somebody who can opens the property under "Close the month" and chooses "Show the wage totals".
-- **Reopening** a month whose totals were shown, and closing it again, need pay access. If the pay of too few people changed, the new total stays hidden.
+- **Reopening** a month whose totals were shown, and closing it again, need pay access.
 - **Only people whose pay is in a total count** towards its smallest group.
-- **Approved budgets** show a wage total only when somebody who can see pay approved them. A new version with other wages keeps them hidden.
 - **With one property chosen**, "Still needed" on the overview lists that property only.
 - `20270110100020`, `040`, `050`, `060`, `090` and `100`, not live, were changed for it. The live hiding, its tables and its triggers are gone.
 
@@ -36,7 +49,6 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 - **Nothing that somebody without pay access can do in Finance gives a small group's pay away.** An agency's bill of 1p, or another source for agency staff, used to take the clocked agency workers out of the wage total; with one worker, the difference was their pay. The total now shows only with enough agency workers, or none.
 - **Only somebody who can see pay chooses where wages and agency staff come from.** A change of what a department is, outside Finance, no longer moves its pay to another part, unless the person can see pay.
-- **An approved budget with agency staff** shows no wage total to people without pay access: next to the wages in the Rota, the rest could be one worker.
 - **Hours worked** are given only for a property whose wage total the person is shown.
 - **The properties on the overview add up**: what the business itself pays has a row of its own.
 - **On a phone, the open tab stays on screen** when the phone is turned too, in every row of tabs.
@@ -62,7 +74,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **The Rota can take the approved wages as weekly budgets**, when somebody who plans it and can see pay accepts.
 - **Wages stay hidden** from people who can't see pay: in the lines, EBITDA, differences, department parts and files.
 - New guide in the Help Centre: Plan a yearly budget and have it approved.
-- **After the security review**: a copy keeps everybody who made its figures, so they can't approve it themselves; an old page can't approve, return, send or delete other figures; a wage total shows only on the approved budget; the number of people isn't carried to another place; mixed wages aren't offered to the Rota; and the business's own pay stays hidden while anybody has a pay rate.
+- **After the security review**: a copy keeps everybody who made its figures, so they can't approve it themselves; an old page can't approve, return, send or delete other figures; the number of people isn't carried to another place; mixed wages aren't offered to the Rota; and the business's own pay stays hidden while anybody has a pay rate.
 - **After the check of the sums**: a business budget made from its properties keeps what they budgeted and asks, on lines of its own, only for what the business pays itself; when the year of a business changes, each month uses one approved budget, the one approved last, and the page says which; a copy for a later year starts after the rises of the old one; a property's copy leaves out company tax and says so; the page names the months that came from an earlier year. In the profit and loss, a budgeted line with nothing entered has its whole budget as the difference, so the rows add up to the totals; every difference says better or worse; and a line without a budget says "Not in the budget". A budgeted cost that nothing was spent on is always in the profit and loss, on screen and in files, so the lines add up. A part of the business whose wages are budgeted in another part says "Can't be compared".
 
 ## Finance: five corrections (26/12/2026, not live yet)
@@ -90,7 +102,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **A new permission, "See wage totals"** (`finance.wage_totals`). Only the Owner role has it to start with. Only somebody with full owner access can add it to a role, or invite or move somebody into a role that has it. The database checks this. Somebody who manages roles and has it can take it off. The warning beside it says that it also reaches people already invited to the role. A new role that starts from another one does not take it along.
 - **The page of a role warns** that by comparing wage totals over time, somebody could work out what one person is paid.
 - **Without it, and without pay access:** wages and every figure that holds them (staff cost, GOP, EBITDA, net profit and their percentages) are hidden, with the reason. Sales, purchases, gross profit and other costs still show.
-- **With it:** totals show straight away, not only for locked months. A part of the business with fewer than five paid people stays hidden, and so does every total its pay could be worked out from. The set-up has a new question to raise that number. Only somebody who can see pay can bring it back down, never below 5.
+- **With it:** totals show once somebody who can see pay has closed the month (see above). A part of the business with fewer than five paid people stays hidden, and so does every total its pay could be worked out from. The set-up has a new question to raise that number. Only somebody who can see pay can bring it back down, never below 5.
 - **Wages can be typed in** as a bill or a monthly cost, by somebody who can see pay. Each entry asks "How many people is this for?". A month's typed total shows only when one entry is for at least five people. So a business without Rota or HR & Payroll can show totals too. An empty number keeps the total hidden, and the reason says so.
 - **Wages from accounts** show as one total for the property, and only when somebody has said how many people they are for. The upload asks "How many people are the wages in these accounts for?". An empty number keeps them hidden, and it can be added or corrected later without a new upload. The people Taventra Hub knows from the rota no longer open them. Uploading accounts still needs pay access.
 - **The wages of the business itself,** from its accounts or typed for the whole business, show to people without pay access only in a month where no property has any wages recorded. Otherwise they stay hidden, and so does the profit that holds them, because the difference could be somebody's pay. Raising the limit or removing a shift does not change that.

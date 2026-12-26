@@ -76,7 +76,7 @@ export function overviewRows(view: PlView, plan: PlView | null, open: boolean): 
  */
 export function businessOwn(rows: FinRow[], seesPay: boolean): PlView | null {
   const own = rows.filter((r) => r.locationId === null && r.source !== ANYWHERE);
-  if (own.every((r) => r.source === "not_released")) return null;
+  if (own.every((r) => r.source === "not_released" || r.source === "reopened")) return null;
   const view = buildView(own, { place: null, seesPay, inUse: () => [] });
   const none = (["sales", "ebitda"] as const).every((k) => groupOf(view, k).pence === 0);
   return none ? null : view;

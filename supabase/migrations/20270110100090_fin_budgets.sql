@@ -21,24 +21,17 @@
 --    finance.budget and that department, sees and changes the lines of that part only, and sees nothing else of the budget.
 --  * Purchases are a list beside the budget. They are in no line, so never in EBITDA.
 --
--- Pay privacy: the same three readers as public.fin_profit_and_loss().
---  * Every wage line (wages, employer costs, agency) remembers whether its amounts may hold real pay (pay = true: copied from
---    the records, or typed by somebody who can see pay). Nobody without pay access is given those amounts:
---    their row says "hidden".
---  * Somebody without pay access can plan wages: amounts they typed themselves are shown to them, and to nobody else without pay
---    access. No pay rise is added to them, because the difference would give the rise away.
---  * finance.wage_totals: one amount a month for all wages of the APPROVED budget, decided once, when it is approved, and only when the
---    approver can see pay (wage_months, wages_why). Somebody who can see pay has said that it is for at least min_pay_group employees,
---    and every wage row is theirs. As soon as anybody else has typed or emptied one of them there is no total: they could take
---    their own amounts from it. Drafts, waiting and replaced budgets have none. A month whose wages differ from those that an approved
---    budget of the same place already showed stays hidden, because the difference could be one person: nobody records whose pay a
---    budget changes. The number of people stays behind when a budget is copied to another place.
---    A budget of the whole business never gives that total: less the totals of its properties it would be the pay of the business itself.
---  * The pay rise is shown to pay access only. Starting from the records copies pay as "may hold real pay", unseen.
---  * The Rota shows its weekly budget to everybody who plans that property, so only somebody who can see pay can pass the wages on,
---    and only when they are for at least min_pay_group people and nobody could take their own typed amounts from the total.
+-- Pay privacy: nobody without pay access reads the wages of a budget, at any status, and finance.wage_totals changes nothing here.
+--  * Next to the wage totals of a closed month (20270110100060), a budget that started from the same records gives the pay that the total hides. So every
+--    wage line (wages, employer costs, agency) says "hidden", and so does every figure that holds it.
+--  * One exception: amounts that the reader typed themselves, while the budget is a draft. No pay rise is added to them, because the
+--    difference would give the rise away. A line copied from the records or from the budgets of properties was typed by nobody.
+--  * pay = true: the amounts may hold real pay (copied from the records, or typed by somebody who can see pay).
+--  * The pay rise is shown to pay access only.
+--  * The Rota shows its weekly budget to everybody who plans that property. Somebody who can see pay can pass the wages on, as they could type a weekly budget
+--    there: only when somebody typed every one of them (never what was copied from the records), they are for at least min_pay_group people (wage_people), and
+--    nobody could take their own typed amounts from the total.
 --  * Moves carry the revision that the person was shown, so an old page never approves, returns, sends or deletes other figures.
---  * NOT covered, as in the profit and loss: comparing months. A budget that starts from last year's records can be compared with them.
 -- Tests: supabase/tests/fin_budgets_test.sql, src/modules/finance/budget.test.ts.
 
 create table private.fin_budgets (
@@ -66,8 +59,6 @@ create table private.fin_budgets (
   reason text check (char_length(btrim(reason)) between 2 and 300),   -- why it changes an approved budget
   notes jsonb not null default '{}',      -- what starting it did: older, rises, left_out, to_fill (fin_start_budget)
   wage_people integer check (wage_people between 1 and 100000),
-  wage_months date[] not null default '{}',   -- the months whose wage total readers with finance.wage_totals are shown, decided when it was approved
-  wages_why text,                         -- why the others are hidden
   revision bigint not null default 1,
   assumed_at bigint not null default 1,   -- the revision of the name, the rises and the number of people
   constraint fin_budgets_version unique nulls not distinct (organisation_id, location_id, year_start, version),
@@ -319,27 +310,6 @@ begin
 end;
 $$;
 
--- Why the wage total of this budget is hidden from readers with finance.wage_totals, and the months that it is shown for: worked out once, when it is approved.
-create function private.fin_budget_wages(b private.fin_budgets, out why text, out months date[])
-language plpgsql stable security definer set search_path = '' as $$
-begin
-  why := case
-    when b.location_id is null then 'budget_whole_business'
-    when not coalesce(private.fin_sees_pay(b.organisation_id), false) then 'budget_approved_unseen'
-    when exists (select 1 from private.fin_budget_lines l where l.budget_id = b.id and private.fin_is_wage_line(l.line) and not l.pay) then 'budget_mixed'
-    when b.wage_people is null then 'budget_people'
-    when b.wage_people < (private.fin_settings_of(b.organisation_id)).min_pay_group then 'few_people'
-    -- the Rota shows the wages alone, so the rest could be one agency worker: the budget has no number of agency staff
-    when exists (select 1 from private.fin_budget_lines l where l.budget_id = b.id and l.line = 'agency' and l.pay and l.amount_pence <> 0) then 'budget_agency' end;
-  months := case when why is not null then '{}' else array(
-    select l.month from private.fin_budget_lines l where l.budget_id = b.id and private.fin_is_wage_line(l.line)
-    group by l.month having count(*) = count(l.amount_pence) and not exists (
-      select 1 from private.fin_budgets o where o.organisation_id = b.organisation_id and o.location_id = b.location_id and o.id <> b.id and l.month = any (o.wage_months)
-        and (select sum(k.amount_pence) from private.fin_budget_lines k where k.budget_id = o.id and k.month = l.month and private.fin_is_wage_line(k.line)) is distinct from sum(l.amount_pence))) end;
-  why := coalesce(why, 'budget_changed');
-end;
-$$;
-
 -- The lines as the caller may read them. p_areas null: the whole budget; otherwise those parts and no more.
 create function private.fin_budget_seen(p_id uuid, p_areas text[])
 returns table (area text, line text, month date, amount_pence bigint, base_pence bigint, status text, source text, how text, share_bp integer, revision bigint, mine boolean)
@@ -347,28 +317,20 @@ language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
   b private.fin_budgets;
-  v_pay boolean; v_totals boolean;
+  v_pay boolean;
 begin
   select * into b from private.fin_budgets x where x.id = p_id;
   v_pay := coalesce(private.fin_sees_pay(b.organisation_id), false);
-  v_totals := not v_pay and p_areas is null and coalesce(private.fin_sees_wage_totals(b.organisation_id), false);
   return query
   with l as (
-    select x.*, private.fin_is_wage_line(x.line) and not v_pay and (x.pay or x.typed_by is distinct from (select auth.uid())) as hide
+    select x.*, private.fin_is_wage_line(x.line) and not v_pay and (b.status <> 'draft' or x.pay or x.typed_by is distinct from (select auth.uid())) as hide
     from private.fin_budget_lines x where x.budget_id = p_id and (p_areas is null or x.area = any (p_areas))
   )
   select l.area, l.line, l.month, case when not l.hide then l.amount_pence end, case when not l.hide then l.base_pence end,
     case when l.amount_pence is null then 'missing' when l.hide then 'hidden' else 'ok' end,
-    case when l.amount_pence is null then 'budget_not_filled_in' when not l.hide then 'budget' when not v_totals then 'no_wage_totals'
-      when b.status <> 'approved' then case when b.location_id is null then 'budget_whole_business' else 'budget_not_approved' end
-      -- another approved budget counts for this month: two of the same month are not compared
-      when private.fin_budget_of(b.organisation_id, b.location_id, l.month) is distinct from b.id then 'budget_not_used'
-      when l.month = any (b.wage_months) then 'hidden_with_others' else b.wages_why end,
+    case when l.amount_pence is null then 'budget_not_filled_in' when l.hide then 'budget_wages' else 'budget' end,
     l.how, l.share_bp, l.revision, private.fin_is_wage_line(l.line) and not l.pay and l.typed_by is not distinct from (select auth.uid())
-  from l
-  union all
-  select 'all', 'wages', l.month, sum(l.amount_pence)::bigint, null, 'ok', 'typed_combined', 'typed', null, null, false
-  from l where v_totals and b.status = 'approved' and l.month = any (b.wage_months) and private.fin_budget_of(b.organisation_id, b.location_id, l.month) = b.id and l.hide group by l.month having count(*) = count(l.amount_pence);
+  from l;
 end;
 $$;
 
@@ -852,8 +814,7 @@ begin
       if coalesce(b.reason, v_reason) is null then raise exception 'There is an approved budget for this year. Say why this one replaces it.' using errcode = '22023', detail = 'reason'; end if;
       update private.fin_budgets c set status = 'replaced' where c.id = o.id;
     end if;
-    select w.why, w.months into x from private.fin_budget_wages(b) w;
-    update private.fin_budgets c set status = 'approved', wages_why = x.why, wage_months = x.months, approved_by = v_me, approved_at = now(), approved_alone = v_alone, approved_changed = v_changed, approved_unseen = v_unseen,
+    update private.fin_budgets c set status = 'approved', approved_by = v_me, approved_at = now(), approved_alone = v_alone, approved_changed = v_changed, approved_unseen = v_unseen,
       reason = case when o.id is not null then coalesce(c.reason, v_reason) else c.reason end, revision = c.revision + 1 where c.id = p_id;
     perform private.notify(p_org, u.u, 'finance.budget_approved', 'A budget was approved', b.name, '/finance/budgets/' || p_id)
     from (select distinct y as u from unnest(array[b.author, b.sent_by]) y where y is not null) u;
@@ -1001,7 +962,7 @@ $$;
 -- £0, so it is never better than the budget. location_id null: the business itself; anywhere: the budget of the whole business does
 -- not say where. Not asked for: a cost that the set-up says is not used or that the business pays, a month from accounts (they are
 -- complete), a cost somebody said was nothing. Names of lines only; those of pay for
--- somebody who can see pay (for the others, everything that contains them comes from a release or is hidden).
+-- somebody who can see pay (for the others, every budget figure that contains them is hidden).
 create function public.fin_unentered(p_org uuid, p_location uuid, p_from date, p_to date)
 returns table (location_id uuid, anywhere boolean, month date, line text, area text)
 language plpgsql stable security definer set search_path = '' as $$
@@ -1077,6 +1038,10 @@ begin
   end if;
   if coalesce(b.wage_people, 0) < (private.fin_settings_of(p_org)).min_pay_group then
     raise exception 'Everybody who plans the rota would see these amounts, so the wages must be for at least % employees. Start a new version and enter for how many people they are.', (private.fin_settings_of(p_org)).min_pay_group using errcode = '22023';
+  end if;
+  -- the same amounts are in the closed month, where this pay is hidden from those who plan the rota
+  if exists (select 1 from private.fin_budget_lines l where l.budget_id = p_id and l.line = 'wages' and l.typed_by is null) then
+    raise exception 'Some of these wages were copied from the records or from another budget, so the weekly amounts could give real pay away. Start a new version and have somebody who can see pay type all the wages.' using errcode = '22023';
   end if;
   -- somebody who typed some of them without pay access could take their own from the total
   if (select count(distinct case when l.pay then 'pay' else coalesce(l.typed_by::text, 'gone') end) from private.fin_budget_lines l where l.budget_id = p_id and l.line = 'wages') > 1 then

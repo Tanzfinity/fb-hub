@@ -16,6 +16,8 @@
 #   R10 two people change one monthly cost          R11 two people save one bill
 #   R12 one person changes a monthly cost as another ends it
 #   R13 two people upload the same accounts        R14 two people upload different accounts
+#   R15 a pay rise, and R16 a move to another property, saved while the month is being closed: the closed
+#       month and its wage totals hold one moment. Session 1 also holds a table that is read after the wages.
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -34,7 +36,7 @@ cleanup() {
   q "delete from public.organisations where is_demo and created_by = '$v'; delete from auth.users where id = '$v'" >/dev/null || true
   [[ -n "$org" ]] && q "delete from public.organisations where id = '$org'" >/dev/null || true
   q "delete from public.access_grants where email like 'race-%-$sfx@example.test';
-     delete from auth.users where id in ('$o1', '$o2', '$g1', '$g2', '$p')" >/dev/null || true
+     delete from auth.users where id in ('$o1', '$o2', '$g1', '$g2', '$p') or email like 'race-%-$sfx@example.test'" >/dev/null || true
 }
 trap cleanup EXIT
 
@@ -142,6 +144,37 @@ race "R14 two people upload different accounts for one month" \
   "$o1" "$(accounts first "$acc2" 500)" "$o2" "$(accounts second "$acc2" 600)" \
   "select string_agg(r.amount_pence::text, ',') from private.fin_imports i join private.fin_import_rows r on r.import_id = i.id where i.organisation_id = '$org' and i.month = '$acc2'" 500
 
+# Two properties where nothing but wages is missing, with six people each at one: £10 an hour for 100 hours.
+q "insert into public.organisation_modules (organisation_id, module_key) select '$org', x from unnest(array['staff', 'rota', 'time_attendance', 'hr_pay', 'finance']) x on conflict do nothing;
+   insert into public.locations (organisation_id, name) values ('$org', 'Pay one'), ('$org', 'Pay two');
+   insert into private.fin_not_used (organisation_id, location_id, line) select '$org', l.id, x from public.locations l cross join unnest(array['energy', 'rent', 'business_rates', 'insurance']) x where l.organisation_id = '$org' and l.name like 'Pay %';
+   insert into private.fin_sources (organisation_id, location_id, figure, owner) select '$org', l.id, x, 'none' from public.locations l
+     cross join unnest(array['sales_rooms', 'sales_food_drink', 'sales_events', 'sales_spa', 'sales_other', 'stock', 'repairs']) x where l.organisation_id = '$org' and l.name like 'Pay %';
+   do \$\$ declare l record; u uuid; m uuid; begin
+     for l in select id, n from public.locations, generate_series(1, 6) n where organisation_id = '$org' and name like 'Pay %' loop
+       u := gen_random_uuid();
+       insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+       values (u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'race-' || substr(u::text, 1, 8) || '-$sfx@example.test', now(), now(), now());
+       insert into public.memberships (organisation_id, user_id, role_id) select '$org', u, id from public.roles where organisation_id = '$org' and key = 'team_member' returning id into m;
+       insert into public.employee_assignments (organisation_id, membership_id, location_id, is_primary) values ('$org', m, l.id, true);
+       insert into private.pay_rates (organisation_id, membership_id, pay_type, amount_pence, effective_from) values ('$org', m, 'hourly', 1000, '2024-01-01');
+       insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, status, method)
+       select '$org', l.id, m, d, d + interval '10 hours', 'completed', 'manager' from generate_series(timestamptz '2026-06-01 08:00+00', '2026-06-10 08:00+00', interval '1 day') d;
+     end loop;
+   end \$\$" >/dev/null
+pay1="$(q "select id from public.locations where organisation_id = '$org' and name = 'Pay one'")"
+pay2="$(q "select id from public.locations where organisation_id = '$org' and name = 'Pay two'")"
+hold="reset role; lock table private.fin_closed_days in access exclusive mode"
+close() { echo "select public.fin_set_month_status('$org', '$1', '2026-06-01', 'locked', null, true)"; }
+one="(select t.membership_id from public.time_entries t where t.location_id = '$pay1' order by t.membership_id limit 1)"
+# as the records say, given out, the wages that are kept and the wages that are told
+kept() { echo "select concat_ws(' ', private.fin_clock_same('$org', m.location_id, m.month, m.rows), (select count(*) from private.fin_releases r where r.month_id = m.id),
+  (select sum((x ->> 'amount_pence')::bigint) from jsonb_array_elements(m.rows) x where x ->> 'line' = 'wages')) from private.fin_months m where m.location_id = '$1' and m.status = 'locked'"; }
+race "R15 a pay rise while the month is being closed" \
+  "$o1" "$hold; update private.pay_rates set amount_pence = 2000 where membership_id = $one" "$o2" "$(close "$pay1")" "$(kept "$pay1")" "t 1 700000"
+race "R16 somebody moves to a property while it is being closed" \
+  "$o1" "$hold; update public.time_entries set location_id = '$pay2' where membership_id = $one" "$o2" "$(close "$pay2")" "$(kept "$pay2")" "t 1 800000"
+
 q "insert into auth.users (id, instance_id, aud, role, is_anonymous, created_at, updated_at)
    values ('$v', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', true, now(), now())" >/dev/null
 start="select set_config('request.jwt.claims', '{\"sub\":\"$v\",\"role\":\"authenticated\",\"is_anonymous\":true}', false); set role authenticated"
@@ -199,7 +232,7 @@ q "insert into public.employee_assignments (organisation_id, membership_id, loca
 race "R9 another property adds the person while the last own workplace ends" "$g2" "$adds" "$g1" "$ends" "$state" 0/1
 
 if ((fails > 0)); then
-  echo "$fails of 14 checks failed" >&2
+  echo "$fails of 16 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (14/14)"
+echo "RACE CHECKS PASSED (16/16)"

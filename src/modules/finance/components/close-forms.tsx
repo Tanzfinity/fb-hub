@@ -35,9 +35,9 @@ export function ReleaseWagesForm(at: At) {
 
 export function CloseMonthForm({
   askDays,
-  seesPay,
+  wages,
   ...at
-}: At & { askDays: boolean; seesPay: boolean }) {
+}: At & { askDays: boolean; wages: "wagesWithPay" | "wagesWithoutPay" | "wagesEnded" }) {
   const t = useTranslations("finance.pl.close");
   return (
     <ActionForm action={closeMonth}>
@@ -59,9 +59,7 @@ export function CloseMonthForm({
           <Input name="reason" maxLength={300} autoComplete="off" />
         </Field>
       </div>
-      <p className="text-muted-foreground max-w-xl text-sm">
-        {t(seesPay ? "wagesWithPay" : "wagesWithoutPay")}
-      </p>
+      <p className="text-muted-foreground max-w-xl text-sm">{t(wages)}</p>
       <SubmitButton className="self-start">
         {t("button", { month: formatMonth(at.month) })}
       </SubmitButton>
@@ -69,7 +67,8 @@ export function CloseMonthForm({
   );
 }
 
-export function ReopenMonthForm(at: At) {
+/** endsTotals: people with "See wage totals" read its wages now, and never will again. */
+export function ReopenMonthForm({ endsTotals, ...at }: At & { endsTotals: boolean }) {
   const t = useTranslations("finance.pl.close");
   return (
     <ActionForm action={reopenMonth}>
@@ -79,6 +78,7 @@ export function ReopenMonthForm(at: At) {
           <Input name="reason" required maxLength={300} autoComplete="off" />
         </Field>
       </div>
+      {endsTotals ? <p className="max-w-xl font-semibold">{t("reopenEnds")}</p> : null}
       <SubmitButton variant="secondary" className="self-start">
         {t("reopen", { month: formatMonth(at.month) })}
       </SubmitButton>

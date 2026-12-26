@@ -163,8 +163,8 @@ begin
   r := pg_temp.counts(ug, org, loc, '2026-06-01'); if r not like '%| hidden' then v := v || ' five, open ' || r; end if;
   begin
     -- closed and given out
-    insert into private.fin_months (organisation_id, location_id, month, version, status, counts, rows, pay)
-    values (org, loc, '2026-06-01', 1, 'locked', private.fin_count_month(org, loc, '2026-06-01'), (select jsonb_agg(to_jsonb(y)) from private.fin_rows_of(org, loc, '2026-06-01') y), private.fin_pay_copy(org, loc, '2026-06-01')) returning id into p;
+    insert into private.fin_months (organisation_id, location_id, month, version, status, counts, rows)
+    values (org, loc, '2026-06-01', 1, 'locked', private.fin_count_month(org, loc, '2026-06-01'), (select jsonb_agg(to_jsonb(y)) from private.fin_rows_of(org, loc, '2026-06-01') y)) returning id into p;
     r := pg_temp.counts(ug, org, loc, '2026-06-01'); if r not like '%| hidden' then v := v || ' not given out ' || r; end if;
     perform private.fin_release(p);
     r := pg_temp.counts(ug, org, loc, '2026-06-01'); if r not like '%| known 4740' then v := v || ' wage totals ' || r; end if;

@@ -266,8 +266,14 @@ begin
   if pg_temp.as_user(uo, k) not like 'ERR:22023:Close the month first.%' then v := v || ' an open month;'; end if;
   r := pg_temp.close(ug, org, loc, '2026-10-01', 'locked'); if r <> '' then v := v || ' close ' || r; end if;
   r := pg_temp.pl(ug, org, loc, '2026-10-01', 'wages'); if r ~ '[0-9]' or r not like 'all hidden locked%' then v := v || ' shown ' || r; end if;
-  r := pg_temp.as_user(uo, format('select string_agg(distinct coalesce(wages_released::text, %L), %L) from public.fin_profit_and_loss(%L, %L, %L, %L)', 'open', ',', org, loc, '2026-10-01', '2026-11-01')); if r <> 'false,open' then v := v || ' says ' || r; end if;
+  r := pg_temp.as_user(uo, format('select string_agg(distinct wage_totals, %L) from public.fin_profit_and_loss(%L, %L, %L, %L)', ',', org, loc, '2026-10-01', '2026-11-01')); if r <> 'none' then v := v || ' says ' || r; end if;
   if pg_temp.as_user(ug, k) not like 'ERR:42501%' or pg_temp.as_user(ub, k) not like 'ERR:42501%' or pg_temp.as_user(uo, k, 'aal1') not like 'ERR:42501%' or pg_temp.as_user(ud, k) not like 'ERR:42501%' then v := v || ' given out without pay access;'; end if;
+  -- pay changed since it was closed: nobody gives out amounts that differ from the records
+  perform set_config('request.jwt.claims', '', true);
+  update private.pay_rates set amount_pence = amount_pence + 1200 where organisation_id = org;
+  if pg_temp.as_user(uo, k) not like 'ERR:22023:%close it again%' then v := v || ' given out after a change;'; end if;
+  perform set_config('request.jwt.claims', '', true);
+  update private.pay_rates set amount_pence = amount_pence - 1200 where organisation_id = org;
   r := pg_temp.as_user(uo, k); if r <> '' then v := v || ' give ' || r; end if;
   r := pg_temp.pl(ug, org, loc, '2026-10-01', 'wages'); if r !~ '^all [0-9]+ locked, food_drink [0-9]+ locked, rooms hidden locked, shared hidden locked$' then v := v || ' given ' || r; end if;
   if pg_temp.as_user(uo, k) not like 'ERR:22023:%given out already%' then v := v || ' twice;'; end if;
@@ -279,6 +285,9 @@ begin
   delete from public.role_permissions p using public.roles q where q.id = p.role_id and q.organisation_id = org and q.key = 'general_manager' and p.permission_key = 'finance.manage';
   r := pg_temp.close(uo, org, loc, '2026-10-01', 'open', 'Look'); if r <> '' then v := v || ' reopen ' || r; end if;
   r := pg_temp.pl(ug, org, loc, '2026-10-01', 'wages'); if r ~ '[0-9]' then v := v || ' open again ' || r; end if;
+  r := pg_temp.as_user(ug, format('select distinct wage_totals || (select string_agg(distinct source, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) where line = %L) from public.fin_profit_and_loss(%L, %L, %L, %L)', ',', org, loc, '2026-10-01', '2026-10-01', 'wages', org, loc, '2026-10-01', '2026-10-01'));
+  if r <> 'endedreopened' then v := v || ' says ' || r; end if;
+  if pg_temp.close(ug, org, loc, '2026-10-01', 'locked') not like 'ERR:42501:The wage totals%' then v := v || ' closed again without pay access;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P17' || v); end if;
 
   -- P18 closed, then the clock, a pay rate and the budget change: the month says the same, except that a record has changed
@@ -308,13 +317,13 @@ begin
   -- reopened and closed again by pay access: the owner reads the new wages, the reader is not told what one person's change was
   r := pg_temp.close(uo, org, loc, '2026-11-01', 'open', 'Hours') || pg_temp.close(uo, org, loc, '2026-11-01', 'locked'); if r <> '' then v := v || ' again ' || r; end if;
   if pg_temp.pl(uo, org, loc, '2026-11-01', 'wages') = was[5] then v := v || ' the new wages;'; end if;
-  r := pg_temp.pl(ug, org, loc, '2026-11-01', 'wages'); if r <> 'all hidden locked, food_drink hidden locked, rooms hidden locked, shared hidden locked' then v := v || ' one person''s change ' || r; end if;
+  r := pg_temp.pl(ug, org, loc, '2026-11-01', 'wages'); if r not like 'all hidden locked%' or r ~ '[0-9]' then v := v || ' one person''s change ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P18' || v); end if;
 
-  -- P14 who was counted, and no amount of any of them, is kept with a locked month; none of it reaches a browser, nor does the release table
+  -- P14 a locked month and its release name nobody and hold no fingerprint; no browser reads the tables
   v := '';
-  if not exists (select 1 from private.fin_months m where m.status = 'locked' and m.location_id = loc and (select count(*) from jsonb_array_elements(m.pay -> 'people') q where q ->> 'a' <> '0') = 12) then v := v || ' nobody counted;'; end if;
-  if exists (select 1 from private.fin_months m cross join jsonb_array_elements(m.pay -> 'people') p cross join jsonb_object_keys(p) f where f not in ('p', 'a', 'g', 'h')) then v := v || ' more is kept;'; end if;
+  if exists (select 1 from information_schema.columns c where c.table_schema = 'private' and c.table_name in ('fin_months', 'fin_releases') and c.column_name in ('pay', 'pieces')) then v := v || ' people are kept;'; end if;
+  if exists (select 1 from private.fin_months m join public.memberships p on p.organisation_id = m.organisation_id where to_jsonb(m)::text ~ p.id::text) or exists (select 1 from private.fin_releases w join public.memberships p on p.organisation_id = w.organisation_id where to_jsonb(w)::text ~ p.id::text) then v := v || ' somebody is named;'; end if;
   foreach r in array array['select count(*) from private.fin_releases', 'delete from private.fin_releases returning 1', format('select private.fin_release(%L)', gen_random_uuid())] loop
     foreach b1 in array array[uo, ug] loop if pg_temp.as_user(b1, r) not like 'ERR:42501%' then v := v || ' ' || r; end if; end loop;
   end loop;

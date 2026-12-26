@@ -94,13 +94,14 @@ export async function CloseMonth({
               p.at && t("closedOn", { when: formatDateTime(p.at) }),
               p.days > 0 && t("withDays", { count: p.days }),
               p.changed && t("changed"),
-              setup.sees_pay && !p.released && t("notReleased"),
+              setup.sees_pay && p.totals === "none" && t("notReleased"),
+              p.totals === "ended" && t("ended"),
             ]
               .filter(Boolean)
               .join(" ");
-            const release = bills && setup.sees_pay && !p.released;
+            const release = bills && setup.sees_pay && p.totals === "none";
             // What was given out is changed by somebody who can see pay.
-            const reopen = manage && bills && (!p.released || setup.sees_pay);
+            const reopen = manage && bills && (p.totals === "none" || setup.sees_pay);
             return release || reopen ? (
               <OpenRow
                 phoneFit
@@ -113,7 +114,7 @@ export async function CloseMonth({
               >
                 <div className="flex flex-col gap-6">
                   {release ? <ReleaseWagesForm {...at} /> : null}
-                  {reopen ? <ReopenMonthForm {...at} /> : null}
+                  {reopen ? <ReopenMonthForm {...at} endsTotals={p.totals === "shown"} /> : null}
                 </div>
               </OpenRow>
             ) : (
@@ -129,6 +130,8 @@ export async function CloseMonth({
           const missing = gaps.get(p.place) ?? [];
           const free = [...(days.get(p.place) ?? [])].sort();
           const named = free.slice(0, DAYS_NAMED).map(formatDate).join(", ");
+          // Wages that were given out are closed again by somebody who can see pay.
+          const payFirst = p.totals === "ended" && !setup.sees_pay;
           const meta = [
             missing.length
               ? t("gaps", {
@@ -158,11 +161,12 @@ export async function CloseMonth({
                     ? t("daysMore", { days: named, count: free.length - DAYS_NAMED })
                     : named,
               }),
+            payFirst ? t("endedPay") : p.totals === "ended" && t("ended"),
             !bills && t("noClose"),
           ]
             .filter(Boolean)
             .join(" ");
-          const mayClose = ended && missing.length === 0;
+          const mayClose = ended && missing.length === 0 && !payFirst;
           if (!bills || (p.place === null && !mayClose))
             return <ActionRow phoneFit key={at.place} title={name} meta={meta} word={word} />;
           return (
@@ -177,7 +181,17 @@ export async function CloseMonth({
             >
               <div className="flex flex-col gap-6">
                 {mayClose ? (
-                  <CloseMonthForm {...at} askDays={free.length > 0} seesPay={setup.sees_pay} />
+                  <CloseMonthForm
+                    {...at}
+                    askDays={free.length > 0}
+                    wages={
+                      p.totals === "ended"
+                        ? "wagesEnded"
+                        : setup.sees_pay
+                          ? "wagesWithPay"
+                          : "wagesWithoutPay"
+                    }
+                  />
                 ) : null}
                 {free.length ? <ClosedDaysForm {...at} days={free} /> : null}
                 {p.place ? <OpenDayForm {...at} first={month} last={last} /> : null}

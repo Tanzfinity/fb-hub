@@ -128,6 +128,9 @@ async function Figures({
     <>
       <div className="flex flex-col gap-3">
         {data.current ? null : <Alert tone="warning">{t("pl.stale")}</Alert>}
+        {data.rows.some((r) => r.source === "reopened") ? (
+          <Alert tone="info">{t("hidden.reopened")}</Alert>
+        ) : null}
         <p className="text-muted-foreground text-sm">
           {[
             month >= now && t("key.openMonth"),

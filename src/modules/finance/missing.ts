@@ -115,13 +115,18 @@ export function missingByProperty(
 export const BUDGETED = "budgeted";
 export const isBudgeted = (m: Pick<MissingLine, "source">) =>
   m.source === BUDGETED || m.source === ANYWHERE;
-/** Costs that a person can say were nothing this month: never wages, which come from hours, a bill or the accounts. */
+/**
+ * Costs that a person can say were nothing this month. Wages too, where only agency staff work: said by somebody who can see pay, and
+ * only while nobody has hours or a salary there (hours without a rate have another source).
+ */
 export const canBeNothing = (m: MissingLine) =>
-  m.line !== "wages" &&
-  (isBudgeted(m) ||
-    (m.status === "missing" &&
-      (m.source === "not_entered" || m.source === "stock_not_entered") &&
-      (m.fix === "costs" || m.fix === "stock" || (m.fix === "below" && !m.places))));
+  isBudgeted(m) ||
+  (m.status === "missing" &&
+    (m.source === "not_entered" || m.source === "stock_not_entered") &&
+    (m.line === "wages" ||
+      m.fix === "costs" ||
+      m.fix === "stock" ||
+      (m.fix === "below" && !m.places)));
 /** Adds the budgeted costs that nobody entered. What is missing already is asked for once, and so are employer costs with their wages. */
 export function withBudgeted(found: Map<string | null, MissingLine[]>, list: Unentered[]) {
   for (const u of list) {

@@ -6,18 +6,19 @@
 --  S2 the review's four findings, with wages large enough for National Insurance and pension.
 --  S3 random pay, a released month, a closed month without a release and an open month, at three properties and the business itself. After every
 --     action, one at a time and then a few hundred after one another, each month says the same about pay as before.
---  S4 somebody with pay access changes pay, moves people, closes, reopens and releases at random. Every person's pay is a different power of two,
---     so an amount says exactly whose pay is in it: no two sums of amounts that were ever shown may differ by the pay of one to four people.
---  S5 an approved budget beside the weekly budgets of the Rota, which hold its wages alone.
+--  S4 people with pay access act in between at random (raises, moves, reopening, closing, releasing, budgets from the records) and the reader closes
+--     what they may. Everything they ever read about one month is kept as whose pay is in it, and added and subtracted in every way: no result may
+--     be the pay of one to four people.
+--  S5 the budget: nobody without pay access reads its wages, at any status, however it was made, and the Rota takes no wages copied from the records.
 -- setseed() makes the random parts the same in every run; other seeds: select set_config('fin.seed', '0.3', false) first.
 -- Self-rolling-back. success → "FINANCE PAY SWITCHES TESTS PASSED (5/5)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
-  org uuid; v text; r text; k text; passed int := 0; fails text[] := '{}';
+  ppl4 uuid[]; org uuid; v text; r text; k text; passed int := 0; fails text[] := '{}';
   uo uuid := gen_random_uuid(); u2 uuid := gen_random_uuid(); ug uuid := gen_random_uuid();
   m0 constant date := '2026-06-01'; sites uuid[]; sp uuid; dk uuid; dr uuid; df uuid; bud uuid; bill uuid; cost uuid; imp uuid;
-  acts text[]; a text; n int; done text[]; bit_no int; sets bigint[]; ok int; allowed text[] := '{}'; was jsonb; ppl uuid[]; places uuid[]; mo date; lim int; x record; bars uuid[]; must text[]; desks uuid[]; com uuid;
+  acts text[]; a text; n int; done text[]; bit_no int; allowed text[] := '{}'; was jsonb; ppl uuid[]; places uuid[]; mo date; lim int; x record; bars uuid[]; must text[]; desks uuid[]; com uuid;
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
@@ -43,11 +44,17 @@ begin
   execute $f$
     -- A business whose general manager (the reader) may do everything but see pay. Nothing stops its months from being closed.
     create function pg_temp.biz(p_owner uuid, p_reader uuid, p_name text) returns uuid language plpgsql as $b$
-    declare o uuid;
+    declare o uuid; c uuid := gen_random_uuid();
     begin
-      perform pg_temp.as_user(p_owner, format('select id from public.create_organisation(%L, %L, %L, %L)', p_name, p_name, '{hotel}', 'Home'));
+      -- a person can start a few businesses only, so somebody else starts it and hands it over
+      insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+      values (c, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'finc-' || c || '@example.test', now(), now(), now());
+      insert into public.access_grants (email) values ('finc-' || c || '@example.test');
+      perform pg_temp.as_user(c, format('select id from public.create_organisation(%L, %L, %L, %L)', p_name, p_name, '{hotel}', 'Home'));
       perform set_config('request.jwt.claims', '', true);
       select id into strict o from public.organisations where slug = p_name;
+      insert into public.memberships (organisation_id, user_id, role_id) select o, p_owner, m.role_id from public.memberships m where m.organisation_id = o and m.user_id = c;
+      delete from public.memberships where organisation_id = o and user_id = c;
       insert into public.memberships (organisation_id, user_id, role_id) select o, p_reader, id from public.roles where organisation_id = o and key = 'general_manager';
       insert into public.subscription_entitlements (organisation_id, kind, module_key, source) select o, 'module', key, 'manual' from public.modules where status = 'available';
       insert into public.organisation_modules (organisation_id, module_key) select o, x from unnest(array['staff', 'rota', 'time_attendance', 'hr_pay', 'finance', 'pms']) x on conflict do nothing;
@@ -104,22 +111,38 @@ begin
           where p.location_id is not distinct from %L and (p.amount_pence is not null and (p.line in (%L, %L, %L) or (p.line = %L and p.source ~ %L)) or (p.status = %L and p.area = %L))',
           ' ', ' ', '', ', ', p_org, p_loc, p_month, p_month, p_loc, 'wages', 'employer_costs', 'accounts_not_matched', 'agency', '^(clock|accounts)|combined', 'hidden', 'all'))
         || case when p_loc is null then '' else ' / ' || pg_temp.as_user(p_uid, format('select hours_state || coalesce(minutes::text, %L) from public.fin_key_counts(%L, %L, %L)', '', p_org, p_loc, p_month))
-        || ' / ' || pg_temp.as_user(p_uid, format('select string_agg(coalesce(b ->> %L, b ->> %L), %L order by b ->> %L) from jsonb_array_elements(public.fin_budget_rows(%L, %L, %L, %L) -> %L) b where b ->> %L = %L',
-          'amount_pence', 'source', ' ', 'area', p_org, p_loc, p_month, p_month, 'rows', 'area', 'all')) end;
+        || ' / ' || pg_temp.as_user(p_uid, format('select string_agg(distinct coalesce(b ->> %L, b ->> %L), %L) from jsonb_array_elements(public.fin_budget_rows(%L, %L, %L, %L) -> %L) b where b ->> %L in (%L, %L, %L)',
+          'amount_pence', 'source', ' ', p_org, p_loc, p_month, p_month, 'rows', 'line', 'wages', 'employer_costs', 'agency')) end;
     end $b$;
-    create function pg_temp.amounts(p_uid uuid, p_org uuid, p_loc uuid, p_month date) returns bigint[] language plpgsql as $b$
-    declare t text := pg_temp.as_user(p_uid, format('select array_agg(amount_pence)::text from public.fin_profit_and_loss(%L, %L, %L, %L) where line in (%L, %L, %L) and amount_pence <> 0', p_org, p_loc, p_month, p_month, 'wages', 'employer_costs', 'agency'));
+    -- Keeps every amount of pay that the reader is told now, with the pay of each person in it. It has to add up to the amount.
+    create function pg_temp.keep(p_uid uuid, p_org uuid, p_loc uuid, p_month date, p_people uuid[]) returns text language plpgsql as $b$
+    declare t text; x record; w bigint[]; o text := '';
     begin
-      if t like 'ERR%' then raise exception 'amounts: %', t; end if;
-      return coalesce(nullif(t, ''), '{}')::bigint[];
+      t := pg_temp.as_user(p_uid, format('select jsonb_agg(jsonb_build_object(%L, area, %L, amount_pence)) from public.fin_profit_and_loss(%L, %L, %L, %L) where line in (%L, %L, %L) and amount_pence <> 0', 'a', 'p', p_org, p_loc, p_month, p_month, 'wages', 'employer_costs', 'agency'));
+      if t like 'ERR%' then return ' reading ' || t; end if;
+      for x in select a.a, a.p from jsonb_to_recordset(coalesce(nullif(t, ''), '[]')::jsonb) a(a text, p bigint) where not exists (select 1 from seen s where s.org = p_org and s.loc = p_loc and s.a = a.a and s.p = a.p) loop
+        w := array(select coalesce(sum(f.wages_pence + f.employer_pence), 0)::bigint from unnest(p_people) with ordinality y(m, n)
+                   left join private.fin_wage_parts(p_org, p_month) f on f.membership_id = y.m and f.location_id = p_loc
+                     and (f.area = x.a or (x.a = 'all' and f.area <> all (array(select b ->> 'a' from jsonb_array_elements(t::jsonb) b)))) group by y.n order by y.n);
+        if (select sum(y) from unnest(w) y) <> x.p then o := o || format(' %s %s is not the pay at the moment', x.a, x.p); end if;
+        insert into seen values (p_org, p_loc, x.a, x.p, w);
+      end loop;
+      return o;
     end $b$;
-    -- Everything that adding some of them together says.
-    create function pg_temp.sums(p bigint[]) returns bigint[] language sql as $b$
-      select array(select distinct coalesce(sum(p[i]), 0)::bigint from generate_series(0, (1 << cardinality(p)) - 1) s left join generate_series(1, cardinality(p)) i on s >> (i - 1) & 1 = 1 group by s) $b$;
-    -- The smallest number of people that two of these amounts differ by; null when none is smaller than five. Everybody has two rates, side by side.
-    create function pg_temp.small(p bigint[]) returns text language sql as $b$
-      select format('%s and %s differ by the pay of %s', d.x, d.y, d.n) from (
-        select x, y, bit_count((((x # y) | ((x # y) >> 1)) & 89478485)::bit(48)) as n from unnest(p) x, unnest(p) y where x < y) d where d.n between 1 and 4 order by d.n, d.x, d.y limit 1 $b$; $f$;
+    -- Everything that adding and subtracting them gives: the one with the fewest people, when those are fewer than five.
+    create function pg_temp.small(p_org uuid) returns text language plpgsql as $b$
+    declare n integer; c integer; o text;
+    begin
+      select count(*) into n from seen s where s.org = p_org;
+      c := case when n <= 5 then 2 else 1 end;   -- each amount from -c to c times
+      with s as materialized (select row_number() over (order by s.loc, s.a, s.p) - 1 as i, s.* from seen s where s.org = p_org),
+      k as materialized (select g from generate_series(1, power(2 * c + 1, least(n, 9))::integer - 1) g),
+      f as materialized (select k.g, s.i, (k.g / power(2 * c + 1, s.i % 9)::integer) % (2 * c + 1) - c as f from k cross join s),
+      v as (select f.g, count(*) as people from (select f.g, u.n, sum(f.f * u.v) as v from f join s on s.i = f.i cross join lateral unnest(s.v) with ordinality u(v, n) where f.f <> 0 group by f.g, u.n) f where f.v <> 0 group by f.g having count(*) < 5 order by count(*), f.g limit 1)
+      select format('%s people: %s', v.people, (select string_agg(f.f || ' x ' || s.a || ' ' || s.p, ', ') from f join s on s.i = f.i where f.g = v.g and f.f <> 0)) into o from v;
+      return o;
+    end $b$; $f$;
+  create temp table seen (org uuid, loc uuid, a text, p bigint, v bigint[]) on commit drop;
 
 
   execute $f$
@@ -253,11 +276,11 @@ begin
   r := pg_temp.as_user(ug, format('update public.locations set archived_at = %L where id = %L returning 1', '2026-01-01', sp)); if r <> '1' then v := v || ' archive ' || r; end if;
   perform private.fin_work_out_month(org, df, '2026-05-01'), private.fin_work_out_month(org, df, m0);
   if was <> jsonb_build_array(pg_temp.told(ug, org, df, '2026-05-01'), pg_temp.told(ug, org, df, m0)) then v := v || ' archived: ' || pg_temp.told(ug, org, df, '2026-05-01') || ' ; ' || pg_temp.told(ug, org, df, m0); end if;
-  -- the owner takes the change in: one person more is not shown, and the kitchen is as before
-  r := pg_temp.again(uo, org, df, '2026-05-01') || pg_temp.told(ug, org, df, '2026-05-01'); if r <> 'all wages pay_changed, food_drink wages 135315 / hidden / ' then v := v || ' closed again: ' || r; end if;
+  -- the owner takes the change in: the month was given out once, so nothing is shown any more
+  r := pg_temp.again(uo, org, df, '2026-05-01') || pg_temp.told(ug, org, df, '2026-05-01'); if r <> 'all wages reopened / hidden / ' then v := v || ' closed again: ' || r; end if;
   -- the other way round: adding a property
   r := pg_temp.as_user(ug, format('insert into public.locations (organisation_id, name) values (%L, %L) returning name', org, 'Seven'));
-  r := pg_temp.told(ug, org, df, '2026-05-01'); if r <> 'all wages pay_changed, food_drink wages 135315 / hidden / ' then v := v || ' added: ' || r; end if;
+  r := pg_temp.told(ug, org, df, '2026-05-01'); if r <> 'all wages reopened / hidden / ' then v := v || ' added: ' || r; end if;
   -- pension for one person above the limit
   org := pg_temp.biz(uo, ug, 'fin-h-' || sfx); sp := pg_temp.site(org, ug, 'Pension'); perform pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 0}'));
   perform pg_temp.person(org, sp, null, 'salary', 480000) from generate_series(1, 5); perform pg_temp.person(org, sp, null, 'salary', 4800000);
@@ -267,10 +290,7 @@ begin
   r := pg_temp.as_user(ug, format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 10000}')); if r like 'ERR%' then v := v || ' pension ' || r; end if;
   perform private.fin_work_out_month(org, sp, '2026-05-01'), private.fin_work_out_month(org, sp, m0);
   if was <> jsonb_build_array(pg_temp.told(ug, org, sp, '2026-05-01'), pg_temp.told(ug, org, sp, m0)) then v := v || ' pension at 100%: ' || pg_temp.told(ug, org, sp, m0); end if;
-  r := pg_temp.again(uo, org, sp, '2026-05-01') || pg_temp.told(ug, org, sp, '2026-05-01'); if r <> 'all wages pay_changed / hidden / ' then v := v || ' pension, closed again: ' || r; end if;
-  -- the same amounts as the first time are nothing new
-  perform pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 0}'));
-  r := pg_temp.again(uo, org, sp, '2026-05-01'); if to_jsonb(pg_temp.told(ug, org, sp, '2026-05-01')) <> was -> 0 then v := v || ' pension back at 0: ' || r || pg_temp.told(ug, org, sp, '2026-05-01'); end if;
+  r := pg_temp.again(uo, org, sp, '2026-05-01') || pg_temp.told(ug, org, sp, '2026-05-01'); if r <> 'all wages reopened / hidden / ' then v := v || ' pension, closed again: ' || r; end if;
   -- a department changes while Finance is switched off
   org := pg_temp.biz(uo, ug, 'fin-i-' || sfx); sp := pg_temp.site(org, ug, 'Switched');
   perform pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'salary', 2400000 + i) from generate_series(1, 6) i; perform pg_temp.person(org, sp, pg_temp.dep(sp, 'reception'), 'salary', 2500000 + i) from generate_series(1, 5) i;
@@ -284,12 +304,51 @@ begin
   end loop;
   perform private.fin_work_out_month(org, sp, '2026-05-01'), private.fin_work_out_month(org, sp, m0);
   if was <> jsonb_build_array(pg_temp.told(ug, org, sp, '2026-05-01'), pg_temp.told(ug, org, sp, m0)) then v := v || ' switched: ' || pg_temp.told(ug, org, sp, m0); end if;
-  -- closed again: the parts differ by one person, the total by nobody
   r := pg_temp.again(uo, org, sp, '2026-05-01') || pg_temp.told(ug, org, sp, '2026-05-01');
-  if r !~ '^all wages [0-9]+ / ' then v := v || ' switched, closed again: ' || r; end if;
+  if r <> 'all wages reopened / hidden / ' then v := v || ' switched, closed again: ' || r; end if;
+  -- four releases, each with the pay of five people or more changed: R4 - R2 - R3 + R1 was one person's raise
+  org := pg_temp.biz(uo, ug, 'fin-j-' || sfx); sp := pg_temp.site(org, ug, 'Four'); ppl4 := '{}';
+  for i in 1..12 loop ppl4 := ppl4 || pg_temp.person(org, sp, null, 'hourly', 1000 + i); perform pg_temp.worked(ppl4[i], sp, '2026-05-06 09:00+01', 10); end loop;
+  r := ''; k := '';
+  foreach a in array array['', '{1,2,3,4,5}', '{6,7,8,9,10}', '{1,2,3,4,5,6,7,8,9,10,12}'] loop
+    perform set_config('request.jwt.claims', '', true);
+    update private.pay_rates p set amount_pence = 1000 + y.n + case when y.n = any (coalesce(nullif(a, ''), '{}')::int[]) then 100 * y.n else 0 end from unnest(ppl4) with ordinality y(m, n) where p.membership_id = y.m;
+    r := r || pg_temp.again(uo, org, sp, '2026-05-01'); k := k || pg_temp.told(ug, org, sp, '2026-05-01') || '; ';
+  end loop;
+  if r <> '' or k !~ '^shared wages [0-9]+ / known7200 / ; (all wages reopened / hidden / ; ){3}$' then v := v || ' four releases: ' || r || k; end if;
+  -- nothing starts it afresh: giving out again, other sources of pay, the module, the property
+  foreach a in array array[format('select public.fin_release_wages(%L, %L, %L)', org, sp, '2026-05-01'), format('select public.fin_set_month_status(%L, %L, %L, %L, %L)', org, sp, '2026-05-01', 'open', 'because'),
+      format('select public.fin_set_source(%L, %L, %L, %L, null, null, true)', org, sp, 'wages', 'bills'),
+      format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', sp, 'supplier_name', 'Payroll', 'bill_date', '2026-05-02', 'line', 'wages', 'area', 'shared', 'net_pence', 900000, 'people', 12)),
+      'close', 'open', format('update public.organisation_modules set disabled_at = now() where organisation_id = %L and module_key = %L returning 1', org, 'finance'),
+      format('update public.organisation_modules set disabled_at = null where organisation_id = %L and module_key = %L returning 1', org, 'finance'),
+      format('update public.locations set archived_at = now() where id = %L returning 1', sp), format('update public.locations set archived_at = null where id = %L returning 1', sp),
+      format('select public.fin_set_source(%L, %L, %L, %L, null, null, true)', org, sp, 'wages', 'clock'), 'close'] loop
+    r := case when a in ('open', 'close') then pg_temp.close(uo, org, sp, '2026-05-01', case a when 'open' then a else 'locked' end) else pg_temp.as_user(uo, a) end;
+    if (r like 'ERR%') <> (a like '%fin_release_wages%') then v := v || format(' afresh, %s: %s', left(a, 90), r); end if;
+    if a like '%disabled_at = now()%' then continue; end if;
+    r := pg_temp.told(ug, org, sp, '2026-05-01'); if r <> 'all wages reopened / hidden / ' then v := v || format(' after %s: %s', left(a, 90), r); end if;
+  end loop;
+  -- the total of the business and of the year so far have no wages of that month either: the whole row says hidden
+  r := pg_temp.as_user(ug, format('select string_agg(distinct source || coalesce(amount_pence::text, %L), %L) from public.fin_profit_and_loss(%L, null, %L, %L) where line = %L and location_id = %L and month = %L', '', ' ', org, '2026-04-01', '2026-05-01', 'wages', sp, '2026-05-01'));
+  if r <> 'reopened' then v := v || ' in the year: ' || r; end if;
+  -- people given out at one property and then counted at another: the difference was the one who was there already
+  org := pg_temp.biz(uo, ug, 'fin-k-' || sfx); sp := pg_temp.site(org, ug, 'First'); df := pg_temp.site(org, ug, 'Second'); ppl4 := '{}';
+  for i in 1..5 loop ppl4 := ppl4 || pg_temp.person(org, sp, null, 'salary', 2400000 + i); end loop; perform pg_temp.person(org, df, null, 'salary', 3600000);
+  r := pg_temp.close(uo, org, sp, '2026-05-01'); perform set_config('request.jwt.claims', '', true);
+  update public.employee_assignments set location_id = df where membership_id = any (ppl4);
+  r := r || pg_temp.close(uo, org, df, '2026-05-01') || pg_temp.told(ug, org, sp, '2026-05-01') || pg_temp.told(ug, org, df, '2026-05-01');
+  if r !~ '^shared wages [0-9]+ / known0 / all wages pay_changed / hidden / $' then v := v || ' moved after a release: ' || r; end if;
+  -- half their time at each: the same pay at both, so the difference is the sixth person
+  org := pg_temp.biz(uo, ug, 'fin-l-' || sfx); sp := pg_temp.site(org, ug, 'Half'); df := pg_temp.site(org, ug, 'Other half');
+  for i in 1..6 loop bill := pg_temp.person(org, df, null, 'hourly', 1500 + i); perform pg_temp.worked(bill, df, '2026-05-06 09:00+01', 5); if i < 6 then perform pg_temp.worked(bill, sp, '2026-05-07 09:00+01', 5); end if; end loop;
+  r := pg_temp.close(uo, org, sp, '2026-05-01') || pg_temp.close(uo, org, df, '2026-05-01') || pg_temp.told(ug, org, sp, '2026-05-01') || pg_temp.told(ug, org, df, '2026-05-01');
+  if r <> 'all wages few_people / hidden / all wages few_people / hidden / ' then v := v || ' half at each: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S2' || v); end if;
 
   -- S3 nothing the reader does changes what any month says about pay
+  -- this one transaction made most of the people: with statistics from before it, private.rls_manageable_members() can take minutes
+  analyze public.memberships, public.employee_assignments, public.time_entries;
   v := ''; org := (select organisation_id from public.locations where id = sites[1]);
   acts := acts || array(select y from unnest(acts) y cross join generate_series(1, 4) where y ~ '^(fin_void_bill|fin_end_regular_cost|pms_)');
   imp := gen_random_uuid(); places := sites || null::uuid; was := '{}';
@@ -300,8 +359,9 @@ begin
   must := array['fin_save_bill', 'fin_void_bill', 'fin_save_regular_cost', 'fin_end_regular_cost', 'fin_save_settings', 'fin_set_source', 'fin_set_not_used', 'fin_set_month_status', 'fin_set_closed_day',
     'departments', 'locations', 'employee_assignments', 'staff_profiles', 'time_entries', 'organisation_modules', 'pms_save_connection', 'pms_set_rooms', 'pms_set_rooms_from'];
   -- everything once; then again what chance had refused each time
-  for n in 1..12 loop
-    for a in select y from unnest(acts) y where n = 1 or split_part(y, ' ', 1) = any (must) and split_part(y, ' ', 1) <> all (allowed) order by random() loop
+  for n in 1..30 loop
+    for a in select y from unnest(acts) y where n = 1 or split_part(y, ' ', 1) = any (must) and split_part(y, ' ', 1) <> all (allowed)
+        or split_part(y, ' ', 1) = 'fin_save_regular_cost' and 'fin_end_regular_cost' <> all (allowed) order by random() loop
       exit when v <> '';
       sp := sites[1 + floor(random() * 3)::int]; k := split_part(a, ' ', 1); a := substr(a, length(k) + 2);
       select b.id, case when k = 'fin_void_bill' then b.location_id else sp end into bill, sp from (select 1) z left join private.fin_bills b on b.organisation_id = org and b.location_id is not null and b.voided_at is null order by random() limit 1;
@@ -337,58 +397,94 @@ begin
   if v = '' and r is not null then v := ' never allowed: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S3' || v); end if;
 
-  -- S4 whatever somebody with pay access changes and releases: two properties, thirteen people, without National Insurance and pension
+  -- S4 two properties, sixteen people (some at both, or in two parts, for the same time), without National Insurance and pension
   v := '';
   bit_no := 0; update private.fin_employer_rates set ni_bp = 0;
-  for n in 1..4 loop
+  for n in 1..26 loop
     exit when v <> '';
     org := pg_temp.biz(u2, ug, 'fin-r' || n || '-' || sfx); perform pg_temp.as_user(u2, format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 0}'));
-    places := array[pg_temp.site(org, ug, 'Left'), pg_temp.site(org, ug, 'Right')]; ppl := '{}'; sets := '{0}'; ok := 0;
-    for i in 1..13 loop
-      sp := places[case when i <= 8 then 1 else 2 end];
-      ppl := ppl || pg_temp.person(org, sp, pg_temp.dep(sp, case when random() < 0.6 then 'kitchen' else 'reception' end), 'hourly', 1 << (2 * i - 2));
-      perform pg_temp.worked(ppl[i], sp, '2026-06-03 09:00+01', 1, 'completed');
+    places := array[pg_temp.site(org, ug, 'Left'), pg_temp.site(org, ug, 'Right')]; ppl := '{}';
+    for i in 1..16 loop
+      sp := places[case when i <= 12 then 1 else 2 end];
+      ppl := ppl || pg_temp.person(org, sp, pg_temp.dep(sp, case when random() < 0.6 then 'kitchen' else 'reception' end), 'hourly', 1000 + floor(random() * 3000)::int);
+      perform pg_temp.worked(ppl[i], sp, '2026-06-03 09:00+01', 2, 'completed');
+      if random() < (case when n % 3 = 0 then 0.9 else 0.15 end) then perform pg_temp.worked(ppl[i], places[case when n % 3 = 0 then case when i <= 12 then 2 else 1 end else 1 + floor(random() * 2)::int end], '2026-06-04 09:00+01', 2, 'completed'); end if;
     end loop;
-    for i in 1..26 loop
+    for i in 1..7 loop
       perform set_config('request.jwt.claims', '', true);
       -- a few changes at once: a rate, a department, a property, or gone and back
-      for x in select ppl[q.p] as m, q.p, q.w from (select p, random() as w, random() as o from generate_series(1, 13) p offset 0) q order by q.o limit case when random() < 0.5 then 1 + floor(random() * 3)::int else 5 + floor(random() * 4)::int end loop
+      for x in select ppl[q.p] as m, q.p, q.w from (select p, random() as w, random() as o from generate_series(1, 16) p offset 0) q order by q.o limit case when random() < 0.5 then 1 + floor(random() * 3)::int else 5 + floor(random() * 4)::int end loop
         if i = 1 then exit; end if;
-        if x.w < 0.4 then update private.pay_rates set amount_pence = case when amount_pence = 1 << (2 * x.p - 2) then 1 << (2 * x.p - 1) else 1 << (2 * x.p - 2) end where membership_id = x.m;
+        if x.w < 0.4 then update private.pay_rates set amount_pence = 1000 + floor(random() * 3000)::int where membership_id = x.m;
         elsif x.w < 0.6 then update public.employee_assignments e set department_id = pg_temp.dep(e.location_id, case when random() < 0.5 then 'kitchen' else 'reception' end) where e.membership_id = x.m;
         elsif x.w < 0.85 then
           sp := places[1 + floor(random() * 2)::int];
           update public.time_entries set location_id = sp where membership_id = x.m;
           update public.employee_assignments e set location_id = sp, department_id = pg_temp.dep(sp, 'kitchen') where e.membership_id = x.m;
-        else update public.time_entries set clock_in_at = clock_in_at + d.i, clock_out_at = clock_out_at + d.i from (select case when clock_in_at < '2026-07-01' then interval '92 days' else interval '-92 days' end as i from public.time_entries where membership_id = x.m) d where membership_id = x.m; end if;
+        else update public.time_entries t set clock_in_at = t.clock_in_at + d.i, clock_out_at = t.clock_out_at + d.i from (select case when bool_or(clock_in_at < '2026-07-01') then interval '92 days' else interval '-92 days' end as i from public.time_entries where membership_id = x.m) d where membership_id = x.m; end if;
       end loop;
+      -- or everybody goes to one of the properties
+      if i > 1 and random() < 0.15 then
+        sp := places[1 + floor(random() * 2)::int];
+        update public.time_entries set location_id = sp where membership_id = any (ppl);
+        update public.employee_assignments e set location_id = sp, department_id = pg_temp.dep(sp, 'kitchen') where e.membership_id = any (ppl);
+      end if;
       foreach sp in array places loop
-        if random() < 0.7 then
-          r := pg_temp.again(u2, org, sp, m0); if r like 'ERR%' and r not like '%cannot be closed yet%' then v := v || ' close ' || r; end if;
+        k := (array['again', 'again', 'close', 'reader closes', 'give out', 'reopen', 'budget', 'nothing'])[1 + floor(random() * 8)::int];
+        r := case k when 'again' then pg_temp.again(u2, org, sp, m0) when 'close' then pg_temp.close(u2, org, sp, m0) when 'reader closes' then pg_temp.close(ug, org, sp, m0)
+          when 'give out' then pg_temp.as_user(u2, format('select public.fin_release_wages(%L, %L, %L)', org, sp, m0)) when 'reopen' then pg_temp.close(u2, org, sp, m0, 'open')
+          when 'budget' then pg_temp.as_user(case when random() < 0.5 then u2 else ug end, format('select public.fin_start_budget(%L, %L)', org, jsonb_build_object('location_id', sp, 'year', 2027, 'name', 'From June', 'from', 'year_before'))) else '' end;
+        if r like 'ERR%' and r !~ 'cannot be closed yet|already has this status|Close the month first|given out' then v := v || ' ' || k || ' ' || r; end if;
+        if k = 'budget' and random() < 0.7 then
+          perform set_config('request.jwt.claims', '', true);
+          update private.fin_budgets set status = 'replaced' where organisation_id = org and location_id = sp and status = 'approved';
+          update private.fin_budgets set status = 'approved', approved_at = now() where id = r::uuid;
         end if;
+        v := v || pg_temp.keep(ug, org, sp, m0, ppl);
       end loop;
-      -- the amounts of both properties at this moment, also added together
-      sets := sets || pg_temp.sums(pg_temp.amounts(ug, org, places[1], m0) || pg_temp.amounts(ug, org, places[2], m0));
-      ok := ok + cardinality(pg_temp.amounts(ug, org, places[1], m0) || pg_temp.amounts(ug, org, places[2], m0));
+      -- no budget says anything about pay
+      for x in select b.id, b.location_id from private.fin_budgets b where b.organisation_id = org loop
+        r := pg_temp.as_user(ug, format('select string_agg(coalesce(y ->> %L, y ->> %L), %L) from jsonb_array_elements((public.fin_budget(%L, %L) -> %L) || (public.fin_budget_rows(%L, %L, %L, %L) -> %L)) y where y ->> %L in (%L, %L, %L)',
+          'amount_pence', 'base_pence', ' ', org, x.id, 'lines', org, x.location_id, '2027-06-01', '2027-06-01', 'rows', 'line', 'wages', 'employer_costs', 'agency'));
+        if r <> '' then v := v || ' a budget says ' || left(r, 200); end if;
+      end loop;
+      exit when v <> '';
     end loop;
-    r := pg_temp.small(array(select distinct y from unnest(sets) y)); if r is not null then v := v || format(' round %s: %s', n, r); end if;
-    bit_no := bit_no + ok;
+    r := pg_temp.small(org); if r is not null then v := v || format(' round %s: %s', n, r); end if;
   end loop;
-  if v = '' and bit_no < 10 then v := ' too little is shown: ' || bit_no; end if;
+  select count(*) into bit_no from seen;
+  if v = '' and bit_no < 12 then v := ' too little is shown: ' || bit_no; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S4' || v); end if;
 
-  -- S5 agency staff in a budget: the Rota shows the wages alone, so the rest could be one worker
-  v := ''; org := (select organisation_id from public.locations where id = sites[1]);
-  update private.fin_settings set min_pay_group = 5 where organisation_id = org;
-  r := pg_temp.as_user(ug, format('select string_agg(distinct y ->> ''amount_pence'', '' '') from jsonb_array_elements(public.fin_budget_rows(%L, %L, %L, %L) -> ''rows'') y where y ->> ''area'' = ''all''', org, sites[1], m0, m0));
-  if r <> '2047' then v := v || ' without agency ' || coalesce(r, 'none'); end if;
-  insert into private.fin_budgets (organisation_id, location_id, year_start, name, version, started_from, status, wage_people, author, authors, sent_by, sent_at)
-  values (org, sites[2], '2026-01-01', 'Agency', 1, 'empty', 'sent', 11, ug, array[ug], ug, now()) returning id into bud;
-  insert into private.fin_budget_lines (budget_id, month, area, line, base_pence, amount_pence, pay, typed_by)
-  select bud, mo.mo, 'food_drink', y.l, y.p, y.p, true, uo from private.fin_budget_months('2026-01-01') mo(mo), (values ('wages', 2047), ('agency', 6144), ('sales_food_drink', 9000)) y(l, p);
-  r := pg_temp.as_user(uo, format('select public.fin_move_budget(%L, %L, %L, null, true, 1)', org, bud, 'approved')); if r <> '' then v := v || ' approve ' || r; end if;
-  r := pg_temp.as_user(ug, format('select string_agg(distinct y ->> ''source'', '', '') from jsonb_array_elements(public.fin_budget_rows(%L, %L, %L, %L) -> ''rows'') y where y ->> ''status'' = ''hidden''', org, sites[2], m0, m0));
-  if r <> 'budget_agency' then v := v || ' with agency ' || r; end if;
+  -- S5 a release that hides one agency worker, beside a budget that started from the same records
+  v := ''; org := pg_temp.biz(uo, ug, 'fin-m-' || sfx); sp := pg_temp.site(org, ug, 'Budgets');
+  for i in 1..6 loop bill := pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'hourly', 1500 + i); perform pg_temp.worked(bill, sp, '2026-05-06 09:00+01', 10); end loop;
+  bill := pg_temp.person(org, sp, pg_temp.dep(sp, 'kitchen'), 'hourly', 2600, null, 'agency'); perform pg_temp.worked(bill, sp, '2026-05-06 09:00+01', 10);
+  r := pg_temp.close(uo, org, sp, '2026-05-01') || pg_temp.told(ug, org, sp, '2026-05-01'); if r !~ '^all wages few_agency, food_drink wages [0-9]+ / hidden / $' then v := v || ' release ' || r; end if;
+  k := format('select string_agg(distinct coalesce(y ->> %L, y ->> %L), %L) from jsonb_array_elements((public.fin_budget(%L, %%L) -> %L) || (public.fin_budget_rows(%L, %L, %L, %L) -> %L)) y where y ->> %L in (%L, %L, %L) and y ->> %L = %L',
+    'amount_pence', 'source', ' ', org, 'lines', org, sp, '2027-05-01', '2027-05-01', 'rows', 'line', 'wages', 'employer_costs', 'agency', 'month', '2027-05-01');
+  bud := pg_temp.as_user(uo, format('select public.fin_start_budget(%L, %L)', org, jsonb_build_object('location_id', sp, 'year', 2027, 'name', 'From the records', 'from', 'year_before')))::uuid;
+  r := pg_temp.as_user(ug, format(k, bud)); if r <> 'budget_not_filled_in budget_wages' then v := v || ' a draft: ' || r; end if;
+  perform set_config('request.jwt.claims', '', true); update private.fin_budgets set wage_people = 9, status = 'sent', sent_by = author, sent_at = now() where id = bud;
+  update private.fin_budget_lines set amount_pence = coalesce(amount_pence, 0), base_pence = coalesce(base_pence, 0) where budget_id = bud;
+  r := pg_temp.as_user(ug, format(k, bud)); if r <> 'budget_wages' then v := v || ' waiting: ' || r; end if;
+  r := pg_temp.as_user(ug, format('select public.fin_move_budget(%L, %L, %L, null, true, %s)', org, bud, 'approved', (select revision from private.fin_budgets where id = bud))); if r <> '' then v := v || ' approve ' || r; end if;
+  r := pg_temp.as_user(ug, format(k, bud)); if r <> 'budget_wages' then v := v || ' approved: ' || r; end if;
+  -- the Rota shows its weekly amounts to everybody who plans it
+  r := pg_temp.as_user(uo, format('select count(*) from public.fin_budget_to_rota(%L, %L, true, true)', org, bud)); if r not like 'ERR:22023%records%' then v := v || ' to the Rota: ' || r; end if;
+  -- the reader copies it, and starts one of their own: their own amounts, in the budget they are writing, and no others
+  bud := pg_temp.as_user(ug, format('select public.fin_start_budget(%L, %L)', org, jsonb_build_object('location_id', sp, 'year', 2027, 'name', 'Mine', 'from', 'budget', 'budget_id', bud, 'reason', 'Mine')))::uuid;
+  r := pg_temp.as_user(ug, format(k, bud)); if r <> 'budget_wages' then v := v || ' a copy: ' || r; end if;
+  bud := pg_temp.as_user(ug, format('select public.fin_start_budget(%L, %L)', org, jsonb_build_object('location_id', sp, 'year', 2027, 'name', 'Records', 'from', 'year_before')))::uuid;
+  r := pg_temp.as_user(ug, format(k, bud)); if r <> 'budget_not_filled_in budget_wages' then v := v || ' from the records: ' || r; end if;
+  bud := pg_temp.as_user(ug, format('select public.fin_start_budget(%L, %L)', org, jsonb_build_object('location_id', sp, 'year', 2027, 'name', 'Empty', 'from', 'empty')))::uuid;
+  r := pg_temp.as_user(ug, format('select public.fin_save_budget_lines(%L, %L, %L)', org, bud, format('[{"area": "food_drink", "line": "wages", "how": "typed", "months": [7,7,7,7,7,7,7,7,7,7,7,7]}, {"area": "shared", "line": "wages", "remove": true, "seen": %s}]',
+    (select max(l.revision) from private.fin_budget_lines l where l.budget_id = bud and l.line = 'wages'))));
+  if r <> '' then v := v || ' typing: ' || r; end if;
+  r := pg_temp.as_user(ug, format(k, bud)); if r <> '7 budget_wages' then v := v || ' typed by themselves: ' || r; end if;
+  perform set_config('request.jwt.claims', '', true); update private.fin_budgets set status = 'replaced' where organisation_id = org and status = 'approved';
+  update private.fin_budgets set status = 'approved', approved_at = now() where id = bud;
+  r := pg_temp.as_user(ug, format(k, bud)); if r <> 'budget_wages' then v := v || ' typed, and approved: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S5' || v); end if;
 
   if cardinality(fails) > 0 then raise exception 'FINANCE PAY SWITCHES TESTS FAILED (%/5): %', passed, array_to_string(fails, ' | '); end if;

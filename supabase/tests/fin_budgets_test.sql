@@ -102,19 +102,7 @@ begin
       select pg_temp.as_user(p_uid, format('select public.fin_ready_budget_part(%L, %L, %L, %L, %L)', p_org, p_id, p_area, p_ready, (select q.revision from private.fin_budget_parts q where q.budget_id = p_id and q.area = p_area)));
     $b$;
     -- A draft becomes the approved budget of its place without anybody, to look at it as one. Undo with pg_temp.draft().
-    -- What approving it decides about its wages, for this person.
-    create function pg_temp.decided(p_uid uuid, p_id uuid) returns void language plpgsql as $b$
-    declare w record;
-    begin
-      perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
-      select x.why, x.months into w from private.fin_budgets b cross join lateral private.fin_budget_wages(b) x where b.id = p_id;
-      update private.fin_budgets set wages_why = w.why, wage_months = w.months where id = p_id;
-    end $b$;
-    create function pg_temp.approved(p_id uuid, p_uid uuid default null) returns void language plpgsql as $b$
-    begin
-      update private.fin_budgets set status = 'approved', approved_at = now() where id = p_id;
-      if p_uid is not null then perform pg_temp.decided(p_uid, p_id); end if;
-    end $b$;
+    create function pg_temp.approved(p_id uuid) returns void language sql as $b$ update private.fin_budgets set status = 'approved', approved_at = now() where id = p_id $b$;
     create function pg_temp.draft(p_id uuid) returns void language sql as $b$ update private.fin_budgets set status = 'draft', approved_at = null where id = p_id $b$;
     -- "area line month amount-or-status source" as this person reads it.
     create function pg_temp.seen(p_uid uuid, p_org uuid, p_id uuid, p_line text, p_month int) returns text language plpgsql as $b$
@@ -185,7 +173,7 @@ begin
   v := '';
   r := pg_temp.start(ug, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Cautious', 'from', 'year_before'));
   if r like 'ERR%' then v := v || ' start ' || r; else d2 := r::uuid; end if;
-  r := pg_temp.seen(ug, org, d2, 'wages', 3); if r <> 'food_drink hidden no_wage_totals, shared hidden no_wage_totals' then v := v || ' wages ' || r; end if;
+  r := pg_temp.seen(ug, org, d2, 'wages', 3); if r <> 'food_drink hidden budget_wages, shared hidden budget_wages' then v := v || ' wages ' || r; end if;
   r := pg_temp.budget(ug, org, d2);
   if r ~ '600000|300000|900000|69000' or r !~ '5000000' then v := v || ' payload;'; end if;
   if (pg_temp.js(r) ->> 'wage_people') is not null or pg_temp.js(r) ->> 'sees_pay' <> 'false' then v := v || ' people;'; end if;
@@ -204,37 +192,28 @@ begin
   r := pg_temp.save(ug, org, d2, 'shared', 'wages', jsonb_build_object('months', pg_temp.months(250000)));
   if r not like 'ERR:22023%' then v := v || ' replaced hidden wages without asking ' || r; end if;
   r := pg_temp.save(ug, org, d2, 'shared', 'wages', jsonb_build_object('months', pg_temp.months(250000)), true); if r <> '' then v := v || ' replace ' || r; end if;
-  r := pg_temp.seen(ug, org, d2, 'wages', 4); if r <> 'food_drink hidden no_wage_totals, shared 250000' then v := v || ' own amount ' || r; end if;
+  r := pg_temp.seen(ug, org, d2, 'wages', 4); if r <> 'food_drink hidden budget_wages, shared 250000' then v := v || ' own amount ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('B3' || v); end if;
 
   -- B4 what one of them typed is not shown to the others without pay access; the owner sees it
   v := '';
   if pg_temp.budget(uw, org, d2) ~ '250000' then v := v || ' to a reader of totals;'; end if;
-  r := pg_temp.seen(uw, org, d2, 'wages', 4); if r <> 'food_drink hidden budget_not_approved, shared hidden budget_not_approved' then v := v || ' draft ' || r; end if;
-  perform pg_temp.approved(d2, uo);
-  r := pg_temp.seen(uw, org, d2, 'wages', 4); if r <> 'food_drink hidden budget_mixed, shared hidden budget_mixed' then v := v || ' mixed ' || r; end if;
+  r := pg_temp.seen(uw, org, d2, 'wages', 4); if r <> 'food_drink hidden budget_wages, shared hidden budget_wages' then v := v || ' draft ' || r; end if;
+  perform pg_temp.approved(d2);
+  r := pg_temp.seen(uw, org, d2, 'wages', 4); if r <> 'food_drink hidden budget_wages, shared hidden budget_wages' then v := v || ' approved ' || r; end if;
+  -- nor to whoever typed it, once it isn't a draft
+  r := pg_temp.seen(ug, org, d2, 'wages', 4); if r <> 'food_drink hidden budget_wages, shared hidden budget_wages' then v := v || ' their own, approved ' || r; end if;
   perform pg_temp.draft(d2);
   r := pg_temp.seen(uo, org, d2, 'wages', 4); if r <> 'food_drink 624000, shared 250000' then v := v || ' owner ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('B4' || v); end if;
 
-  -- B5 wage totals: one amount, only for enough people, and never when the reader could take their own amounts from it
+  -- B5 no wages of a budget for anybody without pay access, at any status, whoever they are for
   v := '';
-  -- drafts, waiting and replaced budgets give no total: two versions could be compared
   perform pg_temp.assume(uo, org, d1, '{"wage_people": 7}');
-  foreach k in array array['draft', 'sent', 'replaced'] loop
-    update private.fin_budgets b set status = k, approved_at = case when k = 'replaced' then now() end where b.id = d1;
-    r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden budget_not_approved, shared hidden budget_not_approved' then v := v || ' ' || k || ' ' || r; end if;
+  foreach k in array array['draft', 'sent', 'replaced', 'approved'] loop
+    update private.fin_budgets b set status = k, approved_at = case when k in ('replaced', 'approved') then now() end where b.id = d1;
+    r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden budget_wages, shared hidden budget_wages' then v := v || ' ' || k || ' ' || r; end if;
   end loop;
-  update private.fin_budgets b set wage_people = null where b.id = d1; perform pg_temp.approved(d1, uo);
-  r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden budget_people, shared hidden budget_people' then v := v || ' no number ' || r; end if;
-  update private.fin_budgets b set wage_people = 4 where b.id = d1;
-  r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden budget_people, shared hidden budget_people' then v := v || ' decided again ' || r; end if;
-  perform pg_temp.approved(d1, uo);
-  r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden few_people, shared hidden few_people' then v := v || ' four ' || r; end if;
-  update private.fin_budgets b set wage_people = 7 where b.id = d1; perform pg_temp.approved(d1, uw);
-  r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden budget_approved_unseen, shared hidden budget_approved_unseen' then v := v || ' approved unseen ' || r; end if;
-  perform pg_temp.approved(d1, uo);
-  r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'all 900000, food_drink hidden hidden_with_others, shared hidden hidden_with_others' then v := v || ' seven ' || r; end if;
   if pg_temp.budget(uw, org, d1) ~ '600000|300000' then v := v || ' parts;'; end if;
   if pg_temp.budget(ug, org, d1) ~ '900000' then v := v || ' the general manager reads the total;'; end if;
   perform pg_temp.draft(d1);
@@ -304,7 +283,7 @@ begin
   r := pg_temp.budget(ud, org, d2);
   if r like 'ERR%' or r ~ '5000000|180000|624000|600000|250000|purchases|wage_people|pay_rise' then v := v || ' payload ' || left(r, 300); end if;
   if exists (select 1 from jsonb_array_elements(pg_temp.js(r) -> 'lines') q where q ->> 'area' <> 'food_drink') then v := v || ' other parts;'; end if;
-  r := pg_temp.seen(ud, org, d2, 'wages', 4); if r <> 'food_drink hidden no_wage_totals' then v := v || ' wages ' || r; end if;
+  r := pg_temp.seen(ud, org, d2, 'wages', 4); if r <> 'food_drink hidden budget_wages' then v := v || ' wages ' || r; end if;
   r := pg_temp.save(ud, org, d2, 'food_drink', 'laundry', jsonb_build_object('months', pg_temp.months(7000))); if r <> '' then v := v || ' own line ' || r; end if;
   if pg_temp.save(ud, org, d2, 'rooms', 'laundry', jsonb_build_object('months', pg_temp.months(1))) not like 'ERR:42501%' then v := v || ' the rooms;'; end if;
   if pg_temp.save(ud, org, d2, 'shared', 'admin', jsonb_build_object('months', pg_temp.months(1))) not like 'ERR:42501%' then v := v || ' shared costs;'; end if;
@@ -379,7 +358,7 @@ begin
   if (select b.version from private.fin_budgets b where b.id = d3) <= (select b.version from private.fin_budgets b where b.id = d2) then v := v || ' version;'; end if;
   -- the copy hides the same, and the rise still counts once
   r := pg_temp.seen(uo, org, d3, 'wages', 4) || '; ' || pg_temp.seen(ug, org, d3, 'wages', 4);
-  if r <> 'food_drink 624000, shared 250000; food_drink hidden no_wage_totals, shared 250000' then v := v || ' copy ' || r; end if;
+  if r <> 'food_drink 624000, shared 250000; food_drink hidden budget_wages, shared 250000' then v := v || ' copy ' || r; end if;
   r := pg_temp.save(ug, org, d3, 'shared', 'rent', jsonb_build_object('months', pg_temp.months(200000))) || pg_temp.move(ug, org, d3, 'sent'); if r <> '' then v := v || ' send ' || r; end if;
   -- the owner had changed the budget that this one is a copy of
   if pg_temp.move(uo, org, d3, 'approved') not like 'ERR:22023:Confirm%' then v := v || ' changed before the copy;'; end if;
@@ -416,7 +395,7 @@ begin
   if j #>> '{budgets,0,id}' <> d1::text or jsonb_array_length(j -> 'budgets') <> 1 or r !~ '600000' then v := v || ' owner ' || left(r, 200); end if;
   if exists (select 1 from jsonb_array_elements(j -> 'rows') q where (q ->> 'month')::date > make_date(y, 2, 1)) then v := v || ' months;'; end if;
   r := pg_temp.as_user(uv, k); if r like 'ERR%' or r ~ '600000|300000|900000' or r !~ 'hidden' then v := v || ' viewer ' || left(r, 200); end if;
-  r := pg_temp.as_user(uw, k); if r !~ '900000' or r ~ '600000|300000' then v := v || ' totals ' || left(r, 200); end if;
+  r := pg_temp.as_user(uw, k); if r ~ '600000|300000|900000' or r !~ 'budget_wages' then v := v || ' totals ' || left(r, 200); end if;
   if pg_temp.as_user(ud, k) not like 'ERR:42501%' then v := v || ' department manager;'; end if;
   r := pg_temp.as_user(uo, format('select public.fin_budget_rows(%L, %L, %L, %L)::text', org, loc2, y0, y0)); if pg_temp.js(r) <> '{"rows": [], "placed": [], "budgets": [], "drivers": []}' then v := v || ' none ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('B16' || v); end if;
@@ -439,10 +418,9 @@ begin
   r := pg_temp.seen(uo, org, dc, 'sales_rooms', 1) || ' ' || pg_temp.seen(uo, org, dc, 'wages', 1); if r <> 'rooms 5001000 food_drink 600000, shared 301000' then v := v || ' sums ' || r; end if;
   if pg_temp.budget(ua, org, dc) ~ '600000|301000' then v := v || ' the admin reads pay;'; end if;
   if pg_temp.budget(ug, org, dc) not like 'ERR:42501%' then v := v || ' the general manager reads it;'; end if;
-  -- the business less its properties is the pay of the business itself: no total of the whole business for a reader of totals
   perform pg_temp.assume(uo, org, dc, '{"wage_people": 12}');
   insert into public.role_permissions (organisation_id, role_id, permission_key) values (org, r_w, 'locations.access_all');
-  r := pg_temp.seen(uw, org, dc, 'wages', 1); if r <> 'food_drink hidden budget_whole_business, shared hidden budget_whole_business' then v := v || ' total of the business ' || r; end if;
+  r := pg_temp.seen(uw, org, dc, 'wages', 1); if r <> 'food_drink hidden budget_wages, shared hidden budget_wages' then v := v || ' total of the business ' || r; end if;
   delete from public.role_permissions rp where rp.role_id = r_w and rp.permission_key = 'locations.access_all';
   if v = '' then passed := passed + 1; else fails := fails || ('B17' || v); end if;
 
@@ -465,7 +443,7 @@ begin
   update private.fin_settings s set year_start_month = 1 where s.organisation_id = org;
   if v = '' then passed := passed + 1; else fails := fails || ('B19' || v); end if;
 
-  -- B23 another place starts without a number of people: the one of the whole business would open the total of one property
+  -- B23 another place starts without a number of people: the one of the whole business would pass the wages of one property on to the Rota
   v := '';
   r := pg_temp.start(uo, org, jsonb_build_object('year', y, 'name', 'Sixty', 'from', 'properties')); if r like 'ERR%' then v := v || ' start ' || r; end if; dc := pg_temp.id(r);
   perform pg_temp.assume(uo, org, dc, '{"wage_people": 60}');
@@ -473,8 +451,8 @@ begin
   r := pg_temp.start(uw, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Small', 'from', 'budget', 'budget_id', dc, 'reason', 'Look')); if r like 'ERR%' then v := v || ' copy ' || r; end if; d5 := pg_temp.id(r);
   if (select b.wage_people from private.fin_budgets b where b.id = d5) is not null then v := v || ' the number came along;'; end if;
   if pg_temp.assume(uw, org, d5, '{"wage_people": 60}') not like 'ERR:42501%' then v := v || ' typed the number;'; end if;
-  perform pg_temp.draft(d1); perform pg_temp.approved(d5, uo);
-  r := pg_temp.seen(uw, org, d5, 'wages', 1); if r <> 'food_drink hidden budget_people, shared hidden budget_people' then v := v || ' shows ' || r; end if;
+  perform pg_temp.draft(d1); perform pg_temp.approved(d5);
+  r := pg_temp.seen(uw, org, d5, 'wages', 1); if r <> 'food_drink hidden budget_wages, shared hidden budget_wages' then v := v || ' shows ' || r; end if;
   perform pg_temp.draft(d5); perform pg_temp.approved(d1);
   r := pg_temp.start(uw, org, jsonb_build_object('year', y, 'name', 'Same place', 'from', 'budget', 'budget_id', dc)); if (select b.wage_people from private.fin_budgets b where b.id = pg_temp.id(r)) is distinct from 60 then v := v || ' the same place ' || r; end if;
   delete from public.role_permissions rp where rp.role_id = r_w and rp.permission_key = 'locations.access_all';
@@ -538,6 +516,9 @@ begin
   r := pg_temp.start(ug, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Mixed', 'from', 'budget', 'budget_id', d1, 'reason', 'Mix')); if r like 'ERR%' then v := v || ' start ' || r; end if; d5 := pg_temp.id(r);
   v := v || pg_temp.save(ug, org, d5, 'food_drink', 'wages', jsonb_build_object('months', pg_temp.months(100)), true) || pg_temp.move(ug, org, d5, 'sent') || pg_temp.move(ua, org, d5, 'approved', null, true);
   k := format('select count(*) from public.fin_budget_to_rota(%L, %L, %%L)', org, d5);
+  -- what came from the records is typed by nobody, and never goes
+  if pg_temp.as_user(uo, format(k, true)) not like 'ERR:22023:%copied from the records%' then v := v || ' from the records ' || pg_temp.as_user(uo, format(k, false)); end if;
+  perform set_config('request.jwt.claims', '', true); update private.fin_budget_lines l set typed_by = uo where l.budget_id = d5 and l.typed_by is null;
   if pg_temp.as_user(uo, format(k, false)) not like 'ERR:22023:%typed by different people%' then v := v || ' offered ' || pg_temp.as_user(uo, format(k, false)); end if;
   if pg_temp.as_user(uo, format(k, true)) not like 'ERR:22023:%typed by different people%' or exists (select 1 from public.rota_budgets q where q.organisation_id = org) then v := v || ' accepted;'; end if;
   -- typed again by somebody who can see pay, it can go
@@ -643,11 +624,10 @@ begin
     select string_agg(coalesce(q.x ->> 'month', '?') || case when q.x ->> 'id' = d5::text then 'o' else 'n' end, ' ' order by q.x ->> 'month') into r from jsonb_array_elements(pg_temp.js(pg_temp.budget(ug, org, dc)) -> 'used') q(x);
     if r is distinct from (select string_agg(m || case when m < make_date(y, 4, 1) then 'o' else 'n' end, ' ' order by m) from private.fin_budget_months(case when dc = d5 then y0 else make_date(y, 4, 1) end) m) then v := v || ' used ' || coalesce(r, 'nothing'); end if;
   end loop;
-  -- a total of wages only where the budget counts, so two approved ones are not compared either; and only those weeks go to the Rota
+  -- no wages for the reader of totals; and only the weeks of the months that a budget counts for go to the Rota
   update private.fin_budgets b set wage_people = 60 where b.id in (d5, d6);
-  update private.fin_budgets b set wage_months = '{}' where b.organisation_id = org;   -- as if none was approved before them
-  perform pg_temp.decided(uo, d5), pg_temp.decided(uo, d6);
-  if pg_temp.seen(uw, org, d5, 'wages', 3) !~ 'all [0-9]+' or pg_temp.seen(uw, org, d5, 'wages', 5) !~ 'budget_not_used' or pg_temp.seen(uw, org, d5, 'wages', 5) ~ 'all [0-9]+' then v := v || ' totals ' || pg_temp.seen(uw, org, d5, 'wages', 3) || '; ' || pg_temp.seen(uw, org, d5, 'wages', 5); end if;
+  if pg_temp.seen(uw, org, d5, 'wages', 3) ~ '[0-9]' or pg_temp.seen(uw, org, d5, 'wages', 5) ~ '[0-9]' then v := v || ' totals ' || pg_temp.seen(uw, org, d5, 'wages', 3); end if;
+  perform set_config('request.jwt.claims', '', true); update private.fin_budget_lines l set typed_by = uo where l.budget_id = d5 and l.typed_by is null;
   r := pg_temp.as_user(uo, format('select max(q.week_start) + 6 from public.fin_budget_to_rota(%L, %L, false) q', org, d5)); if r like 'ERR%' or r = '' or r::date >= make_date(y, 4, 1) then v := v || ' the rota until ' || r; end if;
   -- approved again later, the other way round
   update private.fin_budgets b set approved_at = now() + interval '1 hour' where b.id = d5;

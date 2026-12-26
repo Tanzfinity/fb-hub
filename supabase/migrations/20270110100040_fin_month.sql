@@ -480,6 +480,12 @@ begin
       end if;
       select * into f from private.fin_source(p_org, p_location, 'wages', m0);
       if f.owner = 'none' then continue; end if;
+      -- everybody who works here comes from an agency, and what that cost is entered: nobody's wages are missing
+      if not v_accounts and f.connected
+         and exists (select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id = p_location and r.month = m0 and r.line = 'agency' and r.amount_pence is not null)
+         and (select coalesce(bool_and(coalesce(sp.employment_type = 'agency', false)), false)
+              from public.employee_assignments ea join public.memberships m on m.id = ea.membership_id and m.deleted_at is null and (m.ends_on is null or m.ends_on >= m0)
+              left join public.staff_profiles sp on sp.membership_id = m.id where ea.organisation_id = p_org and ea.location_id = p_location) then continue; end if;
       -- one row for each part of the business that sold something, so that no part shows a profit without wages
       foreach v_area in array array(select distinct r.area from private.fin_month_rows r
           where r.organisation_id = p_org and r.location_id = p_location and r.month = m0 and r.line like 'sales\_%' and r.amount_pence is not null

@@ -427,7 +427,7 @@ begin
   r := pg_temp.as_user(ug, format(k, org, loc, 'laundry', '2026-04-01', false)); if r <> '' then v := v || ' take back ' || r; end if;
   if exists (select 1 from private.fin_nothing_spent x where x.organisation_id = org) then v := v || ' still there;'; end if;
   for k, r in select * from (values
-      ('wages|2026-04-01', 'ERR:22023%'), ('sales_rooms|2026-04-01', 'ERR:22023%'), ('memo_one_off|2026-04-01', 'ERR:22023%'), ('nonsense|2026-04-01', 'ERR:22023%'), ('tax|2026-04-01', 'ERR:22023%'),
+      ('wages|2026-04-01', 'ERR:42501%'), ('sales_rooms|2026-04-01', 'ERR:22023%'), ('memo_one_off|2026-04-01', 'ERR:22023%'), ('nonsense|2026-04-01', 'ERR:22023%'), ('tax|2026-04-01', 'ERR:22023%'),
       ('depreciation|2026-04-01', 'ERR:42501%'), ('employer_costs|2026-04-01', 'ERR:42501%'), ('laundry|' || (now() + interval '2 months')::date, 'ERR:22023%')) x(a, b) loop
     if pg_temp.as_user(ug, format('select public.fin_set_nothing_spent(%L, %L, %L, %L)', org, loc, split_part(k, '|', 1), split_part(k, '|', 2))) not like r then v := v || ' ' || k; end if;
   end loop;
@@ -439,7 +439,7 @@ begin
   n := pg_temp.cost(org, null, '2026-04-01', 'laundry'); if n is distinct from 0 then v := v || ' business not zero;'; end if;
   -- a closed month stays as it is
   perform set_config('request.jwt.claims', '', true);
-  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay, missing_days, closed_by, reason) values (org, loc, '2026-04-01', 1, 'locked', '[]', '{}', '{}', uo, 'Done');
+  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, missing_days, closed_by, reason) values (org, loc, '2026-04-01', 1, 'locked', '[]', '{}', uo, 'Done');
   if pg_temp.as_user(uo, format(k, org, loc, 'laundry', '2026-04-01')) not like 'ERR%' then v := v || ' closed month;'; end if;
   if has_table_privilege('authenticated', 'private.fin_nothing_spent', 'select, insert, delete') or has_function_privilege('anon', 'public.fin_set_nothing_spent(uuid, uuid, text, date, boolean)', 'execute') then v := v || ' open;'; end if;
   if not exists (select 1 from public.audit_logs a where a.organisation_id = org and a.entity_type = 'fin_nothing_spent') then v := v || ' audit;'; end if;

@@ -178,9 +178,9 @@ begin
     case when v_pay or h.shown then x.hours_state else 'hidden' end, case when v_pay or h.shown then x.minutes end
   from private.fin_scope(p_org, p_location, v_m0, v_m0) z
   left join private.fin_latest_months(p_org) m on m.location_id = z.location_id and m.month = z.month and m.status = 'locked'
-  -- the amounts together are the total when the row for the rest is not hidden
+  -- the amounts together are the total when the row for the rest is not hidden. Without wages the hours are those of agency staff: never beside their bill
   cross join lateral (select exists (select 1 from private.fin_releases r cross join lateral jsonb_populate_recordset(null::private.fin_row, r.cells) k
-                                     where r.month_id = m.id having count(k.amount_pence) > 0 and not bool_or(k.area = 'all' and k.status = 'hidden'))
+                                     where r.month_id = m.id having count(k.amount_pence) > 0 and not bool_or(k.area = 'all' and k.status = 'hidden') and not bool_or(k.source = 'nothing_spent'))
                         and m.counts is not null and coalesce(private.fin_sees_wage_totals(p_org), false) as shown) h
   cross join lateral jsonb_to_record(coalesce(m.counts, private.fin_count_month(p_org, z.location_id, v_m0)))
     as x(days integer, rooms_state text, rooms_available bigint, rooms_sold bigint, rooms_missing integer, covers_state text, covers bigint, covers_missing integer,

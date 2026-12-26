@@ -289,14 +289,14 @@ describe("a budgeted cost that nobody entered", () => {
     expect(twice.missing.get(null)?.map((m) => [m.line, canBeNothing(m)])).toEqual([
       ["depreciation", true],
     ]);
-    // "Nothing was spent" is for costs without an amount: not for wages, sales or what another screen records.
+    // "Nothing was spent" is for costs without an amount: wages where only agency staff work; not for hours without a rate, sales or what another screen records.
     const gap = ([line, source, fix]: readonly [string, string, string]) =>
       canBeNothing({ line, status: "missing", source, fix } as never);
     expect(gap(["rent", "not_entered", "costs"])).toBe(true);
     expect(gap(["stock_food", "stock_not_entered", "stock"])).toBe(true);
+    expect(gap(["wages", "not_entered", "sources"])).toBe(true);
     for (const x of [
-      ["wages", "not_entered", "sources"],
-      ["wages", "budgeted", "costs"],
+      ["wages", "clock", "pay"],
       ["sales_events", "not_entered", "sales"],
       ["repairs", "maintenance_no_cost", "maintenance"],
       ["insurance", "not_entered", "business"],

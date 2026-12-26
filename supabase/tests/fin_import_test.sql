@@ -424,10 +424,10 @@ begin
     declare r text; v uuid;
     begin
       perform private.fin_work_out_month(p_org, p_loc, p_month);
-      insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay)
-      select p_org, p_loc, p_month, 1 + coalesce(max(m.version), 0), 'locked', (select jsonb_agg(to_jsonb(y)) from private.fin_rows_of(p_org, p_loc, p_month) y), private.fin_pay_copy(p_org, p_loc, p_month)
+      insert into private.fin_months (organisation_id, location_id, month, version, status, rows, typed_people, account_people)
+      select p_org, p_loc, p_month, 1 + coalesce(max(m.version), 0), 'locked', (select jsonb_agg(to_jsonb(y)) from private.fin_rows_of(p_org, p_loc, p_month) y), private.fin_typed_people(p_org, p_loc, p_month), private.fin_account_people(p_org, p_loc, p_month)
       from private.fin_months m where m.organisation_id = p_org and m.location_id is not distinct from p_loc and m.month = p_month returning id into v;
-      perform private.fin_release(v);
+      if not private.fin_release(v) then return 'not given out'; end if;
       r := pg_temp.pay_of(p_uid, p_org, p_loc, p_month);
       if not p_stay then delete from private.fin_releases where month_id = v; delete from private.fin_months where id = v; end if;
       return r;
@@ -530,7 +530,10 @@ begin
   if (select people from private.fin_imports where id = b1) is not null then v := v || ' number kept;'; end if;
   r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all 1113131, food_drink accounts_pay, shared accounts_pay' then v := v || ' locked shows ' || r; end if;
   insert into private.fin_months (organisation_id, location_id, month, version, status, reason) values (org, loc, m3, 2, 'open', 'again');
-  r := pg_temp.pay_of(ug, org, loc, m3); if r not like 'all not_released%' or r ~ '[0-9]{4}' then v := v || ' open again ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r not like 'all reopened%' or r ~ '[0-9]{4}' then v := v || ' open again ' || r; end if;
+  -- a file uploaded again starts nothing afresh. (What follows asks as if this month had never been given out.)
+  r := pg_temp.given(ug, org, loc, m3); if r <> 'all reopened, rooms reopened, shared reopened' then v := v || ' closed again ' || r; end if;
+  perform set_config('request.jwt.claims', '', true); delete from private.fin_releases w using private.fin_months m where m.id = w.month_id and m.location_id = loc and m.month = m3;
   r := pg_temp.given(ug, org, loc, m3); if r <> 'all people_not_entered, shared accounts_pay' then v := v || ' reopened ' || r; end if;
   -- a new file starts without a number; one without wages has nothing to give a number for
   r := pg_temp.people(uo, org, b1, 9, pg_temp.look(uo, org, loc)); if r like 'ERR%' then v := v || ' again ' || r; end if;

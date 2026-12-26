@@ -3462,7 +3462,7 @@ export type Database = {
           changed_since_lock: boolean;
           worked_out_at: string | null;
           lock_missing_days: number | null;
-          wages_released: boolean | null;
+          wage_totals: string;
         }[];
       };
       fs_cleaning_schedule: {
