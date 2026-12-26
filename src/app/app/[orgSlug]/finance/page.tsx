@@ -284,6 +284,11 @@ async function Missing({
       })}
     </p>
   ) : null;
+  const shut = (
+    only === null
+      ? [...(setup.whole_business ? [null] : []), ...properties.map((l) => l.id)]
+      : [only]
+  ).every((id) => loaded.closed.includes(id));
   if (complete && current)
     return (
       <>
@@ -291,9 +296,14 @@ async function Missing({
           <BoxBody>
             {accounts}
             <p>
-              {t(setup.whole_business && only === null ? "completeBody" : "completeBodyProperty", {
-                month: words,
-              })}
+              {t(
+                shut
+                  ? "closedWhere"
+                  : setup.whole_business && only === null
+                    ? "completeBody"
+                    : "completeBodyProperty",
+                { month: words },
+              )}
             </p>
           </BoxBody>
         </TintBox>

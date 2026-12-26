@@ -182,6 +182,7 @@ export async function ConnectionCard({
               const day = formatDate(d.from_day);
               return (
                 <OpenRow
+                  phoneFit
                   key={d.from_day}
                   title={
                     first
