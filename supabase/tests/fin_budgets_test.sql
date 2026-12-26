@@ -1,0 +1,493 @@
+-- Taventra Hub · Finance 9: yearly budgets.
+-- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 10.
+-- Every check runs; the message lists all that fail.
+-- Self-rolling-back. success → "FINANCE BUDGETS TESTS PASSED (22/22)". Development database only.
+do $t$
+declare
+  sfx text := substr(md5(random()::text), 1, 8);
+  org uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; d_kt uuid; d_rc uuid;
+  v text; r text; k text; n bigint; b1 uuid; passed int := 0; fails text[] := '{}';
+  uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ub uuid := gen_random_uuid(); ua uuid := gen_random_uuid(); uw uuid := gen_random_uuid(); uv uuid := gen_random_uuid();
+  y int := extract(year from now())::int + 1; y0 date; d1 uuid; d2 uuid; d3 uuid; d4 uuid; ds uuid; dc uuid; r_w uuid; r_v uuid; j jsonb; tab oid;
+begin
+  execute $f$
+    create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
+    declare r text;
+    begin
+      perform set_config('request.jwt.claims',
+        json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
+      begin
+        perform set_config('role', 'authenticated', true);
+        execute p_sql into r;
+        perform set_config('role', 'none', true);
+        return coalesce(r, '');
+      exception when others then
+        perform set_config('role', 'none', true);
+        return 'ERR:' || sqlstate || ':' || sqlerrm;
+      end;
+    end $b$ $f$;
+
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+  select u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+         'fin-' || substr(u::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
+  from unnest(array[uo, ug, ud, ub, ua, uw, uv]) u;
+  insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
+
+  perform pg_temp.as_user(uo, format('select id from public.create_organisation(%L, %L, %L, %L)', 'Fin Org A', 'fin-a-' || sfx, '{hotel}', 'Site A'));
+  perform pg_temp.as_user(ub, format('select id from public.create_organisation(%L, %L, %L, %L)', 'Fin Org B', 'fin-b-' || sfx, '{hotel}', 'Site B'));
+  select id into org from public.organisations where slug = 'fin-a-' || sfx;
+  select id into org_b from public.organisations where slug = 'fin-b-' || sfx;
+  select id into loc from public.locations where organisation_id = org;
+  select id into loc_b from public.locations where organisation_id = org_b;
+  insert into public.locations (organisation_id, name) values (org, 'Site Two') returning id into loc2;
+  delete from public.departments where organisation_id in (org, org_b);
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc, 'Fin kitchen', 'kitchen') returning id into d_kt;
+
+  -- People: ug is the general manager of Site A only; ud is a department manager in its kitchen.
+  insert into public.memberships (organisation_id, user_id, role_id)
+  select org, x.u, r.id from (values (ug, 'general_manager'), (ud, 'department_manager')) x(u, k)
+  join public.roles r on r.organisation_id = org and r.key = x.k;
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
+  select org, m.id, loc, case when m.user_id = ud then d_kt end
+  from public.memberships m where m.organisation_id = org and m.user_id in (ug, ud);
+
+  execute $f$
+    -- A person with a rate (and a date of birth) at a property and department.
+    create function pg_temp.person(p_org uuid, p_loc uuid, p_dep uuid, p_type text, p_pence int, p_dob date default null, p_emp text default 'full_time', p_start date default null)
+    returns uuid language plpgsql as $b$
+    declare u uuid := gen_random_uuid(); m uuid;
+    begin
+      insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+      values (u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'finp-' || u || '@example.test', now(), now(), now());
+      insert into public.memberships (organisation_id, user_id, role_id)
+      select p_org, u, r.id from public.roles r where r.organisation_id = p_org and r.key = 'team_member' returning id into m;
+      insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id, is_primary) values (p_org, m, p_loc, p_dep, true);
+      insert into public.staff_profiles (membership_id, organisation_id, employment_type, start_date) values (m, p_org, p_emp, p_start)
+      on conflict (membership_id) do update set employment_type = excluded.employment_type, start_date = excluded.start_date;
+      if p_dob is not null then
+        insert into private.staff_personal (membership_id, organisation_id, date_of_birth) values (m, p_org, p_dob)
+        on conflict (membership_id) do update set date_of_birth = excluded.date_of_birth;
+      end if;
+      if p_type is not null then
+        insert into private.pay_rates (organisation_id, membership_id, pay_type, amount_pence, effective_from) values (p_org, m, p_type, p_pence, '2024-01-01');
+      end if;
+      return m;
+    end $b$;
+    create function pg_temp.js(t text) returns jsonb language sql as $b$ select case when t like 'ERR%' or t = '' then jsonb_build_object('error', t, 'lines', '[]'::jsonb) else t::jsonb end $b$;
+    create function pg_temp.id(t text) returns uuid language sql as $b$ select case when t not like 'ERR%' then t::uuid end $b$;
+    -- Twelve times the same amount, as a saved line.
+    create function pg_temp.months(p bigint) returns jsonb language sql as $b$ select jsonb_agg(p) from generate_series(1, 12) $b$;
+    create function pg_temp.budget(p_uid uuid, p_org uuid, p_id uuid, p_aal text default 'aal2') returns text language sql as $b$
+      select pg_temp.as_user(p_uid, format('select public.fin_budget(%L, %L)::text', p_org, p_id), p_aal);
+    $b$;
+    create function pg_temp.start(p_uid uuid, p_org uuid, p jsonb) returns text language sql as $b$
+      select pg_temp.as_user(p_uid, format('select public.fin_start_budget(%L, %L)', p_org, p));
+    $b$;
+    -- Saves one line with the revision it has now.
+    create function pg_temp.save(p_uid uuid, p_org uuid, p_id uuid, p_area text, p_line text, p jsonb, p_replace boolean default false) returns text language plpgsql as $b$
+    declare v bigint;
+    begin
+      select max(l.revision) into v from private.fin_budget_lines l where l.budget_id = p_id and l.area = p_area and l.line = p_line;
+      return pg_temp.as_user(p_uid, format('select public.fin_save_budget_lines(%L, %L, %L, %L)', p_org, p_id,
+        jsonb_build_array(jsonb_build_object('area', p_area, 'line', p_line, 'seen', v) || p), p_replace));
+    end $b$;
+    create function pg_temp.move(p_uid uuid, p_org uuid, p_id uuid, p_to text, p_reason text default null, p_confirm boolean default false) returns text language sql as $b$
+      select pg_temp.as_user(p_uid, format('select public.fin_move_budget(%L, %L, %L, %L, %L)', p_org, p_id, p_to, p_reason, p_confirm));
+    $b$;
+    -- "area line month amount-or-status source" as this person reads it.
+    create function pg_temp.seen(p_uid uuid, p_org uuid, p_id uuid, p_line text, p_month int) returns text language plpgsql as $b$
+    declare t text := pg_temp.budget(p_uid, p_org, p_id);
+    begin
+      if t like 'ERR%' then return t; end if;
+      return (select coalesce(string_agg((x ->> 'area') || ' ' || coalesce(x ->> 'amount_pence', x ->> 'status') || case when x ->> 'status' = 'hidden' then ' ' || (x ->> 'source') else '' end, ', ' order by x ->> 'area'), 'none')
+              from jsonb_array_elements(t::jsonb -> 'lines') x where x ->> 'line' = p_line and extract(month from (x ->> 'month')::date) = p_month);
+    end $b$;
+    create function pg_temp.assume(p_uid uuid, p_org uuid, p_id uuid, p jsonb) returns text language sql as $b$
+      select pg_temp.as_user(p_uid, format('select public.fin_save_budget_assumptions(%L, %L, %L)', p_org, p_id, p || jsonb_build_object('seen', (select b.assumed_at from private.fin_budgets b where b.id = p_id))));
+    $b$ $f$;
+
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org, 'module', key, 'manual' from public.modules where status = 'available';
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source) values (org_b, 'module', 'finance', 'manual');
+  foreach k in array array['staff', 'rota', 'time_attendance', 'hr_pay', 'finance'] loop
+    insert into public.organisation_modules (organisation_id, module_key) values (org, k) on conflict do nothing;
+  end loop;
+  insert into public.organisation_modules (organisation_id, module_key) values (org_b, 'finance');
+  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc, 'Fin desk', 'reception') returning id into d_rc;
+  insert into private.fin_department_areas (organisation_id, department_id, area) values (org, d_kt, 'food_drink'), (org, d_rc, 'rooms')
+  on conflict (department_id) do update set area = excluded.area;
+  y0 := make_date(y, 1, 1);
+  perform set_config('request.jwt.claims', '', true);
+
+  -- More people: ua is an admin (approves, cannot see pay); uw sees wage totals at Site A and drafts budgets; uv only views Site A.
+  insert into public.roles (organisation_id, name, key) values (org, 'Totals', 'fin_totals_' || sfx) returning id into r_w;
+  insert into public.roles (organisation_id, name, key) values (org, 'Viewer', 'fin_viewer_' || sfx) returning id into r_v;
+  insert into public.role_permissions (organisation_id, role_id, permission_key)
+  select org, r_w, p from unnest(array['finance.view', 'finance.budget', 'finance.wage_totals']) p union all select org, r_v, 'finance.view';
+  insert into public.role_permissions (organisation_id, role_id, permission_key)
+  select org, r2.id, 'finance.budget' from public.roles r2 where r2.organisation_id = org and r2.key = 'department_manager' on conflict do nothing;
+  delete from public.role_permissions rp using public.roles r2 where r2.id = rp.role_id and r2.organisation_id = org and r2.key = 'admin' and rp.permission_key = 'pay.manage';
+  insert into public.memberships (organisation_id, user_id, role_id)
+  select org, ua, r2.id from public.roles r2 where r2.organisation_id = org and r2.key = 'admin' union all select org, uw, r_w union all select org, uv, r_v;
+  insert into public.employee_assignments (organisation_id, membership_id, location_id)
+  select org, m.id, loc from public.memberships m where m.organisation_id = org and m.user_id in (uw, uv);
+  update public.profiles set full_name = 'Gm Person' where id = ug;
+
+  -- Records, last year and this year, every month: rooms £50,000, food £20,000; £1,800 rent. Six salaried people in the kitchen
+  -- (£1,000 a month each) and one in no department (£3,000).
+  insert into public.sales_records (organisation_id, location_id, day, stream, source, net_pence)
+  select org, loc, make_date(yy, mm, 1), s.s, 'manual', s.p from generate_series(y - 3, y - 1) yy, generate_series(1, 12) mm, (values ('rooms', 5000000), ('food_drink', 2000000)) s(s, p)
+  where make_date(yy, mm, 1) <= now()::date;
+  perform pg_temp.person(org, loc, d_kt, 'salary', 1200000) from generate_series(1, 6);
+  perform pg_temp.person(org, loc, null, 'salary', 3600000);
+  perform pg_temp.as_user(uo, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', org, loc, x)) from unnest(array['energy', 'business_rates', 'insurance', 'stock_food']) x;
+  perform pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org,
+    jsonb_build_object('location_id', loc, 'name', 'Rent', 'line', 'rent', 'net_pence', 180000, 'from_month', make_date(y - 3, 1, 1))));
+
+  -- (Employer costs are missing in months without published rates, so the owner takes that line out before the other checks.)
+  -- B1 a budget starts from the year before; months that have not ended come from a year earlier; nothing is blank or £0 by accident
+  v := '';
+  r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Expected', 'from', 'year_before'));
+  if r like 'ERR%' then v := v || ' start ' || r; else d1 := r::uuid; end if;
+  foreach n in array array[1, 6, 12]::bigint[] loop
+    r := pg_temp.seen(uo, org, d1, 'sales_rooms', n::int); if r <> 'rooms 5000000' then v := v || ' rooms ' || n || ' ' || r; end if;
+    r := pg_temp.seen(uo, org, d1, 'rent', n::int); if r <> 'shared 180000' then v := v || ' rent ' || n || ' ' || r; end if;
+    r := pg_temp.seen(uo, org, d1, 'wages', n::int); if r <> 'food_drink 600000, shared 300000' then v := v || ' wages ' || n || ' ' || r; end if;
+  end loop;
+  r := pg_temp.seen(uo, org, d1, 'energy', 1); if r <> 'none' then v := v || ' energy not used ' || r; end if;
+  if (select count(*) from private.fin_budget_lines l where l.budget_id = d1 and l.amount_pence is null and l.line <> 'employer_costs') <> 0 then v := v || ' gaps ' || (select string_agg(l.area || l.line || l.month, ' ') from private.fin_budget_lines l where l.budget_id = d1 and l.amount_pence is null); end if;
+  perform pg_temp.save(uo, org, d1, x, 'employer_costs', '{"remove": true}') from unnest(array['food_drink', 'shared']) x;
+  if v = '' then passed := passed + 1; else fails := fails || ('B1' || v); end if;
+
+  -- B2 a general manager who starts from the same records gets the pay hidden: no wage amount anywhere in what they are sent
+  v := '';
+  r := pg_temp.start(ug, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Cautious', 'from', 'year_before'));
+  if r like 'ERR%' then v := v || ' start ' || r; else d2 := r::uuid; end if;
+  r := pg_temp.seen(ug, org, d2, 'wages', 3); if r <> 'food_drink hidden no_wage_totals, shared hidden no_wage_totals' then v := v || ' wages ' || r; end if;
+  r := pg_temp.budget(ug, org, d2);
+  if r ~ '600000|300000|900000|69000' or r !~ '5000000' then v := v || ' payload;'; end if;
+  if (pg_temp.js(r) ->> 'wage_people') is not null or pg_temp.js(r) ->> 'sees_pay' <> 'false' then v := v || ' people;'; end if;
+  -- the owner's draft hides the same from them
+  r := pg_temp.budget(ug, org, d1); if r ~ '600000|300000|900000' or r like 'ERR%' then v := v || ' the owner''s draft;'; end if;
+  perform pg_temp.save(uo, org, d2, x, 'employer_costs', '{"remove": true}') from unnest(array['food_drink', 'shared']) x;
+  if v = '' then passed := passed + 1; else fails := fails || ('B2' || v); end if;
+
+  -- B3 a pay rise hides itself, and never lands on wages typed by somebody who cannot see pay
+  v := '';
+  if pg_temp.assume(ug, org, d2, jsonb_build_object('pay_rise_bp', 400, 'pay_rise_from', y0)) not like 'ERR:42501%' then v := v || ' set without pay access;'; end if;
+  r := pg_temp.assume(uo, org, d2, jsonb_build_object('pay_rise_bp', 400, 'pay_rise_from', make_date(y, 4, 1), 'wage_people', 7)); if r <> '' then v := v || ' rise ' || r; end if;
+  r := pg_temp.seen(uo, org, d2, 'wages', 3) || '; ' || pg_temp.seen(uo, org, d2, 'wages', 4);
+  if r <> 'food_drink 600000, shared 300000; food_drink 624000, shared 312000' then v := v || ' amounts ' || r; end if;
+  r := pg_temp.budget(ug, org, d2); if r ~ 'pay_rise|624000|312000' then v := v || ' the rise shows;'; end if;
+  r := pg_temp.save(ug, org, d2, 'shared', 'wages', jsonb_build_object('months', pg_temp.months(250000)));
+  if r not like 'ERR:22023%' then v := v || ' replaced hidden wages without asking ' || r; end if;
+  r := pg_temp.save(ug, org, d2, 'shared', 'wages', jsonb_build_object('months', pg_temp.months(250000)), true); if r <> '' then v := v || ' replace ' || r; end if;
+  r := pg_temp.seen(ug, org, d2, 'wages', 4); if r <> 'food_drink hidden no_wage_totals, shared 250000' then v := v || ' own amount ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B3' || v); end if;
+
+  -- B4 what one of them typed is not shown to the others without pay access; the owner sees it
+  v := '';
+  if pg_temp.budget(uw, org, d2) ~ '250000' then v := v || ' to a reader of totals;'; end if;
+  r := pg_temp.seen(uw, org, d2, 'wages', 4); if r <> 'food_drink hidden budget_mixed, shared hidden budget_mixed' then v := v || ' mixed ' || r; end if;
+  r := pg_temp.seen(uo, org, d2, 'wages', 4); if r <> 'food_drink 624000, shared 250000' then v := v || ' owner ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B4' || v); end if;
+
+  -- B5 wage totals: one amount, only for enough people, and never when the reader could take their own amounts from it
+  v := '';
+  r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden budget_people, shared hidden budget_people' then v := v || ' no number ' || r; end if;
+  perform pg_temp.assume(uo, org, d1, '{"wage_people": 4}');
+  r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden few_people, shared hidden few_people' then v := v || ' four ' || r; end if;
+  perform pg_temp.assume(uo, org, d1, '{"wage_people": 7}');
+  r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'all 900000, food_drink hidden hidden_with_others, shared hidden hidden_with_others' then v := v || ' seven ' || r; end if;
+  if pg_temp.budget(uw, org, d1) ~ '600000|300000' then v := v || ' parts;'; end if;
+  if pg_temp.budget(ug, org, d1) ~ '900000' then v := v || ' the general manager reads the total;'; end if;
+  -- take away all but one: a copy, their own amounts or a line taken out
+  r := pg_temp.start(uw, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Probe', 'from', 'budget', 'budget_id', d1));
+  if r like 'ERR%' then v := v || ' copy ' || r; else d3 := r::uuid; end if;
+  r := pg_temp.save(uw, org, d3, 'food_drink', 'wages', '{"remove": true}', true); if r not like 'ERR:22023%' then v := v || ' took a line out ' || r; end if;
+  r := pg_temp.save(uw, org, d3, 'food_drink', 'wages', jsonb_build_object('months', pg_temp.months(1)), true); if r <> '' then v := v || ' probe ' || r; end if;
+  r := pg_temp.budget(uw, org, d3); if r ~ '300001|300000|900000' then v := v || ' the difference shows;'; end if;
+  r := pg_temp.save(uw, org, d3, 'rooms', 'wages', jsonb_build_object('months', pg_temp.months(5))); if r <> '' then v := v || ' new line ' || r; end if;
+  r := pg_temp.save(uw, org, d3, 'rooms', 'wages', '{"remove": true}'); if r not like 'ERR:22023%' then v := v || ' own line out ' || r; end if;
+  if pg_temp.assume(uw, org, d3, '{"wage_people": 50}') not like 'ERR:42501%' then v := v || ' number of people;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B5' || v); end if;
+  perform pg_temp.as_user(uw, format('select public.fin_delete_budget(%L, %L)', org, d3));
+
+  -- B6 the arithmetic, by hand: a leap February, one rounding, rises and shares
+  v := '';
+  insert into private.fin_budgets (organisation_id, location_id, year_start, name, version, started_from, author) values (org, loc2, '2028-01-01', 'Sums', 1, 'empty', uo) returning id into ds;
+  insert into private.fin_budget_lines (budget_id, month, area, line, how, base_pence, share_bp, pay)
+  select ds, g, x.a, x.l, x.h, x.b, x.s, x.l = 'wages' from private.fin_budget_months('2028-01-01') g,
+    (values ('rooms', 'sales_rooms', 'drivers', null, null), ('food_drink', 'sales_food_drink', 'typed', 1000001, null), ('food_drink', 'stock_food', 'share', null, 2850), ('shared', 'admin', 'typed', 50, null),
+            ('shared', 'wages', 'typed', 100001, null), ('shared', 'energy', 'typed', 150, null), ('shared', 'rent', 'typed', 777, null), ('food_drink', 'laundry', 'typed', -50, null)) x(a, l, h, b, s);
+  insert into private.fin_budget_drivers (budget_id, month, driver, value) values
+    (ds, '2028-02-01', 'rooms_available', 40), (ds, '2028-02-01', 'rooms_sold_bp', 7250), (ds, '2028-02-01', 'room_rate', 9555),
+    (ds, '2028-03-01', 'rooms_available', 7), (ds, '2028-03-01', 'rooms_sold_bp', 3333), (ds, '2028-03-01', 'room_rate', 10101),
+    (ds, '2028-04-01', 'pay_rise', 400), (ds, '2028-02-01', 'price_rise', 100), (ds, '2028-03-01', 'energy_rise', 100);
+  perform private.fin_budget_work_out(ds);
+  select string_agg(l.line || ' ' || extract(month from l.month) || ' ' || coalesce(l.amount_pence::text, '-'), ', ' order by l.line, l.month) into r
+  from private.fin_budget_lines l where l.budget_id = ds and (l.line, extract(month from l.month)) in (('sales_rooms', 1), ('sales_rooms', 2), ('sales_rooms', 3), ('stock_food', 2), ('admin', 1), ('admin', 2), ('wages', 3), ('wages', 4), ('energy', 2), ('energy', 3), ('rent', 12), ('laundry', 2));
+  -- 40 rooms x 29 nights x 72.5% x £95.55; 7 x 31 x 33.33% x £101.01 = £7,305.6594...; 28.5% of £10,000.01
+  if r <> 'admin 1 50, admin 2 51, energy 2 150, energy 3 152, laundry 2 -51, rent 12 777, sales_rooms 1 -, sales_rooms 2 8035755, sales_rooms 3 730566, stock_food 2 285000, wages 3 100001, wages 4 104001' then v := v || ' ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B6' || v); end if;
+
+  -- B7 what drives sales, through the front door; a month without all of them is not filled in, and a share of it neither
+  v := '';
+  r := pg_temp.save(ug, org, d2, 'food_drink', 'sales_food_drink', jsonb_build_object('how', 'drivers', 'drivers', jsonb_build_object('covers', '[100, null, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]'::jsonb, 'spend_per_head', pg_temp.months(1850))));
+  if r <> '' then v := v || ' save ' || r; end if;
+  r := pg_temp.save(ug, org, d2, 'food_drink', 'stock_food', '{"how": "share", "share_bp": 3000}'); if r <> '' then v := v || ' share ' || r; end if;
+  r := pg_temp.seen(ug, org, d2, 'sales_food_drink', 1) || ' ' || pg_temp.seen(ug, org, d2, 'sales_food_drink', 2) || ' ' || pg_temp.seen(ug, org, d2, 'sales_food_drink', 3) || ' ' || pg_temp.seen(ug, org, d2, 'stock_food', 1) || ' ' || pg_temp.seen(ug, org, d2, 'stock_food', 2);
+  if r <> 'food_drink 185000 food_drink missing food_drink 0 food_drink 55500 food_drink missing' then v := v || ' amounts ' || r; end if;
+  r := pg_temp.move(ug, org, d2, 'sent'); if r not like 'ERR:22023%' then v := v || ' sent with a gap ' || r; end if;
+  r := pg_temp.save(ug, org, d2, 'food_drink', 'sales_food_drink', jsonb_build_object('months', pg_temp.months(2100000))); if r <> '' then v := v || ' typed again ' || r; end if;
+  if exists (select 1 from private.fin_budget_drivers x where x.budget_id = d2 and x.driver = 'covers') then v := v || ' covers stay;'; end if;
+  foreach k in array array['{"months": [1, 2]}', '{"months": [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}', '{"months": ["1", 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}', '{"months": [1e15, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}', '{"how": "share", "share_bp": 10}'] loop
+    r := pg_temp.save(ug, org, d2, 'food_drink', 'sales_food_drink', k::jsonb); if r not like 'ERR:22023%' then v := v || ' accepted ' || k; end if;
+  end loop;
+  if pg_temp.save(ug, org, d2, 'spa', 'sales_rooms', jsonb_build_object('months', pg_temp.months(1))) not like 'ERR:22023%' then v := v || ' rooms in the spa;'; end if;
+  if pg_temp.save(ug, org, d2, 'shared', 'memo_waste', jsonb_build_object('months', pg_temp.months(1))) not like 'ERR:22023%' then v := v || ' a memo line;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B7' || v); end if;
+
+  -- B8 two people on one line: the second is told
+  v := '';
+  r := pg_temp.as_user(ug, format('select public.fin_save_budget_lines(%L, %L, %L)', org, d2, jsonb_build_array(jsonb_build_object('area', 'shared', 'line', 'rent', 'seen', 0, 'months', pg_temp.months(1)))));
+  if r not like 'ERR:22023:Somebody else%' then v := v || ' old revision ' || r; end if;
+  r := pg_temp.as_user(ug, format('select public.fin_save_budget_lines(%L, %L, %L)', org, d2, jsonb_build_array(jsonb_build_object('area', 'shared', 'line', 'rent', 'months', pg_temp.months(1)))));
+  if r not like 'ERR:22023:Somebody else%' then v := v || ' no revision ' || r; end if;
+  r := pg_temp.seen(ug, org, d2, 'rent', 1); if r <> 'shared 180000' then v := v || ' changed ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B8' || v); end if;
+
+  -- B9 a department manager: their part only, no other line, no wages, no totals; nothing before they are asked
+  v := '';
+  if pg_temp.budget(ud, org, d2) not like 'ERR:42501%' then v := v || ' before being asked;'; end if;
+  if pg_temp.as_user(ud, format('select public.fin_budget_list(%L)', org)) <> '[]' then v := v || ' list before;'; end if;
+  if pg_temp.start(ud, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Mine', 'from', 'empty')) not like 'ERR:42501%' then v := v || ' started one;'; end if;
+  if pg_temp.as_user(ug, format('select public.fin_ask_budget_part(%L, %L, %L, %L, %L)', org, d2, 'rooms', d_kt, ud)) not like 'ERR:22023%' then v := v || ' asked for another part;'; end if;
+  r := pg_temp.as_user(ug, format('select public.fin_ask_budget_part(%L, %L, %L, %L, %L)', org, d2, 'food_drink', d_kt, ud)); if r <> '' then v := v || ' ask ' || r; end if;
+  r := pg_temp.budget(ud, org, d2);
+  if r like 'ERR%' or r ~ '5000000|180000|624000|600000|250000|purchases|wage_people|pay_rise' then v := v || ' payload ' || left(r, 300); end if;
+  if exists (select 1 from jsonb_array_elements(pg_temp.js(r) -> 'lines') q where q ->> 'area' <> 'food_drink') then v := v || ' other parts;'; end if;
+  r := pg_temp.seen(ud, org, d2, 'wages', 4); if r <> 'food_drink hidden no_wage_totals' then v := v || ' wages ' || r; end if;
+  r := pg_temp.save(ud, org, d2, 'food_drink', 'laundry', jsonb_build_object('months', pg_temp.months(7000))); if r <> '' then v := v || ' own line ' || r; end if;
+  if pg_temp.save(ud, org, d2, 'rooms', 'laundry', jsonb_build_object('months', pg_temp.months(1))) not like 'ERR:42501%' then v := v || ' the rooms;'; end if;
+  if pg_temp.save(ud, org, d2, 'shared', 'admin', jsonb_build_object('months', pg_temp.months(1))) not like 'ERR:42501%' then v := v || ' shared costs;'; end if;
+  if pg_temp.assume(ud, org, d2, '{"name": "Theirs"}') not like 'ERR:42501%' then v := v || ' the name;'; end if;
+  if pg_temp.move(ud, org, d2, 'sent') not like 'ERR:42501%' then v := v || ' sent it;'; end if;
+  if pg_temp.budget(ud, org, d1) not like 'ERR:42501%' then v := v || ' another budget;'; end if;
+  r := pg_temp.as_user(ud, format('select public.fin_ready_budget_part(%L, %L, %L, true)', org, d2, 'food_drink')); if r <> '' then v := v || ' ready ' || r; end if;
+  if pg_temp.save(ud, org, d2, 'food_drink', 'laundry', jsonb_build_object('months', pg_temp.months(1))) not like 'ERR:22023%' then v := v || ' changed after ready;'; end if;
+  if pg_temp.as_user(ud, format('select public.fin_ready_budget_part(%L, %L, %L, true)', org, d2, 'rooms')) not like 'ERR:42501%' then v := v || ' another part ready;'; end if;
+  if (select count(*) from public.notifications q where q.organisation_id = org and q.recipient_id = ud and q.kind = 'finance.budget_part' and q.body !~ '[0-9]') <> 1 then v := v || ' told;'; end if;
+  -- leaving the department ends it
+  update public.employee_assignments a set department_id = d_rc from public.memberships m where m.id = a.membership_id and m.user_id = ud and m.organisation_id = org;
+  if pg_temp.budget(ud, org, d2) not like 'ERR:42501%' then v := v || ' after leaving the department;'; end if;
+  update public.employee_assignments a set department_id = d_kt from public.memberships m where m.id = a.membership_id and m.user_id = ud and m.organisation_id = org;
+  if v = '' then passed := passed + 1; else fails := fails || ('B9' || v); end if;
+
+  -- B10 purchases stay beside the budget
+  v := '';
+  select count(*) || ' ' || sum(l.amount_pence) into k from private.fin_budget_lines l where l.budget_id = d2;
+  r := pg_temp.as_user(ug, format('select public.fin_save_budget_purchase(%L, %L, %L)', org, d2, jsonb_build_object('name', 'Oven', 'month', make_date(y, 5, 1), 'area', 'food_drink', 'amount_pence', 1200000))); if r <> '' then v := v || ' save ' || r; end if;
+  select count(*) || ' ' || sum(l.amount_pence) into r from private.fin_budget_lines l where l.budget_id = d2; if r <> k then v := v || ' in the lines;'; end if;
+  if pg_temp.as_user(ug, format('select public.fin_save_budget_purchase(%L, %L, %L)', org, d2, jsonb_build_object('name', 'Late', 'month', make_date(y + 1, 1, 1), 'amount_pence', 1))) not like 'ERR:22023%' then v := v || ' another year;'; end if;
+  if pg_temp.as_user(ug, format('select public.fin_save_budget_purchase(%L, %L, %L)', org, d2, jsonb_build_object('name', 'Free', 'month', make_date(y, 1, 1)))) not like 'ERR:22023%' then v := v || ' without an amount;'; end if;
+  if jsonb_array_length(pg_temp.js(pg_temp.budget(ug, org, d2)) -> 'purchases') <> 1 then v := v || ' list;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B10' || v); end if;
+
+  -- B11 sending: who may read a draft, and nobody changes it after
+  v := '';
+  if pg_temp.budget(uv, org, d2) not like 'ERR:42501%' then v := v || ' a viewer reads a draft;'; end if;
+  if pg_temp.move(ug, org, d2, 'approved') not like 'ERR:42501%' then v := v || ' approved without the permission;'; end if;
+  if pg_temp.move(uo, org, d2, 'approved') not like 'ERR:22023%' then v := v || ' approved a draft;'; end if;
+  r := pg_temp.move(ug, org, d2, 'sent'); if r <> '' then v := v || ' send ' || r; end if;
+  if pg_temp.save(ug, org, d2, 'shared', 'rent', jsonb_build_object('months', pg_temp.months(1))) not like 'ERR:22023%' then v := v || ' changed a line;'; end if;
+  if pg_temp.save(uo, org, d2, 'shared', 'rent', jsonb_build_object('months', pg_temp.months(1))) not like 'ERR:22023%' then v := v || ' the owner changed a line;'; end if;
+  if pg_temp.assume(uo, org, d2, '{"name": "Other"}') not like 'ERR:22023%' then v := v || ' changed the name;'; end if;
+  if (select count(*) from public.notifications q where q.organisation_id = org and q.recipient_id in (uo, ua) and q.kind = 'finance.budget_sent') <> 2 then v := v || ' approvers told;'; end if;
+  if pg_temp.move(uo, org, d2, 'draft') not like 'ERR:22023%' then v := v || ' returned without a reason;'; end if;
+  r := pg_temp.move(uo, org, d2, 'draft', 'Rent goes up in June'); if r <> '' then v := v || ' return ' || r; end if;
+  if pg_temp.js(pg_temp.budget(ug, org, d2)) ->> 'returned_reason' <> 'Rent goes up in June' then v := v || ' reason;'; end if;
+  r := pg_temp.move(ug, org, d2, 'sent') || pg_temp.move(ug, org, d2, 'draft') || pg_temp.move(ug, org, d2, 'sent'); if r <> '' then v := v || ' taken back ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B11' || v); end if;
+
+  -- B12 approving: the approver who changed it, or cannot see its wages, confirms, and the record says so
+  v := '';
+  r := pg_temp.move(ua, org, d2, 'approved'); if r not like 'ERR:22023:Confirm%' then v := v || ' unseen not asked ' || r; end if;
+  if pg_temp.js(pg_temp.budget(uo, org, d2)) ->> 'approve' <> 'yes' then v := v || ' owner may;'; end if;
+  r := pg_temp.move(uo, org, d2, 'approved'); if r not like 'ERR:22023:Confirm%' then v := v || ' changed not asked ' || r; end if;
+  r := pg_temp.move(uo, org, d2, 'approved', null, true); if r <> '' then v := v || ' approve ' || r; end if;
+  j := pg_temp.js(pg_temp.budget(ug, org, d2));
+  if j ->> 'status' <> 'approved' or j ->> 'approved_alone' <> 'false' or j ->> 'approved_changed' <> 'true' or j ->> 'approved_unseen' <> 'false' then v := v || ' record ' || (j - 'lines' - 'drivers')::text; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B12' || v); end if;
+
+  -- B13 an approved budget never changes, for anybody
+  v := '';
+  select md5(string_agg(l::text, '|' order by l.area, l.line, l.month)) into k from private.fin_budget_lines l where l.budget_id = d2;
+  if pg_temp.save(uo, org, d2, 'shared', 'rent', jsonb_build_object('months', pg_temp.months(1))) not like 'ERR:22023%' then v := v || ' line;'; end if;
+  if pg_temp.assume(uo, org, d2, '{"wage_people": 9}') not like 'ERR:22023%' then v := v || ' people;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_save_budget_purchase(%L, %L, %L)', org, d2, jsonb_build_object('name', 'Late', 'month', y0, 'amount_pence', 1))) not like 'ERR:22023%' then v := v || ' purchase;'; end if;
+  if pg_temp.as_user(ug, format('select public.fin_ask_budget_part(%L, %L, %L, %L, %L)', org, d2, 'food_drink', d_kt, ud)) not like 'ERR:22023%' then v := v || ' part;'; end if;
+  if pg_temp.as_user(ud, format('select public.fin_ready_budget_part(%L, %L, %L, false)', org, d2, 'food_drink')) not like 'ERR:22023%' then v := v || ' ready;'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_delete_budget(%L, %L)', org, d2)) not like 'ERR:22023%' then v := v || ' deleted;'; end if;
+  if pg_temp.move(uo, org, d2, 'draft', 'Again') not like 'ERR:22023%' then v := v || ' reopened;'; end if;
+  select md5(string_agg(l::text, '|' order by l.area, l.line, l.month)) into r from private.fin_budget_lines l where l.budget_id = d2; if r <> k then v := v || ' lines differ;'; end if;
+  if pg_temp.budget(uv, org, d2) like 'ERR%' then v := v || ' a viewer cannot read it;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B13' || v); end if;
+
+  -- B14 a change is a new version with a reason, and only one is approved
+  v := '';
+  if pg_temp.start(ug, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Expected 2', 'from', 'budget', 'budget_id', d2)) not like 'ERR:22023%' then v := v || ' without a reason;'; end if;
+  r := pg_temp.start(ug, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Expected 2', 'from', 'budget', 'budget_id', d2, 'reason', 'New rent'));
+  if r like 'ERR%' then v := v || ' start ' || r; else d3 := r::uuid; end if;
+  if (select b.version from private.fin_budgets b where b.id = d3) <= (select b.version from private.fin_budgets b where b.id = d2) then v := v || ' version;'; end if;
+  -- the copy hides the same, and the rise still counts once
+  r := pg_temp.seen(uo, org, d3, 'wages', 4) || '; ' || pg_temp.seen(ug, org, d3, 'wages', 4);
+  if r <> 'food_drink 624000, shared 250000; food_drink hidden no_wage_totals, shared 250000' then v := v || ' copy ' || r; end if;
+  r := pg_temp.save(ug, org, d3, 'shared', 'rent', jsonb_build_object('months', pg_temp.months(200000))) || pg_temp.move(ug, org, d3, 'sent') || pg_temp.move(uo, org, d3, 'approved'); if r <> '' then v := v || ' approve ' || r; end if;
+  select string_agg(b.status, ' ' order by b.version) into r from private.fin_budgets b where b.id in (d2, d3); if r <> 'replaced approved' then v := v || ' ' || r; end if;
+  -- another draft that did not say why it replaces the approved one
+  r := pg_temp.move(uo, org, d1, 'sent') || pg_temp.move(ua, org, d1, 'approved', null, true); if r not like 'ERR:22023:There is an approved budget%' then v := v || ' second approved ' || r; end if;
+  if pg_temp.move(uo, org, d1, 'draft') <> '' then v := v || ' back;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B14' || v); end if;
+
+  -- B15 nobody approves their own, unless nobody else can; then the record says so
+  v := '';
+  perform pg_temp.move(uo, org, d1, 'sent');
+  if pg_temp.js(pg_temp.budget(uo, org, d1)) ->> 'approve' <> 'someone_else' then v := v || ' says;'; end if;
+  if pg_temp.move(uo, org, d1, 'approved', 'Better', true) not like 'ERR:22023:You made or sent%' then v := v || ' own approved;'; end if;
+  update public.memberships m set status = 'suspended' where m.organisation_id = org and m.user_id = ua;
+  if pg_temp.js(pg_temp.budget(uo, org, d1)) ->> 'approve' <> 'alone' then v := v || ' alone says;'; end if;
+  if pg_temp.move(uo, org, d1, 'approved', 'Better') not like 'ERR:22023:Confirm%' then v := v || ' alone not asked;'; end if;
+  r := pg_temp.move(uo, org, d1, 'approved', 'Better', true); if r <> '' then v := v || ' alone ' || r; end if;
+  j := pg_temp.js(pg_temp.budget(uo, org, d1)); if j ->> 'approved_alone' <> 'true' or j ->> 'reason' <> 'Better' then v := v || ' record;'; end if;
+  update public.memberships m set status = 'active' where m.organisation_id = org and m.user_id = ua;
+  -- whoever sends a colleague's draft does not approve it either
+  r := pg_temp.start(ug, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Sent by the owner', 'from', 'budget', 'budget_id', d1, 'reason', 'Try')); dc := pg_temp.id(r); if r like 'ERR%' then v := v || ' start ' || r; end if;
+  perform pg_temp.move(uo, org, dc, 'sent');
+  if pg_temp.move(uo, org, dc, 'approved', null, true) not like 'ERR:22023:You made or sent%' then v := v || ' sent and approved;'; end if;
+  perform pg_temp.move(uo, org, dc, 'draft');
+  if v = '' then passed := passed + 1; else fails := fails || ('B15' || v); end if;
+
+  -- B16 for the profit and loss: the approved budget only, with the same hiding
+  v := '';
+  k := format('select public.fin_budget_rows(%L, %L, %L, %L)::text', org, loc, y0, make_date(y, 2, 1));
+  r := pg_temp.as_user(uo, k); j := pg_temp.js(r);
+  if j #>> '{budgets,0,id}' <> d1::text or jsonb_array_length(j -> 'budgets') <> 1 or r !~ '600000' then v := v || ' owner ' || left(r, 200); end if;
+  if exists (select 1 from jsonb_array_elements(j -> 'rows') q where (q ->> 'month')::date > make_date(y, 2, 1)) then v := v || ' months;'; end if;
+  r := pg_temp.as_user(uv, k); if r like 'ERR%' or r ~ '600000|300000|900000' or r !~ 'hidden' then v := v || ' viewer ' || left(r, 200); end if;
+  r := pg_temp.as_user(uw, k); if r !~ '900000' or r ~ '600000|300000' then v := v || ' totals ' || left(r, 200); end if;
+  if pg_temp.as_user(ud, k) not like 'ERR:42501%' then v := v || ' department manager;'; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_budget_rows(%L, %L, %L, %L)::text', org, loc2, y0, y0)); if pg_temp.js(r) <> '{"rows": [], "budgets": []}' then v := v || ' none ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B16' || v); end if;
+
+  -- B17 the whole business: from the approved budgets of every property, named when one is missing
+  v := '';
+  k := jsonb_build_object('year', y, 'name', 'Everything', 'from', 'properties');
+  if pg_temp.start(ug, org, k::jsonb) not like 'ERR:42501%' then v := v || ' a general manager of one property;'; end if;
+  if pg_temp.start(uo, org, k::jsonb) not like 'ERR:22023:%Site Two%' then v := v || ' missing property;'; end if;
+  r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc2, 'year', y, 'name', 'Two', 'from', 'empty')); if r like 'ERR%' then v := v || ' empty ' || r; else d4 := r::uuid; end if;
+  -- empty is not £0: everything asks to be filled in
+  r := pg_temp.seen(uo, org, d4, 'rent', 1) || ', ' || pg_temp.seen(uo, org, d4, 'wages', 1) || ', ' || pg_temp.seen(uo, org, d4, 'sales_rooms', 1); if r <> 'shared missing, shared missing, rooms missing' then v := v || ' empty lines ' || r; end if;
+  if pg_temp.move(uo, org, d4, 'sent') not like 'ERR:22023%' then v := v || ' empty sent;'; end if;
+  for r, k in select distinct l.area, l.line from private.fin_budget_lines l where l.budget_id = d4 loop
+    v := v || pg_temp.save(uo, org, d4, r, k, case when k in ('sales_rooms', 'wages') then jsonb_build_object('months', pg_temp.months(1000)) else '{"remove": true}' end);
+  end loop;
+  r := pg_temp.move(uo, org, d4, 'sent') || pg_temp.move(ua, org, d4, 'approved', null, true); if r <> '' then v := v || ' approve two ' || r; end if;
+  if pg_temp.js(pg_temp.budget(uo, org, d4)) ->> 'approved_unseen' <> 'true' then v := v || ' unseen on the record;'; end if;
+  r := pg_temp.start(ua, org, jsonb_build_object('year', y, 'name', 'Everything', 'from', 'properties')); if r like 'ERR%' then v := v || ' start ' || r; else dc := r::uuid; end if;
+  r := pg_temp.seen(uo, org, dc, 'sales_rooms', 1) || ' ' || pg_temp.seen(uo, org, dc, 'wages', 1); if r <> 'rooms 5001000 food_drink 600000, shared 301000' then v := v || ' sums ' || r; end if;
+  if pg_temp.budget(ua, org, dc) ~ '600000|301000' then v := v || ' the admin reads pay;'; end if;
+  if pg_temp.budget(ug, org, dc) not like 'ERR:42501%' then v := v || ' the general manager reads it;'; end if;
+  -- the business less its properties is the pay of the business itself: no total of the whole business for a reader of totals
+  perform pg_temp.assume(uo, org, dc, '{"wage_people": 12}');
+  insert into public.role_permissions (organisation_id, role_id, permission_key) values (org, r_w, 'locations.access_all');
+  r := pg_temp.seen(uw, org, dc, 'wages', 1); if r <> 'food_drink hidden budget_whole_business, shared hidden budget_whole_business' then v := v || ' total of the business ' || r; end if;
+  delete from public.role_permissions rp where rp.role_id = r_w and rp.permission_key = 'locations.access_all';
+  if v = '' then passed := passed + 1; else fails := fails || ('B17' || v); end if;
+
+  -- B18 another year from a budget: the same calendar months, at what they came to, without the old rises
+  v := '';
+  r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y + 1, 'name', 'After', 'from', 'budget', 'budget_id', d3)); if r like 'ERR%' then v := v || ' start ' || r; else dc := r::uuid; end if;
+  r := pg_temp.seen(uo, org, dc, 'wages', 3) || '; ' || pg_temp.seen(uo, org, dc, 'wages', 4); if r <> 'food_drink 600000, shared 250000; food_drink 624000, shared 250000' then v := v || ' ' || r; end if;
+  if (select min(l.month) from private.fin_budget_lines l where l.budget_id = dc) <> make_date(y + 1, 1, 1) or (select count(distinct l.month) from private.fin_budget_lines l where l.budget_id = dc) <> 12 then v := v || ' months;'; end if;
+  if exists (select 1 from private.fin_budget_drivers x where x.budget_id = dc and x.driver like '%rise') then v := v || ' rises;'; end if;
+  if pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y + 9, 'name', 'Far', 'from', 'empty')) not like 'ERR:22023%' then v := v || ' far away;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B18' || v); end if;
+
+  -- B19 the business's own year: a budget that starts in April
+  v := '';
+  update private.fin_settings s set year_start_month = 4 where s.organisation_id = org;
+  if not found then insert into private.fin_settings (organisation_id, year_start_month) values (org, 4); end if;
+  r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'April', 'from', 'budget', 'budget_id', d3)); if r like 'ERR%' then v := v || ' start ' || r; else dc := r::uuid; end if;
+  select min(l.month) || ' ' || max(l.month) || ' ' || count(distinct l.month) into r from private.fin_budget_lines l where l.budget_id = dc; if r <> y || '-04-01 ' || y + 1 || '-03-01 12' then v := v || ' ' || r; end if;
+  r := pg_temp.seen(uo, org, dc, 'wages', 3); if r <> 'food_drink 600000, shared 250000' then v := v || ' March stays March ' || r; end if;
+  update private.fin_settings s set year_start_month = 1 where s.organisation_id = org;
+  if v = '' then passed := passed + 1; else fails := fails || ('B19' || v); end if;
+
+  -- B20 the Rota: an offer that somebody who can see pay accepts, for enough people, whole weeks that have not started
+  v := '';
+  r := pg_temp.start(uo, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'For the rota', 'from', 'budget', 'budget_id', d1, 'reason', 'Days')); dc := pg_temp.id(r); if r like 'ERR%' then v := v || ' start ' || r; end if;
+  for r, k in select distinct l.area, l.line from private.fin_budget_lines l where l.budget_id = dc and l.line in ('wages', 'employer_costs') loop
+    v := v || pg_temp.save(uo, org, dc, r, k, '{"remove": true}');
+  end loop;
+  -- £1,000 for every day of the month, so £7,000 a week in any month
+  v := v || pg_temp.save(uo, org, dc, 'shared', 'wages', jsonb_build_object('months', (select jsonb_agg(100000 * extract(day from g + interval '1 month - 1 day')::int order by g) from private.fin_budget_months(y0) g)));
+  k := format('select count(*) || %L || min(x.amount_pence) || %L || max(x.amount_pence) from public.fin_budget_to_rota(%L, %L, %%L, %%L) x', ' ', ' ', org, dc);
+  if pg_temp.as_user(uo, format(k, false, false)) not like 'ERR:22023%' then v := v || ' a draft;'; end if;
+  v := v || pg_temp.move(uo, org, dc, 'sent') || pg_temp.move(ua, org, dc, 'approved', null, true);
+  if pg_temp.as_user(ug, format(k, false, false)) not like 'ERR:42501%' then v := v || ' without pay access;'; end if;
+  if pg_temp.as_user(uw, format(k, true, false)) not like 'ERR:42501%' then v := v || ' with wage totals only;'; end if;
+  r := pg_temp.as_user(uo, format(k, false, false)); if r !~ '^5[12] 700000 700000$' then v := v || ' weeks ' || r; end if;
+  if exists (select 1 from public.rota_budgets q where q.organisation_id = org) then v := v || ' written without accepting;'; end if;
+  insert into public.rota_budgets (organisation_id, location_id, week_start, hours_budget, cost_budget_pence) values (org, loc, date_trunc('week', make_date(y, 6, 10))::date, 40, 5), (org, loc, date_trunc('week', make_date(y, 7, 10))::date, 41, null);
+  r := pg_temp.as_user(uo, format(k, true, false)); if r like 'ERR%' then v := v || ' accept ' || r; end if;
+  select count(*) filter (where q.cost_budget_pence = 700000) || ' ' || count(*) filter (where q.cost_budget_pence = 5) || ' ' || sum(q.hours_budget) into r from public.rota_budgets q where q.organisation_id = org;
+  if r !~ '^5[01] 1 81.00$' then v := v || ' kept ' || r; end if;
+  perform pg_temp.as_user(uo, format(k, true, true)); if exists (select 1 from public.rota_budgets q where q.organisation_id = org and q.cost_budget_pence = 5) then v := v || ' replace;'; end if;
+  update private.fin_budgets b set wage_people = 4 where b.id = dc; if pg_temp.as_user(uo, format(k, true, true)) not like 'ERR:22023%at least 5%' then v := v || ' four people;'; end if;
+  update private.fin_budgets b set wage_people = 7 where b.id = dc;
+  delete from public.organisation_modules q where q.organisation_id = org and q.module_key = 'rota';
+  if pg_temp.as_user(uo, format(k, true, true)) not like 'ERR:22023:Rota is not connected%' then v := v || ' without Rota;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B20' || v); end if;
+
+  -- B21 another business, one-step sign-in, somebody signed out, and no way round the functions
+  v := '';
+  for r in select x from unnest(array[
+      format('select public.fin_budget(%L, %L)', org, d1), format('select public.fin_budget_list(%L)', org), format('select public.fin_budget_rows(%L, %L, %L, %L)', org, loc, y0, y0),
+      format('select public.fin_start_budget(%L, %L)', org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Mine', 'from', 'empty')),
+      format('select public.fin_save_budget_lines(%L, %L, %L)', org, d1, '[{}]'), format('select public.fin_save_budget_assumptions(%L, %L, %L)', org, d1, '{}'),
+      format('select public.fin_save_budget_purchase(%L, %L, %L)', org, d1, '{}'), format('select public.fin_ask_budget_part(%L, %L, %L, %L, %L)', org, d1, 'rooms', d_rc, ud),
+      format('select public.fin_ready_budget_part(%L, %L, %L, true)', org, d1, 'rooms'), format('select public.fin_move_budget(%L, %L, %L)', org, d1, 'draft'),
+      format('select public.fin_delete_budget(%L, %L)', org, d1), format('select * from public.fin_budget_to_rota(%L, %L, true)', org, d1)]) x loop
+    if pg_temp.as_user(ub, r) not like 'ERR:42501%' then v := v || ' other business: ' || left(r, 60); end if;
+    if pg_temp.as_user(uo, r, 'aal1') not like 'ERR:42501%' then v := v || ' one step: ' || left(r, 60); end if;
+    perform set_config('request.jwt.claims', '{"role": "anon"}', true); perform set_config('role', 'anon', true);
+    begin execute r; v := v || ' anon: ' || left(r, 60); exception when insufficient_privilege then null; end;
+    perform set_config('role', 'none', true);
+  end loop;
+  -- their own business with our budget's id
+  if pg_temp.budget(ub, org_b, d1) not like 'ERR:42501%' or pg_temp.move(ub, org_b, d1, 'approved', null, true) not like 'ERR:42501%' then v := v || ' id of another business;'; end if;
+  if pg_temp.start(ub, org_b, jsonb_build_object('location_id', loc_b, 'year', y, 'name', 'Theirs', 'from', 'budget', 'budget_id', d1)) not like 'ERR:42501%' then v := v || ' started from ours;'; end if;
+  if pg_temp.start(ub, org_b, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Theirs', 'from', 'empty')) not like 'ERR:42501%' then v := v || ' at our property;'; end if;
+  if pg_temp.start(ug, org, jsonb_build_object('location_id', loc2, 'year', y, 'name', 'Not mine', 'from', 'empty')) not like 'ERR:42501%' or pg_temp.budget(ug, org, d4) not like 'ERR:42501%' then v := v || ' another property;'; end if;
+  for tab in select c.oid from pg_class c where c.relnamespace = 'private'::regnamespace and c.relname like 'fin\_budget%' and c.relkind = 'r' loop
+    if has_table_privilege('authenticated', tab, 'select, insert, update, delete') or has_table_privilege('anon', tab, 'select') or not (select c.relrowsecurity from pg_class c where c.oid = tab) then v := v || ' table ' || tab::regclass; end if;
+  end loop;
+  if exists (select 1 from pg_proc p where p.proname like 'fin\_%budget%' and (has_function_privilege('anon', p.oid, 'execute') or (p.pronamespace = 'private'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')))) then v := v || ' functions;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B21' || v); end if;
+
+  -- B22 Finance alone: a business without Rota, Stock or HR & Pay, and no amounts in the audit log or messages
+  v := '';
+  r := pg_temp.start(ub, org_b, jsonb_build_object('location_id', loc_b, 'year', y, 'name', 'Alone', 'from', 'year_before')); if r like 'ERR%' then v := v || ' start ' || r; else dc := r::uuid; end if;
+  r := pg_temp.seen(ub, org_b, dc, 'wages', 1) || ', ' || pg_temp.seen(ub, org_b, dc, 'sales_rooms', 1) || ', ' || pg_temp.seen(ub, org_b, dc, 'rent', 1);
+  if r <> 'shared missing, rooms missing, shared missing' then v := v || ' ' || r; end if;
+  if exists (select 1 from private.fin_budget_lines l where l.budget_id = dc and l.amount_pence is not null) then v := v || ' an amount from nothing;'; end if;
+  if not exists (select 1 from public.audit_logs a where a.organisation_id = org and a.entity_type = 'fin_budgets' and a.changes::text like '%approved_alone%') then v := v || ' audit;'; end if;
+  if exists (select 1 from public.audit_logs a where a.organisation_id in (org, org_b) and a.entity_type in ('fin_budgets', 'rota_budgets') and a.changes::text ~ '[0-9]') then v := v || ' amounts in the audit log;'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('B22' || v); end if;
+
+  if cardinality(fails) > 0 then
+    raise exception 'FINANCE BUDGETS TESTS FAILED (%/22): %', passed, array_to_string(fails, ' | ');
+  end if;
+  raise exception 'FINANCE BUDGETS TESTS PASSED (%/22)', passed;
+end $t$;

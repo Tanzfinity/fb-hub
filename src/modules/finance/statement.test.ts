@@ -437,7 +437,9 @@ describe("labels", () => {
     expect(Object.keys(messages.finance.hidden)).toEqual([...HIDDEN_REASONS]);
   });
   it("knows every reason the database gives", () => {
-    const sql = readFileSync("supabase/migrations/20270110100060_fin_periods.sql", "utf8");
+    const sql = ["060_fin_periods", "090_fin_budgets"]
+      .map((f) => readFileSync(`supabase/migrations/20270110100${f}.sql`, "utf8"))
+      .join();
     for (const reason of HIDDEN_REASONS) expect(sql).toContain(`'${reason}'`);
   });
 });

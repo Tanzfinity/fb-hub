@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: budgets (26/12/2026, not live yet)
+
+- One database change, **not live yet**: `20270110100090_fin_budgets` (yearly budgets with drafts, department parts, sending and approving, and an offer of the wages to the Rota).
+
 ## Finance: five corrections (26/12/2026, not live yet)
 
 - **The wages of the business itself stay hidden for good** in a month where a property ever had pay, for people who can't see pay. Moving start dates or shifts away no longer opens them.

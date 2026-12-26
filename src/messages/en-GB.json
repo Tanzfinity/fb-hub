@@ -17962,7 +17962,10 @@
       "people_not_entered": "Hidden because the accounts don't say how many people their wages are for. Somebody who manages Finance and can see pay can open the month under Accounts and fill in \"How many people are the wages in these accounts for?\".",
       "accounts_agency": "Hidden because the accounts have agency staff but no wages, so there is no number of people to go by. Only people who can see pay see it.",
       "property_pay_recorded": "Hidden because wages are recorded for a single property in this month too, or for people without a property. The difference could give somebody's pay away.",
-      "accounts_not_matched": "Some accounts aren't matched yet. They could hold wages, so only people who can see pay see them."
+      "accounts_not_matched": "Some accounts aren't matched yet. They could hold wages, so only people who can see pay see them.",
+      "budget_people": "Hidden because the budget doesn't say how many people its wages are for. Somebody who can see pay can fill it in under What the budget assumes.",
+      "budget_mixed": "Hidden because some of the wages in this budget were typed by somebody who can't see pay. Their own amounts could be taken from the total.",
+      "budget_whole_business": "Hidden because the budget of the whole business, less those of its properties, would give away the pay of the business itself."
     },
     "footNote": "Estimates for managing the business, not statutory accounts.",
     "wholeBusiness": "The whole business",

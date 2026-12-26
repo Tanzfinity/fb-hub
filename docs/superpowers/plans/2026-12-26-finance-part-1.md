@@ -43,7 +43,7 @@
 | 1D Budget | 10–11 | Next year's budget |
 | 1E Finish | 12 | Overview, key figures, help, full checks |
 
-Migrations: `20270110100010_fin_module.sql`, `…020_fin_setup.sql`, `…030_fin_costs.sql`, `…040_fin_month.sql`, `…050_fin_wages.sql`, `…060_fin_periods.sql`, `…070_fin_import.sql`, `…080_fin_budgets.sql`. One SQL suite per migration.
+Migrations: `20270110100010_fin_module.sql`, `…020_fin_setup.sql`, `…030_fin_costs.sql`, `…040_fin_month.sql`, `…050_fin_wages.sql`, `…060_fin_periods.sql`, `…070_fin_import.sql`, `…080_fin_report_export.sql`, `…090_fin_budgets.sql`. One SQL suite per migration.
 
 ---
 
@@ -256,14 +256,24 @@ Where this differs from the section above, this is right. The rule for showing p
 
 ### Task 10: Budgets in the database
 
-**Files:** migration `…080`, `supabase/tests/fin_budgets_test.sql`, `src/modules/finance/budget.ts` + tests.
+**Files:** migration `…090` (080 was taken by the report downloads), `supabase/tests/fin_budgets_test.sql`, `src/modules/finance/budget.ts` + tests.
 
 **Tables:** `fin_budgets(id, organisation_id, location_id, year_start, name, version, status draft|sent|approved|replaced, based_on, author, approved_by, approved_at, approved_alone, reason)`; `fin_budget_lines(budget_id, month, area, line, amount_pence)`; `fin_budget_drivers(budget_id, month, driver, value)`; `fin_budget_parts(budget_id, department_id, assigned_to, ready_at)`; `fin_budget_capital(budget_id, name, month, amount_pence)`.
 **Drivers:** rooms available, share sold, room rate; covers, spend per head; events, value per event; treatments, value per treatment; pay rise % with start month; stock % of sales; price rise % with start month.
 **TypeScript:** `salesFromDrivers(d: Drivers): number`; `applyRise(monthly: number[], bp: number, fromMonth: number): number[]`.
 **Rules:** start from this year (actuals), another budget, a file or zero; several drafts; only one approved per property and year; approved is read-only; a change makes a new version with a reason; the author cannot approve unless nobody else holds `finance.approve_budget` with that property, and then `approved_alone` is true; a department manager with `finance.budget` sees and edits only their part's lines and never wages totals hidden from them; purchases stay outside EBITDA.
 
-- [ ] Tests first for every rule, plus isolation. Commit.
+- [x] Tests first for every rule, plus isolation. Commit.
+
+**As built (26/12/2026):**
+
+- A share of sales is kept on the line (`share_bp`), not as a driver, so any stock, department or shared cost can have one. There are two price rises: energy, and every other cost of stock, departments and shared costs. Rent, rates and insurance have none.
+- `rooms_available` is for one night; the nights of the month are counted, so a leap year is right.
+- A month that nobody filled in is empty, says so, and stops the budget from being sent. A line that isn't in the budget has no cost there.
+- Starting from the records: a month that hasn't ended yet comes from the year before that. The budget of the whole business can also add up the approved budgets of every property.
+- One department fills in each part of the business (`fin_budget_parts` has the part as its key). Shared costs aren't given to a department.
+- "Author" is whoever made or sent the budget. An approver who changed it, or can't see its wages, confirms that, and the record says so (`approved_changed`, `approved_unseen`).
+- Wages in a budget: see SECURITY.md §1av.
 
 ### Task 11: Budget screens
 
