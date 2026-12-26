@@ -1,0 +1,220 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createTranslator } from "next-intl";
+import messages from "@/messages/en-GB.json";
+
+/**
+ * The real actions, file reader and matching, with the workspace and the database faked. What the database
+ * itself refuses is proved in supabase/tests/fin_import_test.sql.
+ */
+const state = vi.hoisted(() => ({
+  permissions: new Set<string>(),
+  modules: new Set<string>(["finance"]),
+  aal: "aal2",
+  rpc: vi.fn(),
+  check: {} as Record<string, unknown>,
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next-intl/server", () => ({
+  getTranslations: async (namespace: string) =>
+    createTranslator({ locale: "en-GB", messages, namespace: namespace as never }),
+}));
+vi.mock("@/core/time", async (original) => ({
+  ...(await original<typeof import("@/core/time")>()),
+  londonToday: () => "2026-12-26",
+}));
+vi.mock("@/core/tenancy", async () => {
+  const { ForbiddenError } = await import("@/core/permissions");
+  return {
+    getWorkspace: async () => ({
+      organisation: { id: "org-1", slug: "acme" },
+      user: { aal: state.aal },
+      permissions: state.permissions,
+      enabledModules: state.modules,
+    }),
+    requirePermission: (ws: { permissions: Set<string> }, p: string) => {
+      if (!ws.permissions.has(p)) throw new ForbiddenError(p as never);
+    },
+  };
+});
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: state.rpc }) }));
+
+const actions = await import("./actions");
+const ID = "7d3f1c52-8f0e-4c5f-9a1b-2f6f0c1d2e3f";
+const SEEN = "0123456789abcdef";
+const words = messages.finance.import;
+const CSV =
+  "Account,Nov 2026\nIncome\nRoom sales,500\nExpenses\nWages,200\nOdd,10\nNet profit,290\n";
+const NOV = "2026-11-01";
+
+const form = (values: Record<string, string> = {}, csv = CSV, name = "accounts.csv") => {
+  const fd = new FormData();
+  const all = { orgSlug: "acme", locationId: ID, matches: "[]", seen: SEEN, id: ID, ...values };
+  for (const [k, v] of Object.entries(all)) fd.set(k, v);
+  fd.set("file", new File([csv], name));
+  return fd;
+};
+const saves = () => state.rpc.mock.calls.filter(([f, a]) => f !== "fin_import" || !a.p_check);
+
+beforeEach(() => {
+  state.permissions = new Set(["finance.view", "finance.manage", "pay.manage"]);
+  state.modules = new Set(["finance"]);
+  state.aal = "aal2";
+  state.check = {
+    seen: SEEN,
+    months: [{ month: NOV, state: "new", imported_at: null }],
+    matches: [],
+  };
+  state.rpc.mockReset();
+  state.rpc.mockImplementation(async (f: string, args: { p_check?: boolean }) => ({
+    data: f === "fin_import" && args.p_check ? state.check : 1,
+    error: null,
+  }));
+});
+
+describe.each(["checkAccounts", "importAccounts", "saveMatches", "removeAccounts"] as const)(
+  "%s",
+  (name) => {
+    it.each(["finance.manage", "pay.manage"])("needs %s", async (gone) => {
+      state.permissions.delete(gone);
+      expect(await actions[name]({}, form())).toMatchObject({ status: "error" });
+      expect(state.rpc).not.toHaveBeenCalled();
+    });
+    it("needs the module and two-step sign-in", async () => {
+      state.aal = "aal1";
+      expect(await actions[name]({}, form())).toMatchObject({
+        status: "error",
+        message: messages.finance.errors.twoStep,
+      });
+      state.aal = "aal2";
+      state.modules = new Set();
+      expect(await actions[name]({}, form())).toMatchObject({ status: "error" });
+      expect(state.rpc).not.toHaveBeenCalled();
+    });
+  },
+);
+
+describe("checkAccounts", () => {
+  it("shows the accounts and saves nothing", async () => {
+    const result = await actions.checkAccounts({}, form());
+    expect(result.status).toBe("success");
+    expect(result.data).toMatchObject({
+      file: "accounts.csv",
+      parsed: {
+        months: [NOV],
+        accounts: [{ name: "Room sales" }, { name: "Wages" }, { name: "Odd" }],
+      },
+      check: { seen: SEEN },
+    });
+    expect(saves()).toEqual([]);
+  });
+  it.each([
+    ["Account,Amount\nSales,1\n", "a.csv", words.file.noMonth],
+    ["Account,Nov 2026\nSales,abc\n", "a.csv", /Sales/],
+    ["x", "a.pdf", words.file.type],
+    ["x", "a.xlsx", words.file.unreadable],
+    ["", "a.csv", words.file.tooBig],
+    ["x".repeat(701 * 1024), "a.csv", words.file.tooBig],
+  ])("says what is wrong with the file (%#)", async (csv, name, message) => {
+    expect(await actions.checkAccounts({}, form({}, csv, name))).toMatchObject({
+      status: "error",
+      message: message instanceof RegExp ? expect.stringMatching(message) : message,
+    });
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("importAccounts", () => {
+  const matches = JSON.stringify([
+    { key: "room sales", line: "sales_rooms", area: "shared" },
+    { key: "wages", line: "wages", area: "rooms" },
+    { key: "not in the file", line: "rent", area: "shared" },
+  ]);
+  it("saves what each account does to the profit, the matches and what was seen", async () => {
+    expect(await actions.importAccounts({}, form({ matches }))).toMatchObject({
+      status: "success",
+      message: "Accounts saved for November 2026",
+    });
+    expect(saves()).toHaveLength(1);
+    expect(saves()[0][1]).toMatchObject({
+      p_location: ID,
+      p_seen: SEEN,
+      p_own: { [NOV]: 29000 },
+      p_accounts: [
+        { key: "room sales", amounts: { [NOV]: 50000 }, assumed: false },
+        { key: "wages", amounts: { [NOV]: -20000 }, assumed: false },
+        { key: "odd", amounts: { [NOV]: -1000 }, assumed: false },
+      ],
+      p_matches: [
+        { key: "room sales", line: "sales_rooms", area: "rooms" },
+        { key: "wages", line: "wages", area: "rooms" },
+      ],
+    });
+  });
+  it("the whole business has no property", async () => {
+    await actions.importAccounts({}, form({ matches, locationId: "business" }));
+    expect(saves()[0][1].p_location).toBeNull();
+  });
+  it("a difference, or no total to compare with, has to be confirmed", async () => {
+    for (const csv of [CSV.replace("290", "300"), CSV.replace("Net profit,290\n", "")]) {
+      expect(await actions.importAccounts({}, form({}, csv))).toMatchObject({
+        status: "error",
+        message: words.confirmDifference,
+      });
+      expect(saves()).toEqual([]);
+      expect(await actions.importAccounts({}, form({ accept: "on" }, csv))).toMatchObject({
+        status: "success",
+      });
+      state.rpc.mockClear();
+    }
+  });
+  it("is refused when something changed since the check", async () => {
+    state.check.seen = "fedcba9876543210";
+    expect(await actions.importAccounts({}, form({ matches }))).toMatchObject({
+      status: "error",
+      message: words.changedSince,
+    });
+    expect(saves()).toEqual([]);
+  });
+  it("the same accounts again change nothing", async () => {
+    state.check.months = [{ month: NOV, state: "same", imported_at: "2026-12-01T10:00:00Z" }];
+    state.check.seen = "fedcba9876543210";
+    expect(await actions.importAccounts({}, form())).toMatchObject({
+      status: "success",
+      message: words.nothingChanged,
+    });
+    expect(saves()).toEqual([]);
+  });
+  it("leaves a locked month out, and says so when there is no other", async () => {
+    state.check.months = [{ month: NOV, state: "locked", imported_at: null }];
+    expect(await actions.importAccounts({}, form())).toMatchObject({
+      status: "error",
+      message: words.noneOpen,
+    });
+    const two = "Account,Oct 2026,Nov 2026\nIncome\nSales,1,2\nNet profit,1,2\n";
+    state.check.months = [
+      { month: "2026-10-01", state: "locked", imported_at: null },
+      { month: NOV, state: "replaces", imported_at: null },
+    ];
+    await actions.importAccounts({}, form({}, two));
+    expect(saves()[0][1].p_accounts[0].amounts).toEqual({ [NOV]: 200 });
+  });
+  it("refuses matches that are not real, before the database", async () => {
+    for (const bad of ["x", "[1]", '[{"key":"a","line":"memo_waste","area":"shared"}]'])
+      expect(await actions.importAccounts({}, form({ matches: bad }))).toMatchObject({
+        status: "error",
+      });
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+});
+
+it("the database's own words reach the person", async () => {
+  state.rpc.mockResolvedValue({
+    data: null,
+    error: { code: "22023", message: "Someone changed these accounts." },
+  });
+  expect(await actions.saveMatches({}, form())).toMatchObject({
+    status: "error",
+    message: "Someone changed these accounts.",
+  });
+});

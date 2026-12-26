@@ -7,6 +7,9 @@
  * and interest, and net profit needs tax: entered, or marked as "none" by the business (a £0 row). Without a
  * row in every month they are incomplete, and named in "missing".
  *
+ * Accounts from a file that nobody has matched yet are one row, as a cost ("accounts_not_matched"). They count in the
+ * net profit, so it agrees with the accounts. They could belong to any other figure, so every other figure stays open.
+ *
  * A cost that the business holds for a property is a row without an amount ("held_by_business"). It is not missing:
  * the property's profit is shown, before that cost. It is named in "heldByBusiness", with a note, unless the
  * business's own row for the same line and month is in the statement too.
@@ -52,6 +55,7 @@ const LINE_SECTIONS = {
   interest_paid: "below",
   interest_received: "below",
   tax: "below",
+  accounts_not_matched: "unmatched",
   memo_waste: "memo",
   memo_one_off: "memo",
 } as const;
@@ -124,6 +128,8 @@ export const HIDDEN_REASONS = [
   "clocked_agency",
   "typed_pay",
   "limit_raised",
+  "accounts_pay",
+  "accounts_not_matched",
 ] as const;
 
 export type RowStatus =
@@ -233,9 +239,14 @@ export function buildStatement(rows: FinRow[], inUse?: (month: string) => string
 
   const sales = sum((r) => section(r) === "sales");
   const salesPence = isKnown(sales) ? sales.pence : null;
-  const figure = (s: Sum, of: number | null = salesPence): Figure => {
+  // Accounts not matched yet could be sales, stock or anything else.
+  const unmatched = sum((r) => section(r) === "unmatched");
+  const loose = rows.some((r) => section(r) === "unmatched");
+  const open: FigureState = !loose ? "ok" : unmatched.state === "hidden" ? "hidden" : "incomplete";
+  const figure = (sum: Sum, of: number | null = salesPence, whole = false): Figure => {
+    const s = whole ? sum : { ...sum, state: worse(sum.state, open) };
     const pence = isKnown(s) ? s.pence : null;
-    return { pence, marginBp: marginBp(pence, of), state: s.state };
+    return { pence, marginBp: loose ? null : marginBp(pence, of), state: s.state };
   };
 
   const areaSums = (area: Area) => {
@@ -298,7 +309,7 @@ export function buildStatement(rows: FinRow[], inUse?: (month: string) => string
   const interest = minus(needed("interest_paid"), line("interest_received"));
   const beforeTax = minus(ebitda, writtenOff, interest);
   const tax = needed("tax");
-  const net = minus(beforeTax, tax);
+  const net = minus(beforeTax, tax, unmatched);
   // The bottom figure does not use anything above: every row once, by its sign.
   const bottom = minus(
     sum((r) => ADDS.has(r.line)),
@@ -308,6 +319,7 @@ export function buildStatement(rows: FinRow[], inUse?: (month: string) => string
 
   const absent = new Set<LineKey>([
     ...rows.filter((r) => rowState(r) === "incomplete").map((r) => r.line),
+    ...(open === "incomplete" ? (["accounts_not_matched"] as const) : []),
     ...unentered,
   ]);
   const held = new Set(
@@ -327,7 +339,9 @@ export function buildStatement(rows: FinRow[], inUse?: (month: string) => string
       (r.source.startsWith("clock") || r.source === "pay_combined"),
   );
   const noted: Record<Note, boolean> = {
-    purchases_not_stock_used: rows.some((r) => section(r) === "stock" && r.amountPence !== null),
+    purchases_not_stock_used: rows.some(
+      (r) => section(r) === "stock" && r.amountPence !== null && !r.source.startsWith("accounts"),
+    ),
     employer_costs_assumed: fromClock,
     employment_allowance_left_out: fromClock,
     stock_some_costs_missing: rows.some((r) => r.source.startsWith("stock_some_costs_missing")),
@@ -350,9 +364,10 @@ export function buildStatement(rows: FinRow[], inUse?: (month: string) => string
     interest: figure(interest),
     profitBeforeTax: figure(beforeTax),
     tax: figure(tax),
-    netProfit: figure(net),
+    netProfit: figure(net, salesPence, true),
     ebitdaFromBottom: figure(fromBottom),
-    agrees: isKnown(ebitda) && isKnown(fromBottom) ? ebitda.pence === fromBottom.pence : null,
+    agrees:
+      !loose && isKnown(ebitda) && isKnown(fromBottom) ? ebitda.pence === fromBottom.pence : null,
     missing: LINE_KEYS.filter((key) => absent.has(key)),
     heldByBusiness: LINE_KEYS.filter((key) => held.has(key)),
     notes: NOTES.filter((note) => noted[note]),

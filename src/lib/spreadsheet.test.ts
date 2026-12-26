@@ -129,6 +129,18 @@ describe("readSpreadsheet", () => {
     expect(rows[3].slice(0, 2)).toEqual(["Kitchen", "x"]);
   });
 
+  it("with plain numbers, 0.5 is an amount and not a time, and a formula without a result is not nothing", async () => {
+    const book = new ExcelJS.Workbook();
+    const sheet = book.addWorksheet("A");
+    sheet.addRow(["Lift", 0.5, -0.25, 1234.56]);
+    sheet.addRow(["Sum", { formula: "SUM(B1:B1)", result: 0.5 }, { formula: "SUM(C1:C1)" }]);
+    const file = new File([(await book.xlsx.writeBuffer()) as ArrayBuffer], "a.xlsx");
+    expect(await readSpreadsheet(file, 10, { plainNumbers: true })).toEqual([
+      ["Lift", "0.5", "-0.25", "1234.56"],
+      ["Sum", "0.5", "=SUM(C1:C1)"],
+    ]);
+    expect((await readSpreadsheet(file, 10))[0][1]).toBe("12:00");
+  });
   it("reads a small hand-made workbook", async () => {
     expect(await readSpreadsheet(file(book(sheet(row(1, "Email")))), 500)).toEqual([["Email"]]);
   });

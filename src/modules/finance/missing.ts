@@ -9,13 +9,14 @@ export type MonthRow = {
   status: string;
   source: string;
 };
-const GAPS = ["choose_source", "not_connected", "missing"] as const;
+const GAPS = ["choose_source", "not_connected", "missing", "not_matched"] as const;
 type Gap = (typeof GAPS)[number];
 const RECORDS = ["events", "spa", "stock", "maintenance"] as const;
 /**
  * Where the gap is closed: a Finance screen, or the part of Taventra Hub whose records have no amount yet (`pay`: hours
  * with no pay rate). `business`: a cost of the whole business, entered once and not for the property. `below`:
- * depreciation, interest or tax without an answer.
+ * depreciation, interest or tax without an answer. `accounts`: the month comes from the accounts, so nothing typed
+ * would count: an account has to be matched.
  */
 export type Fix =
   | "sales"
@@ -25,6 +26,7 @@ export type Fix =
   | "sources"
   | "takings"
   | "pay"
+  | "accounts"
   | (typeof RECORDS)[number];
 export type MissingLine = {
   line: LineKey;
@@ -36,6 +38,7 @@ export type MissingLine = {
 };
 
 function fixOf(line: string, status: Gap, source: string): Fix {
+  if (status === "not_matched" || source === "not_in_accounts") return "accounts";
   if (status !== "missing") return "sources";
   if (isPayLine(line)) return source.startsWith("clock") ? "pay" : "sources";
   const records = RECORDS.find((r) => source.startsWith(r));
@@ -43,6 +46,13 @@ function fixOf(line: string, status: Gap, source: string): Fix {
   if (!line.startsWith("sales_")) return "costs";
   return source === "not_entered" || source === "typed" ? "sales" : "takings";
 }
+
+/** Whether the month of a property, or of the business itself (null), comes from its accounts. */
+export const usesAccounts = (rows: MonthRow[], place: string | null) =>
+  rows.some((r) => r.location_id === place && /^accounts|^not_in_accounts$/.test(r.source));
+
+/** An account nobody has matched has an amount, and still leaves the month open: also for somebody it is hidden from. */
+const statusOf = (r: MonthRow) => (r.line === "accounts_not_matched" ? "not_matched" : r.status);
 
 /**
  * What stops the month from being complete, by property (null: the business itself), each line once. Hidden pay
@@ -56,7 +66,7 @@ export function missingByProperty(
   const found = new Map<string | null, MissingLine[]>();
   for (const status of GAPS)
     for (const row of rows) {
-      if (row.status !== status) continue;
+      if (statusOf(row) !== status) continue;
       const list = found.get(row.location_id) ?? [];
       if (list.some((x) => x.line === row.line)) continue;
       const own = fixOf(row.line, status, row.source);
@@ -86,14 +96,27 @@ export const unanswered = (rows: MonthRow[], inUse: string[]): MissingLine[] =>
   unansweredLines(
     rows.map((r) => ({ place: r.location_id, line: r.line, status: r.status })),
     inUse,
-  ).map((u) => ({ ...u, status: "missing", source: "not_entered", fix: "below" }));
+  ).map((u) => ({
+    ...u,
+    status: "missing",
+    ...(usesAccounts(rows, null)
+      ? { source: "not_in_accounts", fix: "accounts" }
+      : { source: "not_entered", fix: "below" }),
+  }));
 
 /**
  * What to say beside a gap; messages: finance.start.why. Somebody who cannot open the set-up is never told to choose
  * something there.
  */
-export function reasonFor(m: MissingLine, can: { manage: boolean; whole: boolean }) {
+export function reasonFor(
+  m: MissingLine,
+  can: { manage: boolean; whole: boolean; /** Import and match accounts. */ match?: boolean },
+) {
   const inSetup = <K extends string>(key: K) => (can.manage ? key : (`${key}Ask` as const));
+  if (m.fix === "accounts") {
+    if (m.status === "not_matched") return can.match ? "accountsMatch" : "accountsMatchAsk";
+    return can.match ? "accountsNone" : "accountsNoneAsk";
+  }
   if (m.status === "choose_source") return inSetup("choose_source");
   if (m.fix === "sources") return inSetup(isPayLine(m.line) ? "payConnect" : "connect");
   if (m.source === "stock_not_entered") return "stockNone";

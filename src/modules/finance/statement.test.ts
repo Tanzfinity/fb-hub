@@ -364,6 +364,42 @@ describe("costs held by the business", () => {
   });
 });
 
+describe("accounts that are not matched yet", () => {
+  const accounts = EXAMPLE.map((r) => ({ ...r, locationId: null, source: "accounts" }));
+  const open = (over: Partial<FinRow> = {}) =>
+    row("shared", "accounts_not_matched", 1_000, "ok", {
+      locationId: null,
+      source: "accounts",
+      ...over,
+    });
+
+  it("count in the net profit, which still agrees with the accounts", () => {
+    const s = buildStatement([...accounts, open()]);
+    expect(s.netProfit).toMatchObject({ pence: 105_650 * 100, state: "ok" });
+  });
+  it("leave every other figure open: they could belong to any of them", () => {
+    const s = buildStatement([...accounts, open()]);
+    for (const f of [s.sales, s.purchases, s.grossProfit, s.gop, s.ebitda, s.profitBeforeTax])
+      expect(f).toEqual({ pence: null, marginBp: null, state: "incomplete" });
+    expect(s.areas.rooms.profit.state).toBe("incomplete");
+    expect(s.missing).toEqual(["accounts_not_matched"]);
+    expect(s.agrees).toBeNull();
+  });
+  it("hide everything they could change from somebody who cannot see them", () => {
+    const s = buildStatement([
+      ...accounts,
+      open({ amountPence: null, status: "hidden", source: "accounts_not_matched" }),
+    ]);
+    expect(s.netProfit).toMatchObject({ pence: null, state: "hidden" });
+    expect(s.ebitda).toMatchObject({ pence: null, state: "hidden" });
+  });
+  it("are not there once each is matched; stock from the accounts is not called purchases", () => {
+    const s = buildStatement(accounts);
+    expect(s.agrees).toBe(true);
+    expect(s.notes).toEqual([]);
+  });
+});
+
 describe("labels", () => {
   it("has a message for every note and every reason pay is hidden", () => {
     expect(Object.keys(messages.finance.notes)).toEqual([...NOTES]);

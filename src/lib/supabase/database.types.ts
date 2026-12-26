@@ -3255,6 +3255,53 @@ export type Database = {
           updated_at: string;
         }[];
       };
+      fin_import: {
+        Args: {
+          p_org: string;
+          p_location: string | null;
+          p_file_name: string;
+          p_accounts: Json;
+          p_matches?: Json;
+          p_seen?: string | null;
+          p_check?: boolean;
+          p_own?: Json;
+        };
+        Returns: Json;
+      };
+      fin_match_accounts: {
+        Args: { p_org: string; p_location: string | null; p_matches: Json; p_seen: string | null };
+        Returns: number;
+      };
+      fin_remove_import: { Args: { p_org: string; p_import: string }; Returns: undefined };
+      fin_imports: {
+        Args: { p_org: string; p_location: string | null };
+        Returns: {
+          id: string;
+          month: string;
+          status: string;
+          month_locked: boolean;
+          file_name: string | null;
+          imported_by: string | null;
+          imported_at: string;
+          ended_at: string | null;
+          accounts: number | null;
+          not_matched: number | null;
+          total_pence: number | null;
+          own_pence: number | null;
+          hidden: boolean;
+        }[];
+      };
+      fin_import_accounts: {
+        Args: { p_org: string; p_import: string };
+        Returns: {
+          account_key: string;
+          code: string;
+          name: string;
+          amount_pence: number;
+          line: string | null;
+          area: string | null;
+        }[];
+      };
       fin_refresh: {
         Args: { p_org: string; p_location: string | null; p_month: string; p_force?: boolean };
         Returns: string;

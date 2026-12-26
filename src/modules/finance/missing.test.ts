@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import messages from "@/messages/en-GB.json";
-import { daysToAsk, missingByProperty, reasonFor, unanswered, type MonthRow } from "./missing";
+import {
+  daysToAsk,
+  missingByProperty,
+  reasonFor,
+  unanswered,
+  usesAccounts,
+  type MissingLine,
+  type MonthRow,
+} from "./missing";
 
 const row = (over: Partial<MonthRow>): MonthRow => ({
   location_id: "a",
@@ -27,6 +35,48 @@ describe("missingByProperty", () => {
       { line: "wages", status: "not_connected", source: "not_entered", fix: "sources" },
       { line: "rent", status: "missing", source: "not_entered", fix: "costs" },
     ]);
+  });
+
+  it("a month that comes from the accounts is corrected there, and an open account is a gap", () => {
+    const rows = [
+      row({ line: "rent", source: "not_in_accounts" }),
+      row({ line: "wages", source: "not_in_accounts" }),
+      row({ line: "accounts_not_matched", status: "ok", source: "accounts" }),
+      row({ line: "energy", status: "ok", source: "accounts" }),
+    ];
+    expect(missingByProperty(rows).get("a")).toEqual([
+      { line: "wages", status: "missing", source: "not_in_accounts", fix: "accounts" },
+      { line: "rent", status: "missing", source: "not_in_accounts", fix: "accounts" },
+      { line: "accounts_not_matched", status: "not_matched", source: "accounts", fix: "accounts" },
+    ]);
+    expect(usesAccounts(rows, "a")).toBe(true);
+    expect(usesAccounts(rows, null)).toBe(false);
+    // hidden from this person, but still not done
+    const hidden = [
+      row({ line: "accounts_not_matched", status: "hidden", source: "accounts_not_matched" }),
+    ];
+    expect(missingByProperty(hidden).get("a")?.[0].fix).toBe("accounts");
+  });
+
+  it("depreciation that the accounts of the whole business do not have is matched, not typed", () => {
+    const rows = [row({ location_id: null, line: "rent", status: "ok", source: "accounts" })];
+    expect(unanswered(rows, ["a"]).map((u) => [u.line, u.fix])).toEqual([
+      ["depreciation", "accounts"],
+      ["interest_paid", "accounts"],
+      ["tax", "accounts"],
+    ]);
+  });
+
+  it("says who can match an account", () => {
+    const [m, rent] = [
+      { line: "accounts_not_matched", status: "not_matched", source: "accounts", fix: "accounts" },
+      { line: "rent", status: "missing", source: "not_in_accounts", fix: "accounts" },
+    ] as MissingLine[];
+    const can = { manage: true, whole: true, match: true };
+    expect(reasonFor(m, can)).toBe("accountsMatch");
+    expect(reasonFor(rent, can)).toBe("accountsNone");
+    expect(reasonFor(m, { ...can, match: false })).toBe("accountsMatchAsk");
+    expect(reasonFor(rent, { ...can, match: false })).toBe("accountsNoneAsk");
   });
 
   it("says nothing about pay that is hidden: it is not missing", () => {

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { LEFT_OUT, MATCH_LINES } from "./import/match";
+import { ACCOUNTS_MAX_ROWS } from "./import/parse";
 import { addMonths, monthOf } from "./months";
 import { parsePounds } from "./money";
 import {
@@ -61,7 +63,14 @@ const cost = pounds("amount", { min: 1 }).refine((v) => v !== null, "amount");
 
 const line = z
   .enum(LINE_KEYS as [string, ...string[]], "line")
-  .refine((v) => !v.startsWith("sales_") && !v.startsWith("memo_") && !isPayLine(v), "line");
+  .refine(
+    (v) =>
+      !v.startsWith("sales_") &&
+      !v.startsWith("memo_") &&
+      v !== "accounts_not_matched" &&
+      !isPayLine(v),
+    "line",
+  );
 const area = optional(z.enum(AREAS));
 
 // Bills and monthly costs --------------------------------------------------------------
@@ -214,7 +223,9 @@ export const lineSchema = z
     locationId: place,
     line: z
       .enum(LINE_KEYS as [string, ...string[]])
-      .refine((v) => !v.startsWith("sales_") && !v.startsWith("memo_")),
+      .refine(
+        (v) => !v.startsWith("sales_") && !v.startsWith("memo_") && v !== "accounts_not_matched",
+      ),
     state: z.enum(LINE_STATES),
     from: optional(month("month")),
     confirm: tick,
@@ -258,3 +269,39 @@ export const stepSchema = z
     ...(v.step === "day" ? { day_ends_at: v.dayEnds } : {}),
     ...(v.step === "capex" ? { capex_min_pence: v.capex } : {}),
   }));
+
+// Accounts from a spreadsheet ------------------------------------------------------------
+
+/** Matches as the form sends them, in JSON: only the ones that were changed. A null line takes the match away. */
+const matches = z
+  .string("matches")
+  .transform((v, ctx) => {
+    try {
+      return JSON.parse(v) as unknown;
+    } catch {
+      ctx.addIssue({ code: "custom", message: "matches" });
+      return z.NEVER;
+    }
+  })
+  .pipe(
+    z
+      .array(
+        z.object({
+          key: z.string().min(1).max(450),
+          line: z.enum([LEFT_OUT, ...MATCH_LINES]).nullable(),
+          area: z.enum(AREAS),
+        }),
+        "matches",
+      )
+      .max(ACCOUNTS_MAX_ROWS, "matches"),
+  );
+const seen = z.string("matches").min(10, "matches").max(64, "matches");
+
+export const checkFileSchema = z.object({
+  locationId: place,
+  month: optional(month("month")),
+  file: z.instanceof(File, { message: "file" }),
+});
+export const importSchema = checkFileSchema.extend({ matches, seen, accept: tick });
+export const matchesSchema = z.object({ locationId: place, matches, seen });
+export const removeImportSchema = z.object({ id: z.uuid() });
