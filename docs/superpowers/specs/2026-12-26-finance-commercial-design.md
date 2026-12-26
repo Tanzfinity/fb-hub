@@ -80,6 +80,8 @@ Worked out from the same records, each with its formula, budget and last year. A
 
 A figure is left out, with the reason, when its records are missing. Flow-through shows "n/a" when sales barely changed.
 
+**Amount and margin, always both** (owner, 26/12/2026). Gross profit, GOP, EBITDA and net profit each keep their own name and show the amount in pounds, with the margin as a separate figure beside it: gross profit margin, GOP margin, **EBITDA margin = EBITDA ÷ sales × 100**, net profit margin. The margin never replaces the amount. All use sales without VAT; with no sales a margin shows "n/a", never 0%.
+
 **What if** changes rate, covers, wages or prices and shows the effect on EBITDA; nothing is saved unless the manager puts it in a budget draft or forecast. **Calculators:** payback on a purchase, price of an event, staff hours a sales forecast can carry, dish price.
 
 ## 5. Where each figure comes from
