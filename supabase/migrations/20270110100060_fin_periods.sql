@@ -28,9 +28,10 @@
 --  * Wages from accounts show as one amount for the property, and only when the import says that they are for enough people
 --    (private.fin_account_people). Known people do not open them either: an account can hold one director. Accounts that
 --    nobody has matched could be wages: until they are matched, every total stays hidden.
---  * The business's own pay (its accounts, or wages typed for the whole business) shows only in a month where no property
---    shows this reader any pay. Beside the properties the difference is pay too, and nobody can know that the properties are
---    complete: somebody without a rate, or whom Taventra does not know at all, would be that difference. The answer is the
+--  * The business's own pay (its accounts, or wages typed for the whole business) is hidden in every month where a property,
+--    or the people without a property, has any pay recorded: shown or not, whatever the limit is, now or in the locked copy.
+--    The difference between the two is pay too, and nobody can know that the properties are complete. It cannot depend on
+--    what is shown: a reader who raises min_pay_group or removes a shift would change that. The answer is the
 --    same whether one property or all of them are asked for, and for open and locked months. The pay of people without a
 --    property, worked out by the clock, is one more group and not a total: it keeps the rule for groups.
 --  * One property has one source of pay in its total: typed or uploaded wages and clocked ones of the same month are one amount.
@@ -93,7 +94,7 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- The rows of one property and month as somebody without pay access reads them (see the header). p_people: fin_pay_people().
--- p_totals: they have finance.wage_totals. p_beside: a property shows them pay in this month, so the business's own may not.
+-- p_totals: they have finance.wage_totals. p_beside: a property has pay recorded in this month, so the business's own stays hidden.
 -- Hidden amounts come back without an amount, with the reason as their source, and one row (area "all") for all of them.
 create function private.fin_hide_pay(p_rows private.fin_row[], p_people integer[], p_limit integer, p_totals boolean, p_beside boolean)
 returns setof private.fin_row
@@ -134,7 +135,7 @@ begin
     v_total := coalesce(v_people >= p_limit, false); v_why := 'few_people';
   end if;
 
-  if v_total and v_business and (v_accounts or v_typed) and p_beside is not false then v_total := false; v_why := 'property_pay_shown'; end if;
+  if v_total and v_business and (v_accounts or v_typed) and p_beside is not false then v_total := false; v_why := 'property_pay_recorded'; end if;
 
   return query
   with r as (
@@ -189,7 +190,7 @@ begin
   return query
   with z as (
     select x.location_id, x.month, coalesce(m.status, 'open') as status, m.rows, m.closed_at, m.missing_days, run.worked_out_at as run_at,
-      case when m.status = 'locked' then m.pay_people else run.pay_people end as people
+      case when m.status = 'locked' then m.pay_people else run.pay_people end as people, run.pay_people as run_people
     from private.fin_scope(p_org, p_location, p_from, p_to) x
     left join private.fin_latest_months(p_org) m on m.location_id is not distinct from x.location_id and m.month = x.month
     left join private.fin_month_runs run on run.organisation_id = p_org and run.location_id is not distinct from x.location_id and run.month = x.month
@@ -198,7 +199,11 @@ begin
       array(select l from private.fin_rows_of(p_org, z.location_id, z.month) l) as live
     from z
   ), c as materialized (
-    select w.*, exists (select 1 from unnest(coalesce(w.kept, w.live)) a where a.source ~ '^accounts' or a.source = 'not_in_accounts') as accounts, w.status = 'locked' and exists (
+    select w.*,
+      -- a property, or the people without one, has pay recorded in this month: now or in the locked copy, shown or not
+      bool_or(w.people[67] > 0 or w.run_people[67] > 0 or (w.location_id is not null and exists (select 1 from unnest(w.kept || w.live) a where private.fin_is_pay(a))))
+        over (partition by w.month) as beside,
+      exists (select 1 from unnest(coalesce(w.kept, w.live)) a where a.source ~ '^accounts' or a.source = 'not_in_accounts') as accounts, w.status = 'locked' and exists (
         -- pay is left out for readers who cannot see it: "nothing has changed" could confirm a guess
         (select a.area, a.line, a.amount_pence, a.status from unnest(w.kept) a where v_pay or a.line not in ('wages', 'employer_costs', 'agency', 'accounts_not_matched')
          except select b.area, b.line, b.amount_pence, b.status from unnest(w.live) b)
@@ -206,11 +211,6 @@ begin
         (select b.area, b.line, b.amount_pence, b.status from unnest(w.live) b where v_pay or b.line not in ('wages', 'employer_costs', 'agency', 'accounts_not_matched')
          except select a.area, a.line, a.amount_pence, a.status from unnest(w.kept) a)) as changed
     from w
-  ), beside as materialized (
-    -- the months in which a property shows this reader any pay
-    select distinct c.month from c
-    where not v_pay and p_location is null and c.location_id is not null
-      and exists (select 1 from private.fin_hide_pay(coalesce(c.kept, c.live), c.people, v_limit, v_totals, false) x where x.source in ('pay_combined', 'accounts_combined', 'typed_combined'))
   )
   select c.location_id, c.month, f.area, f.line, f.amount_pence, f.status, f.source, c.status, c.changed,
     case when c.status = 'locked' then c.closed_at else c.run_at end,
@@ -219,7 +219,7 @@ begin
     select a.* from unnest(coalesce(c.kept, c.live)) a where v_pay
     union all
     select b.* from private.fin_hide_pay(coalesce(c.kept, c.live), c.people, v_limit, v_totals,
-      c.month in (select beside.month from beside)) b where not v_pay
+      c.beside) b where not v_pay
   ) f
   left join private.fin_lines l on l.key = f.line
   -- the accounts of the whole business are the whole business: nothing of its properties is added
