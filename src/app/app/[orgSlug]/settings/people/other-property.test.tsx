@@ -37,7 +37,7 @@ beforeEach(() => {
         status: "active",
         deleted_at: null,
         joined_at: "2026-01-01T00:00:00Z",
-        starts_on: null,
+        starts_on: "2022-01-10",
         ends_on: null,
       },
     ],
@@ -100,6 +100,7 @@ describe("somebody added from another property", () => {
     expect(words(html)).toContain(m.otherProperty.explainer);
     expect(html).not.toContain("jo@example.com");
     expect(html).not.toContain("requests-export");
+    expect(html).not.toContain("10/01/2022");
     expect(html).not.toMatch(/tab=(access|leaving)/);
     for (const tab of ["access", "leaving"])
       expect(forms(await person({ tab })).join()).not.toMatch(/roleId|endsOn|status=/);

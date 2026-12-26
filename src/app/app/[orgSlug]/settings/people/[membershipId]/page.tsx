@@ -147,7 +147,9 @@ export default async function MemberPage({
           currentRole?.name,
           // Somebody else's staff: a name and a role, no address.
           reaches ? emails.get(member.id) : null,
-          member.starts_on ? t("startedOn", { date: formatDate(member.starts_on) }) : null,
+          reaches && member.starts_on
+            ? t("startedOn", { date: formatDate(member.starts_on) })
+            : null,
         ]
           .filter(Boolean)
           .join(" · ")}
