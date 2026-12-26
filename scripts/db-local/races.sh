@@ -11,6 +11,8 @@
 #   R5 one owner is deleted while the other is suspended
 #   R6 one visitor starts the public demo twice (both get the same demo)
 #   R7 the demo clean-up runs while a visitor with an old anonymous account starts a demo
+#   R8 the last own workplace ends while another property adds the person   R9 the other way round
+#      (nobody is left with only places added from elsewhere)
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -21,12 +23,15 @@ sfx="$(q "select substr(md5(random()::text), 1, 8)")"
 o1="$(q 'select gen_random_uuid()')"
 o2="$(q 'select gen_random_uuid()')"
 v="$(q 'select gen_random_uuid()')"
+g1="$(q 'select gen_random_uuid()')"
+g2="$(q 'select gen_random_uuid()')"
+p="$(q 'select gen_random_uuid()')"
 org=""
 cleanup() {
   q "delete from public.organisations where is_demo and created_by = '$v'; delete from auth.users where id = '$v'" >/dev/null || true
   [[ -n "$org" ]] && q "delete from public.organisations where id = '$org'" >/dev/null || true
   q "delete from public.access_grants where email like 'race-%-$sfx@example.test';
-     delete from auth.users where id in ('$o1', '$o2')" >/dev/null || true
+     delete from auth.users where id in ('$o1', '$o2', '$g1', '$g2', '$p')" >/dev/null || true
 }
 trap cleanup EXIT
 
@@ -139,8 +144,27 @@ else
   fails=$((fails + 1))
 fi
 
+site2="$(q "insert into public.locations (organisation_id, name) values ('$org', 'Site two') returning id")"
+q "insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'race-' || substr(x::text, 1, 8) || '-$sfx@example.test', now(), now(), now()
+   from unnest(array['$g1', '$g2', '$p']::uuid[]) x;
+   insert into public.memberships (organisation_id, user_id, role_id)
+   select '$org', y.u, r.id from (values ('$g1'::uuid, 'general_manager'), ('$g2', 'general_manager'), ('$p', 'team_member')) y(u, k)
+   join public.roles r on r.organisation_id = '$org' and r.key = y.k;
+   insert into public.employee_assignments (organisation_id, membership_id, location_id, is_primary)
+   select '$org', m.id, y.l, true from (values ('$g1'::uuid, '$loc'::uuid), ('$g2', '$site2'), ('$p', '$loc')) y(u, l)
+   join public.memberships m on m.organisation_id = '$org' and m.user_id = y.u" >/dev/null
+mp="$(q "select id from public.memberships where organisation_id = '$org' and user_id = '$p'")"
+state="select count(*) filter (where added_from_elsewhere) || '/' || count(*) from public.employee_assignments where membership_id = '$mp'"
+ends="select public.set_member_departments('$mp', '$loc', null, null)"
+adds="select public.set_member_departments('$mp', '$site2', '{}', null)"
+race "R8 the last own workplace ends while another property adds the person" "$g1" "$ends" "$g2" "$adds" "$state" 0/0
+q "insert into public.employee_assignments (organisation_id, membership_id, location_id, is_primary) values ('$org', '$mp', '$loc', true)" >/dev/null
+race "R9 another property adds the person while the last own workplace ends" "$g2" "$adds" "$g1" "$ends" "$state" 0/1
+
 if ((fails > 0)); then
-  echo "$fails of 7 checks failed" >&2
+  echo "$fails of 9 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (7/7)"
+echo "RACE CHECKS PASSED (9/9)"

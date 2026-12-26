@@ -6,7 +6,7 @@
 --     person. It gives no reach over the person. Written by the database only.
 --   The reach rules (can_manage_member, can_view_member, rls_manageable_members, and with it
 --     rls_viewable_members; leave_request_managers) leave marked places out, for every permission. When
---     no other place of work is left, a marked one counts as any other.
+--     no other place of work is left, a marked one counts as any other, and the mark goes at the commit.
 --   What the work at the property needs is allowed for that property only (rls_visiting_members,
 --     can_manage_visitor): time and attendance there, swaps and claims of shifts there, the under-18 mark,
 --     and the days somebody is away without the reason (rota_visitors_away). Shifts already go by property.
@@ -190,6 +190,19 @@ begin
     'or not private.can_manage_member(old.taker_membership_id, ''rota.manage'')',
     E'or not (private.can_manage_member(old.taker_membership_id, ''rota.manage'')\n               or private.can_manage_visitor(old.taker_membership_id, ''rota.manage'', v_shift.location_id))');
 
+  -- Approving also moves the shift given back: at another property that takes reach over both people.
+  perform pg_temp.patch('private.shift_swap_before_write()',
+    E'      raise exception ''You cannot decide this request.'' using errcode = ''P0001'';\n    end if;\n',
+E'      raise exception ''You cannot decide this request.'' using errcode = ''P0001'';
+    end if;
+    if new.status = ''approved'' and old.return_shift_id is not null
+       and (select s.location_id from public.shifts s where s.id = old.return_shift_id) is distinct from v_shift.location_id
+       and not (private.can_manage_member(old.from_membership_id, ''rota.manage'')
+                and private.can_manage_member(old.taker_membership_id, ''rota.manage'')) then
+      raise exception ''The shift given in return is at another property, so you cannot approve this swap. You can decline it, or ask somebody who manages both people.'' using errcode = ''P0001'';
+    end if;
+');
+
   -- The same people in the list of things to do.
   perform pg_temp.patch('private.action_items_for(uuid,text[])',
     'and s.membership_id in (select private.rls_viewable_members(''time.manage''))',
@@ -327,6 +340,17 @@ $function$;
 -- came from somebody with access to all properties.
 do $accept$
 begin
+  -- Hired again after being deleted, by a property that was not their own: they start there like anybody
+  -- new. The places from before stay in the audit log and on the Deleted people page only.
+  perform pg_temp.patch('public.accept_invitation(text)',
+    E'      where membership_id = v_existing.id and restored_at is null;\n',
+E'      where membership_id = v_existing.id and restored_at is null;
+      if v_inv.location_id is not null and not exists (
+           select 1 from public.employee_assignments ea
+           where ea.membership_id = v_existing.id and ea.location_id = v_inv.location_id and not ea.added_from_elsewhere) then
+        delete from public.employee_assignments ea where ea.membership_id = v_existing.id;
+      end if;
+');
   perform pg_temp.patch('public.accept_invitation(text)', E'  v_slug text;\nbegin', E'  v_slug text;\n  v_elsewhere boolean;\nbegin');
   perform pg_temp.patch('public.accept_invitation(text)', E'  if v_inv.location_id is not null then\n',
 E'  if v_inv.location_id is not null then
@@ -349,6 +373,41 @@ E'  if v_inv.location_id is not null then
   perform pg_temp.patch('public.accept_invitation(text)', 'v_inv.job_position_id, false', 'v_inv.job_position_id, false, v_elsewhere');
 end;
 $accept$;
+
+-- When the last place of their own goes, the marked places left become their own, for good: otherwise a
+-- third property's unmarked place would later take the person away from the manager they have now.
+-- Checked at the commit, so that taking a place out and putting it back in one request changes nothing.
+-- The person's membership is locked while a place is added or removed: two managers acting at the same
+-- moment wait for one another, and each sees what the other did. (Archiving a property or department
+-- removes no place, and so ends nothing.)
+create function private.assignment_lock_person()
+returns trigger
+language plpgsql security definer set search_path to '' as $$
+begin
+  perform 1 from public.memberships m where m.id = coalesce(new.membership_id, old.membership_id) for no key update;
+  return coalesce(new, old);
+end;
+$$;
+revoke all on function private.assignment_lock_person() from public, anon, authenticated;
+-- The name puts it before the guard, which reads the person's other places.
+create trigger employee_assignments_a_lock before insert or delete on public.employee_assignments
+  for each row execute function private.assignment_lock_person();
+
+create function private.assignment_becomes_own()
+returns trigger
+language plpgsql security definer set search_path to '' as $$
+begin
+  update public.employee_assignments ea set added_from_elsewhere = false
+  where ea.membership_id = old.membership_id and ea.added_from_elsewhere
+    and not exists (select 1 from public.employee_assignments o
+                    where o.membership_id = old.membership_id and not o.added_from_elsewhere);
+  return null;
+end;
+$$;
+revoke all on function private.assignment_becomes_own() from public, anon, authenticated;
+create constraint trigger employee_assignments_becomes_own after delete on public.employee_assignments
+  deferrable initially deferred
+  for each row when (not old.added_from_elsewhere) execute function private.assignment_becomes_own();
 
 -- 4. Telling people -----------------------------------------------------------------------------------
 -- Once for each person and property, however many departments, and not when they already worked there.
@@ -416,7 +475,8 @@ returns table(membership_id uuid, full_name text, job text, properties text[])
 language plpgsql stable security definer set search_path to '' as $$
 #variable_conflict use_column
 declare
-  v_words text[] := regexp_split_to_array(lower(btrim(coalesce(p_search, ''))), '\s+');
+  -- Accents don't matter: "zoe" finds "Zoë".
+  v_words text[] := regexp_split_to_array(regexp_replace(normalize(lower(btrim(left(coalesce(p_search, ''), 80))), nfd), '[\u0300-\u036f]', 'g'), '\s+');
 begin
   if (select auth.uid()) is null or not private.has_permission(p_org, 'people.manage')
      or not exists (select 1 from public.locations l where l.id = p_location and l.organisation_id = p_org)
@@ -444,9 +504,9 @@ begin
          array(select distinct l.name from public.employee_assignments ea join public.locations l on l.id = ea.location_id
                where ea.membership_id = f.id order by 1)
   from found f
-  where not exists (select 1 from unnest(v_words) w where position(w in lower(coalesce(f.name, ''))) = 0)
+  where not exists (select 1 from unnest(v_words) w where position(w in regexp_replace(normalize(lower(coalesce(f.name, '')), nfd), '[\u0300-\u036f]', 'g')) = 0)
   order by lower(f.name), f.id
-  limit 1000;
+  limit 51; -- the page shows 50 and says that there are more
 end;
 $$;
 
