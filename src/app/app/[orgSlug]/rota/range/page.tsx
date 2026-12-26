@@ -142,6 +142,7 @@ export default async function RotaRangePage({
   const shift = (from: string): Record<string, string> =>
     span === "custom" ? { start: from, end: addDays(from, days.length - 1) } : { start: from };
   const tvs = await getTranslations("rota.views");
+  const tr = await getTranslations("rota");
   const open = shifts.filter((s) => !s.membership_id);
   const total = shifts.reduce((n, s) => n + hours(s), 0);
 
@@ -207,6 +208,7 @@ export default async function RotaRangePage({
           })}
         </span>
       </div>
+      {away.error ? <Alert tone="warning">{tr("visitorsAwayFailed")}</Alert> : null}
       {clipped ? <Alert tone="info">{t("clipped", { days: days.length })}</Alert> : null}
       {can(ws, "rota.manage") ? null : (
         <p className="text-muted-foreground text-sm">{t("publishedOnly")}</p>

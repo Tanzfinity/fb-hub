@@ -368,6 +368,7 @@ export async function proposeFill(
   return runAction({ orgSlug: d.orgSlug }, MANAGE, async ({ ws, t }) => {
     if (!d.open.length) throw new ActionError(t("nothingToFill"));
     const ctx = await candidateContext(ws, d.locationId, d.week);
+    if (ctx.awayFailed) throw new ActionError(t("visitorsAwayFailed"));
     const start = Date.parse(ctx.weekStartIso);
     const end = Date.parse(ctx.weekEndIso);
     // Saved shifts outside this week (rest and averages), the board's shifts inside it.

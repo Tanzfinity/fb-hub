@@ -25,6 +25,7 @@ const place = (location_id: string, added_from_elsewhere: boolean, n: number) =>
 });
 
 beforeEach(() => {
+  page.calls = [];
   page.aal = "aal2";
   page.modules = null;
   page.perms = ["people.view", "people.manage", "departments.access_all"];
@@ -66,6 +67,28 @@ describe("adding somebody from another property", () => {
     const form = forms(html).find((f) => f.includes("membershipId"));
     expect(form).toContain(`locationId=${HERE}`);
     expect(form).toContain("whole");
+  });
+
+  it("searches in the database, and says when there are more than it shows", async () => {
+    page.tables.employee_assignments = [place(THERE, false, 40)];
+    page.tables.people_at_other_properties = Array.from({ length: 51 }, (_, i) => ({
+      membership_id: ID(200 + i),
+      full_name: `Sam ${i}`,
+      job: "Waiter",
+      properties: ["Harbour"],
+    }));
+    const html = await list({ new: "other-property", find: " sam  " });
+    expect(page.calls.filter(([f]) => f === "people_at_other_properties")).toEqual([
+      ["people_at_other_properties", expect.objectContaining({ p_search: "sam" })],
+    ]);
+    expect(html.match(/name="membershipId"/g)).toHaveLength(50);
+    expect(html).toMatch(/<input[^>]*name="find"[^>]*value="sam"/);
+    expect(words(html)).toContain("The first 50 are shown. Type more of the name to find others.");
+
+    page.tables.people_at_other_properties = [];
+    const none = words(await list({ new: "other-property", find: "zz" }));
+    expect(none).toContain(m.otherProperty.notFound);
+    expect(none).not.toContain("The first 50");
   });
 
   it("says so when the list cannot be loaded", async () => {

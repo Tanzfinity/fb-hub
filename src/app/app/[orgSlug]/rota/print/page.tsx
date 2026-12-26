@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
 import { PageHelp } from "@/components/help/page-help";
 import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { getWorkspace, requireModule } from "@/core/tenancy";
@@ -257,6 +258,7 @@ export default async function PrintRotaPage({
           <h1 className="text-[26px] font-semibold tracking-tight sm:text-[30px]">{t("title")}</h1>
           <PageHelp />
         </div>
+        {data.awayFailed ? <Alert tone="warning">{tr("visitorsAwayFailed")}</Alert> : null}
         <form
           method="get"
           className="bg-surface shadow-card grid gap-4 rounded-(--radius-box) border border-(--card-edge) p-4 sm:grid-cols-2 lg:grid-cols-4"

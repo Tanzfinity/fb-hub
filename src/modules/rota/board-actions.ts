@@ -15,7 +15,8 @@ import { checkRota, eachDay, gate, readRules, type CheckShift, type Issue } from
 import { londonParts, REFERENCE_WEEKS } from "./working-time";
 import { weekBounds, weekDays } from "./week";
 import { loadBlackouts } from "./calendar";
-import { visitorsAway } from "./visitors-away";
+import { visitorsAway, worksBeyond } from "./visitors-away";
+import { listTeam } from "@/core/people";
 import { fetchAll, fetchAllInWindows } from "@/lib/supabase/fetch-all";
 
 /**
@@ -76,6 +77,8 @@ export type BoardReview = {
   issues: Issue[];
   canOverride: boolean;
   publishedTouched: number;
+  /** Somebody checked also works at a property whose shifts the manager does not see. */
+  elsewhere: boolean;
   /** Set when saving stopped because something needs the manager's attention. */
   stopped?: "blocked" | "reasons" | "confirm";
   saved?: number;
@@ -125,6 +128,7 @@ async function buildReview(
     settingsRes,
     bandsRes,
     away,
+    team,
   ] = await Promise.all([
     fetchAllInWindows(historyStart, endIso, 4, (a, b, from, to) =>
       supabase
@@ -195,10 +199,13 @@ async function buildReview(
       p_to: addDays(d.week, 6),
     }),
     visitorsAway(ws, supabase, addDays(d.week, -1), addDays(d.week, 7)),
+    listTeam(ws),
   ]);
   if (shiftsRes.error) await throwDbError(shiftsRes.error);
   // Fail closed: without the bands the young-worker rules cannot be checked.
   if (bandsRes.error) await throwDbError(bandsRes.error);
+  // The same for days away: somebody from another property would look available.
+  if (away.error) throw new ActionError(t("visitorsAwayFailed"));
   const all = shiftsRes.data ?? [];
   const inWeek = (s: { location_id: string; starts_at: string }) =>
     s.location_id === d.locationId && s.starts_at >= startIso && s.starts_at < endIso;
@@ -350,7 +357,10 @@ async function buildReview(
     blackouts,
   });
 
-  return { issues, publishedTouched, before, canOverride: can(ws, "rota.override") };
+  const elsewhere = team.some(
+    (m) => touchedPeople.has(m.membershipId) && worksBeyond(ws, m.locationIds),
+  );
+  return { issues, publishedTouched, before, elsewhere, canOverride: can(ws, "rota.override") };
 }
 
 export async function reviewRotaChanges(input: z.input<typeof schema>): Promise<ActionResult> {
@@ -363,8 +373,8 @@ export async function reviewRotaChanges(input: z.input<typeof schema>): Promise<
   return runAction({ orgSlug: d.orgSlug }, { ...MANAGE, revalidate: false }, async (ctx) => {
     const { ws, supabase, t } = ctx;
     const org = ws.organisation.id;
-    const { issues, publishedTouched, before, canOverride } = await buildReview(ctx, d);
-    const review: BoardReview = { issues, canOverride, publishedTouched };
+    const { issues, publishedTouched, before, elsewhere, canOverride } = await buildReview(ctx, d);
+    const review: BoardReview = { issues, canOverride, publishedTouched, elsewhere };
     if (!d.save) return { message: "", data: review };
 
     const g = gate(issues, d.reasons, canOverride);
@@ -447,7 +457,7 @@ export async function publishRotaWeek(input: z.input<typeof weekSchema>): Promis
   return runAction({ orgSlug: d.orgSlug }, { ...MANAGE, revalidate: false }, async (ctx) => {
     const { ws, supabase, t } = ctx;
     const org = ws.organisation.id;
-    const [{ issues: all, canOverride }, prior] = await Promise.all([
+    const [{ issues: all, elsewhere, canOverride }, prior] = await Promise.all([
       buildReview(ctx, { locationId: d.locationId, week: d.week, changes: [], whole: true }),
       // Which checks already have a reason, in every department (never the reason itself).
       supabase.rpc("rota_overridden_checks", {
@@ -467,7 +477,7 @@ export async function publishRotaWeek(input: z.input<typeof weekSchema>): Promis
         i.level !== "override" ||
         !done.has([i.rule, i.shiftId ?? "", i.membershipId ?? "", i.date ?? ""].join("|")),
     );
-    const review: BoardReview = { issues, canOverride, publishedTouched: 0 };
+    const review: BoardReview = { issues, canOverride, publishedTouched: 0, elsewhere };
     if (!d.confirmed) return { message: "", data: review };
     const g = gate(issues, d.reasons, canOverride);
     if (g.blocked.length)

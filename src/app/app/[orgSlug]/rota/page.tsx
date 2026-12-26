@@ -11,6 +11,7 @@ import {
   Settings2,
   Timer,
   FlaskConical,
+  Info,
   TriangleAlert,
   Users,
 } from "lucide-react";
@@ -817,6 +818,11 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         <p className="text-muted-foreground text-sm">{t("warningsBody")}</p>
       </NoticeButton>
     ) : null;
+  const elsewhereNotice = data.hoursElsewhere ? (
+    <NoticeButton icon={Info} label={t("hoursElsewhereLabel")} tone="info">
+      <p className="text-sm">{t("hoursElsewhere")}</p>
+    </NoticeButton>
+  ) : null;
   const practiceNotice = practice ? (
     <NoticeButton icon={FlaskConical} label={tbs("notices.practice")} tone="warning">
       <p className="text-sm">{tpms("practiceNote")}</p>
@@ -828,6 +834,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
 
   return (
     <div className="flex flex-col gap-6">
+      {data.awayFailed ? <Alert tone="warning">{t("visitorsAwayFailed")}</Alert> : null}
       {view === "day" ? (
         <>
           <RotaHead
@@ -842,9 +849,10 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             }
             departments={pills}
             notices={
-              warningNotice || practiceNotice ? (
+              warningNotice || elsewhereNotice || practiceNotice ? (
                 <>
                   {warningNotice}
+                  {elsewhereNotice}
                   {practiceNotice}
                 </>
               ) : undefined
@@ -997,9 +1005,10 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
               busyLabel,
               busyDay: busy?.busiest,
               notices:
-                warningNotice || practiceNotice ? (
+                warningNotice || elsewhereNotice || practiceNotice ? (
                   <>
                     {warningNotice}
+                    {elsewhereNotice}
                     {practiceNotice}
                   </>
                 ) : null,

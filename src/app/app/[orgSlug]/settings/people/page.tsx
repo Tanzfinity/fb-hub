@@ -23,6 +23,9 @@ import { revokeInvitation } from "../actions";
 import { InviteForm } from "./invite-form";
 import { OtherPropertyForm } from "./other-property-form";
 
+/** Names shown at once under "Add from another property"; the search returns one more when there are more. */
+const OTHERS_SHOWN = 50;
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings.nav");
   return { title: t("people") };
@@ -33,8 +36,9 @@ export default async function PeoplePage({
   searchParams,
 }: PageProps<"/app/[orgSlug]/settings/people">) {
   const { orgSlug } = await params;
-  const { new: newParam, q: rawQ } = await searchParams;
+  const { new: newParam, q: rawQ, find: rawFind, place } = await searchParams;
   const q = searchWords(rawQ);
+  const find = searchWords(rawFind);
   const workspace = await getWorkspace(orgSlug);
   if (!can(workspace, "people.view")) notFound();
   const canManage = can(workspace, "people.manage");
@@ -150,7 +154,11 @@ export default async function PeoplePage({
     addingOther && canAddOther
       ? await Promise.all(
           places.locations.map((l) =>
-            supabase.rpc("people_at_other_properties", { p_org: orgId, p_location: l.id }),
+            supabase.rpc("people_at_other_properties", {
+              p_org: orgId,
+              p_location: l.id,
+              p_search: find || undefined,
+            }),
           ),
         )
       : [];
@@ -309,13 +317,16 @@ export default async function PeoplePage({
                   departments: places.departments
                     .filter((d) => d.location_id === l.id)
                     .map((d) => ({ id: d.id, name: d.name, archived: false })),
-                  people: (others[i]?.data ?? []).map((p) => ({
+                  more: (others[i]?.data ?? []).length > OTHERS_SHOWN,
+                  people: (others[i]?.data ?? []).slice(0, OTHERS_SHOWN).map((p) => ({
                     id: p.membership_id,
                     name: p.full_name || tc("unnamedColleague"),
                     job: p.job,
                     properties: format.list(p.properties),
                   })),
                 }))}
+                find={find}
+                place={typeof place === "string" ? place : ""}
                 cancel={{ href: base, label: tc("closeRow") }}
               />
             )}

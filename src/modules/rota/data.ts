@@ -10,7 +10,7 @@ import { asAnnounced } from "./announced";
 import { coverage, type Cover } from "./planning";
 import { planningScope, plansDepartment } from "./scope";
 import { REFERENCE_WEEKS, workingTimeWarnings } from "./working-time";
-import { visitorsAway } from "./visitors-away";
+import { visitorsAway, worksBeyond } from "./visitors-away";
 import { withYoungWorkers, type RotaWarning, type YoungBand } from "./young-workers";
 
 type BandRow = { membership_id: string; band: string; from_date: string; to_date: string };
@@ -400,6 +400,10 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     memberDepts,
     claims: claimsRes.data ?? [],
     warnings,
+    /** Days away of people from another property could not be read: say so, they look free. */
+    awayFailed: Boolean(away.error),
+    /** Somebody here also works where this manager sees no shifts: the checks leave those hours out. */
+    hoursElsewhere: manager && people.some((p) => worksBeyond(ws, p.locationIds)),
     /** Under-16 / under-18 bands this week (managers only; never a date of birth). */
     bands,
   };
@@ -460,6 +464,7 @@ export async function candidateContext(ws: Workspace, locationId: string, monday
   const settings = settingsRes.data ?? [];
   return {
     people,
+    awayFailed: Boolean(away.error),
     weekStartIso: startIso,
     weekEndIso: endIso,
     shifts: (shiftsRes.data ?? []).map((s) => ({

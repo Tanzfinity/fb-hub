@@ -9,6 +9,11 @@ import messages from "@/messages/en-GB.json";
  * "Checking the rota…" for more than 10 seconds on the free database.
  */
 const revalidatePath = vi.hoisted(() => vi.fn());
+const db = vi.hoisted(() => ({
+  planner: false,
+  away: { data: [], error: null } as { data: unknown[] | null; error: { code: string } | null },
+  tables: {} as Record<string, unknown[]>,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("next-intl/server", () => ({
@@ -20,14 +25,18 @@ vi.mock("@/core/tenancy", () => ({
     organisation: { id: "00000000-0000-4000-8000-000000000001", slug: "acme" },
     permissions: new Set(["rota.manage"]),
     enabledModules: new Set(["rota"]),
+    membershipId: "00000000-0000-4000-8000-000000000009",
+    departmentIds: new Set(),
+    wholePropertyLocationIds: new Set(["00000000-0000-4000-8000-000000000002"]),
+    assignedLocationIds: new Set(["00000000-0000-4000-8000-000000000002"]),
   }),
   requirePermission: () => {},
-  can: () => false,
+  can: (_: unknown, p: string) => db.planner && p === "rota.manage",
 }));
 
 /** Any query chain resolves to no rows; rpc calls return nothing. */
-function query(): unknown {
-  const result = { data: [], error: null };
+function query(table = ""): unknown {
+  const result = { data: db.tables[table] ?? [], error: null };
   const handler: ProxyHandler<object> = {
     get: (_t, prop) => {
       if (prop === "then")
@@ -43,12 +52,14 @@ function query(): unknown {
 }
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    from: () => query(),
-    rpc: () => Promise.resolve({ data: [], error: null }),
+    from: (table: string) => query(table),
+    rpc: (name: string) =>
+      Promise.resolve(name === "rota_visitors_away" ? db.away : { data: [], error: null }),
   }),
 }));
 
 const { reviewRotaChanges, publishRotaWeek } = await import("./board-actions");
+const { proposeFill } = await import("./build-actions");
 
 const base = {
   orgSlug: "acme",
@@ -62,7 +73,12 @@ const dayOff = {
   off: true,
 };
 
-beforeEach(() => revalidatePath.mockClear());
+beforeEach(() => {
+  revalidatePath.mockClear();
+  db.planner = false;
+  db.away = { data: [], error: null };
+  db.tables = {};
+});
 
 describe("rota checks that only read", () => {
   it("the first check in Review and save does not refresh the page", async () => {
@@ -91,5 +107,65 @@ describe("rota saves", () => {
     const r = await publishRotaWeek({ ...base, confirmed: true });
     expect(r.status).toBe("success");
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("people who also work at another property", () => {
+  it("nothing is checked or saved when their days away cannot be read", async () => {
+    db.planner = true;
+    db.away = { data: null, error: { code: "57014" } };
+    for (const save of [false, true]) {
+      const r = await reviewRotaChanges({ ...base, changes: [dayOff], save });
+      expect(r).toMatchObject({ status: "error" });
+      expect(r.data).toBeUndefined();
+    }
+    expect((await publishRotaWeek({ ...base, confirmed: true })).status).toBe("error");
+    // Nor is anybody suggested for the open shifts.
+    const open = {
+      id: "new-1",
+      startsAt: "2030-06-04T09:00:00Z",
+      endsAt: "2030-06-04T15:00:00Z",
+      breakMinutes: 0,
+    };
+    const fill = await proposeFill({ ...base, open: [open], busy: [] });
+    expect(fill).toMatchObject({
+      status: "error",
+      message: messages.rota.visitorsAwayFailed,
+    });
+  });
+
+  it("the result says when hours at another property are not counted", async () => {
+    db.planner = true;
+    const place = (location_id: string, membership_id = dayOff.membership_id) => ({
+      membership_id,
+      location_id,
+      department_id: null,
+      added_from_elsewhere: false,
+    });
+    const manager = place(base.locationId, "00000000-0000-4000-8000-000000000009");
+    const review = async () =>
+      (await reviewRotaChanges({ ...base, changes: [dayOff], save: false })).data as {
+        elsewhere: boolean;
+      };
+    db.tables.memberships = [{ id: dayOff.membership_id, user_id: base.locationId, role_id: null }];
+    db.tables.employee_assignments = [manager, place(base.locationId)];
+    expect((await review()).elsewhere).toBe(false);
+    db.tables.employee_assignments = [manager, place(base.locationId), place(dayOff.membership_id)];
+    expect((await review()).elsewhere).toBe(true);
+    // The same before publishing: the week's own people are checked.
+    db.tables.shifts = [
+      {
+        id: "00000000-0000-4000-8000-000000000060",
+        location_id: base.locationId,
+        membership_id: dayOff.membership_id,
+        department_id: null,
+        starts_at: "2030-06-04T09:00:00Z",
+        ends_at: "2030-06-04T15:00:00Z",
+        break_minutes: 0,
+        status: "draft",
+      },
+    ];
+    const publish = await publishRotaWeek({ ...base, confirmed: false });
+    expect(publish.data).toMatchObject({ elsewhere: true });
   });
 });

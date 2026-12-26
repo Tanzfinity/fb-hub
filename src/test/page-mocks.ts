@@ -18,7 +18,9 @@ export const page: {
   aal: "aal1" | "aal2";
   /** True for someone placed at no property. */
   nowhere?: boolean;
-} = { tables: {}, perms: null, modules: null, aal: "aal1" };
+  /** The database functions called, with what they were given. */
+  calls: [string, unknown][];
+} = { tables: {}, perms: null, modules: null, aal: "aal1", calls: [] };
 
 function translator(n?: string) {
   return createTranslator({ locale: "en-GB", messages, namespace: n as "app" });
@@ -83,7 +85,13 @@ vi.mock("@/lib/supabase/server", async () => {
       createSignedUrl: async () => ({ data: null, error: { message: "failed" } }),
     }),
   };
-  return { createClient: async () => ({ from: read, rpc: read, storage }) };
+  return {
+    createClient: async () => ({
+      from: read,
+      rpc: (name: string, args: unknown) => (page.calls.push([name, args]), read(name)),
+      storage,
+    }),
+  };
 });
 vi.mock("@/core/properties", async (orig) => {
   const current = { id: ID(1), name: "Oakmere House" };

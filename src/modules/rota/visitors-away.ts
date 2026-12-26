@@ -52,10 +52,31 @@ export async function visitorsAway(
 ) {
   if (!can(ws, "rota.manage") || !ws.enabledModules.has("rota"))
     return { ...splitAway(null), error: null };
+  return awayBetween(supabase, ws.organisation.id, from, to);
+}
+
+/** The same for one who is known to plan the rota. Always look at `error`: without it, away looks free. */
+export async function awayBetween(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  org: string,
+  from: string,
+  to: string,
+) {
   const { data, error } = await supabase.rpc("rota_visitors_away", {
-    p_org: ws.organisation.id,
+    p_org: org,
     p_from: from,
     p_to: to,
   });
   return { ...splitAway(data as Row[] | null), error };
+}
+
+/**
+ * Whether somebody works at a property whose shifts this manager does not see: the rest, weekly-hours
+ * and young-worker checks leave those hours out, and the screen says so.
+ */
+export function worksBeyond(ws: Workspace, locationIds: readonly string[]) {
+  return (
+    !ws.permissions.has("locations.access_all") &&
+    locationIds.some((l) => !ws.assignedLocationIds.has(l))
+  );
 }

@@ -112,4 +112,20 @@ describe("WorkingToday shares the page's reads (22/12/2026)", () => {
     expect(reads.dayEntries).not.toHaveBeenCalled();
     expect(reads.openBreaks).not.toHaveBeenCalled();
   });
+
+  it("shows a visitor who is away without the reason, and says when days away failed to load", async () => {
+    const planner = { ...ws, permissions: new Set(["rota.view", "rota.manage"]) } as never;
+    reads.leaveOn.mockResolvedValue({
+      data: [{ membership_id: "m3", leave_type_id: null, visitor: true }],
+    });
+    const html = renderToStaticMarkup(await WorkingToday({ ws: planner }));
+    expect(reads.leaveOn).toHaveBeenCalledWith("org", expect.any(String), true);
+    expect(html).toContain("Cat Away");
+    expect(html).toContain(messages.rota.visitorAway);
+    expect(html).not.toContain("Holiday");
+    reads.leaveOn.mockResolvedValue({ data: [], error: { code: "57014" } });
+    expect(renderToStaticMarkup(await WorkingToday({ ws: planner }))).toContain(
+      "Who is away today couldn",
+    );
+  });
 });

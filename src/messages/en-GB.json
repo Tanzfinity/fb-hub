@@ -1363,10 +1363,12 @@
         "description": "Give someone who works at another property of your business a second workplace at yours. Their managers there keep their role, leave, pay and records. You plan their work at your property only.",
         "place": "Your property",
         "find": "Find by name",
+        "search": "Search",
         "who": "Who to add",
         "worksAt": "{job} · Works at {properties}",
         "nobody": "There is nobody at another property you can add here.",
         "notFound": "No one with that name.",
+        "more": "The first {count} are shown. Type more of the name to find others.",
         "add": "Add to my property",
         "added": "Added. They and their managers at the other property have been told.",
         "choosePerson": "Choose who to add.",
@@ -3921,6 +3923,9 @@
       "you": "You"
     },
     "visitorAway": "Away",
+    "visitorsAwayFailed": "Days away of people from your other properties couldn't be loaded, so they may look free when they are not. Refresh the page to try again.",
+    "hoursElsewhere": "Hours at other properties are not included in the rest and weekly-hours checks.",
+    "hoursElsewhereLabel": "Other properties",
     "leaveKinds": {
       "annual_leave": "Annual leave",
       "unpaid": "Unpaid leave",
@@ -4157,6 +4162,7 @@
       "hint": "Annual leave: {entitlement} days for the leave year {from} – {to}. Ask your manager if this looks wrong."
     },
     "today": {
+      "leaveFailed": "Who is away today couldn't be loaded, so someone away may be missing from this list. Refresh the page to try again.",
       "title": "Who's working today",
       "summary": "{now} on shift now · {total, plural, one {# shift} other {# shifts}} today",
       "none": "Nobody is on the published rota today.",
@@ -8182,7 +8188,7 @@
         "steps": {
           "invite": {
             "title": "Create an invitation link",
-            "body": "Select <b>All pages</b>, <b>Settings & permissions</b>, then <b>People</b>, and press <b>Invite someone</b>. Type the person's email address <m>1</m>, choose their role <m>2</m> and the property where they work <m>3</m>, then press <b>Create invitation link</b> <m>4</m>. If the person already works at another property of your business, use <b>Add from another property</b> instead.",
+            "body": "Select <b>All pages</b>, <b>Settings & permissions</b>, then <b>People</b>, and press <b>Invite someone</b>. Type the person's email address <m>1</m>, choose their role <m>2</m> and the property where they work <m>3</m>, then press <b>Create invitation link</b> <m>4</m>. If the person already works at another property of your business, use <b>Add from another property</b> instead: type part of the name and press <b>Search</b>.",
             "alt": "The Invite someone form, with the email address, role, property and Create invitation link button highlighted."
           },
           "send": {
