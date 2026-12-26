@@ -225,7 +225,7 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `fin_companies`, `fin_location_companies` | The companies of a business and which one runs each property |
 | `fin_department_areas` | The part of the business (rooms, food and drink, events, spa, other, shared) a department belongs to |
 | `fin_sources`, `fin_not_used` | Who counts each figure (a module, the clock, bills, or sales typed for the month) from which day; from which month a property does not have a cost, or a cost of the whole business covers it; depreciation, interest and tax the business does not have |
-| `fin_bills`, `fin_regular_costs` | Typed bills (can be spread over months; voided, never deleted) and monthly costs. A monthly cost that changes carries on in a new row, and `replaced_by` on the old one names it: a row is changed once. Changing a bill needs its version (`seen`). No cost can start or end more than `private.fin_months_ahead()` (36) months from now |
+| `fin_bills`, `fin_regular_costs` | Typed bills (can be spread over months; voided, never deleted) and monthly costs. A monthly cost that changes carries on in a new row, and `replaced_by` on the old one names it: a row is changed once, and only the newest can be ended. Nothing can be entered at a closed property for the months after it closed (`private.fin_check_closed()`). Changing a bill needs its version (`seen`). No cost can start or end more than `private.fin_months_ahead()` (36) months from now |
 | `fin_sales` | Sales typed as one amount without VAT for each property, type of sales and month. One source among the others, never added to them |
 | `fin_month_rows`, `fin_month_runs` | The figures worked out for each property, month, line and part, with a status; when each month was worked out, the last change it had seen, and a stamp of the takings, stock, events, treatments and repairs it was made from (`records`) |
 | `fin_month_changes` | The last change to each range of months. A month is out of date when one is newer than what it had seen, so saving never waits for a month being worked out |
@@ -237,7 +237,7 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 - **Rows without an amount:** `missing`, `not_connected` and `choose_source` stop a month from being locked. `held_by_business` does not: the business pays that cost for the property, and the property's profit is before it.
 - **Up to date:** `fin_refresh()` works a month out again when Finance or one of those records has changed, or after 15 minutes. Hours and pay are not in the stamp, so they can take the 15 minutes. `fin_profit_and_loss()` alone does not look for new records: call `fin_refresh()` first.
 - **Reading:** `fin_profit_and_loss()` only. It can return more than 1,000 rows, so use `fetchAll()`. Readers without pay access get pay only from locked months: `private.fin_decide_pay()` decides once, when locking, and `private.fin_hide_pay()` applies it. The stored rows are whole.
-- **Tests:** `fin_module_test.sql` 6/6, `fin_setup_test.sql` 12/12, `fin_costs_test.sql` 20/20, `fin_month_test.sql` 27/27, `fin_wages_test.sql` 20/20, `fin_periods_test.sql` 16/16. Two people saving at once: `scripts/db-local/races.sh` R8 and R9.
+- **Tests:** `fin_module_test.sql` 6/6, `fin_setup_test.sql` 12/12, `fin_costs_test.sql` 22/22, `fin_month_test.sql` 27/27, `fin_wages_test.sql` 20/20, `fin_periods_test.sql` 16/16. Two people saving at once: `scripts/db-local/races.sh` R8 to R10.
 
 ## 3. Later phases (outline only)
 

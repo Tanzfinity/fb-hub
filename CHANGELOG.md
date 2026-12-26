@@ -15,6 +15,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
   - A monthly cost is changed once from each amount, so two amounts can never count in the same month. A page opened before someone else saved no longer overwrites their bill or sales: it says so and keeps what was typed.
   - The set-up starts from the choice that holds now. If a save would replace choices with a later start, it lists them and asks first.
   - Links lead to a page where the entry is accepted: Stock when Stock counts the purchases, and the whole business when it pays the cost. "12 50" is refused instead of being read as £1,250.
+  - Depreciation, interest and tax are asked for until the whole business or every property has answered. Only somebody who can open the set-up is told to use it.
+  - Monthly sales show an amount that someone else saved while you were typing, and keep what you typed.
+  - A changed cost leads to the amount that counts now, or says that there is none. Nothing can be entered at a closed property for the months after it closed.
+  - Takings and the other records open at the property chosen at the top of the page, so the list says which one to choose.
 - Three help guides with pictures.
 - The main menu is slightly tighter between 1024 and 1280 px, so that ten menus fit.
 

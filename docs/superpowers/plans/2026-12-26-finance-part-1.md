@@ -205,6 +205,13 @@ Where this differs from the section above, this is right. The rule for showing p
 - **Sources (M4).** A month with no stock at all has the source `stock_not_entered` when Stock counts it.
 - `pay_costs` is true only for somebody who cannot see the wages in question (L12).
 
+**After the retest (26/12/2026):**
+
+- `unansweredLines()` in `statement.ts` decides what is unanswered below EBITDA: the whole business answers for everything, a property only for itself. `buildStatement(rows, inUse)` takes the properties in use for each month. **Task 8 must pass them (`locationsIn()`) for a statement of the whole business**: a property where nothing is used has no rows.
+- `fin_end_regular_cost()` refuses a row that was changed. `private.fin_check_closed()` refuses bills, monthly costs and typed sales after the month a property closed.
+- The sales form (`sales-boxes.ts`) moves the box and the compared amount together when the page is brought up to date. A refused save is returned, not thrown, so the page is brought up to date.
+- `newestOf()` in `regular-costs.ts` follows a changed cost to the amount that counts now.
+
 **Moved to Task 8:** confirming days without takings, closing and reopening a month, typing wages, and any wage or profit figure. **Later:** screens for more than one company and for which part of the business a department belongs to.
 
 ### Task 8: Profit and loss screen
