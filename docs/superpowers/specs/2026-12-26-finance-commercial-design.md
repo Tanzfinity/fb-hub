@@ -88,7 +88,7 @@ A figure is left out, with the reason, when its records are missing. Flow-throug
 
 | Figure | Estimate during the month | Final |
 |---|---|---|
-| Sales | `sales_records` (typed, till or hotel system), event invoices, spa bookings: one chosen owner per property and stream | Accounting package |
+| Sales | `sales_records` (typed by day, till or hotel system), event invoices, spa bookings, or one amount typed for the month in Finance: one chosen owner per property and stream | Accounting package |
 | Stock purchases (called stock used only once there is a month-end count) | Deliveries less credit notes; later, opening + deliveries − closing between approved stocktakes | Accounting package |
 | Wages | Clocked hours × pay, plus employer National Insurance, pension and holiday, from dated rates | Accounting package |
 | Other costs | Approved bills and regular costs | Accounting package |
@@ -101,7 +101,7 @@ Rules:
 4. EBITDA is after rent by default, labelled as such.
 5. An account that is not matched stays visible as "Not matched", so the total always agrees with the accounts.
 6. A missing figure is named and the result is marked incomplete. A cost of the whole business covers a property only when the business says so. Net profit needs depreciation, interest and tax, entered or marked as none.
-7. A closed month is locked. A later change makes a new version with a reason. Days without takings are confirmed when locking.
+7. A closed month is locked. A later change makes a new version with a reason. Days without takings, for each type of sales on the weekdays it is normally sold, are confirmed when locking. A month with anything missing, not connected or still to choose cannot be locked. A cost the business holds for a property does not stop it: the property's profit says it is before that cost.
 
 ## 6. Who can see and do what
 

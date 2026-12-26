@@ -5,7 +5,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 ## Finance: the database side of Part 1 (26/12/2026, not live yet)
 
 - **A monthly profit and loss for each property and for the whole business**, worked out from what Taventra already holds (sales, events, spa, stock, repairs, clocked hours and pay rates) plus the bills and regular costs a business types in. There are no screens yet.
-- **It works for a business with Finance and nothing else:** every figure can be typed. Anything not recorded says it is missing or not connected. It never counts as £0.
+- **It works for a business with Finance and nothing else:** costs are typed as bills or monthly costs, and sales as one amount without VAT for each property, type of sales and month. Typed sales are one more source: they are never added to takings, events or treatments, and when a month has both the business chooses. Sales by day still need the Rota module. Anything not recorded says it is missing or not connected. It never counts as £0, and the month cannot be locked until it is entered, connected or marked as not used.
+- **Costs held by the business are named at the property:** when the business pays the rent, the property's profit says that it is before that cost.
+- **Changing who counts a figure never drops a bill quietly:** the bills, monthly costs and typed sales that would stop counting are listed, and must be confirmed.
+- **Days without takings are looked for in each type of sales**, on the days of the week it is normally sold.
 - **One source for each figure**, so a bill and Taventra's own record are never added together. When both have a figure and the business has not chosen, the figure asks for a choice and names both. A choice has a first day: earlier months keep the source they had, and a till can change in the middle of a month.
 - **A cost of the whole business does not hide a property's missing cost** unless the business says that it covers that property.
 - **Employer costs** use the published 2026 to 2027 National Insurance and pension figures. The Employment Allowance and the apprenticeship levy are left out. Months from April 2027 say missing until the new rates are published and added.

@@ -224,8 +224,9 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `fin_settings` | Per business: employer pension per cent, smallest group whose pay may be shown (default 5), when the trading day ends |
 | `fin_companies`, `fin_location_companies` | The companies of a business and which one runs each property |
 | `fin_department_areas` | The part of the business (rooms, food and drink, events, spa, other, shared) a department belongs to |
-| `fin_sources`, `fin_not_used` | Who counts each figure (a module, the clock, or bills) from which day; costs a property does not have, or that a cost of the whole business covers; depreciation, interest and tax the business does not have |
+| `fin_sources`, `fin_not_used` | Who counts each figure (a module, the clock, bills, or sales typed for the month) from which day; from which month a property does not have a cost, or a cost of the whole business covers it; depreciation, interest and tax the business does not have |
 | `fin_bills`, `fin_regular_costs` | Typed bills (can be spread over months; voided, never deleted) and monthly costs |
+| `fin_sales` | Sales typed as one amount without VAT for each property, type of sales and month. One source among the others, never added to them |
 | `fin_month_rows`, `fin_month_runs` | The figures worked out for each property, month, line and part, with a status; when each month was worked out, and the last change it had seen |
 | `fin_month_changes` | The last change to each range of months. A month is out of date when one is newer than what it had seen, so saving never waits for a month being worked out |
 | `fin_closed_days` | Days a property was closed, so that they do not count as missing sales |
@@ -233,8 +234,9 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `fin_months` | Versions of a month's status (open, provisional, locked), with a copy of the rows when locked, what readers without pay access may see of it (`pay_shown`), and the days without takings that were confirmed |
 | `fin_lock_people` | **Sensitive.** What each person cost in a locked month, to decide what may be shown of this and later months. Never returned. Kept without a foreign key when a person is removed, so that later months cannot show their pay as a difference |
 
+- **Rows without an amount:** `missing`, `not_connected` and `choose_source` stop a month from being locked. `held_by_business` does not: the business pays that cost for the property, and the property's profit is before it.
 - **Reading:** `fin_profit_and_loss()` only. It can return more than 1,000 rows, so use `fetchAll()`. Readers without pay access get pay only from locked months: `private.fin_decide_pay()` decides once, when locking, and `private.fin_hide_pay()` applies it. The stored rows are whole.
-- **Tests:** `fin_module_test.sql` 6/6, `fin_setup_test.sql` 8/8, `fin_costs_test.sql` 15/15, `fin_month_test.sql` 22/22, `fin_wages_test.sql` 20/20, `fin_periods_test.sql` 14/14.
+- **Tests:** `fin_module_test.sql` 6/6, `fin_setup_test.sql` 9/9, `fin_costs_test.sql` 17/17, `fin_month_test.sql` 25/25, `fin_wages_test.sql` 20/20, `fin_periods_test.sql` 16/16.
 
 ## 3. Later phases (outline only)
 
@@ -745,7 +747,7 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `20270106100060_demo_start_cleanup` | 26/12/2026 (live) | `start_demo()` takes a lock for each visitor before it looks for an open demo, no longer deletes expired demos, and does not count them towards the 500 limit. `private.cleanup_demos(p_limit, p_max_time)` (was without arguments; no grants) deletes up to 20 expired demos a run, oldest first, starts none after 20 seconds, and removes anonymous accounts over 25 hours old with no workspace. pg_cron `demo-cleanup` at :09, :24, :39 and :54. Suites: `demo_start_test.sql` (11/11, local only), `cron_spread_test.sql` (3/3), `scripts/db-local/races.sh` (7/7). |
 | `20270110100010_fin_module` | 26/12/2026 (**Not live yet**) | Finance module; `finance.view`, `finance.bills`, `finance.manage`; `private.require_finance()` and its helpers |
 | `20270110100020_fin_setup` | 26/12/2026 (**Not live yet**) | `fin_lines`, `fin_settings`, `fin_companies`, `fin_location_companies`, `fin_department_areas`, `fin_sources`, `fin_not_used`, `fin_month_runs`, `fin_month_changes`; the set-up functions; who counts each figure |
-| `20270110100030_fin_costs` | 26/12/2026 (**Not live yet**) | `fin_bills`, `fin_regular_costs`; saving, voiding, ending and listing them; spreading a bill over months |
+| `20270110100030_fin_costs` | 26/12/2026 (**Not live yet**) | `fin_bills`, `fin_regular_costs`, `fin_sales`; saving, voiding, ending and listing them; spreading a bill over months; what would stop counting when a source changes |
 | `20270110100040_fin_month` | 26/12/2026 (**Not live yet**) | `fin_month_rows`, `fin_closed_days`; `private.fin_work_out_month()`, `fin_refresh()`, `fin_missing_days()` |
 | `20270110100050_fin_wages` | 26/12/2026 (**Not live yet**) | `fin_employer_rates` (06/04/2026 to 05/04/2027 only); wages and employer costs from the clock |
 | `20270110100060_fin_periods` | 26/12/2026 (**Not live yet**) | `fin_months`, `fin_lock_people`; pay privacy; `fin_profit_and_loss()`, `fin_set_month_status()` |
