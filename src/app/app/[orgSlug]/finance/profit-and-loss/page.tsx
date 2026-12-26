@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
-import { buttonVariants } from "@/components/ui/button";
 import { Alert, EmptyState, Skeleton } from "@/components/ui/feedback";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { BoxBody } from "@/components/ui/open-row";
@@ -11,9 +10,8 @@ import { TintBox } from "@/components/ui/tint-box";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, type Workspace } from "@/core/tenancy";
 import { formatDateTime, londonToday } from "@/core/time";
-import { REPORT_FORMATS } from "@/lib/report-file/model";
-import { cn } from "@/lib/utils";
 import { CloseMonth } from "@/modules/finance/components/close-month";
+import { DownloadMenu } from "@/modules/finance/components/download-menu";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { ProfitLossTable, type Before } from "@/modules/finance/components/profit-loss-table";
 import { loadSetup, type FinanceRows } from "@/modules/finance/data";
@@ -28,6 +26,7 @@ import {
   type Part,
   type Span,
 } from "@/modules/finance/profit-loss";
+import { loadPlan } from "@/modules/finance/budget-load";
 import { loadView } from "@/modules/finance/profit-loss-load";
 import type { FinanceSetup } from "@/modules/finance/setup";
 
@@ -99,7 +98,7 @@ export default async function ProfitAndLossPage({
       <PageHeader
         title={t("pl.title")}
         description={t("pl.description")}
-        actions={<Download href={`${base}/download?${query()}`} />}
+        actions={<DownloadMenu name={t("pl.title")} href={`${base}/download?${query()}`} />}
       />
       <FinanceTabs ws={ws} />
       <div className="flex flex-col gap-4">
@@ -140,46 +139,15 @@ export default async function ProfitAndLossPage({
   );
 }
 
-async function Download({ href }: { href: string }) {
-  const t = await getTranslations("reportsHub");
-  const name = (await getTranslations("finance.pl"))("title");
-  return (
-    <details className="group relative print:hidden">
-      <summary
-        className={cn(
-          buttonVariants(),
-          "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
-        )}
-      >
-        {t("download")}
-      </summary>
-      <ul className="border-border bg-surface absolute top-full right-0 z-20 mt-1.5 min-w-44 rounded-(--radius-box) border p-1 shadow-lg max-lg:right-auto max-lg:left-0">
-        {(["xlsx", "csv", "pdf"] as const satisfies readonly (typeof REPORT_FORMATS)[number][]).map(
-          (f) => (
-            <li key={f}>
-              <a
-                href={`${href}&format=${f}`}
-                download
-                aria-label={t("downloadAs", { name, format: t(`formats.${f}`) })}
-                className="hover:bg-surface-muted flex min-h-11 items-center justify-between gap-3 rounded-md px-3 text-base"
-              >
-                {t(`formats.${f}`)}
-                <span className="text-muted-foreground text-sm">.{f}</span>
-              </a>
-            </li>
-          ),
-        )}
-      </ul>
-    </details>
-  );
-}
-
 async function Figures({ ws, setup, place, month, span, part, now }: View) {
   const t = await getTranslations("finance");
   const { from, to, before: year } = periodOf(month, span, setup.settings.year_start_month);
   const words = (a: string, b: string) =>
     a === b ? formatMonth(a) : t("pl.period", { from: formatMonth(a), to: formatMonth(b) });
-  const loaded = await loadView(ws, setup, place, { from, to }, part);
+  const [loaded, plan] = await Promise.all([
+    loadView(ws, setup, place, { from, to }, part),
+    loadPlan(ws, place, { from, to }, { seesPay: setup.sees_pay, part }),
+  ]);
   if (!loaded) return <Alert tone="warning">{t("busy")}</Alert>;
   const { data, view } = loaded;
   const period = words(from, to);
@@ -194,6 +162,7 @@ async function Figures({ ws, setup, place, month, span, part, now }: View) {
     period,
     beforePeriod: words(year.from, year.to),
     before,
+    plan: plan?.view ?? null,
     several: from !== to,
   };
   const { notes, heldByBusiness } = view.statement;
@@ -219,6 +188,9 @@ async function Figures({ ws, setup, place, month, span, part, now }: View) {
             to === now && t("pl.openNow", { month: formatMonth(to) }),
             data.workedOutAt && t("pl.asOf", { when: formatDateTime(data.workedOutAt) }),
             t("pl.delay"),
+            plan
+              ? t("pl.budget.from", { name: plan.name, version: plan.version })
+              : t("pl.budget.none"),
           ]
             .filter(Boolean)
             .join(" ")}

@@ -121,7 +121,7 @@ describe("the menus", () => {
       ],
       [
         "Finance",
-        ": Finance, Profit and loss, Monthly sales, Bills and monthly costs, Accounts from a spreadsheet, Finance set-up",
+        ": Finance, Profit and loss, Budgets, Monthly sales, Bills and monthly costs, Accounts from a spreadsheet, Finance set-up",
       ],
       [
         "Safety & Compliance",
@@ -181,6 +181,7 @@ describe("the menus", () => {
     ["/reports/performance", ["reporting"], ["reports.view"]],
     ["/finance", ["finance"], ["finance.view"]],
     ["/finance/profit-and-loss", ["finance"], ["finance.view"]],
+    ["/finance/budgets", ["finance"], ["finance.view", "finance.budget", "finance.approve_budget"]],
     ["/finance/sales", ["finance"], ["finance.view"]],
     ["/finance/costs", ["finance"], ["finance.view"]],
     ["/finance/import", ["finance"], ["finance.view"]],
@@ -193,14 +194,17 @@ describe("the menus", () => {
     if (any.length) expect(paths({ modules: mods, perms: [] })).not.toContain(p);
   });
 
-  it("Finance is hidden without finance.view, whatever else the person can do", () => {
-    const others = ["finance.bills", "finance.budget", "finance.approve_budget", "finance.manage"];
+  it("Finance is hidden without finance.view, but for Budgets to those who draft or approve them", () => {
+    const others = ["finance.bills", "finance.manage"];
     const at = (p: Person) => paths(p).filter((x) => x.startsWith("/finance"));
     expect(at({ perms: [...others, "pay.manage", "org.manage"] })).toEqual([]);
+    for (const one of ["finance.budget", "finance.approve_budget"])
+      expect(at({ perms: [...others, one] })).toEqual(["/finance/budgets"]);
     expect(at({ modules: EVERY_MODULE.filter((m) => m !== "finance") })).toEqual([]);
     expect(at({ modules: ["finance"], perms: ["finance.view", "finance.bills"] })).toEqual([
       "/finance",
       "/finance/profit-and-loss",
+      "/finance/budgets",
       "/finance/sales",
       "/finance/costs",
       "/finance/import",
@@ -208,10 +212,10 @@ describe("the menus", () => {
     expect(at({ modules: ["finance"], perms: ["finance.view", "finance.manage"] })).toContain(
       "/finance/setup",
     );
-    // Someone limited to their departments: no department has Finance among its pages.
-    expect(at({ scope: menuPagesFor({ kinds: ["kitchen", "management"], spa: true }) })).toEqual(
-      [],
-    );
+    // Someone limited to their departments: only the budget they may be asked to fill in.
+    expect(at({ scope: menuPagesFor({ kinds: ["kitchen", "management"], spa: true }) })).toEqual([
+      "/finance/budgets",
+    ]);
   });
 
   it("Workforce reports shows only with a workforce report to open", () => {

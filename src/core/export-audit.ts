@@ -23,7 +23,8 @@ export type ExportKind =
   | "refusals"
   | "spa"
   | "dish_costing"
-  | "profit_loss";
+  | "profit_loss"
+  | "finance_budget";
 
 /**
  * Records a download in the audit log: who, what, which week or period and

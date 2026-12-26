@@ -46,6 +46,8 @@ const stock = (g: MenuGate) => g.modules.has("stock") && any(g, "stock.count", "
 const spa = (g: MenuGate) =>
   g.modules.has("spa") && any(g, "spa.view", "spa.book", "spa.manage", "spa.consult");
 const finance = (g: MenuGate) => g.modules.has("finance") && g.can("finance.view");
+const budgets = (g: MenuGate) =>
+  g.modules.has("finance") && any(g, "finance.view", "finance.budget", "finance.approve_budget");
 const planner = (g: MenuGate) => g.modules.has("rota") && g.can("rota.manage");
 
 const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
@@ -289,6 +291,7 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
         pages: [
           { key: "finance", path: "/finance" },
           { key: "financeProfit", path: "/finance/profit-and-loss", show: finance },
+          { key: "financeBudgets", path: "/finance/budgets", show: budgets },
           { key: "financeSales", path: "/finance/sales", show: finance },
           { key: "financeCosts", path: "/finance/costs", show: finance },
           { key: "financeImport", path: "/finance/import", show: finance },

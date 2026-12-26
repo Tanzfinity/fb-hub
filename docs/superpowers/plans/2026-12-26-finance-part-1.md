@@ -230,7 +230,7 @@ Where this differs from the section above, this is right. The rule for showing p
 - Without pay access all pay is one row, "Wages and employer costs"; an agency's own bill keeps its row.
 - Closing, reopening and closed days are in the box "Close the month" (`close-month.tsx`), only in the month view of the whole statement.
 - The page has its own download route, because the hub's period starts when the business joined Taventra Hub and it doesn't offer closed properties. The hub's report (group `finance`, key `profit-and-loss`) uses whole months, at most 12, and shows no problem count.
-- `log_export()` is patched in `20270110100080`, as the live migrations do. Suite: `fin_export_test.sql` 5/5.
+- `log_export()` is patched in `20270110100080`, as the live migrations do. Suite: `fin_export_test.sql` 6/6.
 
 ### Task 9: Spreadsheet from any accounting package
 
@@ -279,7 +279,17 @@ Where this differs from the section above, this is right. The rule for showing p
 
 **Files:** `finance/budgets/page.tsx`, `finance/budgets/[id]/page.tsx`, components, tests.
 
-- [ ] Follow picture 6: twelve months, drivers, department parts, compare drafts, send, approve. Budget and difference columns appear in the profit and loss. Offer (never force) the approved wage budget to Rota. Browser checks. Commit. **Review; pictures to the owner.**
+- [x] Follow picture 6: twelve months, drivers, department parts, compare drafts, send, approve. Budget and difference columns appear in the profit and loss. Offer (never force) the approved wage budget to Rota. Browser checks. Commit.
+- [ ] **Review; pictures to the owner.**
+
+**As built (26/12/2026):**
+
+- The table is in £ thousands from £1,000,000 of sales a year, else in whole pounds. The lines, the phone layout and the files have every penny. A line opens on the same page to change its twelve months.
+- The year before is called "so far", without a change column, until that year is over.
+- The profit and loss shows the budget only when an approved budget covers every month on the page. The whole business is compared only with a budget of the whole business. The difference is the amount less the budget.
+- A budget can be downloaded (Excel, CSV, PDF), changed and uploaded into a draft. Everything in the file is saved or nothing is, and the lines that changed are named. Hidden wages stay as they are.
+- The offer to the Rota has whole weeks from the next Monday, and only the wages line. It needs pay access. Weeks that already have a budget keep it, unless the person ticks to replace them.
+- People with only `finance.budget` or `finance.approve_budget` see Budgets and no other Finance page.
 
 ### Task 12: Overview, key figures and finish
 

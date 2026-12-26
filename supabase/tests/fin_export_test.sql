@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 8/8: downloads of the profit and loss are recorded, and only for somebody who may see it.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 8.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE EXPORT TESTS PASSED (5/5)". Development database only.
+-- Self-rolling-back. success → "FINANCE EXPORT TESTS PASSED (6/6)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -70,7 +70,13 @@ begin
   v := pg_temp.log_as(uo, org, '{}', 'contacts') || ' ' || pg_temp.log_as(uo, org, '{}', 'competency');
   if v = '42501 ok' then passed := passed + 1; else fails := fails || ('X5 ' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE EXPORT TESTS FAILED (%/5): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE EXPORT TESTS PASSED (5/5)';
+  -- X6 a budget: only of a place that the person covers, never without two-step sign-in or the permission
+  v := pg_temp.log_as(uo, org, '{}', 'finance_budget') || ' ' || pg_temp.log_as(ug, org, jsonb_build_object('location_id', loc), 'finance_budget') || ' '
+    || pg_temp.log_as(ug, org, jsonb_build_object('location_id', loc2), 'finance_budget') || ' ' || pg_temp.log_as(ug, org, '{}', 'finance_budget') || ' '
+    || pg_temp.log_as(uo, org, '{}', 'finance_budget', 'aal1') || ' ' || pg_temp.log_as(us, org, '{}', 'finance_budget') || ' ' || pg_temp.log_as(ub, org, '{}', 'finance_budget');
+  if v = 'ok ok 42501 42501 42501 42501 42501' then passed := passed + 1; else fails := fails || ('X6 ' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE EXPORT TESTS FAILED (%/6): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE EXPORT TESTS PASSED (6/6)';
 end;
 $t$;

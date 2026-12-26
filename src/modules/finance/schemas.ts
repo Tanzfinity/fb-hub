@@ -25,9 +25,9 @@ export type FormValues = Record<string, FormDataEntryValue | null | undefined>;
 /** The value of the property list for a cost of the business itself. */
 export const WHOLE_BUSINESS = "business";
 
-const blank = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
-const optional = <T extends z.ZodType>(schema: T) => z.preprocess(blank, schema.nullable());
-const tick = z
+export const blank = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+export const optional = <T extends z.ZodType>(schema: T) => z.preprocess(blank, schema.nullable());
+export const tick = z
   .unknown()
   .optional()
   .transform((v) => v === "on" || v === "1");
@@ -40,10 +40,10 @@ const isDay = (v: string) => {
   );
 };
 const day = (message: string) => z.string(message).refine(isDay, message);
-const month = (message: string) => day(message).refine((v) => v.endsWith("-01"), message);
+export const month = (message: string) => day(message).refine((v) => v.endsWith("-01"), message);
 
 /** A property, or null for the whole business. An empty choice is refused. */
-const place = z
+export const place = z
   .string("property")
   .refine((v) => v === WHOLE_BUSINESS || z.uuid().safeParse(v).success, "property")
   .transform((v) => (v === WHOLE_BUSINESS ? null : v));
@@ -74,7 +74,7 @@ const line = z
   );
 const area = optional(z.enum(AREAS));
 /** How many people typed wages are for. It may stay empty: then their total stays hidden from people without pay access. */
-const people = optional(
+export const people = optional(
   z.coerce.number("people").int("people").min(1, "people").max(100_000, "people"),
 );
 

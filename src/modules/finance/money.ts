@@ -22,3 +22,16 @@ export function penceToInput(pence: number | null): string {
   if (pence === null) return "";
   return `${Math.floor(pence / 100)}.${String(pence % 100).padStart(2, "0")}`;
 }
+
+/** A per cent that a person typed ("4", "2.5", "71.25%") in hundredths; empty is null. */
+export function parsePercent(
+  typed: string | null | undefined,
+): { ok: true; bp: number | null } | { ok: false } {
+  const text = (typed ?? "").trim().replace(/\s*%$/, "");
+  if (text === "") return (typed ?? "").includes("%") ? { ok: false } : { ok: true, bp: null };
+  const match = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(text);
+  if (!match) return { ok: false };
+  const bp = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return bp <= 10_000 ? { ok: true, bp } : { ok: false };
+}
+export const bpToInput = (bp: number | null) => (bp === null ? "" : String(bp / 100));

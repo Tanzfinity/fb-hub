@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PENCE, parsePounds, penceToInput } from "./money";
+import { bpToInput, MAX_PENCE, parsePercent, parsePounds, penceToInput } from "./money";
 
 describe("parsePounds", () => {
   it.each([
@@ -56,5 +56,23 @@ describe("penceToInput", () => {
       expect(parsePounds(penceToInput(pence))).toEqual({ ok: true, pence });
     expect(penceToInput(124_050)).toBe("1240.50");
     expect(penceToInput(null)).toBe("");
+  });
+});
+
+describe("parsePercent", () => {
+  it.each([
+    ["72.5", 7_250],
+    ["4 %", 400],
+    ["0", 0],
+    ["100", 10_000],
+    ["0.29", 29],
+    ["28.05", 2_805],
+    ["", null],
+  ])("reads %s", (typed, bp) => {
+    expect(parsePercent(typed)).toEqual({ ok: true, bp });
+    if (bp !== null) expect(parsePercent(bpToInput(bp))).toEqual({ ok: true, bp });
+  });
+  it.each(["100.01", "-4", "4.125", "%", "four", "1,5"])("refuses %s", (typed) => {
+    expect(parsePercent(typed)).toEqual({ ok: false });
   });
 });

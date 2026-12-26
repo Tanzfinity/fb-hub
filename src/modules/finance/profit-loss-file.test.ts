@@ -152,3 +152,57 @@ describe("the profit and loss as a file", () => {
     expect(toCsvText(f)).toContain("Mill: Profit and loss");
   });
 });
+
+describe("the budget beside the amounts", () => {
+  const plan = (rows: FinRow[], seesPay = true) =>
+    buildView(rows, { place: null, seesPay, inUse: () => [] });
+  const table = (rows: FinRow[], budget: FinRow[] | null, seesPay = true) => {
+    const one = input(rows, { seesPay });
+    const [s] = profitLossSections(t, { ...one, plan: budget && plan(budget, seesPay) });
+    const labels = s.columns.map((c) => c.label);
+    return {
+      labels,
+      of: (name: string) => {
+        const r = s.rows.find((x) => x[0] === name)!;
+        return [
+          r[labels.indexOf("Budget")],
+          r[labels.indexOf("Share, budget")],
+          r[labels.indexOf("Difference")],
+        ];
+      },
+    };
+  };
+  const whole = { locationId: null } as const;
+  const BUDGET = [
+    row("rooms", "sales_rooms", 50_000, whole),
+    row("food_drink", "sales_food_drink", 40_000, whole),
+    row("food_drink", "stock_food", 12_000, whole),
+    row("shared", "energy", 3_000, whole),
+  ];
+
+  it("has no columns without an approved budget", () => {
+    expect(table(BASE, null).labels).not.toContain("Budget");
+  });
+  it("is the amount less the budget, and a line that only the budget has is not known", () => {
+    const x = table(BASE, BUDGET);
+    expect(x.of(messages.finance.lines.sales_rooms)).toEqual([5_000_000, 55.6, 1_000_000]);
+    expect(x.of(messages.finance.lines.energy)).toEqual([300_000, 3.3, "Not known"]);
+    // 90,000 - 12,000 - 3,000
+    expect(x.of("EBITDA").slice(0, 2)).toEqual([7_500_000, 83.3]);
+  });
+  it("hides the difference when either of them holds wages that are hidden", () => {
+    const wages = (rows: FinRow[]) => [
+      ...rows,
+      row("shared", "wages", null, { ...whole, status: "hidden", source: "no_wage_totals" }),
+    ];
+    for (const [now, then] of [
+      [[...BASE, ...HIDDEN], BUDGET],
+      [BASE, wages(BUDGET)],
+      [[...BASE, ...HIDDEN], wages(BUDGET)],
+    ]) {
+      const [, , difference] = table(now, then, false).of("EBITDA");
+      expect(difference).toBe("Hidden");
+    }
+    expect(table(BASE, wages(BUDGET), false).of("EBITDA")).toEqual(["Hidden", "Hidden", "Hidden"]);
+  });
+});

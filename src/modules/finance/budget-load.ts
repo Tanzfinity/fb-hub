@@ -1,0 +1,84 @@
+import "server-only";
+import { cache } from "react";
+import type { Workspace } from "@/core/tenancy";
+import { createClient } from "@/lib/supabase/server";
+import { budgetRows, type Budget, type BudgetHead, type BudgetLine } from "./budget";
+import { budgetView } from "./budget-table";
+import { monthsBetween } from "./months";
+import { buildView, type Part, type PlView } from "./profit-loss";
+
+/** Every budget this person can open, newest year and version first, without amounts. */
+export async function loadBudgets(ws: Workspace): Promise<BudgetHead[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_budget_list", { p_org: ws.organisation.id });
+  if (error) throw new Error(`The budgets did not load (${error.code})`);
+  return data as unknown as BudgetHead[];
+}
+
+/** One budget as this person may read it; null when they may not, or it does not exist. */
+export const loadBudget = cache(async (ws: Workspace, id: string): Promise<Budget | null> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_budget", {
+    p_org: ws.organisation.id,
+    p_id: id,
+  });
+  if (error?.code === "42501" || error?.code === "22P02") return null;
+  if (error) throw new Error(`The budget did not load (${error.code})`);
+  return data as unknown as Budget;
+});
+
+export type PlanView = { view: PlView; name: string; version: number };
+
+/**
+ * The approved budget for the months of a profit and loss, through the same view, so it hides the same. Null unless it has
+ * every one of the months: a part of a budget beside a whole year would look like a difference.
+ */
+export async function loadPlan(
+  ws: Workspace,
+  place: string | null,
+  { from, to }: { from: string; to: string },
+  o: { seesPay: boolean; part: Part | null },
+): Promise<PlanView | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_budget_rows", {
+    p_org: ws.organisation.id,
+    p_location: place,
+    p_from: from,
+    p_to: to,
+  });
+  if (error) throw new Error(`The approved budget did not load (${error.code})`);
+  const { budgets, rows } = data as unknown as {
+    budgets: { name: string; version: number }[];
+    rows: Pick<BudgetLine, "area" | "line" | "month" | "amount_pence" | "status" | "source">[];
+  };
+  const has = new Set(rows.map((r) => r.month));
+  if (!budgets.length || monthsBetween(from, to).some((m) => !has.has(m))) return null;
+  const list = budgetRows(rows, place);
+  const view = o.part
+    ? buildView(list, {
+        place,
+        part: o.part,
+        seesPay: o.seesPay,
+        inUse: () => (place === null ? [] : [place]),
+      })
+    : budgetView(list, place, o.seesPay);
+  return { view, name: budgets[0].name, version: budgets[0].version };
+}
+
+export type RotaOffer = {
+  /** The database's own words when it can't be passed on; null when it can. */
+  refused: string | null;
+  weeks: { week_start: string; amount_pence: number; now_pence: number | null }[];
+};
+/** What accepting would put in the Rota. Null for somebody who can't be offered it. Nothing is changed. */
+export async function loadRotaOffer(ws: Workspace, id: string): Promise<RotaOffer | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_budget_to_rota", {
+    p_org: ws.organisation.id,
+    p_id: id,
+    p_accept: false,
+  });
+  if (error?.code === "22023") return { refused: error.message, weeks: [] };
+  if (error) return null;
+  return { refused: null, weeks: data ?? [] };
+}

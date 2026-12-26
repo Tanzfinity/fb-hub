@@ -3160,6 +3160,54 @@ export type Database = {
       };
       // Finance (migrations 20270110100010 to 20270110100060; only what the screens call).
       fin_setup: { Args: { p_org: string }; Returns: Json };
+      fin_start_budget: { Args: { p_org: string; p: Json }; Returns: string };
+      fin_save_budget_lines: {
+        Args: { p_org: string; p_id: string; p_lines: Json; p_replace_hidden?: boolean };
+        Returns: undefined;
+      };
+      fin_save_budget_assumptions: {
+        Args: { p_org: string; p_id: string; p: Json };
+        Returns: undefined;
+      };
+      fin_save_budget_purchase: {
+        Args: { p_org: string; p_id: string; p: Json };
+        Returns: undefined;
+      };
+      fin_ask_budget_part: {
+        Args: {
+          p_org: string;
+          p_id: string;
+          p_area: string;
+          p_department: string | null;
+          p_person: string | null;
+        };
+        Returns: undefined;
+      };
+      fin_ready_budget_part: {
+        Args: { p_org: string; p_id: string; p_area: string; p_ready: boolean };
+        Returns: undefined;
+      };
+      fin_move_budget: {
+        Args: {
+          p_org: string;
+          p_id: string;
+          p_to: string;
+          p_reason?: string | null;
+          p_confirm?: boolean;
+        };
+        Returns: undefined;
+      };
+      fin_delete_budget: { Args: { p_org: string; p_id: string }; Returns: undefined };
+      fin_budget_list: { Args: { p_org: string }; Returns: Json };
+      fin_budget: { Args: { p_org: string; p_id: string }; Returns: Json };
+      fin_budget_rows: {
+        Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
+        Returns: Json;
+      };
+      fin_budget_to_rota: {
+        Args: { p_org: string; p_id: string; p_accept?: boolean; p_replace?: boolean };
+        Returns: { week_start: string; amount_pence: number; now_pence: number | null }[];
+      };
       fin_save_settings: { Args: { p_org: string; p: Json }; Returns: undefined };
       fin_set_source: {
         Args: {

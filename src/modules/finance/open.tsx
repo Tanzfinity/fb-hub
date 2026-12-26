@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import type { PermissionKey } from "@/core/permissions";
-import { requireModule, requirePermission, type Workspace } from "@/core/tenancy";
+import { can, requireModule, requirePermission, type Workspace } from "@/core/tenancy";
 
 /**
  * The same three checks on every Finance page: module, permission, then two-step sign-in. Returns the page to
@@ -19,6 +19,22 @@ export async function financeGate(
   requireModule(ws, "finance");
   requirePermission(ws, "finance.view");
   requirePermission(ws, permission);
+  return twoStep(ws, page);
+}
+
+/** Budgets: also for people who only fill in a part or approve. The database decides which budgets they read. */
+export const canOpenBudgets = (ws: Workspace) =>
+  can(ws, "finance.view") || can(ws, "finance.budget") || can(ws, "finance.approve_budget");
+export function requireBudgets(ws: Workspace) {
+  if (!canOpenBudgets(ws)) requirePermission(ws, "finance.view");
+}
+export async function budgetGate(ws: Workspace, page: { title: string; next: string }) {
+  requireModule(ws, "finance");
+  requireBudgets(ws);
+  return twoStep(ws, page);
+}
+
+async function twoStep(ws: Workspace, page: { title: string; next: string }) {
   if (ws.user.aal === "aal2") return null;
   const t = await getTranslations("finance.twoStep");
   return (

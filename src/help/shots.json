@@ -2400,6 +2400,35 @@
       }
     ]
   },
+  "finance-budgets": {
+    "src": "/help/finance-budgets.ea204217.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 28.37,
+        "w": 45.76,
+        "h": 7.86
+      },
+      {
+        "n": 2,
+        "x": 3.68,
+        "y": 43.88,
+        "w": 45.76,
+        "h": 7.86
+      },
+      {
+        "n": 3,
+        "x": 3.68,
+        "y": 63.16,
+        "w": 12.71,
+        "h": 8.57
+      }
+    ]
+  },
   "finance-closed-days": {
     "src": "/help/finance-closed-days.e65e889a.webp",
     "width": 2880,

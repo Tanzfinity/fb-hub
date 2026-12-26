@@ -80,3 +80,13 @@ export function howShare(t: Say, row: PlRow, sales: Cell): string {
   if (cell.margin === "no_sales") return t("pl.how.shareNone", { margin });
   return t("pl.how.shareUnknown", { margin });
 }
+
+/** A difference with its sign: "+£1,200.00", "−£12.00", "£0.00". */
+export const signedPence = (pence: number) =>
+  pence === 0 ? formatPence(0) : `${pence > 0 ? "+" : "\u2212"}${formatPence(Math.abs(pence))}`;
+/** The amount less the budget. Hidden when either is; not known when either is. */
+export function differenceWords(t: Say, now: Cell, plan: Cell | undefined): string {
+  if (now.word === "hidden" || plan?.word === "hidden") return t("pl.words.hidden");
+  if (now.pence === null || plan?.pence === null) return t("pl.budget.unknown");
+  return signedPence(now.pence - (plan?.pence ?? 0));
+}

@@ -8,6 +8,7 @@ import {
   shareOf,
   shareWords,
   amountWords,
+  differenceWords,
   type Say,
 } from "./pl-words";
 import { gapsOf, extraRows, findRow, type Cell, type PlRow, type PlView } from "./profit-loss";
@@ -22,6 +23,8 @@ export type FileInput = {
   view: PlView;
   /** The same months a year before; null when they did not load. */
   before: PlView | null;
+  /** The approved budget of these months; null: there is none, and the file has no columns for it. */
+  plan?: PlView | null;
   several: boolean;
   part?: boolean;
 };
@@ -31,7 +34,22 @@ const share = (t: Say, c: Cell): FileCell =>
   c.margin === "known" ? shareOf(c.marginBp!) : shareWords(t, c);
 
 export function profitLossSections(t: Say, input: FileInput): Section[] {
-  const { view, before, several } = input;
+  const { view, before, several, plan } = input;
+  const planned = (row: PlRow, now: Cell | null): FileCell[] => {
+    if (!plan) return [];
+    const cell = findRow(plan, row.key)?.cell;
+    const less = now ? differenceWords(t, now, cell) : null;
+    return [
+      cell
+        ? (cell.pence ??
+          (cell.word === "hidden" ? amountWords(t, cell) : t("budgets.table.notFilled")))
+        : noneWords(t, row.kind),
+      cell ? share(t, cell) : t("pl.marginWords.no_sales"),
+      now && now.pence !== null && cell?.pence !== null
+        ? now.pence - (cell?.pence ?? 0)
+        : (less ?? t(cell?.word === "hidden" ? "pl.words.hidden" : "pl.budget.unknown")),
+    ];
+  };
   const earlier = (row: PlRow): [FileCell, FileCell] => {
     if (!before) return [t("pl.failed"), t("pl.failed")];
     const found = findRow(before, row.key);
@@ -43,6 +61,13 @@ export function profitLossSections(t: Say, input: FileInput): Section[] {
     { label: t("pl.line"), width: 2 },
     { label: t("pl.amount"), kind: "pence" },
     { label: t("pl.ofSales"), kind: "percent" },
+    ...(plan
+      ? ([
+          { label: t("pl.budget.column"), kind: "pence" },
+          { label: t("pl.file.budgetShare"), kind: "percent" },
+          { label: t("pl.budget.difference"), kind: "pence" },
+        ] as Section["columns"])
+      : []),
     { label: t("pl.yearBefore"), kind: "pence" },
     { label: t("pl.file.beforeShare"), kind: "percent" },
     { label: t("pl.file.note"), width: 3 },
@@ -51,6 +76,7 @@ export function profitLossSections(t: Say, input: FileInput): Section[] {
     rowName(t, row),
     amount(t, row.cell),
     share(t, row.cell),
+    ...planned(row, row.cell),
     ...earlier(row),
     [
       ...(row.kind === "profit" && !input.part && view.parts.indexOf(row) < 0
@@ -63,8 +89,8 @@ export function profitLossSections(t: Say, input: FileInput): Section[] {
     rowName(t, row),
     noneWords(t, row.kind),
     t("pl.marginWords.no_sales"),
-    amount(t, row.cell),
-    share(t, row.cell),
+    ...planned(row, null),
+    ...earlier(row),
     "",
   ];
   const rows: FileCell[][] = [];
@@ -80,7 +106,10 @@ export function profitLossSections(t: Say, input: FileInput): Section[] {
     const tail = s.rows.findIndex((r) => r.kind !== "line");
     const at = tail < 0 ? s.rows.length : tail;
     for (const r of s.rows.slice(0, at)) add(line(r), isOpen(r));
-    for (const r of before ? extraRows(view, before, s.key) : []) add(only(r));
+    const then = before ? extraRows(view, before, s.key) : [];
+    const more = plan ? extraRows(view, plan, s.key) : [];
+    for (const r of [...then, ...more.filter((x) => !then.some((y) => y.key === x.key))])
+      add(only(r));
     for (const r of s.rows.slice(at)) add(line(r), isOpen(r));
   }
   const title = (words: string) => (input.name ? `${input.name}: ${words}` : words);

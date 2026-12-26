@@ -49,7 +49,7 @@ const WAIT = 700;
  * Asks the database to work out what is newer than its rows, one month after another: it works on one month of a
  * business at a time. False when any of them could not be done.
  */
-async function bringUpToDate(
+export async function bringUpToDate(
   supabase: Awaited<ReturnType<typeof createClient>>,
   p_org: string,
   places: (string | null)[],

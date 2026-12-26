@@ -4,6 +4,7 @@ import type { Workspace } from "@/core/tenancy";
 import { addDays, formatDateTime } from "@/core/time";
 import type { ReportFile } from "@/lib/report-file/model";
 import { loadSetup } from "@/modules/finance/data";
+import { loadPlan } from "@/modules/finance/budget-load";
 import { addMonths, formatMonth, monthOf, monthsBetween } from "@/modules/finance/months";
 import type { Say } from "@/modules/finance/pl-words";
 import { gapsOf, type Part } from "@/modules/finance/profit-loss";
@@ -44,18 +45,22 @@ export async function profitLossFile(
   const year = { from: addMonths(from, -12), to: addMonths(to, -12) };
   const inputs: FileInput[] = [];
   const worked: string[] = [];
+  const plans: string[] = [];
   let current = true;
   // One after another: the database works on one month of a business at a time.
   for (const place of o.places) {
     const now = await loadView(ws, setup, place.id, { from, to }, part);
     if (!now) throw new ReportBusy();
     const before = await loadView(ws, setup, place.id, year, part).catch(() => null);
+    const plan = await loadPlan(ws, place.id, { from, to }, { seesPay: setup.sees_pay, part });
+    if (plan) plans.push(t("pl.budget.from", { name: plan.name, version: plan.version }));
     current &&= now.data.current;
     if (now.data.workedOutAt) worked.push(now.data.workedOutAt);
     inputs.push({
       name: o.places.length > 1 ? place.name : undefined,
       view: now.view,
       before: before?.view ?? null,
+      plan: plan?.view ?? null,
       several: from !== to,
       part: !!part,
     });
@@ -92,6 +97,7 @@ export async function profitLossFile(
     meta: [
       ...base.meta,
       [t("pl.file.before"), words(year.from, year.to)],
+      [t("pl.budget.column"), plans.length ? [...new Set(plans)].join(" ") : t("pl.budget.none")],
       ...(worked.length
         ? [[t("pl.file.worked"), formatDateTime(worked.sort()[0])] as [string, string]]
         : []),

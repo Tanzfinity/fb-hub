@@ -4,7 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## Finance: budgets (26/12/2026, not live yet)
 
-- One database change, **not live yet**: `20270110100090_fin_budgets` (yearly budgets with drafts, department parts, sending and approving, and an offer of the wages to the Rota).
+- One database change, **not live yet**: `20270110100090_fin_budgets` (yearly budgets with drafts, department parts, sending and approving, and an offer of the wages to the Rota). `20270110100080`, also not live, learned the download of a budget.
+- **Finance → Budgets**: start from the year before, another budget, a spreadsheet or nothing; work sales out from rooms sold and room rate, covers, events or treatments; add price and pay rises; ask departments for their part; send, approve or return; compare two versions; download and upload.
+- **An approved budget can't be changed**: a new version says why. Nobody approves their own budget unless nobody else can, and then the record says so.
+- **The profit and loss shows the approved budget and the difference**, on the screen and in files.
+- **The Rota can take the approved wages as weekly budgets**, when somebody who plans it and can see pay accepts.
+- **Wages stay hidden** from people who can't see pay: in the lines, EBITDA, differences, department parts and files.
+- New guide in the Help Centre: Plan a yearly budget and have it approved.
 
 ## Finance: five corrections (26/12/2026, not live yet)
 

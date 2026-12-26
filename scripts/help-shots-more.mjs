@@ -1095,6 +1095,12 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         { ...two, wide: true, view: "first" },
       ),
       shot(
+        "finance-budgets",
+        "/finance/budgets",
+        [css("#budget-place"), css("#budget-from"), button("Start the budget")],
+        { ...two, wide: true },
+      ),
+      shot(
         "finance-profit-how",
         "/finance/profit-and-loss?month=2026-11",
         [css("tr[data-pl=ebitda]"), css("tr[data-pl=ebitda] + tr details")],
