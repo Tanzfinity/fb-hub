@@ -117,10 +117,11 @@ export function FactRows({
       {facts.map((f, i) =>
         f ? (
           <div key={i} className="flex items-start justify-between gap-6 px-5 py-2.5">
-            <dt className="shrink-0">{f.label}</dt>
+            {/* The fact gets narrower first, never narrower than its longest word: an amount stays in one piece. */}
+            <dt className="break-words">{f.label}</dt>
             <dd
               className={cn(
-                "min-w-0 text-right font-semibold break-words",
+                "max-w-[70%] min-w-min shrink-[999] text-right font-semibold break-words",
                 f.alert && "text-(--danger-text)",
               )}
             >
