@@ -400,3 +400,11 @@ Built on the local harness only; the migrations are not yet on the live database
 ## 30. Staff email addresses (23/12/2026)
 
 - [ ] Only people with more access than ordinary staff can read colleagues' addresses. Release 1 is live since 23/12/2026 (the app no longer reads the column; evidence: `staff_emails_test.sql` 7/7). Open until release 2 removes the column's grant: until then a signed-in person can still read addresses with a direct call. [V]
+
+## 31. Finance: pay in the profit and loss (26/12/2026, not live yet)
+
+- [x] Locking a month keeps what each person cost that month (`private.fin_lock_people`), only to decide which totals may be shown. No function returns it and nobody has a grant on the table. Evidence: `fin_periods_test.sql` P14. [V]
+- [x] People without pay access cannot work out one person's pay from one locked month, or by comparing two locked months of a property. Evidence: `fin_wages_test.sql` W6 to W9, and a random simulation of locked, reopened and edited months. [V]
+- [ ] Known limits, to be told to the owner before launch: combining three or more locked months, or several properties, can still give an amount for a few people in rare cases; so can people who share what they know. [V]
+- [ ] Decide how long these amounts are kept after a person is removed. Today they stay with the locked month, under a number that no longer leads to a name, until the business is deleted. Add this to the privacy notice and the retention list. [A]
+- [ ] Employer costs are an estimate: everyone is counted as in the pension scheme, the Employment Allowance and the apprenticeship levy are left out. The screens must show these notes (`finance.notes`). [V]

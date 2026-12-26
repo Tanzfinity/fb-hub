@@ -151,6 +151,21 @@ export function marginBp(pence: number | null, salesPence: number | null): numbe
 - [ ] SQL suite: P1 lock keeps rows when a bill changes and reports `changed_since_lock`; P2 lock refused with `missing`; P3 reopen without reason refused; P4 isolation; P5 a locked month still applies privacy for each reader; P6 a year for one property returns every row.
 - [ ] Fail, implement, pass. Run every SQL suite on 17. Commit. **Stage 1A review by a fresh reviewer.**
 
+### Changes after the two reviews of stage 1A (26/12/2026)
+
+Findings and rulings: `2026-12-26-finance-part-1-review.md`. Where this section differs from tasks 2 to 6 above, this section is right. Signatures the screens use:
+
+- `fin_refresh(p_org, p_location, p_month, p_force default false) returns text`: `worked_out`, `recent` or `running`. One month per call; the app loops, and asks again after `running`.
+- `fin_profit_and_loss(...)`: also returns `worked_out_at` and `lock_missing_days`. Hidden rows carry the reason in `source` (messages `finance.hidden`); area `all` has one row per property and month. A busy business gives error `55P03`: ask again.
+- `fin_set_month_status(p_org, p_location, p_month, p_status, p_reason, p_confirm_missing_days default false)`: with days without takings, the error's detail lists them; call again with `true` after the person confirms.
+- `fin_set_source(p_org, p_location, p_figure, p_owner, p_provider, p_from default null)`: from the 1st of a month (any day for a till that replaces a till); null = for all time; a null owner takes back the choices from that day on. New figures `cleaning` and `agency`.
+- `fin_set_not_used(p_org, p_location, p_line, p_state)`: `used`, `not_used` or `business_wide`; without a property, for depreciation, amortisation, interest and tax of the business.
+- `fin_setup()`: `not_used` of the business, and for each property `not_used`, `business_wide` and `choices` (every choice with its first day).
+- `fin_bills()` and `fin_regular_costs()`: no `people` and no `amount_hidden`; wages are left out for readers without pay access. `people` is no longer accepted when saving.
+- `buildStatement()`: `stockUsed` is now `purchases`; `FinRow` has `source`; `agrees` is `boolean | null`; `notes` lists what to say beside the figures (messages `finance.notes`). Net profit needs depreciation, interest and tax in every month, so one property alone never has a net profit: tax belongs to the company.
+
+Pay privacy as built: open months show no pay and no total that holds it. When a month is locked, each sum that can be worked out from what it would show is tested alone and against each sum of each month of that property shown before. A sum, or a difference, is refused when it rests on fewer people than the limit (people under 5% of an equal share do not count), on one person for over 40%, or on few joiners, leavers or movers while the rest changed by less than 15% of their cost. Stricter than the ruling: a difference of any kind that rests on 1 to 4 people is refused, a pay rise included.
+
 ### Task 7: Finance menu, set-up and costs screens
 
 **Files:** create `src/modules/finance/{data,schemas,actions}.ts` + tests, `src/modules/finance/components/*`, `src/app/app/[orgSlug]/finance/{layout,page}.tsx`, `finance/setup/page.tsx`, `finance/costs/page.tsx`; modify `nav-model.ts`, `menu-map.ts`, `header-areas.ts`, `src/help/guides.ts`, messages.

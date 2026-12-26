@@ -89,19 +89,19 @@ A figure is left out, with the reason, when its records are missing. Flow-throug
 | Figure | Estimate during the month | Final |
 |---|---|---|
 | Sales | `sales_records` (typed, till or hotel system), event invoices, spa bookings: one chosen owner per property and stream | Accounting package |
-| Stock used | Deliveries and waste; opening + deliveries − closing between approved stocktakes | Accounting package |
+| Stock purchases (called stock used only once there is a month-end count) | Deliveries less credit notes; later, opening + deliveries − closing between approved stocktakes | Accounting package |
 | Wages | Clocked hours × pay, plus employer National Insurance, pension and holiday, from dated rates | Accounting package |
 | Other costs | Approved bills and regular costs | Accounting package |
 | Bank balance | None | Accounting package, with its date |
 
 Rules:
-1. Each figure has one source at a time. Estimates and finals are never added together; every screen says which it shows.
+1. Each figure has one source at a time. Estimates and finals are never added together; every screen says which it shows. A choice has a first day. When two sources have a figure and nobody has chosen, the figure asks for a choice.
 2. Figures are without VAT, except cash flow and the amounts on bills.
 3. Deposits are money held for others until the stay or event. Optional tips stay out of sales and profit. Mandatory service charge is a setting.
 4. EBITDA is after rent by default, labelled as such.
 5. An account that is not matched stays visible as "Not matched", so the total always agrees with the accounts.
-6. A missing figure is named and the result is marked incomplete.
-7. A closed month is locked. A later change makes a new version with a reason.
+6. A missing figure is named and the result is marked incomplete. A cost of the whole business covers a property only when the business says so. Net profit needs depreciation, interest and tax, entered or marked as none.
+7. A closed month is locked. A later change makes a new version with a reason. Days without takings are confirmed when locking.
 
 ## 6. Who can see and do what
 
@@ -119,7 +119,7 @@ New permission keys, never role names in code. Defaults:
 | Daily close | Yes | Yes, and signs off | Own shift | Own shift, if given |
 
 - `finance.view` needs two-step sign-in, like pay today. Nobody approves their own request.
-- Wages show as totals. A department total is hidden, and said to be hidden, when it would reveal one person's pay to someone without pay access.
+- Wages show as totals. Someone without pay access sees them only in locked months, and never for typed wages or agency workers' hours. A total is hidden, with the reason, when it rests on too few people or mostly on one, alone or compared with another locked month.
 - The `finance` module needs a grant and a switch, like every module. Tables carry `organisation_id`, RLS and isolation tests. Every close, approval, matching change and export is logged.
 - Tokens for accounting links are encrypted and only server functions read them. Taventra stores monthly totals by account and department plus open bills, not the full ledger.
 

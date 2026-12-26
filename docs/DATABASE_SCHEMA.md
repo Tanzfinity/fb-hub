@@ -224,15 +224,17 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `fin_settings` | Per business: employer pension per cent, smallest group whose pay may be shown (default 5), when the trading day ends |
 | `fin_companies`, `fin_location_companies` | The companies of a business and which one runs each property |
 | `fin_department_areas` | The part of the business (rooms, food and drink, events, spa, other, shared) a department belongs to |
-| `fin_sources`, `fin_not_used` | Who counts each figure (a module, the clock, or bills), and costs a property does not have |
+| `fin_sources`, `fin_not_used` | Who counts each figure (a module, the clock, or bills) from which day; costs a property does not have, or that a cost of the whole business covers; depreciation, interest and tax the business does not have |
 | `fin_bills`, `fin_regular_costs` | Typed bills (can be spread over months; voided, never deleted) and monthly costs |
-| `fin_month_rows`, `fin_month_runs` | The figures worked out for each property, month, line and part, with a status; when each month was worked out |
+| `fin_month_rows`, `fin_month_runs` | The figures worked out for each property, month, line and part, with a status; when each month was worked out, and the last change it had seen |
+| `fin_month_changes` | The last change to each range of months. A month is out of date when one is newer than what it had seen, so saving never waits for a month being worked out |
 | `fin_closed_days` | Days a property was closed, so that they do not count as missing sales |
 | `fin_employer_rates` | Published employer National Insurance and pension figures, each with an end date |
-| `fin_months` | Versions of a month's status (open, provisional, locked), with a copy of the rows when locked |
+| `fin_months` | Versions of a month's status (open, provisional, locked), with a copy of the rows when locked, what readers without pay access may see of it (`pay_shown`), and the days without takings that were confirmed |
+| `fin_lock_people` | **Sensitive.** What each person cost in a locked month, to decide what may be shown of this and later months. Never returned. Kept without a foreign key when a person is removed, so that later months cannot show their pay as a difference |
 
-- **Reading:** `fin_profit_and_loss()` only. It can return more than 1,000 rows, so use `fetchAll()`. Pay of small groups is hidden for each reader by `private.fin_apply_pay_privacy()`; the stored rows are whole.
-- **Tests:** `fin_module_test.sql` 6/6, `fin_setup_test.sql` 6/6, `fin_costs_test.sql` 11/11, `fin_month_test.sql` 14/14, `fin_wages_test.sql` 16/16, `fin_periods_test.sql` 11/11.
+- **Reading:** `fin_profit_and_loss()` only. It can return more than 1,000 rows, so use `fetchAll()`. Readers without pay access get pay only from locked months: `private.fin_decide_pay()` decides once, when locking, and `private.fin_hide_pay()` applies it. The stored rows are whole.
+- **Tests:** `fin_module_test.sql` 6/6, `fin_setup_test.sql` 8/8, `fin_costs_test.sql` 15/15, `fin_month_test.sql` 22/22, `fin_wages_test.sql` 20/20, `fin_periods_test.sql` 14/14.
 
 ## 3. Later phases (outline only)
 
@@ -742,11 +744,11 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `20270106100050_event_changed_message` | 25/12/2026 (live) | `ev_save_event`: the message when the booking was saved elsewhere names every cause. Suites: `food_safety_test.sql` (13/13), `stock_test.sql` (13/13), `leave_requests_v2_test.sql` (34/34), `minimum_wage_test.sql` (13/13), `rls_core_test.sql` (18/18), `spa_online_test.sql`, `haccp_suppliers_test.sql`. |
 | `20270106100060_demo_start_cleanup` | 26/12/2026 (live) | `start_demo()` takes a lock for each visitor before it looks for an open demo, no longer deletes expired demos, and does not count them towards the 500 limit. `private.cleanup_demos(p_limit, p_max_time)` (was without arguments; no grants) deletes up to 20 expired demos a run, oldest first, starts none after 20 seconds, and removes anonymous accounts over 25 hours old with no workspace. pg_cron `demo-cleanup` at :09, :24, :39 and :54. Suites: `demo_start_test.sql` (11/11, local only), `cron_spread_test.sql` (3/3), `scripts/db-local/races.sh` (7/7). |
 | `20270110100010_fin_module` | 26/12/2026 (**Not live yet**) | Finance module; `finance.view`, `finance.bills`, `finance.manage`; `private.require_finance()` and its helpers |
-| `20270110100020_fin_setup` | 26/12/2026 (**Not live yet**) | `fin_lines`, `fin_settings`, `fin_companies`, `fin_location_companies`, `fin_department_areas`, `fin_sources`, `fin_not_used`, `fin_month_runs`; the set-up functions; who counts each figure |
+| `20270110100020_fin_setup` | 26/12/2026 (**Not live yet**) | `fin_lines`, `fin_settings`, `fin_companies`, `fin_location_companies`, `fin_department_areas`, `fin_sources`, `fin_not_used`, `fin_month_runs`, `fin_month_changes`; the set-up functions; who counts each figure |
 | `20270110100030_fin_costs` | 26/12/2026 (**Not live yet**) | `fin_bills`, `fin_regular_costs`; saving, voiding, ending and listing them; spreading a bill over months |
 | `20270110100040_fin_month` | 26/12/2026 (**Not live yet**) | `fin_month_rows`, `fin_closed_days`; `private.fin_work_out_month()`, `fin_refresh()`, `fin_missing_days()` |
-| `20270110100050_fin_wages` | 26/12/2026 (**Not live yet**) | `fin_employer_rates` (06/04/2026 to 05/04/2027 only); wages and employer costs from the clock; `private.fin_apply_pay_privacy()` |
-| `20270110100060_fin_periods` | 26/12/2026 (**Not live yet**) | `fin_months`; `fin_profit_and_loss()`, `fin_set_month_status()` |
+| `20270110100050_fin_wages` | 26/12/2026 (**Not live yet**) | `fin_employer_rates` (06/04/2026 to 05/04/2027 only); wages and employer costs from the clock |
+| `20270110100060_fin_periods` | 26/12/2026 (**Not live yet**) | `fin_months`, `fin_lock_people`; pay privacy; `fin_profit_and_loss()`, `fin_set_month_status()` |
 | `20270104100000_people_manage_own_places` | 25/12/2026 (live) | The UPDATE policy on `memberships` also needs the person to be in `private.rls_manageable_members('people.manage')`. |
 | `20270104100010_role_reassign_own_people` | 25/12/2026 (live) | `role_reassign_members` refuses when somebody on the role is outside the caller's reach. |
 | `20270104100020_invitations_own_places` | 25/12/2026 (live) | The INSERT, SELECT and UPDATE policies on `invitations` follow the assignment rule: `locations.access_all`, or a whole property, or the person's own department there. |

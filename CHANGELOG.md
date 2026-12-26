@@ -6,10 +6,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 - **A monthly profit and loss for each property and for the whole business**, worked out from what Taventra already holds (sales, events, spa, stock, repairs, clocked hours and pay rates) plus the bills and regular costs a business types in. There are no screens yet.
 - **It works for a business with Finance and nothing else:** every figure can be typed. Anything not recorded says it is missing or not connected. It never counts as £0.
-- **One source for each figure**, so a bill and Taventra's own record are never added together.
+- **One source for each figure**, so a bill and Taventra's own record are never added together. When both have a figure and the business has not chosen, the figure asks for a choice and names both. A choice has a first day: earlier months keep the source they had, and a till can change in the middle of a month.
+- **A cost of the whole business does not hide a property's missing cost** unless the business says that it covers that property.
 - **Employer costs** use the published 2026 to 2027 National Insurance and pension figures. The Employment Allowance and the apprenticeship levy are left out. Months from April 2027 say missing until the new rates are published and added.
-- **Small groups' pay is hidden** from people without pay access, in a way that cannot be undone by subtracting one figure from another within a month.
-- **A month can be locked.** It keeps its figures, says when its records changed afterwards, and needs a reason to reopen.
+- **People without pay access see wages only in locked months.** What a locked month shows is decided when it is locked: a group is hidden when too few people are in it, when one person is most of it, or when comparing it with another locked month would give a few people's pay away. Typed wages and agency workers' hours are always hidden from them.
+- **A month can be locked.** It keeps its figures, says when its records changed afterwards, and needs a reason to reopen. Days without takings must be confirmed first, and are kept with the lock.
+- **Net profit waits for depreciation, interest and tax**: entered, or marked as "none". Until then it says what is missing.
+- **Past events and treatments that nobody marked as completed** are pointed out beside the sales figure.
 - Six database changes, **not live yet**: `20270110100010_fin_module.sql` to `20270110100060_fin_periods.sql`.
 
 ## The demo tries again by itself (26/12/2026)
