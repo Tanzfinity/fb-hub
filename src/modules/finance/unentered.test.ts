@@ -5,7 +5,7 @@ import sheet from "../../../scripts/local-app/finance-example.json";
 import { keyFigures, type KeyCounts, type KeyInput, type KeyKey } from "./key-figures";
 import { keySections } from "./key-words";
 import { canBeNothing } from "./missing";
-import { monthGaps } from "./month-gaps";
+import { gapsOf, monthGaps } from "./month-gaps";
 import { againstOf, businessOwn, groupOf, overviewRows, placeStatus } from "./overview";
 import { amountWords, differenceOf, monthList, rowNotes, type Say } from "./pl-words";
 import { buildView, findRow, periodOf, unenteredOf, unenteredRows } from "./profit-loss";
@@ -238,6 +238,11 @@ describe("a budgeted cost that nobody entered", () => {
     expect(g.missing.get(null)).toEqual([
       { line: "training", status: "missing", source: "budgeted_anywhere", fix: "costs" },
     ]);
+    // With one property chosen, only what that property needs.
+    expect(gapsOf(g, null)).toBe(g);
+    expect([...gapsOf(g, "kitchen").missing.keys()]).toEqual(["kitchen"]);
+    expect(gapsOf(g, "kitchen").properties.map((l) => l.id)).toEqual(["kitchen"]);
+    expect(gapsOf(g, "house")).toMatchObject({ complete: true, counts: new Map() });
     // A line that is missing already is asked for once.
     const rent = {
       location_id: "kitchen",

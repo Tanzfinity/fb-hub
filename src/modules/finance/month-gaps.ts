@@ -9,6 +9,23 @@ import {
 } from "./missing";
 import { lineStateAt, locationsIn, type FinanceSetup } from "./setup";
 
+export type Gaps = ReturnType<typeof monthGaps>;
+/** The same for one property alone; null: the whole business, as it is. */
+export function gapsOf(all: Gaps, place: string | null): Gaps {
+  // With accounts of the whole business nothing is asked of a property by itself.
+  if (place === null || all.whole) return all;
+  const own = <T>(map: Map<string | null, T>) => new Map([...map].filter(([id]) => id === place));
+  const counts = own(all.counts);
+  return {
+    ...all,
+    properties: all.properties.filter((l) => l.id === place),
+    missing: own(all.missing),
+    days: new Map([...all.days].filter(([id]) => id === place)),
+    counts,
+    complete: counts.size === 0,
+  };
+}
+
 /** What a month still needs, by property (null: the business itself), for the list of the overview and for its count. Pure. */
 export function monthGaps(
   setup: FinanceSetup,

@@ -177,7 +177,7 @@ begin
   if r like 'ERR%' then v := v || ' ' || r; end if;
   select id into b1 from private.fin_imports where location_id = loc and month = m1 and ended_at is null;
   r := pg_temp.pl(ug, org, loc, m1);
-  if r <> 'sales_rooms 600000, wages hidden, wages hidden, agency hidden, energy 30000, rent missing, accounts_not_matched hidden' then v := v || ' month ' || r; end if;
+  if r <> 'sales_rooms 600000, wages hidden, wages hidden, wages hidden, energy 30000, rent missing, accounts_not_matched hidden' then v := v || ' month ' || r; end if;
   r := pg_temp.as_user(ug, format('select string_agg(x::text, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x', ' ', org, loc, m1, m1));
   if regexp_replace(r, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') ~ '(200000|4000|1234)' then v := v || ' amount in ' || r; end if;
   if r !~ 'no_wage_totals' or r !~ 'accounts_not_matched' then v := v || ' no reason;'; end if;
@@ -415,122 +415,76 @@ begin
     begin
       perform private.fin_work_out_month(p_org, z.location_id, z.month) from private.fin_scope(p_org, p_loc, p_month, p_month) z;
       return pg_temp.as_user(p_uid, format('select string_agg(area || %L || coalesce(amount_pence::text, source), %L order by area, line) from public.fin_profit_and_loss(%L, %L, %L, %L) where line in (%L, %L)', ' ', ', ', p_org, p_loc, p_month, p_month, 'wages', 'accounts_not_matched'));
+    end $b$;
+    -- The month as it stands, closed and given out, and read; undone, unless it is to stay.
+    create function pg_temp.given(p_uid uuid, p_org uuid, p_loc uuid, p_month date, p_stay boolean default false) returns text language plpgsql as $b$
+    declare r text; v uuid;
+    begin
+      perform private.fin_work_out_month(p_org, p_loc, p_month);
+      insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay)
+      select p_org, p_loc, p_month, 1 + coalesce(max(m.version), 0), 'locked', (select jsonb_agg(to_jsonb(y)) from private.fin_rows_of(p_org, p_loc, p_month) y), private.fin_pay_copy(p_org, p_loc, p_month)
+      from private.fin_months m where m.organisation_id = p_org and m.location_id is not distinct from p_loc and m.month = p_month returning id into v;
+      perform private.fin_release(v);
+      r := pg_temp.pay_of(p_uid, p_org, p_loc, p_month);
+      if not p_stay then delete from private.fin_releases where month_id = v; delete from private.fin_months where id = v; end if;
+      return r;
     end $b$ $f$;
   -- the clock and pay are what counts wages at the other property
   insert into public.subscription_entitlements (organisation_id, kind, module_key, source) select org, 'module', x, 'manual' from unnest(array['time_attendance', 'hr_pay']) x;
   insert into public.organisation_modules (organisation_id, module_key) select org, x from unnest(array['time_attendance', 'hr_pay']) x on conflict do nothing;
   perform pg_temp.staff(org, loc, 4);
   r := pg_temp.go(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, pay -500000, other -4321'), pg_temp.matches('rooms sales_rooms, pay wages rooms')); if r like 'ERR%' then v := v || ' ' || r; end if;
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all accounts_not_matched, rooms accounts_not_matched, shared accounts_not_matched' then v := v || ' not matched: ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all not_released, rooms not_released, shared accounts_not_matched' then v := v || ' not matched: ' || r; end if;
   r := pg_temp.as_user(uo, format('select public.fin_match_accounts(%L, %L, %L, %L)', org, loc, pg_temp.matches('other energy'), pg_temp.look(uo, org, loc))); if r like 'ERR%' then v := v || ' match ' || r; end if;
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all people_not_entered, rooms accounts_pay' then v := v || ' four: ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all not_released, rooms not_released, shared not_released' then v := v || ' open: ' || r; end if;
+  r := pg_temp.given(ug, org, loc, m3); if r <> 'all people_not_entered, rooms accounts_pay' then v := v || ' four: ' || r; end if;
   -- five people known from the records say nothing about who is in the account
   perform pg_temp.staff(org, loc, 1);
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all people_not_entered, rooms accounts_pay' then v := v || ' five known: ' || r; end if;
+  r := pg_temp.given(ug, org, loc, m3); if r <> 'all people_not_entered, rooms accounts_pay' then v := v || ' five known: ' || r; end if;
   r := pg_temp.go_for(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, pay -500000, other -4321'), '[]', 5); if r like 'ERR%' then v := v || ' ' || r; end if;
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all 500000, rooms accounts_pay' then v := v || ' five: ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all not_released, rooms not_released, shared not_released' then v := v || ' five, open: ' || r; end if;
+  r := pg_temp.given(ug, org, loc, m3); if r <> 'all 500000, rooms accounts_pay' then v := v || ' five: ' || r; end if;
   if pg_temp.imp(ug, org, loc, '[]', '[]', null, true) not like 'ERR:42501%' then v := v || ' import opened;'; end if;
   select id into b1 from private.fin_imports where location_id = loc and month = m3 and ended_at is null;
   r := pg_temp.as_user(ug, format('select string_agg(x::text, %L) from public.fin_import_accounts(%L, %L) x', ' ', org, b1)) || pg_temp.as_user(ug, format('select string_agg(x::text, %L) from public.fin_imports(%L, %L) x', ' ', org, loc));
   if r ~ '500000' or r ~ '395679' then v := v || ' amount in the import list;'; end if;
-  -- The accounts of the whole business show their pay only while no property has any pay recorded, shown or not: the difference
-  -- between the two could be somebody's pay, and whether a property shows its pay can be changed by the reader.
+  -- The accounts of the whole business and what the properties gave out are never both told: the difference could be somebody's pay.
+  -- What was given out first stays, whatever happens to the records of the other.
   r := pg_temp.go_for(uo, org, null, pg_temp.accounts(m3, 'sales 2000000, pay -1600000'), pg_temp.matches('sales sales_rooms, pay wages shared'), 11); if r like 'ERR%' then v := v || ' ' || r; end if;
   delete from public.role_permissions p using public.memberships m where m.user_id = uo and p.role_id = m.role_id and p.permission_key = 'pay.manage';
   update public.locations set archived_at = '2026-01-15' where id = loc3;
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' one property shows: ' || r; end if;
-  r := pg_temp.pay_of(uo, org, loc, m3); if r <> 'all 500000, rooms accounts_pay' then v := v || ' that property alone: ' || r; end if;
-  -- shown or not makes no difference: not with a higher limit, and not with no number for the property
-  update private.fin_settings set min_pay_group = 50 where organisation_id = org;
-  if not found then insert into private.fin_settings (organisation_id, min_pay_group) values (org, 50); end if;
-  update private.fin_imports set people = 60 where location_id is null and organisation_id = org and month = m3 and ended_at is null;
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' limit raised: ' || r; end if;
-  r := pg_temp.pay_of(uo, org, loc, m3); if r <> 'all few_people, rooms accounts_pay' then v := v || ' limit raised, property: ' || r; end if;
-  update private.fin_settings set min_pay_group = 5 where organisation_id = org;
-  update private.fin_imports set people = 11 where location_id is null and organisation_id = org and month = m3 and ended_at is null;
-  update private.fin_imports set people = null where location_id = loc and month = m3 and ended_at is null;
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' no number: ' || r; end if;
-  -- a property with nobody, or with people and no amount of pay, hides nothing (undone below)
+  r := pg_temp.pay_of(uo, org, null, m3); if r not like 'all not_released%' or r ~ '[0-9]{4}' then v := v || ' business open: ' || r; end if;
   begin
-    perform pg_temp.no_pay(loc, m3);
-    delete from private.fin_pay_months where organisation_id = org;   -- as if no property ever had pay in it (I26)
-    delete from private.pay_rates where organisation_id = org;        -- nor anybody a rate (I27)
-    r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 1600000, shared accounts_pay' then v := v || ' no pay anywhere: ' || r; end if;
-    -- one person of the business without a property is a group like a property
-    perform pg_temp.staff(org, null, 1);
-    r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' one without a property: ' || r; end if;
+    r := pg_temp.given(uo, org, loc, m3, true); if r <> 'all 500000, rooms accounts_pay' then v := v || ' property first: ' || r; end if;
+    r := pg_temp.given(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' then the business: ' || r; end if;
+    if pg_temp.as_user(uo, format('select count(*) from public.fin_profit_and_loss(%L, null, %L, %L) where amount_pence = 1600000', org, m3, m3)) <> '0' then v := v || ' amount in another row;'; end if;
+    -- the property's pay goes from the records, or the limit is raised: its totals are out all the same
+    perform pg_temp.no_pay(loc, m3); delete from private.pay_rates where organisation_id = org;
+    r := pg_temp.given(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' property emptied: ' || r; end if;
+    update private.fin_settings set min_pay_group = 50 where organisation_id = org;
+    if not found then insert into private.fin_settings (organisation_id, min_pay_group) values (org, 50); end if;
+    r := pg_temp.pay_of(uo, org, loc, m3); if r <> 'all 500000, rooms accounts_pay' then v := v || ' limit raised after: ' || r; end if;
     raise exception using errcode = 'ZZ001';
   exception when sqlstate 'ZZ001' then null; end;
-  -- five people by the clock at the other property, one of them for one shift: with and without that shift
   begin
-    perform pg_temp.no_pay(loc, m3), pg_temp.staff(org, loc2, 5);
-    select ea.membership_id into b2 from public.employee_assignments ea where ea.location_id = loc2 order by 1 limit 1;
-    update private.pay_rates set pay_type = 'hourly', amount_pence = 1500 where membership_id = b2;
-    insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status) values (org, loc2, b2, m3 + interval '3 days 9 hours', m3 + interval '3 days 19 hours', 'manager', 'approved');
-    r := pg_temp.pay_of(uo, org, loc2, m3); if r !~ '[0-9]{6}' then v := v || ' five shown: ' || r; end if;
-    r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' five by the clock: ' || r; end if;
-    -- nobody can cost the shift: no amount for the part, and the pay of the others is still recorded
-    delete from private.pay_rates where membership_id = b2;
-    r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' one without a rate: ' || r; end if;
-    delete from public.time_entries where membership_id = b2;
-    update public.memberships set status = 'suspended' where id = b2;
-    delete from public.employee_assignments where membership_id = b2;
-    r := pg_temp.pay_of(uo, org, loc2, m3); if r <> 'shared few_people, all few_people' and r !~ 'few_people' then v := v || ' four not hidden: ' || r; end if;
-    r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' one shift removed: ' || r; end if;
+    r := pg_temp.given(uo, org, null, m3, true); if r <> 'all 1600000, shared accounts_pay' then v := v || ' business first: ' || r; end if;
+    r := pg_temp.given(uo, org, loc, m3, true); if r <> 'all business_pay_shown, rooms accounts_pay' then v := v || ' then the property: ' || r; end if;
+    if r ~ '500000' then v := v || ' both told;'; end if;
+    -- people by the clock at another property, enough of them or not
+    perform pg_temp.staff(org, loc2, 6);
+    r := pg_temp.given(uo, org, loc2, m3); if r <> 'all business_pay_shown, shared few_people' and r not like 'all business_pay_shown%' then v := v || ' then the clock: ' || r; end if;
     raise exception using errcode = 'ZZ001';
   exception when sqlstate 'ZZ001' then null; end;
-  perform pg_temp.staff(org, loc2, 3), pg_temp.staff(org, null, 1);
-  -- the number of the business's own accounts still counts on top
+  begin
+    perform pg_temp.staff(org, loc2, 6);
+    r := pg_temp.given(uo, org, loc2, m3, true); if r !~ '[0-9]{6}' then v := v || ' six by the clock: ' || r; end if;
+    r := pg_temp.given(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' after the clock: ' || r; end if;
+    raise exception using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null; end;
+  -- the number of the business's own accounts still counts, against the limit of the day
   update private.fin_imports set people = 4 where location_id is null and organisation_id = org and month = m3 and ended_at is null;
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all few_people, shared accounts_pay' then v := v || ' for four: ' || r; end if;
+  r := pg_temp.given(uo, org, null, m3); if r <> 'all few_people, shared accounts_pay' then v := v || ' for four: ' || r; end if;
   update private.fin_imports set people = 11 where location_id is null and organisation_id = org and month = m3 and ended_at is null;
-  -- five costed people at the other property, by the clock
-  perform pg_temp.staff(org, loc2, 2);
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' five by the clock: ' || r; end if;
-  -- the reviews' people, all in the business accounts alone: one more with no rate and no hours, then with hours, and a
-  -- third property where wages are typed and nothing is typed yet
-  perform pg_temp.staff(org, loc2, 1);
-  select m.id into b2 from public.memberships m join public.employee_assignments ea on ea.membership_id = m.id where ea.location_id = loc2 order by m.id limit 1;
-  delete from private.pay_rates where membership_id = b2;
-  insert into public.departments (organisation_id, location_id, name, kind) values (org, loc2, 'Kitchen two', 'kitchen') returning id into b1;
-  update public.employee_assignments set department_id = b1 where membership_id = b2;
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' no rate and no hours: ' || r; end if;
-  insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status) values (org, loc2, b2, m3 + interval '3 days 9 hours', m3 + interval '3 days 19 hours', 'manager', 'approved');
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' no rate: ' || r; end if;
-  insert into public.locations (organisation_id, name) values (org, 'Site Four') returning id into b1;
-  perform private.fin_mark_stale(org, true, null, null, null);
-  insert into private.fin_sources (organisation_id, location_id, figure, owner, from_day) values (org, b1, 'wages', 'bills', '2000-01-01');
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' nothing typed: ' || r; end if;
-  -- pay in the profit of the whole business goes the same way, and a typed wage of the business itself
-  if pg_temp.as_user(uo, format('select count(*) from public.fin_profit_and_loss(%L, null, %L, %L) where amount_pence = 1600000', org, m3, m3)) <> '0' then v := v || ' amount in another row;'; end if;
-  perform private.fin_work_out_month(org, null, m3);
-  if (select string_agg(h.area || ' ' || coalesce(h.amount_pence::text, h.source), ', ' order by h.area) from private.fin_hide_pay(array[row(null, m3, 'shared', 'wages', 700, 'ok', 'typed')::private.fin_row], array_fill(null::integer, array[65]) || 9, 5, true, true) h) <> 'all property_pay_recorded, shared typed_pay' then v := v || ' typed for the business;'; end if;
-  -- a locked property beside an open business month, both locked, and a locked business beside an open property
-  perform private.fin_work_out_month(org, loc2, m3);
-  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay_people)
-  select org, x.l, m3, 1, 'locked', (select jsonb_agg(to_jsonb(y)) from private.fin_rows_of(org, x.l, m3) y), run.pay_people
-  from unnest(array[loc2]) x(l) join private.fin_month_runs run on run.organisation_id = org and run.location_id = x.l and run.month = m3;
-  delete from private.pay_rates p using public.employee_assignments ea where ea.membership_id = p.membership_id and ea.location_id = loc2;
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' property locked: ' || r; end if;
-  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay_people)
-  select org, null, m3, 1, 'locked', (select jsonb_agg(to_jsonb(y)) from private.fin_rows_of(org, null, m3) y), run.pay_people
-  from private.fin_month_runs run where run.organisation_id = org and run.location_id is null and run.month = m3;
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' both locked: ' || r; end if;
-  -- nothing left in any property's records: the locked copy of one still counts, and nothing does once it is open again
-  begin
-    perform pg_temp.no_pay(loc, m3);
-    delete from private.pay_rates p using public.memberships m where m.id = p.membership_id and m.organisation_id = org and not exists (select 1 from public.employee_assignments ea where ea.membership_id = m.id);
-    r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' kept by the lock: ' || r; end if;
-    insert into private.fin_months (organisation_id, location_id, month, version, status, reason) values (org, loc2, m3, 2, 'open', 'again');
-    r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' in the locked business: ' || r; end if;
-    insert into private.fin_months (organisation_id, location_id, month, version, status, reason) values (org, null, m3, 2, 'open', 'again');
-    delete from private.fin_pay_months where organisation_id = org;
-    delete from private.pay_rates where organisation_id = org;
-    r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 1600000, shared accounts_pay' then v := v || ' nothing left: ' || r; end if;
-    raise exception using errcode = 'ZZ001';
-  exception when sqlstate 'ZZ001' then null; end;
-  update private.fin_imports set people = 5 where location_id = loc and month = m3 and ended_at is null;
-  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' business locked: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I24' || v); end if;
 
   -- I25 the number of people belongs to the import: who may give it, what refuses it, and what takes it away again
@@ -542,7 +496,7 @@ begin
   r := pg_temp.go(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, director -313131, cooks -800000'), pg_temp.matches('director wages shared, cooks left_out')); if r like 'ERR%' then v := v || ' ' || r; end if;
   select id into b1 from private.fin_imports where location_id = loc and month = m3 and ended_at is null;
   k := pg_temp.look(uo, org, loc);
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all people_not_entered, shared accounts_pay' then v := v || ' empty: ' || r; end if;
+  r := pg_temp.given(ug, org, loc, m3); if r <> 'all people_not_entered, shared accounts_pay' then v := v || ' empty: ' || r; end if;
   r := pg_temp.people(ug, org, b1, 9, k); if r not like 'ERR:42501%' then v := v || ' without pay access ' || r; end if;
   r := pg_temp.people(uo, org, b1, 9, k, 'aal1'); if r not like 'ERR:42501%' then v := v || ' aal1 ' || r; end if;
   r := pg_temp.people(ub, org, b1, 9, k); if r not like 'ERR:42501%' then v := v || ' other business ' || r; end if;
@@ -553,92 +507,41 @@ begin
   end loop;
   if pg_temp.people(uo, org, b1, 9, 'an old page') not like 'ERR:22023%' then v := v || ' old page;'; end if;
   r := pg_temp.people(uo, org, b1, 1, k); if r like 'ERR%' then v := v || ' one ' || r; end if;
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all few_people, shared accounts_pay' then v := v || ' one: ' || r; end if;
+  r := pg_temp.given(ug, org, loc, m3); if r <> 'all few_people, shared accounts_pay' then v := v || ' one: ' || r; end if;
   if pg_temp.people(uo, org, b1, 9, k) not like 'ERR:22023%' then v := v || ' somebody else saved a number first;'; end if;
   -- the cooks go in as wages too, and the number is corrected; it is read back by pay access only, and the audit has no amounts
   r := pg_temp.as_user(uo, format('select public.fin_match_accounts(%L, %L, %L, %L)', org, loc, pg_temp.matches('cooks wages food_drink'), pg_temp.look(uo, org, loc))); if r like 'ERR%' then v := v || ' cooks ' || r; end if;
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all few_people, food_drink accounts_pay, shared accounts_pay' then v := v || ' still one: ' || r; end if;
+  r := pg_temp.given(ug, org, loc, m3); if r <> 'all few_people, food_drink accounts_pay, shared accounts_pay' then v := v || ' still one: ' || r; end if;
   r := pg_temp.people(uo, org, b1, 9, pg_temp.look(uo, org, loc)); if r like 'ERR%' then v := v || ' nine ' || r; end if;
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all 1113131, food_drink accounts_pay, shared accounts_pay' then v := v || ' nine: ' || r; end if;
+  r := pg_temp.given(ug, org, loc, m3); if r <> 'all 1113131, food_drink accounts_pay, shared accounts_pay' then v := v || ' nine: ' || r; end if;
   r := pg_temp.as_user(uo, format('select people from public.fin_imports(%L, %L) where id = %L', org, loc, b1)) || '/' || pg_temp.as_user(ug, format('select people from public.fin_imports(%L, %L) where id = %L', org, loc, b1)); if r <> '9/' then v := v || ' read back ' || r; end if;
   if (select string_agg(a.changes::text, ' ') from public.audit_logs a where a.entity_id = b1 and a.changes::text ~ 'people') <> '{"fields": ["people"]} {"fields": ["people"]}' then v := v || ' audit;'; end if;
   -- the same file again keeps it; a new number with the same file is saved
   r := pg_temp.go(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, director -313131, cooks -800000')); if (select people from private.fin_imports where id = b1) is distinct from 9 then v := v || ' same file ' || r; end if;
   r := pg_temp.go_for(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, director -313131, cooks -800000'), '[]', 8); if (select people from private.fin_imports where id = b1) is distinct from 8 then v := v || ' same file, eight ' || r; end if;
   -- a locked month keeps the count that was locked, and refuses another one
-  perform private.fin_work_out_month(org, loc, m3);
-  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay_people)
-  select org, loc, m3, 1, 'locked', (select jsonb_agg(to_jsonb(x)) from private.fin_rows_of(org, loc, m3) x), run.pay_people from private.fin_month_runs run where run.organisation_id = org and run.location_id = loc and run.month = m3;
+  r := pg_temp.given(ug, org, loc, m3, true); if r <> 'all 1113131, food_drink accounts_pay, shared accounts_pay' then v := v || ' eight: ' || r; end if;
   r := pg_temp.people(uo, org, b1, 2, pg_temp.look(uo, org, loc)); if r not like 'ERR:22023%' then v := v || ' locked ' || r; end if;
   -- taken away from the wages, the cooks no longer cover for the director: the number goes, the locked month stays
   r := pg_temp.as_user(uo, format('select public.fin_match_accounts(%L, %L, %L, %L)', org, loc, pg_temp.matches('cooks other_shared'), pg_temp.look(uo, org, loc))); if r like 'ERR%' then v := v || ' away ' || r; end if;
   if (select people from private.fin_imports where id = b1) is not null then v := v || ' number kept;'; end if;
   r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all 1113131, food_drink accounts_pay, shared accounts_pay' then v := v || ' locked shows ' || r; end if;
   insert into private.fin_months (organisation_id, location_id, month, version, status, reason) values (org, loc, m3, 2, 'open', 'again');
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all people_not_entered, shared accounts_pay' then v := v || ' reopened ' || r; end if;
+  r := pg_temp.pay_of(ug, org, loc, m3); if r not like 'all not_released%' or r ~ '[0-9]{4}' then v := v || ' open again ' || r; end if;
+  r := pg_temp.given(ug, org, loc, m3); if r <> 'all people_not_entered, shared accounts_pay' then v := v || ' reopened ' || r; end if;
   -- a new file starts without a number; one without wages has nothing to give a number for
   r := pg_temp.people(uo, org, b1, 9, pg_temp.look(uo, org, loc)); if r like 'ERR%' then v := v || ' again ' || r; end if;
   r := pg_temp.go(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, director -313132')); if r like 'ERR%' then v := v || ' new file ' || r; end if;
-  r := pg_temp.pay_of(ug, org, loc, m3); if r <> 'all people_not_entered, shared accounts_pay' then v := v || ' new file: ' || r; end if;
+  r := pg_temp.given(ug, org, loc, m3); if r <> 'all people_not_entered, shared accounts_pay' then v := v || ' new file: ' || r; end if;
   r := pg_temp.go_for(uo, org, loc, pg_temp.accounts(m3, 'rooms 900000, temps -5000'), pg_temp.matches('temps agency shared'), 9); if r like 'ERR%' then v := v || ' temps ' || r; end if;
   select id into b1 from private.fin_imports where location_id = loc and month = m3 and ended_at is null;
   if (select people from private.fin_imports where id = b1) is not null then v := v || ' a number without wages;'; end if;
   if pg_temp.people(uo, org, b1, 9, pg_temp.look(uo, org, loc)) not like 'ERR:22023%' then v := v || ' nothing to give it for;'; end if;
+  r := pg_temp.given(ug, org, loc, m3, true);
   r := pg_temp.as_user(ug, format('select string_agg(line || %L || source, %L order by area) from public.fin_profit_and_loss(%L, %L, %L, %L) where status = %L', ' ', ', ', org, loc, m3, m3, 'hidden')); if r <> 'wages accounts_agency, agency accounts_pay' then v := v || ' agency only: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I25' || v); end if;
 
-  -- I26 once a property had pay in a month, the business's own pay stays hidden there for readers without pay access: they can
-  -- move the last start date and the last hours away with their own permissions, and back afterwards
-  v := '';
-  m3 := '2026-07-01';
-  r := pg_temp.go_for(uo, org, null, pg_temp.accounts(m3, 'sales 2000000, pay -1600000'), '[]', 11); if r like 'ERR%' then v := v || ' ' || r; end if;
-  delete from public.role_permissions p using public.memberships m where m.user_id = uo and p.role_id = m.role_id and p.permission_key = 'pay.manage';
-  -- one salaried person, and one paid by the hour with one shift; nobody else
-  delete from private.pay_rates where organisation_id = org;
-  perform pg_temp.staff(org, loc2, 1);
-  select p.membership_id into b1 from private.pay_rates p where p.organisation_id = org;
-  perform pg_temp.staff(org, loc2, 1);
-  select p.membership_id into b2 from private.pay_rates p where p.organisation_id = org and p.membership_id <> b1;
-  update private.pay_rates set pay_type = 'hourly', amount_pence = 1500 where membership_id = b2;
-  insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status) values (org, loc2, b2, m3 + interval '3 days 9 hours', m3 + interval '3 days 19 hours', 'manager', 'completed');
-  r := pg_temp.pay_of(uo, org, null, m3); if r not like 'all property_pay_recorded, shared accounts_pay%' then v := v || ' before: ' || r; end if;
-  r := pg_temp.as_user(uo, format('select public.set_member_dates(%L, %L, null)', b1, '2026-09-01')); if r <> 'saved' then v := v || ' dates ' || r; end if;
-  r := pg_temp.as_user(uo, format('with x as (update public.time_entries set clock_in_at = clock_in_at + interval %L, clock_out_at = clock_out_at + interval %L where membership_id = %L returning 1) select count(*) from x', '92 days', '92 days', b2)); if r <> '1' then v := v || ' hours ' || r; end if;
-  r := pg_temp.pay_of(uo, org, null, m3);
-  if (select pay_people[67] from private.fin_month_runs where location_id = loc2 and month = m3) <> 0 then v := v || ' still pay at the property;'; end if;
-  if r <> 'all property_pay_recorded, shared accounts_pay' then v := v || ' moved away: ' || r; end if;
-  if pg_temp.as_user(uo, format('select count(*) from public.fin_profit_and_loss(%L, null, %L, %L) where amount_pence = 1600000', org, m3, m3)) <> '0' then v := v || ' amount;'; end if;
-  -- only the fact is kept, no browser reaches it, and pay access still reads everything
-  if (select string_agg(a.attname, ' ' order by a.attnum) from pg_attribute a where a.attrelid = 'private.fin_pay_months'::regclass and a.attnum > 0) <> 'organisation_id month' then v := v || ' more is kept;'; end if;
-  if pg_temp.as_user(uo, 'delete from private.fin_pay_months returning 1') not like 'ERR:42501%' then v := v || ' can be cleared;'; end if;
-  perform set_config('request.jwt.claims', '', true);
-  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, m.role_id, 'pay.manage' from public.memberships m where m.user_id = uo and m.organisation_id = org;
-  r := pg_temp.pay_of(uo, org, null, m3); if r not like '%1600000%' then v := v || ' pay access: ' || r; end if;
-  -- a month in which no property ever had pay shows it to the others
-  if exists (select 1 from private.fin_pay_months where organisation_id = org_b) then v := v || ' other business;'; end if;
-  if v = '' then passed := passed + 1; else fails := fails || ('I26' || v); end if;
-
-  -- I27 nor does moving somebody away before the very first look open it: a rate in force that month is enough
-  v := '';
-  m3 := '2026-09-01';
-  r := pg_temp.go_for(uo, org, null, pg_temp.accounts(m3, 'sales 2000000, pay -1600000'), '[]', 11); if r like 'ERR%' then v := v || ' ' || r; end if;
-  delete from public.role_permissions p using public.memberships m where m.user_id = uo and p.role_id = m.role_id and p.permission_key = 'pay.manage';
-  delete from public.time_entries where organisation_id = org; delete from private.pay_rates where organisation_id = org;
-  perform pg_temp.no_pay(loc, m3), pg_temp.no_pay(loc2, m3);
-  perform pg_temp.staff(org, loc2, 1);
-  select p.membership_id into b1 from private.pay_rates p where p.organisation_id = org;
-  r := pg_temp.as_user(uo, format('select public.set_member_dates(%L, %L, null)', b1, '2026-10-15')); if r <> 'saved' then v := v || ' dates ' || r; end if;
-  delete from private.fin_pay_months where organisation_id = org and month = m3;
-  r := pg_temp.pay_of(uo, org, null, m3); if r not like 'all property_pay_recorded, shared accounts_pay%' then v := v || ' first look: ' || r; end if;
-  if exists (select 1 from private.fin_pay_months where organisation_id = org and month = m3) then v := v || ' the test proves nothing;'; end if;
-  -- a rate that starts later says nothing about this month
-  update private.pay_rates set effective_from = '2026-10-01' where organisation_id = org;
-  r := pg_temp.pay_of(uo, org, null, m3); if r !~ '^all [0-9]{7}' then v := v || ' a later rate: ' || r; end if;
-  perform set_config('request.jwt.claims', '', true);
-  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, m.role_id, 'pay.manage' from public.memberships m where m.user_id = uo and m.organisation_id = org;
-  if v = '' then passed := passed + 1; else fails := fails || ('I27' || v); end if;
-
-  if cardinality(fails) = 0 then raise exception 'FINANCE IMPORT TESTS PASSED (%/27)', passed;
-  else raise exception 'FINANCE IMPORT: %/27 passed. FAILED: %', passed, array_to_string(fails, ' || '); end if;
+  if cardinality(fails) = 0 then raise exception 'FINANCE IMPORT TESTS PASSED (%/25)', passed;
+  else raise exception 'FINANCE IMPORT: %/25 passed. FAILED: %', passed, array_to_string(fails, ' || '); end if;
 end;
 $t$;

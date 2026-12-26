@@ -439,7 +439,7 @@ begin
   n := pg_temp.cost(org, null, '2026-04-01', 'laundry'); if n is distinct from 0 then v := v || ' business not zero;'; end if;
   -- a closed month stays as it is
   perform set_config('request.jwt.claims', '', true);
-  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay_people, missing_days, closed_by, reason) values (org, loc, '2026-04-01', 1, 'locked', '[]', array_fill(0, array[64]), '{}', uo, 'Done');
+  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, pay, missing_days, closed_by, reason) values (org, loc, '2026-04-01', 1, 'locked', '[]', '{}', '{}', uo, 'Done');
   if pg_temp.as_user(uo, format(k, org, loc, 'laundry', '2026-04-01')) not like 'ERR%' then v := v || ' closed month;'; end if;
   if has_table_privilege('authenticated', 'private.fin_nothing_spent', 'select, insert, delete') or has_function_privilege('anon', 'public.fin_set_nothing_spent(uuid, uuid, text, date, boolean)', 'execute') then v := v || ' open;'; end if;
   if not exists (select 1 from public.audit_logs a where a.organisation_id = org and a.entity_type = 'fin_nothing_spent') then v := v || ' audit;'; end if;

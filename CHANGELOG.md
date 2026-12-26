@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: wage totals come with the closed month (26/12/2026, not live yet)
+
+- **People with "See wage totals" who can't see pay read a fixed copy.** When somebody who can see pay closes a month, its wages are stored as totals of enough people. These readers see that copy and nothing else: no change to settings, modules, properties, departments, bills or hours moves it. Before, the totals were worked out again each time, and a change followed by a second look could give one person's pay away.
+- **An open month says so**: "Wage totals show once somebody who can see pay has closed the month." The profit, prime cost, hours and every other figure with wages in follow the same rule.
+- **Closed by somebody who can't see pay?** Somebody who can opens the property under "Close the month" and chooses "Show the wage totals".
+- **Reopening** a month whose totals were shown, and closing it again, need pay access. If the pay of too few people changed, the new total stays hidden.
+- **Only people whose pay is in a total count** towards its smallest group.
+- **Approved budgets** show a wage total only when somebody who can see pay approved them. A new version with other wages keeps them hidden.
+- **With one property chosen**, "Still needed" on the overview lists that property only.
+- `20270110100020`, `040`, `050`, `060`, `090` and `100`, not live, were changed for it. The live hiding, its tables and its triggers are gone.
+
 ## Finance: a cost nobody entered is never good news (26/12/2026, not live yet)
 
 - **A cost that the budget has and nobody entered** says "None entered", or "Nothing entered in" with the months. That line, and every total with it in, has no difference and no better or worse: on the overview, in the profit and loss, in the status of a property and in downloads. It is listed under "Still needed".

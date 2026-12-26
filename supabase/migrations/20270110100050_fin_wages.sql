@@ -51,10 +51,10 @@ insert into private.fin_employer_rates (from_date, to_date, ni_bp, ni_month_thre
 values ('2026-04-06', '2027-04-05', 1500, 41700, 418900, 52000, 418917, 'published',
         'https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027');
 
--- One row for each person and part of the business at this property (null = people who belong to no property).
+-- One row for each person, property (null = people who belong to no property) and part of the business.
 -- Pence are not rounded here: that happens once, for each stored row. Never return this to a browser.
-create function private.fin_wage_people(p_org uuid, p_location uuid, p_month date)
-returns table (membership_id uuid, area text, wages_pence numeric, employer_pence numeric, agency boolean,
+create function private.fin_wage_parts(p_org uuid, p_month date)
+returns table (location_id uuid, membership_id uuid, area text, wages_pence numeric, employer_pence numeric, agency boolean,
                uncosted boolean, no_department boolean, minutes bigint)
 language sql stable security definer set search_path = '' set jit = 'off' as $$
   with months as (
@@ -173,14 +173,23 @@ language sql stable security definer set search_path = '' set jit = 'off' as $$
     select q.*, p.agency, sum(q.pence) over (partition by q.membership_id) as gross, p.reduced_ni
     from part q join person p on p.id = q.membership_id
   )
-  select q.membership_id, q.area, q.pence,
+  select q.location_id, q.membership_id, q.area, q.pence,
     case when q.agency then 0 when q.gross = 0 then 0
          else (e.ni_bp / 10000.0 * greatest(0, q.gross - case when q.reduced_ni then e.ni_upper_month_pence else e.ni_month_threshold_pence end)
                + c.pension_bp / 10000.0 * greatest(0, least(q.gross, e.pension_high_month_pence) - e.pension_low_month_pence)) * q.pence / q.gross end,
     q.agency, q.uncosted, q.no_dep, q.mins
   from cfg c cross join costed q
   left join private.fin_employer_rates e on c.m1 between e.from_date and e.to_date
-  where q.location_id is not distinct from p_location and (q.pence <> 0 or q.uncosted);
+  where q.pence <> 0 or q.uncosted;
+$$;
+
+-- The same for one property.
+create function private.fin_wage_people(p_org uuid, p_location uuid, p_month date)
+returns table (membership_id uuid, area text, wages_pence numeric, employer_pence numeric, agency boolean,
+               uncosted boolean, no_department boolean, minutes bigint)
+language sql stable security definer set search_path = '' as $$
+  select w.membership_id, w.area, w.wages_pence, w.employer_pence, w.agency, w.uncosted, w.no_department, w.minutes
+  from private.fin_wage_parts(p_org, p_month) w where w.location_id is not distinct from p_location;
 $$;
 
 create or replace function private.fin_wage_rows(p_org uuid, p_location uuid, p_month date)
@@ -206,25 +215,4 @@ language sql stable security definer set search_path = '' set jit = 'off' as $$
   from a where not a.agency;
 $$;
 
--- [1] to [63]: people other than agency staff in each set of parts of the business (rooms 1, food_drink 2, events 4, spa 8,
--- other 16, shared 32; 63 is all of them). Somebody who works in two parts is one person of the set. [64]: agency staff.
--- [65]: private.fin_account_people(). [66]: private.fin_typed_people(). Both are numbers that somebody entered, and null when nobody did.
--- [67]: people with an amount of pay recorded, agency staff included.
--- Somebody whose pay is known to be £0 is not paid; somebody whose pay is not known is counted.
-create or replace function private.fin_pay_people(p_org uuid, p_location uuid, p_month date)
-returns integer[]
-language sql stable security definer set search_path = '' set jit = 'off' as $$
-  with w as materialized (select x.membership_id, x.area, x.agency, coalesce(x.wages_pence, 0) + coalesce(x.employer_pence, 0) > 0 as paid from private.fin_wage_people(p_org, p_location, p_month) x
-                             where x.uncosted or coalesce(x.wages_pence, 0) + coalesce(x.employer_pence, 0) > 0),
-  p as materialized (
-    select w.membership_id, bit_or(1 << (array_position(array['rooms', 'food_drink', 'events', 'spa', 'other', 'shared'], w.area) - 1)) as parts
-    from w where not w.agency group by w.membership_id
-  )
-  select array(select (select count(*) from p where p.parts & s.s <> 0)::integer from generate_series(1, 63) s(s) order by s.s)
-    || (select count(distinct w.membership_id) from w where w.agency)::integer
-    || private.fin_account_people(p_org, p_location, p_month)
-    || private.fin_typed_people(p_org, p_location, date_trunc('month', p_month)::date)
-    || (select count(distinct w.membership_id) from w where w.paid)::integer;
-$$;
-
-revoke all on function private.fin_wage_people(uuid, uuid, date), private.fin_wage_rows(uuid, uuid, date) from public, anon, authenticated;
+revoke all on function private.fin_wage_parts(uuid, date), private.fin_wage_people(uuid, uuid, date), private.fin_wage_rows(uuid, uuid, date) from public, anon, authenticated;

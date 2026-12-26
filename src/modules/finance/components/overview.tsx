@@ -14,7 +14,7 @@ import { loadBudgets, loadPlan } from "../budget-load";
 import { loadBills, loadMonth, refreshMonth } from "../data";
 import { foodMargin } from "../key-figures";
 import { unitWords } from "../key-words";
-import { monthGaps } from "../month-gaps";
+import { gapsOf, monthGaps } from "../month-gaps";
 import { addMonths, formatMonth } from "../months";
 import {
   dueSoon,
@@ -91,7 +91,7 @@ export async function Overview({
   const words = formatMonth(month);
   const base = `/app/${ws.organisation.slug}/finance`;
   const query = `month=${month.slice(0, 7)}&property=${place ?? "all"}`;
-  const asked = monthGaps(setup, gaps, month);
+  const asked = gapsOf(monthGaps(setup, gaps, month), place);
   const places: Place[] = asked.whole
     ? []
     : shown.map((l, i) => {

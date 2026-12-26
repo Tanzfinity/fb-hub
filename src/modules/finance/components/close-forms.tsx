@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Field, Input } from "@/components/ui/form-controls";
 import { formatDate } from "@/core/time";
-import { closeMonth, reopenDay, reopenMonth, saveClosedDays } from "../actions";
+import { closeMonth, releaseWages, reopenDay, reopenMonth, saveClosedDays } from "../actions";
 import { formatMonth } from "../months";
 
 type At = { orgSlug: string; place: string; month: string };
@@ -21,7 +21,23 @@ function Hidden({ orgSlug, place, month }: At) {
   );
 }
 
-export function CloseMonthForm({ askDays, ...at }: At & { askDays: boolean }) {
+/** Gives out the wage totals of a month that somebody without pay access closed. */
+export function ReleaseWagesForm(at: At) {
+  const t = useTranslations("finance.pl.close");
+  return (
+    <ActionForm action={releaseWages}>
+      <Hidden {...at} />
+      <p className="text-muted-foreground max-w-xl text-sm">{t("releaseHint")}</p>
+      <SubmitButton className="self-start">{t("release")}</SubmitButton>
+    </ActionForm>
+  );
+}
+
+export function CloseMonthForm({
+  askDays,
+  seesPay,
+  ...at
+}: At & { askDays: boolean; seesPay: boolean }) {
   const t = useTranslations("finance.pl.close");
   return (
     <ActionForm action={closeMonth}>
@@ -43,6 +59,9 @@ export function CloseMonthForm({ askDays, ...at }: At & { askDays: boolean }) {
           <Input name="reason" maxLength={300} autoComplete="off" />
         </Field>
       </div>
+      <p className="text-muted-foreground max-w-xl text-sm">
+        {t(seesPay ? "wagesWithPay" : "wagesWithoutPay")}
+      </p>
       <SubmitButton className="self-start">
         {t("button", { month: formatMonth(at.month) })}
       </SubmitButton>

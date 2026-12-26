@@ -13,6 +13,7 @@ import {
   nothingSpentSchema,
   openDaySchema,
   regularCostSchema,
+  releaseSchema,
   reopenSchema,
   salesSchema,
   sourceSchema,
@@ -230,6 +231,20 @@ export async function reopenMonth(_: ActionResult, fd: FormData): Promise<Action
     });
     if (error) return refuse(error, t);
     return { message: t("pl.close.reopened") };
+  });
+}
+
+/** Gives people with "See wage totals" the wages of a closed month. The database checks for pay access. */
+export async function releaseWages(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
+    const { locationId, month } = await read(fd, releaseSchema, t);
+    const { error } = await supabase.rpc("fin_release_wages", {
+      p_org: ws.organisation.id,
+      p_location: locationId,
+      p_month: month,
+    });
+    if (error) return refuse(error, t);
+    return { message: t("pl.close.released") };
   });
 }
 

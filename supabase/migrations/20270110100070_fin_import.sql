@@ -22,7 +22,7 @@
 --  * people: how many people the wages of an import are for, as somebody who may import says. It alone decides whether
 --    somebody with finance.wage_totals sees them (6/7). Empty is hidden. It is not carried over to a new file, and it goes
 --    when an account that was matched to wages no longer is: what is left could be one person's pay. A locked month
---    keeps the number that it was locked with (fin_months.pay_people).
+--    keeps the number that it was locked with (fin_months.pay).
 --  * The audit log gets no names and no amounts.
 -- Tests: supabase/tests/fin_import_test.sql.
 

@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 6/6: reading the profit and loss, and closing a month.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 6.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (16/16)". Development database only.
+-- Self-rolling-back. success → "FINANCE PERIODS TESTS PASSED (17/17)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -159,7 +159,7 @@ begin
   if v = '' then passed := passed + 1; else fails := fails || ('P4' || v); end if;
 
   -- P5 pay when reading: the owner sees everything; "See wage totals" shows the kitchen and one amount for the hidden groups
-  -- (one shared person is hidden, the five at the desk with them), the same in an open month (April) and a locked one (May).
+  -- (one shared person is hidden, the five at the desk with them) in a month closed with pay access (May), and nothing of an open one (April).
   v := '';
   r := pg_temp.pl(ug, org, loc, '2026-05-01', 'wages'); if r <> 'all hidden locked, food_drink hidden locked, rooms hidden locked, shared hidden locked' then v := v || ' without ' || r; end if;
   perform set_config('request.jwt.claims', '', true);
@@ -170,7 +170,7 @@ begin
     r := pg_temp.pl(ug, org, loc, split_part(k, ' ', 1)::date, 'employer_costs'); if r <> 'none' then v := v || ' employer costs ' || r; end if;
     -- 6 x (100,000 + 10,185) = 661,110; 800,000 of wages and 5 x 10,185 + (300,000 - 41,700) x 15% + (300,000 - 52,000) x 3% = 97,110
     r := pg_temp.pl(ug, org, loc, split_part(k, ' ', 1)::date, 'wages');
-    if r <> replace('all 897110 X, food_drink 661110 X, rooms hidden X, shared hidden X', 'X', split_part(k, ' ', 2)) then v := v || ' ' || k || ' ' || r; end if;
+    if r <> (case when k like '%open' then 'all hidden open, rooms hidden open, shared hidden open' else 'all 897110 locked, food_drink 661110 locked, rooms hidden locked, shared hidden locked' end) then v := v || ' ' || k || ' ' || r; end if;
   end loop;
   if v = '' then passed := passed + 1; else fails := fails || ('P5' || v); end if;
 
@@ -180,14 +180,14 @@ begin
   select count(*) into n from private.fin_month_rows where location_id = loc and month between '2026-01-01' and '2026-12-01';
   if r = n || ' 12 2160000' and n > 90 then passed := passed + 1; else fails := fails || ('P6 ' || r || ' of ' || n); end if;
 
-  -- P7 the whole business: each property as if read alone; raising the limit hides more at once, also in locked months
+  -- P7 the whole business: each property as if read alone; raising the limit changes nothing that was given out, and counts for the next time
   v := '';
   insert into public.role_permissions (organisation_id, role_id, permission_key)
   select org, id, 'locations.access_all' from public.roles where organisation_id = org and key = 'general_manager';
   r := pg_temp.pl(ug, org, null, '2026-05-01', 'wages');
-  if r <> 'all 897110 locked, all hidden open, food_drink 661110 locked, rooms hidden locked, shared hidden locked, shared hidden open' then v := v || ' business ' || r; end if;
+  if r <> 'all 897110 locked, all hidden open, all hidden open, food_drink 661110 locked, rooms hidden locked, rooms hidden open, shared hidden locked, shared hidden open' then v := v || ' business ' || r; end if;
   perform pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 7}'));
-  r := pg_temp.pl(ug, org, loc, '2026-05-01', 'wages'); if r <> 'all 1558220 locked, food_drink hidden locked, rooms hidden locked, shared hidden locked' then v := v || ' limit raised ' || r; end if;
+  r := pg_temp.pl(ug, org, loc, '2026-05-01', 'wages'); if r <> 'all 897110 locked, food_drink 661110 locked, rooms hidden locked, shared hidden locked' then v := v || ' limit raised ' || r; end if;
   update private.fin_settings set min_pay_group = 5 where organisation_id = org;
   if v = '' then passed := passed + 1; else fails := fails || ('P7' || v); end if;
 
@@ -260,9 +260,35 @@ begin
   end loop;
   if v = '' then passed := passed + 1; else fails := fails || ('P13' || v); end if;
 
-  -- P14 how many people were counted, and nothing about any of them, is kept with a locked month; none of it reaches a browser
+  -- P17 closed by somebody who can't see pay: no wage totals until somebody who can gives them out, once
   v := '';
-  if not exists (select 1 from private.fin_months m where m.status = 'locked' and m.location_id = loc and cardinality(m.pay_people) = 67 and m.pay_people[63] = 12) then v := v || ' no counts;'; end if;
+  k := format('select public.fin_release_wages(%L, %L, %L)', org, loc, '2026-10-01');
+  if pg_temp.as_user(uo, k) not like 'ERR:22023:Close the month first.%' then v := v || ' an open month;'; end if;
+  r := pg_temp.close(ug, org, loc, '2026-10-01', 'locked'); if r <> '' then v := v || ' close ' || r; end if;
+  r := pg_temp.pl(ug, org, loc, '2026-10-01', 'wages'); if r ~ '[0-9]' or r not like 'all hidden locked%' then v := v || ' shown ' || r; end if;
+  r := pg_temp.as_user(uo, format('select string_agg(distinct coalesce(wages_released::text, %L), %L) from public.fin_profit_and_loss(%L, %L, %L, %L)', 'open', ',', org, loc, '2026-10-01', '2026-11-01')); if r <> 'false,open' then v := v || ' says ' || r; end if;
+  if pg_temp.as_user(ug, k) not like 'ERR:42501%' or pg_temp.as_user(ub, k) not like 'ERR:42501%' or pg_temp.as_user(uo, k, 'aal1') not like 'ERR:42501%' or pg_temp.as_user(ud, k) not like 'ERR:42501%' then v := v || ' given out without pay access;'; end if;
+  r := pg_temp.as_user(uo, k); if r <> '' then v := v || ' give ' || r; end if;
+  r := pg_temp.pl(ug, org, loc, '2026-10-01', 'wages'); if r !~ '^all [0-9]+ locked, food_drink [0-9]+ locked, rooms hidden locked, shared hidden locked$' then v := v || ' given ' || r; end if;
+  if pg_temp.as_user(uo, k) not like 'ERR:22023:%given out already%' then v := v || ' twice;'; end if;
+  if (select count(*) from public.audit_logs a where a.organisation_id = org and a.entity_type = 'fin_months' and a.changes::text ~ 'wages_released' and (a.changes - 'fields') = '{}') <> 1 then v := v || ' audit;'; end if;
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, id, 'finance.manage' from public.roles where organisation_id = org and key = 'general_manager' on conflict do nothing;
+  if pg_temp.close(ug, org, loc, '2026-10-01', 'open', 'Look') not like 'ERR:42501:The wage totals%' then v := v || ' reopened without pay access;'; end if;
+  perform set_config('request.jwt.claims', '', true);
+  delete from public.role_permissions p using public.roles q where q.id = p.role_id and q.organisation_id = org and q.key = 'general_manager' and p.permission_key = 'finance.manage';
+  r := pg_temp.close(uo, org, loc, '2026-10-01', 'open', 'Look'); if r <> '' then v := v || ' reopen ' || r; end if;
+  r := pg_temp.pl(ug, org, loc, '2026-10-01', 'wages'); if r ~ '[0-9]' then v := v || ' open again ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('P17' || v); end if;
+
+  -- P14 who was counted, and no amount of any of them, is kept with a locked month; none of it reaches a browser, nor does the release table
+  v := '';
+  if not exists (select 1 from private.fin_months m where m.status = 'locked' and m.location_id = loc and (select count(*) from jsonb_array_elements(m.pay -> 'people') q where q ->> 'a' <> '0') = 12) then v := v || ' nobody counted;'; end if;
+  if exists (select 1 from private.fin_months m cross join jsonb_array_elements(m.pay -> 'people') p cross join jsonb_object_keys(p) f where f not in ('p', 'a', 'g', 'h')) then v := v || ' more is kept;'; end if;
+  foreach r in array array['select count(*) from private.fin_releases', 'delete from private.fin_releases returning 1', format('select private.fin_release(%L)', gen_random_uuid())] loop
+    foreach b1 in array array[uo, ug] loop if pg_temp.as_user(b1, r) not like 'ERR:42501%' then v := v || ' ' || r; end if; end loop;
+  end loop;
+  if (select count(*) from pg_class c where c.oid = 'private.fin_releases'::regclass and c.relrowsecurity) <> 1 then v := v || ' no RLS;'; end if;
   if to_regclass('private.fin_lock_people') is not null then v := v || ' amounts by person;'; end if;
   if pg_temp.as_user(ug, 'select count(*) from private.fin_months') not like 'ERR:42501%' then v := v || ' table;'; end if;
   if pg_temp.as_user(ug, format('select string_agg(to_jsonb(x)::text, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x', ' ', org, loc, '2026-05-01', '2026-05-01')) ~ 'person|people":' then v := v || ' answer;'; end if;
@@ -290,7 +316,7 @@ begin
   r := pg_temp.as_user(ub, format('select public.fin_save_sales(%L, %L, %L, %L, 1)', org_b, loc_b, 'sales_rooms', '2026-03-01')); if r not like 'ERR:22023%closed%' then v := v || ' into a locked month ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P16' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/16): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE PERIODS TESTS PASSED (%/16)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE PERIODS TESTS FAILED (%/17): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE PERIODS TESTS PASSED (%/17)', passed;
 end;
 $t$;

@@ -9,7 +9,13 @@ import { missingByProperty } from "../missing";
 import { addMonths, formatMonth } from "../months";
 import { WHOLE_BUSINESS } from "../schemas";
 import type { FinanceSetup } from "../setup";
-import { ClosedDaysForm, CloseMonthForm, OpenDayForm, ReopenMonthForm } from "./close-forms";
+import {
+  ClosedDaysForm,
+  CloseMonthForm,
+  OpenDayForm,
+  ReleaseWagesForm,
+  ReopenMonthForm,
+} from "./close-forms";
 
 const DAYS_NAMED = 5;
 
@@ -88,10 +94,14 @@ export async function CloseMonth({
               p.at && t("closedOn", { when: formatDateTime(p.at) }),
               p.days > 0 && t("withDays", { count: p.days }),
               p.changed && t("changed"),
+              setup.sees_pay && !p.released && t("notReleased"),
             ]
               .filter(Boolean)
               .join(" ");
-            return manage && bills ? (
+            const release = bills && setup.sees_pay && !p.released;
+            // What was given out is changed by somebody who can see pay.
+            const reopen = manage && bills && (!p.released || setup.sees_pay);
+            return release || reopen ? (
               <OpenRow
                 phoneFit
                 key={at.place}
@@ -99,16 +109,19 @@ export async function CloseMonth({
                 meta={meta}
                 word={word}
                 closeLabel={t("hide")}
-                openLabel={t("openLabel")}
+                openLabel={t(release ? "releaseLabel" : "openLabel")}
               >
-                <ReopenMonthForm {...at} />
+                <div className="flex flex-col gap-6">
+                  {release ? <ReleaseWagesForm {...at} /> : null}
+                  {reopen ? <ReopenMonthForm {...at} /> : null}
+                </div>
               </OpenRow>
             ) : (
               <ActionRow
                 phoneFit
                 key={at.place}
                 title={name}
-                meta={`${meta} ${t("noReopen")}`}
+                meta={`${meta} ${t(manage && bills ? "noReopenPay" : "noReopen")}`}
                 word={word}
               />
             );
@@ -163,7 +176,9 @@ export async function CloseMonth({
               openLabel={mayClose ? t("closeLabel") : t("daysLabel")}
             >
               <div className="flex flex-col gap-6">
-                {mayClose ? <CloseMonthForm {...at} askDays={free.length > 0} /> : null}
+                {mayClose ? (
+                  <CloseMonthForm {...at} askDays={free.length > 0} seesPay={setup.sees_pay} />
+                ) : null}
                 {free.length ? <ClosedDaysForm {...at} days={free} /> : null}
                 {p.place ? <OpenDayForm {...at} first={month} last={last} /> : null}
               </div>

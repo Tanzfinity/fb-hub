@@ -29,7 +29,7 @@ import {
 } from "@/modules/finance/missing";
 import { isBelowEbitda, type LineKey } from "@/modules/finance/statement";
 import { formatMonth, monthOf, parseMonth } from "@/modules/finance/months";
-import { monthGaps } from "@/modules/finance/month-gaps";
+import { gapsOf, monthGaps } from "@/modules/finance/month-gaps";
 import { financeGate } from "@/modules/finance/open";
 import { placeFrom } from "@/modules/finance/profit-loss";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
@@ -117,8 +117,17 @@ export default async function FinancePage({
             <h2 id="missing" className="scroll-mt-24 text-xl font-bold">
               {t("missingTitle", { month: formatMonth(month) })}
             </h2>
-            <Suspense key={month} fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}>
-              <Missing ws={ws} setup={setup} month={month} now={monthOf(today)} />
+            <Suspense
+              key={`${month} ${place}`}
+              fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}
+            >
+              <Missing
+                ws={ws}
+                setup={setup}
+                place={place ?? null}
+                month={month}
+                now={monthOf(today)}
+              />
             </Suspense>
           </section>
         </>
@@ -192,11 +201,14 @@ const RECORDS: Partial<
 async function Missing({
   ws,
   setup,
+  place: only,
   month,
   now,
 }: {
   ws: Workspace;
   setup: FinanceSetup;
+  /** null: the whole business. */
+  place: string | null;
   month: string;
   now: string;
 }) {
@@ -205,7 +217,10 @@ async function Missing({
   const loaded = await loadMonth(ws, setup, month);
   if (loaded === null) return <Alert tone="warning">{tf("busy")}</Alert>;
   const { workedOutAt, current } = loaded;
-  const { whole, properties, missing, days, complete } = monthGaps(setup, loaded, month);
+  const { whole, properties, missing, days, complete } = gapsOf(
+    monthGaps(setup, loaded, month),
+    only,
+  );
   const words = formatMonth(month);
   const when = workedOutAt ? formatDateTime(workedOutAt) : null;
   const stale = current ? null : (
@@ -227,7 +242,7 @@ async function Missing({
     (line === "agency" || !isPayLine(line) || setup.sees_pay) &&
     (!isBelowEbitda(line) || setup.whole_business);
   const said = loaded.rows
-    .filter((r) => r.source === "nothing_spent")
+    .filter((r) => r.source === "nothing_spent" && (only === null || r.location_id === only))
     .map((r) => ({
       place: r.location_id,
       line: r.line as LineKey,
@@ -253,15 +268,17 @@ async function Missing({
       ))}
     </ListRows>
   ) : null;
-  const only = whole ? <p>{t("wholeAccounts", { month: words })}</p> : null;
+  const accounts = whole ? <p>{t("wholeAccounts", { month: words })}</p> : null;
   if (complete && current)
     return (
       <>
         <TintBox heading="h3" tone="peach" title={t("complete")}>
           <BoxBody>
-            {only}
+            {accounts}
             <p>
-              {t(setup.whole_business ? "completeBody" : "completeBodyProperty", { month: words })}
+              {t(setup.whole_business && only === null ? "completeBody" : "completeBodyProperty", {
+                month: words,
+              })}
             </p>
           </BoxBody>
         </TintBox>
@@ -373,7 +390,7 @@ async function Missing({
   return (
     <>
       {stale}
-      {only}
+      {accounts}
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         {places.map((place) => {
           const list = missing.get(place.id) ?? [];

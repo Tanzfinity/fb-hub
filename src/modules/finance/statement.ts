@@ -126,6 +126,8 @@ export type Note = (typeof NOTES)[number];
 /** Why pay is hidden (the source of a hidden row); messages: finance.hidden. */
 export const HIDDEN_REASONS = [
   "no_wage_totals",
+  "not_released",
+  "pay_changed",
   "few_people",
   "hidden_with_others",
   "few_agency",
@@ -136,6 +138,7 @@ export const HIDDEN_REASONS = [
   "people_not_entered",
   "accounts_agency",
   "property_pay_recorded",
+  "business_pay_shown",
   "accounts_not_matched",
   "budget_not_approved",
   "budget_not_used",
@@ -143,6 +146,8 @@ export const HIDDEN_REASONS = [
   "budget_agency",
   "budget_mixed",
   "budget_whole_business",
+  "budget_approved_unseen",
+  "budget_changed",
 ] as const;
 
 export type RowStatus =

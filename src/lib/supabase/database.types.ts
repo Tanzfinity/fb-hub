@@ -3345,6 +3345,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      fin_release_wages: {
+        Args: { p_org: string; p_location: string | null; p_month: string };
+        Returns: undefined;
+      };
       fin_sales: {
         Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
         Returns: {
@@ -3450,6 +3454,7 @@ export type Database = {
           changed_since_lock: boolean;
           worked_out_at: string | null;
           lock_missing_days: number | null;
+          wages_released: boolean | null;
         }[];
       };
       fs_cleaning_schedule: {

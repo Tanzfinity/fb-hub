@@ -71,11 +71,12 @@ export function overviewRows(view: PlView, plan: PlView | null, open: boolean): 
 
 /**
  * What the business itself sold and paid, outside its properties: with it, the properties add up to the EBITDA of the business.
- * null when there is nothing. Hidden pay stays hidden, as everywhere.
+ * null when there is nothing. Hidden pay stays hidden, as everywhere; a month without a release says so for every place, whether
+ * there is pay or not, so that alone is nothing.
  */
 export function businessOwn(rows: FinRow[], seesPay: boolean): PlView | null {
   const own = rows.filter((r) => r.locationId === null && r.source !== ANYWHERE);
-  if (!own.length) return null;
+  if (own.every((r) => r.source === "not_released")) return null;
   const view = buildView(own, { place: null, seesPay, inUse: () => [] });
   const none = (["sales", "ebitda"] as const).every((k) => groupOf(view, k).pence === 0);
   return none ? null : view;

@@ -189,6 +189,8 @@ export type PlaceMonth = {
   changed: boolean;
   /** Closed with this many days without takings. */
   days: number;
+  /** Closed, and people with "See wage totals" have its wage totals. */
+  released: boolean;
 };
 export type FinanceRows = {
   rows: FinRow[];
@@ -233,6 +235,7 @@ export async function loadRows(
       at: r.worked_out_at,
       changed: r.changed_since_lock === true,
       days: r.lock_missing_days ?? 0,
+      released: r.wages_released === true,
     });
   const times = [...months.values()].flatMap((m) => (m.status !== "locked" && m.at ? [m.at] : []));
   return {

@@ -72,6 +72,7 @@ const CASES = [
     { locationId: ID, name: "Rent", line: "rent", net: "9500", from: "2026-01-01" },
   ],
   ["closeMonth", "finance.bills", "fin_set_month_status", { locationId: ID, month: "2026-11-01" }],
+  ["releaseWages", "finance.bills", "fin_release_wages", { locationId: ID, month: "2026-11-01" }],
   [
     "saveClosedDays",
     "finance.bills",

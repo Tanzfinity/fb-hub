@@ -102,7 +102,19 @@ begin
       select pg_temp.as_user(p_uid, format('select public.fin_ready_budget_part(%L, %L, %L, %L, %L)', p_org, p_id, p_area, p_ready, (select q.revision from private.fin_budget_parts q where q.budget_id = p_id and q.area = p_area)));
     $b$;
     -- A draft becomes the approved budget of its place without anybody, to look at it as one. Undo with pg_temp.draft().
-    create function pg_temp.approved(p_id uuid) returns void language sql as $b$ update private.fin_budgets set status = 'approved', approved_at = now() where id = p_id $b$;
+    -- What approving it decides about its wages, for this person.
+    create function pg_temp.decided(p_uid uuid, p_id uuid) returns void language plpgsql as $b$
+    declare w record;
+    begin
+      perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+      select x.why, x.months into w from private.fin_budgets b cross join lateral private.fin_budget_wages(b) x where b.id = p_id;
+      update private.fin_budgets set wages_why = w.why, wage_months = w.months where id = p_id;
+    end $b$;
+    create function pg_temp.approved(p_id uuid, p_uid uuid default null) returns void language plpgsql as $b$
+    begin
+      update private.fin_budgets set status = 'approved', approved_at = now() where id = p_id;
+      if p_uid is not null then perform pg_temp.decided(p_uid, p_id); end if;
+    end $b$;
     create function pg_temp.draft(p_id uuid) returns void language sql as $b$ update private.fin_budgets set status = 'draft', approved_at = null where id = p_id $b$;
     -- "area line month amount-or-status source" as this person reads it.
     create function pg_temp.seen(p_uid uuid, p_org uuid, p_id uuid, p_line text, p_month int) returns text language plpgsql as $b$
@@ -199,7 +211,7 @@ begin
   v := '';
   if pg_temp.budget(uw, org, d2) ~ '250000' then v := v || ' to a reader of totals;'; end if;
   r := pg_temp.seen(uw, org, d2, 'wages', 4); if r <> 'food_drink hidden budget_not_approved, shared hidden budget_not_approved' then v := v || ' draft ' || r; end if;
-  perform pg_temp.approved(d2);
+  perform pg_temp.approved(d2, uo);
   r := pg_temp.seen(uw, org, d2, 'wages', 4); if r <> 'food_drink hidden budget_mixed, shared hidden budget_mixed' then v := v || ' mixed ' || r; end if;
   perform pg_temp.draft(d2);
   r := pg_temp.seen(uo, org, d2, 'wages', 4); if r <> 'food_drink 624000, shared 250000' then v := v || ' owner ' || r; end if;
@@ -213,11 +225,15 @@ begin
     update private.fin_budgets b set status = k, approved_at = case when k = 'replaced' then now() end where b.id = d1;
     r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden budget_not_approved, shared hidden budget_not_approved' then v := v || ' ' || k || ' ' || r; end if;
   end loop;
-  update private.fin_budgets b set wage_people = null where b.id = d1; perform pg_temp.approved(d1);
+  update private.fin_budgets b set wage_people = null where b.id = d1; perform pg_temp.approved(d1, uo);
   r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden budget_people, shared hidden budget_people' then v := v || ' no number ' || r; end if;
   update private.fin_budgets b set wage_people = 4 where b.id = d1;
+  r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden budget_people, shared hidden budget_people' then v := v || ' decided again ' || r; end if;
+  perform pg_temp.approved(d1, uo);
   r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden few_people, shared hidden few_people' then v := v || ' four ' || r; end if;
-  update private.fin_budgets b set wage_people = 7 where b.id = d1;
+  update private.fin_budgets b set wage_people = 7 where b.id = d1; perform pg_temp.approved(d1, uw);
+  r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'food_drink hidden budget_approved_unseen, shared hidden budget_approved_unseen' then v := v || ' approved unseen ' || r; end if;
+  perform pg_temp.approved(d1, uo);
   r := pg_temp.seen(uw, org, d1, 'wages', 1); if r <> 'all 900000, food_drink hidden hidden_with_others, shared hidden hidden_with_others' then v := v || ' seven ' || r; end if;
   if pg_temp.budget(uw, org, d1) ~ '600000|300000' then v := v || ' parts;'; end if;
   if pg_temp.budget(ug, org, d1) ~ '900000' then v := v || ' the general manager reads the total;'; end if;
@@ -457,7 +473,7 @@ begin
   r := pg_temp.start(uw, org, jsonb_build_object('location_id', loc, 'year', y, 'name', 'Small', 'from', 'budget', 'budget_id', dc, 'reason', 'Look')); if r like 'ERR%' then v := v || ' copy ' || r; end if; d5 := pg_temp.id(r);
   if (select b.wage_people from private.fin_budgets b where b.id = d5) is not null then v := v || ' the number came along;'; end if;
   if pg_temp.assume(uw, org, d5, '{"wage_people": 60}') not like 'ERR:42501%' then v := v || ' typed the number;'; end if;
-  perform pg_temp.draft(d1); perform pg_temp.approved(d5);
+  perform pg_temp.draft(d1); perform pg_temp.approved(d5, uo);
   r := pg_temp.seen(uw, org, d5, 'wages', 1); if r <> 'food_drink hidden budget_people, shared hidden budget_people' then v := v || ' shows ' || r; end if;
   perform pg_temp.draft(d5); perform pg_temp.approved(d1);
   r := pg_temp.start(uw, org, jsonb_build_object('year', y, 'name', 'Same place', 'from', 'budget', 'budget_id', dc)); if (select b.wage_people from private.fin_budgets b where b.id = pg_temp.id(r)) is distinct from 60 then v := v || ' the same place ' || r; end if;
@@ -629,6 +645,8 @@ begin
   end loop;
   -- a total of wages only where the budget counts, so two approved ones are not compared either; and only those weeks go to the Rota
   update private.fin_budgets b set wage_people = 60 where b.id in (d5, d6);
+  update private.fin_budgets b set wage_months = '{}' where b.organisation_id = org;   -- as if none was approved before them
+  perform pg_temp.decided(uo, d5), pg_temp.decided(uo, d6);
   if pg_temp.seen(uw, org, d5, 'wages', 3) !~ 'all [0-9]+' or pg_temp.seen(uw, org, d5, 'wages', 5) !~ 'budget_not_used' or pg_temp.seen(uw, org, d5, 'wages', 5) ~ 'all [0-9]+' then v := v || ' totals ' || pg_temp.seen(uw, org, d5, 'wages', 3) || '; ' || pg_temp.seen(uw, org, d5, 'wages', 5); end if;
   r := pg_temp.as_user(uo, format('select max(q.week_start) + 6 from public.fin_budget_to_rota(%L, %L, false) q', org, d5)); if r like 'ERR%' or r = '' or r::date >= make_date(y, 4, 1) then v := v || ' the rota until ' || r; end if;
   -- approved again later, the other way round

@@ -9724,7 +9724,7 @@
           },
           "pay": {
             "title": "Decide who sees wages",
-            "body": "Wages, and the profit after them, are hidden from everyone who can't see pay. To show somebody totals only, an owner ticks <b>See wage totals</b> on the page of their role. Under <b>Wage totals</b>, choose how many people a total must hold: 5 or more. Only somebody who can see pay can lower the number again, and never below 5. Wages from the accounts of the whole business, or typed for it, show only in a month where no property has any wages recorded. By comparing totals over time, somebody could still work out what one person is paid."
+            "body": "Wages, and the profit after them, are hidden from everyone who can't see pay. To show somebody totals only, an owner ticks <b>See wage totals</b> on the page of their role. Under <b>Wage totals</b>, choose how many people a total must hold: 5 or more. Only somebody who can see pay can lower the number again, and never below 5. Totals show once somebody who can see pay has closed the month, for each property and for the business itself, and later changes don't move them. The wages of the whole business as one amount and those of a property never both show. By comparing totals over time, somebody could still work out what one person is paid."
           },
           "missing": {
             "title": "See what a month still needs",
@@ -9779,7 +9779,7 @@
           },
           "pay": {
             "title": "Enter wages, if you can see pay",
-            "body": "Without Taventra Hub's own hours and pay, somebody who can see pay can enter wages here, as a bill or a monthly cost. Fill in <b>How many people is this for?</b> and count only the people this amount pays. It decides whether people who see wage totals, but not pay, see the month's total. If you can't see pay, leave wages out and don't put them under another cost, or others would see them. Agency staff are not entered here yet."
+            "body": "Without Taventra Hub's own hours and pay, somebody who can see pay can enter wages here, as a bill or a monthly cost. Fill in <b>How many people is this for?</b> and count only the people this amount pays. It decides whether people who see wage totals, but not pay, see the total once the month is closed. If you can't see pay, leave wages out and don't put them under another cost, or others would see them. Agency staff are not entered here yet."
           }
         }
       },
@@ -9808,11 +9808,11 @@
           },
           "close": {
             "title": "Close the month",
-            "body": "When the month has ended and nothing is missing, open the property and choose <b>Close</b>. If days without takings are left, confirm that the month is right without them. Budgeted costs without an amount are named, but don't stop you. The figures, and the counts of rooms, covers and hours, then stay as they are, also when a record changes later, and the page says that something has changed."
+            "body": "When the month has ended and nothing is missing, open the property and choose <b>Close</b>. If days without takings are left, confirm that the month is right without them. Budgeted costs without an amount are named, but don't stop you. The figures, and the counts of rooms, covers and hours, then stay as they are, also when a record changes later, and the page says that something has changed. When you can see pay, closing the month also shows its wages, as totals of enough people, to people with <b>See wage totals</b>. If somebody else closed it, open the property here and choose <b>Show the wage totals</b>."
           },
           "reopen": {
             "title": "Reopen it to correct something",
-            "body": "Somebody who manages Finance can reopen a closed month, and has to say why. The figures are worked out again from the records. Close it again when it is right."
+            "body": "Somebody who manages Finance can reopen a closed month, and has to say why. Once its wage totals were shown, only somebody who can also see pay can reopen or close it. The figures are worked out again from the records. Close it again when it is right. If the pay of only a few people changed, that total then stays hidden from people who can't see pay."
           },
           "download": {
             "title": "Download it",
@@ -9848,7 +9848,7 @@
           },
           "left": {
             "title": "When a figure is left out",
-            "body": "<b>Left out, and why</b> names the figures that can't be worked out, with the reason: a night without a hotel figure, a day without covers, or a missing cost. A figure without a budgeted cost says which one under its formula. TRevPAR and GOPPAR name a property without rooms, because its sales and costs are in them. A figure is never worked out from a part of the month. Figures that hold wages are hidden from anyone who can't see pay."
+            "body": "<b>Left out, and why</b> names the figures that can't be worked out, with the reason: a night without a hotel figure, a day without covers, or a missing cost. A figure without a budgeted cost says which one under its formula. TRevPAR and GOPPAR name a property without rooms, because its sales and costs are in them. A figure is never worked out from a part of the month. Figures that hold wages are hidden from anyone who can't see pay. With <b>See wage totals</b> they show once the month is closed."
           }
         }
       },
@@ -9877,7 +9877,7 @@
           },
           "people": {
             "title": "Say how many people the wages are for",
-            "body": "When an account is matched to wages or employer costs, you are asked <b>How many people are the wages in these accounts for?</b> Count only the people these wages pay, without agency staff. If you save several months at once, give the number for the month with the fewest people. It decides whether people who see wage totals, but not pay, see the total. If you leave it empty, the wages stay hidden from them. To add or correct the number later, open the month under <b>Accounts uploaded</b>. A new file for the month needs the number again, and so does a month where an account no longer counts as wages."
+            "body": "When an account is matched to wages or employer costs, you are asked <b>How many people are the wages in these accounts for?</b> Count only the people these wages pay, without agency staff. If you save several months at once, give the number for the month with the fewest people. It decides whether people who see wage totals, but not pay, see the total once the month is closed. If you leave it empty, the wages stay hidden from them. To add or correct the number later, open the month under <b>Accounts uploaded</b>. A new file for the month needs the number again, and so does a month where an account no longer counts as wages."
           },
           "month": {
             "title": "Say that it is one month, and save",
@@ -9921,11 +9921,11 @@
           },
           "pay": {
             "title": "Who sees wages",
-            "body": "Wages show only to people who can see pay. With <b>See wage totals</b> a person sees one total in the approved budget, once somebody who can see pay has said how many employees it is for. Everybody else sees <b>Hidden</b>, also for EBITDA."
+            "body": "Wages show only to people who can see pay. With <b>See wage totals</b> a person sees one total in the approved budget, once somebody who can see pay has said how many employees it is for, and somebody who can see pay has approved it. A new version with other wages keeps them hidden. Everybody else sees <b>Hidden</b>, also for EBITDA."
           },
           "compare": {
             "title": "Compare it with what happens",
-            "body": "The <b>Profit and loss</b> shows the approved budget and the difference beside each amount, with <b>Better than budget</b> or <b>Worse than budget</b> under it. Nothing entered counts as nothing spent. The approved wages can also become the weekly wage budgets in the Rota, when somebody accepts the offer on the budget's page."
+            "body": "The <b>Profit and loss</b> shows the approved budget and the difference beside each amount, with <b>Better than budget</b> or <b>Worse than budget</b> under it. A cost that nobody entered isn't compared. The approved wages can also become the weekly wage budgets in the Rota, when somebody accepts the offer on the budget's page."
           }
         }
       }
@@ -18053,6 +18053,8 @@
     },
     "hidden": {
       "no_wage_totals": "Hidden because it holds wages. The owner can let a role see wage totals.",
+      "not_released": "Wage totals show once somebody who can see pay has closed the month. Everything that holds wages shows then too.",
+      "pay_changed": "Hidden because the month was closed again and the pay of too few people changed. The difference could give somebody's pay away.",
       "few_people": "Hidden because the pay of too few people is in it.",
       "hidden_with_others": "Hidden to protect the pay in a smaller part of the business. It's in the total.",
       "few_agency": "Hidden because the pay of too few agency workers is in it. An agency's bill for them could give it away.",
@@ -18062,14 +18064,17 @@
       "people_not_typed": "Hidden because the wages typed for this month don't say how many people they are for. Somebody who can see pay can fill in \"How many people is this for?\" under Bills and monthly costs.",
       "people_not_entered": "Hidden because the accounts don't say how many people their wages are for. Somebody who manages Finance and can see pay can open the month under Accounts and fill in \"How many people are the wages in these accounts for?\".",
       "accounts_agency": "Hidden because the accounts have agency staff but no wages, so there is no number of people to go by. Only people who can see pay see it.",
-      "property_pay_recorded": "Hidden because wages are recorded for a single property in this month too, or for people without a property. The difference could give somebody's pay away.",
+      "property_pay_recorded": "Hidden because the wages of a single property show in this month too. The difference could give somebody's pay away.",
+      "business_pay_shown": "Hidden because the wages of the whole business show as one amount in this month. The difference could give somebody's pay away.",
       "accounts_not_matched": "Some accounts aren't matched yet. They could hold wages, so only people who can see pay see them.",
       "budget_not_approved": "Hidden until the budget is approved. Only the approved budget shows a wage total: comparing two versions could give somebody's pay away.",
       "budget_not_used": "Hidden because another approved budget is used for this month. Comparing the two could give somebody's pay away.",
       "budget_people": "Hidden because the budget doesn't say how many people its wages are for. Somebody who can see pay can start a new version and fill it in under What the budget assumes.",
       "budget_agency": "Hidden because agency staff are in this budget, and it doesn't say how many. Next to the wages in the Rota, the total could give one worker's pay away.",
       "budget_mixed": "Hidden because some of the wages in this budget were typed by somebody who can't see pay. Their own amounts could be taken from the total.",
-      "budget_whole_business": "Hidden because the budget of the whole business, less those of its properties, would give away the pay of the business itself."
+      "budget_whole_business": "Hidden because the budget of the whole business, less those of its properties, would give away the pay of the business itself.",
+      "budget_approved_unseen": "Hidden because the budget was approved by somebody who can't see pay. A new version can show the total when somebody who can see pay approves it.",
+      "budget_changed": "Hidden because an earlier approved budget showed another total for this month. The difference could give somebody's pay away."
     },
     "footNote": "Estimates for managing the business, not statutory accounts.",
     "wholeBusiness": "The whole business",
@@ -18942,6 +18947,14 @@
         "reopened": "The month is open again.",
         "noClose": "You can't close a month. Somebody who can add bills in Finance can.",
         "noReopen": "Only somebody who manages Finance can reopen it.",
+        "noReopenPay": "Its wage totals were given out, so only somebody who can see pay can reopen it.",
+        "notReleased": "Its wage totals are hidden from people with \"See wage totals\".",
+        "releaseLabel": "Open",
+        "release": "Show the wage totals",
+        "releaseHint": "People with \"See wage totals\" then see the wages this month was closed with, as totals of enough people. You can't take that back.",
+        "released": "The wage totals of this month show now.",
+        "wagesWithPay": "People with \"See wage totals\" then see this month's wages, as totals of enough people.",
+        "wagesWithoutPay": "You can't see pay, so wage totals stay hidden until somebody who can shows them here.",
         "unentered": "In the budget and not entered: {lines}. Add it before you close the month, or say that nothing was spent."
       },
       "closedDays": {
@@ -19353,7 +19366,7 @@
         "priceHint": "Added to stock, department costs and shared costs that you type. Never to rent, rates or insurance.",
         "energyHint": "Added to energy only.",
         "payHint": "Added to wages and employer costs. Only people who can see pay see it.",
-        "peopleHint": "Employees only, without agency staff. People with \"See wage totals\" see the total when there are enough.",
+        "peopleHint": "Employees only, without agency staff. People with \"See wage totals\" see the total when there are enough and somebody who can see pay approves the budget.",
         "save": "Save"
       },
       "parts": {

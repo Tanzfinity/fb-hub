@@ -144,7 +144,6 @@ create table private.fin_month_runs (
   location_id uuid,                       -- null = costs of the whole business
   month date not null check (extract(day from month) = 1),
   worked_out_at timestamptz not null default now(),
-  pay_people integer[],                   -- how many people the pay is for: private.fin_pay_people()
   seen bigint not null default 0,
   records text not null default '',       -- private.fin_records_stamp() when it started
   unique nulls not distinct (organisation_id, location_id, month),
@@ -190,7 +189,7 @@ language sql stable security definer set search_path = '' as $$
               else private.is_org_member(p_org) and private.has_permission(p_org, 'pay.manage') and private.session_is_aal2() end;
 $$;
 
--- Who may see wages as totals of enough people (private.fin_hide_pay). They need Finance itself too: require_finance.
+-- Who may see wages as totals of enough people (private.fin_release). They need Finance itself too: require_finance.
 create function private.fin_sees_wage_totals(p_org uuid)
 returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -329,40 +328,6 @@ language sql stable security definer set search_path = '' as $$
          else private.fin_area_of_kind(d.kind) end)
   from public.departments d where d.id = p_department;
 $$;
-
--- What a department is, and which one is the Spa, are changed outside Finance by people who may not see pay. Moving a department
--- moves its pay to another part, and one total less another could be one person's. So for them it stays where it was in Finance;
--- somebody with pay access moves it with fin_set_department_area().
-create function private.fin_keep_department_area()
-returns trigger
-language plpgsql security definer set search_path = '' as $$
-declare v_departments uuid[];
-begin
-  if tg_table_name = 'departments' then
-    v_departments := array[new.id];
-  elsif tg_op = 'INSERT' then
-    v_departments := array[new.department_id];
-  else
-    v_departments := array[old.department_id, new.department_id];
-  end if;
-  if (select auth.uid()) is not null and coalesce(private.module_enabled(new.organisation_id, 'finance'), false)
-     and not coalesce(private.fin_sees_pay(new.organisation_id), false) then
-    insert into private.fin_department_areas (department_id, organisation_id, area)
-    select d.id, d.organisation_id, private.fin_department_area(d.id) from public.departments d
-    where d.id = any (v_departments) and d.organisation_id = new.organisation_id
-      -- a department that nobody works in has no pay to move
-      and (exists (select 1 from public.employee_assignments a where a.department_id = d.id) or exists (select 1 from public.shifts s where s.department_id = d.id))
-    on conflict (department_id) do nothing;
-  end if;
-  return new;
-end;
-$$;
-create trigger fin_keep_department_area before update of kind on public.departments
-  for each row when (old.kind is distinct from new.kind) execute function private.fin_keep_department_area();
-create trigger fin_keep_spa_area before insert on public.spa_settings
-  for each row when (new.department_id is not null) execute function private.fin_keep_department_area();
-create trigger fin_keep_spa_area_changed before update of department_id on public.spa_settings
-  for each row when (old.department_id is distinct from new.department_id) execute function private.fin_keep_department_area();
 
 -- 'used' (it must be entered), 'not_used', 'business_wide' or 'both': what the business has said about a cost line in a month.
 -- 'both' is 'used', and says that the whole business has another cost on the same line: both count (4/7).

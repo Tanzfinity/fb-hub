@@ -7,8 +7,8 @@
 --  * A closed month keeps its counts, like its amounts (private.fin_months.counts): a day entered later, another source of wages or
 --    another number of rooms changes nothing until the month is reopened.
 --  * Rooms to sell have a start date (private.fin_rooms_to_sell). A month that is not closed keeps, for each day, the number of then.
---  * Hours are given to somebody who can see pay, and for a property whose wage total this person is shown in that month. For
---    everybody else they stay "hidden", in a closed month too.
+--  * Hours are given to somebody who can see pay, and with finance.wage_totals for a closed month whose release tells the wage total of the
+--    property: the hours that the month was closed with. For everybody else they stay "hidden".
 --  * No amounts and no names.
 -- Tests: supabase/tests/fin_key_figures_test.sql.
 
@@ -122,23 +122,19 @@ language plpgsql security definer set search_path = '' set jit = 'off' as $$
 declare
   v_m0 constant date := date_trunc('month', p_month)::date;
   v_pay boolean;
-  v_shown uuid[] := '{}';
 begin
   perform private.require_finance(p_org, 'finance.view', p_location);
   perform private.fin_check_months(p_org, p_month, p_month, 1);
   v_pay := coalesce(private.fin_sees_pay(p_org), false);
-  if not v_pay and coalesce(private.fin_sees_wage_totals(p_org), false) then
-    -- by the profit and loss itself, so that the two never differ
-    v_shown := array(select r.location_id from public.fin_profit_and_loss(p_org, p_location, v_m0, v_m0) r
-                     where r.location_id is not null and r.line in ('wages', 'employer_costs', 'accounts_not_matched')
-                     group by r.location_id having count(r.amount_pence) > 0 and not bool_or(r.area = 'all' and r.status = 'hidden'));
-  end if;
   return query
   select z.location_id, x.days, x.rooms_state, x.rooms_available, x.rooms_sold, x.rooms_missing, x.covers_state, x.covers, x.covers_missing,
-    case when v_pay or z.location_id = any (v_shown) then x.hours_state else 'hidden' end,
-    case when v_pay or z.location_id = any (v_shown) then x.minutes end
+    case when v_pay or h.shown then x.hours_state else 'hidden' end, case when v_pay or h.shown then x.minutes end
   from private.fin_scope(p_org, p_location, v_m0, v_m0) z
   left join private.fin_latest_months(p_org) m on m.location_id = z.location_id and m.month = z.month and m.status = 'locked'
+  -- the amounts together are the total when the row for the rest is not hidden
+  cross join lateral (select exists (select 1 from private.fin_releases r cross join lateral jsonb_populate_recordset(null::private.fin_row, r.cells) k
+                                     where r.month_id = m.id having count(k.amount_pence) > 0 and not bool_or(k.area = 'all' and k.status = 'hidden'))
+                        and m.counts is not null and coalesce(private.fin_sees_wage_totals(p_org), false) as shown) h
   cross join lateral jsonb_to_record(coalesce(m.counts, private.fin_count_month(p_org, z.location_id, v_m0)))
     as x(days integer, rooms_state text, rooms_available bigint, rooms_sold bigint, rooms_missing integer, covers_state text, covers bigint, covers_missing integer,
          hours_state text, minutes bigint)

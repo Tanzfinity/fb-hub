@@ -70,6 +70,9 @@ describe("profit this month", () => {
     // Nothing of its own, or only depreciation: no row.
     expect(businessOwn(HOUSE, true)).toBeNull();
     expect(businessOwn([row("depreciation", 5, { locationId: null })], true)).toBeNull();
+    // A month without a release says so for every place, whether it has pay or not.
+    const kept = { locationId: null, status: "hidden", source: "not_released" } as const;
+    expect(businessOwn([...HOUSE, row("wages", null, { ...kept, area: "all" })], false)).toBeNull();
     // Its own pay is as hidden as everywhere else.
     const pay = row("wages", null, { locationId: null, status: "hidden", source: "few_people" });
     expect(groupOf(businessOwn([...rows, pay], false)!, "ebitda").word).toBe("hidden");

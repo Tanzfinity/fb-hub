@@ -355,6 +355,7 @@ export const closeSchema = z.object({
   reason: optional(words("closeReason", 300)),
   confirmDays: tick,
 });
+export const releaseSchema = z.object({ locationId: place, month: month("month") });
 export const reopenSchema = z.object({
   locationId: place,
   month: month("month"),
