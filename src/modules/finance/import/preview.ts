@@ -1,5 +1,5 @@
 import { LEFT_OUT, matchOf, suggest, type Match, type MatchLine } from "./match";
-import { readAmounts, type MonthSum, type ParsedAccounts } from "./parse";
+import { readAmounts, type Answer, type MonthSum, type ParsedAccounts } from "./parse";
 
 /** What the preview shows and what is then saved: the page and the server work it out with the same functions. */
 
@@ -23,6 +23,12 @@ export function startingChoices(p: ParsedAccounts, check: ImportCheck): Choices 
   const saved = savedChoices(check);
   return Object.fromEntries(p.accounts.map((a) => [a.key, saved[a.key] ?? suggest(a)]));
 }
+
+/** An account that was matched before is an account: it is not asked again. */
+export const startingAnswers = (p: ParsedAccounts, check: ImportCheck): Record<string, Answer> => {
+  const saved = savedChoices(check);
+  return Object.fromEntries(p.questions.filter((k) => saved[k]).map((k) => [k, "account"]));
+};
 
 export const same = (a: Match | null | undefined, b: Match | null | undefined) =>
   (a?.line ?? null) === (b?.line ?? null) && (a?.area ?? null) === (b?.area ?? null);

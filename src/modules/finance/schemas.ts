@@ -297,10 +297,25 @@ const matches = z
   );
 const seen = z.string("matches").min(10, "matches").max(64, "matches");
 
+/** Whether each row in doubt is an account or a total, by its key, in JSON. */
+const answers = z
+  .string()
+  .optional()
+  .transform((v, ctx) => {
+    try {
+      return JSON.parse(v || "{}") as unknown;
+    } catch {
+      ctx.addIssue({ code: "custom", message: "matches" });
+      return z.NEVER;
+    }
+  })
+  .pipe(z.record(z.string().max(450), z.enum(["account", "total"]), "matches"));
+
 export const checkFileSchema = z.object({
   locationId: place,
   month: optional(month("month")),
   file: z.instanceof(File, { message: "file" }),
+  answers,
 });
 export const importSchema = checkFileSchema.extend({
   choices: matches,

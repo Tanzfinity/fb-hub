@@ -7,7 +7,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Alert } from "@/components/ui/feedback";
-import { Field, Input } from "@/components/ui/form-controls";
+import { Field, Input, Select } from "@/components/ui/form-controls";
 import { ActionRow, BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import type { ActionResult } from "@/core/action-result";
@@ -15,13 +15,14 @@ import { formatPence } from "@/core/money";
 import { formatDate } from "@/core/time";
 import { checkAccounts, importAccounts } from "../import/actions";
 import type { MatchLine } from "../import/match";
-import { ACCOUNTS_MAX_BYTES } from "../import/parse";
+import { ACCOUNTS_MAX_BYTES, answered, type AccountRow, type Answer } from "../import/parse";
 import {
   canSave,
   changedMatches,
   monthsOf,
   same,
   savedChoices,
+  startingAnswers,
   startingChoices,
   type Choices,
   type Preview,
@@ -34,7 +35,6 @@ import { MonthSelect } from "./cost-fields";
 type Place = { orgSlug: string; locationId: string; name: string };
 /** What one request can hold, with room for the other fields. */
 const REQUEST_MAX = 960 * 1024;
-const NAMES_SHOWN = 10;
 
 /**
  * Upload, preview, match, save. The file stays in the browser until "Save", and is sent a second time then: the
@@ -60,6 +60,7 @@ export function UploadAccounts({
     at: number;
   } | null>(null);
   const [choices, setChoices] = useState<Choices>({});
+  const [answers, setAnswers] = useState<Record<string, Answer>>({});
 
   const check = async (_: ActionResult, fd: FormData): Promise<ActionResult> => {
     const file = fd.get("file");
@@ -77,6 +78,10 @@ export function UploadAccounts({
           ? Object.fromEntries(Object.entries(start).map(([k, m]) => [k, k in old ? old[k] : m]))
           : start;
       });
+      setAnswers((old) => ({
+        ...startingAnswers(preview.parsed, preview.check),
+        ...(found ? old : {}),
+      }));
       setFound({
         file: copy,
         month: String(fd.get("month") ?? ""),
@@ -97,6 +102,8 @@ export function UploadAccounts({
         lines={lines}
         choices={choices}
         setChoices={setChoices}
+        answers={answers}
+        setAnswers={setAnswers}
         check={check}
         close={() => setFound(null)}
       />
@@ -140,11 +147,13 @@ function CheckedAccounts({
   place,
   file,
   month,
-  preview: { parsed, check: checked, file: name },
+  preview: { parsed: read, check: checked, file: name },
   now,
   lines,
   choices,
   setChoices,
+  answers,
+  setAnswers,
   check,
   close,
 }: {
@@ -156,6 +165,8 @@ function CheckedAccounts({
   lines: readonly SetupLine[];
   choices: Choices;
   setChoices: React.Dispatch<React.SetStateAction<Choices>>;
+  answers: Record<string, Answer>;
+  setAnswers: React.Dispatch<React.SetStateAction<Record<string, Answer>>>;
   check: (s: ActionResult, fd: FormData) => Promise<ActionResult>;
   close: () => void;
 }) {
@@ -167,6 +178,8 @@ function CheckedAccounts({
   // The form is gone and the answer is in its place: keyboard and screen readers go there.
   useEffect(() => title.current?.focus(), []);
 
+  const parsed = answered(read, answers);
+  const unanswered = parsed.questions.length > 0;
   const { mode, months, rows } = monthsOf(parsed, checked, choices);
   const saved = savedChoices(checked);
   const start = startingChoices(parsed, checked);
@@ -192,16 +205,9 @@ function CheckedAccounts({
     fd.set("locationId", place.locationId);
     fd.set("month", month);
     fd.set("file", file);
+    fd.set("answers", JSON.stringify(answers));
     return fd;
   };
-  const names = (list: string[]) =>
-    list.length > NAMES_SHOWN
-      ? t("andMore", {
-          names: list.slice(0, NAMES_SHOWN).join(", "),
-          count: list.length - NAMES_SHOWN,
-        })
-      : list.join(", ");
-
   return (
     <TintBox heading="h2" tone="peach" title={t("previewTitle")} count={t("notSaved")}>
       <BoxBody>
@@ -213,9 +219,6 @@ function CheckedAccounts({
             {t(`read.${parsed.debitCredit ? "debitCredit" : mode}`)}
           </p>
         </div>
-        {parsed.suspects.length ? (
-          <Alert tone="warning">{t("suspects", { names: names(parsed.suspects) })}</Alert>
-        ) : null}
         {parsed.unproved ? <Alert tone="warning">{t(`unproved.${parsed.unproved}`)}</Alert> : null}
         {wrong.length ? <Alert tone="warning">{t("differs")}</Alert> : null}
         {noOwn ? <Alert tone="warning">{t("noOwnTitle")}</Alert> : null}
@@ -243,11 +246,16 @@ function CheckedAccounts({
                 ? t("notCompared")
                 : m.difference !== 0
                   ? t("apart", { amount: formatPence(Math.abs(m.difference)) })
-                  : parsed.unproved
-                    ? t("checkPeriod")
-                    : t("agrees")
+                  : unanswered
+                    ? t("answerWord")
+                    : parsed.unproved
+                      ? t("checkPeriod")
+                      : t("agrees")
             }
-            alert={m.difference !== null && (m.difference !== 0 || parsed.unproved !== null)}
+            alert={
+              m.difference !== null &&
+              (m.difference !== 0 || unanswered || parsed.unproved !== null)
+            }
           />
         ))}
         {parsed.leftOut.length ? (
@@ -278,6 +286,17 @@ function CheckedAccounts({
           </OpenRow>
         ) : null}
       </OpenRows>
+      <Questions
+        accounts={read.accounts.filter((a) => read.questions.includes(a.key))}
+        answers={answers}
+        onChange={(key, answer) =>
+          setAnswers((old) => {
+            const next = { ...old };
+            delete next[key];
+            return answer ? { ...next, [key]: answer } : next;
+          })
+        }
+      />
       {parsed.months.length > 1 ? (
         <p className="border-border text-muted-foreground border-t px-5 py-4 text-sm">
           {t("match.allMonths")}
@@ -305,6 +324,10 @@ function CheckedAccounts({
         {open.length === 0 ? (
           <Alert tone="warning" live={false}>
             {t("noneOpen")}
+          </Alert>
+        ) : unanswered ? (
+          <Alert tone="warning" live={false}>
+            {t("answerFirst")}
           </Alert>
         ) : fresh.length + matches.length === 0 ? (
           <p className="font-semibold">{t("nothingToSave")}</p>
@@ -347,6 +370,55 @@ function CheckedAccounts({
         </div>
       </BoxBody>
     </TintBox>
+  );
+}
+
+/** Rows that may be totals: each is an account or a total, and only the person knows. */
+function Questions({
+  accounts,
+  answers,
+  onChange,
+}: {
+  accounts: AccountRow[];
+  answers: Record<string, Answer>;
+  onChange: (key: string, answer: Answer | null) => void;
+}) {
+  const t = useTranslations("finance.import.question");
+  if (accounts.length === 0) return null;
+  return (
+    <section aria-label={t("title")} className="border-border border-t">
+      <div className="px-5 pt-4 pb-3">
+        <h3 className="font-bold">{t("title")}</h3>
+        <p className="text-muted-foreground text-sm">{t("hint")}</p>
+      </div>
+      <OpenRows className="rounded-none">
+        {accounts.map((a) => {
+          const name = [a.code, a.name].filter(Boolean).join(" ");
+          return (
+            <div
+              key={a.key}
+              className="grid gap-x-4 gap-y-2 px-5 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:items-center"
+            >
+              <div className="min-w-0">
+                <p className="leading-[1.45] font-semibold break-words">{name}</p>
+                <p className="text-muted-foreground text-sm">
+                  {formatPence(Object.values(a.amounts).reduce((x, y) => x + y, 0))}
+                </p>
+              </div>
+              <Select
+                aria-label={t("label", { name })}
+                value={answers[a.key] ?? ""}
+                onChange={(e) => onChange(a.key, (e.target.value || null) as Answer | null)}
+              >
+                <option value="">{t("choose")}</option>
+                <option value="account">{t("account")}</option>
+                <option value="total">{t("total")}</option>
+              </Select>
+            </div>
+          );
+        })}
+      </OpenRows>
+    </section>
   );
 }
 

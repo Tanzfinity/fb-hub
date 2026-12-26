@@ -3,6 +3,7 @@ import { parseCsv } from "@/lib/spreadsheet-parse";
 import { matchOf, type Match } from "./match";
 import {
   ACCOUNTS_MAX_ROWS,
+  answered,
   parseAccounts,
   parseAmount,
   readAmounts,
@@ -273,10 +274,10 @@ describe("rows that look like totals", () => {
     expect(p.leftOut).toContainEqual({ name: "Staff", why: "equalsRows" });
     expect(sums(p)[0]).toMatchObject({ total: 45000, difference: 0 });
   });
-  it("without a total to agree with, it counts and is pointed out", () => {
+  it("without a total to agree with, it counts and is asked about", () => {
     const p = ok("Account,Dec 2026\nExpenses\nStaff,500\nWages,400\nPension,100\n");
     expect(names(p)).toEqual(["Staff", "Wages", "Pension"]);
-    expect(p.suspects).toEqual(["Staff"]);
+    expect(p.questions).toEqual(["staff"]);
     expect(sums(p)[0]).toMatchObject({ own: null, difference: null });
   });
   it("a lucky sum is not pointed out when the total agrees", () => {
@@ -284,7 +285,7 @@ describe("rows that look like totals", () => {
       "Account,Dec 2026\nIncome\nSales,1000\nExpenses\nRent,500\nWages,400\nPension,100\nNet profit,0\n",
     );
     expect(names(p)).toHaveLength(4);
-    expect(p.suspects).toEqual([]);
+    expect(p.questions).toEqual([]);
   });
   it("Loss on sale of equipment is an account", () => {
     const p = ok(
@@ -297,6 +298,96 @@ describe("rows that look like totals", () => {
     expect(p.leftOut).toContainEqual({ name: "", why: "noName" });
     expect(p.leftOut).toContainEqual({ name: "Gross profit %", why: "result" });
     expect(sums(p)[0].difference).toBe(0);
+  });
+});
+
+describe("after a total", () => {
+  it("costs without a heading of their own are not read as income", () => {
+    const p = ok(
+      "Account,Dec 2026\nIncome\nSales,1000\nTotal Income,1000\nWages,300\nRent,200\nNet profit,500\n",
+    );
+    const r = readAmounts(p, none);
+    expect(r.rows.map((x) => [x.name, x.heading, x.amounts[DEC], x.assumed])).toEqual([
+      ["Sales", "Income", 100000, false],
+      ["Wages", null, -30000, true],
+      ["Rent", null, -20000, true],
+    ]);
+    expect(r.months[0]).toMatchObject({ total: 50000, difference: 0 });
+  });
+});
+
+describe("a row that could be a total", () => {
+  const costs = (row: string, profit: string) =>
+    `Account,Dec 2026\nIncome\nSales,1000\nExpenses\nWages,300\nRent,200\n${row}\n${profit}`;
+  it("is one when it equals the accounts above it", () => {
+    for (const row of ["Total Gas & Power,500", "4000 Trading income,500"]) {
+      const p = ok(costs(row, ""));
+      expect(names(p)).toEqual(["Sales", "Wages", "Rent"]);
+      expect(p.questions).toEqual([]);
+    }
+  });
+  it("is one when its whole name says so, or it closes a section", () => {
+    const p = ok(costs("Total Expenses,501\nTotal,7\nGross profit,8", "Net profit,500\n"));
+    expect(names(p)).toEqual(["Sales", "Wages", "Rent"]);
+    expect(p.questions).toEqual([]);
+  });
+  it("is an account when the file's own profit needs it", () => {
+    const p = ok(costs("Total Gas & Power,120", "Net profit,380\n"));
+    expect(names(p)).toContain("Total Gas & Power");
+    expect(p.questions).toEqual([]);
+    expect(sums(p)[0].difference).toBe(0);
+  });
+  it("is a total when the file's own profit agrees only without it", () => {
+    const p = ok(costs("Total Gas & Power,120", "Net profit,500\n"));
+    expect(names(p)).not.toContain("Total Gas & Power");
+    expect(p.leftOut).toContainEqual({ name: "Total Gas & Power", why: "total" });
+    expect(p.questions).toEqual([]);
+  });
+  it("is a question when nothing settles it, and counts until it is answered", () => {
+    const p = ok(costs("Total Gas & Power,120\n4100 Trading income,90", ""));
+    expect(p.questions).toEqual(["total gas & power", "4100 trading income"]);
+    expect(names(p)).toHaveLength(5);
+    const q = answered(p, { "total gas & power": "total", "4100 trading income": "account" });
+    expect(q.questions).toEqual([]);
+    expect(names(q)).toEqual(["Sales", "Wages", "Rent", "Trading income"]);
+    expect(q.leftOut).toContainEqual({ name: "Total Gas & Power", why: "said" });
+    expect(answered(p, { "total gas & power": "total" }).questions).toEqual([
+      "4100 trading income",
+    ]);
+    // Only what was asked can be answered.
+    expect(names(answered(p, { sales: "total" }))).toContain("Sales");
+  });
+  it("Trading income as the first row of a list is an account", () => {
+    const p = ok("Account,Dec 2026\nTrading income,1000\nRent,200\nNet profit,800\n");
+    expect(names(p)).toEqual(["Trading income", "Rent"]);
+    expect(p.questions).toEqual([]);
+  });
+});
+
+describe("columns left of the amounts", () => {
+  it("an amount column is never a code, and is listed as left out", () => {
+    const p = ok(
+      "December 2026\nAccount,Hotel A,Hotel B,Total\nIncome\nSales,100,200,300\nTotal income,100,200,300\nRent,40,50,90\nNet profit,60,150,210\n",
+      DEC,
+    );
+    expect(p.accounts.map((a) => [a.code, a.name])).toEqual([
+      ["", "Sales"],
+      ["", "Rent"],
+    ]);
+    expect(p.leftOutColumns).toEqual([
+      { name: "Hotel A", why: "notRead" },
+      { name: "Hotel B", why: "notRead" },
+    ]);
+    expect(sums(p)[0]).toMatchObject({ total: 21000, difference: 0 });
+  });
+  it("a budget before the month", () => {
+    const p = ok("Account,Budget,Dec 2026\nSales,1000,300\nNet profit,1000,300\n");
+    expect(p.accounts[0]).toMatchObject({ code: "", name: "Sales" });
+    expect(p.leftOutColumns).toEqual([{ name: "Budget", why: "notMonth" }]);
+  });
+  it("codes are still codes: named, or before the names", () => {
+    for (const top of ["Name,N/C,Dec 2026\nSales,4000,300\n", ",,Dec 2026\n4000,Sales,300\n"])
+      expect(ok(top).accounts[0]).toMatchObject({ code: "4000", name: "Sales" });
   });
 });
 

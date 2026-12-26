@@ -195,6 +195,23 @@ describe("importAccounts", () => {
       status: "success",
     });
   });
+  it("a row that may be a total has to be answered, and only such a row can be taken out", async () => {
+    const csv = CSV.replace("Odd,10\nNet profit,290\n", "Odd,10\nTotal Gas & Power,40\n");
+    const send = (answers: string) =>
+      actions.importAccounts({}, form({ accept: "on", answers }, csv));
+    for (const bad of ["{}", '{"odd":"total"}'])
+      expect(await send(bad)).toMatchObject({ status: "error", message: words.answerFirst });
+    expect(await send('{"total gas & power":"maybe"}')).toMatchObject({ status: "error" });
+    expect(saves()).toEqual([]);
+    expect(await send('{"total gas & power":"total","odd":"total"}')).toMatchObject({
+      status: "success",
+    });
+    expect(saves()[0][1].p_accounts.map((a: { key: string }) => a.key)).toEqual([
+      "room sales",
+      "wages",
+      "odd",
+    ]);
+  });
   it("is refused when something changed since the check", async () => {
     state.check.seen = "fedcba9876543210";
     expect(await actions.importAccounts({}, form({ choices: matches }))).toMatchObject({

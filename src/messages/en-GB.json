@@ -18415,7 +18415,6 @@
       "differs": "The accounts and the file's own profit don't agree. Look at what was left out and at the signs. If a row is missing, correct the file and check it again.",
       "noOwnTitle": "The file has no profit of its own to compare with. Check the amounts before you save.",
       "accept": "I have checked this and want to save it",
-      "suspects": "These rows equal the rows next to them, so they may be totals: {names}. If they are, take them out of the file and check it again.",
       "leftOutTitle": "Rows left out",
       "leftOutCount": "{count, plural, one {# row} other {# rows}}",
       "leftOutHint": "Totals and results are never counted as accounts. If one of these is an account, change its name in the file and check it again.",
@@ -18425,7 +18424,8 @@
         "equalsRows": "Equal to the rows next to it, so a total",
         "noName": "An amount without a name",
         "noAmount": "No amount in these months",
-        "percent": "A percentage"
+        "percent": "A percentage",
+        "said": "You said it is a total"
       },
       "noName": "No name",
       "columnsTitle": "Columns left out",
@@ -18435,7 +18435,8 @@
         "empty": "No amounts",
         "notMonth": "Not a month",
         "otherMonth": "Not the month you chose",
-        "yearToDate": "A year so far, not a month"
+        "yearToDate": "A year so far, not a month",
+        "notRead": "Not the column that is read"
       },
       "noHeading": "No heading",
       "replacesNote": "From then on these months use the accounts only. Takings, bills, hours and other records are kept, but aren't added.",
@@ -18542,7 +18543,17 @@
         "trialBalance": "A trial balance often runs from the start of the year. Check that this one covers one month.",
         "notSaid": "The file doesn't say which period it covers. Check that it is one month."
       },
-      "checkPeriod": "Check the period"
+      "checkPeriod": "Check the period",
+      "question": {
+        "title": "Accounts or totals?",
+        "hint": "These rows may be totals of the rows above them. Say what each one is before you save, so nothing counts twice.",
+        "label": "What {name} is",
+        "choose": "Choose",
+        "account": "An account: count it",
+        "total": "A total: leave it out"
+      },
+      "answerWord": "Answer first",
+      "answerFirst": "Some rows may be totals. Say what each of them is before you save."
     }
   }
 }

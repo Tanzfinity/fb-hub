@@ -11,6 +11,7 @@ import { matchOf } from "./match";
 import {
   ACCOUNTS_MAX_BYTES,
   ACCOUNTS_MAX_ROWS,
+  answered,
   parseAccounts,
   readAmounts,
   type ParsedAccounts,
@@ -84,7 +85,8 @@ export async function checkAccounts(_: ActionResult, fd: FormData): Promise<Acti
     async (ctx) => {
       const form = await read(fd, checkFileSchema, ctx.t);
       const parsed = await readFile(ctx.t, form.file, form.month);
-      const check = await look(ctx, form.locationId, parsed, (c) => startingChoices(parsed, c));
+      const now = answered(parsed, form.answers);
+      const check = await look(ctx, form.locationId, now, (c) => startingChoices(now, c));
       return { message: "", data: { file: form.file.name, parsed, check } satisfies Preview };
     },
     false,
@@ -96,7 +98,8 @@ export async function importAccounts(_: ActionResult, fd: FormData): Promise<Act
   return finance(fd, [...NEEDS], async (ctx) => {
     const { ws, supabase, t } = ctx;
     const form = await read(fd, importSchema, t);
-    const parsed = await readFile(t, form.file, form.month);
+    const parsed = answered(await readFile(t, form.file, form.month), form.answers);
+    if (parsed.questions.length) throw new ActionError(t("import.answerFirst"));
     const sent = Object.fromEntries(
       form.choices.map((m) => [m.key, m.line ? matchOf(m.line, m.area) : null]),
     );

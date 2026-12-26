@@ -28,8 +28,8 @@ const HEADINGS_WITHIN = 30;
 const LONGEST_GROUP = 200;
 
 export type LeftOutReason =
-  "total" | "result" | "equalsRows" | "noName" | "noAmount" | "percent" | "headings";
-export type ColumnReason = "later" | "empty" | "notMonth" | "otherMonth" | "yearToDate";
+  "total" | "result" | "equalsRows" | "said" | "noName" | "noAmount" | "percent" | "headings";
+export type ColumnReason = "later" | "empty" | "notMonth" | "otherMonth" | "yearToDate" | "notRead";
 /**
  * Why the file does not prove that its amounts are for one month: a date where they end and none where they start, a
  * trial balance (which runs from the start of the year), or nothing at all.
@@ -51,8 +51,11 @@ export type ParsedAccounts = {
   months: string[];
   leftOut: { name: string; why: LeftOutReason }[];
   leftOutColumns: { name: string; why: ColumnReason }[];
-  /** Equal to the sum of the rows beside them, with nothing in the file to say which is right. */
-  suspects: string[];
+  /**
+   * The keys of accounts that may be totals, with nothing in the file to settle it. They count, and nothing can be
+   * saved until a person has said which they are (answered).
+   */
+  questions: string[];
   /** The file's own total: a result (profit), or the sum of a plain list. */
   own: { type: "result" | "sum"; amounts: Record<string, number> } | null;
   /** The columns say which way each amount goes. */
@@ -133,6 +136,21 @@ export function parseAmount(
 const TOTAL = /^(?:sub[\s-]?|grand\s+)?totals?\b|\b(?:sub[\s-]?)?totals?$/i;
 const RESULT =
   /^(?:gross|net|operating|trading)\s+(?:operating\s+|trading\s+)?(?:profit|loss|income|surplus|deficit|margin|earnings|result)\b|^(?:profit|loss|surplus|deficit)(?:\s*[/(&]|\s+and\s+loss\b|\s+(?:for|before|after|on ordinary)\b|$)|^(?:ebitda?|gop)\b|^earnings before\b/i;
+/** The whole name is a result: "Net profit before tax", never "Trading income" or "Net income from rooms". */
+const PLAIN_RESULT =
+  /^(?:total\s+)?(?:(?:gross|net|operating|trading|overall)\s+)*(?:profit|loss|surplus|deficit|earnings|margin|result)(?:\s*[/&(]\s*(?:loss|profit|deficit|surplus)\s*\)?|\s+(?:and|or)\s+loss)?(?:\s*%|\s+(?:for|before|after|on ordinary|margin)\b.*)?$|^net\s+(?:operating\s+|trading\s+)?income(?:\s+(?:for|before|after)\b.*)?$|^(?:ebitda?|gop)\b|^earnings before\b/i;
+/** What a total closes when its section has no heading: "Total administrative costs". */
+const SECTION =
+  /(?:^|\s)(?:income|sales|turnover|revenues?|takings|costs?|goods sold|expens\w+|overheads?|expenditure|purchases|assets|liabilities)$/i;
+/** Whether the name alone settles that a row without a code is a total or a result. */
+function isPlainTotal(name: string, headings: ReadonlySet<string>) {
+  if (PLAIN_RESULT.test(name)) return true;
+  if (!TOTAL.test(name)) return false;
+  const of = name
+    .replace(/^(?:sub[\s-]?|grand\s+)?totals?\b(?:\s+(?:for|of)\b)?|\b(?:sub[\s-]?)?totals?$/gi, "")
+    .replace(/^[\s:-]+|[\s:-]+$/g, "");
+  return of === "" || SECTION.test(of) || headings.has(keyOf(of));
+}
 const isLoss = (name: string) =>
   /\b(?:loss|deficit)\b/i.test(name) &&
   !/\b(?:profit|income|surplus)\b|\(\s*(?:loss|deficit)/i.test(name);
@@ -147,8 +165,8 @@ type Layout = {
   code: number | null;
   name: number | null;
   type: number | null;
-  /** Columns before this one can hold the name. */
-  labels: number;
+  /** The columns that can hold the name. */
+  labels: number[];
   unproved: Unproved | null;
   /** The month the rows above the table name, for a file whose columns do not. */
   month: string | null;
@@ -282,7 +300,15 @@ function layoutOf(cells: string[][], chosen: string | null): Layout | ParseProbl
     return { problem: "titleMonth", names: [month, chosen] };
   const used = new Set(amounts.map((a) => a.at));
   const labels = Math.min(...used);
-  const before = columns.filter((c) => c.at < labels);
+  // Amounts left of the ones that are read (another property, a budget) are not names or codes.
+  const all = columns.filter((c) => c.at < labels && !toDate.includes(c));
+  const holdsWords = (at: number) => body.some((r) => r[at] && !isNumber(r[at]));
+  const mostlyNumbers = (at: number) => 2 * holds[at] > body.filter((r) => r[at]).length;
+  const firstWords = all.find((c) => !CODE.test(c.name) && holdsWords(c.at))?.at ?? labels;
+  const notNames = all.filter(
+    (c) => c.at > firstWords && !CODE.test(c.name) && mostlyNumbers(c.at),
+  );
+  const before = all.filter((c) => !notNames.includes(c));
   const looksLikeCode = (at: number) => {
     const values = body.map((r) => r[at] ?? "").filter(Boolean);
     return (
@@ -302,13 +328,16 @@ function layoutOf(cells: string[][], chosen: string | null): Layout | ParseProbl
     other: columns
       .filter(
         (c) =>
-          c.at > labels && !used.has(c.at) && !toDate.includes(c) && (c.name || holds[c.at] > 0),
+          (c.at > labels || notNames.includes(c)) &&
+          !used.has(c.at) &&
+          !toDate.includes(c) &&
+          (c.name || holds[c.at] > 0),
       )
       .map(titled),
     code: code?.at ?? null,
     name: name?.at ?? null,
     type: type?.at ?? null,
-    labels,
+    labels: before.map((c) => c.at),
     unproved,
     month,
   };
@@ -319,6 +348,8 @@ const titled = ({ at, name }: Column): Column => ({ at, name });
 const isCut = (left: string, right: string) =>
   /^[-(£\s]*\d{1,3}$/.test(left) && /^\d{3}(?:\.\d{1,2})?\)?$/.test(right);
 
+/** `asks`: it may be a total. */
+type Item = AccountRow & { block: number; asks: boolean };
 type Line = {
   row: number;
   code: string;
@@ -372,7 +403,7 @@ export function parseAccounts(
   const split: string[] = [];
   const lines: Line[] = [];
   cells.slice(layout.from).forEach((row, i) => {
-    const words = row.slice(0, layout.labels);
+    const words = row.map((v, at) => (layout.labels.includes(at) ? v : ""));
     let code = layout.code === null ? "" : (words[layout.code] ?? "");
     const type = layout.type === null ? null : words[layout.type] || null;
     const spare = words.filter((v, at) => v && at !== layout.code && at !== layout.type).at(-1);
@@ -414,7 +445,9 @@ export function parseAccounts(
     columns.forEach((c, at) => {
       if (!kept.includes(at)) notRead.push({ at: c.at, name: head[c.at], why: "empty" });
     });
-  notRead.push(...layout.other.map((c) => ({ ...c, why: "notMonth" as const })));
+  notRead.push(
+    ...layout.other.map((c) => ({ ...c, why: (named ? "notMonth" : "notRead") as ColumnReason })),
+  );
   notRead.push(...layout.toDate.map((c) => ({ ...c, why: "yearToDate" as const })));
   const leftOutColumns = notRead
     .sort((a, b) => a.at - b.at)
@@ -437,7 +470,7 @@ export function parseAccounts(
   let lastResult: { name: string; amounts: Record<string, number> } | null = null;
   let lastTotal: { row: number; amounts: Record<string, number> } | null = null;
   const totals = lines.filter((l) => TOTAL.test(l.name) || RESULT.test(l.name)).length;
-  type Item = AccountRow & { block: number };
+  const headings = new Set<string>();
   const items: Item[] = [];
   let block = 0;
   lines.forEach((l, i) => {
@@ -446,16 +479,23 @@ export function parseAccounts(
       const says = kindOfHeading(l.name);
       if (says || closed) kind = says;
       heading = l.name;
+      headings.add(keyOf(l.name));
       closed = false;
       block++;
       return;
     }
     const amounts = byMonth(l);
+    const named = TOTAL.test(l.name) || RESULT.test(l.name);
+    const plain = named && !l.code && isPlainTotal(l.name, headings);
+    const rows = named && !plain ? rowsAbove(items, amounts, months) : 0;
+    // One row above with the same amount can be chance when the account has a code.
+    const total = plain || rows > (l.code ? 1 : 0);
+    const asks = named && !total && items.length > 0;
     const why = !l.name
       ? "noName"
-      : RESULT.test(l.name)
+      : total && RESULT.test(l.name)
         ? "result"
-        : TOTAL.test(l.name)
+        : total
           ? "total"
           : Object.values(amounts).every((v) => v === 0)
             ? "noAmount"
@@ -467,7 +507,12 @@ export function parseAccounts(
         kind = null;
         heading = null;
       }
-      if (why === "total") lastTotal = { row: i, amounts };
+      if (why === "total") {
+        lastTotal = { row: i, amounts };
+        // The section is over: what follows without a heading could be anything.
+        kind = null;
+        heading = null;
+      }
       if (why === "result" || why === "total") {
         closed = true;
         block++;
@@ -483,6 +528,7 @@ export function parseAccounts(
       kind: l.type ? kindOfHeading(l.type) : kind,
       amounts,
       block,
+      asks,
     });
   });
   if (items.length === 0) return { problem: "noAccounts" };
@@ -510,12 +556,11 @@ export function parseAccounts(
     };
   }
 
-  const build = (accounts: Item[]): ParsedAccounts => ({
-    accounts: withKeys(accounts),
+  const build = (rows: Item[]): ParsedAccounts => ({
+    ...withKeys(rows),
     months,
     leftOut,
     leftOutColumns,
-    suspects: [],
     own,
     debitCredit,
     unproved: layout.unproved,
@@ -523,7 +568,19 @@ export function parseAccounts(
   const agrees = (p: ParsedAccounts) =>
     readAmounts(p, () => null).months.every((m) => m.difference === 0);
   const all = build(items);
-  if (own && agrees(all)) return all;
+  // When the file's own total agrees, it has answered.
+  if (own && agrees(all)) return { ...all, questions: [] };
+  if (own && all.questions.length) {
+    const without = build(items.filter((x) => !x.asks));
+    if (without.accounts.length && agrees(without))
+      return {
+        ...without,
+        leftOut: [
+          ...leftOut,
+          ...items.filter((x) => x.asks).map((x) => ({ name: x.name, why: "total" as const })),
+        ],
+      };
+  }
   // A row that equals the rows beside it may be a total without the word.
   for (const least of [2, 1]) {
     const doubles = equalToRows(items, months, least);
@@ -533,21 +590,51 @@ export function parseAccounts(
       if (without.accounts.length && agrees(without))
         return {
           ...without,
+          questions: [],
           leftOut: [
             ...leftOut,
             ...[...doubles].map((x) => ({ name: x.name, why: "equalsRows" as const })),
           ],
         };
     }
-    if (least === 2) all.suspects = [...doubles].map((x) => x.name);
+    if (least === 2) return build(items.map((x) => (doubles.has(x) ? { ...x, asks: true } : x)));
   }
   return all;
+}
+
+export type Answer = "account" | "total";
+/** The accounts once a person has said which of the questions are totals. Nothing else can be taken out. */
+export function answered(p: ParsedAccounts, answers: Record<string, Answer>): ParsedAccounts {
+  const totals = p.accounts.filter(
+    (a) => p.questions.includes(a.key) && answers[a.key] === "total",
+  );
+  return {
+    ...p,
+    accounts: p.accounts.filter((a) => !totals.includes(a)),
+    leftOut: [...p.leftOut, ...totals.map((a) => ({ name: a.name, why: "said" as const }))],
+    questions: p.questions.filter((key) => !Object.hasOwn(answers, key)),
+  };
+}
+
+/** How many accounts straight above add up to these amounts, in every month; or all of them, income less costs. */
+function rowsAbove(items: Item[], amounts: Record<string, number>, months: string[]): number {
+  const equal = (sum: number[]) => months.every((m, k) => sum[k] === (amounts[m] ?? 0));
+  const sum = months.map(() => 0);
+  for (let n = 1; n <= Math.min(LONGEST_GROUP, items.length); n++) {
+    months.forEach((m, k) => (sum[k] += items[items.length - n].amounts[m] ?? 0));
+    if (equal(sum)) return n;
+  }
+  const result = months.map((m) =>
+    items.reduce((t, x) => t + (x.kind === "income" ? 1 : -1) * (x.amounts[m] ?? 0), 0),
+  );
+  return equal(result) ? items.length : 0;
 }
 
 const keyOf = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Gives each account its key and adds up an account that is printed twice in one section. */
-function withKeys(items: (AccountRow & { block: number })[]): AccountRow[] {
+function withKeys(items: Item[]): { accounts: AccountRow[]; questions: string[] } {
+  const asked = new Set<string>();
   const headings = new Map<string, Set<string>>();
   const base = (x: AccountRow) => keyOf(`${x.code} ${x.name}`);
   for (const x of items) {
@@ -556,15 +643,16 @@ function withKeys(items: (AccountRow & { block: number })[]): AccountRow[] {
     headings.set(base(x), set);
   }
   const found = new Map<string, AccountRow>();
-  for (const { block, ...x } of items) {
+  for (const { block, asks, ...x } of items) {
     void block;
     const key =
       headings.get(base(x))!.size > 1 ? `${base(x)} | ${keyOf(x.heading ?? "")}` : base(x);
+    if (asks) asked.add(key.slice(0, 450));
     const same = found.get(key);
     if (!same) found.set(key, { ...x, key: key.slice(0, 450), amounts: { ...x.amounts } });
     else for (const [m, v] of Object.entries(x.amounts)) add(same.amounts, m, v);
   }
-  return [...found.values()];
+  return { accounts: [...found.values()], questions: [...asked] };
 }
 
 /** Rows equal, in every month, to the sum of at least `least` rows straight after or before them in their block. */
