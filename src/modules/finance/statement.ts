@@ -130,6 +130,7 @@ export const HIDDEN_REASONS = [
   "people_not_typed",
   "people_not_known",
   "small_place",
+  "missing_at_place",
   "accounts_not_matched",
 ] as const;
 

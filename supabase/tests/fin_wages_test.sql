@@ -7,7 +7,7 @@ declare
   sfx text := substr(md5(random()::text), 1, 8);
   org uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; d_kt uuid; d_rc uuid;
   v text; r text; n numeric; k text; passed int := 0; fails text[] := '{}';
-  sp uuid; sq uuid; ppl uuid[]; before text; i int;
+  sp uuid; nr uuid; sq uuid; ppl uuid[]; before text; i int;
   h1 uuid; s1 uuid; s2 uuid; s3 uuid; at_t uuid; under_t uuid; y1 uuid; y2 uuid; ap uuid; g22 uuid; hol uuid; sick uuid; two uuid; nod uuid; ag uuid; nor uuid; bx uuid; by1 uuid;
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
 begin
@@ -206,6 +206,11 @@ begin
   r := pg_temp.seen(ug, org, sq, '2026-06-01'); if r <> 'all:wages=hidden food_drink:wages=hidden' then v := v || ' four ' || r; end if;
   perform pg_temp.person(org, sq, pg_temp.dep(sq, 'kitchen'), 'salary', 1200000);
   r := pg_temp.seen(ug, org, sq, '2026-06-01'); if r <> 'food_drink:wages=550925' then v := v || ' five ' || r; end if;
+  -- one more at the desk with hours and no rate: every amount is of known pay, so nothing here is a total they could be taken from
+  nr := pg_temp.person(org, sq, pg_temp.dep(sq, 'reception'), 'salary', 1200000);
+  update private.pay_rates set effective_from = '2099-01-01' where membership_id = nr;
+  perform pg_temp.worked(nr, sq, '2026-06-02 09:00+01', 8);
+  r := pg_temp.seen(ug, org, sq, '2026-06-01'); if r <> 'food_drink:wages=550925 rooms:employer_costs=missing rooms:wages=missing' then v := v || ' no rate ' || r; end if;
   -- two-step sign-in and the property still count
   r := pg_temp.as_user(ug, format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org, sq, '2026-06-01', '2026-06-01'), 'aal1'); if r not like 'ERR:42501%' then v := v || ' aal1 ' || r; end if;
   r := pg_temp.as_user(ug, format('select count(*) from public.fin_profit_and_loss(%L, %L, %L, %L)', org, loc2, '2026-06-01', '2026-06-01')); if r not like 'ERR:42501%' then v := v || ' other property ' || r; end if;

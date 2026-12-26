@@ -17914,6 +17914,7 @@
       "people_not_typed": "Hidden because the wages typed for this month don't say how many people they are for. Somebody who can see pay can fill in \"How many people is this for?\" under Bills and monthly costs.",
       "people_not_known": "Hidden because Taventra Hub knows of too few paid people here this month, so the total could show what somebody is paid. To see it, add everyone who works here under People, with their pay rate, and record their hours for the month. Somebody who can see pay may need to do this.",
       "small_place": "Hidden because one property, or the people who work at no property, has too few paid people. The wages and profit of the whole business would show what those few people are paid: anybody could take the other properties away from the total.",
+      "missing_at_place": "Hidden because pay is missing or not known at a property. The wages of the whole business beside those of the other properties would show it. Fill in what is missing at each property first.",
       "accounts_not_matched": "Some accounts aren't matched yet. They could hold wages, so only people who can see pay see them."
     },
     "footNote": "Estimates for managing the business, not statutory accounts.",

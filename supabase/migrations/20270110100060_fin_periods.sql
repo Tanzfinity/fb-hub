@@ -29,7 +29,8 @@
 --    of enough people who were paid there that month. Accounts that nobody has matched could be wages: until they are
 --    matched, every total stays hidden.
 --  * The accounts of the whole business are read beside the properties' own months, and the difference is pay too. Their pay
---    shows only when no property, and no group of people without a property, is too small.
+--    shows only when no property, and no group of people without a property, is too small; and when a property shows its
+--    pay, only when none has pay that is missing or not known. "Missing" is never read as £0.
 --  * NOT covered, and said where the permission is given: comparing months, or one month before and after somebody's hours
 --    change; one person who earns most of a group; people who share what they know.
 -- Tests: supabase/tests/fin_periods_test.sql, fin_wages_test.sql, src/modules/finance/statement.test.ts.
@@ -206,9 +207,11 @@ begin
     -- the properties as this reader sees them: why the pay in the accounts of the whole business has to stay hidden
     select c.month, case
         when not bool_and(coalesce(c.people[63] = 0 or c.people[63] >= v_limit, false) and not coalesce(h.small, false)) then 'small_place'
-        when bool_or(h.hidden) then 'small_place' end as beside
+        when bool_or(h.hidden) or (bool_or(h.shown) and bool_or(h.unknown)) then 'missing_at_place' end as beside
     from c left join lateral (
-      select bool_or(x.area = 'all' and x.status = 'hidden') as hidden, bool_or(x.area = 'all' and x.source = 'few_people') as small
+      select bool_or(x.area = 'all' and x.status = 'hidden') as hidden, bool_or(x.area = 'all' and x.source = 'few_people') as small,
+        bool_or(x.line in ('wages', 'employer_costs') and x.amount_pence is not null) as shown,
+        bool_or(x.amount_pence is null and x.status <> 'hidden' and (x.line in ('wages', 'employer_costs') or (x.line = 'agency' and x.source ~ 'clock'))) as unknown
       from private.fin_hide_pay(coalesce(c.kept, c.live), c.people, v_limit, v_totals, null) x where c.location_id is not null) h on true
     where not v_pay and p_location is null group by c.month
   )

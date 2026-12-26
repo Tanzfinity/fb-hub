@@ -429,6 +429,23 @@ begin
   r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all small_place, shared accounts_pay' then v := v || ' small property: ' || r; end if;
   perform pg_temp.staff(org, loc2, 2);
   r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 900000, shared accounts_pay' then v := v || ' two properties: ' || r; end if;
+  -- a sixth person there worked, and nobody entered their rate: 900,000 less what the properties show would be their pay
+  perform pg_temp.staff(org, loc2, 1);
+  select m.id into b2 from public.memberships m join public.employee_assignments ea on ea.membership_id = m.id where ea.location_id = loc2 order by m.id limit 1;
+  update private.pay_rates set effective_from = '2099-01-01' where membership_id = b2;
+  insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status) values (org, loc2, b2, m3 + interval '3 days 9 hours', m3 + interval '3 days 19 hours', 'manager', 'approved');
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all missing_at_place, shared accounts_pay' then v := v || ' no rate: ' || r; end if;
+  update private.pay_rates set effective_from = '2024-01-01' where membership_id = b2;
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 900000, shared accounts_pay' then v := v || ' rate entered: ' || r; end if;
+  -- a third property where wages are typed, and nothing is typed yet
+  insert into public.locations (organisation_id, name) values (org, 'Site Four') returning id into b1;
+  perform private.fin_mark_stale(org, true, null, null, null);
+  insert into private.fin_sources (organisation_id, location_id, figure, owner, from_day) values (org, b1, 'wages', 'bills', '2000-01-01');
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all missing_at_place, shared accounts_pay' then v := v || ' nothing typed: ' || r; end if;
+  insert into private.fin_bills (organisation_id, location_id, supplier_name, bill_date, from_month, to_month, line, area, net_pence, people) values (org, b1, 'Payroll', m3, m3, m3, 'wages', 'shared', 90000, 3);
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all small_place, shared accounts_pay' then v := v || ' typed for three: ' || r; end if;
+  update private.fin_bills set people = 6 where location_id = b1 and line = 'wages';
+  r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all 900000, shared accounts_pay' then v := v || ' typed for six: ' || r; end if;
   perform pg_temp.staff(org, null, 1);
   r := pg_temp.pay_of(uo, org, null, m3); if r <> 'all small_place, shared accounts_pay' then v := v || ' one at the head office: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('I24' || v); end if;
