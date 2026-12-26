@@ -12,14 +12,28 @@ import { TintBox } from "@/components/ui/tint-box";
 import type { ModuleKey } from "@/core/modules";
 import type { PermissionKey } from "@/core/permissions";
 import { can, getWorkspace, type Workspace } from "@/core/tenancy";
-import { londonToday } from "@/core/time";
+import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
+import { AddProperty } from "@/modules/finance/components/add-property";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
-import { loadMonthRows, loadSetup } from "@/modules/finance/data";
-import { missingByProperty, type Fix, type MissingLine } from "@/modules/finance/missing";
+import { loadMonth, loadSetup } from "@/modules/finance/data";
+import {
+  daysToAsk,
+  missingByProperty,
+  unanswered,
+  type Fix,
+  type MissingLine,
+} from "@/modules/finance/missing";
 import { formatMonth, monthOf, parseMonth } from "@/modules/finance/months";
 import { financeGate } from "@/modules/finance/open";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
-import { isPayLine, nextStep, setupSteps, type FinanceSetup } from "@/modules/finance/setup";
+import {
+  isPayLine,
+  lineStateAt,
+  locationsIn,
+  nextStep,
+  setupSteps,
+  type FinanceSetup,
+} from "@/modules/finance/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("finance.start");
@@ -54,8 +68,12 @@ export default async function FinancePage({
       <PageHeader title={t("title")} description={t("description")} />
       <FinanceTabs ws={ws} />
       {setup.settings.set_up_at ? null : <SetupBox setup={setup} manage={manage} base={base} />}
-      {setup.locations.length === 0 && !setup.whole_business ? (
-        <EmptyState title={(await getTranslations("finance"))("noProperty")} />
+      {setup.locations.length + setup.closed_locations.length === 0 ? (
+        setup.whole_business ? (
+          <AddProperty ws={ws} />
+        ) : (
+          <EmptyState title={(await getTranslations("finance"))("noProperty")} />
+        )
       ) : (
         <section
           aria-label={t("missingTitle", { month: formatMonth(month) })}
@@ -115,8 +133,16 @@ async function SetupBox({
   );
 }
 
-/** Rent, rates and insurance are the same each month; other costs come as bills. */
-const EVERY_MONTH = new Set(["rent", "business_rates", "insurance"]);
+/** The same each month, so they are entered once and repeat; other costs come as bills. */
+const EVERY_MONTH = new Set([
+  "rent",
+  "business_rates",
+  "insurance",
+  "depreciation",
+  "interest_paid",
+]);
+/** Days named in one line; the rest are counted. */
+const DAYS_NAMED = 5;
 
 /** The page where records without an amount are corrected, and what it takes to open it. */
 const RECORDS: Partial<
@@ -143,18 +169,47 @@ async function Missing({
 }) {
   const t = await getTranslations("finance.start");
   const tf = await getTranslations("finance");
-  const rows = await loadMonthRows(ws, setup, month);
-  if (rows === null) return <Alert tone="warning">{tf("busy")}</Alert>;
-  const missing = missingByProperty(rows);
+  const loaded = await loadMonth(ws, setup, month);
+  if (loaded === null) return <Alert tone="warning">{tf("busy")}</Alert>;
+  const { rows, workedOutAt, current } = loaded;
+  const properties = locationsIn(setup, month);
+  const missing = missingByProperty(
+    rows,
+    (place, line) =>
+      lineStateAt(properties.find((l) => l.id === place)?.line_choices ?? [], line, month) ===
+      "business_wide",
+  );
+  // Only the whole business can answer these. The others are told that they are not in their list.
+  if (setup.whole_business) {
+    const below = unanswered(rows);
+    if (below.length) missing.set(null, [...(missing.get(null) ?? []), ...below]);
+  }
+  const days = new Map(
+    properties.map((l) => [l.id, daysToAsk(loaded.days.get(l.id) ?? [], missing.get(l.id))]),
+  );
   const words = formatMonth(month);
-  const note =
-    month === now ? <p className="text-muted-foreground text-sm">{t("openMonth")}</p> : null;
-  if (missing.size === 0)
+  const when = workedOutAt ? formatDateTime(workedOutAt) : null;
+  const stale = current ? null : (
+    <Alert tone="warning" title={t("staleTitle")}>
+      {when ? t("stale", { when }) : t("staleNever")}
+    </Alert>
+  );
+  const note = (
+    <p className="text-muted-foreground text-sm">
+      {[month === now && t("openMonth"), current && when && t("asOf", { when })]
+        .filter(Boolean)
+        .join(" ")}
+    </p>
+  );
+  const complete = missing.size === 0 && [...days.values()].every((d) => d.length === 0);
+  if (complete && current)
     return (
       <>
         <TintBox heading="h3" tone="peach" title={t("complete")}>
           <BoxBody>
-            <p>{t("completeBody", { month: words })}</p>
+            <p>
+              {t(setup.whole_business ? "completeBody" : "completeBodyProperty", { month: words })}
+            </p>
           </BoxBody>
         </TintBox>
         {note}
@@ -175,7 +230,15 @@ async function Missing({
       return records.modules.every((k) => ws.enabledModules.has(k)) && can(ws, records.permission)
         ? base + records.path
         : undefined;
+    if (m.fix === "below" && !bills && manage)
+      return `${base}/finance/setup?step=costs&property=${WHOLE_BUSINESS}`;
     if (!bills) return undefined;
+    if (m.fix === "business") {
+      const held = EVERY_MONTH.has(m.line) ? "monthly" : "bills";
+      return setup.whole_business
+        ? `${base}/finance/costs?tab=${held}&new=1&property=${WHOLE_BUSINESS}&line=${m.line}&month=${ym}`
+        : undefined;
+    }
     if (m.fix === "sales") return `${base}/finance/sales?property=${at}&month=${ym}`;
     const tab = EVERY_MONTH.has(m.line) ? "monthly" : "bills";
     return `${base}/finance/costs?tab=${tab}&new=1&property=${at}&line=${m.line}&month=${ym}`;
@@ -183,22 +246,43 @@ async function Missing({
   const why = (m: MissingLine) => {
     if (m.status === "choose_source") return t("why.choose_source");
     if (m.fix === "sources") return t(isPayLine(m.line) ? "why.payConnect" : "why.connect");
+    if (m.source === "stock_not_entered") return t("why.stockNone");
+    if (m.fix === "business") return t(setup.whole_business ? "why.business" : "why.businessAsk");
     return t(`why.${m.fix}`);
+  };
+  /** The takings page opens by week. */
+  const takingsHref = (day: string) => {
+    const page = RECORDS.takings!;
+    if (!page.modules.every((k) => ws.enabledModules.has(k)) || !can(ws, page.permission)) return;
+    const weekday = (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7;
+    return `${base}${page.path}?week=${addDays(day, -weekday)}`;
+  };
+  const dayWords = (list: string[]) => {
+    const named = list.slice(0, DAYS_NAMED).map(formatDate).join(", ");
+    return t("daysMeta", {
+      count: list.length,
+      days:
+        list.length > DAYS_NAMED
+          ? t("daysMore", { days: named, count: list.length - DAYS_NAMED })
+          : named,
+    });
   };
   const places = [
     ...(missing.has(null) ? [{ id: null, name: tf("wholeBusiness") }] : []),
-    ...setup.locations,
+    ...properties,
   ];
   return (
     <>
+      {stale}
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         {places.map((place) => {
           const list = missing.get(place.id) ?? [];
-          if (list.length === 0)
+          const gaps = (place.id && days.get(place.id)) || [];
+          if (list.length + gaps.length === 0)
             return (
               <TintBox key={place.id} heading="h3" tone="peach" title={place.name}>
                 <BoxBody>
-                  <p>{t("completeWhere")}</p>
+                  <p>{t(current ? "completeWhere" : "noneMissing")}</p>
                 </BoxBody>
               </TintBox>
             );
@@ -206,7 +290,7 @@ async function Missing({
             <ListRows
               key={place.id}
               title={place.name}
-              count={t("missingCount", { count: list.length })}
+              count={t("missingCount", { count: list.length + (gaps.length ? 1 : 0) })}
               tone="peach"
             >
               {list.map((m) => (
@@ -222,6 +306,15 @@ async function Missing({
                   }}
                 />
               ))}
+              {gaps.length ? (
+                <ListRow
+                  href={takingsHref(gaps[0])}
+                  title={t("days")}
+                  meta={dayWords(gaps)}
+                  fullTitle
+                  status={{ label: t("status.missing"), tone: "neutral" }}
+                />
+              ) : null}
             </ListRows>
           );
         })}

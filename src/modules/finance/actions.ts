@@ -23,6 +23,7 @@ import {
   stepSchema,
   voidSchema,
 } from "./schemas";
+import { penceToInput } from "./money";
 import { nextStep, parseStops, setupSteps, type FinanceSetup, type Step } from "./setup";
 
 /** Every Finance action: module, permission, two-step sign-in, Zod, then one public.fin_* function. */
@@ -60,10 +61,10 @@ async function refuse(error: PostgrestError, t: Translate): Promise<never> {
 export async function saveBill(_: ActionResult, fd: FormData): Promise<ActionResult> {
   let saved = "";
   const result = await finance(fd, "finance.bills", async ({ ws, supabase, t, base }) => {
-    const { id, ...bill } = await read(fd, billSchema, t);
+    const { id, seen, ...bill } = await read(fd, billSchema, t);
     const { data, error } = await supabase.rpc("fin_save_bill", {
       p_org: ws.organisation.id,
-      p: id ? { id, ...bill } : bill,
+      p: id ? { id, seen, ...bill } : bill,
     });
     if (error) return refuse(error, t);
     saved = `${base}/finance/costs?month=${bill.from_month.slice(0, 7)}&bill=${data}`;
@@ -113,30 +114,43 @@ export async function endRegularCost(_: ActionResult, fd: FormData): Promise<Act
   });
 }
 
-/** One amount for each type of sales. Each is its own save, so a refusal says what was saved before it. */
+/**
+ * One amount for each type of sales. Each is its own save, so a refusal says what was saved before it. `data.saved`
+ * has the boxes that were saved: the form compares with those from then on.
+ */
 export async function saveSales(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
     const { location_id, month, changes } = await read(fd, salesSchema, t);
-    const saved: string[] = [];
-    for (const { figure, pence } of changes) {
+    const names: string[] = [];
+    const saved: Record<string, string> = {};
+    for (const { figure, pence, was } of changes) {
       const { error } = await supabase.rpc("fin_save_sales", {
         p_org: ws.organisation.id,
         p_location: location_id,
         p_figure: figure,
         p_month: month,
         p_net_pence: pence,
+        p_was_pence: was,
       });
       const name = t(`figures.${figure}`);
-      if (error?.code === "22023" && saved.length)
-        throw new ActionError(
-          t("sales.partly", { name, reason: error.message, saved: saved.join(", ") }),
-        );
+      if (error && names.length) {
+        const reason =
+          error.code === "22023"
+            ? error.message
+            : t(error.code === "55P03" ? "errors.busy" : "sales.failed");
+        const message = t("sales.partly", { name, reason, saved: names.join(", ") });
+        return { status: "error", message, data: { saved } };
+      }
       if (error?.code === "22023")
         throw new ActionError(t("sales.refused", { name, reason: error.message }));
       if (error) return refuse(error, t);
-      saved.push(name);
+      names.push(name);
+      saved[figure] = penceToInput(pence);
     }
-    return { message: t(saved.length ? "sales.saved" : "sales.nothingChanged") };
+    return {
+      message: t(names.length ? "sales.saved" : "sales.nothingChanged"),
+      data: { saved },
+    };
   });
 }
 
@@ -175,7 +189,10 @@ export async function saveSetupStep(_: ActionResult, fd: FormData): Promise<Acti
   return result;
 }
 
-/** Who counts a figure. When typed amounts would stop counting, `data` lists them until it is confirmed. */
+/**
+ * Who counts a figure. When typed amounts would stop counting, or choices with a later start would be replaced,
+ * `data` lists them until it is confirmed.
+ */
 export async function saveSource(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return finance(fd, "finance.manage", async ({ ws, supabase, t }) => {
     const s = await read(fd, sourceSchema, t);
@@ -189,7 +206,7 @@ export async function saveSource(_: ActionResult, fd: FormData): Promise<ActionR
       p_confirm_stops: s.confirm,
     });
     const stops = error ? parseStops(error) : null;
-    if (stops) return { status: "error", message: t("setup.stops.title"), data: stops };
+    if (stops) return { status: "error", message: error!.message, data: stops };
     if (error) return refuse(error, t);
     return { message: t("setup.saved") };
   });
@@ -205,7 +222,10 @@ export async function saveLine(_: ActionResult, fd: FormData): Promise<ActionRes
       p_line: l.line,
       p_state: l.state,
       p_from: l.from,
+      p_confirm_later: l.confirm,
     });
+    const stops = error ? parseStops(error) : null;
+    if (stops) return { status: "error", message: error!.message, data: stops };
     if (error) return refuse(error, t);
     return { message: t("setup.saved") };
   });

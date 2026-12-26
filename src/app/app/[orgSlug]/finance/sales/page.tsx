@@ -15,7 +15,7 @@ import { RemoveSalesForm, SalesForm } from "@/modules/finance/components/sales-f
 import { loadSales, loadSetup } from "@/modules/finance/data";
 import { addMonths, formatMonth, monthOf, parseMonth } from "@/modules/finance/months";
 import { financeGate } from "@/modules/finance/open";
-import { SALES_FIGURES, sourceAt } from "@/modules/finance/setup";
+import { locationsFor, SALES_FIGURES, sourceAt } from "@/modules/finance/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("finance.sales");
@@ -34,15 +34,19 @@ export default async function FinanceSalesPage({
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/finance/sales`;
   const now = monthOf(londonToday());
-  const month = parseMonth(sp.month, now);
   const gate = await financeGate(ws, "finance.view", { title: t("sales.title"), next: base });
   if (gate) return gate;
 
   const [setup, { current }] = await Promise.all([loadSetup(ws), getCurrentProperty(ws)]);
+  const properties = locationsFor(setup, sp.property);
   const property =
-    setup.locations.find((l) => l.id === sp.property) ??
-    setup.locations.find((l) => l.id === current?.id) ??
-    setup.locations[0];
+    properties.find((l) => l.id === sp.property) ??
+    properties.find((l) => l.id === current?.id) ??
+    properties[0];
+  // A closed property can be finished up to its last month.
+  const closed = setup.closed_locations.find((l) => l.id === property?.id)?.last_month;
+  const last = closed && closed < now ? closed : now;
+  const month = parseMonth(sp.month, last);
   const header = (
     <>
       <PageHeader title={t("sales.title")} description={t("sales.description")} />
@@ -57,8 +61,8 @@ export default async function FinanceSalesPage({
       </div>
     );
 
-  const first = addMonths(now, -11);
-  const typed = await loadSales(ws, property.id, month < first ? month : first, now);
+  const first = addMonths(last, -11);
+  const typed = await loadSales(ws, property.id, month < first ? month : first, last);
   const typedOf = (figure: string, m: string) =>
     typed.find((x) => x.figure === figure && x.month === m)?.net_pence ?? null;
   const mayType = can(ws, "finance.bills");
@@ -77,16 +81,16 @@ export default async function FinanceSalesPage({
   const here = figures.filter((f) => !f.elsewhere);
   const elsewhere = figures.filter((f) => f.elsewhere);
   const href = (m: string) => `${base}?property=${property.id}&month=${m.slice(0, 7)}`;
-  const past = Array.from({ length: 12 }, (_, i) => addMonths(now, -i));
+  const past = Array.from({ length: 12 }, (_, i) => addMonths(last, -i));
 
   return (
     <div className="flex flex-col gap-6">
       {header}
       <MonthBar
         month={month}
-        last={now}
+        last={last}
         href={href}
-        properties={setup.locations.map((l) => ({ value: l.id, label: l.name }))}
+        properties={properties.map((l) => ({ value: l.id, label: l.name }))}
         property={property.id}
         hidden={{ month: month.slice(0, 7) }}
       />

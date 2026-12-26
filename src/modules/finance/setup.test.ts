@@ -4,6 +4,8 @@ import {
   areaChoices,
   costLines,
   lineStateAt,
+  locationsFor,
+  locationsIn,
   nextStep,
   ownerChoices,
   parseStops,
@@ -40,7 +42,9 @@ const setup = (over: Partial<FinanceSetup["settings"]> = {}, whole = true): Fina
   },
   companies: [],
   line_choices: [],
+  months_ahead: 36,
   locations: [location()],
+  closed_locations: [],
   lines: [
     { key: "sales_rooms", section: "sales", by_area: true, needed: false },
     { key: "stock_food", section: "stock", by_area: true, needed: false },
@@ -133,6 +137,19 @@ describe("cost lines", () => {
   });
 });
 
+describe("closed properties", () => {
+  const closed = { ...location({ id: "l2", name: "Old Mill" }), last_month: "2026-10-01" };
+  const s: FinanceSetup = { ...setup(), closed_locations: [closed] };
+  it("count up to their last month, after the open ones", () => {
+    expect(locationsIn(s, "2026-10-01").map((l) => l.id)).toEqual(["l1", "l2"]);
+    expect(locationsIn(s, "2026-11-01").map((l) => l.id)).toEqual(["l1"]);
+  });
+  it("are in a list only when the address asks for one", () => {
+    expect(locationsFor(s, undefined).map((l) => l.id)).toEqual(["l1"]);
+    expect(locationsFor(s, "l2").map((l) => l.id)).toEqual(["l1", "l2"]);
+  });
+});
+
 describe("parseStops", () => {
   const detail = JSON.stringify({
     bills: [
@@ -158,6 +175,14 @@ describe("parseStops", () => {
       regular_costs: [{ to_month: null }],
       sales_months: ["2026-11-01"],
       more: 3,
+      later: [],
+    });
+  });
+  it("reads the choices with a later start, with or without amounts", () => {
+    const later = [{ from: "2026-06-01", choice: "stock", provider: null }];
+    expect(parseStops({ code: "22023", details: JSON.stringify({ later }) })).toMatchObject({
+      bills: [],
+      later: [{ from: "2026-06-01", choice: "stock" }],
     });
   });
   it("is null for every other refusal", () => {

@@ -33,11 +33,14 @@ export function BillForm({
   const t = useTranslations("finance.costs.form");
   const tc = useTranslations("common");
   const [oneOff, setOneOff] = useState(bill?.one_off ?? false);
+  const [seen] = useState(bill?.seen ?? "");
   const optional = tc("optional");
   return (
     <ActionForm action={saveBill} className="gap-5">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="id" value={bill?.id ?? ""} />
+      {/* The version this form was opened with, whatever is on the page by the time it is sent. */}
+      <input type="hidden" name="seen" value={seen} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="bill-supplier" label={t("supplier")}>
           <Input

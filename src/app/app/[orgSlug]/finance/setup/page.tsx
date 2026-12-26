@@ -10,6 +10,7 @@ import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
+import { AddProperty } from "@/modules/finance/components/add-property";
 import { MonthBar } from "@/modules/finance/components/month-bar";
 import {
   LineForm,
@@ -25,6 +26,7 @@ import {
   costLines,
   FIGURES,
   lineStateAt,
+  locationsFor,
   nextStep,
   ownerChoices,
   setupSteps,
@@ -64,14 +66,15 @@ export default async function FinanceSetupPage({
   const step = steps.find((s) => s === sp.step) ?? nextStep(setup) ?? steps[0];
   const finished = setup.settings.set_up_at !== null;
   const list = step === "sources" || step === "costs";
+  const properties = locationsFor(setup, sp.property);
   const places = [
-    ...setup.locations.map((l) => ({ value: l.id, label: l.name })),
+    ...properties.map((l) => ({ value: l.id, label: l.name })),
     ...(step === "costs" && setup.whole_business
       ? [{ value: WHOLE_BUSINESS, label: tf("wholeBusiness") }]
       : []),
   ];
   const place = places.find((p) => p.value === sp.property)?.value ?? places[0]?.value;
-  const location = setup.locations.find((l) => l.id === place);
+  const location = properties.find((l) => l.id === place);
   // A property manager's answers save one by one; only the whole business has questions to tick off.
   const form = setup.whole_business ? (
     <StepForm key={step} orgSlug={slug} step={step} settings={setup.settings} finished={finished} />
@@ -112,7 +115,13 @@ export default async function FinanceSetupPage({
           {list ? null : form}
         </BoxBody>
       </TintBox>
-      {list && !place ? <EmptyState title={tf("noProperty")} /> : null}
+      {list && properties.length === 0 ? (
+        setup.whole_business ? (
+          <AddProperty ws={ws} />
+        ) : (
+          <EmptyState title={tf("noProperty")} />
+        )
+      ) : null}
       {list && place ? (
         <>
           <MonthBar href={() => base} properties={places} property={place} hidden={{ step }} />
@@ -120,7 +129,8 @@ export default async function FinanceSetupPage({
             <Sources ws={ws} location={location} orgSlug={slug} />
           ) : null}
           {step === "costs" ? <Costs setup={setup} location={location} orgSlug={slug} /> : null}
-          {form}
+          {/* Without a property there is nothing to say "done" to. */}
+          {properties.length ? form : null}
         </>
       ) : null}
     </div>
@@ -157,10 +167,11 @@ async function Sources({
       <OpenRows>
         {FIGURES.map((figure) => {
           const current = sourceAt(location, figure, today);
+          const choices = location.choices.filter((c) => c.figure === figure);
           return (
             <OpenRow
               // A change of property or a saved choice starts the form again.
-              key={`${location.id}-${figure}-${current?.owner}-${current?.provider}`}
+              key={`${location.id}-${figure}-${JSON.stringify(choices)}-${current?.from_day}`}
               title={tf(`figures.${figure}`)}
               meta={now(figure)}
               word={current ? undefined : t("notChosen")}
@@ -172,6 +183,7 @@ async function Sources({
                 owners={ownerChoices(figure, ws.enabledModules, current?.owner)}
                 current={current?.owner ?? null}
                 provider={current?.provider ?? null}
+                since={current?.from_day ?? null}
                 providers={location.providers.map((value) => ({ value, label: tillName(value) }))}
                 months={months}
               />
@@ -179,9 +191,10 @@ async function Sources({
                 orgSlug={orgSlug}
                 locationId={location.id}
                 figure={figure}
-                choices={location.choices
-                  .filter((c) => c.figure === figure)
-                  .map((c) => ({ from_day: c.from_day, words: words(c.owner, c.provider) }))}
+                choices={choices.map((c) => ({
+                  from_day: c.from_day,
+                  words: words(c.owner, c.provider),
+                }))}
               />
             </OpenRow>
           );
@@ -228,9 +241,10 @@ async function Costs({
       <OpenRows>
         {group.lines.map((line) => {
           const state = lineStateAt(saved, line.key, month);
+          const history = saved.filter((c) => c.line === line.key);
           return (
             <OpenRow
-              key={`${line.key}-${state}`}
+              key={`${line.key}-${JSON.stringify(history)}`}
               title={tf(`lines.${line.key as LineKey}` as "lines.rent")}
               meta={state === "used" ? undefined : t(`states.${state}`)}
               word={state === "used" && group.key !== "other" ? t("states.used") : undefined}
@@ -241,7 +255,8 @@ async function Costs({
                 line={line.key}
                 state={state}
                 months={months}
-                history={saved.filter((c) => c.line === line.key)}
+                since={history.filter((c) => c.from_month <= month).at(-1)?.from_month ?? null}
+                history={history}
               />
             </OpenRow>
           );

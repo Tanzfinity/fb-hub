@@ -5,14 +5,15 @@ export type Parsed = { ok: true; pence: number | null } | { ok: false };
 
 /**
  * What a person typed, in pence. Empty is null ("not entered") and £0 is an amount: the two are never mixed.
- * Commas only where thousands go, so "12,50" is refused, not read as £1,250.
+ * Commas or spaces only where thousands go, so "12,50" and "12 50" are refused, not read as £1,250.
  */
 export function parsePounds(typed: string | null | undefined): Parsed {
-  const text = (typed ?? "").replace(/\s/g, "").replace(/^£/, "");
+  const text = (typed ?? "").trim().replace(/^£\s*/, "");
   if (text === "") return (typed ?? "").includes("£") ? { ok: false } : { ok: true, pence: null };
-  const match = /^(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$/.exec(text);
+  const match = /^(\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:\s\d{3})+)(?:\.(\d{1,2}))?$/.exec(text);
   if (!match) return { ok: false };
-  const pence = Number(match[1].replace(/,/g, "")) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  const pence =
+    Number(match[1].replace(/[,\s]/g, "")) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
   return pence <= MAX_PENCE ? { ok: true, pence } : { ok: false };
 }
 

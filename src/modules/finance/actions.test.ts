@@ -179,6 +179,7 @@ describe("what each one sends", () => {
       sales_months: ["2026-11-01"],
       more: 0,
       pay_costs: false,
+      later: [],
     };
     state.rpc.mockResolvedValue({
       data: null,
@@ -219,6 +220,36 @@ describe("what each one sends", () => {
     expect(result.message).toContain("Event sales");
     expect(result.message).toContain("These sales come from Events.");
     expect(result.message).toContain("Room sales");
+    // The boxes that were saved, so that the form does not take them for somebody else's change.
+    expect(result).toMatchObject({ data: { saved: { sales_rooms: "10.00" } } });
+  });
+
+  it("sends what the person had in front of them, so nothing newer is overwritten", async () => {
+    await run("saveSales", {
+      locationId: ID,
+      month: "2026-11-01",
+      sales_rooms: "10",
+      was_sales_rooms: "9.50",
+    });
+    expect(state.rpc.mock.calls[0][1]).toMatchObject({ p_net_pence: 1000, p_was_pence: 950 });
+    const seen = "2026-12-26 10:00:00.123456+00";
+    await run("saveBill", { ...BILL, id: ID, seen });
+    expect(state.rpc.mock.calls[1][1].p).toMatchObject({ id: ID, seen });
+    await run("saveBill", { ...BILL, seen: "" });
+    expect(state.rpc.mock.calls[2][1].p).not.toHaveProperty("seen");
+  });
+
+  it("a cost line that would replace later choices is asked about first", async () => {
+    const later = [{ from: "2026-06-01", choice: "business_wide" }];
+    state.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "22023", message: "Later.", details: JSON.stringify({ later }) },
+    });
+    const line = { locationId: ID, line: "rent", state: "used" };
+    expect(await run("saveLine", line)).toMatchObject({ status: "error", data: { later } });
+    expect(state.rpc.mock.calls[0][1]).toMatchObject({ p_confirm_later: false });
+    await run("saveLine", { ...line, confirm: "1" });
+    expect(state.rpc.mock.calls[1][1]).toMatchObject({ p_confirm_later: true });
   });
 
   it("a saved bill opens in the month it counts from", async () => {

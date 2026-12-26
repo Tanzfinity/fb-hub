@@ -9,6 +9,9 @@ describe("parsePounds", () => {
     [" £ 0.07 ", 7],
     ["1,000,000,000", MAX_PENCE],
     ["0.29", 29],
+    ["1 250", 125_000],
+    ["£1 234 567.50", 123_456_750],
+    ["1\u00a0250", 125_000],
     ["1234567.89", 123_456_789],
   ])("reads %s", (typed, pence) => {
     expect(parsePounds(typed)).toEqual({ ok: true, pence });
@@ -33,6 +36,13 @@ describe("parsePounds", () => {
     "£",
     "1e5",
     "1 240,5",
+    // a space only where thousands go: "12 50" may be £12.50
+    "12 50",
+    "1 25",
+    "1250 000",
+    "1 250,000",
+    "1  250",
+    "12. 50",
     "€5",
     "1,000,000,000.01",
   ])("refuses %s instead of guessing", (typed) => {

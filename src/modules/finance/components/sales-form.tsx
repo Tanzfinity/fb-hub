@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -21,8 +22,20 @@ export function SalesForm({
   boxes: { figure: Figure; pence: number | null; usual: Owner | null }[];
 }) {
   const t = useTranslations("finance");
+  // What the person had in front of them, not what is saved by the time they send it: the database compares the
+  // two. A box that was saved moves on, also when a later one was refused.
+  const [was, setWas] = useState<Record<string, string>>(() =>
+    Object.fromEntries(boxes.map((b) => [b.figure, penceToInput(b.pence)])),
+  );
   return (
-    <ActionForm action={saveSales}>
+    <ActionForm
+      action={async (prev, fd) => {
+        const result = await saveSales(prev, fd);
+        const { saved = {} } = (result.data ?? {}) as { saved?: Record<string, string> };
+        setWas((old) => ({ ...old, ...saved }));
+        return result;
+      }}
+    >
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="locationId" value={locationId} />
       <input type="hidden" name="month" value={month} />
@@ -30,7 +43,7 @@ export function SalesForm({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {boxes.map(({ figure, pence, usual }) => (
           <div key={figure}>
-            <input type="hidden" name={`was_${figure}`} value={penceToInput(pence)} />
+            <input type="hidden" name={`was_${figure}`} value={was[figure] ?? ""} />
             <Field
               id={`sales-${figure}`}
               label={t(`figures.${figure}`)}

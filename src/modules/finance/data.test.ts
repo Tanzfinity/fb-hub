@@ -1,0 +1,97 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Workspace } from "@/core/tenancy";
+import type { FinanceSetup } from "./setup";
+
+/** The month on the start page: worked out first, then read, and never called up to date when it is not. */
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc }) }));
+vi.mock("@/lib/supabase/fetch-all", () => ({
+  fetchAll: (page: (from: number, to: number) => unknown) => page(0, 999),
+}));
+const { loadMonth } = await import("./data");
+
+const ws = { organisation: { id: "org-1" } } as Workspace;
+const place = (id: string, last_month?: string) => ({ id, name: id, last_month });
+const setup = (whole: boolean) =>
+  ({
+    whole_business: whole,
+    locations: [place("a"), place("b")],
+    closed_locations: [place("c", "2026-10-01")],
+  }) as unknown as FinanceSetup;
+
+const calls = (fn: string) => rpc.mock.calls.filter((c) => c[0] === fn).map((c) => c[1]);
+let answers: { data: unknown; error: unknown }[];
+let at: Record<string, string>;
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 500 });
+  answers = [];
+  at = {};
+  rpc.mockReset();
+  rpc.mockImplementation((fn: string, args: { p_location: string | null }) => {
+    if (fn === "fin_refresh")
+      return Promise.resolve(answers.shift() ?? { data: "recent", error: null });
+    const row = {
+      location_id: args.p_location,
+      area: "shared",
+      line: "rent",
+      status: "missing",
+      source: "not_entered",
+      amount_pence: 5,
+      worked_out_at: at[args.p_location ?? ""] ?? "2026-12-26T10:00:00Z",
+    };
+    const result = { data: fn === "fin_missing_days" ? [] : [row], error: null };
+    const query = Object.assign(Promise.resolve(result), {
+      order: () => query,
+      range: () => query,
+    });
+    return query;
+  });
+});
+
+describe("loadMonth", () => {
+  it("works the month out before it reads it, once for a whole business", async () => {
+    const month = await loadMonth(ws, setup(true), "2026-11-01");
+    expect(month).toMatchObject({ current: true, workedOutAt: "2026-12-26T10:00:00Z" });
+    expect(rpc.mock.calls[0]).toEqual([
+      "fin_refresh",
+      { p_org: "org-1", p_location: null, p_month: "2026-11-01" },
+    ]);
+    expect(calls("fin_refresh")).toHaveLength(1);
+    // No amount leaves the server.
+    expect(month?.rows[0]).not.toHaveProperty("amount_pence");
+  });
+
+  it("asks again while another person is working it out", async () => {
+    answers = [
+      { data: "running", error: null },
+      { data: "worked_out", error: null },
+    ];
+    expect((await loadMonth(ws, setup(true), "2026-11-01"))?.current).toBe(true);
+    expect(calls("fin_refresh")).toHaveLength(2);
+  });
+
+  it("is not up to date when that goes on, or when it fails", async () => {
+    answers = Array.from({ length: 9 }, () => ({ data: "running", error: null }));
+    expect((await loadMonth(ws, setup(true), "2026-11-01"))?.current).toBe(false);
+    answers = [{ data: null, error: { code: "57014" } }];
+    expect((await loadMonth(ws, setup(true), "2026-11-01"))?.current).toBe(false);
+  });
+
+  it("one property after another for a manager of some, with the oldest time", async () => {
+    at = { b: "2026-12-26T09:00:00Z" };
+    answers = [
+      { data: "recent", error: null },
+      { data: null, error: { code: "57014" } },
+    ];
+    const month = await loadMonth(ws, setup(false), "2026-11-01");
+    expect(calls("fin_refresh").map((c) => c.p_location)).toEqual(["a", "b"]);
+    expect(month).toMatchObject({ current: false, workedOutAt: "2026-12-26T09:00:00Z" });
+  });
+
+  it("a property that has closed is asked about up to its last month", async () => {
+    await loadMonth(ws, setup(false), "2026-10-01");
+    expect(calls("fin_refresh").map((c) => c.p_location)).toEqual(["a", "b", "c"]);
+    expect(calls("fin_missing_days").map((c) => c.p_location)).toEqual(["a", "b", "c"]);
+  });
+});

@@ -9675,7 +9675,7 @@
           },
           "sources": {
             "title": "Choose where each figure comes from",
-            "body": "Under <b>Where each figure comes from</b>, choose the property <m>1</m>, open a figure and choose one place for it <m>2</m>. Under <b>Starts</b> <m>3</m>, choose the month it changes, or leave it on <b>From the beginning</b>. If amounts that were typed in would stop counting, you see a list first. Nothing changes until you select <b>Change it anyway</b>.",
+            "body": "Under <b>Where each figure comes from</b>, choose the property <m>1</m>, open a figure and choose one place for it <m>2</m>. Under <b>Starts</b> <m>3</m>, choose the month it changes. Earlier months keep what they had. If amounts that were typed in would stop counting, or choices with a later start would be replaced, you see a list first. Nothing changes until you select <b>Change it anyway</b>.",
             "alt": "Where each figure comes from, with the property, the place and the start month highlighted."
           },
           "costs": {
@@ -9685,7 +9685,7 @@
           },
           "missing": {
             "title": "See what a month still needs",
-            "body": "The start of <b>Finance</b> lists what is missing at each property <m>1</m>. Use <b>Previous</b> to look at an earlier month <m>2</m>, and select a line to go to the page where you enter it. A missing amount is never shown as £0.",
+            "body": "The start of <b>Finance</b> lists what is missing at each property <m>1</m>. Use <b>Previous</b> to look at an earlier month <m>2</m>, and select a line to go to the page where you enter it. Days without takings are listed too: for a day you were closed, enter £0 takings. The note under the list says when it was worked out. A missing amount is never shown as £0.",
             "alt": "What a month still needs, with one property's list and the month buttons highlighted."
           }
         }
@@ -9701,7 +9701,7 @@
           },
           "type": {
             "title": "Type each amount",
-            "body": "Type sales without VAT in the boxes you use <m>1</m>, then select <b>Save sales</b> <m>2</m>. Leave a box empty if you don't know the amount yet: Finance then says it is missing. Type 0 only if there were no sales.",
+            "body": "Type sales without VAT in the boxes you use <m>1</m>, then select <b>Save sales</b> <m>2</m>. Leave a box empty if you don't know the amount yet: Finance then says it is missing. Type 0 only if there were no sales. If someone else saved an amount while your page was open, Finance keeps theirs and says so.",
             "alt": "The sales boxes for one month, with the first box and Save sales highlighted."
           },
           "elsewhere": {
@@ -9731,7 +9731,7 @@
           },
           "monthly": {
             "title": "Add a cost that repeats",
-            "body": "Open the <b>Monthly costs</b> tab <m>1</m> and select <b>Add a monthly cost</b> <m>2</m>. Type the amount for one month. It counts every month until you end it. When the amount changes, open the cost and choose the month the change starts, so earlier months keep the old amount.",
+            "body": "Open the <b>Monthly costs</b> tab <m>1</m> and select <b>Add a monthly cost</b> <m>2</m>. Type the amount for one month. It counts every month until you end it. When the amount changes, open the cost and choose the month the change starts, so earlier months keep the old amount. After that, change the newest amount, not the old one.",
             "alt": "Monthly costs, with the tab and Add a monthly cost highlighted."
           },
           "pay": {
@@ -17994,14 +17994,27 @@
         "events": "Some events have no price.",
         "spa": "Some treatments have no price.",
         "stock": "Some deliveries have no cost.",
-        "maintenance": "Some repairs have no cost."
+        "maintenance": "Some repairs have no cost.",
+        "stockNone": "No deliveries this month. Add them in Stock.",
+        "business": "The whole business pays this for the property. Enter it once, for the whole business.",
+        "businessAsk": "The whole business pays this for the property. Someone who covers the whole business can enter it.",
+        "below": "Enter it, or say in the set-up that there is none."
       },
       "goTitle": "Where to go",
       "salesTitle": "Monthly sales",
       "costsTitle": "Bills and monthly costs",
       "goSales": "Type sales for businesses with no till link",
       "goCosts": "What the business spends, bill by bill and every month",
-      "goSetup": "Change any answer you gave"
+      "goSetup": "Change any answer you gave",
+      "completeBodyProperty": "Every figure up to EBITDA is in for {month}. Depreciation, interest and tax are entered for the whole business.",
+      "noneMissing": "Nothing was missing when this was worked out.",
+      "asOf": "Worked out on {when}. Hours and pay changed after that can take 15 minutes to show.",
+      "staleTitle": "This list may be out of date",
+      "stale": "It was worked out on {when}, and it can't be brought up to date right now. Anything entered since then may not show. Try again in a moment.",
+      "staleNever": "It can't be worked out right now. Try again in a moment.",
+      "days": "Days without takings",
+      "daysMeta": "{count, plural, one {{days}} other {# days: {days}}}. Enter them. For a day you were closed, enter £0.",
+      "daysMore": "{days} and {count} more"
     },
     "sales": {
       "title": "Monthly sales",
@@ -18023,7 +18036,8 @@
       "pastHint": "Only sales typed here. Sales from a till or another part of Taventra Hub are not in this list.",
       "pastNone": "Nothing typed",
       "allElsewhere": "All sales at this property come from other places, so there is nothing to type.",
-      "unchosen": "Finance also looks at {source}. If both have an amount, you will be asked to choose."
+      "unchosen": "Finance also looks at {source}. If both have an amount, you will be asked to choose.",
+      "failed": "This amount could not be saved. Try again."
     },
     "costs": {
       "title": "Bills and monthly costs",
@@ -18062,7 +18076,8 @@
         "voided": "Voided",
         "ended": "Ended",
         "later": "Starts later",
-        "never": "Never counted"
+        "never": "Never counted",
+        "replaced": "Changed later"
       },
       "billTitle": "Bill from {supplier}",
       "facts": {
@@ -18146,7 +18161,9 @@
         "never": "It never counted",
         "action": "End the cost"
       },
-      "ended": "The last month was saved"
+      "ended": "The last month was saved",
+      "replaced": "This amount was changed later, so it can't be changed here any more. Change the newest amount instead.",
+      "openNewest": "Open the newer amount"
     },
     "setup": {
       "title": "Finance set-up",
@@ -18222,7 +18239,7 @@
       "anyTill": "Any",
       "from": "Starts",
       "beginning": "From the beginning",
-      "fromHint": "This replaces later choices for this figure.",
+      "fromHint": "Earlier months keep what they had.",
       "tillDay": "Or the day the till changed",
       "tillDayHint": "Only if you changed tills during a month.",
       "saveSource": "Save",
@@ -18238,7 +18255,11 @@
         "sales": "Sales typed in",
         "more": "And {count} more.",
         "pay": "Pay costs that you can't see are also in this list.",
-        "confirm": "Change it anyway"
+        "confirm": "Change it anyway",
+        "laterTitle": "Choices with a later start would be replaced",
+        "laterBody": "Nothing has changed yet. If you change it anyway, this choice counts from its first month on. You can add the later ones again afterwards.",
+        "later": "Would be replaced",
+        "laterRow": "{from}: {choice}"
       },
       "costsNeeded": "Costs a profit needs",
       "costsOther": "Other costs",
@@ -18256,7 +18277,13 @@
         "business_wide": "Enter it once for the whole business, not for this property."
       },
       "stateLegend": "How this cost works here",
-      "historyState": "{from}: {state}"
+      "historyState": "{from}: {state}",
+      "noProperty": {
+        "title": "Add a property first",
+        "body": "Finance keeps figures for each property, so the set-up can't be finished without one. You can already answer the questions about the whole business.",
+        "action": "Add a property",
+        "ask": "Finance keeps figures for each property, so the set-up can't be finished without one. Ask someone who can add properties."
+      }
     },
     "errors": {
       "twoStep": "Finance needs two-step sign-in. Sign in again with your code, then save.",

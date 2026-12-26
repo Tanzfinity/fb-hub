@@ -42,6 +42,7 @@ describe("a bill", () => {
   it("turns what was typed into what the database takes", () => {
     expect(billSchema.parse(bill)).toEqual({
       id: null,
+      seen: null,
       company_id: null,
       location_id: ID,
       supplier_name: "City Energy",
@@ -148,9 +149,9 @@ describe("the other forms", () => {
       was_sales_other: "80.00",
     });
     expect(read.changes).toEqual([
-      { figure: "sales_rooms", pence: 1_200_000 },
-      { figure: "sales_food_drink", pence: 0 },
-      { figure: "sales_events", pence: null },
+      { figure: "sales_rooms", pence: 1_200_000, was: null },
+      { figure: "sales_food_drink", pence: 0, was: null },
+      { figure: "sales_events", pence: null, was: 50_000 },
     ]);
     expect(why(salesSchema, { locationId: ID, month: "2026-11-01", sales_rooms: "a lot" })).toBe(
       "sales",
@@ -198,6 +199,7 @@ describe("the other forms", () => {
       line: "rent",
       state: "business_wide",
       from: null,
+      confirm: false,
     });
     expect(parse(lineSchema, { ...base, locationId: "business", line: "tax" }).success).toBe(false);
     expect(

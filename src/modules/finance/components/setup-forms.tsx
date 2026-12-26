@@ -12,7 +12,7 @@ import type { ActionResult } from "@/core/action-result";
 import { formatDate } from "@/core/time";
 import { saveLine, saveSetupStep, saveSource } from "../actions";
 import { penceToInput } from "../money";
-import { formatMonth, periodWords } from "../months";
+import { formatMonth, monthOf, periodWords } from "../months";
 import {
   ACCOUNTS_IN,
   DATA_IN,
@@ -149,6 +149,66 @@ export function StepForm({
   );
 }
 
+/**
+ * A form whose save may first come back with what it would undo (`data`: Stops). The list belongs to the choice
+ * that was sent: after any change it is asked again, never confirmed by mistake.
+ */
+function useAsked(save: (state: ActionResult, fd: FormData) => Promise<ActionResult>) {
+  const notice = useNotice();
+  const { state, formAction, formRef, pending } = useKeptForm<ActionResult>(async (prev, fd) => {
+    const result = await save(prev, fd);
+    if (result.status === "success" && result.message) notice?.(result.message);
+    return result;
+  }, {});
+  const [changedAfter, setChangedAfter] = useState<number>();
+  return {
+    formRef,
+    formAction,
+    askAgain: () => setChangedAfter(state.at),
+    state,
+    pending,
+    stops: state.at === changedAfter ? undefined : (state.data as Stops | undefined),
+  };
+}
+
+function Refused({ state }: { state: ActionResult }) {
+  return state.status === "error" && !state.data ? (
+    <Alert key={state.at} tone="danger">
+      {state.message}
+    </Alert>
+  ) : null;
+}
+
+/** "Change it anyway" beside the usual button while there is something to confirm. */
+function SaveOrConfirm({
+  stops,
+  pending,
+  label,
+}: {
+  stops?: Stops;
+  pending: boolean;
+  label: string;
+}) {
+  const t = useTranslations("finance.setup.stops");
+  return (
+    <div className="flex flex-wrap gap-3">
+      {stops ? (
+        <SubmitButton variant="destructive" name="confirm" value="1">
+          {t("confirm")}
+        </SubmitButton>
+      ) : null}
+      <SubmitButton variant="secondary" disabled={pending}>
+        {label}
+      </SubmitButton>
+    </div>
+  );
+}
+
+const midMonth = (day: string | null) => (day && !day.endsWith("-01") ? day : null);
+/** The month a choice started in; empty for "from the beginning". */
+const startMonth = (day: string | null) =>
+  day === null || day === FROM_THE_BEGINNING ? null : monthOf(day);
+
 /** Where one figure comes from at one property, from a month on. */
 export function SourceForm({
   orgSlug,
@@ -157,6 +217,7 @@ export function SourceForm({
   owners,
   current,
   provider,
+  since,
   providers,
   months,
 }: {
@@ -166,39 +227,26 @@ export function SourceForm({
   owners: Owner[];
   current: Owner | null;
   provider: string | null;
+  /** The day the choice that holds now started. */
+  since: string | null;
   /** Tills and systems that have sent sales: value and name. */
   providers: { value: string; label: string }[];
   months: string[];
 }) {
   const t = useTranslations("finance.setup");
   const tf = useTranslations("finance");
-  const notice = useNotice();
   const [owner, setOwner] = useState(current ?? "");
-  const { state, formAction, formRef, pending } = useKeptForm<ActionResult>(async (prev, fd) => {
-    const result = await saveSource(prev, fd);
-    if (result.status === "success" && result.message) notice?.(result.message);
-    return result;
-  }, {});
-  // The list belongs to the choice that was sent. After any change it is asked again, never confirmed by mistake.
-  const [changedAfter, setChangedAfter] = useState<number>();
-  const stops = state.at === changedAfter ? undefined : (state.data as Stops | undefined);
+  // The day wins over the month, so a new month takes it away.
+  const [day, setDay] = useState(midMonth(since) ?? "");
+  const { formRef, formAction, askAgain, state, pending, stops } = useAsked(saveSource);
   const id = `source-${figure}`;
   const tills = owner === "takings" && providers.length > 0;
   return (
-    <form
-      ref={formRef}
-      action={formAction}
-      onChange={() => setChangedAfter(state.at)}
-      className="flex flex-col gap-4"
-    >
+    <form ref={formRef} action={formAction} onChange={askAgain} className="flex flex-col gap-4">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="locationId" value={locationId} />
       <input type="hidden" name="figure" value={figure} />
-      {state.status === "error" && !state.data ? (
-        <Alert key={state.at} tone="danger">
-          {state.message}
-        </Alert>
-      ) : null}
+      <Refused state={state} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id={`${id}-owner`} label={t("where")}>
           <Select
@@ -216,7 +264,13 @@ export function SourceForm({
           </Select>
         </Field>
         <Field id={`${id}-from`} label={t("from")} hint={t("fromHint")}>
-          <MonthSelect name="from" months={months} empty={t("beginning")} />
+          <MonthSelect
+            name="from"
+            months={months}
+            value={startMonth(since)}
+            empty={t("beginning")}
+            onChange={() => setDay("")}
+          />
         </Field>
         {tills ? (
           <>
@@ -231,7 +285,7 @@ export function SourceForm({
               </Select>
             </Field>
             <Field id={`${id}-day`} label={t("tillDay")} hint={t("tillDayHint")}>
-              <Input type="date" name="day" />
+              <Input type="date" name="day" value={day} onChange={(e) => setDay(e.target.value)} />
             </Field>
           </>
         ) : null}
@@ -239,24 +293,36 @@ export function SourceForm({
       {figure === "wages" && owner === "bills" ? (
         <p className="text-muted-foreground text-sm">{t("wagesNote")}</p>
       ) : null}
-      {stops ? <StopsList key={state.at} stops={stops} /> : null}
-      <div className="flex flex-wrap gap-3">
-        {stops ? (
-          <SubmitButton variant="destructive" name="confirm" value="1">
-            {t("stops.confirm")}
-          </SubmitButton>
-        ) : null}
-        <SubmitButton variant="secondary" disabled={pending}>
-          {t("saveSource")}
-        </SubmitButton>
-      </div>
+      {stops ? (
+        <StopsList
+          key={state.at}
+          stops={stops}
+          choice={(c) =>
+            [
+              tf(`owners.${c.choice as Owner}`),
+              providers.find((p) => p.value === c.provider)?.label,
+            ]
+              .filter(Boolean)
+              .join(", ")
+          }
+        />
+      ) : null}
+      <SaveOrConfirm stops={stops} pending={pending} label={t("saveSource")} />
     </form>
   );
 }
 
-/** What was typed in and would no longer count: read before "Change it anyway". */
-function StopsList({ stops }: { stops: Stops }) {
+/** What would no longer count or be replaced: read before "Change it anyway". */
+function StopsList({
+  stops,
+  choice,
+}: {
+  stops: Stops;
+  /** A replaced choice in words. */
+  choice: (c: Stops["later"][number]) => string;
+}) {
   const t = useTranslations("finance.setup.stops");
+  const ts = useTranslations("finance.setup");
   const tf = useTranslations("finance");
   const months = (from: string, to: string | null) => {
     if (!to) return tf("months.open", { from: formatMonth(from) });
@@ -267,10 +333,24 @@ function StopsList({ stops }: { stops: Stops }) {
     ["bills", stops.bills],
     ["regular_costs", stops.regular_costs],
   ] as const;
+  const { later, ...amounts } = stops;
+  const counted = Object.values(amounts).some((v) => (Array.isArray(v) ? v.length : v));
   return (
-    <Alert tone="warning" title={t("title")}>
+    <Alert tone="warning" title={t(counted ? "title" : "laterTitle")}>
       <div className="flex flex-col gap-2">
-        <p>{t("body")}</p>
+        <p>{t(counted ? "body" : "laterBody")}</p>
+        {later.length ? (
+          <div>
+            <p className="font-semibold">{t("later")}</p>
+            <ul className="list-disc pl-5">
+              {later.map((c) => (
+                <li key={c.from}>
+                  {t("laterRow", { from: startWords(c.from, ts), choice: choice(c) })}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {lists.map(([key, list]) =>
           list.length ? (
             <div key={key}>
@@ -350,6 +430,7 @@ export function LineForm({
   place,
   line,
   state,
+  since,
   months,
   history,
 }: {
@@ -358,13 +439,17 @@ export function LineForm({
   place: string;
   line: string;
   state: LineState;
+  /** The month the answer that holds now started. */
+  since: string | null;
   months: string[];
   history: { from_month: string; state: LineState }[];
 }) {
   const t = useTranslations("finance.setup");
   const whole = place === "business";
+  const { formRef, formAction, askAgain, state: sent, pending, stops } = useAsked(saveLine);
   return (
-    <ActionForm action={saveLine}>
+    <form ref={formRef} action={formAction} onChange={askAgain} className="flex flex-col gap-4">
+      <Refused state={sent} />
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="locationId" value={place} />
       <input type="hidden" name="line" value={line} />
@@ -380,8 +465,13 @@ export function LineForm({
         }))}
       />
       <div className="max-w-sm">
-        <Field id={`line-${line}-from`} label={t("from")}>
-          <MonthSelect name="from" months={months} empty={t("beginning")} />
+        <Field id={`line-${line}-from`} label={t("from")} hint={t("fromHint")}>
+          <MonthSelect
+            name="from"
+            months={months}
+            value={startMonth(since)}
+            empty={t("beginning")}
+          />
         </Field>
       </div>
       {history.length ? (
@@ -396,9 +486,14 @@ export function LineForm({
           ))}
         </ul>
       ) : null}
-      <SubmitButton variant="secondary" className="self-start">
-        {t("save")}
-      </SubmitButton>
-    </ActionForm>
+      {stops ? (
+        <StopsList
+          key={sent.at}
+          stops={stops}
+          choice={(c) => t(`states.${c.choice as LineState}`)}
+        />
+      ) : null}
+      <SaveOrConfirm stops={stops} pending={pending} label={t("save")} />
+    </form>
   );
 }

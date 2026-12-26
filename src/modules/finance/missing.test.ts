@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingByProperty, type MonthRow } from "./missing";
+import { daysToAsk, missingByProperty, type MonthRow } from "./missing";
 
 const row = (over: Partial<MonthRow>): MonthRow => ({
   location_id: "a",
@@ -44,6 +44,9 @@ describe("missingByProperty", () => {
     expect(fixOf({ line: "sales_events", source: "events" })).toBe("events");
     expect(fixOf({ line: "sales_spa", source: "spa_not_completed" })).toBe("spa");
     expect(fixOf({ line: "stock_food", source: "stock" })).toBe("stock");
+    // Stock counts it and has nothing: a bill would be refused.
+    expect(fixOf({ line: "stock_food", source: "stock_not_entered" })).toBe("stock");
+    expect(fixOf({ line: "stock_food", source: "not_entered" })).toBe("costs");
     expect(fixOf({ line: "repairs", source: "maintenance" })).toBe("maintenance");
     expect(fixOf({ line: "repairs", source: "maintenance", status: "not_connected" })).toBe(
       "sources",
@@ -52,6 +55,25 @@ describe("missingByProperty", () => {
     expect(fixOf({ line: "wages", source: "clock_no_department" })).toBe("pay");
     expect(fixOf({ line: "energy" })).toBe("costs");
     expect(fixOf({ line: "wages" })).toBe("sources");
+  });
+
+  it("a cost the business pays for the property is entered once, for the whole business", () => {
+    const held = (place: string, line: string) => place === "a" && line === "rent";
+    const list = missingByProperty([row({}), row({ line: "energy" })], held).get("a");
+    expect(list).toMatchObject([
+      { line: "energy", fix: "costs" },
+      { line: "rent", fix: "business" },
+    ]);
+  });
+
+  it("asks only for days whose sales are not already missing for the whole month", () => {
+    const gaps = missingByProperty([row({ line: "sales_rooms", source: "takings" })]).get("a");
+    const days = [
+      { day: "2026-11-03", sales: ["sales_rooms"] },
+      { day: "2026-11-04", sales: ["sales_rooms", "sales_other"] },
+    ];
+    expect(daysToAsk(days, gaps)).toEqual(["2026-11-04"]);
+    expect(daysToAsk(days, undefined)).toEqual(["2026-11-03", "2026-11-04"]);
   });
 
   it("employer costs follow wages, so they are listed only without them", () => {

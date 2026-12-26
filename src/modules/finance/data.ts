@@ -6,7 +6,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import type { MonthRow } from "./missing";
-import type { FinanceSetup } from "./setup";
+import { locationsIn, type FinanceSetup } from "./setup";
 
 type Rows<F extends "fin_bills" | "fin_regular_costs" | "fin_sales"> =
   Database["public"]["Functions"][F]["Returns"][number];
@@ -30,44 +30,88 @@ export const loadSetup = cache(async (ws: Workspace): Promise<FinanceSetup> => {
   return must("The Finance set-up", result) as unknown as FinanceSetup;
 });
 
+export type FinanceMonth = {
+  rows: MonthRow[];
+  /** When the oldest of them was worked out; null when there are none. */
+  workedOutAt: string | null;
+  /** False: something newer may be missing. Nothing may then be called complete. */
+  current: boolean;
+  /** Days without takings, by property. */
+  days: Map<string, { day: string; sales: string[] }[]>;
+};
+/** How often one page waits while another person's request works the month out, and for how long each time. */
+const WAITS = 3;
+const WAIT = 700;
+
 /**
  * What each line of a month is, without the amounts: the start page never holds a figure, so it cannot show pay
- * or profit by accident. Null while another request is working the month out.
+ * or profit by accident. The month is worked out first when records are newer than its rows (public.fin_refresh()
+ * decides; nothing is done when it was just now). Null while another request holds the month.
  */
-export async function loadMonthRows(
+export async function loadMonth(
   ws: Workspace,
   setup: FinanceSetup,
   month: string,
-): Promise<MonthRow[] | null> {
+): Promise<FinanceMonth | null> {
   const supabase = await createClient();
-  const places = setup.whole_business ? [null] : setup.locations.map((l) => l.id);
-  const results = await Promise.all(
-    places.map((place) =>
-      fetchAll((from, to) =>
-        supabase
-          .rpc("fin_profit_and_loss", {
-            p_org: ws.organisation.id,
-            p_location: place,
-            p_from: month,
-            p_to: month,
-          })
-          .order("location_id")
-          .order("line")
-          .order("area")
-          .range(from, to),
+  const p_org = ws.organisation.id;
+  const properties = locationsIn(setup, month).map((l) => l.id);
+  const places = setup.whole_business ? [null] : properties;
+
+  // One after another: the database works on one month of a business at a time.
+  let current = true;
+  let waits = WAITS;
+  for (const place of places) {
+    const ask = async () => {
+      const { data, error } = await supabase.rpc("fin_refresh", {
+        p_org,
+        p_location: place,
+        p_month: month,
+      });
+      return error ? null : data;
+    };
+    let answer = await ask();
+    for (; answer === "running" && waits > 0; waits--) {
+      await new Promise((done) => setTimeout(done, WAIT));
+      answer = await ask();
+    }
+    if (answer !== "worked_out" && answer !== "recent") current = false;
+  }
+
+  const [results, missing] = await Promise.all([
+    Promise.all(
+      places.map((place) =>
+        fetchAll((from, to) =>
+          supabase
+            .rpc("fin_profit_and_loss", { p_org, p_location: place, p_from: month, p_to: month })
+            .order("location_id")
+            .order("line")
+            .order("area")
+            .range(from, to),
+        ),
       ),
     ),
-  );
+    Promise.all(
+      properties.map((p_location) =>
+        supabase.rpc("fin_missing_days", { p_org, p_location, p_month: month }),
+      ),
+    ),
+  ]);
   if (results.some((r) => r.error?.code === "55P03")) return null;
-  return results
-    .flatMap((r) => must("The month", r))
-    .map(({ location_id, area, line, status, source }) => ({
+  const all = results.flatMap((r) => must("The month", r));
+  const times = all.flatMap((r) => (r.worked_out_at ? [r.worked_out_at] : []));
+  return {
+    rows: all.map(({ location_id, area, line, status, source }) => ({
       location_id,
       area,
       line,
       status,
       source,
-    }));
+    })),
+    workedOutAt: times.sort().at(0) ?? null,
+    current,
+    days: new Map(properties.map((id, i) => [id, must("The days without takings", missing[i])])),
+  };
 }
 
 /** Bills that count in a month, newest first: every property the person covers, or one. */

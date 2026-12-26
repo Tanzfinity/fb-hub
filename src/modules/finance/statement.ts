@@ -70,6 +70,12 @@ const ADDS: ReadonlySet<string> = new Set<LineKey>([
   "sales_other",
   "interest_received",
 ]);
+/**
+ * Below EBITDA: a month without a row for one of these has not been answered. Nobody can assume that there is no
+ * depreciation, interest or tax: it is entered, or the business says that it has none.
+ */
+export const NEVER_ASSUMED = ["depreciation", "interest_paid", "tax"] as const;
+
 const BESIDE: ReadonlySet<string> = new Set<LineKey>(["memo_waste", "memo_one_off"]);
 
 /** What a reader must know beside the figures; messages: finance.notes. */
@@ -243,10 +249,10 @@ export function buildStatement(rows: FinRow[]): Statement {
   const line = (key: LineKey) => sum((r) => r.line === key);
   // Lines that nobody can assume to be £0: every month must have a row for them.
   const months = [...new Set(rows.map((r) => r.month))];
-  const unentered = (["depreciation", "interest_paid", "tax"] as const).filter((key) =>
+  const unentered = NEVER_ASSUMED.filter((key) =>
     months.some((m) => !rows.some((r) => r.line === key && r.month === m)),
   );
-  const needed = (key: (typeof unentered)[number]): Sum => {
+  const needed = (key: (typeof NEVER_ASSUMED)[number]): Sum => {
     const s = line(key);
     return unentered.includes(key) ? { ...s, state: worse(s.state, "incomplete") } : s;
   };

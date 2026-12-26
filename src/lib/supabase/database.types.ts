@@ -3180,6 +3180,7 @@ export type Database = {
           p_line: string;
           p_state: string;
           p_from?: string | null;
+          p_confirm_later?: boolean;
         };
         Returns: undefined;
       };
@@ -3210,6 +3211,7 @@ export type Database = {
           created_at: string;
           voided_at: string | null;
           void_reason: string | null;
+          seen: string;
         }[];
       };
       fin_save_regular_cost: { Args: { p_org: string; p: Json }; Returns: string };
@@ -3229,6 +3231,7 @@ export type Database = {
           net_pence: number;
           from_month: string;
           to_month: string | null;
+          replaced_by: string | null;
         }[];
       };
       fin_save_sales: {
@@ -3238,6 +3241,7 @@ export type Database = {
           p_figure: string;
           p_month: string;
           p_net_pence: number | null;
+          p_was_pence?: number | null;
         };
         Returns: undefined;
       };
@@ -3250,6 +3254,14 @@ export type Database = {
           net_pence: number;
           updated_at: string;
         }[];
+      };
+      fin_refresh: {
+        Args: { p_org: string; p_location: string | null; p_month: string; p_force?: boolean };
+        Returns: string;
+      };
+      fin_missing_days: {
+        Args: { p_org: string; p_location: string; p_month: string };
+        Returns: { day: string; sales: string[] }[];
       };
       fin_profit_and_loss: {
         Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };

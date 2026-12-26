@@ -69,6 +69,8 @@ const area = optional(z.enum(AREAS));
 export const billSchema = z
   .object({
     id,
+    /** The version of the bill that the form was opened with. */
+    seen: optional(z.string().max(40)),
     companyId: id,
     locationId: place,
     supplier: z.preprocess(blank, z.string("supplier").min(2, "supplier").max(120, "supplier")),
@@ -95,6 +97,7 @@ export const billSchema = z
       ctx.addIssue({ code: "custom", message: "reason" });
     return {
       id: v.id,
+      seen: v.seen,
       company_id: v.companyId,
       location_id: v.locationId,
       supplier_name: v.supplier,
@@ -151,11 +154,14 @@ export const endCostSchema = z.object({ id: z.uuid(), lastMonth: month("lastMont
 
 // Sales of a month -----------------------------------------------------------------------
 
-/** `was_<figure>` is what the box held when the page was drawn: only what the person changed is saved. */
+/**
+ * `was_<figure>` is what the box held when the page was drawn: only what the person changed is saved, and the
+ * database refuses it when somebody else has saved another amount since.
+ */
 export const salesSchema = z
   .looseObject({ locationId: z.uuid("property"), month: month("month") })
   .transform((v, ctx) => {
-    const changes: { figure: Figure; pence: number | null }[] = [];
+    const changes: { figure: Figure; pence: number | null; was: number | null }[] = [];
     for (const figure of SALES_FIGURES) {
       if (typeof v[figure] !== "string") continue;
       const typed = parsePounds(v[figure]);
@@ -167,7 +173,7 @@ export const salesSchema = z
         typeof v[`was_${figure}`] === "string" ? String(v[`was_${figure}`]) : "",
       );
       if (was.ok && was.pence === typed.pence) continue;
-      changes.push({ figure, pence: typed.pence });
+      changes.push({ figure, pence: typed.pence, was: was.ok ? was.pence : null });
     }
     return { location_id: v.locationId, month: v.month, changes };
   });
@@ -211,9 +217,16 @@ export const lineSchema = z
       .refine((v) => !v.startsWith("sales_") && !v.startsWith("memo_")),
     state: z.enum(LINE_STATES),
     from: optional(month("month")),
+    confirm: tick,
   })
   .refine((v) => v.locationId !== null || v.state !== "business_wide")
-  .transform((v) => ({ location_id: v.locationId, line: v.line, state: v.state, from: v.from }));
+  .transform((v) => ({
+    location_id: v.locationId,
+    line: v.line,
+    state: v.state,
+    from: v.from,
+    confirm: v.confirm,
+  }));
 
 const step = <K extends string>(key: K) => z.literal(key);
 export const stepSchema = z

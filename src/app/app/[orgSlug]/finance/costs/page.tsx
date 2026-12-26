@@ -35,7 +35,7 @@ import {
 } from "@/modules/finance/months";
 import { financeGate } from "@/modules/finance/open";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
-import { costLines } from "@/modules/finance/setup";
+import { costLines, locationsFor } from "@/modules/finance/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("finance.costs");
@@ -63,12 +63,13 @@ export default async function FinanceCostsPage({
 
   const today = londonToday();
   const now = monthOf(today);
-  const last = addMonths(now, 12);
-  const month = parseMonth(sp.month, today, 12);
   const setup = await loadSetup(ws);
+  // The page opens every month that a form can save to.
+  const last = addMonths(now, setup.months_ahead);
+  const month = parseMonth(sp.month, today, setup.months_ahead);
   // Bills of the business itself are for people who cover all of it.
   const places = [
-    ...setup.locations.map((l) => ({ value: l.id, label: l.name })),
+    ...locationsFor(setup, sp.property).map((l) => ({ value: l.id, label: l.name })),
     ...(setup.whole_business ? [{ value: WHOLE_BUSINESS, label: t("wholeBusiness") }] : []),
   ];
   const place = places.find((p) => p.value === sp.property)?.value ?? "";
@@ -91,7 +92,7 @@ export default async function FinanceCostsPage({
     places,
     companies: setup.companies.filter((c) => !c.archived),
     lines,
-    months: monthOptions(today, 24, 36),
+    months: monthOptions(today, 24, setup.months_ahead),
   };
   const query = (over: Record<string, string | undefined>) => {
     const q = new URLSearchParams();
@@ -114,17 +115,19 @@ export default async function FinanceCostsPage({
   const adding = mayAdd && sp.new === "1";
   const open = bills.find((b) => b.id === sp.bill);
   const editing = mayAdd && open && !open.voided_at && sp.edit === "1";
+  // A cost that was changed carries on in another row: that is the one to change or end.
+  const live = (c: RegularCost) => !c.replaced_by && (!c.to_month || c.to_month >= now);
   const changing =
-    mayAdd && sp.edit === "1"
-      ? costs.find((c) => c.id === sp.cost && (!c.to_month || c.to_month >= now))
-      : undefined;
+    mayAdd && sp.edit === "1" ? costs.find((c) => c.id === sp.cost && live(c)) : undefined;
   const start = {
     place: place || undefined,
     line: lines.find((l) => l.key === sp.line)?.key,
   };
 
   const name = (id: string | null) =>
-    id === null ? t("wholeBusiness") : (setup.locations.find((l) => l.id === id)?.name ?? "");
+    id === null
+      ? t("wholeBusiness")
+      : ([...setup.locations, ...setup.closed_locations].find((l) => l.id === id)?.name ?? "");
   const months = (from: string, to: string | null) => {
     if (!to) return t("months.open", { from: periodWords(from, from).from });
     const w = periodWords(from, to);
@@ -284,7 +287,19 @@ export default async function FinanceCostsPage({
               months={months}
               open={typeof sp.cost === "string" ? sp.cost : undefined}
               forms={(cost) =>
-                mayAdd && (!cost.to_month || cost.to_month >= now) ? (
+                mayAdd && cost.replaced_by ? (
+                  <p className="text-muted-foreground mt-5">
+                    {t("costs.replaced")}{" "}
+                    {costs.some((c) => c.id === cost.replaced_by) ? (
+                      <Link
+                        href={`${query({ cost: cost.replaced_by })}#cost-${cost.replaced_by}`}
+                        className="text-foreground inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                      >
+                        {t("costs.openNewest")}
+                      </Link>
+                    ) : null}
+                  </p>
+                ) : mayAdd && live(cost) ? (
                   <div className="mt-5 flex flex-col gap-5">
                     <Button asChild variant="secondary" className="self-start">
                       <Link href={query({ cost: cost.id, edit: "1" })}>{t("costs.change")}</Link>

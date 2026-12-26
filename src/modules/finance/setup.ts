@@ -65,8 +65,12 @@ export type FinanceLocation = {
   /** The real systems that have sent sales. */
   providers: string[];
 };
+/** A property that is closed for good, with the last month that counts. */
+export type ClosedLocation = FinanceLocation & { last_month: string };
 export type FinanceSetup = {
   whole_business: boolean;
+  /** How many months from now a cost can be entered for: the forms, the pages and the database share it. */
+  months_ahead: number;
   sees_pay: boolean;
   settings: {
     accounts_in: (typeof ACCOUNTS_IN)[number] | null;
@@ -81,8 +85,21 @@ export type FinanceSetup = {
   /** Depreciation, interest and tax of the business itself. */
   line_choices: LineChoice[];
   locations: FinanceLocation[];
+  closed_locations: ClosedLocation[];
   lines: SetupLine[];
 };
+
+/** The properties that count in a month: a closed one up to its last month. */
+export const locationsIn = (s: FinanceSetup, month: string): FinanceLocation[] => [
+  ...s.locations,
+  ...s.closed_locations.filter((l) => month <= l.last_month),
+];
+
+/** The properties of a list. A closed one is there only when the address asks for it, to finish its months. */
+export const locationsFor = (s: FinanceSetup, asked: unknown): FinanceLocation[] => [
+  ...s.locations,
+  ...s.closed_locations.filter((l) => l.id === asked),
+];
 
 // The set-up ---------------------------------------------------------------------------
 
@@ -162,20 +179,29 @@ const counted = z.object({
   to_month: z.string().nullable(),
 });
 const stops = z.object({
-  bills: z.array(counted),
-  regular_costs: z.array(counted),
-  sales_months: z.array(z.string()),
-  more: z.number(),
-  pay_costs: z.boolean(),
+  bills: z.array(counted).default([]),
+  regular_costs: z.array(counted).default([]),
+  sales_months: z.array(z.string()).default([]),
+  more: z.number().default(0),
+  pay_costs: z.boolean().default(false),
+  /** Choices with a later start that the new one would replace. */
+  later: z
+    .array(z.object({ from: z.string(), choice: z.string(), provider: z.string().nullish() }))
+    .default([]),
 });
-/** What would stop counting after a change of source. */
+/** What a change in the set-up would undo: amounts that stop counting, and choices with a later start. */
 export type Stops = z.infer<typeof stops>;
 
-/** The list in the detail of the refusal of fin_set_source(); null when it was refused for another reason. */
+/**
+ * The list in the detail of the refusal of fin_set_source() or fin_set_not_used(); null when it was refused for
+ * another reason.
+ */
 export function parseStops(error: { code: string; details: string | null }): Stops | null {
   if (error.code !== "22023" || !error.details) return null;
   try {
-    return stops.safeParse(JSON.parse(error.details)).data ?? null;
+    const read = stops.safeParse(JSON.parse(error.details)).data;
+    const some = read && Object.values(read).some((v) => (Array.isArray(v) ? v.length : v));
+    return some ? read : null;
   } catch {
     return null;
   }
