@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/client";
 import { startDemo } from "./actions";
+import { startWithRetry } from "./start";
 
 /** Signs the visitor in anonymously and opens their own sample workspace. */
 export function DemoStarter({ autoStart }: { autoStart: boolean }) {
@@ -16,6 +17,7 @@ export function DemoStarter({ autoStart }: { autoStart: boolean }) {
   const [state, setState] = useState<"idle" | "working" | "unavailable" | "busy">(
     autoStart ? "working" : "idle",
   );
+  const [retrying, setRetrying] = useState(false);
   const started = useRef(false);
 
   /** Does the work; only sets state after awaiting, so it is safe to call from an effect. */
@@ -32,9 +34,10 @@ export function DemoStarter({ autoStart }: { autoStart: boolean }) {
         return;
       }
     }
-    const result = await startDemo();
+    const result = await startWithRetry(startDemo, { onRetry: () => setRetrying(true) });
     if (!result.slug) {
       started.current = false;
+      setRetrying(false);
       setState(result.error ?? "unavailable");
       return;
     }
@@ -71,6 +74,9 @@ export function DemoStarter({ autoStart }: { autoStart: boolean }) {
         )}
         {state === "working" ? t("preparing") : t("start")}
       </Button>
+      <p role="status" className="text-muted-foreground text-center text-sm empty:-mt-4">
+        {retrying ? t("retrying") : null}
+      </p>
     </div>
   );
 }

@@ -2700,6 +2700,7 @@
     },
     "start": "Start the demo",
     "preparing": "Preparing your demo…",
+    "retrying": "This is taking longer than usual. We are trying again for you.",
     "unavailable": "The demo isn't available right now. Please try again later, or request access.",
     "busy": "The demo is very busy right now. Please try again in a few minutes.",
     "signedIn": "You're signed in to Taventra Hub.",
