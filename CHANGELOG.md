@@ -11,10 +11,15 @@ Owner approved 26/12/2026: wage totals show to people without pay access only af
 - **A property closed later** shows its wages only while the hours and pay of the properties shown earlier for that month are still what they were closed with. Somebody could have been moved from one to the other.
 - **People who are paid in more than one part or property** don't count towards the smallest group, so more totals stay hidden.
 - **Budgets hide their wages** from everybody who can't see pay, also after approval, and every figure that holds them. Only somebody who types wages in a draft sees their own amounts, until it is sent.
-- **Only wages that somebody typed** can go from a budget to the Rota, never ones copied from the records.
 - **A property with only agency staff can close its month**: with the agency's cost, or when somebody who can see pay says that nothing was spent on wages.
 - **Closing a month while somebody changes hours or pay** keeps one moment's figures, or asks you to try again.
-- The fingerprints of each person's pay and the ids kept with a closed month are gone. `20270110100030`, `040`, `060`, `090` and `100`, not live, were changed.
+- **No part of the business shows a profit without its wages.** Until every property in it is given out, the profit, percentage and verdict of each part, property and the whole business are "Hidden" for these readers, whichever records exist.
+- **A budget that started from the records never sends wages to the Rota**, whatever was typed over them, nor do its copies. The page says so, and that you can type a weekly labour budget in the Rota. Saving a line marks only the months you changed as typed.
+- **You are told before wages stay hidden for good.** Closing a month, or giving out its wages, stops first when all of them or their total would be hidden, says why, and lets you leave it. The message afterwards, and the one before reopening, say what is true for that month.
+- **Another pension percentage** at one property no longer hides the wages of others that are closed later.
+- **The Overview and the key figures say why** figures are hidden. A property whose budget alone is hidden says "Not compared".
+- **Beside agency staff**, a month that can't be closed says that other people belong to the property, and what to do.
+- The fingerprints of each person's pay and the ids kept with a closed month are gone. `20270110100030` to `060`, `090` and `100`, not live, were changed.
 
 ## Finance: wage totals come with the closed month (26/12/2026, not live yet)
 
