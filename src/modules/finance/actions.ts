@@ -141,8 +141,13 @@ export async function saveSales(_: ActionResult, fd: FormData): Promise<ActionRe
         const message = t("sales.partly", { name, reason, saved: names.join(", ") });
         return { status: "error", message, data: { saved } };
       }
+      // Returned, not thrown: the page is brought up to date, so the form can show the amount that is saved now.
       if (error?.code === "22023")
-        throw new ActionError(t("sales.refused", { name, reason: error.message }));
+        return {
+          status: "error",
+          message: t("sales.refused", { name, reason: error.message }),
+          data: { saved },
+        };
       if (error) return refuse(error, t);
       names.push(name);
       saved[figure] = penceToInput(pence);

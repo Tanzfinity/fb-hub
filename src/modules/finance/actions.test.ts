@@ -224,6 +224,20 @@ describe("what each one sends", () => {
     expect(result).toMatchObject({ data: { saved: { sales_rooms: "10.00" } } });
   });
 
+  it("a refused amount brings the page up to date, so that the newer amount is shown", async () => {
+    state.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { code: "22023", message: "Someone changed this amount.", details: null },
+    });
+    const result = await run("saveSales", {
+      locationId: ID,
+      month: "2026-11-01",
+      sales_rooms: "1",
+    });
+    expect(result).toMatchObject({ status: "error", data: { saved: {} } });
+    expect(result.message).toContain("Someone changed this amount.");
+  });
+
   it("sends what the person had in front of them, so nothing newer is overwritten", async () => {
     await run("saveSales", {
       locationId: ID,

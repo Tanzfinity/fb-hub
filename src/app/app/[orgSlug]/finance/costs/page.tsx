@@ -34,6 +34,7 @@ import {
   periodWords,
 } from "@/modules/finance/months";
 import { financeGate } from "@/modules/finance/open";
+import { isLive, newestOf } from "@/modules/finance/regular-costs";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
 import { costLines, locationsFor } from "@/modules/finance/setup";
 
@@ -80,12 +81,12 @@ export default async function FinanceCostsPage({
     rows.filter((r) => shown.has(r.line) && (place !== WHOLE_BUSINESS || r.location_id === null));
   const location = place && place !== WHOLE_BUSINESS ? place : null;
   const bills = tab === "bills" ? mine(await loadBills(ws, location, month)) : [];
-  const costs =
-    tab === "monthly"
-      ? mine(await loadRegularCosts(ws, location)).filter(
-          (c) => !c.to_month || c.to_month >= c.from_month,
-        )
-      : [];
+  // Every monthly cost the person can see: a changed one may carry on at another property.
+  const allCosts =
+    tab === "monthly" ? (await loadRegularCosts(ws, null)).filter((c) => shown.has(c.line)) : [];
+  const costs = mine(allCosts).filter(
+    (c) => (!location || c.location_id === location) && (!c.to_month || c.to_month >= c.from_month),
+  );
 
   const mayAdd = can(ws, "finance.bills") && places.length > 0;
   const choices: CostChoices = {
@@ -115,11 +116,15 @@ export default async function FinanceCostsPage({
   const adding = mayAdd && sp.new === "1";
   const open = bills.find((b) => b.id === sp.bill);
   const editing = mayAdd && open && !open.voided_at && sp.edit === "1";
-  // A cost that was changed carries on in another row: that is the one to change or end.
-  const live = (c: RegularCost) => !c.replaced_by && (!c.to_month || c.to_month >= now);
   const changing =
-    mayAdd && sp.edit === "1" ? costs.find((c) => c.id === sp.cost && live(c)) : undefined;
+    mayAdd && sp.edit === "1" ? costs.find((c) => c.id === sp.cost && isLive(c, now)) : undefined;
+  /** The month a property closed: nothing can count there after it. */
+  const closedIn = (id: string | null) =>
+    setup.closed_locations.find((l) => l.id === id)?.last_month;
+  const closed = closedIn(location);
+  const upTo = (m: string) => (closed && m > closed ? closed : m);
   const start = {
+    last: closed,
     place: place || undefined,
     line: lines.find((l) => l.key === sp.line)?.key,
   };
@@ -134,6 +139,43 @@ export default async function FinanceCostsPage({
     return w.to ? t("months.range", { from: w.from, to: w.to }) : t("months.one", { from: w.from });
   };
   const words = periodWords(month, month).from;
+  /** A changed cost has no forms: it leads to the amount that counts now, or says that there is none. */
+  const changedLater = (cost: RegularCost) => {
+    const newest = newestOf(allCosts, cost, now);
+    const at = cost.location_id ?? WHOLE_BUSINESS;
+    const link =
+      "cost" in newest
+        ? {
+            // the list may be showing another property than the one it moved to
+            href: `${query({
+              cost: newest.cost.id,
+              property: costs.includes(newest.cost) ? place || undefined : undefined,
+            })}#cost-${newest.cost.id}`,
+            label: t("costs.openNewest"),
+          }
+        : newest.gone === "ended"
+          ? { href: query({ new: "1", property: at, line: cost.line }), label: t("costs.addCost") }
+          : null;
+    return (
+      <p className="text-muted-foreground mt-5">
+        {t(
+          "cost" in newest
+            ? "costs.replaced"
+            : newest.gone === "ended"
+              ? "costs.replacedEnded"
+              : "costs.replacedElsewhere",
+        )}{" "}
+        {link ? (
+          <Link
+            href={link.href}
+            className="text-foreground inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+          >
+            {link.label}
+          </Link>
+        ) : null}
+      </p>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -174,14 +216,14 @@ export default async function FinanceCostsPage({
                 orgSlug={slug}
                 choices={choices}
                 start={start}
-                month={sp.month ? month : now}
+                month={upTo(sp.month ? month : now)}
                 cancel={cancel}
               />
             ) : (
               <BillForm
                 orgSlug={slug}
                 choices={choices}
-                start={{ ...start, month: sp.month ? month : undefined }}
+                start={{ ...start, month: closed || sp.month ? upTo(month) : undefined }}
                 capexMinPence={setup.settings.capex_min_pence}
                 cancel={cancel}
               />
@@ -198,6 +240,7 @@ export default async function FinanceCostsPage({
               orgSlug={slug}
               choices={choices}
               cost={changing}
+              start={{ last: closedIn(changing.location_id) }}
               month={now}
               cancel={cancel}
             />
@@ -288,18 +331,8 @@ export default async function FinanceCostsPage({
               open={typeof sp.cost === "string" ? sp.cost : undefined}
               forms={(cost) =>
                 mayAdd && cost.replaced_by ? (
-                  <p className="text-muted-foreground mt-5">
-                    {t("costs.replaced")}{" "}
-                    {costs.some((c) => c.id === cost.replaced_by) ? (
-                      <Link
-                        href={`${query({ cost: cost.replaced_by })}#cost-${cost.replaced_by}`}
-                        className="text-foreground inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-                      >
-                        {t("costs.openNewest")}
-                      </Link>
-                    ) : null}
-                  </p>
-                ) : mayAdd && live(cost) ? (
+                  changedLater(cost)
+                ) : mayAdd && isLive(cost, now) ? (
                   <div className="mt-5 flex flex-col gap-5">
                     <Button asChild variant="secondary" className="self-start">
                       <Link href={query({ cost: cost.id, edit: "1" })}>{t("costs.change")}</Link>
@@ -309,7 +342,14 @@ export default async function FinanceCostsPage({
                       className="flex max-w-sm flex-col gap-3"
                     >
                       <h3 className="font-bold">{t("costs.end.title")}</h3>
-                      <EndCostForm orgSlug={slug} cost={cost} month={now} months={choices.months} />
+                      <EndCostForm
+                        orgSlug={slug}
+                        cost={cost}
+                        month={now}
+                        months={choices.months.filter(
+                          (m) => m <= (closedIn(cost.location_id) ?? m),
+                        )}
+                      />
                     </section>
                   </div>
                 ) : null

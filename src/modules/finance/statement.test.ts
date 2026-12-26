@@ -264,6 +264,19 @@ describe("buildStatement", () => {
     expect(t.missing).toEqual([]);
   });
 
+  it("one property's answer is not the answer of the other", () => {
+    const both = [...without("depreciation"), row("shared", "energy", 1, "ok", { locationId: Q })];
+    const at = (locationId: string) =>
+      row("shared", "depreciation", 0, "ok", { locationId, source: "not_used" });
+    expect(buildStatement([...both, at(P)]).missing).toEqual(["depreciation"]);
+    expect(buildStatement([...both, at(P)]).netProfit.state).toBe("incomplete");
+    expect(buildStatement([...both, at(P), at(Q)]).missing).toEqual([]);
+    // A property in use without a single row is known only from the set-up.
+    const alone = [...without("depreciation"), at(P)];
+    expect(buildStatement(alone).missing).toEqual([]);
+    expect(buildStatement(alone, () => [P, Q]).missing).toEqual(["depreciation"]);
+  });
+
   it("needs them in every month", () => {
     const s = buildStatement([
       ...EXAMPLE,

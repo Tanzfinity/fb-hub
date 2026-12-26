@@ -1,5 +1,5 @@
 import { isPayLine } from "./setup";
-import { LINE_KEYS, NEVER_ASSUMED, type LineKey } from "./statement";
+import { LINE_KEYS, unansweredLines, type LineKey } from "./statement";
 
 /** A row of public.fin_profit_and_loss() without its amount: this list never needs one. */
 export type MonthRow = {
@@ -15,7 +15,7 @@ const RECORDS = ["events", "spa", "stock", "maintenance"] as const;
 /**
  * Where the gap is closed: a Finance screen, or the part of Taventra Hub whose records have no amount yet (`pay`: hours
  * with no pay rate). `business`: a cost of the whole business, entered once and not for the property. `below`:
- * depreciation, interest or tax that nobody has answered.
+ * depreciation, interest or tax without an answer.
  */
 export type Fix =
   | "sales"
@@ -26,7 +26,14 @@ export type Fix =
   | "takings"
   | "pay"
   | (typeof RECORDS)[number];
-export type MissingLine = { line: LineKey; status: Gap; source: string; fix: Fix };
+export type MissingLine = {
+  line: LineKey;
+  status: Gap;
+  source: string;
+  fix: Fix;
+  /** `below`: the properties without an answer, when others have one. */
+  places?: string[];
+};
 
 function fixOf(line: string, status: Gap, source: string): Fix {
   if (status !== "missing") return "sources";
@@ -71,14 +78,30 @@ export function missingByProperty(
   return found;
 }
 
-/** Below EBITDA, what the whole business has neither entered this month nor said it does not have. */
-export const unanswered = (rows: { line: string }[]): MissingLine[] =>
-  NEVER_ASSUMED.filter((line) => !rows.some((r) => r.line === line)).map((line) => ({
-    line,
-    status: "missing",
-    source: "not_entered",
-    fix: "below",
-  }));
+/**
+ * Below EBITDA, what has neither been entered this month nor said not to exist, by the business or by every property
+ * in use. Only for somebody who covers the whole business: the rows of the others do not show who has answered.
+ */
+export const unanswered = (rows: MonthRow[], inUse: string[]): MissingLine[] =>
+  unansweredLines(
+    rows.map((r) => ({ place: r.location_id, line: r.line, status: r.status })),
+    inUse,
+  ).map((u) => ({ ...u, status: "missing", source: "not_entered", fix: "below" }));
+
+/**
+ * What to say beside a gap; messages: finance.start.why. Somebody who cannot open the set-up is never told to choose
+ * something there.
+ */
+export function reasonFor(m: MissingLine, can: { manage: boolean; whole: boolean }) {
+  const inSetup = <K extends string>(key: K) => (can.manage ? key : (`${key}Ask` as const));
+  if (m.status === "choose_source") return inSetup("choose_source");
+  if (m.fix === "sources") return inSetup(isPayLine(m.line) ? "payConnect" : "connect");
+  if (m.source === "stock_not_entered") return "stockNone";
+  if (m.fix === "business") return can.whole ? "business" : "businessAsk";
+  if (m.fix === "below") return inSetup(m.places ? "belowSome" : "below");
+  if (m.fix === "costs" || m.fix === "takings") return inSetup(m.fix);
+  return m.fix;
+}
 
 /** Days to ask about: a type of sales that is already missing for the whole month is not asked for day by day too. */
 export const daysToAsk = (days: { day: string; sales: string[] }[], gaps: MissingLine[] = []) =>

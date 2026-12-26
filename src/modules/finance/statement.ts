@@ -74,7 +74,30 @@ const ADDS: ReadonlySet<string> = new Set<LineKey>([
  * Below EBITDA: a month without a row for one of these has not been answered. Nobody can assume that there is no
  * depreciation, interest or tax: it is entered, or the business says that it has none.
  */
-export const NEVER_ASSUMED = ["depreciation", "interest_paid", "tax"] as const;
+const NEVER_ASSUMED = ["depreciation", "interest_paid", "tax"] as const;
+
+/** Rows that say that an amount is still to come. A hidden amount was entered. */
+const NO_ANSWER = new Set(["missing", "not_connected", "choose_source", "held_by_business"]);
+
+/**
+ * What nobody has answered in one month. The business answers for everything it has; one property only for itself, so
+ * without the business every property in use that month has to answer. `places`: those that have not, when others
+ * have.
+ */
+export function unansweredLines(
+  rows: { place: string | null; line: string; status: string }[],
+  inUse: string[],
+): { line: (typeof NEVER_ASSUMED)[number]; places?: string[] }[] {
+  return NEVER_ASSUMED.flatMap((line) => {
+    const by = new Set(
+      rows.filter((r) => r.line === line && !NO_ANSWER.has(r.status)).map((r) => r.place),
+    );
+    if (by.has(null)) return [];
+    const left = inUse.filter((p) => !by.has(p));
+    if (by.size === 0) return [{ line }];
+    return left.length ? [{ line, places: left }] : [];
+  });
+}
 
 const BESIDE: ReadonlySet<string> = new Set<LineKey>(["memo_waste", "memo_one_off"]);
 
@@ -187,7 +210,11 @@ function rowState(row: FinRow): FigureState {
   return row.status === "ok" || row.status === "estimate" ? row.status : "incomplete";
 }
 
-export function buildStatement(rows: FinRow[]): Statement {
+/**
+ * `inUse`: the properties that count in a month (setup.ts, locationsIn), for a statement of the whole business. Without
+ * it they are read from the rows, and a property where nothing at all is used has none.
+ */
+export function buildStatement(rows: FinRow[], inUse?: (month: string) => string[]): Statement {
   // No rows means nothing was worked out, which is not the same as a month of £0.
   const nothing: Sum = { pence: 0, state: rows.length === 0 ? "incomplete" : "ok" };
   const sum = (pick: (row: FinRow) => boolean, state = rowState): Sum =>
@@ -249,12 +276,18 @@ export function buildStatement(rows: FinRow[]): Statement {
   const line = (key: LineKey) => sum((r) => r.line === key);
   // Lines that nobody can assume to be £0: every month must have a row for them.
   const months = [...new Set(rows.map((r) => r.month))];
-  const unentered = NEVER_ASSUMED.filter((key) =>
-    months.some((m) => !rows.some((r) => r.line === key && r.month === m)),
+  const unentered = new Set<LineKey>(
+    months.flatMap((m) => {
+      const own = rows
+        .filter((r) => r.month === m)
+        .map((r) => ({ place: r.locationId, line: r.line, status: r.status }));
+      const places = inUse?.(m) ?? own.flatMap((r) => (r.place === null ? [] : [r.place]));
+      return unansweredLines(own, places).map((u) => u.line);
+    }),
   );
   const needed = (key: (typeof NEVER_ASSUMED)[number]): Sum => {
     const s = line(key);
-    return unentered.includes(key) ? { ...s, state: worse(s.state, "incomplete") } : s;
+    return unentered.has(key) ? { ...s, state: worse(s.state, "incomplete") } : s;
   };
   const ebitdaBeforeRent = minus(
     gop,

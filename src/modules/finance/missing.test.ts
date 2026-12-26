@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { daysToAsk, missingByProperty, type MonthRow } from "./missing";
+import messages from "@/messages/en-GB.json";
+import { daysToAsk, missingByProperty, reasonFor, unanswered, type MonthRow } from "./missing";
 
 const row = (over: Partial<MonthRow>): MonthRow => ({
   location_id: "a",
@@ -64,6 +65,46 @@ describe("missingByProperty", () => {
       { line: "energy", fix: "costs" },
       { line: "rent", fix: "business" },
     ]);
+  });
+
+  it("asks for depreciation, interest and tax until the business or every property has answered", () => {
+    const answer = (location_id: string | null, line: string, status = "ok") =>
+      row({ location_id, line, status, source: "not_used" });
+    const rest = [answer(null, "interest_paid"), answer(null, "tax")];
+    const ask = (...rows: MonthRow[]) =>
+      unanswered([...rest, ...rows], ["a", "b"]).map((m) => [m.line, m.places]);
+    expect(ask()).toEqual([["depreciation", undefined]]);
+    // "Not used" at one of two properties says nothing about the other.
+    expect(ask(answer("a", "depreciation"))).toEqual([["depreciation", ["b"]]]);
+    expect(ask(answer("a", "depreciation"), answer("b", "depreciation"))).toEqual([]);
+    expect(ask(answer(null, "depreciation"))).toEqual([]);
+    expect(ask(answer("a", "depreciation"), answer("b", "depreciation", "missing"))).toEqual([
+      ["depreciation", ["b"]],
+    ]);
+    // A property that is not in use that month is not waited for.
+    expect(unanswered([...rest, answer("a", "depreciation")], ["a"])).toEqual([]);
+  });
+
+  it("only somebody who can open the set-up is told to use it", () => {
+    const text = messages.finance.start.why as Record<string, string>;
+    const lines: Partial<MonthRow>[] = [
+      { line: "energy" },
+      { line: "wages" },
+      { line: "repairs", status: "not_connected", source: "maintenance" },
+      { line: "sales_rooms", status: "choose_source", source: "typed_and_takings" },
+      { line: "sales_rooms", source: "takings" },
+    ];
+    const gaps = [
+      ...lines.map((x) => missingByProperty([row(x)]).get("a")![0]),
+      ...unanswered([], ["a"]),
+      ...unanswered([row({ line: "tax", status: "ok" })], ["a", "b"]),
+    ];
+    for (const gap of gaps) {
+      expect(text[reasonFor(gap, { manage: true, whole: true })]).toBeTruthy();
+      const words = text[reasonFor(gap, { manage: false, whole: true })];
+      expect(words).toBeTruthy();
+      expect(words).not.toMatch(/set-up|say it isn't used|^Choose|\. Choose/);
+    }
   });
 
   it("asks only for days whose sales are not already missing for the whole month", () => {

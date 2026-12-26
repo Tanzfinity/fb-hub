@@ -11,6 +11,7 @@ import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import type { ModuleKey } from "@/core/modules";
 import type { PermissionKey } from "@/core/permissions";
+import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
 import { AddProperty } from "@/modules/finance/components/add-property";
@@ -19,6 +20,7 @@ import { loadMonth, loadSetup } from "@/modules/finance/data";
 import {
   daysToAsk,
   missingByProperty,
+  reasonFor,
   unanswered,
   type Fix,
   type MissingLine,
@@ -27,7 +29,6 @@ import { formatMonth, monthOf, parseMonth } from "@/modules/finance/months";
 import { financeGate } from "@/modules/finance/open";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
 import {
-  isPayLine,
   lineStateAt,
   locationsIn,
   nextStep,
@@ -181,7 +182,10 @@ async function Missing({
   );
   // Only the whole business can answer these. The others are told that they are not in their list.
   if (setup.whole_business) {
-    const below = unanswered(rows);
+    const below = unanswered(
+      rows,
+      properties.map((l) => l.id),
+    );
     if (below.length) missing.set(null, [...(missing.get(null) ?? []), ...below]);
   }
   const days = new Map(
@@ -220,6 +224,19 @@ async function Missing({
   const ym = month.slice(0, 7);
   const bills = can(ws, "finance.bills");
   const manage = can(ws, "finance.manage");
+  const here = await getCurrentProperty(ws);
+  /**
+   * The pages of the other modules open at the property chosen at the top of the page and cannot be sent to another
+   * one, so the list says which to choose. A closed property cannot be chosen there at all.
+   */
+  const canChoose = (place: string | null) => here.properties.some((p) => p.id === place);
+  const chooseFirst = (place: string | null) =>
+    place && here.current && here.current.id !== place && canChoose(place)
+      ? t("choosePlace", {
+          current: here.current.name,
+          name: properties.find((l) => l.id === place)?.name ?? "",
+        })
+      : null;
   /** Where the person closes the gap; none when it is not theirs to close. */
   const hrefOf = (place: string | null, m: MissingLine) => {
     const at = place ?? WHOLE_BUSINESS;
@@ -227,11 +244,13 @@ async function Missing({
       return manage && place ? `${base}/finance/setup?step=sources&property=${place}` : undefined;
     const records = RECORDS[m.fix];
     if (records)
-      return records.modules.every((k) => ws.enabledModules.has(k)) && can(ws, records.permission)
+      return (m.fix === "pay" || canChoose(place)) &&
+        records.modules.every((k) => ws.enabledModules.has(k)) &&
+        can(ws, records.permission)
         ? base + records.path
         : undefined;
     if (m.fix === "below" && !bills && manage)
-      return `${base}/finance/setup?step=costs&property=${WHOLE_BUSINESS}`;
+      return `${base}/finance/setup?step=costs&property=${m.places?.length === 1 ? m.places[0] : WHOLE_BUSINESS}`;
     if (!bills) return undefined;
     if (m.fix === "business") {
       const held = EVERY_MONTH.has(m.line) ? "monthly" : "bills";
@@ -243,29 +262,40 @@ async function Missing({
     const tab = EVERY_MONTH.has(m.line) ? "monthly" : "bills";
     return `${base}/finance/costs?tab=${tab}&new=1&property=${at}&line=${m.line}&month=${ym}`;
   };
-  const why = (m: MissingLine) => {
-    if (m.status === "choose_source") return t("why.choose_source");
-    if (m.fix === "sources") return t(isPayLine(m.line) ? "why.payConnect" : "why.connect");
-    if (m.source === "stock_not_entered") return t("why.stockNone");
-    if (m.fix === "business") return t(setup.whole_business ? "why.business" : "why.businessAsk");
-    return t(`why.${m.fix}`);
+  const why = (place: string | null, m: MissingLine) => {
+    if (m.fix === "takings" && !canChoose(place)) return t("daysClosed");
+    const names = properties.filter((l) => m.places?.includes(l.id)).map((l) => l.name);
+    const words = t(`why.${reasonFor(m, { manage, whole: setup.whole_business })}`, {
+      places: names.join(", "),
+    });
+    const elsewhere = m.fix !== "pay" && RECORDS[m.fix] && hrefOf(place, m);
+    return [words, elsewhere && chooseFirst(place)].filter(Boolean).join(" ");
   };
   /** The takings page opens by week. */
-  const takingsHref = (day: string) => {
+  const takingsHref = (place: string | null, day: string) => {
     const page = RECORDS.takings!;
-    if (!page.modules.every((k) => ws.enabledModules.has(k)) || !can(ws, page.permission)) return;
+    if (
+      !canChoose(place) ||
+      !page.modules.every((k) => ws.enabledModules.has(k)) ||
+      !can(ws, page.permission)
+    )
+      return;
     const weekday = (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7;
     return `${base}${page.path}?week=${addDays(day, -weekday)}`;
   };
-  const dayWords = (list: string[]) => {
+  const dayWords = (place: string | null, list: string[]) => {
     const named = list.slice(0, DAYS_NAMED).map(formatDate).join(", ");
-    return t("daysMeta", {
+    const days = t("daysMeta", {
       count: list.length,
       days:
         list.length > DAYS_NAMED
           ? t("daysMore", { days: named, count: list.length - DAYS_NAMED })
           : named,
     });
+    const next = canChoose(place) ? t("daysEnter") : t("daysClosed");
+    return [days, next, takingsHref(place, list[0]) && chooseFirst(place)]
+      .filter(Boolean)
+      .join(" ");
   };
   const places = [
     ...(missing.has(null) ? [{ id: null, name: tf("wholeBusiness") }] : []),
@@ -298,7 +328,7 @@ async function Missing({
                   key={m.line}
                   href={hrefOf(place.id, m)}
                   title={tf(`lines.${m.line}`)}
-                  meta={why(m)}
+                  meta={why(place.id, m)}
                   fullTitle
                   status={{
                     label: t(`status.${m.status}`),
@@ -308,9 +338,9 @@ async function Missing({
               ))}
               {gaps.length ? (
                 <ListRow
-                  href={takingsHref(gaps[0])}
+                  href={takingsHref(place.id, gaps[0])}
                   title={t("days")}
-                  meta={dayWords(gaps)}
+                  meta={dayWords(place.id, gaps)}
                   fullTitle
                   status={{ label: t("status.missing"), tone: "neutral" }}
                 />

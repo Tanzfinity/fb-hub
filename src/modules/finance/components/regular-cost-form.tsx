@@ -23,7 +23,12 @@ export function RegularCostForm({
   orgSlug: string;
   choices: CostChoices;
   cost?: RegularCost;
-  start?: { place?: string; line?: string };
+  start?: {
+    place?: string;
+    line?: string;
+    /** The month the property closed. */
+    last?: string;
+  };
   /** The month to start with. */
   month: string;
   cancel: React.ReactNode;
@@ -69,7 +74,7 @@ export function RegularCostForm({
           <MonthSelect
             name="to"
             months={choices.months}
-            value={cost?.to_month}
+            value={cost?.to_month ?? start.last}
             empty={t("costForm.noEnd")}
           />
         </Field>
@@ -95,16 +100,13 @@ export function EndCostForm({
 }) {
   const t = useTranslations("finance.costs.end");
   const last = months.filter((m) => m >= cost.from_month);
+  const first = cost.to_month ?? (month >= cost.from_month ? month : cost.from_month);
   return (
     <ActionForm action={endRegularCost}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="id" value={cost.id} />
       <Field id={`end-${cost.id}`} label={t("last")}>
-        <Select
-          name="lastMonth"
-          required
-          defaultValue={cost.to_month ?? (month >= cost.from_month ? month : cost.from_month)}
-        >
+        <Select name="lastMonth" required defaultValue={last.includes(first) ? first : last[0]}>
           {last.map((m) => (
             <option key={m} value={m}>
               {formatMonth(m)}

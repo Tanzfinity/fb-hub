@@ -17998,7 +17998,15 @@
         "stockNone": "No deliveries this month. Add them in Stock.",
         "business": "The whole business pays this for the property. Enter it once, for the whole business.",
         "businessAsk": "The whole business pays this for the property. Someone who covers the whole business can enter it.",
-        "below": "Enter it, or say in the set-up that there is none."
+        "below": "Enter it, or say in the set-up that there is none.",
+        "choose_sourceAsk": "Two places have an amount. Someone who manages Finance needs to say which one counts.",
+        "takingsAsk": "No takings for this month. Enter them.",
+        "costsAsk": "Add a bill or a monthly cost. If there is none, someone who manages Finance can record that.",
+        "payConnectAsk": "No hours or pay yet. Someone who manages Finance needs to say where pay comes from.",
+        "connectAsk": "Its source isn't connected. Someone who manages Finance needs to check it.",
+        "belowAsk": "Enter it. If there is none, someone who manages Finance can record that.",
+        "belowSome": "No answer for {places}. Enter it, or say in the set-up that there is none.",
+        "belowSomeAsk": "No answer for {places}. Enter it. If there is none, someone who manages Finance can record that."
       },
       "goTitle": "Where to go",
       "salesTitle": "Monthly sales",
@@ -18013,8 +18021,11 @@
       "stale": "It was worked out on {when}, and it can't be brought up to date right now. Anything entered since then may not show. Try again in a moment.",
       "staleNever": "It can't be worked out right now. Try again in a moment.",
       "days": "Days without takings",
-      "daysMeta": "{count, plural, one {{days}} other {# days: {days}}}. Enter them. For a day you were closed, enter £0.",
-      "daysMore": "{days} and {count} more"
+      "daysMeta": "{count, plural, one {{days}.} other {# days: {days}.}}",
+      "daysMore": "{days} and {count} more",
+      "daysEnter": "Enter them. For a day you were closed, enter £0.",
+      "daysClosed": "This property has closed, so Takings can't be opened for it any more. Someone who manages Finance can choose to type its sales by month instead.",
+      "choosePlace": "The page opens at {current}: choose {name} at the top of it."
     },
     "sales": {
       "title": "Monthly sales",
@@ -18037,7 +18048,9 @@
       "pastNone": "Nothing typed",
       "allElsewhere": "All sales at this property come from other places, so there is nothing to type.",
       "unchosen": "Finance also looks at {source}. If both have an amount, you will be asked to choose.",
-      "failed": "This amount could not be saved. Try again."
+      "failed": "This amount could not be saved. Try again.",
+      "newer": "Someone saved {amount} while you were typing. If you save, your amount replaces it.",
+      "newerNone": "Someone took the saved amount away while you were typing. If you save, yours counts."
     },
     "costs": {
       "title": "Bills and monthly costs",
@@ -18163,7 +18176,9 @@
       },
       "ended": "The last month was saved",
       "replaced": "This amount was changed later, so it can't be changed here any more. Change the newest amount instead.",
-      "openNewest": "Open the newer amount"
+      "openNewest": "Open the newer amount",
+      "replacedEnded": "This amount was changed later, and the newer one has ended or never counted. If the cost goes on, add it again.",
+      "replacedElsewhere": "This amount was changed later. The newer one belongs to a place you can't see, so ask someone who covers the whole business."
     },
     "setup": {
       "title": "Finance set-up",
