@@ -1,0 +1,83 @@
+import { getTranslations } from "next-intl/server";
+import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
+import { Label } from "@/components/ui/form-controls";
+import { PreviousNext } from "@/components/ui/previous-next";
+import { addMonths, formatMonth } from "../months";
+
+/**
+ * The month on show with its Previous and Next, and the property when there is a choice. Everything is in the
+ * address, so Back works.
+ */
+export async function MonthBar({
+  title,
+  month,
+  href,
+  last,
+  properties,
+  property,
+  hidden = {},
+}: {
+  /** Defaults to the month in words. */
+  title?: string;
+  /** Left out for lists that do not go by month. */
+  month?: string;
+  href: (month: string) => string;
+  /** The latest month that can be opened. */
+  last?: string;
+  /** The choices of the property list; none with fewer than two. */
+  properties?: { value: string; label: string }[];
+  property?: string;
+  /** Kept in the address when the property changes. */
+  hidden?: Record<string, string>;
+}) {
+  const t = await getTranslations("finance");
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
+      {month ? (
+        <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
+          <h2 className="text-xl font-bold">{title ?? formatMonth(month)}</h2>
+          <PreviousNext
+            previous={{ href: href(addMonths(month, -1)), label: t("previousMonth") }}
+            next={
+              last && month >= last
+                ? null
+                : { href: href(addMonths(month, 1)), label: t("nextMonth") }
+            }
+          />
+        </div>
+      ) : null}
+      {properties && properties.length > 1 ? (
+        <form method="get" className="flex items-center gap-3 max-sm:w-full">
+          {Object.entries(hidden).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
+          <Label htmlFor="finance-property" className="shrink-0">
+            {t("propertyLabel")}
+          </Label>
+          <AutoSubmitSelect
+            id="finance-property"
+            name="property"
+            defaultValue={property}
+            className="min-w-0 flex-1 sm:w-60"
+          >
+            {properties.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </AutoSubmitSelect>
+          <noscript>
+            <button type="submit" className="underline">
+              {t("show")}
+            </button>
+          </noscript>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+export async function FootNote() {
+  const t = await getTranslations("finance");
+  return <p className="text-muted-foreground text-sm">{t("footNote")}</p>;
+}

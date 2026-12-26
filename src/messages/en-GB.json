@@ -237,6 +237,7 @@
       "suppliers": "Suppliers",
       "labour": "Labour & budgets",
       "pay": "Pay rates",
+      "finance": "Finance",
       "haccp": "HACCP plan",
       "soon": "Soon",
       "assistantCardTitle": "Manager Assistant AI",
@@ -274,6 +275,7 @@
         "staff": "Profiles and documents",
         "labour": "Rota cost against budget",
         "pay": "Pay rates and payroll export",
+        "finance": "Sales, bills and costs",
         "foodSafety": "Temperatures and deliveries",
         "haccp": "Hazards and controls",
         "audits": "Inspections and scores",
@@ -689,7 +691,12 @@
       "newStarters": "New starters",
       "spaBookings": "Bookings",
       "spaWaitlist": "Waitlist",
-      "spaVouchers": "Vouchers"
+      "spaVouchers": "Vouchers",
+      "financeLabel": "Finance sections",
+      "fiStart": "Start",
+      "fiSales": "Monthly sales",
+      "fiCosts": "Bills and monthly costs",
+      "fiSetup": "Set-up"
     },
     "search": {
       "label": "Search",
@@ -983,6 +990,7 @@
         "rooms": "Rooms",
         "spa": "Spa",
         "people": "HR & Payroll",
+        "finance": "Finance",
         "safety": "Safety & Compliance",
         "reports": "Reports"
       },
@@ -1059,6 +1067,10 @@
         "pay": "Pay & payroll",
         "sicknessCost": "Sickness cost",
         "hrLog": "HR access log",
+        "finance": "Finance",
+        "financeSales": "Monthly sales",
+        "financeCosts": "Bills and monthly costs",
+        "financeSetup": "Finance set-up",
         "foodSafety": "Food safety",
         "cleaning": "Cleaning",
         "deliveryChecks": "Delivery checks",
@@ -7742,7 +7754,7 @@
       },
       "modules": {
         "title": "More modules",
-        "description": "Events, website enquiries, the spa, housekeeping, stock, maintenance, audits, licences and the assistant."
+        "description": "Events, website enquiries, the spa, housekeeping, stock, finance, maintenance, audits, licences and the assistant."
       },
       "staff": {
         "title": "For team members",
@@ -9644,6 +9656,87 @@
             "title": "Search",
             "body": "Type at least 2 characters in <b>Search</b> <m>1</m> to find tasks, events, stock, people and more. Select a result <m>2</m> to open it. Results only include what you have access to.",
             "alt": "The Search page with the word wedding, and an event in the results highlighted."
+          }
+        }
+      },
+      "set-up-finance": {
+        "title": "Set up Finance",
+        "summary": "Answer eight short questions so Finance knows where each figure comes from, then see what a month still needs.",
+        "steps": {
+          "start": {
+            "title": "Open Finance",
+            "body": "Open <b>Finance</b> in the menu <m>1</m>. Finance asks for two-step sign-in each time you sign in. The first box shows how many questions are answered. Select <b>Start the set-up</b> or <b>Carry on with the set-up</b> <m>2</m>.",
+            "alt": "The start of Finance, with the Finance menu and the set-up button highlighted."
+          },
+          "questions": {
+            "title": "Answer one question at a time",
+            "body": "The questions are in a row at the top <m>1</m>. Choose an answer and select <b>Save and continue</b> <m>2</m>. Each answer is saved straight away, so you can stop and carry on later on any device. Nothing you choose here changes your accounts.",
+            "alt": "The first set-up question, with the row of questions and Save and continue highlighted."
+          },
+          "sources": {
+            "title": "Choose where each figure comes from",
+            "body": "Under <b>Where each figure comes from</b>, choose the property <m>1</m>, open a figure and choose one place for it <m>2</m>. Under <b>Starts</b> <m>3</m>, choose the month it changes, or leave it on <b>From the beginning</b>. If amounts that were typed in would stop counting, you see a list first. Nothing changes until you select <b>Change it anyway</b>.",
+            "alt": "Where each figure comes from, with the property, the place and the start month highlighted."
+          },
+          "costs": {
+            "title": "Say which costs you don't have",
+            "body": "Under <b>Costs you use</b>, open a cost and choose <b>Not used</b>, or <b>Paid by the whole business</b> when head office pays it for the property <m>1</m>. Finance stops asking for that cost at that property.",
+            "alt": "One cost, with its three choices highlighted."
+          },
+          "missing": {
+            "title": "See what a month still needs",
+            "body": "The start of <b>Finance</b> lists what is missing at each property <m>1</m>. Use <b>Previous</b> to look at an earlier month <m>2</m>, and select a line to go to the page where you enter it. A missing amount is never shown as £0.",
+            "alt": "What a month still needs, with one property's list and the month buttons highlighted."
+          }
+        }
+      },
+      "type-monthly-sales": {
+        "title": "Type your monthly sales",
+        "summary": "For a property with no till link: type each month's sales, without VAT.",
+        "steps": {
+          "open": {
+            "title": "Choose the month",
+            "body": "Open <b>Finance</b>, then <b>Monthly sales</b>. Choose the property, and use <b>Previous</b> to go back to an earlier month <m>1</m>.",
+            "alt": "Monthly sales, with the month buttons highlighted."
+          },
+          "type": {
+            "title": "Type each amount",
+            "body": "Type sales without VAT in the boxes you use <m>1</m>, then select <b>Save sales</b> <m>2</m>. Leave a box empty if you don't know the amount yet: Finance then says it is missing. Type 0 only if there were no sales.",
+            "alt": "The sales boxes for one month, with the first box and Save sales highlighted."
+          },
+          "elsewhere": {
+            "title": "When there is no box",
+            "body": "Sales that come from takings, Events or Spa have no box, so they are never counted twice. Someone who manages Finance can change this under <b>Where each figure comes from</b> in the set-up."
+          }
+        }
+      },
+      "add-bills-and-monthly-costs": {
+        "title": "Add bills and monthly costs",
+        "summary": "Record what the business spends: bills as they come in, and costs such as rent that are the same each month.",
+        "steps": {
+          "bill": {
+            "title": "Add a bill",
+            "body": "Open <b>Finance</b>, then <b>Bills and monthly costs</b>, and select <b>Add a bill</b>. Type the supplier <m>1</m>, the date on the bill <m>2</m> and the amount without VAT <m>3</m>.",
+            "alt": "The form for a new bill, with the supplier, the date and the amount highlighted."
+          },
+          "place": {
+            "title": "Say what it is for",
+            "body": "Choose what the bill is for <m>1</m>. For some costs you also choose the part of the business. If the bill covers several months, choose the first and last month <m>2</m> and Finance shares it out. Select <b>Save bill</b> <m>3</m>.",
+            "alt": "The rest of the bill form, with what it is for, the last month and Save bill highlighted."
+          },
+          "list": {
+            "title": "Check or correct a bill",
+            "body": "The list shows the month's bills. Select a supplier <m>1</m> to see the whole bill, change it or void it. A voided bill stays on the list but no longer counts.",
+            "alt": "The list of bills for a month, with one supplier highlighted."
+          },
+          "monthly": {
+            "title": "Add a cost that repeats",
+            "body": "Open the <b>Monthly costs</b> tab <m>1</m> and select <b>Add a monthly cost</b> <m>2</m>. Type the amount for one month. It counts every month until you end it. When the amount changes, open the cost and choose the month the change starts, so earlier months keep the old amount.",
+            "alt": "Monthly costs, with the tab and Add a monthly cost highlighted."
+          },
+          "pay": {
+            "title": "Leave wages out",
+            "body": "Wages and agency staff are not entered here yet. Don't put them under another cost, or people who can't see pay would see them."
           }
         }
       }
@@ -17775,6 +17868,422 @@
       "clocked_agency": "The cost of agency workers from their hours is always hidden.",
       "typed_pay": "Wages that were typed in are only shown to people who can see pay.",
       "limit_raised": "Hidden because the smallest group was raised after this month was locked."
+    },
+    "footNote": "Estimates for managing the business, not statutory accounts.",
+    "wholeBusiness": "The whole business",
+    "propertyLabel": "Property",
+    "allProperties": "All properties",
+    "show": "Show",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "noProperty": "You have no property to show in Finance.",
+    "busy": "The figures are being worked out right now. Try again in a moment.",
+    "twoStep": {
+      "title": "Two-step sign-in needed",
+      "verify": "Finance shows business figures. Enter the code from your authenticator app to open it.",
+      "setup": "Finance shows business figures. Set up two-step sign-in to open it."
+    },
+    "lines": {
+      "sales_rooms": "Room sales",
+      "sales_food_drink": "Food and drink sales",
+      "sales_events": "Event sales",
+      "sales_spa": "Spa sales",
+      "sales_other": "Other sales",
+      "stock_food": "Food bought",
+      "stock_drink": "Drinks bought",
+      "stock_other": "Other goods to sell",
+      "wages": "Wages",
+      "employer_costs": "Employer costs",
+      "agency": "Agency staff",
+      "laundry": "Laundry and linen",
+      "guest_supplies": "Guest supplies",
+      "commissions": "Booking commissions",
+      "card_fees": "Card fees",
+      "music_entertainment": "Music and entertainment",
+      "other_direct": "Other department costs",
+      "admin": "Office and admin",
+      "it": "Computers and software",
+      "marketing": "Marketing",
+      "repairs": "Repairs",
+      "energy": "Energy and water",
+      "cleaning": "Cleaning materials",
+      "professional_fees": "Accountant and legal fees",
+      "training": "Training",
+      "other_shared": "Other shared costs",
+      "rent": "Rent",
+      "business_rates": "Business rates",
+      "insurance": "Insurance",
+      "management_fees": "Management fees",
+      "depreciation": "Depreciation",
+      "amortisation": "Amortisation",
+      "interest_paid": "Interest paid",
+      "interest_received": "Interest received",
+      "tax": "Company tax"
+    },
+    "sections": {
+      "stock": "Goods bought to sell",
+      "direct": "Department costs",
+      "shared": "Shared costs",
+      "property": "Building costs",
+      "below": "Depreciation, interest and tax"
+    },
+    "areas": {
+      "rooms": "Rooms",
+      "food_drink": "Food and drink",
+      "events": "Events",
+      "spa": "Spa",
+      "other": "Other",
+      "shared": "Shared"
+    },
+    "figures": {
+      "sales_rooms": "Room sales",
+      "sales_food_drink": "Food and drink sales",
+      "sales_events": "Event sales",
+      "sales_spa": "Spa sales",
+      "sales_other": "Other sales",
+      "stock": "Food, drink and goods bought",
+      "cleaning": "Cleaning materials",
+      "repairs": "Repairs",
+      "wages": "Wages",
+      "agency": "Agency staff"
+    },
+    "owners": {
+      "takings": "Takings",
+      "events": "Events",
+      "spa": "Spa",
+      "stock": "Stock deliveries",
+      "maintenance": "Maintenance jobs",
+      "clock": "Hours clocked and pay rates",
+      "typed": "Typed in each month",
+      "bills": "Bills and monthly costs",
+      "none": "Not used here"
+    },
+    "months": {
+      "one": "{from}",
+      "range": "{from} to {to}",
+      "open": "From {from}"
+    },
+    "start": {
+      "title": "Finance",
+      "description": "What Finance still needs from you. Profit and loss comes with the next part.",
+      "setUpTitle": "Finance set-up",
+      "setUpCount": "{done} of {total} answered",
+      "setUpBody": "A few short questions. You can stop and carry on later, on any device.",
+      "setUpStart": "Start the set-up",
+      "setUpContinue": "Carry on with the set-up",
+      "setUpWaiting": "The set-up isn't finished yet. Someone who manages Finance needs to finish it.",
+      "missingTitle": "Still needed for {month}",
+      "missingCount": "{count} missing",
+      "complete": "Nothing is missing.",
+      "completeWhere": "Nothing is missing for this property.",
+      "completeBody": "Every figure Finance needs for {month} is in.",
+      "openMonth": "This month isn't over, so more may still come in.",
+      "status": {
+        "missing": "Not entered",
+        "not_connected": "Not connected",
+        "choose_source": "Choose one"
+      },
+      "why": {
+        "choose_source": "Two places have an amount. Choose which one counts.",
+        "sales": "Type the month's sales without VAT.",
+        "takings": "No takings for this month. Enter them, or choose to type sales in the set-up.",
+        "costs": "Add a bill or a monthly cost, or say it isn't used.",
+        "pay": "Some hours have no pay rate or no department.",
+        "payConnect": "No hours or pay yet. Choose where pay comes from in the set-up.",
+        "connect": "Its source isn't connected. Check it in the set-up.",
+        "events": "Some events have no price.",
+        "spa": "Some treatments have no price.",
+        "stock": "Some deliveries have no cost.",
+        "maintenance": "Some repairs have no cost."
+      },
+      "goTitle": "Where to go",
+      "salesTitle": "Monthly sales",
+      "costsTitle": "Bills and monthly costs",
+      "goSales": "Type sales for businesses with no till link",
+      "goCosts": "What the business spends, bill by bill and every month",
+      "goSetup": "Change any answer you gave"
+    },
+    "sales": {
+      "title": "Monthly sales",
+      "description": "Type each month's sales when no till or system sends them.",
+      "formTitle": "Sales in {month}",
+      "without": "Without VAT, in pounds. Leave a box empty if you don't know the amount yet. Type 0 if there were no sales.",
+      "save": "Save sales",
+      "saved": "Sales saved",
+      "nothingChanged": "Nothing was changed",
+      "refused": "{name}: {reason}",
+      "partly": "{name}: {reason} Saved before that: {saved}.",
+      "elsewhere": "Comes from {source}. Not typed here.",
+      "notUsed": "Not used at this property.",
+      "stillTyped": "{amount} was typed before. It doesn't count.",
+      "remove": "Remove the typed amount",
+      "notEntered": "Not entered",
+      "readOnly": "You can see sales but not change them.",
+      "past": "Last 12 months",
+      "pastHint": "Only sales typed here. Sales from a till or another part of Taventra Hub are not in this list.",
+      "pastNone": "Nothing typed",
+      "allElsewhere": "All sales at this property come from other places, so there is nothing to type.",
+      "unchosen": "Finance also looks at {source}. If both have an amount, you will be asked to choose."
+    },
+    "costs": {
+      "title": "Bills and monthly costs",
+      "description": "What the business spends, without counting anything twice.",
+      "tabs": {
+        "label": "Kinds of cost",
+        "bills": "Bills",
+        "monthly": "Monthly costs"
+      },
+      "addBill": "Add a bill",
+      "addCost": "Add a monthly cost",
+      "billsTitle": "Bills for {month}",
+      "billsCount": "{count, plural, one {# bill} other {# bills}}",
+      "costsTitle": "Costs that repeat every month",
+      "costsCount": "{count, plural, one {# cost} other {# costs}}",
+      "noBills": "No bills count in this month.",
+      "noCosts": "No monthly costs yet. Rent and insurance are good ones to start with.",
+      "payNote": "Wages and agency staff are not entered here yet.",
+      "col": {
+        "supplier": "Supplier",
+        "line": "Cost",
+        "area": "Part of the business",
+        "property": "Property",
+        "due": "Due",
+        "total": "Total with VAT",
+        "status": "Status",
+        "months": "Counts in",
+        "name": "Name",
+        "amount": "Each month, without VAT"
+      },
+      "noDue": "No due date",
+      "status": {
+        "counted": "Counts",
+        "credit": "Credit note",
+        "capital": "CAPEX",
+        "voided": "Voided",
+        "ended": "Ended",
+        "later": "Starts later",
+        "never": "Never counted"
+      },
+      "billTitle": "Bill from {supplier}",
+      "facts": {
+        "reference": "Invoice number",
+        "billDate": "Bill date",
+        "dueDate": "Due date",
+        "net": "Without VAT",
+        "vat": "VAT",
+        "total": "Total with VAT",
+        "line": "Cost",
+        "area": "Part of the business",
+        "property": "Property",
+        "months": "Counts in",
+        "oneOff": "One-off",
+        "note": "Note",
+        "voided": "Voided because"
+      },
+      "none": "None",
+      "edit": "Change the bill",
+      "close": "Close",
+      "newBill": "Add a bill",
+      "editBill": "Change the bill from {supplier}",
+      "form": {
+        "property": "Property",
+        "choose": "Choose…",
+        "company": "Company",
+        "companyDefault": "The property's own company",
+        "supplier": "Supplier",
+        "reference": "Invoice number",
+        "billDate": "Bill date",
+        "dueDate": "Due date",
+        "line": "What it is for",
+        "area": "Part of the business",
+        "areaHint": "Choose Shared when it belongs to no single part.",
+        "net": "Amount without VAT",
+        "vat": "VAT",
+        "vatHint": "Leave empty if there is none.",
+        "netHint": "In pounds, for example 1,240.00.",
+        "months": "Months it covers",
+        "from": "First month",
+        "to": "Last month",
+        "billMonth": "The month of the bill",
+        "sameMonth": "The same month",
+        "monthsHint": "A yearly bill is shared out over its months.",
+        "more": "More about this bill",
+        "credit": "This is a credit note",
+        "creditHint": "The supplier gave money back. Type the amount as a plain number.",
+        "capital": "This is CAPEX",
+        "capitalHint": "Something bought to use for more than a year. It is kept out of the costs.",
+        "capitalLimit": "Your business counts purchases from {amount} as CAPEX.",
+        "oneOff": "This is a one-off cost",
+        "oneOffHint": "It won't happen again in a normal year.",
+        "reason": "Why it is a one-off",
+        "note": "Note",
+        "saveBill": "Save bill",
+        "saveCost": "Save monthly cost"
+      },
+      "void": {
+        "title": "Void this bill",
+        "hint": "A voided bill stays on the list but no longer counts. This can't be undone.",
+        "reason": "Reason",
+        "action": "Void the bill"
+      },
+      "voided": "The bill no longer counts",
+      "newCost": "Add a monthly cost",
+      "editCost": "Change {name}",
+      "costForm": {
+        "name": "Name",
+        "nameHint": "For example, Rent for the main building.",
+        "net": "Amount each month, without VAT",
+        "from": "First month",
+        "changeFrom": "The change starts in",
+        "changeHint": "Months before this keep the old amount.",
+        "to": "Last month",
+        "noEnd": "No end"
+      },
+      "change": "Change the amount or details",
+      "end": {
+        "title": "End this cost",
+        "last": "Last month it counts",
+        "never": "It never counted",
+        "action": "End the cost"
+      },
+      "ended": "The last month was saved"
+    },
+    "setup": {
+      "title": "Finance set-up",
+      "description": "Your answers decide where each figure comes from. You can change them at any time.",
+      "stepsLabel": "Set-up questions",
+      "stepOf": "Question {n} of {total}",
+      "steps": {
+        "accounts": "Your accounts",
+        "figures": "How figures come in",
+        "year": "Financial year",
+        "day": "Trading day",
+        "sources": "Where each figure comes from",
+        "costs": "Costs you use",
+        "capex": "CAPEX",
+        "people": "Bills"
+      },
+      "ask": {
+        "accounts": "Where do you keep your accounts?",
+        "figures": "How should figures come in?",
+        "year": "When does your financial year start?",
+        "day": "When does your trading day end?",
+        "sources": "Where does each figure come from?",
+        "costs": "Which costs does each property have?",
+        "capex": "What is the smallest purchase you count as CAPEX?",
+        "people": "Who can add bills?"
+      },
+      "hint": {
+        "accounts": "This changes nothing in your accounts. Direct links to Xero, QuickBooks and Sage come later.",
+        "figures": "This is for figures that no part of Taventra Hub holds, such as rent and energy.",
+        "year": "Your accountant can tell you. Many businesses use January or April.",
+        "day": "Sales after midnight count towards the day before, until this time.",
+        "sources": "Choose one place for each figure, so nothing is counted twice.",
+        "costs": "Finance asks for energy, rent, business rates and insurance every month. Say which costs a property doesn't have, and which the whole business pays for it.",
+        "capex": "CAPEX is something you buy to use for more than a year, such as an oven. Agree the amount with your accountant.",
+        "people": "Your roles decide this. Owners and admins can add bills, and so can general managers at their own properties. There is no approval step yet, so a saved bill counts straight away."
+      },
+      "accounts": {
+        "xero": "Xero",
+        "quickbooks": "QuickBooks",
+        "sage": "Sage",
+        "sage_50": "Sage 50",
+        "other": "Other software",
+        "accountant": "An accountant does it",
+        "spreadsheet": "A spreadsheet",
+        "none": "Nothing yet"
+      },
+      "data": {
+        "typed": "Type them in",
+        "spreadsheet": "Upload a spreadsheet"
+      },
+      "dataHint": {
+        "typed": "You add bills and monthly costs in Finance.",
+        "spreadsheet": "The upload comes with the next part. Until then, type them in."
+      },
+      "yearStart": "First month of the year",
+      "dayEnds": "Time the trading day ends",
+      "capexAmount": "Smallest amount, without VAT",
+      "capexHint": "Leave empty if you haven't decided.",
+      "roles": "Open roles and permissions",
+      "next": "Save and continue",
+      "save": "Save",
+      "finish": "Save and finish",
+      "doneSources": "Done, continue",
+      "doneCosts": "Done, continue",
+      "saved": "Saved",
+      "sourceTitle": "Figures at {property}",
+      "notChosen": "Not chosen",
+      "nowProvider": "{source}, from {provider}",
+      "notChosenMeta": "Finance uses {source} until you choose.",
+      "notConnected": "{source}. Not connected yet",
+      "where": "Where it comes from",
+      "till": "Which till or system",
+      "anyTill": "Any",
+      "from": "Starts",
+      "beginning": "From the beginning",
+      "fromHint": "This replaces later choices for this figure.",
+      "tillDay": "Or the day the till changed",
+      "tillDayHint": "Only if you changed tills during a month.",
+      "saveSource": "Save",
+      "history": "Choices so far",
+      "historyRow": "{from}: {source}",
+      "takeBack": "Remove all choices",
+      "wagesNote": "Wages can't be typed in Finance yet. That comes with the profit and loss.",
+      "stops": {
+        "title": "Some amounts that were typed in would stop counting",
+        "body": "They stay saved, but Finance would use the other place instead. Check the list first.",
+        "bills": "Bills",
+        "regular_costs": "Monthly costs",
+        "sales": "Sales typed in",
+        "more": "And {count} more.",
+        "pay": "Pay costs that you can't see are also in this list.",
+        "confirm": "Change it anyway"
+      },
+      "costsNeeded": "Costs a profit needs",
+      "costsOther": "Other costs",
+      "costsAt": "{group} at {property}",
+      "costsBusiness": "Costs of the whole business",
+      "costsBusinessHint": "Profit after EBITDA needs these. If there is none, say so.",
+      "states": {
+        "used": "Used",
+        "not_used": "Not used",
+        "business_wide": "Paid by the whole business"
+      },
+      "stateHint": {
+        "used": "This property pays for it itself.",
+        "not_used": "This property doesn't have this cost.",
+        "business_wide": "Enter it once for the whole business, not for this property."
+      },
+      "stateLegend": "How this cost works here",
+      "historyState": "{from}: {state}"
+    },
+    "errors": {
+      "twoStep": "Finance needs two-step sign-in. Sign in again with your code, then save.",
+      "busy": "Someone else is saving in Finance. Try again in a moment.",
+      "property": "Choose a property.",
+      "supplier": "Type the supplier's name, 2 to 120 letters.",
+      "reference": "The invoice number is too long. Use up to 80 characters.",
+      "billDate": "Choose the date on the bill.",
+      "dueDate": "Check the due date.",
+      "line": "Choose what the cost is for.",
+      "amount": "Type the amount without VAT, more than £0, for example 1,240.00.",
+      "vat": "Type the VAT, for example 248.00, or leave it empty.",
+      "months": "Check the months. The last month can't be before the first, and a bill can cover up to 36 months.",
+      "reason": "Say why it is a one-off, in 2 to 300 characters.",
+      "note": "The note is too long. Use up to 1,000 characters.",
+      "voidReason": "Say why the bill is voided, in 2 to 300 characters.",
+      "name": "Type a name, 2 to 120 letters.",
+      "firstMonth": "Choose the first month.",
+      "lastMonth": "Choose the last month.",
+      "month": "Choose a month.",
+      "day": "Check the day the till changed.",
+      "sales": "One amount can't be read. Type pounds only, for example 12,500.00.",
+      "accountsIn": "Choose where you keep your accounts.",
+      "dataIn": "Choose how figures come in.",
+      "yearStart": "Choose a month.",
+      "dayEnds": "Type a time, for example 05:00.",
+      "capex": "Type an amount in pounds, for example 500, or leave it empty."
     }
   }
 }

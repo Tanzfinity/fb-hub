@@ -3,7 +3,7 @@ import type { NavGroupKey } from "@/components/app-shell/nav-model";
 import type { WorkItem } from "@/core/my-work";
 import { navAreaOf } from "../areas/_areas/plan";
 
-/** The header menu that holds an area's pages (the areas are finer than the eight menus). */
+/** The header menu that holds an area's pages (the areas are finer than the menus). */
 const MENU_OF: Partial<Record<NavGroupKey, MenuKey>> = {
   briefing: "operations",
   operations: "operations",
@@ -27,7 +27,7 @@ export type AreaJobs = { menu: MenuKey | "other"; count: number };
 /**
  * Open work per menu, in menu order, zeros included so an area can say "All clear". Work in a menu
  * the person does not have still counts, under "other", so the numbers add up to the My work
- * total. Reports holds no work of its own and shows only when it does. Pure.
+ * total. Finance and Reports hold no work of their own and show only when they do. Pure.
  */
 export function jobsByArea(
   items: readonly Pick<WorkItem, "kind" | "snoozed_until">[],
@@ -42,7 +42,7 @@ export function jobsByArea(
     if (menu && counts.has(menu)) counts.set(menu, counts.get(menu)! + 1);
     else other += 1;
   }
-  if (!counts.get("reports")) counts.delete("reports");
+  for (const menu of ["finance", "reports"] as const) if (!counts.get(menu)) counts.delete(menu);
   const out: AreaJobs[] = [...counts].map(([menu, count]) => ({ menu, count }));
   return other ? [...out, { menu: "other", count: other }] : out;
 }

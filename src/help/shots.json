@@ -2225,6 +2225,248 @@
       }
     ]
   },
+  "finance-bill": {
+    "src": "/help/finance-bill.6a8650f5.webp",
+    "width": 1920,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 5.52,
+        "y": 30.54,
+        "w": 68.65,
+        "h": 7.86
+      },
+      {
+        "n": 2,
+        "x": 5.52,
+        "y": 46.05,
+        "w": 68.65,
+        "h": 7.86
+      },
+      {
+        "n": 3,
+        "x": 5.52,
+        "y": 61.56,
+        "w": 68.65,
+        "h": 7.86
+      }
+    ]
+  },
+  "finance-bill-for": {
+    "src": "/help/finance-bill-for.e5c8f022.webp",
+    "width": 2880,
+    "height": 1800,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 50.56,
+        "y": 20.84,
+        "w": 45.76,
+        "h": 4.89
+      },
+      {
+        "n": 2,
+        "x": 50.56,
+        "y": 47.16,
+        "w": 45.76,
+        "h": 4.89
+      },
+      {
+        "n": 3,
+        "x": 3.68,
+        "y": 84.94,
+        "w": 8.42,
+        "h": 5.33
+      }
+    ]
+  },
+  "finance-bills": {
+    "src": "/help/finance-bills.7cde27c6.webp",
+    "width": 1920,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 5.52,
+        "y": 48.29,
+        "w": 13.3,
+        "h": 3.39
+      }
+    ]
+  },
+  "finance-costs-used": {
+    "src": "/help/finance-costs-used.1781cc8d.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 42.75,
+        "w": 92.64,
+        "h": 14.5
+      }
+    ]
+  },
+  "finance-missing": {
+    "src": "/help/finance-missing.d54d7768.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 52.15,
+        "y": 54.74,
+        "w": 9.05,
+        "h": 3.64
+      },
+      {
+        "n": 2,
+        "x": 24.14,
+        "y": 41.69,
+        "w": 7.2,
+        "h": 7.14
+      }
+    ]
+  },
+  "finance-monthly": {
+    "src": "/help/finance-monthly.e31c8ebd.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 6.33,
+        "y": 50.5,
+        "w": 7.73,
+        "h": 8.21
+      },
+      {
+        "n": 2,
+        "x": 81.19,
+        "y": 26.68,
+        "w": 12.97,
+        "h": 7.86
+      }
+    ]
+  },
+  "finance-question": {
+    "src": "/help/finance-question.bae7adee.webp",
+    "width": 2880,
+    "height": 1514,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 2.22,
+        "y": 18.47,
+        "w": 95.56,
+        "h": 6.21
+      },
+      {
+        "n": 2,
+        "x": 3.68,
+        "y": 75.12,
+        "w": 13.89,
+        "h": 6.34
+      }
+    ]
+  },
+  "finance-sales": {
+    "src": "/help/finance-sales.342a5ca8.webp",
+    "width": 2328,
+    "height": 1142,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 43.21,
+        "y": 31.81,
+        "w": 37.29,
+        "h": 7.71
+      },
+      {
+        "n": 2,
+        "x": 4.55,
+        "y": 74.34,
+        "w": 11.96,
+        "h": 8.41
+      }
+    ]
+  },
+  "finance-sales-month": {
+    "src": "/help/finance-sales-month.cdfb8d5c.webp",
+    "width": 1920,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 20.7,
+        "y": 46.39,
+        "w": 10.8,
+        "h": 7.14
+      }
+    ]
+  },
+  "finance-sources": {
+    "src": "/help/finance-sources.42184a52.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 6.87,
+        "y": 26.36,
+        "w": 16.67,
+        "h": 7.86
+      },
+      {
+        "n": 2,
+        "x": 3.68,
+        "y": 65.9,
+        "w": 45.76,
+        "h": 7.86
+      },
+      {
+        "n": 3,
+        "x": 50.56,
+        "y": 65.9,
+        "w": 45.76,
+        "h": 7.86
+      }
+    ]
+  },
+  "finance-start": {
+    "src": "/help/finance-start.c9feee1d.webp",
+    "width": 2880,
+    "height": 1224,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 50.5,
+        "y": 10.62,
+        "w": 4.3,
+        "h": 7.84
+      },
+      {
+        "n": 2,
+        "x": 80.63,
+        "y": 57.75,
+        "w": 15.69,
+        "h": 7.19
+      }
+    ]
+  },
   "fs-cleaning": {
     "src": "/help/fs-cleaning.77bfebcc.webp",
     "width": 2880,

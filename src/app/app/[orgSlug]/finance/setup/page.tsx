@@ -1,0 +1,252 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { getIntegration } from "@/app/integrations/integrations";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { FinanceTabs } from "@/components/app-shell/section-tabs";
+import { EmptyState } from "@/components/ui/feedback";
+import Link from "@/components/ui/link";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { can, getWorkspace, type Workspace } from "@/core/tenancy";
+import { londonToday } from "@/core/time";
+import { MonthBar } from "@/modules/finance/components/month-bar";
+import {
+  LineForm,
+  SourceForm,
+  SourceHistory,
+  StepForm,
+} from "@/modules/finance/components/setup-forms";
+import { loadSetup } from "@/modules/finance/data";
+import { monthOf, monthOptions } from "@/modules/finance/months";
+import { financeGate } from "@/modules/finance/open";
+import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
+import {
+  costLines,
+  FIGURES,
+  lineStateAt,
+  nextStep,
+  ownerChoices,
+  setupSteps,
+  sourceAt,
+  type FinanceLocation,
+  type FinanceSetup,
+  type Figure,
+  type Owner,
+} from "@/modules/finance/setup";
+import type { LineKey } from "@/modules/finance/statement";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("finance.setup");
+  return { title: t("title") };
+}
+
+/**
+ * The set-up, one question at a time (`?step=`). Each answer is saved on its own and remembered, so it can be left and
+ * carried on by anyone who manages Finance. Someone who covers one property is asked only about that property.
+ */
+export default async function FinanceSetupPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/finance/setup">) {
+  const { orgSlug } = await params;
+  const sp = await searchParams;
+  const ws = await getWorkspace(orgSlug);
+  const t = await getTranslations("finance.setup");
+  const tf = await getTranslations("finance");
+  const slug = ws.organisation.slug;
+  const base = `/app/${slug}/finance/setup`;
+  const gate = await financeGate(ws, "finance.manage", { title: t("title"), next: base });
+  if (gate) return gate;
+
+  const setup = await loadSetup(ws);
+  const steps = setupSteps(setup);
+  const step = steps.find((s) => s === sp.step) ?? nextStep(setup) ?? steps[0];
+  const finished = setup.settings.set_up_at !== null;
+  const list = step === "sources" || step === "costs";
+  const places = [
+    ...setup.locations.map((l) => ({ value: l.id, label: l.name })),
+    ...(step === "costs" && setup.whole_business
+      ? [{ value: WHOLE_BUSINESS, label: tf("wholeBusiness") }]
+      : []),
+  ];
+  const place = places.find((p) => p.value === sp.property)?.value ?? places[0]?.value;
+  const location = setup.locations.find((l) => l.id === place);
+  // A property manager's answers save one by one; only the whole business has questions to tick off.
+  const form = setup.whole_business ? (
+    <StepForm key={step} orgSlug={slug} step={step} settings={setup.settings} finished={finished} />
+  ) : null;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t("title")} description={t("description")} />
+      <FinanceTabs ws={ws} />
+      <LinkTabs
+        label={t("stepsLabel")}
+        tabs={steps.map((s) => ({
+          href: `${base}?step=${s}${list && location ? `&property=${location.id}` : ""}`,
+          label: t(`steps.${s}`),
+          active: s === step,
+        }))}
+      />
+      <TintBox
+        heading="h2"
+        tone="mauve"
+        title={t(`ask.${step}`)}
+        count={
+          finished || !setup.whole_business
+            ? undefined
+            : t("stepOf", { n: steps.indexOf(step) + 1, total: steps.length })
+        }
+      >
+        <BoxBody>
+          <p className="max-w-3xl">{t(`hint.${step}`)}</p>
+          {step === "people" && can(ws, "roles.manage") ? (
+            <Link
+              href={`/app/${slug}/settings/roles`}
+              className="inline-flex min-h-11 items-center self-start font-semibold underline underline-offset-4"
+            >
+              {t("roles")}
+            </Link>
+          ) : null}
+          {list ? null : form}
+        </BoxBody>
+      </TintBox>
+      {list && !place ? <EmptyState title={tf("noProperty")} /> : null}
+      {list && place ? (
+        <>
+          <MonthBar href={() => base} properties={places} property={place} hidden={{ step }} />
+          {step === "sources" && location ? (
+            <Sources ws={ws} location={location} orgSlug={slug} />
+          ) : null}
+          {step === "costs" ? <Costs setup={setup} location={location} orgSlug={slug} /> : null}
+          {form}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+async function Sources({
+  ws,
+  location,
+  orgSlug,
+}: {
+  ws: Workspace;
+  location: FinanceLocation;
+  orgSlug: string;
+}) {
+  const t = await getTranslations("finance.setup");
+  const tf = await getTranslations("finance");
+  const today = londonToday();
+  const months = monthOptions(today, 24, 12);
+  const tillName = (key: string) => getIntegration(key)?.name ?? key.replaceAll("_", " ");
+  const words = (owner: Owner, provider: string | null) =>
+    provider
+      ? t("nowProvider", { source: tf(`owners.${owner}`), provider: tillName(provider) })
+      : tf(`owners.${owner}`);
+  const now = (figure: Figure) => {
+    const source = location.sources[figure];
+    if (!source) return undefined;
+    const said = words(source.owner, source.provider);
+    if (!source.chosen) return t("notChosenMeta", { source: said });
+    return source.connected || source.owner === "none" ? said : t("notConnected", { source: said });
+  };
+  return (
+    <TintBox heading="h2" tone="peach" title={t("sourceTitle", { property: location.name })}>
+      <OpenRows>
+        {FIGURES.map((figure) => {
+          const current = sourceAt(location, figure, today);
+          return (
+            <OpenRow
+              // A change of property or a saved choice starts the form again.
+              key={`${location.id}-${figure}-${current?.owner}-${current?.provider}`}
+              title={tf(`figures.${figure}`)}
+              meta={now(figure)}
+              word={current ? undefined : t("notChosen")}
+            >
+              <SourceForm
+                orgSlug={orgSlug}
+                locationId={location.id}
+                figure={figure}
+                owners={ownerChoices(figure, ws.enabledModules, current?.owner)}
+                current={current?.owner ?? null}
+                provider={current?.provider ?? null}
+                providers={location.providers.map((value) => ({ value, label: tillName(value) }))}
+                months={months}
+              />
+              <SourceHistory
+                orgSlug={orgSlug}
+                locationId={location.id}
+                figure={figure}
+                choices={location.choices
+                  .filter((c) => c.figure === figure)
+                  .map((c) => ({ from_day: c.from_day, words: words(c.owner, c.provider) }))}
+              />
+            </OpenRow>
+          );
+        })}
+      </OpenRows>
+    </TintBox>
+  );
+}
+
+async function Costs({
+  setup,
+  location,
+  orgSlug,
+}: {
+  setup: FinanceSetup;
+  /** None: the costs of the business itself. */
+  location?: FinanceLocation;
+  orgSlug: string;
+}) {
+  const t = await getTranslations("finance.setup");
+  const tf = await getTranslations("finance");
+  const today = londonToday();
+  const month = monthOf(today);
+  const months = monthOptions(today, 24, 12);
+  const place = location?.id ?? WHOLE_BUSINESS;
+  const saved = location?.line_choices ?? setup.line_choices;
+  const lines = costLines(setup).filter((l) =>
+    location ? l.key !== "tax" : l.section === "below",
+  );
+  const groups = location
+    ? [
+        { key: "needed", title: t("costsNeeded"), lines: lines.filter((l) => l.needed) },
+        { key: "other", title: t("costsOther"), lines: lines.filter((l) => !l.needed) },
+      ]
+    : [{ key: "business", title: t("costsBusiness"), lines }];
+  return groups.map((group) => (
+    <TintBox
+      key={`${place}-${group.key}`}
+      heading="h2"
+      tone={group.key === "other" ? "cream" : "peach"}
+      title={location ? t("costsAt", { group: group.title, property: location.name }) : group.title}
+      description={location ? undefined : t("costsBusinessHint")}
+    >
+      <OpenRows>
+        {group.lines.map((line) => {
+          const state = lineStateAt(saved, line.key, month);
+          return (
+            <OpenRow
+              key={`${line.key}-${state}`}
+              title={tf(`lines.${line.key as LineKey}` as "lines.rent")}
+              meta={state === "used" ? undefined : t(`states.${state}`)}
+              word={state === "used" && group.key !== "other" ? t("states.used") : undefined}
+            >
+              <LineForm
+                orgSlug={orgSlug}
+                place={place}
+                line={line.key}
+                state={state}
+                months={months}
+                history={saved.filter((c) => c.line === line.key)}
+              />
+            </OpenRow>
+          );
+        })}
+      </OpenRows>
+    </TintBox>
+  ));
+}

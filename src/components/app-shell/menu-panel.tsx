@@ -70,7 +70,7 @@ export function MenuBar({
   );
   return (
     <nav aria-label={labels.bar} className="border-header-foreground/20 border-t px-8">
-      <ul className="flex items-center gap-x-4 max-lg:hidden xl:gap-x-[30px]">
+      <ul className="flex items-center gap-x-3 max-lg:hidden xl:gap-x-[30px]">
         <li>
           <Link
             href={home.href}

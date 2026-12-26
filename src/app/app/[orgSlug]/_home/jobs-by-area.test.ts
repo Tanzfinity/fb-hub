@@ -12,6 +12,7 @@ const ALL: MenuKey[] = [
   "rooms",
   "spa",
   "people",
+  "finance",
   "safety",
   "reports",
 ];
@@ -29,9 +30,9 @@ describe("jobs by area", () => {
     expect(rows.some((r) => r.menu === "other")).toBe(false);
   });
 
-  it("lists every menu in menu order, with zero where nothing is open", () => {
+  it("lists every menu in menu order, with zero where nothing is open (Finance and Reports hold no work)", () => {
     const rows = jobsByArea([item("leave_pending")], ALL, now);
-    expect(rows.map((r) => r.menu)).toEqual(ALL.slice(0, 7));
+    expect(rows.map((r) => r.menu)).toEqual(ALL.filter((m) => m !== "finance" && m !== "reports"));
     expect(rows.find((r) => r.menu === "people")?.count).toBe(1);
     expect(rows.find((r) => r.menu === "spa")?.count).toBe(0);
   });

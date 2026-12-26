@@ -130,6 +130,19 @@ export async function SpaTabs({ ws }: { ws: Workspace }) {
   return <SectionTabList tabs={tabs} label={t("spaLabel")} />;
 }
 
+/** Tabs for "Finance": start, monthly sales, bills and monthly costs, and (finance.manage) set-up. */
+export async function FinanceTabs({ ws }: { ws: Workspace }) {
+  const t = await getTranslations("app.sectionTabs");
+  const base = `/app/${ws.organisation.slug}/finance`;
+  const tabs: SectionTab[] = [
+    { href: base, label: t("fiStart"), exact: true },
+    { href: `${base}/sales`, label: t("fiSales") },
+    { href: `${base}/costs`, label: t("fiCosts") },
+  ];
+  if (can(ws, "finance.manage")) tabs.push({ href: `${base}/setup`, label: t("fiSetup") });
+  return <SectionTabList tabs={tabs} label={t("financeLabel")} />;
+}
+
 /** Tabs for "Audits": audits, corrective actions and (managers) templates. */
 export async function AuditsTabs({ ws }: { ws: Workspace }) {
   const t = await getTranslations("app.sectionTabs");

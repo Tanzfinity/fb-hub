@@ -20,6 +20,7 @@ export const CLIENT_NAMESPACES = [
   "demo",
   "errors",
   "events",
+  "finance",
   "foodSafety",
   "handovers",
   "help",

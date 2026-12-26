@@ -39,6 +39,7 @@ const EVERY_MODULE = [
   "spa",
   "pms",
   "regulatory_intelligence",
+  "finance",
 ];
 const words = (key: string) =>
   key
@@ -83,7 +84,7 @@ const paths = (p?: Person) =>
   );
 
 describe("the menus", () => {
-  it("lists the eight menus, columns and pages of spec section 4 in order, for an owner with every module", () => {
+  it("lists the menus, columns and pages of spec section 4 (and Finance, 26/12/2026) in order, for an owner with every module", () => {
     const text = build().menus.map((m) => [
       m.label,
       ...m.columns.map((c) => `${c.label ?? ""}: ${c.pages.map((p) => p.label).join(", ")}`),
@@ -118,6 +119,7 @@ describe("the menus", () => {
         "Team: Staff, New starters, Skills matrix, Qualifications",
         "Payroll: Pay & payroll, Sickness cost, HR access log",
       ],
+      ["Finance", ": Finance, Monthly sales, Bills and monthly costs, Finance set-up"],
       [
         "Safety & Compliance",
         "Food safety: Food safety, Cleaning, Delivery checks, HACCP plan, Inspection records",
@@ -174,6 +176,9 @@ describe("the menus", () => {
     ["/regulatory/licences", ["regulatory_intelligence"], ["regulatory.view"]],
     ["/regulatory/martyns-law", ["regulatory_intelligence"], ["regulatory.protect"]],
     ["/reports/performance", ["reporting"], ["reports.view"]],
+    ["/finance", ["finance"], ["finance.view"]],
+    ["/finance/sales", ["finance"], ["finance.view"]],
+    ["/finance/costs", ["finance"], ["finance.view"]],
   ];
   it.each(GATES)("%s shows only when its module and permission are both there", (p, mods, any) => {
     expect(paths({ modules: mods, perms: any })).toContain(p);
@@ -181,6 +186,25 @@ describe("the menus", () => {
     for (const gone of mods)
       expect(paths({ modules: mods.filter((m) => m !== gone), perms: any }), gone).not.toContain(p);
     if (any.length) expect(paths({ modules: mods, perms: [] })).not.toContain(p);
+  });
+
+  it("Finance is hidden without finance.view, whatever else the person can do", () => {
+    const others = ["finance.bills", "finance.budget", "finance.approve_budget", "finance.manage"];
+    const at = (p: Person) => paths(p).filter((x) => x.startsWith("/finance"));
+    expect(at({ perms: [...others, "pay.manage", "org.manage"] })).toEqual([]);
+    expect(at({ modules: EVERY_MODULE.filter((m) => m !== "finance") })).toEqual([]);
+    expect(at({ modules: ["finance"], perms: ["finance.view", "finance.bills"] })).toEqual([
+      "/finance",
+      "/finance/sales",
+      "/finance/costs",
+    ]);
+    expect(at({ modules: ["finance"], perms: ["finance.view", "finance.manage"] })).toContain(
+      "/finance/setup",
+    );
+    // Someone limited to their departments: no department has Finance among its pages.
+    expect(at({ scope: menuPagesFor({ kinds: ["kitchen", "management"], spa: true }) })).toEqual(
+      [],
+    );
   });
 
   it("Workforce reports shows only with a workforce report to open", () => {
@@ -263,6 +287,8 @@ describe("the menus", () => {
     expect(at("/spa/appointments/1")).toBe("spa");
     expect(at("/food-safety/suppliers/1")).toBe("fnb");
     expect(at("/staff/reports")).toBe("reports");
+    expect(at("/finance/costs")).toBe("finance");
+    expect(at("/finance/setup")).toBe("finance");
     expect(at("")).toBeNull();
     expect(at("/settings")).toBeNull();
     expect(menuFor(menus, `${base}/stock/waste/new`)?.page.href).toBe(`${base}/stock/waste`);

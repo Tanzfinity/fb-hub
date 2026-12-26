@@ -4,13 +4,13 @@ import type { NavItem } from "./nav-link";
 import { AREA_SLUGS, flattenNav, isNavItemActive, type NavModel } from "./nav-model";
 
 /**
- * The eight word menus of the header, All pages and the phone's Menu (design 2026-12-23, section
+ * The word menus of the header, All pages and the phone's Menu (design 2026-12-23, section
  * 4). A page `NavModel` already has is shown when the model has it, so its rule is written once;
  * the pages added here carry the rule their own page checks. Hiding a link is a convenience: every
  * page and the database check again. Pure.
  */
 export type MenuKey =
-  "operations" | "fnb" | "events" | "rooms" | "spa" | "people" | "safety" | "reports";
+  "operations" | "fnb" | "events" | "rooms" | "spa" | "people" | "finance" | "safety" | "reports";
 export type MenuColumn = { key: string; label: string | null; pages: NavItem[] };
 export type Menu = { key: MenuKey; label: string; columns: MenuColumn[] };
 export type MenuGate = {
@@ -45,6 +45,7 @@ const any = (g: MenuGate, ...keys: PermissionKey[]) => keys.some((k) => g.can(k)
 const stock = (g: MenuGate) => g.modules.has("stock") && any(g, "stock.count", "stock.manage");
 const spa = (g: MenuGate) =>
   g.modules.has("spa") && any(g, "spa.view", "spa.book", "spa.manage", "spa.consult");
+const finance = (g: MenuGate) => g.modules.has("finance") && g.can("finance.view");
 const planner = (g: MenuGate) => g.modules.has("rota") && g.can("rota.manage");
 
 const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
@@ -280,6 +281,25 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
     ],
   },
   {
+    key: "finance",
+    columns: [
+      {
+        key: "finance",
+        heading: false,
+        pages: [
+          { key: "finance", path: "/finance" },
+          { key: "financeSales", path: "/finance/sales", show: finance },
+          { key: "financeCosts", path: "/finance/costs", show: finance },
+          {
+            key: "financeSetup",
+            path: "/finance/setup",
+            show: (g) => finance(g) && g.can("finance.manage"),
+          },
+        ],
+      },
+    ],
+  },
+  {
     key: "safety",
     columns: [
       {
@@ -365,6 +385,7 @@ const ICON: Record<MenuKey, string> = {
   rooms: "rooms",
   spa: "spa",
   people: "people",
+  finance: "finance",
   safety: "safety",
   reports: "intelligence",
 };

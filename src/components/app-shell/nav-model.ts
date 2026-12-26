@@ -329,7 +329,9 @@ export function navItemsFor(input: {
       ...(pay ? { exclude: [`${base}/staff/pay`] } : {}),
     });
 
-  // Finance & Commercial: labour budgets and pay rates (existing pages, gathered here).
+  // Finance & Commercial: the Finance module, labour budgets and pay rates.
+  if (m.has("finance") && can("finance.view"))
+    add("finance", { href: `${base}/finance`, label: t("finance"), icon: "finance" });
   if (planning)
     add("finance", { href: `${base}/rota/planning`, label: t("labour"), icon: "labour" });
   if (pay) add("finance", { href: `${base}/staff/pay`, label: t("pay"), icon: "pay" });

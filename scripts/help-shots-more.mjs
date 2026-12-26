@@ -1036,6 +1036,83 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       { twoStep: true },
     ),
 
+    // Guides: Finance (set-up, monthly sales, bills and monthly costs)
+    ...((two) => [
+      shot(
+        "finance-start",
+        "/finance",
+        [
+          (page) =>
+            page.locator("header").getByRole("button", { name: "Finance", exact: true }).first(),
+          link(/^(Start|Carry on with) the set-up$/),
+        ],
+        { ...two, wide: true },
+      ),
+      shot(
+        "finance-question",
+        "/finance/setup?step=accounts",
+        [
+          (page) =>
+            link("Your accounts")(page).locator("xpath=ancestor::ul[1] | ancestor::nav[1]").last(),
+          button("Save and continue"),
+        ],
+        two,
+      ),
+      shot(
+        "finance-sources",
+        "/finance/setup?step=sources",
+        [field("Property"), field("Where it comes from"), field("Starts")],
+        { ...two, run: (page) => press(page, row("Food and drink sales")), view: "first" },
+      ),
+      shot("finance-costs-used", "/finance/setup?step=costs", [css("details[open] fieldset")], {
+        ...two,
+        run: (page) => press(page, row("Business rates")),
+        view: "first",
+      }),
+      shot("finance-missing", "/finance", [heading("Oakmere House"), link("Previous")], {
+        ...two,
+        wide: true,
+      }),
+      shot("finance-sales-month", "/finance/sales", [link("Previous")], two),
+      shot(
+        "finance-sales",
+        "/finance/sales",
+        [field("Food and drink sales"), button("Save sales")],
+        {
+          ...two,
+          run: (page) => field("Food and drink sales")(page).fill("84,210.50"),
+        },
+      ),
+      shot(
+        "finance-bill",
+        "/finance/costs?new=1",
+        [css("#bill-supplier"), field("Bill date"), field("Amount without VAT")],
+        {
+          ...two,
+          run: async (page) => {
+            await css("#bill-supplier")(page).fill("Northshore Linen");
+            await field("Amount without VAT")(page).fill("1,033.33");
+          },
+        },
+      ),
+      shot(
+        "finance-bill-for",
+        "/finance/costs?new=1",
+        [field("What it is for"), field("Last month"), button("Save bill")],
+        { ...two, run: (page) => field("What it is for")(page).selectOption("laundry") },
+      ),
+      shot("finance-bills", "/finance/costs", [link("Northshore Linen")], {
+        ...two,
+        localOnly: true,
+      }),
+      shot(
+        "finance-monthly",
+        "/finance/costs?tab=monthly",
+        [link("Monthly costs", 1), link("Add a monthly cost")],
+        two,
+      ),
+    ])({ twoStep: true }),
+
     // Guide: housekeeping and lost property
     shot("hk-rooms", "/housekeeping/setup?tab=rooms&new=1", [
       link(/^Room types/),

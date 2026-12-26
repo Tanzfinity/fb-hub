@@ -399,6 +399,27 @@ describe("navigation model", () => {
     }
   });
 
+  it("puts Finance first in its area, only with the module and finance.view", () => {
+    const finance = (modules: string[], perms: string[]) => {
+      const model = shapeNav(
+        navItemsFor({
+          base,
+          modules: new Set(modules),
+          can: (p) => perms.includes(p),
+          frontline: false,
+          approver: false,
+          seeSettings: true,
+          t: (k) => k,
+        }),
+        groupLabels,
+      );
+      return flattenNav(model).map((i) => rel(i.href));
+    };
+    expect(finance(["finance"], ["finance.view"])).toContain("/finance");
+    expect(finance(["finance"], ["finance.manage", "finance.bills"])).not.toContain("/finance");
+    expect(finance([], ["finance.view"])).not.toContain("/finance");
+  });
+
   it("renders an area with one page as a link (Events is its own area, 17/12/2026)", () => {
     const model = build(FIXTURES["(c) events on, no events permission"].fixture);
     expect(model.entries.map((e) => (e.kind === "link" ? rel(e.item.href) : e.key))).toEqual([

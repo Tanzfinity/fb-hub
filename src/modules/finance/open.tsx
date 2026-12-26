@@ -1,0 +1,35 @@
+import "server-only";
+import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { FinanceTabs } from "@/components/app-shell/section-tabs";
+import { MfaRequired } from "@/components/mfa/mfa-required";
+import type { PermissionKey } from "@/core/permissions";
+import { requireModule, requirePermission, type Workspace } from "@/core/tenancy";
+
+/**
+ * The same three checks on every Finance page: module, permission, then two-step sign-in. Returns the page to
+ * show instead until this session has passed it, else null. A layout alone is not enough: Next.js does not run it again
+ * when someone moves between its pages. The database checks all three too.
+ */
+export async function financeGate(
+  ws: Workspace,
+  permission: PermissionKey,
+  page: { title: string; next: string },
+) {
+  requireModule(ws, "finance");
+  requirePermission(ws, "finance.view");
+  requirePermission(ws, permission);
+  if (ws.user.aal === "aal2") return null;
+  const t = await getTranslations("finance.twoStep");
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={page.title} />
+      <FinanceTabs ws={ws} />
+      <MfaRequired
+        next={page.next}
+        title={t("title")}
+        hints={{ verify: t("verify"), setup: t("setup") }}
+      />
+    </div>
+  );
+}
