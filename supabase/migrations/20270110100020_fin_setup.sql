@@ -17,7 +17,8 @@
 --  * Saving never waits for a month being worked out. A change writes a number in private.fin_month_changes; a
 --    month remembers the last number it had seen when it started, and is out of date once there is a later one.
 --  * Pay privacy: min_pay_group is 5 or more, checked by the table itself. Managing Finance is enough to
---    raise it; lowering it shows more pay, so it needs pay access (fin_save_settings).
+--    raise it; lowering it shows more pay, so it needs pay access (fin_save_settings). So does any change of
+--    pension_bp, the one setting here that the wage cost is worked out with.
 --  * Moving a department between areas needs pay access too: comparing an area before and after the
 --    move would show what that department's people earn.
 --  * The audit log gets the names of the settings that changed, never a value or an amount.
@@ -469,6 +470,7 @@ declare
   v_keys constant text[] := array['accounts_in', 'data_in', 'year_start_month', 'day_ends_at', 'capex_min_pence', 'min_pay_group', 'pension_bp', 'set_up', 'step_done'];
   v_changed text[];
   v_limit integer;
+  v_pension integer;
 begin
   perform private.require_finance(p_org, 'finance.manage', null);
   if jsonb_typeof(p) is distinct from 'object' or exists (select 1 from jsonb_object_keys(p) k where k <> all (v_keys)) then
@@ -491,7 +493,7 @@ begin
       set_up_at = case when coalesce((p ->> 'set_up')::boolean, false) then coalesce(x.set_up_at, now()) else x.set_up_at end,
       steps_done = case when p ? 'step_done' and p ->> 'step_done' <> all (x.steps_done) then x.steps_done || (p ->> 'step_done') else x.steps_done end,
       updated_by = (select auth.uid()), updated_at = now()
-    where x.organisation_id = p_org returning x.min_pay_group into v_limit;
+    where x.organisation_id = p_org returning x.min_pay_group, x.pension_bp into v_limit, v_pension;
   exception
     when check_violation or not_null_violation or data_exception then
       raise exception 'Those settings are not valid.' using errcode = '22023';
@@ -499,6 +501,10 @@ begin
   -- A lower number shows more pay. Compared as saved, so that no way of writing the number gets round it.
   if v_limit < s.min_pay_group and private.fin_sees_pay(p_org) is not true then
     raise exception 'Only somebody who can see pay can lower this number. It is % now.', s.min_pay_group using errcode = '22023';
+  end if;
+  -- The percentage is in every wage total: two months at different ones, taken from one another, gave one person's pay.
+  if v_pension <> s.pension_bp and private.fin_sees_pay(p_org) is not true then
+    raise exception 'Only somebody who can see pay can change the pension percentage. It is % now.', (s.pension_bp / 100.0)::float8 || '%' using errcode = '22023';
   end if;
   if p ?| array['day_ends_at', 'pension_bp'] then
     perform private.fin_mark_stale(p_org, true, null, null, null);

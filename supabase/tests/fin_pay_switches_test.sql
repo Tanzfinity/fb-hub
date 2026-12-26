@@ -294,7 +294,8 @@ begin
   r := pg_temp.close(uo, org, sp, '2026-05-01'); if r <> '' then v := v || ' close ' || r; end if;
   was := jsonb_build_array(pg_temp.told(ug, org, sp, '2026-05-01'), pg_temp.told(ug, org, sp, m0));
   if was ->> 0 !~ '^shared wages [0-9]+ / ' then v := v || ' pension at 0: ' || was::text; end if;
-  r := pg_temp.as_user(ug, format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 10000}')); if r like 'ERR%' then v := v || ' pension ' || r; end if;
+  r := format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 10000}'); if pg_temp.as_user(ug, r) not like 'ERR:22023:Only%' then v := v || ' the reader changed the pension;'; end if;
+  r := pg_temp.as_user(uo, r); if r <> '' then v := v || ' pension ' || r; end if;
   perform private.fin_work_out_month(org, sp, '2026-05-01'), private.fin_work_out_month(org, sp, m0);
   if was <> jsonb_build_array(pg_temp.told(ug, org, sp, '2026-05-01'), pg_temp.told(ug, org, sp, m0)) then v := v || ' pension at 100%: ' || pg_temp.told(ug, org, sp, m0); end if;
   r := pg_temp.again(uo, org, sp, '2026-05-01') || pg_temp.told(ug, org, sp, '2026-05-01'); if r <> 'all wages reopened / hidden / ' then v := v || ' pension, closed again: ' || r; end if;

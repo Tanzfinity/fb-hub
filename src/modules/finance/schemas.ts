@@ -2,7 +2,7 @@ import { z } from "zod";
 import { LEFT_OUT, MATCH_LINES } from "./import/match";
 import { ACCOUNTS_MAX_ROWS } from "./import/parse";
 import { addMonths, monthOf } from "./months";
-import { parsePounds } from "./money";
+import { parsePercent, parsePounds } from "./money";
 import {
   ACCOUNTS_IN,
   DATA_IN,
@@ -248,6 +248,12 @@ export const lineSchema = z
     confirm: v.confirm,
   }));
 
+const percent = z.string("percent").transform((v, ctx) => {
+  const p = parsePercent(v);
+  if (p.ok && p.bp !== null) return p.bp;
+  ctx.addIssue({ code: "custom", message: "percent" });
+  return z.NEVER;
+});
 const step = <K extends string>(key: K) => z.literal(key);
 export const stepSchema = z
   .discriminatedUnion("step", [
@@ -271,6 +277,8 @@ export const stepSchema = z
     z.object({
       step: step("pay"),
       minPay: z.coerce.number("minPay").int("minPay").min(5, "minPay").max(1000, "minPay"),
+      // Only sent by somebody who can see pay.
+      pension: percent.optional(),
     }),
     z.object({ step: step("people") }),
   ])
@@ -281,7 +289,12 @@ export const stepSchema = z
     ...(v.step === "year" ? { year_start_month: v.yearStart } : {}),
     ...(v.step === "day" ? { day_ends_at: v.dayEnds } : {}),
     ...(v.step === "capex" ? { capex_min_pence: v.capex } : {}),
-    ...(v.step === "pay" ? { min_pay_group: v.minPay } : {}),
+    ...(v.step === "pay"
+      ? {
+          min_pay_group: v.minPay,
+          ...(v.pension === undefined ? {} : { pension_bp: v.pension }),
+        }
+      : {}),
   }));
 
 // Accounts from a spreadsheet ------------------------------------------------------------

@@ -81,6 +81,8 @@ export type FinanceSetup = {
     capex_min_pence: number | null;
     /** Wages of fewer people than this stay hidden. 5 or more; only pay access lowers it. */
     min_pay_group: number;
+    /** The employer's pension contribution in every wage total, in hundredths of a per cent. Only pay access changes it. */
+    pension_bp: number;
     set_up_at: string | null;
     steps_done: string[];
   };

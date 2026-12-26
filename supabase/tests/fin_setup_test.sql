@@ -1,10 +1,11 @@
 -- Taventra Hub · Finance 2/6: set-up, companies, cost lines and who counts each figure.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 2.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (13/13)". Development database only.
+-- Self-rolling-back. success → "FINANCE SETUP TESTS PASSED (13/14)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
+  kept private.fin_settings;
   org uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; d_kt uuid; d_rc uuid; d_mg uuid; d_sp uuid; d_b uuid;
   co uuid; co_b uuid; ro uuid; v text; r text; j jsonb; k text; passed int := 0; fails text[] := '{}';
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ub uuid := gen_random_uuid(); um uuid := gen_random_uuid();
@@ -135,6 +136,27 @@ begin
   r := pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"min_pay_group": 8}'));
   if r like 'ERR%' then v := v || ' back to 8 ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S2b' || v); end if;
+
+  -- S2c the pension percentage is in every wage total: two months at different percentages, taken from one another, gave one person's pay. So only pay access
+  -- changes it, however it is written; the rest stays with whoever manages Finance, also when nothing was ever saved.
+  v := '';
+  foreach k in array array['{"pension_bp": 400}', '{"pension_bp": " 299"}', '{"pension_bp": 0, "accounts_in": "xero"}'] loop
+    r := pg_temp.as_user(um, format('select public.fin_save_settings(%L, %L)', org, k));
+    if r <> 'ERR:22023:Only somebody who can see pay can change the pension percentage. It is 3% now.' then v := v || ' ' || k || ' ' || r; end if;
+  end loop;
+  if pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 400}'), 'aal1') not like 'ERR:%' then v := v || ' without two-step;'; end if;
+  if (select pension_bp || accounts_in from private.fin_settings where organisation_id = org) <> '300sage' then v := v || ' saved a part;'; end if;
+  r := pg_temp.as_user(um, format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 300, "day_ends_at": "05:00"}')); if r <> '' then v := v || ' the same ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 450}')); if r <> '' then v := v || ' pay access ' || r; end if;
+  if pg_temp.as_user(um, format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 300}')) not like '%It is 4.5%% now.' then v := v || ' back;'; end if;
+  perform set_config('request.jwt.claims', '', true);
+  select * into kept from private.fin_settings where organisation_id = org; delete from private.fin_settings where organisation_id = org;
+  if pg_temp.as_user(um, format('select public.fin_save_settings(%L, %L)', org, '{"pension_bp": 400}')) not like 'ERR:22023:Only%' then v := v || ' first;'; end if;
+  r := pg_temp.as_user(um, format('select public.fin_save_settings(%L, %L)', org, '{"accounts_in": "xero", "min_pay_group": 5, "step_done": "pay", "set_up": true}')); if r <> '' then v := v || ' first set-up ' || r; end if;
+  perform set_config('request.jwt.claims', '', true);
+  if (select pension_bp from private.fin_settings where organisation_id = org) is distinct from 300 then v := v || ' no default;'; end if;
+  delete from private.fin_settings where organisation_id = org; insert into private.fin_settings select kept.*;
+  if v = '' then passed := passed + 1; else fails := fails || ('S2c' || v); end if;
 
   -- S3 a manager of one property: their property yes, the business and the other property no
   v := '';
@@ -309,7 +331,7 @@ begin
   if j -> 'closed_locations' is distinct from '[]' then v := v || ' for a manager of another property ' || coalesce((j -> 'closed_locations')::text, 'none'); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S12' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/13): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE SETUP TESTS PASSED (%/13)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE SETUP TESTS FAILED (%/14): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE SETUP TESTS PASSED (%/14)', passed;
 end;
 $t$;

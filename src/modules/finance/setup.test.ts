@@ -39,6 +39,7 @@ const setup = (over: Partial<FinanceSetup["settings"]> = {}, whole = true): Fina
     day_ends_at: "05:00",
     capex_min_pence: null,
     min_pay_group: 5,
+    pension_bp: 300,
     set_up_at: null,
     steps_done: [],
     ...over,

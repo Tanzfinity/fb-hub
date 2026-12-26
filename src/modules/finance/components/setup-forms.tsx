@@ -11,7 +11,7 @@ import { Field, Input, Select } from "@/components/ui/form-controls";
 import type { ActionResult } from "@/core/action-result";
 import { formatDate } from "@/core/time";
 import { saveLine, saveSetupStep, saveSource } from "../actions";
-import { penceToInput } from "../money";
+import { bpToInput, penceToInput } from "../money";
 import { formatMonth, monthOf, periodWords } from "../months";
 import {
   ACCOUNTS_IN,
@@ -142,7 +142,7 @@ export function StepForm({
         </div>
       ) : null}
       {step === "pay" ? (
-        <div className="max-w-sm">
+        <div className="flex max-w-sm flex-col gap-5">
           <Field id="setup-pay" label={t("minPay")} hint={t("minPayHint")}>
             <Input
               type="number"
@@ -154,6 +154,24 @@ export function StepForm({
               defaultValue={settings.min_pay_group}
             />
           </Field>
+          {seesPay ? (
+            <Field id="setup-pension" label={t("pension")} hint={t("pensionHint")}>
+              <Input
+                name="pension"
+                required
+                inputMode="decimal"
+                autoComplete="off"
+                maxLength={10}
+                defaultValue={bpToInput(settings.pension_bp)}
+              />
+            </Field>
+          ) : (
+            <div>
+              <p className="font-medium">{t("pension")}</p>
+              <p>{t("pensionIs", { percent: bpToInput(settings.pension_bp) })}</p>
+              <p className="text-muted-foreground text-sm">{t("pensionLocked")}</p>
+            </div>
+          )}
         </div>
       ) : null}
       <SubmitButton className="self-start">

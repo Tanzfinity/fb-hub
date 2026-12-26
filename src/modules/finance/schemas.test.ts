@@ -259,6 +259,11 @@ describe("the other forms", () => {
       step_done: "pay",
       min_pay_group: 8,
     });
+    expect(stepSchema.parse({ step: "pay", minPay: "8", pension: "4.5" })).toMatchObject({
+      pension_bp: 450,
+    });
+    for (const pension of ["", "x", "101"])
+      expect(why(stepSchema, { step: "pay", minPay: "8", pension })).toBe("percent");
     for (const minPay of ["4", "", "5.5", "1001"])
       expect(why(stepSchema, { step: "pay", minPay })).toBe("minPay");
   });
