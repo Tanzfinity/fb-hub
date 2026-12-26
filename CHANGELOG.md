@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Crystal-clear phone buttons (26/12/2026, not live yet)
+## Crystal-clear phone buttons (26/12/2026)
 
 - **The bar at the bottom of the phone looks like the iPhone's own:** a floating, rounded bar of clear glass with the page faintly visible behind it. Each button is an icon over its name, the open one sits in a glass pill, and the count is a small red badge on the icon.
 - Managers and staff now have the same style. The buttons, their order, names, links and counts are unchanged, and so are the colours, the header and larger screens.
@@ -10,7 +10,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Moving through a page with a keyboard no longer hides the chosen item behind the bar, and the "unsaved moves" bar on the rota's day view sits above it.
 - No database change.
 
-## Squeezed text on phones (26/12/2026, not live yet)
+## Squeezed text on phones (26/12/2026)
 
 - **Four pages read properly on a phone:** Modules by department, Deliveries, a licence and an event booking. A long status or value goes under its text, where it used to push the text into a thin column and break words in the middle.
 - Amounts stay in one piece. A very long email address, web address or reference can still break anywhere.
