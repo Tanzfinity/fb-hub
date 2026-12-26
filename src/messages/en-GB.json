@@ -19483,6 +19483,7 @@
         "have": "{count, plural, one {# week already has a budget in the Rota.} other {# weeks already have a budget in the Rota.}}",
         "now": "In the Rota now: {amount}",
         "replace": "Replace the budgets that are there",
+        "warning": "Everybody who plans this property's rota will see these wage amounts. Only pass on planned figures, not amounts copied from what people are really paid.",
         "accept": "Put them in the Rota",
         "done": "The weekly budgets are in the Rota.",
         "none": "There are no whole weeks left in this budget year."

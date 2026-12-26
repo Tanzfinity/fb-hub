@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { Alert } from "@/components/ui/feedback";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import {
@@ -459,6 +460,9 @@ export function ToRotaForm({ replaceable, ...on }: On & { replaceable: boolean }
       {replaceable ? (
         <CheckboxTile name="replace" value="1" label={t("replace")} className="self-start" />
       ) : null}
+      <Alert tone="warning" live={false} className="max-w-3xl">
+        {t("warning")}
+      </Alert>
       <SubmitButton className="self-start">{t("accept")}</SubmitButton>
     </ActionForm>
   );
