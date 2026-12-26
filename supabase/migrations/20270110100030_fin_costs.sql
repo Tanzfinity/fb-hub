@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 1 (3/6): bills, regular monthly costs and typed sales (26/12/2026).
+-- Taventra Hub · Finance Part 1 (3/7): bills, regular monthly costs and typed sales (26/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 3.
 --
 --  * Amounts are whole pence without VAT. A bill covering several months (36 at most) is split evenly:
@@ -8,7 +8,7 @@
 --    (private.fin_work_out_month).
 --  * Nothing is deleted. A bill is voided with a reason; a regular cost whose amount changes ends the
 --    month before and a new row starts. A regular cost ended the month before it starts never counts.
---  * Nothing is added to a locked month (private.fin_month_locked, completed in 6/6). Voiding a bill of a
+--  * Nothing is added to a locked month (private.fin_month_locked, completed in 6/7). Voiding a bill of a
 --    locked month is allowed: the month keeps its figures and says "changed since locking".
 --  * Typed wages and employer costs need pay access to write or read. The lists leave them out for everybody else,
 --    without saying so: a date or a supplier would already say something about one person's pay.
@@ -135,7 +135,7 @@ language sql immutable set search_path = '' as $$
               when p_line in ('wages', 'employer_costs') then 'wages' end;
 $$;
 
--- Completed in 6/6, when months can be locked.
+-- Completed in 6/7, when months can be locked.
 create function private.fin_month_locked(p_org uuid, p_location uuid, p_from date, p_to date)
 returns boolean
 language sql stable security definer set search_path = '' as $$ select false; $$;
@@ -188,7 +188,7 @@ declare
 begin
   perform private.require_finance(p_org, 'finance.bills', p_location);
   perform private.fin_check_closed(p_org, p_location, p_to);
-  select * into l from private.fin_lines f where f.key = p_line and f.section not in ('sales', 'memo');
+  select * into l from private.fin_lines f where f.key = p_line and f.section not in ('sales', 'unmatched', 'memo');
   if l.key is null then raise exception 'Choose a cost line.' using errcode = '22023'; end if;
   if l.section = 'below' and not private.fin_whole_business(p_org) then
     raise exception 'Depreciation, interest and tax need access to the whole business.' using errcode = '42501';

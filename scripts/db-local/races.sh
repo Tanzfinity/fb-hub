@@ -13,6 +13,7 @@
 #   R7 the demo clean-up runs while a visitor with an old anonymous account starts a demo
 #   R8 two people change one monthly cost          R9 two people save one bill
 #   R10 one person changes a monthly cost as another ends it
+#   R11 two people upload the same accounts        R12 two people upload different accounts
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -124,6 +125,18 @@ race "R9 two people save one bill" \
   "$o2" "$(bill "\"id\": \"$b1\", \"seen\": \"$seen\", \"net_pence\": 300")" \
   "select net_pence from private.fin_bills where id = '$b1'" 200
 
+acc="$(q "select date_trunc('month', now() - interval '2 months')::date")"
+acc2="$(q "select date_trunc('month', now() - interval '3 months')::date")"
+seen="$(q "$(as "$o1") select public.fin_import('$org', '$loc', 'a.csv', '[]', '[]', null, true) ->> 'seen'" | tail -1)"
+accounts() { echo "select public.fin_import('$org', '$loc', '$1.csv', '[{\"key\": \"sales\", \"name\": \"Sales\", \"amounts\": {\"$2\": $3}}]', '[]', '$seen')"; }
+race "R11 two people upload the same accounts" \
+  "$o1" "$(accounts first "$acc" 500)" "$o2" "$(accounts second "$acc" 500)" \
+  "select string_agg(file_name, ',') from private.fin_imports where organisation_id = '$org'" first.csv
+seen="$(q "$(as "$o1") select public.fin_import('$org', '$loc', 'a.csv', '[]', '[]', null, true) ->> 'seen'" | tail -1)"
+race "R12 two people upload different accounts for one month" \
+  "$o1" "$(accounts first "$acc2" 500)" "$o2" "$(accounts second "$acc2" 600)" \
+  "select string_agg(r.amount_pence::text, ',') from private.fin_imports i join private.fin_import_rows r on r.import_id = i.id where i.organisation_id = '$org' and i.month = '$acc2'" 500
+
 q "insert into auth.users (id, instance_id, aud, role, is_anonymous, created_at, updated_at)
    values ('$v', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', true, now(), now())" >/dev/null
 start="select set_config('request.jwt.claims', '{\"sub\":\"$v\",\"role\":\"authenticated\",\"is_anonymous\":true}', false); set role authenticated"
@@ -162,7 +175,7 @@ else
 fi
 
 if ((fails > 0)); then
-  echo "$fails of 7 checks failed" >&2
+  echo "$fails of 12 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (10/10)"
+echo "RACE CHECKS PASSED (12/12)"

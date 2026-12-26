@@ -1,10 +1,10 @@
--- Taventra Hub · Finance Part 1 (4/6): a month worked out from Taventra's own records (26/12/2026).
+-- Taventra Hub · Finance Part 1 (4/7): a month worked out from Taventra's own records (26/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 4.
 --
 --  * private.fin_month_rows: one stored row for each property, month, area and line. Whole pence without
 --    VAT, rounded half away from zero once per row. No row = nothing to report; a row without an amount says
 --    why: missing, not_connected, choose_source or held_by_business. A missing figure is never stored as £0.
---  * Rows are kept whole here. What a reader without pay access may see is decided when reading (6/6).
+--  * Rows are kept whole here. What a reader without pay access may see is decided when reading (6/7).
 --  * One source per figure, property and month: the owner chosen in Finance settings. While the business has not
 --    chosen, whichever has figures counts; when bills and a module both have them the row says "choose_source" and
 --    names both, and has no amount. The same goes for a cost of the whole business (stock, cleaning, repairs, wages,
@@ -31,7 +31,10 @@
 --  * Days without takings are looked for in each type of sales on its own (private.fin_days_without_takings).
 --  * Waste and one-off costs are memos: they are already inside other lines.
 --  * One person at a time works months out for a business (private.fin_refresh_key); saving does not wait for it.
---  * private.fin_wage_rows is empty here and completed in 5/6.
+--  * private.fin_wage_rows is empty here and completed in 5/7; private.fin_account_rows in 7/7.
+--  * Accounts from a file (7/7) are the final figures of a property, or of the business itself, for a month. That month
+--    then has nothing else: no takings, bills or hours are added. What the accounts do not have is missing with the source
+--    not_in_accounts. Accounts that nobody has matched are one row, accounts_not_matched, as a cost.
 -- Tests: supabase/tests/fin_month_test.sql.
 
 create table private.fin_month_rows (
@@ -103,7 +106,7 @@ create type private.fin_row as (
   location_id uuid, month date, area text, line text, amount_pence bigint, status text, source text);
 revoke all on type private.fin_row from public;
 
--- Wages, employer costs and agency from clocked hours and pay: completed in 5/6.
+-- Wages, employer costs and agency from clocked hours and pay: completed in 5/7.
 create function private.fin_wage_rows(p_org uuid, p_location uuid, p_month date)
 returns table (area text, line text, pence bigint, status text, source text)
 language sql stable security definer set search_path = '' as $$
@@ -190,11 +193,23 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- The business has said that a cost line is not entered here: not used, or covered by a cost of the whole business that month.
+-- Completed in 7/7, when accounts can be imported.
+create function private.fin_has_accounts(p_org uuid, p_location uuid, p_month date)
+returns boolean
+language sql stable security definer set search_path = '' as $$ select false; $$;
+
+create function private.fin_account_rows(p_org uuid, p_location uuid, p_month date)
+returns setof private.fin_row
+language sql stable security definer set search_path = '' as $$ select * from unnest('{}'::private.fin_row[]); $$;
+
 create function private.fin_covered(p_org uuid, p_location uuid, p_line text, p_month date)
 returns boolean
 language sql stable security definer set search_path = '' as $$
   select case private.fin_line_state(p_org, p_location, p_line, p_month) when 'not_used' then true
-    when 'business_wide' then exists (select 1 from private.fin_cost_rows(p_org, null, p_month) c where c.line = p_line) else false end;
+    when 'business_wide' then case when private.fin_has_accounts(p_org, null, p_month)
+      then exists (select 1 from private.fin_account_rows(p_org, null, p_month) a where a.line = p_line)
+      else exists (select 1 from private.fin_cost_rows(p_org, null, p_month) c where c.line = p_line) end
+    else false end;
 $$;
 
 create function private.fin_work_out_month(p_org uuid, p_location uuid, p_month date)
@@ -225,6 +240,7 @@ declare
   v_area text;
   v_status text;
   v_source text;
+  v_accounts boolean;
 begin
   perform pg_advisory_xact_lock(private.fin_refresh_key(p_org));
   -- the business's own figures look at its properties first
@@ -238,6 +254,11 @@ begin
   v_records := private.fin_records_stamp(p_org, p_location, m0);
   delete from private.fin_month_rows r where r.organisation_id = p_org and r.location_id is not distinct from p_location and r.month = m0;
 
+  v_accounts := private.fin_has_accounts(p_org, p_location, m0);
+  if v_accounts then
+    insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
+    select p_org, a.location_id, a.month, a.area, a.line, a.amount_pence, a.status, a.source from private.fin_account_rows(p_org, p_location, m0) a;
+  else
   -- Costs that nothing else in Taventra counts
   select array_agg(row(p_location, m0, k.area, k.line, k.pence, 'ok', k.source)::private.fin_row) into v_out
   from private.fin_cost_rows(p_org, p_location, m0) k where private.fin_line_figure(k.line) is null;
@@ -302,12 +323,34 @@ begin
     insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
     values (p_org, p_location, m0, 'shared', 'memo_one_off', v_one_off_sum, 'ok', 'bills');
   end if;
+  end if;
 
   -- Depreciation, interest and tax that the business said it does not have: a £0 somebody confirmed
   insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
   select p_org, p_location, m0, 'shared', u.key, 0, 'ok', 'not_used'
   from private.fin_lines u where u.section = 'below' and private.fin_line_state(p_org, p_location, u.key, m0) = 'not_used'
   on conflict do nothing;
+
+  if v_accounts and p_location is null then
+    -- the accounts of the whole business answer for every property: what any of them uses must be in them
+    for x in select l.key from private.fin_lines l
+             where (l.needed or (l.key = 'stock_food' and exists (select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id is null
+                                                                    and r.month = m0 and r.line = 'sales_food_drink')))
+               and not exists (select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id is null and r.month = m0
+                               and (r.line = l.key or (l.key = 'stock_food' and r.line like 'stock\_%')))
+               and exists (select 1 from private.fin_scope(p_org, null, m0, m0) z
+                           cross join lateral private.fin_source(p_org, z.location_id, coalesce(private.fin_line_figure(l.key), ''), m0) o
+                           where z.location_id is not null and private.fin_line_state(p_org, z.location_id, l.key, m0) <> 'not_used' and o.owner <> 'none') loop
+      insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
+      select p_org, null, m0, a, x.key, 'missing', 'not_in_accounts'
+      from unnest(case x.key when 'stock_food' then array['food_drink'] when 'wages' then array(
+             select distinct r.area from private.fin_month_rows r where r.organisation_id = p_org and r.location_id is null and r.month = m0
+               and r.line like 'sales\_%' union select 'shared') else array['shared'] end) a;
+    end loop;
+    insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
+    select p_org, null, m0, 'other', 'sales_other', 'missing', 'not_in_accounts'
+    where not exists (select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id is null and r.month = m0 and r.line like 'sales\_%');
+  end if;
 
   if p_location is not null then
     -- Sales
@@ -319,6 +362,15 @@ begin
     for x in select k as stream, 'sales_' || k as line, k as area
              from unnest(array['rooms', 'food_drink', 'events', 'spa', 'other']) k loop
       select * into f from private.fin_source(p_org, p_location, x.line, m0);
+      if v_accounts then
+        -- sales on another line are the answer for all; with none at all, the types sold here are missing
+        insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
+        select p_org, p_location, m0, x.area, x.line, 'missing', 'not_in_accounts'
+        where f.owner <> 'none' and not v_closed and (not v_ever or f.chosen or x.line = any (v_had))
+          and not exists (select 1 from private.fin_month_rows r where r.organisation_id = p_org and r.location_id = p_location and r.month = m0
+                          and r.line like 'sales\_%' and r.amount_pence is not null);
+        continue;
+      end if;
       -- not chosen: takings and the month's typed amount are both looked at, whichever is the usual one here
       v_owner := case when f.owner = 'typed' and not f.chosen then 'takings' else f.owner end;
       v_status := null; v_sum := null; v_n := 0; v_source := coalesce(f.provider, v_owner);
@@ -361,7 +413,7 @@ begin
     end loop;
 
     select * into f from private.fin_source(p_org, p_location, 'stock', m0);
-    if f.owner = 'stock' and f.connected then
+    if f.owner = 'stock' and f.connected and not v_accounts then
       insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)
       select p_org, p_location, m0, 'food_drink', 'memo_waste', round(w.pence)::bigint, 'estimate', 'stock'
       from (select sum(-m.quantity_change * coalesce(m.unit_cost_pence, 0)) as pence from public.st_movements m
@@ -378,7 +430,9 @@ begin
        and not private.fin_covered(p_org, p_location, 'stock_food', m0) then
       insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
       -- a bill would be refused where Stock counts the purchases
-      values (p_org, p_location, m0, 'food_drink', 'stock_food', 'missing', case when f.owner = 'stock' then 'stock_not_entered' else 'not_entered' end);
+      values (p_org, p_location, m0, 'food_drink', 'stock_food', 'missing', 
+              case when v_accounts and private.fin_line_state(p_org, p_location, 'stock_food', m0) <> 'business_wide' then 'not_in_accounts'
+                   when f.owner = 'stock' then 'stock_not_entered' else 'not_entered' end);
     end if;
 
     -- Costs that every business has: missing until entered, marked as not used here, or covered by the whole business.
@@ -388,7 +442,8 @@ begin
       if private.fin_covered(p_org, p_location, x.key, m0) then continue; end if;
       if x.key <> 'wages' then
         insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
-        values (p_org, p_location, m0, 'shared', x.key, 'missing', 'not_entered');
+        values (p_org, p_location, m0, 'shared', x.key, 'missing',
+                case when v_accounts and private.fin_line_state(p_org, p_location, x.key, m0) <> 'business_wide' then 'not_in_accounts' else 'not_entered' end);
         continue;
       end if;
       select * into f from private.fin_source(p_org, p_location, 'wages', m0);
@@ -398,7 +453,8 @@ begin
           where r.organisation_id = p_org and r.location_id = p_location and r.month = m0 and r.line like 'sales\_%' and r.amount_pence is not null
           union select 'shared') loop
         insert into private.fin_month_rows (organisation_id, location_id, month, area, line, status, source)
-        values (p_org, p_location, m0, v_area, 'wages', case when f.connected then 'missing' else 'not_connected' end, 'not_entered');
+        values (p_org, p_location, m0, v_area, 'wages', case when f.connected or v_accounts then 'missing' else 'not_connected' end,
+                case when v_accounts then 'not_in_accounts' else 'not_entered' end);
       end loop;
     end loop;
 
@@ -414,6 +470,12 @@ begin
       on conflict (organisation_id, location_id, month, area, line) do update set source = r.source || '_partly_held_by_business'
         where r.amount_pence is not null and private.fin_line_figure(r.line) is distinct from 'wages';
     end loop;
+    -- In the property's accounts and paid by the business too: perhaps the same money. The business says which.
+    if v_accounts then
+      update private.fin_month_rows r set status = 'choose_source', source = 'accounts_and_business', amount_pence = null
+      where r.organisation_id = p_org and r.location_id = p_location and r.month = m0 and r.source ~ '^accounts' and r.amount_pence is not null
+        and private.fin_line_state(p_org, p_location, r.line, m0) = 'business_wide' and private.fin_covered(p_org, p_location, r.line, m0);
+    end if;
   end if;
 
   insert into private.fin_month_runs (organisation_id, location_id, month, seen, records) values (p_org, p_location, m0, v_seen, v_records)
@@ -545,7 +607,9 @@ begin
   if p_location is null then raise exception 'Choose a property.' using errcode = '22023'; end if;
   perform private.require_finance(p_org, 'finance.view', p_location);
   perform private.fin_check_months(p_org, p_month, p_month, 1);
-  return query select d.day, d.sales from private.fin_days_without_takings(p_org, p_location, p_month) d;
+  -- takings do not count in a month that comes from the accounts
+  return query select d.day, d.sales from private.fin_days_without_takings(p_org, p_location, p_month) d
+               where not private.fin_has_accounts(p_org, p_location, p_month);
 end;
 $$;
 
@@ -574,7 +638,7 @@ $$;
 
 revoke all on function private.fin_trading_day(timestamptz, time), private.fin_takings(uuid, uuid, text, date, date, time),
   private.fin_wage_rows(uuid, uuid, date), private.fin_module_rows(uuid, uuid, date, text), private.fin_booked_sales(uuid, uuid, date, text),
-  private.fin_covered(uuid, uuid, text, date), private.fin_work_out_month(uuid, uuid, date), private.fin_ensure(uuid, uuid, date, date, interval),
+  private.fin_covered(uuid, uuid, text, date), private.fin_has_accounts(uuid, uuid, date), private.fin_account_rows(uuid, uuid, date), private.fin_work_out_month(uuid, uuid, date), private.fin_ensure(uuid, uuid, date, date, interval),
   private.fin_scope(uuid, uuid, date, date), private.fin_check_months(uuid, date, date, integer), private.fin_days_without_takings(uuid, uuid, date),
   public.fin_refresh(uuid, uuid, date, boolean), public.fin_missing_days(uuid, uuid, date),
   public.fin_set_closed_day(uuid, uuid, date, text) from public, anon, authenticated;

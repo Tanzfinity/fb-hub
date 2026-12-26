@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 1 (5/6): wages, employer costs and pay privacy (26/12/2026).
+-- Taventra Hub · Finance Part 1 (5/7): wages, employer costs and pay privacy (26/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 5.
 --
 -- Wages are an estimate from clocked hours and pay rates until payroll results are entered (Part 2).

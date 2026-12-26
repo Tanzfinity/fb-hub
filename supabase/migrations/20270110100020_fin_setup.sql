@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 1 (2/6): set-up, companies, cost lines and who counts each figure (26/12/2026).
+-- Taventra Hub · Finance Part 1 (2/7): set-up, companies, cost lines and who counts each figure (26/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 2.
 --
 --  * Every table is in schema private with no grants: only the public.fin_* functions reach them.
@@ -24,7 +24,7 @@
 
 create table private.fin_lines (
   key text primary key,
-  section text not null check (section in ('sales', 'stock', 'wages', 'direct', 'shared', 'property', 'below', 'memo')),
+  section text not null check (section in ('sales', 'stock', 'wages', 'direct', 'shared', 'property', 'below', 'unmatched', 'memo')),
   sort integer not null unique,
   by_area boolean not null,
   needed boolean not null default false
@@ -43,9 +43,11 @@ from (values
   ('rent', 'property', 27), ('business_rates', 'property', 28), ('insurance', 'property', 29), ('management_fees', 'property', 30),
   ('depreciation', 'below', 31), ('amortisation', 'below', 32), ('interest_paid', 'below', 33), ('interest_received', 'below', 34),
   ('tax', 'below', 35),
+  -- accounts from a file that nobody has matched to a line yet, kept as a cost (7/7): only they can fill it
+  ('accounts_not_matched', 'unmatched', 36),
   -- Shown beside the profit and loss and never added: waste is already inside stock, one-off costs inside
   -- their own lines (they are added back for the adjusted EBITDA only).
-  ('memo_waste', 'memo', 36), ('memo_one_off', 'memo', 37)) x(key, section, ord);
+  ('memo_waste', 'memo', 37), ('memo_one_off', 'memo', 38)) x(key, section, ord);
 
 create table private.fin_settings (
   organisation_id uuid primary key references public.organisations (id) on delete cascade,
@@ -357,7 +359,7 @@ language sql stable security definer set search_path = '' as $$
       else 'bills' end) as owner) o;
 $$;
 
--- Something typed in that counts now: 'bill', 'regular' or 'sales' (private.fin_counting, 3/6).
+-- Something typed in that counts now: 'bill', 'regular' or 'sales' (private.fin_counting, 3/7).
 create type private.fin_counted as (kind text, id uuid, name text, reference text, line text, from_month date, to_month date, is_credit boolean);
 revoke all on type private.fin_counted from public;
 
@@ -440,7 +442,7 @@ begin
                     where d.organisation_id = p_org and d.archived_at is null
                       and case when d.location_id is null then v_whole else d.location_id = any (v_mine) end),
     'lines', (select jsonb_agg(jsonb_build_object('key', x.key, 'section', x.section, 'by_area', x.by_area, 'needed', x.needed) order by x.sort)
-              from private.fin_lines x where x.section <> 'memo'));
+              from private.fin_lines x where x.section not in ('unmatched', 'memo')));
 end;
 $$;
 
@@ -619,7 +621,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v_from date := coalesce(p_from, date '2000-01-01'); v_later jsonb;
 begin
   perform private.require_finance(p_org, 'finance.manage', p_location);
-  if not exists (select 1 from private.fin_lines x where x.key = p_line and x.section not in ('sales', 'memo')) then
+  if not exists (select 1 from private.fin_lines x where x.key = p_line and x.section not in ('sales', 'unmatched', 'memo')) then
     raise exception 'That cost line was not found.' using errcode = '22023';
   end if;
   if p_state is null or p_state not in ('used', 'not_used', 'business_wide') then

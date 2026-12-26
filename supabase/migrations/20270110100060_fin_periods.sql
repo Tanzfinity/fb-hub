@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 1 (6/6): closing a month, pay privacy, and reading the profit and loss (26/12/2026).
+-- Taventra Hub · Finance Part 1 (6/7): closing a month, pay privacy, and reading the profit and loss (26/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 6. Rulings: 2026-12-26-finance-part-1-review.md.
 --
 --  * public.fin_profit_and_loss() is the only way out for the monthly rows. It works out any month that was never
@@ -28,6 +28,8 @@
 --    first; if nothing helps, the total is hidden too, and only groups that pass alone are shown.
 --  * Clocked agency is always one of the hidden groups. Typed wages are always hidden with every total that holds
 --    them: Taventra does not know who they are for.
+--  * Pay from the accounts (wages, employer costs, agency) is always hidden, like typed wages. So are accounts that nobody
+--    has matched, because they could be wages, and with them every total.
 --  * NOT covered: sums over several properties, or combining three or more locked months; people who share what they know.
 -- Tests: supabase/tests/fin_periods_test.sql, fin_wages_test.sql, src/modules/finance/statement.test.ts.
 
@@ -234,25 +236,28 @@ returns setof private.fin_row
 language sql immutable set search_path = '' as $$
   with r as (
     select u.*, case when u.amount_pence is null then null when u.line in ('wages', 'employer_costs') then u.area
-                     when u.line = 'agency' and u.source like 'clock%' then 'agency' end as part,
+                     when u.line = 'agency' and u.source ~ '^(clock|accounts)' then 'agency'
+                     when u.line = 'accounts_not_matched' then u.line end as part,
       u.line in ('wages', 'employer_costs') and u.source not like 'clock%' as typed
     from unnest(p_rows) u
   ), g as (
     select r.location_id, r.month, r.area, r.part, sum(r.amount_pence)::bigint as pence, bool_or(r.status = 'estimate') as estimate,
-      case when bool_or(r.typed) then 'typed_pay'
+      case when r.part = 'accounts_not_matched' then 'accounts_not_matched'
+           when bool_or(r.source like 'accounts%') then 'accounts_pay'
+           when bool_or(r.typed) then 'typed_pay'
            when p_shown is null then case when p_reopened then 'shown_when_locked_by_pay_access' else 'shown_when_locked' end
            when p_limit > (p_shown ->> 'limit')::integer then 'limit_raised'
            when not (p_shown -> 'shown') ? r.part then coalesce(p_shown -> 'why' ->> r.part, 'hidden_with_others') end as why
     from r where r.part is not null group by r.location_id, r.month, r.area, r.part
   ), t as (
     select g.location_id, g.month, sum(g.pence)::bigint as pence, bool_or(g.estimate) as estimate,
-      p_shown is not null and p_limit <= (p_shown ->> 'limit')::integer and (p_shown ->> 'total')::boolean and not bool_or(g.why = 'typed_pay') as shown,
+      p_shown is not null and p_limit <= (p_shown ->> 'limit')::integer and (p_shown ->> 'total')::boolean and not bool_or(g.why in ('typed_pay', 'accounts_pay', 'accounts_not_matched')) as shown,
       min(g.why) as why
     from g where g.why is not null group by g.location_id, g.month
   )
   select r.location_id, r.month, r.area, r.line, r.amount_pence, r.status, r.source from r where r.part is null
   union all
-  select g.location_id, g.month, g.area, case when g.part = 'agency' then 'agency' else 'wages' end, case when g.why is null then g.pence end,
+  select g.location_id, g.month, g.area, case when g.part in ('agency', 'accounts_not_matched') then g.part else 'wages' end, case when g.why is null then g.pence end,
     case when g.why is not null then 'hidden' when g.estimate then 'estimate' else 'ok' end, coalesce(g.why, 'pay_combined')
   from g
   union all
@@ -298,12 +303,12 @@ begin
       array(select l from private.fin_rows_of(p_org, z.location_id, z.month) l) as live
     from z
   ), c as (
-    select w.*, w.status = 'locked' and exists (
+    select w.*, exists (select 1 from unnest(coalesce(w.kept, w.live)) a where a.source ~ '^accounts' or a.source = 'not_in_accounts') as accounts, w.status = 'locked' and exists (
         -- pay is left out for readers who cannot see it: "nothing has changed" could confirm a guess
-        (select a.area, a.line, a.amount_pence, a.status from unnest(w.kept) a where v_pay or a.line not in ('wages', 'employer_costs', 'agency')
+        (select a.area, a.line, a.amount_pence, a.status from unnest(w.kept) a where v_pay or a.line not in ('wages', 'employer_costs', 'agency', 'accounts_not_matched')
          except select b.area, b.line, b.amount_pence, b.status from unnest(w.live) b)
         union all
-        (select b.area, b.line, b.amount_pence, b.status from unnest(w.live) b where v_pay or b.line not in ('wages', 'employer_costs', 'agency')
+        (select b.area, b.line, b.amount_pence, b.status from unnest(w.live) b where v_pay or b.line not in ('wages', 'employer_costs', 'agency', 'accounts_not_matched')
          except select a.area, a.line, a.amount_pence, a.status from unnest(w.kept) a)) as changed
     from w
   )
@@ -316,6 +321,8 @@ begin
     select b.* from private.fin_hide_pay(coalesce(c.kept, c.live), case when c.status = 'locked' then c.pay_shown end, v_limit, c.was_locked) b where not v_pay
   ) f
   left join private.fin_lines l on l.key = f.line
+  -- the accounts of the whole business are the whole business: nothing of its properties is added
+  where p_location is not null or c.location_id is null or not exists (select 1 from c b where b.location_id is null and b.month = c.month and b.accounts)
   order by c.month, c.location_id nulls last, l.sort, f.area;
 end;
 $$;
@@ -356,11 +363,11 @@ begin
       raise exception 'A month can be locked once it has ended.' using errcode = '22023';
     end if;
     perform private.fin_work_out_month(p_org, p_location, m0);
-    select string_agg(distinct r.line, ', ') into v_missing from private.fin_rows_of(p_org, p_location, m0) r where r.status in ('choose_source', 'missing', 'not_connected');
+    select string_agg(distinct r.line, ', ') into v_missing from private.fin_rows_of(p_org, p_location, m0) r where r.status in ('choose_source', 'missing', 'not_connected') or r.line = 'accounts_not_matched';
     if v_missing is not null then
       raise exception 'This month cannot be locked yet: some figures are missing, not connected or need a choice.' using errcode = '22023', detail = v_missing;
     end if;
-    if p_location is not null then
+    if p_location is not null and not private.fin_has_accounts(p_org, p_location, m0) then
       v_days := nullif(array(select d.day from private.fin_days_without_takings(p_org, p_location, m0) d), '{}');
       if v_days is not null and not coalesce(p_confirm_missing_days, false) then
         raise exception 'Some days have no takings for sales that are usually made on them. Add them, mark the days as closed, or confirm that the month is right without them.'

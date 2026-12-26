@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 1 (1/6): the module, its permissions and who may use it (26/12/2026).
+-- Taventra Hub · Finance Part 1 (1/7): the module, its permissions and who may use it (26/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 1.
 --
 --  * Module "finance" (Finance), optional, needs no other module and is not limited by department.
