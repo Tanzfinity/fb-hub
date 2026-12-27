@@ -1536,7 +1536,7 @@
       "permissionsTitle": "Permissions",
       "permissionsDescription": "Tick what people with this role can do. New modules will add their own permissions here.",
       "youLack": "You don't have this permission, so you can't grant it.",
-      "wageTotalsWarning": "By comparing wage totals over time, somebody could work out what one person is paid. Somebody who can also change departments, staff or rotas could do it by comparing months before and after a change. Only give this to people you'd trust with pay. It also reaches everyone who has this role, and people already invited to it.",
+      "wageTotalsWarning": "By comparing wage totals over time, somebody could work out what one person is paid. It is easiest for somebody who also sees or makes changes to departments, properties, staff, rotas, hours, or the rules for holiday pay and leave, and compares the months before and after. Only give this to people you'd trust with pay. It also reaches everyone who has this role, and people already invited to it.",
       "ownerOnly": "Only somebody with full owner access can give this.",
       "save": "Save role",
       "archiveTitle": "Archive this role",
@@ -9724,7 +9724,7 @@
           },
           "pay": {
             "title": "Decide who sees wages",
-            "body": "Wages, and the profit after them, are hidden from everyone who can't see pay. To show somebody totals only, an owner ticks <b>See wage totals</b> on the page of their role. Under <b>Wage totals</b>, choose how many people a total must hold: 5 or more. Only somebody who can see pay can lower the number again, and never below 5. Totals show once somebody who can see pay has closed the month, for each property and for the business itself, and later changes don't move them. If a month is reopened after that, its totals are hidden for good. The wages of the whole business as one amount and those of a property never both show. By comparing months, somebody with <b>See wage totals</b> who can also change departments, staff or rotas could work out what one person is paid. Only give it to people you'd trust with pay. The employer pension percentage is on the same page, and only somebody who can see pay can change it."
+            "body": "Wages, and the profit after them, are hidden from everyone who can't see pay. To show somebody totals only, an owner ticks <b>See wage totals</b> on the page of their role. Under <b>Wage totals</b>, choose how many people a total must hold: 5 or more. Only somebody who can see pay can lower the number again, and never below 5. Totals show once somebody who can see pay has closed the month, for each property and for the business itself, and later changes don't move them. If a month is reopened after that, its totals are hidden for good. The wages of the whole business as one amount and those of a property never both show. By comparing months, somebody with <b>See wage totals</b> could work out what one person is paid. It is easiest if they also see or make changes to departments, properties, staff, rotas, hours, or the rules for holiday pay and leave. Only give it to people you'd trust with pay. The employer pension percentage is on the same page, and only somebody who can see pay can change it."
           },
           "missing": {
             "title": "See what a month still needs",

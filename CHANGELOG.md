@@ -21,7 +21,7 @@ Owner approved 26/12/2026: wage totals show to people without pay access only af
 - **Beside agency staff**, a month that can't be closed says that other people belong to the property, and what to do.
 - **The employer pension percentage** is on the set-up page under "Wage totals". Only somebody who can see pay can change it; others see it with the reason.
 - **Before wages go to the Rota**, the page warns that everybody who plans the rota sees them, so they should be planned figures.
-- **The warning beside "See wage totals"** names people who can also change departments, staff or rotas. Whether more is needed awaits the owner's decision.
+- **The warning beside "See wage totals"** says that comparing months can show what one person is paid, and which other changes make it easiest. Whether more is needed awaits the owner's decision.
 - **"On budget" needs a budget**: a line that neither the records nor the budget have says "Not compared".
 - The fingerprints of each person's pay and the ids kept with a closed month are gone. `20270110100020` to `060`, `090` and `100`, not live, were changed.
 
