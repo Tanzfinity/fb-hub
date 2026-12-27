@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## A new look for phones (27/12/2026, not live yet)
+## A new look for phones (27/12/2026)
 
 The Sunrise phone design the owner chose from pictures. Only below 768 px: tablets and computers look exactly as before. No database change.
 
