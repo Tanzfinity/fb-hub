@@ -1097,7 +1097,8 @@
         "financeCapex": "CAPEX",
         "financeCount": "Count a till",
         "financeDays": "Daily close",
-        "financeGross": "Gross profit"
+        "financeGross": "Gross profit",
+        "financeHeld": "Money held"
       },
       "integrations": "Integrations"
     },
@@ -9833,6 +9834,10 @@
             "title": "Type a new balance every week",
             "body": "Select <b>Enter a new balance</b>. The page then lists what was due before it and asks whether it is in your balance: answer <b>Yes</b> or <b>No</b>. Until you say yes, a payment stays in this week. Money in is counted only when you say no, so the forecast stays careful. When the balance is more than a week old, the page reminds you."
           },
+          "held": {
+            "title": "See what you hold for others",
+            "body": "Choose <b>Money held</b>. It shows deposits, vouchers and tips at the start and the end of a month, and what was received, used, given back or ran out. Deposits for events come from <b>Events</b> and vouchers from <b>Spa</b>. Type the rest under <b>Write down what you hold</b>; £0 means none. A voucher sold before the price was asked shows its value and <b>Price paid not recorded</b>, and is in no total. Vouchers that ran out are listed and never counted as a sale: your accountant decides how they, and the VAT on them, are treated. The cash flow holds back the same total."
+          },
           "careful": {
             "title": "It is a forecast, not a promise",
             "body": "The amounts are with VAT, unlike the rest of Finance. VAT, PAYE and tax are estimates: check them with your accountant. Taventra Hub never moves money and isn’t connected to your bank."
@@ -17477,6 +17482,26 @@
         "cancel_reversal": "{amount} given back on cancelling, {when}",
         "manager_restore": "{amount} given back by a manager, {when}",
         "expiry_override": "Expired voucher accepted by a manager, {when}"
+      },
+      "paid": {
+        "title": "What was paid for it",
+        "paid": "Paid",
+        "free": "Free",
+        "price": "Price paid (£)",
+        "priceHint": "What the buyer paid, with VAT. It can be less than the value.",
+        "needed": "Give the price that was paid, the day and how it was paid, or choose Free.",
+        "on": "Paid on",
+        "by": "Paid by",
+        "methods": {
+          "card": "Card",
+          "cash": "Cash",
+          "bank": "Bank transfer",
+          "room": "Room bill",
+          "other": "Something else"
+        },
+        "was": "paid {amount}",
+        "wasFree": "free",
+        "notRecorded": "price paid not recorded"
       }
     },
     "waitlist": {
@@ -18956,7 +18981,8 @@
       "banked": "Type what was banked, more than £0.",
       "paidOutVat": "The VAT must be less than what was paid.",
       "stockValue": "Type what the stock was worth as an amount, £0 or more.",
-      "foodSales": "Type the food sales as an amount that is not more than the food and drink sales."
+      "foodSales": "Type the food sales as an amount that is not more than the food and drink sales.",
+      "heldAmount": "Type what you held as an amount, £0 or more."
     },
     "fromAccounts": "{month} comes from the accounts for {places}. What you enter here is kept, but doesn't count in that month.",
     "import": {
@@ -21063,7 +21089,10 @@
           "meta": "Tips in your bank are not yours to spend.",
           "label": "Tips not paid out yet",
           "hint": "Leave it empty if there are none.",
-          "on": "Counted on"
+          "on": "Counted on",
+          "held": "Money held counts the tips now, so this amount is no longer used.",
+          "open": "Open Money held",
+          "word": "In Money held"
         }
       },
       "file": {
@@ -21092,7 +21121,8 @@
         "lowest": "In the bank on the lowest day",
         "lowestHeld": "Guest money on the lowest day"
       },
-      "foot": "With VAT, unlike the rest of Finance. Estimates for managing the business. VAT and tax: check with your accountant."
+      "foot": "With VAT, unlike the rest of Finance. Estimates for managing the business. VAT and tax: check with your accountant.",
+      "unpriced": "{count, plural, one {# spa voucher has} other {# spa vouchers have}} no recorded price. {amount} of value is left and isn’t in the money held for guests."
     },
     "close": {
       "payTypes": {
@@ -21250,7 +21280,8 @@
         "work": "To do",
         "close": "Daily close",
         "bills": "Bills",
-        "cash": "Cash flow"
+        "cash": "Cash flow",
+        "held": "Money held"
       },
       "day": {
         "title": "Daily close",
@@ -21780,6 +21811,112 @@
       "short": {
         "counted": "{share}, counted",
         "estimate": "{share}, estimate"
+      }
+    },
+    "held": {
+      "title": "Money held",
+      "description": "Money that you hold for others: deposits, vouchers and tips. It isn’t a sale yet, and tips never are.",
+      "notRecorded": "Not recorded",
+      "notConnected": "Not connected",
+      "how": "What you hold, and how it changed",
+      "withVat": "With VAT, as it was paid",
+      "name": "Money held",
+      "total": "Together",
+      "columns": {
+        "start": "At the start",
+        "received": "Received",
+        "used": "Used or paid out",
+        "givenBack": "Given back",
+        "ranOut": "Ran out",
+        "end": "At the end"
+      },
+      "kinds": {
+        "event_deposits": "Deposits for events",
+        "spa_vouchers": "Spa vouchers",
+        "room_deposits": "Deposits for rooms",
+        "vouchers_other": "Other vouchers",
+        "tips": "Tips for the team",
+        "other": "Anything else held"
+      },
+      "words": {
+        "event_deposits": "deposits for events",
+        "spa_vouchers": "spa vouchers",
+        "room_deposits": "deposits for rooms",
+        "vouchers_other": "other vouchers",
+        "tips": "tips for the team",
+        "other": "anything else"
+      },
+      "from": {
+        "event_deposits": "From Events, on {day}",
+        "spa_vouchers": "From Spa, on {day}",
+        "typed": "Written down on {day}",
+        "tips": "Written down on {day}, with the tips of the daily close since then",
+        "first": "{amount} was there the first time",
+        "partly": "Not every property has written it down"
+      },
+      "answer": {
+        "total": "You hold {amount} for others on {day}. It isn’t yours to spend.",
+        "nothing": "Nothing says yet what you hold for others.",
+        "without": "Not in this total: {list}.",
+        "kind": "{kind}",
+        "some": "{kind} of some properties",
+        "unpriced": "{count, plural, one {# spa voucher} other {# spa vouchers}} without a price"
+      },
+      "figures": {
+        "total": "Held for others",
+        "deposits": "Deposits",
+        "vouchers": "Vouchers",
+        "tips": "Tips",
+        "on": "On {day}"
+      },
+      "trust": {
+        "title": "Can I trust this figure?",
+        "unpriced": "{count, plural, one {# spa voucher} other {# spa vouchers}}",
+        "unpricedMeta": "Price paid not recorded. {amount} of value is left",
+        "noSale": "Deposits of {count, plural, one {# event} other {# events}} without a sale",
+        "noSaleMeta": "{amount}. Cancelled, or over and never confirmed. It stays held until it is given back in Events",
+        "missing": "Nobody has written it down. Type £0 if you hold none",
+        "partly": "Some properties have written nothing down",
+        "elsewhere": "Spa vouchers for every property",
+        "elsewhereMeta": "Only in the whole business, because they belong to no single property",
+        "all": "Everything is recorded",
+        "allMeta": "The cash flow holds back the same total",
+        "left": "Not in the total",
+        "look": "Look at it",
+        "some": "Partly in the total"
+      },
+      "ranOut": {
+        "title": "Vouchers that ran out",
+        "about": "Vouchers that ran out leave the money held and are not counted as a sale. Your accountant decides how they, and the VAT on them, are treated.",
+        "none": "None ran out in {month}.",
+        "on": "Ran out on {day}",
+        "day": "Day",
+        "paid": "Paid and not used",
+        "and": "And {count, plural, one {# voucher} other {# vouchers}} worth {amount}, price paid not recorded",
+        "only": "{count, plural, one {# voucher} other {# vouchers}} worth {amount}, price paid not recorded"
+      },
+      "days": {
+        "title": "What the daily close took",
+        "about": "To compare with the amounts here. Tips are added to what was written down last; the others are never added.",
+        "amount": "In the month",
+        "tips": "Tips",
+        "vouchers_sold": "Vouchers sold",
+        "deposits": "Deposits"
+      },
+      "type": {
+        "title": "Write down what you hold",
+        "about": "Type what was there at the end of {day}. £0 means none. Leave a box empty if you don’t know. It counts until you write down a newer amount, and only the change is shown as received or paid out.",
+        "room_deposits": "Deposits for rooms",
+        "vouchers_other": "Vouchers sold outside Spa",
+        "tips": "Tips not paid out yet",
+        "other": "Anything else held for others",
+        "of": "{kind} on {day}",
+        "save": "Save what you hold",
+        "saved": "What you hold is saved."
+      },
+      "choose": "Choose one property to write down what it holds.",
+      "file": {
+        "about": "Money held for others in one month: deposits, vouchers and tips. An amount that isn’t known says so and is never shown as £0."
       }
     }
   }

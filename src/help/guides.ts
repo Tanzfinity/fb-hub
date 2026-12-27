@@ -632,7 +632,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "read-your-cash-flow",
-    routes: ["finance/cash-flow", "finance/cash-flow/setup"],
+    routes: ["finance/cash-flow", "finance/cash-flow/setup", "finance/money-held"],
     section: "modules",
     audience: "managers",
     device: "desktop",
@@ -645,6 +645,7 @@ export const helpGuides: HelpGuide[] = [
       { key: "whatif" },
       { key: "plans" },
       { key: "weekly" },
+      { key: "held" },
       { key: "careful" },
     ],
     related: ["add-bills-and-monthly-costs", "ask-for-and-follow-a-big-purchase", "plan-a-budget"],

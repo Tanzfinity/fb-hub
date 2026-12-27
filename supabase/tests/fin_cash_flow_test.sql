@@ -337,9 +337,9 @@ begin
   j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'events'); if r <> '15/01 900000' then v := v || ' final ' || r; end if;
   insert into public.ev_invoices (organisation_id, location_id, event_id, kind, seq, number, content, total_pence, issued_on, due_on, credits_id) values (org, loc, ev, 'credit', 2, 'F-2', '{"vat": {"net_pence": 83333}}', 100000, '2027-01-03', null, inv);
   j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'events'); if r <> '15/01 800000' then v := v || ' credited ' || r; end if;
-  -- paid in cash after the balance: not in the bank, so not the guests' money in it
+  -- paid in cash after the balance: not in the bank yet, but the guests' money, as Money held says
   insert into public.ev_invoice_payments (organisation_id, invoice_id, amount_pence, paid_on, method) values (org, inv, 800000, '2027-01-05', 'cash');
-  perform set_config('test.today', '2027-01-06', true); j := pg_temp.flow(uo, org, co); if j -> 'deposits' <> '[]' then v := v || ' cash ' || (j -> 'deposits')::text; end if;
+  perform set_config('test.today', '2027-01-06', true); j := pg_temp.flow(uo, org, co); if j -> 'deposits' <> '[{"pence": 800000, "event_day": "2027-01-20"}]' then v := v || ' cash ' || (j -> 'deposits')::text; end if;
   delete from public.ev_invoice_payments q where q.organisation_id = org; delete from public.ev_invoices q where q.organisation_id = org;
   -- K21 an event that took place without an invoice for all of it is named
   perform set_config('test.today', '2027-01-20', true); perform pg_temp.start('2027-01-20', 1); j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'events'); if r <> '20/01 1000000' or pg_temp.gap(j, 'not_invoiced') then v := v || ' on the day ' || r; end if;

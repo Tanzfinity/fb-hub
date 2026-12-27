@@ -156,12 +156,12 @@ export async function FinanceTabs({ ws }: { ws: Workspace }) {
       ? {
           href: `${base}/cash-flow`,
           label: t("fiCosts"),
-          also: [`${base}/costs`, `${base}/daily-close`, `${base}/count`],
+          also: [`${base}/costs`, `${base}/daily-close`, `${base}/count`, `${base}/money-held`],
         }
       : {
           href: `${base}/costs`,
           label: t("fiCosts"),
-          also: [`${base}/daily-close`, `${base}/count`],
+          also: [`${base}/daily-close`, `${base}/count`, `${base}/money-held`],
         },
     capex,
     { href: `${base}/key-figures`, label: t("fiKey") },

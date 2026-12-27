@@ -1,0 +1,262 @@
+-- Taventra Hub · Finance Part 3: money held for others: deposits, vouchers and tips (migration 20270113100110).
+-- Plan: docs/superpowers/plans/2026-12-27-finance-part-3-daily-close-gross-profit.md, task 8. Every check runs; the message lists all that fail.
+-- Self-rolling-back. success → "FINANCE MONEY HELD TESTS PASSED (18/18)". Local database only.
+do $t$
+declare
+  sfx text := substr(md5(random()::text), 1, 8);
+  org uuid; org_b uuid; loc uuid; loc2 uuid; co uuid; co2 uuid; ev uuid; ev2 uuid; inv uuid; inv2 uuid; vo uuid; tr uuid; bk uuid; ap uuid; j jsonb; k text; v text; r text; d date; n bigint;
+  passed int := 0; fails text[] := '{}';
+  uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
+begin
+  execute $f$
+    create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
+    declare r text;
+    begin
+      perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
+      begin
+        perform set_config('role', 'authenticated', true);
+        execute p_sql into r;
+        perform set_config('role', 'none', true), set_config('request.jwt.claims', '', true);
+        return coalesce(r, '');
+      exception when others then
+        perform set_config('role', 'none', true), set_config('request.jwt.claims', '', true);
+        return 'ERR:' || sqlstate || ':' || sqlerrm;
+      end;
+    end $b$;
+    create function pg_temp.held(p_uid uuid, p_org uuid, p_loc uuid, p_month date, p_aal text default 'aal2') returns jsonb language plpgsql as $b$
+    declare r text := pg_temp.as_user(p_uid, format('select public.fin_money_held(%L, %L, %L)', p_org, p_loc, p_month), p_aal);
+    begin return case when r like 'ERR:%' or r = '' then jsonb_build_object('error', r) else r::jsonb end; end $b$;
+    -- one kind: start + received - used - given back - ran out = end
+    create function pg_temp.k(p jsonb, p_kind text) returns text language sql as $b$
+      select coalesce(x ->> 'start_pence', '?') || case when x ->> 'opened_pence' <> '0' then ' first ' || (x ->> 'opened_pence') else '' end || ' + ' || (x ->> 'received_pence') || ' - ' || (x ->> 'used_pence') || ' - ' || (x ->> 'given_back_pence')
+             || ' - ' || (x ->> 'ran_out_pence') || ' = ' || coalesce(x ->> 'end_pence', '?') || case when x ->> 'state' <> 'ok' then ' ' || (x ->> 'state') else '' end
+      from jsonb_array_elements(p -> 'kinds') x where x ->> 'kind' = p_kind $b$;
+    create function pg_temp.sum(p jsonb) returns bigint language sql as $b$ select coalesce(sum((x ->> 'end_pence')::bigint), 0)::bigint from jsonb_array_elements(p -> 'kinds') x $b$;
+    -- what the cash flow holds back at the end of today
+    create function pg_temp.flow(p_uid uuid, p_org uuid, p_co uuid, p_today date) returns bigint language plpgsql as $b$
+    declare j jsonb;
+    begin
+      j := pg_temp.as_user(p_uid, format('select public.fin_cash_flow(%L, %L)', p_org, p_co))::jsonb;
+      return (j ->> 'vouchers')::bigint + coalesce((j -> 'settings' ->> 'tips_owed_pence')::bigint, 0)
+        + greatest(0, coalesce((select sum((x ->> 'pence')::bigint) from jsonb_array_elements(j -> 'deposits') x where (x ->> 'event_day')::date > p_today), 0)
+          + coalesce((select sum((m ->> 'pence')::bigint) from jsonb_array_elements(j -> 'moves') m where m ->> 'state' not in ('left', 'back', 'unsure') and m ->> 'part' = 'events' and (m ->> 'on_day')::date <= p_today and (m ->> 'event_day')::date > p_today), 0));
+    end $b$;
+    create function pg_temp.today(p date) returns void language sql as $b$ select set_config('test.today', p::text, true) $b$;
+    create function pg_temp.code() returns text language sql as $b$ select string_agg(substr('23456789ABCDEFGHJKMNPQRSTUVWXYZ', 1 + floor(random() * 31)::int, 1), '') from generate_series(1, 8) $b$;
+    create function pg_temp.voucher(p_org uuid, p_loc uuid, p_value int, p_paid int, p_on date, p_expires date) returns uuid language sql as $b$
+      insert into public.spa_vouchers (organisation_id, location_id, code, kind, value_pence, expires_on, buyer_name, balance_pence, issued_at, paid_pence, paid_on)
+      values (p_org, p_loc, pg_temp.code(), 'value', p_value, p_expires, 'Robin Buyer', p_value, p_on + time '10:00', p_paid, case when p_paid > 0 then p_on end) returning id $b$;
+    create function pg_temp.use(p_voucher uuid, p_pence int, p_on date, p_booking uuid default null) returns void language sql as $b$
+      insert into public.spa_voucher_redemptions (organisation_id, voucher_id, booking_id, amount_pence, reason, created_at) select x.organisation_id, x.id, p_booking, p_pence, case when p_pence > 0 then 'redeem' else 'cancel_reversal' end, p_on + time '10:00' from public.spa_vouchers x where x.id = p_voucher;
+      update public.spa_vouchers x set balance_pence = x.balance_pence - p_pence where x.id = p_voucher $b$;
+    create function pg_temp.event(p_org uuid, p_loc uuid, p_day date, p_status text default 'confirmed') returns uuid language sql as $b$
+      insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests, confirmed_at)
+      values (p_org, p_loc, 'Sam and Alex wedding', 'wedding', p_status, p_day + time '14:00', p_day + time '23:00', 80, now()) returning id $b$;
+    create function pg_temp.invoice(p_event uuid, p_seq int, p_pence int) returns uuid language sql as $b$
+      insert into public.ev_invoices (organisation_id, location_id, event_id, kind, seq, number, content, total_pence, issued_on, due_on)
+      select e.organisation_id, e.location_id, e.id, 'deposit', (select count(*) + 1 from public.ev_invoices i where i.location_id = e.location_id), 'D-' || p_seq || substr(e.id::text, 1, 4), jsonb_build_object('vat', jsonb_build_object('net_pence', round(p_pence / 1.2))), p_pence, '2026-10-01', '2026-10-10' from public.ev_events e where e.id = p_event returning id $b$;
+    create function pg_temp.pay(p_invoice uuid, p_pence int, p_on date, p_method text default 'card', p_refund boolean default false) returns void language sql as $b$
+      insert into public.ev_invoice_payments (organisation_id, invoice_id, amount_pence, paid_on, method, refund) select i.organisation_id, i.id, p_pence, p_on, p_method, p_refund from public.ev_invoices i where i.id = p_invoice $b$;
+    create function pg_temp.save(p_uid uuid, p_org uuid, p_loc uuid, p_kind text, p_on date, p_pence bigint, p_was bigint default null) returns text language sql as $b$
+      select pg_temp.as_user(p_uid, format('select public.fin_save_held(%L, %L, %L, %L, %L, %L)', p_org, p_loc, p_kind, p_on, p_pence, p_was)) $b$;
+    create function pg_temp.start(p_co uuid, p_org uuid, p_day date) returns void language plpgsql as $b$
+    begin
+      delete from private.fin_bank_balances b using private.fin_bank_accounts a where a.id = b.account_id and a.company_id = p_co;
+      if not exists (select 1 from private.fin_bank_accounts a where a.company_id = p_co) then insert into private.fin_bank_accounts (organisation_id, company_id, name) values (p_org, p_co, 'Current'); end if;
+      insert into private.fin_bank_balances (account_id, on_day, amount_pence, has_day) select a.id, p_day, 5000000, p_day < private.org_today(p_org) from private.fin_bank_accounts a where a.company_id = p_co;
+    end $b$;
+  $f$;
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+  select u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'held-' || substr(u::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now() from unnest(array[uo, ug, ub]) u;
+  insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
+  perform pg_temp.as_user(uo, format('select id from public.create_organisation(%L, %L, %L, %L)', 'Held Org A', 'held-a-' || sfx, '{hotel}', 'Site A'));
+  perform pg_temp.as_user(ub, format('select id from public.create_organisation(%L, %L, %L, %L)', 'Held Org B', 'held-b-' || sfx, '{hotel}', 'Site B'));
+  select id into org from public.organisations where slug = 'held-a-' || sfx; select id into org_b from public.organisations where slug = 'held-b-' || sfx;
+  select id into loc from public.locations where organisation_id = org;
+  insert into public.locations (organisation_id, name) values (org, 'Site Two') returning id into loc2;
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source) select o, 'module', m, 'manual' from unnest(array[org, org_b]) o cross join unnest(array['finance', 'events', 'spa']) m;
+  insert into public.organisation_modules (organisation_id, module_key) select o, m from unnest(array[org, org_b]) o cross join unnest(array['finance', 'events', 'spa']) m;
+  insert into public.memberships (organisation_id, user_id, role_id) select org, ug, x.id from public.roles x where x.organisation_id = org and x.key = 'general_manager';
+  insert into public.employee_assignments (organisation_id, membership_id, location_id) select org, x.id, loc from public.memberships x where x.organisation_id = org and x.user_id = ug;
+  create or replace function private.org_today(org uuid) returns date language sql stable security definer set search_path = '' as $b$ select coalesce(nullif(current_setting('test.today', true), '')::date, current_date) $b$;
+  perform pg_temp.today('2026-12-15');
+  perform private.fin_ensure_company(org); select q.id into co from private.fin_companies q where q.organisation_id = org;
+
+  -- H1 £1,200 for an event on 12/12 is held on 30/11 and gone on 12/12, when the event is a sale, once
+  v := ''; ev := pg_temp.event(org, loc, '2026-12-12', 'completed'); inv := pg_temp.invoice(ev, 1, 120000); perform pg_temp.pay(inv, 120000, '2026-10-20');
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-10-01'), 'event_deposits'); if r is distinct from '0 + 120000 - 0 - 0 - 0 = 120000' then v := v || ' oct ' || coalesce(r, 'null'); end if;
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-11-01'), 'event_deposits'); if r is distinct from '120000 + 0 - 0 - 0 - 0 = 120000' then v := v || ' nov ' || coalesce(r, 'null'); end if;
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-12-01'), 'event_deposits'); if r is distinct from '120000 + 0 - 120000 - 0 - 0 = 0' then v := v || ' dec ' || coalesce(r, 'null'); end if;
+  perform pg_temp.today('2026-12-11'); r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-12-01'), 'event_deposits'); if r is distinct from '120000 + 0 - 0 - 0 - 0 = 120000' then v := v || ' the day before ' || coalesce(r, 'null'); end if;
+  perform pg_temp.today('2026-12-12'); r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-12-01'), 'event_deposits'); if r not like '% = 0' then v := v || ' the day ' || r; end if;
+  select string_agg(to_char(b.day, 'DD/MM') || ' ' || b.gross, ', ') into r from private.fin_booked_items(org, loc, '2026-10-01', '2026-12-31', 'events') b; if r is distinct from '12/12 120000' then v := v || ' sale ' || coalesce(r, 'null'); end if;
+  perform pg_temp.today('2026-12-15');
+  if v = '' then passed := passed + 1; else fails := fails || ('H1' || v); end if;
+
+  -- H2 a £150 voucher of which £60 is used holds £90; sold with a discount, the same part of what was paid; a treatment that is booked but still to come is not used yet
+  v := ''; vo := pg_temp.voucher(org, loc, 15000, 15000, '2026-10-05', '2027-12-31'); perform pg_temp.use(vo, 6000, '2026-11-20');
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-11-01'), 'spa_vouchers'); if r is distinct from '15000 + 0 - 6000 - 0 - 0 = 9000' then v := v || ' ' || coalesce(r, 'null'); end if;
+  vo := pg_temp.voucher(org, loc, 10000, 7999, '2026-11-02', '2027-12-31'); perform pg_temp.use(vo, 3333, '2026-11-20'), pg_temp.use(vo, 3333, '2026-11-21'), pg_temp.use(vo, 3334, '2026-12-01');
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-11-01'), 'spa_vouchers'); if r is distinct from '15000 + 7999 - 11332 - 0 - 0 = 11667' then v := v || ' discount ' || coalesce(r, 'null'); end if;
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-12-01'), 'spa_vouchers'); if r is distinct from '11667 + 0 - 2667 - 0 - 0 = 9000' then v := v || ' to the penny ' || coalesce(r, 'null'); end if;
+  insert into public.spa_treatments (organisation_id, location_id, name, minutes, price_pence) values (org, loc, 'Massage', 60, 6000) returning id into tr;
+  insert into public.spa_bookings (organisation_id, location_id, ref) values (org, loc, 'SPA-' || left(pg_temp.code(), 5)) returning id into bk;
+  insert into public.spa_appointments (organisation_id, location_id, starts_at, ends_at, booking_id, treatment_id, guest_name, price_pence, vat_rate_bp)
+  values (org, loc, '2026-12-14 10:00+00', '2026-12-14 11:00+00', bk, tr, 'Robin Guest', 6000, 2000) returning id into ap;
+  vo := pg_temp.voucher(org, loc, 6000, 6000, '2026-11-03', '2027-12-31'); perform pg_temp.use(vo, 6000, '2026-11-25', bk);
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-11-01'), 'spa_vouchers'); if r is distinct from '15000 + 13999 - 11332 - 0 - 0 = 17667' then v := v || ' booked ' || coalesce(r, 'null'); end if;
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-12-01'), 'spa_vouchers'); if r is distinct from '17667 + 0 - 8667 - 0 - 0 = 9000' then v := v || ' treated ' || coalesce(r, 'null'); end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('H2' || v); end if;
+
+  -- H3 a free voucher holds nothing, and is not one without a price; H4 one that ran out is listed and is no sale
+  v := ''; perform pg_temp.voucher(org, loc, 5000, 0, '2026-10-05', '2027-12-31');
+  j := pg_temp.held(uo, org, loc, '2026-12-01'); if pg_temp.k(j, 'spa_vouchers') not like '% = 9000' or j -> 'unpriced' is distinct from '{"count": 0, "pence": 0}' then v := v || ' ' || j::text; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('H3' || v); end if;
+  v := ''; vo := pg_temp.voucher(org, loc, 10000, 8000, '2026-10-05', '2026-11-30'); perform pg_temp.use(vo, 5000, '2026-11-01');
+  j := pg_temp.held(uo, org, loc, '2026-11-01'); if pg_temp.k(j, 'spa_vouchers') not like '% - 0 - 0 = 21667' or j -> 'ran_out' <> '[]' then v := v || ' last day ' || pg_temp.k(j, 'spa_vouchers'); end if;
+  j := pg_temp.held(uo, org, loc, '2026-12-01');
+  if pg_temp.k(j, 'spa_vouchers') is distinct from '21667 + 0 - 8667 - 0 - 4000 = 9000' then v := v || ' after ' || coalesce(pg_temp.k(j, 'spa_vouchers'), 'null'); end if;
+  if j -> 'ran_out' is distinct from '[{"day": "2026-11-30", "paid_pence": 4000, "unpriced_count": 0, "unpriced_pence": 0}]' then v := v || ' list ' || (j -> 'ran_out')::text; end if;
+  select coalesce(sum(b.gross), 0) into n from private.fin_booked_items(org, loc, '2026-10-01', '2026-12-31', 'spa') b where b.day <> '2026-12-14'; if n <> 0 then v := v || ' a sale'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('H4' || v); end if;
+
+  -- H5 a refund is given back: all of it or a part, and a voucher that is cancelled
+  v := ''; ev := pg_temp.event(org, loc, '2027-03-06'); inv := pg_temp.invoice(ev, 1, 100000); perform pg_temp.pay(inv, 100000, '2026-11-05'), pg_temp.pay(inv, 30000, '2026-12-03', 'bank', true);
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-12-01'), 'event_deposits'); if r is distinct from '220000 + 0 - 120000 - 30000 - 0 = 70000' then v := v || ' ' || coalesce(r, 'null'); end if;
+  vo := pg_temp.voucher(org, loc, 4000, 4000, '2026-11-05', '2027-12-31'); perform set_config('request.jwt.claims', '', true); update public.spa_vouchers x set status = 'void', voided_reason = 'Given back' where x.id = vo;
+  if not exists (select 1 from public.spa_vouchers x where x.id = vo and x.voided_on = (now() at time zone 'Europe/London')::date) then v := v || ' day not kept'; end if;
+  update public.spa_vouchers x set voided_on = '2026-12-04' where x.id = vo;
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-12-01'), 'spa_vouchers'); if r is distinct from '25667 + 0 - 8667 - 4000 - 4000 = 9000' then v := v || ' voucher ' || coalesce(r, 'null'); end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('H5' || v); end if;
+
+  -- T1 several deposits, one paid in part; money moved to another invoice came in once; a payment taken back never came
+  v := ''; ev2 := pg_temp.event(org, loc2, '2027-02-20'); inv := pg_temp.invoice(ev2, 1, 50000); inv2 := pg_temp.invoice(ev2, 2, 70000);
+  perform pg_temp.pay(inv, 50000, '2026-10-01'), pg_temp.pay(inv2, 20000, '2026-11-01'), pg_temp.pay(inv, 10000, '2026-11-02', 'moved', true), pg_temp.pay(inv2, 10000, '2026-11-02', 'moved'), pg_temp.pay(inv2, 5000, '2026-11-03', 'cash');
+  update public.ev_invoice_payments x set reversed_at = now(), reversed_reason = 'Typed twice' where x.invoice_id = inv2 and x.method = 'cash';
+  r := pg_temp.k(pg_temp.held(uo, org, loc2, '2026-11-01'), 'event_deposits'); if r is distinct from '50000 + 20000 - 0 - 0 - 0 = 70000' then v := v || ' ' || coalesce(r, 'null'); end if;
+  -- T2 moved to another month, the deposits follow; cancelled, or never confirmed and over, it is no sale: still held, and named
+  update public.ev_events x set starts_at = '2026-12-05 14:00+00', ends_at = '2026-12-05 23:00+00' where x.id = ev2; r := pg_temp.k(pg_temp.held(uo, org, loc2, '2026-12-01'), 'event_deposits'); if r is distinct from '70000 + 0 - 70000 - 0 - 0 = 0' then v := v || ' earlier ' || coalesce(r, 'null'); end if;
+  update public.ev_events x set status = 'provisional' where x.id = ev2; j := pg_temp.held(uo, org, loc2, '2026-12-01'); if pg_temp.k(j, 'event_deposits') not like '% = 70000' or j -> 'no_sale' is distinct from '{"count": 1, "pence": 70000}' then v := v || ' not confirmed ' || pg_temp.k(j, 'event_deposits') || (j -> 'no_sale')::text; end if;
+  update public.ev_events x set status = 'cancelled', cancelled_at = now(), starts_at = '2027-02-20 14:00+00', ends_at = '2027-02-20 23:00+00' where x.id = ev2; j := pg_temp.held(uo, org, loc2, '2026-12-01');
+  if pg_temp.k(j, 'event_deposits') not like '% = 70000' or j -> 'no_sale' ->> 'count' <> '1' then v := v || ' cancelled ' || pg_temp.k(j, 'event_deposits'); end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('T1' || v); end if;
+
+  -- T3 what is written down: the first is there, a later one shows only the change, £0 is none, nothing is not £0; tips of the daily close come on top
+  v := ''; j := pg_temp.held(uo, org, loc, '2026-12-01');
+  foreach k in array array['room_deposits', 'vouchers_other', 'tips', 'other'] loop if pg_temp.k(j, k) is distinct from '? + 0 - 0 - 0 - 0 = ? not_recorded' then v := v || ' ' || k || ' ' || coalesce(pg_temp.k(j, k), 'null'); end if; end loop;
+  r := pg_temp.save(uo, org, loc, 'room_deposits', '2026-10-31', 40000) || pg_temp.save(uo, org, loc, 'room_deposits', '2026-11-30', 65000) || pg_temp.save(uo, org, loc, 'room_deposits', '2026-12-10', 0); if r <> '' then v := v || r; end if;
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-10-01'), 'room_deposits'); if r is distinct from '? first 40000 + 0 - 0 - 0 - 0 = 40000' then v := v || ' first ' || coalesce(r, 'null'); end if;
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-11-01'), 'room_deposits'); if r is distinct from '40000 + 25000 - 0 - 0 - 0 = 65000' then v := v || ' more ' || coalesce(r, 'null'); end if;
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-12-01'), 'room_deposits'); if r is distinct from '65000 + 0 - 65000 - 0 - 0 = 0' then v := v || ' none ' || coalesce(r, 'null'); end if;
+  if pg_temp.k(pg_temp.held(uo, org, null, '2026-12-01'), 'room_deposits') not like '% partly' then v := v || ' whole business not partly'; end if;
+  insert into private.fin_day_other (organisation_id, location_id, day, kind, pence) values (org, loc, '2026-11-10', 'tips', 9000);
+  if pg_temp.k(pg_temp.held(uo, org, loc, '2026-11-01'), 'tips') not like '%not_recorded' then v := v || ' tips guessed'; end if;
+  r := pg_temp.save(uo, org, loc, 'tips', '2026-11-10', 20000); insert into private.fin_day_other (organisation_id, location_id, day, kind, pence) values (org, loc, '2026-11-20', 'tips', 5000), (org, loc, '2026-12-02', 'tips', 7000);
+  r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-11-01'), 'tips'); if r is distinct from '? first 20000 + 5000 - 0 - 0 - 0 = 25000' then v := v || ' tips ' || coalesce(r, 'null'); end if;
+  r := pg_temp.save(uo, org, loc, 'tips', '2026-12-05', 2000); r := pg_temp.k(pg_temp.held(uo, org, loc, '2026-12-01'), 'tips'); if r is distinct from '25000 + 7000 - 30000 - 0 - 0 = 2000' then v := v || ' paid out ' || coalesce(r, 'null'); end if;
+  r := pg_temp.save(uo, org, loc, 'tips', '2026-12-05', null, 2000); if r <> '' or pg_temp.k(pg_temp.held(uo, org, loc, '2026-12-01'), 'tips') not like '% = 32000' then v := v || ' taken away ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('T3' || v); end if;
+
+  -- H6 every kind adds up over the months, and each month starts where the last one ended, for a property and the whole business
+  v := '';
+  for r, d in select coalesce(l::text, ''), m from unnest(array[loc, loc2, null]) l cross join unnest(array['2026-10-01', '2026-11-01', '2026-12-01']::date[]) m loop
+    j := pg_temp.held(uo, org, nullif(r, '')::uuid, d);
+    select v || coalesce(string_agg(' ' || (x ->> 'kind') || ' ' || d || ' ' || x::text, ''), '') into v from jsonb_array_elements(j -> 'kinds') x
+    where x ->> 'end_pence' is not null and coalesce((x ->> 'start_pence')::bigint, 0) + (x ->> 'opened_pence')::bigint + (x ->> 'received_pence')::bigint - (x ->> 'used_pence')::bigint - (x ->> 'given_back_pence')::bigint - (x ->> 'ran_out_pence')::bigint <> (x ->> 'end_pence')::bigint;
+    if d < '2026-12-01' then
+      select v || coalesce(string_agg(' next ' || (x ->> 'kind') || d, ''), '') into v from jsonb_array_elements(j -> 'kinds') x
+      join jsonb_array_elements(pg_temp.held(uo, org, nullif(r, '')::uuid, (d + interval '1 month')::date) -> 'kinds') y on y ->> 'kind' = x ->> 'kind' where x ->> 'end_pence' is distinct from y ->> 'start_pence';
+    end if;
+  end loop;
+  if v = '' then passed := passed + 1; else fails := fails || ('H6' || v); end if;
+
+  -- H7 the cash flow holds back the same on the same day, whatever day the balance is from, with cash, a cancelled event and one that isn't confirmed
+  v := ''; ev2 := pg_temp.event(org, loc2, '2026-12-28', 'provisional'); inv2 := pg_temp.invoice(ev2, 1, 25000); perform pg_temp.pay(inv2, 15000, '2026-12-09', 'cash'), pg_temp.pay(inv2, 10000, '2026-12-10');
+  foreach d in array array['2026-11-01', '2026-12-08', '2026-12-10', '2026-12-15']::date[] loop
+    perform pg_temp.start(co, org, d); r := pg_temp.sum(pg_temp.held(uo, org, null, '2026-12-01')) || ' ' || pg_temp.flow(uo, org, co, '2026-12-15');
+    if split_part(r, ' ', 1) <> split_part(r, ' ', 2) then v := v || ' balance of ' || d || ': ' || r; end if;
+  end loop;
+  -- the day of the event, and the day after, when nobody confirmed it
+  foreach d in array array['2026-12-28', '2026-12-29']::date[] loop perform pg_temp.today(d); r := pg_temp.sum(pg_temp.held(uo, org, null, '2026-12-01')) || ' ' || pg_temp.flow(uo, org, co, d); if split_part(r, ' ', 1) <> split_part(r, ' ', 2) then v := v || ' ' || d || ': ' || r; end if; end loop;
+  perform pg_temp.today('2026-12-15');
+  if r = '0 0' then v := v || ' nothing held'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('H7' || v); end if;
+
+  -- T4 tips of the cash flow count until a property writes down its own; the set-up says so
+  v := ''; update private.fin_cash_settings x set tips_owed_pence = 33000, tips_on = '2026-12-01' where x.company_id = co; if not found then insert into private.fin_cash_settings (organisation_id, company_id, tips_owed_pence, tips_on) values (org, co, 33000, '2026-12-01'); end if;
+  j := pg_temp.as_user(uo, format('select public.fin_cash_setup(%L, %L)', org, co))::jsonb; if (j ->> 'tips_held')::boolean is not true or j -> 'settings' ->> 'tips_owed_pence' <> '33000' then v := v || ' setup ' || coalesce(j ->> 'tips_held', 'null'); end if;
+  if pg_temp.k(pg_temp.held(uo, org, null, '2026-12-01'), 'tips') not like '% = 32000 partly' then v := v || ' twice ' || pg_temp.k(pg_temp.held(uo, org, null, '2026-12-01'), 'tips'); end if;
+  r := pg_temp.save(uo, org, loc, 'tips', '2026-11-10', null, 20000); r := pg_temp.k(pg_temp.held(uo, org, null, '2026-12-01'), 'tips'); if r is distinct from '? first 33000 + 0 - 0 - 0 - 0 = 33000' then v := v || ' of the cash flow ' || coalesce(r, 'null'); end if;
+  if pg_temp.sum(pg_temp.held(uo, org, null, '2026-12-01')) <> pg_temp.flow(uo, org, co, '2026-12-15') then v := v || ' not the same'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('T4' || v); end if;
+
+  -- T5 a voucher whose price nobody wrote down: its value apart, in no total, here and in the cash flow
+  v := ''; n := pg_temp.sum(pg_temp.held(uo, org, null, '2026-12-01'));
+  vo := pg_temp.voucher(org, loc, 20000, null, '2026-10-10', '2027-12-31'); perform pg_temp.use(vo, 5000, '2026-12-02'), pg_temp.voucher(org, loc, 3000, null, '2026-10-10', '2026-12-08');
+  j := pg_temp.held(uo, org, loc, '2026-12-01'); if j -> 'unpriced' is distinct from '{"count": 1, "pence": 15000}' or not j -> 'ran_out' @> '[{"day": "2026-12-08", "paid_pence": 0, "unpriced_count": 1, "unpriced_pence": 3000}]' then v := v || ' ' || (j -> 'unpriced')::text || (j -> 'ran_out')::text; end if;
+  if pg_temp.held(uo, org, loc, '2026-11-01') -> 'unpriced' is distinct from '{"count": 2, "pence": 23000}' then v := v || ' november'; end if;
+  if pg_temp.sum(pg_temp.held(uo, org, null, '2026-12-01')) <> n or pg_temp.flow(uo, org, co, '2026-12-15') <> n then v := v || ' in the total'; end if;
+  if pg_temp.as_user(uo, format('select public.fin_cash_flow(%L, %L) -> ''vouchers_unpriced''', org, co)) <> '{"count": 1, "pence": 15000}' then v := v || ' flow'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('T5' || v); end if;
+
+  -- H8 no name, code or person in an answer, an error or the audit; no amount in the audit
+  v := ''; j := pg_temp.held(uo, org, null, '2026-12-01');
+  if j::text ~* 'robin|sam and|wedding|D-1|SPA-' or exists (select 1 from public.spa_vouchers x where x.organisation_id = org and j::text like '%' || x.code || '%') then v := v || ' answer'; end if;
+  select string_agg(a.action || ' ' || a.changes::text, ' ') into r from public.audit_logs a where a.organisation_id = org and a.entity_type = 'fin_held_typed'; if r is null or r not like '%insert {"fields": ["tips"]}%' or r not like '%delete%' or r ~ '000' then v := v || ' audit ' || coalesce(r, 'none'); end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('H8' || v); end if;
+
+  -- H10 another business, another property and a session without the second step see nothing; nobody reaches the table
+  v := '';
+  foreach r in array array[pg_temp.held(ub, org, loc, '2026-12-01') ->> 'error', pg_temp.held(ug, org, loc2, '2026-12-01') ->> 'error', pg_temp.held(ug, org, null, '2026-12-01') ->> 'error', pg_temp.held(uo, org, loc, '2026-12-01', 'aal1') ->> 'error',
+                           pg_temp.save(ub, org, loc, 'tips', '2026-12-01', 1), pg_temp.save(ug, org, loc2, 'tips', '2026-12-01', 1), pg_temp.as_user(uo, 'select count(*) from private.fin_held_typed')] loop
+    if r is null or r not like 'ERR:42501%' then v := v || ' let in: ' || coalesce(r, 'null'); end if;
+  end loop;
+  if pg_temp.held(uo, org_b, null, '2026-12-01') ->> 'error' is null or pg_temp.sum(pg_temp.held(ub, org_b, null, '2026-12-01')) <> 0 then v := v || ' other business'; end if;
+  if has_function_privilege('anon', 'public.fin_money_held(uuid, uuid, date)', 'execute') or has_function_privilege('anon', 'public.fin_save_held(uuid, uuid, text, date, bigint, bigint)', 'execute') then v := v || ' anon'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('H10' || v); end if;
+
+  -- T6 what can't be saved is refused with words; two people at once
+  v := '';
+  foreach r in array array[pg_temp.save(uo, org, loc, 'tips', '2026-12-16', 1), pg_temp.save(uo, org, loc, 'tips', '2026-12-01', -1), pg_temp.save(uo, org, loc, 'bribes', '2026-12-01', 1), pg_temp.save(uo, org, null, 'tips', '2026-12-01', 1), pg_temp.save(uo, org, loc, 'tips', null, 1),
+                           pg_temp.save(uo, org, loc, 'room_deposits', '2026-10-31', 1), pg_temp.held(uo, org, loc, '2027-01-01') ->> 'error', pg_temp.held(uo, org, loc, null) ->> 'error'] loop
+    if r is null or r not like 'ERR:22023:%' then v := v || ' accepted: ' || coalesce(r, 'null'); end if;
+  end loop;
+  if v = '' then passed := passed + 1; else fails := fails || ('T6' || v); end if;
+
+  -- T7 a second company has its own: vouchers that are good everywhere belong to the whole business only
+  v := ''; insert into private.fin_companies (organisation_id, name) values (org, 'Second Ltd') returning id into co2; insert into private.fin_location_companies (organisation_id, location_id, company_id) values (org, loc, co), (org, loc2, co2) on conflict (location_id) do update set company_id = excluded.company_id;
+  perform pg_temp.start(co, org, '2026-12-10'), pg_temp.start(co2, org, '2026-12-10'); r := pg_temp.save(uo, org, loc2, 'tips', '2026-12-02', 1100);
+  if pg_temp.flow(uo, org, co2, '2026-12-15') <> pg_temp.sum(pg_temp.held(uo, org, loc2, '2026-12-01')) then v := v || ' two ' || pg_temp.flow(uo, org, co2, '2026-12-15'); end if;
+  if pg_temp.flow(uo, org, co, '2026-12-15') <> pg_temp.sum(pg_temp.held(uo, org, loc, '2026-12-01')) then v := v || ' one ' || pg_temp.flow(uo, org, co, '2026-12-15') || ' ' || pg_temp.sum(pg_temp.held(uo, org, loc, '2026-12-01')); end if;
+  n := pg_temp.sum(pg_temp.held(uo, org, null, '2026-12-01')); perform pg_temp.voucher(org, null, 5000, 5000, '2026-12-01', '2027-12-31');
+  if pg_temp.sum(pg_temp.held(uo, org, null, '2026-12-01')) <> n + 5000 or (pg_temp.held(uo, org, loc, '2026-12-01') ->> 'elsewhere')::boolean is not true then v := v || ' elsewhere'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('T7' || v); end if;
+
+  -- H11 a voucher is issued as before, without a word about the price; with one it is kept; free is £0; nonsense is refused
+  v := '';
+  k := format('select public.spa_issue_voucher(%L, %L::jsonb || ', org, jsonb_build_object('kind', 'value', 'value_pence', 5000, 'location_id', loc, 'expires_on', (now() at time zone 'Europe/London')::date + 365));
+  r := pg_temp.as_user(uo, k || '''{}'')'); if r like 'ERR%' or not exists (select 1 from public.spa_vouchers x where x.id = (r::jsonb ->> 'id')::uuid and x.balance_pence = 5000 and x.paid_pence is null and x.paid_on is null and x.paid_by is null) then v := v || ' as before ' || r; end if;
+  r := pg_temp.as_user(uo, k || '''{"paid_pence": 4000, "paid_by": "card"}'')'); if r like 'ERR%' or not exists (select 1 from public.spa_vouchers x where x.id = (r::jsonb ->> 'id')::uuid and x.paid_pence = 4000 and x.paid_on = (now() at time zone 'Europe/London')::date and x.paid_by = 'card') then v := v || ' paid ' || r; end if;
+  r := pg_temp.as_user(uo, k || '''{"paid_pence": 0, "paid_by": "card"}'')'); if r like 'ERR%' or not exists (select 1 from public.spa_vouchers x where x.id = (r::jsonb ->> 'id')::uuid and x.paid_pence = 0 and x.paid_on is null and x.paid_by is null) then v := v || ' free ' || r; end if;
+  foreach r in array array['{"paid_pence": -1}', '{"paid_pence": 1000001}', '{"paid_pence": "x"}', '{"paid_pence": 1, "paid_by": "gold"}', '{"paid_pence": 1, "paid_on": "2099-01-01"}'] loop if pg_temp.as_user(uo, k || quote_literal(r) || ')') not like 'ERR:22023:%' then v := v || ' accepted ' || r; end if; end loop;
+  delete from public.organisation_modules x where x.organisation_id = org and x.module_key = 'finance';
+  r := pg_temp.as_user(uo, k || '''{}'')'); if r like 'ERR%' then v := v || ' Finance off ' || r; end if;
+  insert into public.organisation_modules (organisation_id, module_key) values (org, 'finance');
+  if v = '' then passed := passed + 1; else fails := fails || ('H11' || v); end if;
+
+  -- H12 the download is recorded, for a person who can see the page
+  v := ''; r := pg_temp.as_user(ug, format('select public.log_export(%L, ''money_held'', %L)', org, jsonb_build_object('location_id', loc))); if r like 'ERR%' then v := v || ' ' || r; end if;
+  if pg_temp.as_user(ug, format('select public.log_export(%L, ''money_held'', %L)', org, jsonb_build_object('location_id', loc2))) not like 'ERR:42501%' then v := v || ' another property'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('H12' || v); end if;
+
+  -- H9 Events and Spa off: not connected, not £0, and nothing held back for them
+  v := ''; delete from public.organisation_modules x where x.organisation_id = org and x.module_key in ('events', 'spa'); j := pg_temp.held(uo, org, null, '2026-12-01');
+  foreach k in array array['event_deposits', 'spa_vouchers'] loop if pg_temp.k(j, k) is distinct from '? + 0 - 0 - 0 - 0 = ? not_connected' then v := v || ' ' || coalesce(pg_temp.k(j, k), 'null'); end if; end loop;
+  if j -> 'unpriced' ->> 'count' <> '0' or j -> 'no_sale' ->> 'count' <> '0' or j -> 'ran_out' <> '[]' then v := v || ' the rest'; end if;
+  if pg_temp.flow(uo, org, co, '2026-12-15') <> pg_temp.sum(pg_temp.held(uo, org, loc, '2026-12-01')) then v := v || ' flow'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('H9' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE MONEY HELD TESTS % of %: %', passed, passed + cardinality(fails), array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE MONEY HELD TESTS PASSED (%/%)', passed, passed;
+end;
+$t$;

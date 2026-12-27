@@ -218,9 +218,28 @@ export default async function CashSetupPage({
                 <DaysForm {...at} settings={s} />
               </OpenRow>
               <OpenRow
-                {...row("tips", s.tips_owed_pence === null ? null : pounds(s.tips_owed_pence))}
+                {...row(
+                  "tips",
+                  cash.tips_held
+                    ? t("tips.word")
+                    : s.tips_owed_pence === null
+                      ? null
+                      : pounds(s.tips_owed_pence),
+                )}
               >
-                <TipsForm {...at} settings={s} today={today} />
+                {cash.tips_held ? (
+                  <p>
+                    {t("tips.held")}{" "}
+                    <Link
+                      href={`/app/${slug}/finance/money-held`}
+                      className="text-accent-text inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                    >
+                      {t("tips.open")}
+                    </Link>
+                  </p>
+                ) : (
+                  <TipsForm {...at} settings={s} today={today} />
+                )}
               </OpenRow>
             </OpenRows>
           </TintBox>

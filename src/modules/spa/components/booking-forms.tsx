@@ -16,6 +16,7 @@ import {
   setWaitlistStatusAction,
   voidVoucherAction,
 } from "../actions";
+import { PAID_BY } from "../voucher-price";
 import type { SpaBooking, SpaPackage, SpaTreatment, SpaWaitlistEntry } from "../data";
 
 function Hidden({ values }: { values: Record<string, string> }) {
@@ -261,12 +262,16 @@ export async function IssueVoucherForm({
   locationName,
   treatments,
   minExpiry,
+  askPrice,
 }: {
   orgSlug: string;
   locationId: string;
   locationName: string;
   treatments: SpaTreatment[];
+  /** Today. */
   minExpiry: string;
+  /** With Finance the price is asked for, because it is money held until the voucher is used. */
+  askPrice: boolean;
 }) {
   const t = await getTranslations("spa.vouchers");
   return (
@@ -315,6 +320,33 @@ export async function IssueVoucherForm({
         >
           <Input name="buyerName" maxLength={80} autoComplete="off" />
         </Field>
+        {askPrice ? (
+          <>
+            <Field id="spa-v-paid" label={t("paid.title")}>
+              <Select name="paid" defaultValue="" required>
+                <option value="">{t("choose")}</option>
+                <option value="paid">{t("paid.paid")}</option>
+                <option value="free">{t("paid.free")}</option>
+              </Select>
+            </Field>
+            <Field id="spa-v-price" label={t("paid.price")} hint={t("paid.priceHint")}>
+              <Input name="price" inputMode="decimal" maxLength={12} autoComplete="off" />
+            </Field>
+            <Field id="spa-v-paid-on" label={t("paid.on")}>
+              <Input name="paidOn" type="date" max={minExpiry} defaultValue={minExpiry} />
+            </Field>
+            <Field id="spa-v-paid-by" label={t("paid.by")}>
+              <Select name="paidBy" defaultValue="">
+                <option value="">{t("choose")}</option>
+                {PAID_BY.map((by) => (
+                  <option key={by} value={by}>
+                    {t(`paid.methods.${by}`)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </>
+        ) : null}
       </div>
       <SubmitButton size="md" className="self-start">
         {t("issue")}

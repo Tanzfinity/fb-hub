@@ -1417,6 +1417,8 @@ export type Database = {
         code: string; kind: "value" | "treatment"; value_pence: number | null; treatment_id: string | null;
         purpose: "single" | "multi"; issued_at: string; expires_on: string; buyer_name: string | null;
         balance_pence: number; status: "active" | "void" | "used"; voided_reason: string | null;
+        paid_pence: number | null; paid_on: string | null; paid_by: "cash" | "card" | "bank" | "room" | "other" | null;
+        voided_on: string | null;
         issued_by: string | null; updated_at: string;
       }>;
       spa_voucher_redemptions: Tbl<{
@@ -3457,6 +3459,21 @@ export type Database = {
           p_month: string;
           p_food_pence: number | null;
           p_drink_pence: number | null;
+        };
+        Returns: undefined;
+      };
+      fin_money_held: {
+        Args: { p_org: string; p_location: string | null; p_month: string };
+        Returns: Json;
+      };
+      fin_save_held: {
+        Args: {
+          p_org: string;
+          p_location: string;
+          p_kind: string;
+          p_on: string;
+          p_pence: number | null;
+          p_was_pence?: number | null;
         };
         Returns: undefined;
       };

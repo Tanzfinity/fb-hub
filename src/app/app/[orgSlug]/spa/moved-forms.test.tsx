@@ -252,7 +252,7 @@ describe("lists with their add form behind a button", () => {
     expect(across(html, forms)).toMatchInlineSnapshot(`
       [
         "orgSlug=x code",
-        "orgSlug=x kind locationId value treatmentId expiresOn purpose buyerName",
+        "orgSlug=x kind locationId value treatmentId expiresOn purpose buyerName paid price paidOn paidBy",
         "orgSlug=x voucherId=00000000-0000-4000-8000-000000000053 reason",
       ]
     `);

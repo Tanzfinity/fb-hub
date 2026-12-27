@@ -77,7 +77,7 @@ begin
   if v = 'ok ok 42501 42501 42501 42501 42501' then passed := passed + 1; else fails := fails || ('X6 ' || v); end if;
 
   -- X7 key figures and the gross profit: the same, and never the whole business for somebody at one property
-  foreach k in array array['key_figures', 'gross_profit'] loop
+  foreach k in array array['key_figures', 'gross_profit', 'money_held'] loop
     v := pg_temp.log_as(uo, org, '{}', k) || ' ' || pg_temp.log_as(ug, org, jsonb_build_object('location_id', loc), k) || ' '
       || pg_temp.log_as(ug, org, jsonb_build_object('location_id', loc2), k) || ' ' || pg_temp.log_as(ug, org, '{}', k) || ' '
       || pg_temp.log_as(uo, org, '{}', k, 'aal1') || ' ' || pg_temp.log_as(us, org, '{}', k) || ' ' || pg_temp.log_as(ub, org, '{}', k);

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "@/components/ui/link";
+import { showOpenTab } from "@/components/ui/show-open-tab";
 import { cn } from "@/lib/utils";
 
 /** The first screens a person can choose from, beside the title. One is no choice, so it shows nothing. */
@@ -11,7 +14,7 @@ export function ViewSwitch({
 }) {
   if (views.length < 2) return null;
   return (
-    <nav aria-label={label} className="max-w-full overflow-x-auto">
+    <nav ref={showOpenTab} aria-label={label} className="max-w-full overflow-x-auto">
       <ul className="border-input bg-surface flex w-max rounded-full border p-0.5">
         {views.map((v) => (
           <li key={v.href}>

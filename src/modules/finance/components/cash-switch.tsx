@@ -12,7 +12,7 @@ export async function CashSwitch({
 }: {
   ws: Workspace;
   setup: Pick<FinanceSetup, "whole_business" | "sees_pay">;
-  at: "close" | "bills" | "cash";
+  at: "close" | "bills" | "cash" | "held";
 }) {
   const t = await getTranslations("finance.close.switch");
   const base = `/app/${ws.organisation.slug}/finance`;
@@ -28,6 +28,7 @@ export async function CashSwitch({
         ...(mayOpenCash(ws, setup)
           ? [{ href: `${base}/cash-flow`, label: t("cash"), active: at === "cash" }]
           : []),
+        { href: `${base}/money-held`, label: t("held"), active: at === "held" },
       ]}
     />
   );

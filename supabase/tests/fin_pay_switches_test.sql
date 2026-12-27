@@ -237,6 +237,7 @@ begin
     -- the gross profit: what stock was worth, and how much of the sales was food
     'fin_save_stock_value select public.fin_save_stock_value(@org, @loc, ''stock_food'', ''2026-05-31'', 100000)', 'fin_save_stock_value select public.fin_save_stock_value(@org, @loc, ''stock_food'', ''2026-06-30'', 1)',
     'fin_save_food_split select public.fin_save_food_split(@org, @loc, ''2026-06-01'', null, null)', 'fin_gross_profit select public.fin_gross_profit(@org, @loc, ''2026-06-01'') ->> ''month''',
+    'fin_money_held select public.fin_money_held(@org, @loc, ''2026-06-01'') ->> ''month''', 'fin_save_held select public.fin_save_held(@org, @loc, ''tips'', ''2026-06-01'', null)',
     -- the daily close: how a property counts its tills
     'fin_save_close_setup select public.fin_save_close_setup(@org, @loc, ''{"from_day": "2026-07-01", "count_window_days": 3}'')',
     'fin_hand_in_count select public.fin_hand_in_count(@org, t.id, ''2026-07-02'', gen_random_uuid(), ''{"notes": {"5000": 3}, "coins_pence": 100, "paid_out": [{"what": "Temp", "pence": 500}]}'') from (select (x ->> ''id'')::uuid as id from jsonb_array_elements(public.fin_close_setup(@org, @loc) -> ''tills'') x limit 1) t',

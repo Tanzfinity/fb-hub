@@ -312,13 +312,17 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             inside: [
               { key: "financeDays", path: "/finance/daily-close" },
               { key: "financeBills", path: "/finance/costs" },
+              { key: "financeHeld", path: "/finance/money-held" },
             ],
           },
           {
             key: "financeCosts",
             path: "/finance/costs",
             show: (g) => finance(g) && !g.can("finance.cash"),
-            inside: [{ key: "financeDays", path: "/finance/daily-close" }],
+            inside: [
+              { key: "financeDays", path: "/finance/daily-close" },
+              { key: "financeHeld", path: "/finance/money-held" },
+            ],
           },
           {
             key: "financeCount",

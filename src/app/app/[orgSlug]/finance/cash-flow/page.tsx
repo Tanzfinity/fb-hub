@@ -38,6 +38,7 @@ import { CashSwitch } from "@/modules/finance/components/cash-switch";
 import { DownloadMenu } from "@/modules/finance/components/download-menu";
 import { pounds, signedPounds } from "@/modules/finance/dash-words";
 import { loadSetup } from "@/modules/finance/data";
+import { exact } from "@/modules/finance/day-words";
 import { monthOptions } from "@/modules/finance/months";
 import { cashGate } from "@/modules/finance/open";
 import type { Say } from "@/modules/finance/pl-words";
@@ -94,25 +95,25 @@ export default async function CashFlowPage({
             : t("descriptionNone")
         }
         actions={
-          <>
-            <CashSwitch ws={ws} setup={setup} at="cash" />
-            {flow?.balance && !form ? (
-              <>
-                <Button asChild variant="secondary" size="lg">
-                  <Link href={`${base}${query({ new: "plan" })}`}>{t("addPlan")}</Link>
-                </Button>
-                <Button asChild size="lg">
-                  <Link href={`${base}${query({ new: "balance" })}`}>{t("newBalance")}</Link>
-                </Button>
-              </>
-            ) : null}
-          </>
+          flow?.balance && !form ? (
+            <>
+              <Button asChild variant="secondary" size="lg">
+                <Link href={`${base}${query({ new: "plan" })}`}>{t("addPlan")}</Link>
+              </Button>
+              <Button asChild size="lg">
+                <Link href={`${base}${query({ new: "balance" })}`}>{t("newBalance")}</Link>
+              </Button>
+            </>
+          ) : undefined
         }
       />
       {flow?.balance && !form ? (
         <Top flow={flow} t={tf} links={{ base: finance, setup: `${base}/setup${query({})}` }} />
       ) : null}
       <FinanceTabs ws={ws} />
+      <div>
+        <CashSwitch ws={ws} setup={setup} at="cash" />
+      </div>
       {flow && several ? (
         <form method="get" className="flex max-w-sm flex-col gap-2">
           <Label htmlFor="cash-company">{t("company")}</Label>
@@ -361,16 +362,32 @@ function Forecast({
             </OpenRows>
           </TintBox>
         ) : null}
-        {flow.gaps.length ? (
+        {flow.gaps.length || flow.vouchers_unpriced.count ? (
           <TintBox
             id="missing"
             heading="h2"
             tone="cream"
             className="order-3 lg:order-none"
             title={t("cash.missing.title")}
-            count={flow.gaps.length}
+            count={flow.gaps.length + (flow.vouchers_unpriced.count ? 1 : 0)}
           >
             <ul className="divide-border border-border divide-y border-t">
+              {flow.vouchers_unpriced.count ? (
+                <li className="px-5 py-2.5">
+                  <p>
+                    {t("cash.unpriced", {
+                      count: flow.vouchers_unpriced.count,
+                      amount: exact(flow.vouchers_unpriced.pence),
+                    })}
+                  </p>
+                  <Link
+                    href={`${links.base}/money-held`}
+                    className="text-accent-text inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                  >
+                    {t("cash.setup.tips.open")}
+                  </Link>
+                </li>
+              ) : null}
               {flow.gaps.map((g, i) => (
                 <li key={i} className="px-5 py-2.5">
                   <p>{gapWords(t, g)}</p>

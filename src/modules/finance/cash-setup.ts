@@ -59,6 +59,8 @@ export type CashSetup = {
   balance: { on_day: string; pence: number; has_day: boolean; overdraft: number } | null;
   plans: CashPlan[];
   today: string;
+  /** A property wrote its tips down in Money held, and those count. */
+  tips_held: boolean;
 };
 export type LateInvoice = {
   id: string;
@@ -73,7 +75,10 @@ export type CashFlow = CashSetup & {
   moves: CashMove[];
   gaps: CashGap[];
   deposits: { event_day: string; pence: number }[];
+  /** Money held for others besides deposits of events and tips. */
   vouchers: number;
+  /** Vouchers without a recorded price: their value, in no total. */
+  vouchers_unpriced: { count: number; pence: number };
   /** Purchases that wait for a decision: not in the forecast. */
   asked: { id: string; name: string; day: string; pence: number }[];
   late: LateInvoice[];

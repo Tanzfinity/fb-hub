@@ -71,6 +71,13 @@ export default async function SpaVouchersPage({
         })
       : t("valueVoucher", { balance: formatPence(v.balance_pence) });
   const base = `/app/${ws.organisation.slug}/spa/vouchers`;
+  const hasFinance = ws.enabledModules.has("finance");
+  const paid = (pence: number | null) =>
+    pence === null
+      ? t("paid.notRecorded")
+      : pence
+        ? t("paid.was", { amount: formatPence(pence) })
+        : t("paid.wasFree");
   const issuing = canManage && sp.new === "1";
   const expired = (expires: string) => expires < today;
 
@@ -98,6 +105,7 @@ export default async function SpaVouchersPage({
               locationName={current.name}
               treatments={setup.treatments.filter((tr) => !tr.archived_at)}
               minExpiry={today}
+              askPrice={hasFinance}
             />
             <Button asChild variant="secondary" className="self-start">
               <Link href={base}>{tc("cancel")}</Link>
@@ -122,6 +130,7 @@ export default async function SpaVouchersPage({
                 title: <span className="tracking-wider">{v.code}</span>,
                 meta: [
                   describe(v),
+                  hasFinance ? paid(v.paid_pence) : null,
                   t("expiresOn", { date: formatDate(v.expires_on) }),
                   v.location_id ? null : t("allProperties"),
                   v.buyer_name ? t("boughtBy", { name: v.buyer_name }) : null,

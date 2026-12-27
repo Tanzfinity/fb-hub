@@ -18,6 +18,7 @@ import {
 } from "./booking";
 import { seenRows } from "./diary-schemas";
 import { toImportRows } from "./import";
+import { voucherPrice } from "./voucher-price";
 import {
   bookingSettingsSchema,
   capacitySchema,
@@ -837,6 +838,8 @@ export async function issueVoucherAction(_: ActionResult, fd: FormData) {
     if (d.kind === "treatment" && !d.treatmentId) {
       throw new ActionError(t("vouchers.treatmentNeeded"));
     }
+    const price = voucherPrice(Object.fromEntries(fd), ws.enabledModules.has("finance"));
+    if (!price) throw new ActionError(t("vouchers.paid.needed"));
     const { data, error } = await supabase.rpc("spa_issue_voucher", {
       p_org: ws.organisation.id,
       p_payload: {
@@ -847,6 +850,7 @@ export async function issueVoucherAction(_: ActionResult, fd: FormData) {
         expires_on: d.expiresOn,
         buyer_name: d.buyerName,
         purpose: d.purpose,
+        ...price,
       } as unknown as Json,
     });
     if (error) return spaDbError(error);

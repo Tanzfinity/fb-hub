@@ -58,6 +58,8 @@ const flow = (over: Partial<CashFlow> = {}): CashFlow => ({
   balance: { on_day: "2026-12-24", pence: 8_400_000, has_day: true, overdraft: 0 },
   plans: [],
   today: "2026-12-28",
+  tips_held: false,
+  vouchers_unpriced: { count: 0, pence: 0 },
   moves: [move({ pence: -1_800_000 })],
   gaps: [],
   deposits: [{ event_day: "2027-06-01", pence: 400_000 }],
