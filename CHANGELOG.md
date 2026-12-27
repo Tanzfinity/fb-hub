@@ -2,13 +2,27 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Soft 3D on the computer app: cards, charts and reports (27/12/2026, not live yet)
+## Soft 3D on the computer app (27/12/2026, not live yet)
 
-- Every box on every workspace page stands out in soft 3D, with one edge a box: a box inside another stays flat. Chart bars are solid, at the same heights as before. Lines, budgets, forecasts and guests' money stay flat.
-- Figure cards on Home, Finance, CAPEX, Cash flow and the area pages. A card that opens a page lifts under the pointer and goes down when pressed; one that opens nothing stays still.
-- Every report is on its own soft card, with the same words, count, Open and Download. The number beside a group now counts all its reports: Operations said 12 above 13.
-- Home's four figures open the page behind them; with All properties, Reports, which adds them up too. New page "Operational health": the score and each area's part in it, from the figures Home already read.
-- From 768 px on screen only. Phones and printed pages keep their look. People who ask for less movement, more contrast or forced colours get the cards without it.
+The look the owner approved from pictures. From 768 px on screen only: phones (except the spa diary's "booked" colour) and printed pages keep their look. No database change.
+
+- **Boxes:** every box on every workspace page stands out in soft 3D, with one edge a box: a box inside another stays flat.
+- **Figure cards** on Home, Finance, CAPEX, Cash flow and the area pages. A card that opens a page lifts under the pointer and goes down when pressed; one that opens nothing stays still.
+- **Charts:** solid bars, rings and gauges at the same sizes as before. Lines, budgets, forecasts and guests' money stay flat.
+- **Reports:** every report is on its own soft card, with the same words, count, Open and Download.
+- **Rota:** shifts are solid blocks in a stronger shade of their department's colour, in the week and on the day view, and departments are tabs with a small picture. A block being dragged is raised. Drafts, unsaved and changed shifts, warnings and Spotlight keep their own marks, and the three dots of a shift's menu have a plate, so they show on every colour.
+- **Spa diary:** bookings are solid blocks. Booked is peach in place of gold, on phones too. Statuses are still written in words.
+- **Less movement, more contrast and forced colours** get the pages without the 3D; the rota then tells states apart by the kind of line.
+
+Also new:
+
+- Home's four figures open the page behind them; with All properties, a figure whose page shows one property opens Reports, which adds them up too. New page "Operational health": the score and each area's part in it, from the figures Home already read.
+
+Fixed on the way:
+
+- The number beside a group on Reports now counts all its reports: Operations said 12 above 13.
+- Home's optional card "Last week": the change of one figure was printed over the next one.
+- 26 help pictures of Home, Reports, the rota and the spa diary were taken again.
 
 ## Payroll report: checks in words (27/12/2026, not live yet)
 
