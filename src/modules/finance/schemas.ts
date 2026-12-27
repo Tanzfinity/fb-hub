@@ -42,7 +42,7 @@ const isDay = (v: string) => {
     /^20\d{2}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(v)
   );
 };
-const day = (message: string) => z.string(message).refine(isDay, message);
+export const day = (message: string) => z.string(message).refine(isDay, message);
 export const month = (message: string) => day(message).refine((v) => v.endsWith("-01"), message);
 
 /** A property, or null for the whole business. An empty choice is refused. */
@@ -51,7 +51,7 @@ export const place = z
   .refine((v) => v === WHOLE_BUSINESS || z.uuid().safeParse(v).success, "property")
   .transform((v) => (v === WHOLE_BUSINESS ? null : v));
 
-const pounds = (message: string, { min }: { min: number }) =>
+export const pounds = (message: string, { min }: { min: number }) =>
   z
     .unknown()
     .optional()

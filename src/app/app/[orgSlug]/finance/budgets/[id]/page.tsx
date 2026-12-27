@@ -503,7 +503,7 @@ function Lines({
   const more = edits
     ? linesToAdd(
         lines,
-        LINE_KEYS.map((key) => ({
+        LINE_KEYS.filter((key) => key !== "asset_sales").map((key) => ({
           key,
           section: lineSection(key),
           by_area: BY_AREA.has(lineSection(key)),

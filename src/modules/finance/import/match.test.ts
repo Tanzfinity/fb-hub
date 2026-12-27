@@ -19,6 +19,8 @@ describe("suggest", () => {
     ["Rent", null, "rent", "shared"],
     ["Depreciation of equipment", null, "depreciation", "shared"],
     ["Bank interest received", null, "interest_received", "shared"],
+    ["Profit on disposal of fixed assets", "Other income", "asset_sales", "shared"],
+    ["Loss on sale of equipment", "Overheads", "asset_sales", "shared"],
     ["Loan interest", null, "interest_paid", "shared"],
     ["Corporation tax", null, "tax", "shared"],
     ["Trade debtors", null, LEFT_OUT, "shared"],

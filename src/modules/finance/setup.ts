@@ -94,6 +94,8 @@ export type FinanceSetup = {
     first_views: Record<string, string>;
     /** From this month the business records which bills are paid; null: it doesn't. */
     payments_from: string | null;
+    /** From this month depreciation comes from the list of what the business owns; null: it is typed. */
+    assets_from: string | null;
     set_up_at: string | null;
     steps_done: string[];
   };
@@ -240,7 +242,11 @@ export const isPayLine = (line: string) =>
 export const costLines = (s: FinanceSetup): SetupLine[] =>
   s.lines.filter(
     (l) =>
-      l.section !== "sales" && !isPayLine(l.key) && (l.section !== "below" || s.whole_business),
+      l.section !== "sales" &&
+      !isPayLine(l.key) &&
+      // It comes from the list of what the business owns, or from the accounts.
+      l.key !== "asset_sales" &&
+      (l.section !== "below" || s.whole_business),
   );
 
 /** Wages that are typed in as a bill or a monthly cost. They say how many people they are for. */

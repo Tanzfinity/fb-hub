@@ -100,6 +100,19 @@ describe("buildStatement", () => {
     expect(s.missing).toEqual([]);
   });
 
+  it.each([-2_300, 900])(
+    "counts £%i from selling something below EBITDA, from the top and from the bottom",
+    (pounds) => {
+      const s = buildStatement([...EXAMPLE, row("shared", "asset_sales", pounds)]);
+      expect(s.ebitda).toEqual(ok(270_000, 1_350));
+      expect(s.assetSales.pence).toBe(pounds * 100);
+      expect(s.profitBeforeTax.pence).toBe((140_000 + pounds) * 100);
+      expect(s.netProfit.pence).toBe((106_650 + pounds) * 100);
+      expect(s.ebitdaFromBottom).toEqual(s.ebitda);
+      expect(s.agrees).toBe(true);
+    },
+  );
+
   it("adds several months and properties together", () => {
     const s = buildStatement([
       ...EXAMPLE,
@@ -469,7 +482,13 @@ describe("LINE_KEYS", () => {
     const seed = sql.slice(sql.indexOf("insert into private.fin_lines"));
     const rows = [
       ...seed.slice(0, seed.indexOf(";")).matchAll(/\('([a-z_]+)', '([a-z]+)', (\d+)\)/g),
-    ].sort((a, b) => Number(a[3]) - Number(b[3]));
-    expect(rows.map((r) => r[1])).toEqual(LINE_KEYS);
+    ].map((m) => [m[1], Number(m[3]) * 10] as const);
+    // Added later, with its place written out.
+    const later = readFileSync("supabase/migrations/20270112100040_fin_assets.sql", "utf8");
+    const [, key, sort] =
+      /insert into private\.fin_lines .* values \('([a-z_]+)', '[a-z]+', (\d+)/.exec(later)!;
+    expect(
+      [...rows, [key, Number(sort)] as const].sort((a, b) => a[1] - b[1]).map((r) => r[0]),
+    ).toEqual(LINE_KEYS);
   });
 });

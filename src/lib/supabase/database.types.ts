@@ -3341,6 +3341,136 @@ export type Database = {
         Args: { p_org: string; p_bill: string; p_owed?: boolean };
         Returns: undefined;
       };
+      fin_ask_more: {
+        Args: { p_org: string; p_id: string; p_pence: number; p_reason: string; p_seen: number };
+        Returns: undefined;
+      };
+      fin_assets: {
+        Args: { p_org: string; p_location: string | null };
+        Returns: {
+          id: string;
+          location_id: string | null;
+          company_id: string;
+          purchase_id: string | null;
+          equipment_id: string | null;
+          name: string;
+          area: string;
+          bought_on: string | null;
+          in_use_from: string;
+          cost_pence: number;
+          end_value_pence: number;
+          life_months: number;
+          written_down_pence: number | null;
+          intangible: boolean;
+          value_pence: number;
+          month_pence: number;
+          months_left: number;
+          caught_up_in: string | null;
+          gone_on: string | null;
+          gone_reason: string | null;
+          sold_pence: number | null;
+          result_pence: number | null;
+          fixed: boolean;
+          seen: string;
+        }[];
+      };
+      fin_capex_check: {
+        Args: { p_org: string; p_company: string; p_year: string };
+        Returns: Json;
+      };
+      fin_decide_more: {
+        Args: { p_org: string; p_id: string; p_yes: boolean; p_reason: string | null; p_seen: number; p_confirm?: boolean };
+        Returns: undefined;
+      };
+      fin_end_order: {
+        Args: { p_org: string; p_order: string; p_how: string };
+        Returns: undefined;
+      };
+      fin_keep_asset: {
+        Args: { p_org: string; p_id: string };
+        Returns: undefined;
+      };
+      fin_link_bill: {
+        Args: { p_org: string; p_bill: string; p_purchase: string | null; p_order?: string | null };
+        Returns: undefined;
+      };
+      fin_move_purchase: {
+        Args: { p_org: string; p_id: string; p_to: string; p_reason: string | null; p_seen: number; p_confirm?: boolean; p_on?: string | null };
+        Returns: undefined;
+      };
+      fin_purchase: {
+        Args: { p_org: string; p_id: string };
+        Returns: Json;
+      };
+      fin_purchase_bills: {
+        Args: { p_org: string; p_id: string };
+        Returns: {
+          id: string;
+          supplier_name: string;
+          reference: string | null;
+          bill_date: string;
+          net_pence: number;
+          is_credit: boolean;
+          is_capital: boolean;
+        }[];
+      };
+      fin_purchase_budget: {
+        Args: { p_org: string; p_location: string | null; p_year: string | null };
+        Returns: Json;
+      };
+      fin_purchases: {
+        Args: { p_org: string; p_location: string | null; p_year: string };
+        Returns: {
+          id: string;
+          location_id: string | null;
+          name: string;
+          area: string;
+          kind: string;
+          stage: string;
+          planned_month: string;
+          needed_by: string | null;
+          cost_pence: number;
+          budget_pence: number | null;
+          approved_pence: number | null;
+          more_pence: number | null;
+          billed_pence: number;
+          on_order_pence: number;
+          still_needed_pence: number;
+          expected_pence: number;
+          paid_pence: number | null;
+          asked_at: string | null;
+          in_use_from: string | null;
+          earlier: boolean;
+        }[];
+      };
+      fin_remove_asset: {
+        Args: { p_org: string; p_id: string; p_on: string | null; p_sold_pence: number | null; p_reason: string; p_seen: string };
+        Returns: undefined;
+      };
+      fin_save_asset: {
+        Args: { p_org: string; p: Json };
+        Returns: string;
+      };
+      fin_save_capex_check: {
+        Args: { p_org: string; p_company: string; p_year: string; p_opening: number; p_closing: number; p_depreciation: number; p_gone: number };
+        Returns: undefined;
+      };
+      fin_save_order: {
+        Args: { p_org: string; p_id: string; p: Json };
+        Returns: string;
+      };
+      fin_save_purchase: {
+        Args: { p_org: string; p: Json };
+        Returns: string;
+      };
+      fin_save_review: {
+        Args: { p_org: string; p_id: string; p_months: number; p_benefit_pence: number; p_note: string | null };
+        Returns: undefined;
+      };
+      fin_set_still_needed: {
+        Args: { p_org: string; p_id: string; p_pence: number | null; p_seen: number };
+        Returns: undefined;
+      };
       fin_bill_payments: {
         Args: { p_org: string; p_bill: string };
         Returns: {

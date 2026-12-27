@@ -44,6 +44,7 @@ const setup = (over: Partial<FinanceSetup["settings"]> = {}, whole = true): Fina
     site_profit_leaves_out: ["property"],
     first_views: {},
     payments_from: null,
+    assets_from: null,
     set_up_at: null,
     steps_done: [],
     ...over,

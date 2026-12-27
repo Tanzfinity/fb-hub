@@ -69,6 +69,7 @@ export const PL_ROWS = [
   "property",
   "oneOff",
   "writtenOff",
+  "assetSales",
   "interest",
   "tax",
   "unmatched",
@@ -478,6 +479,9 @@ export function buildView(
                   -1,
                   figure(st.depreciationAmortisation, isOneOf("depreciation", "amortisation")),
                 ),
+                ...(rows.some((r) => r.line === "asset_sales")
+                  ? [term("assetSales", 1, figure(st.assetSales, isOneOf("asset_sales")))]
+                  : []),
                 term(
                   "interest",
                   -1,

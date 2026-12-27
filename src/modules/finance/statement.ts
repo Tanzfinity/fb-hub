@@ -52,6 +52,7 @@ const LINE_SECTIONS = {
   management_fees: "property",
   depreciation: "below",
   amortisation: "below",
+  asset_sales: "below",
   interest_paid: "below",
   interest_received: "below",
   tax: "below",
@@ -77,8 +78,10 @@ const ADDS: ReadonlySet<string> = new Set<LineKey>([
   "sales_spa",
   "sales_other",
   "interest_received",
+  // Money received less the value it had left: a loss is below £0.
+  "asset_sales",
 ]);
-/** More of it is better: sales, and interest received. */
+/** More of it is better: sales, interest received, and what selling something the business owned brought. */
 export const addsToProfit = (line: LineKey) => ADDS.has(line);
 /**
  * Below EBITDA: a month without a row for one of these has not been answered. Nobody can assume that there is no
@@ -199,6 +202,7 @@ export type Statement = {
   ebitda: Figure;
   adjustedEbitda: Figure;
   depreciationAmortisation: Figure;
+  assetSales: Figure;
   /** Paid less received. */
   interest: Figure;
   profitBeforeTax: Figure;
@@ -331,7 +335,8 @@ export function buildStatement(rows: FinRow[], inUse?: (month: string) => string
   const ebitda = minus(ebitdaBeforeRent, line("rent"));
   const writtenOff = plus(needed("depreciation"), line("amortisation"));
   const interest = minus(needed("interest_paid"), line("interest_received"));
-  const beforeTax = minus(ebitda, writtenOff, interest);
+  const assetSales = line("asset_sales");
+  const beforeTax = minus(plus(ebitda, assetSales), writtenOff, interest);
   const tax = needed("tax");
   const net = minus(beforeTax, tax, unmatched);
   // The bottom figure does not use anything above: every row once, by its sign.
@@ -339,7 +344,10 @@ export function buildStatement(rows: FinRow[], inUse?: (month: string) => string
     sum((r) => ADDS.has(r.line)),
     sum((r) => !ADDS.has(r.line) && !BESIDE.has(r.line), totalState),
   );
-  const fromBottom = [tax, interest, writtenOff].reduce((t, b) => plus(t, b), bottom);
+  const fromBottom = minus(
+    [tax, interest, writtenOff].reduce((t, b) => plus(t, b), bottom),
+    assetSales,
+  );
 
   const absent = new Set<LineKey>([
     ...rows.filter((r) => rowState(r) === "incomplete").map((r) => r.line),
@@ -385,6 +393,7 @@ export function buildStatement(rows: FinRow[], inUse?: (month: string) => string
     ebitda: figure(ebitda),
     adjustedEbitda: figure(plus(ebitda, line("memo_one_off"))),
     depreciationAmortisation: figure(writtenOff),
+    assetSales: figure(assetSales),
     interest: figure(interest),
     profitBeforeTax: figure(beforeTax),
     tax: figure(tax),

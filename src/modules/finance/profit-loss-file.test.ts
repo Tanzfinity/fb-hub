@@ -356,7 +356,7 @@ describe("every line is there, so the rows add up to the figures", () => {
             expect(typeof cell === "number" || none.has(String(cell)), `${k.key} ${cell}`).toBe(
               true,
             );
-            const adds = k.key.startsWith("sales_") || k.key === "interest_received";
+            const adds = k.key.startsWith("sales_") || ["interest_received", "asset_sales"].includes(k.key);
             sum += (adds ? 1 : -1) * (typeof cell === "number" ? cell : 0);
           } else if (typeof cell === "number") {
             totals++;

@@ -66,7 +66,7 @@ begin
       insert into public.subscription_entitlements (organisation_id, kind, module_key, source) select o, 'module', key, 'manual' from public.modules where status = 'available';
       insert into public.organisation_modules (organisation_id, module_key) select o, x from unnest(array['staff', 'rota', 'time_attendance', 'hr_pay', 'finance', 'pms']) x on conflict do nothing;
       insert into public.role_permissions (organisation_id, role_id, permission_key)
-      select o, ro.id, x from public.roles ro cross join unnest(array['finance.view', 'finance.bills', 'finance.manage', 'finance.budget', 'finance.approve_budget', 'finance.wage_totals', 'locations.access_all', 'departments.access_all',
+      select o, ro.id, x from public.roles ro cross join unnest(array['finance.view', 'finance.bills', 'finance.manage', 'finance.budget', 'finance.approve_budget', 'finance.wage_totals', 'finance.capex', 'finance.approve_capex', 'locations.access_all', 'departments.access_all',
         'locations.manage', 'modules.manage', 'people.view', 'people.manage', 'staff.view', 'staff.manage', 'time.manage', 'rota.view', 'rota.manage', 'pms.manage']) x
       where ro.organisation_id = o and ro.key = 'general_manager' on conflict do nothing;
       delete from public.role_permissions rp using public.roles ro where ro.id = rp.role_id and ro.organisation_id = o and ro.key = 'general_manager' and rp.permission_key = 'pay.manage';
@@ -192,6 +192,11 @@ begin
   insert into private.fin_budget_lines (budget_id, month, area, line, base_pence, amount_pence, pay, typed_by)
   select bud, mo.mo, y.a, y.l, y.p, y.p, true, uo from private.fin_budget_months('2026-01-01') mo(mo), (values ('food_drink', 'wages', 2047), ('food_drink', 'sales_food_drink', 9000)) y(a, l, p);
   r := pg_temp.as_user(uo, format('select public.fin_move_budget(%L, %L, %L, null, true, 1)', org, bud, 'approved')); if r <> '' then fails := fails || ('S5 approve ' || r); end if;
+  -- big purchases that are approved, so that bills can be moved onto them and off again
+  insert into private.fin_purchases (organisation_id, location_id, name, kind, planned_month, cost_pence, stage, approved_pence, authors)
+  select org, l, 'Big purchase', 'upkeep', m0, 50000000000, 'approved', 50000000000, array[uo] from unnest(sites || null::uuid) l;
+  update private.fin_settings q set assets_from = '2026-05-01' where q.organisation_id = org;
+  if not found then fails := fails || 'S1 no settings'::text; end if;
   -- S1 everything that changes something in Finance is tried below
   acts := array[
     -- a bill or a cost beside the clock, a credit note, and taking them away again
@@ -206,6 +211,22 @@ begin
     'fin_save_settings select public.fin_save_settings(@org, ''{"payments_from": "2026-05-01"}'')',
     'fin_pay_bills select public.fin_pay_bills(@org, ''2026-06-02'', ''bank'', null, (select jsonb_agg(jsonb_build_object(''bill_id'', b.id, ''amount_pence'', 1000, ''seen'', b.seen)) from (select * from public.fin_bills(@org, null, null, null, ''owed'') order by random() limit 1) b))',
     'fin_use_credit select public.fin_use_credit(@org, @bill, @bill, 1000, ''x'', ''x'')', 'fin_mark_unpaid select public.fin_mark_unpaid(@org, @bill)',
+    -- big purchases: a bill moved onto one leaves the profit, as voiding it does
+    'fin_save_purchase select public.fin_save_purchase(@org, jsonb_build_object(''location_id'', @loc, ''name'', ''Oven'', ''kind'', ''safety'', ''reason'', ''Old'', ''planned_month'', ''2026-06-01'', ''cost_pence'', 1073741824, ''repair_answers'', ''{"whole": true}''::jsonb, ''repair_choice_reason'', ''New one''))',
+    'fin_move_purchase select public.fin_move_purchase(@org, x.id, ''asked'', null, x.seen, true) from (select q.id, (public.fin_purchase(@org, q.id) ->> ''revision'')::bigint as seen from public.fin_purchases(@org, null, ''2026-01-01'') q where q.stage = ''draft'' order by random() limit 1) x',
+    'fin_link_bill select public.fin_link_bill(@org, @bill, x.id) from (select q.id, (public.fin_purchase(@org, q.id) ->> ''revision'')::bigint as seen from public.fin_purchases(@org, null, ''2026-01-01'') q where q.stage in (''approved'', ''ordered'', ''in_use'') order by random() limit 1) x',
+    'fin_link_bill select public.fin_link_bill(@org, @bill, null)',
+    'fin_save_order select public.fin_save_order(@org, x.id, jsonb_build_object(''supplier_name'', ''Any'', ''net_pence'', 1000, ''ordered_on'', ''2026-06-02'', ''seen'', x.seen)) from (select q.id, (public.fin_purchase(@org, q.id) ->> ''revision'')::bigint as seen from public.fin_purchases(@org, null, ''2026-01-01'') q where q.stage in (''approved'', ''ordered'') order by random() limit 1) x',
+    'fin_ask_more select public.fin_ask_more(@org, x.id, 1000, ''More'', x.seen) from (select q.id, (public.fin_purchase(@org, q.id) ->> ''revision'')::bigint as seen from public.fin_purchases(@org, null, ''2026-01-01'') q where q.stage in (''approved'', ''ordered'') order by random() limit 1) x',
+    'fin_decide_more select public.fin_decide_more(@org, x.id, true, null, x.seen, true) from (select q.id, (public.fin_purchase(@org, q.id) ->> ''revision'')::bigint as seen from public.fin_purchases(@org, null, ''2026-01-01'') q where q.more_pence is not null order by random() limit 1) x',
+    'fin_set_still_needed select public.fin_set_still_needed(@org, x.id, 1000, x.seen) from (select q.id, (public.fin_purchase(@org, q.id) ->> ''revision'')::bigint as seen from public.fin_purchases(@org, null, ''2026-01-01'') q where q.stage in (''approved'', ''ordered'') order by random() limit 1) x',
+    'fin_save_review select public.fin_save_review(@org, x.id, 6, 1000, null) from (select q.id, (public.fin_purchase(@org, q.id) ->> ''revision'')::bigint as seen from public.fin_purchases(@org, null, ''2026-01-01'') q  order by random() limit 1) x',
+    'fin_end_order select public.fin_end_order(@org, (public.fin_purchase(@org, x.id) -> ''orders'' -> 0 ->> ''id'')::uuid, ''cancelled'') from public.fin_purchases(@org, null, ''2026-01-01'') x where x.stage = ''ordered'' limit 1',
+    -- what the business owns: its depreciation and what selling it brought
+    'fin_save_asset select public.fin_save_asset(@org, jsonb_build_object(''location_id'', @loc, ''name'', ''Oven'', ''in_use_from'', ''2026-06-01'', ''cost_pence'', 2147483648, ''life_months'', 1))',
+    'fin_remove_asset select public.fin_remove_asset(@org, x.id, ''2026-06-20'', 1000, ''sold'', x.seen) from (select * from public.fin_assets(@org, null) q where q.gone_on is null order by random() limit 1) x',
+    'fin_keep_asset select public.fin_keep_asset(@org, x.id) from (select * from public.fin_assets(@org, null) q where q.gone_on is not null order by random() limit 1) x',
+    'fin_save_capex_check select public.fin_save_capex_check(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, ''2026-01-01'', 1000, 1000, 0, 0)',
     'fin_reverse_payment select public.fin_reverse_payment(@org, (select p.id from public.fin_bill_payments(@org, @bill) p where p.reversed_at is null limit 1), ''not paid'')',
     'fin_end_regular_cost select public.fin_end_regular_cost(@org, @cost, ''2026-05-01'')',
     'fin_save_sales select public.fin_save_sales(@org, @loc, ''sales_food_drink'', ''2026-06-01'', 500000)',
@@ -382,7 +403,7 @@ begin
   if (select count(*) from jsonb_each_text(was) y where y.value ~ '[0-9]{5}') < 3 then v := v || ' too little is shown: ' || was::text; end if;
   if exists (select 1 from jsonb_each_text(was) y where y.key !~ '05-01$' and y.value !~ '^all wages not_released') then v := v || ' shown without a release: ' || was::text; end if;
   acts := acts || array(select replace(y, '2026-06', '2026-05') from unnest(acts) y where y like '%2026-06%') || array(select replace(y, '2026-06', '2026-07') from unnest(acts) y where y like '%2026-06%');
-  must := array['fin_save_bill', 'fin_void_bill', 'fin_save_regular_cost', 'fin_end_regular_cost', 'fin_save_settings', 'fin_set_source', 'fin_set_not_used', 'fin_set_month_status', 'fin_set_closed_day',
+  must := array['fin_save_bill', 'fin_void_bill', 'fin_link_bill', 'fin_save_order', 'fin_save_regular_cost', 'fin_end_regular_cost', 'fin_save_settings', 'fin_set_source', 'fin_set_not_used', 'fin_set_month_status', 'fin_set_closed_day',
     'departments', 'locations', 'employee_assignments', 'staff_profiles', 'time_entries', 'organisation_modules', 'pms_save_connection', 'pms_set_rooms', 'pms_set_rooms_from'];
   -- everything once; then again what chance had refused each time
   for n in 1..30 loop

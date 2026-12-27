@@ -88,6 +88,11 @@ begin
   if p ? 'assets_from' and (p ->> 'assets_from')::date is distinct from s.assets_from and private.fin_assets_started(p_org) then
     raise exception 'Items are already recorded, so the month they start can''t change.' using errcode = '22023';
   end if;
+  -- a closed month keeps the depreciation it was closed with, so the list can't answer for it as well
+  if p ? 'assets_from' and (p ->> 'assets_from')::date is distinct from s.assets_from
+     and exists (select 1 from private.fin_latest_months(p_org) m where m.status = 'locked' and m.month >= (p ->> 'assets_from')::date) then
+    raise exception 'That month, or a later one, is closed. Choose a month after the last closed one.' using errcode = '22023';
+  end if;
   select array_agg(k order by k) into v_changed from jsonb_object_keys(p) k;
   begin
     update private.fin_settings x set
@@ -119,7 +124,7 @@ begin
   if v_pension <> s.pension_bp and private.fin_sees_pay(p_org) is not true then
     raise exception 'Only somebody who can see pay can change the pension percentage. It is % now.', (s.pension_bp / 100.0)::float8 || '%' using errcode = '22023';
   end if;
-  if p ?| array['day_ends_at', 'pension_bp'] then
+  if p ?| array['day_ends_at', 'pension_bp', 'assets_from'] then
     perform private.fin_mark_stale(p_org, true, null, null, null);
   end if;
   perform private.fin_audit(p_org, 'update', 'fin_settings', null, v_changed);

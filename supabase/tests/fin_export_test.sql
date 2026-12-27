@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance 8/8: downloads of the profit and loss are recorded, and only for somebody who may see it.
 -- Plan: docs/superpowers/plans/2026-12-26-finance-part-1.md, task 8.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE EXPORT TESTS PASSED (7/7)". Development database only.
+-- Self-rolling-back. success → "FINANCE EXPORT TESTS PASSED (8/8)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -82,7 +82,17 @@ begin
     || pg_temp.log_as(uo, org, '{}', 'key_figures', 'aal1') || ' ' || pg_temp.log_as(us, org, '{}', 'key_figures') || ' ' || pg_temp.log_as(ub, org, '{}', 'key_figures');
   if v = 'ok ok 42501 42501 42501 42501 42501' then passed := passed + 1; else fails := fails || ('X7 ' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE EXPORT TESTS FAILED (%/7): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE EXPORT TESTS PASSED (7/7)';
+  -- X8 purchases and what the business owns: also for somebody who only asks for or approves them, for a place they cover
+  update public.role_permissions set permission_key = 'finance.approve_capex' where organisation_id = org and permission_key = 'finance.view' and role_id = (select x.id from public.roles x where x.key = 'fin_reader_' || sfx);
+  foreach k in array array['purchases', 'owned_items'] loop
+    v := pg_temp.log_as(uo, org, '{}', k) || ' ' || pg_temp.log_as(ug, org, '{}', k) || ' ' || pg_temp.log_as(ug, org, jsonb_build_object('location_id', loc), k) || ' '
+      || pg_temp.log_as(ug, org, jsonb_build_object('location_id', loc2), k) || ' ' || pg_temp.log_as(ug, org, '{}', 'profit_loss') || ' '
+      || pg_temp.log_as(uo, org, '{}', k, 'aal1') || ' ' || pg_temp.log_as(us, org, '{}', k) || ' ' || pg_temp.log_as(ub, org, '{}', k);
+    if v <> 'ok ok ok 42501 42501 42501 42501 42501' then fails := fails || ('X8 ' || k || ' ' || v); end if;
+  end loop;
+  if not exists (select 1 from unnest(fails) f where f like 'X8%') then passed := passed + 1; end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE EXPORT TESTS FAILED (%/8): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE EXPORT TESTS PASSED (8/8)';
 end;
 $t$;

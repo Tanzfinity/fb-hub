@@ -51,7 +51,8 @@ export const isIncome = (line: string | null) =>
 
 /**
  * What an account does to the profit. `assumed`: the file did not say whether it is income or a cost, so it is
- * kept as a cost and turns round on an income line. Mirrors private.fin_account_effect().
+ * kept as a cost and turns round on an income line. What selling something brought can be either, so it does not turn.
+ * Mirrors private.fin_account_effect().
  */
 export function effectOf(pence: number, assumed: boolean, line: string | null): number {
   if (line === LEFT_OUT) return 0;
@@ -80,6 +81,10 @@ export function kindOfName(name: string): "income" | "cost" | null {
 }
 
 type Rule = [RegExp, MatchLine, Area?];
+const SOLD: Rule = [
+  /\b(profits?|gains?|loss(es)?)\b.*\b(disposals?|sale of)\b.*\b(assets?|equipment|furniture|vehicles?|property)\b/i,
+  "asset_sales",
+];
 /** The first that fits. Only plain cases: a wrong guess costs more than none. */
 const COSTS: Rule[] = [
   [/\bagency\b/i, "agency"],
@@ -138,6 +143,7 @@ export function suggest(a: { name: string; heading: string | null }): Match | nu
     return rule ? matchOf(rule[1], rule[2]) : null;
   };
   if (HELD.test(a.name.trim())) return matchOf(LEFT_OUT);
+  if (SOLD[0].test(a.name)) return matchOf(SOLD[1]);
   const kind = kindOfHeading(a.heading);
   const saysSales = /\b(sales|income|revenue|takings|turnover)\b/i.test(a.name);
   if (kind === "income" || (kind === null && saysSales && !/\bcosts?\b/i.test(a.name))) {
