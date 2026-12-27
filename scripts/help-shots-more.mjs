@@ -1607,14 +1607,14 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       "rota-tools",
       "/rota",
       [
-        text("Planning tools"),
+        row("Planning tools"),
         link("Takings"),
         link("Edit history and publications"),
         link("Open Working Time settings"),
       ],
       {
         ...brasserie,
-        run: (page) => press(page, text("Planning tools")),
+        run: (page) => press(page, row("Planning tools")),
       },
     ),
     shot("me-reminders", "/me", [button("Turn off")], { ...staff, view: "first" }),
