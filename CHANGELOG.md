@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Finance Part 2: cash flow for 13 weeks (27/12/2026, not live yet)
+## Finance Part 2: cash flow for 13 weeks (27/12/2026)
 
 Six database changes, `20270112100050_fin_cash_setup.sql` to `20270112100090_push_active_members.sql` (`…080` is the step for the example demo), run only on a local copy so far.
 
@@ -22,7 +22,7 @@ Fixed after an independent check of Part 2: 12 findings about amounts and 10 abo
 
 **An older fault, fixed in the same release:** somebody whose access was stopped could still get notifications on a phone where they had allowed them, and read the title there. This could happen in every module. Notifications now go only to people who are active in the business.
 
-## Finance Part 2: CAPEX, from the request to what the business owns (27/12/2026, not live yet)
+## Finance Part 2: CAPEX, from the request to what the business owns (27/12/2026)
 
 Three database changes, `20270112100030_fin_purchases.sql`, `20270112100040_fin_assets.sql` and `20270112100045_fin_capex_export.sql`, run only on a local copy so far.
 
@@ -35,7 +35,7 @@ Three database changes, `20270112100030_fin_purchases.sql`, `20270112100040_fin_
 - **Compare the list with the accounts** of a year for each company, and download both lists in Excel, CSV or PDF. Every download is recorded.
 - People who only ask for purchases or approve them see CAPEX and nothing else of Finance.
 
-## Finance Part 2: which bills are paid, and a screen for the finance team (27/12/2026, not live yet)
+## Finance Part 2: which bills are paid, and a screen for the finance team (27/12/2026)
 
 Two database changes, `20270112100010_fin_p2_setup.sql` and `20270112100020_fin_payments.sql`, run only on a local copy so far.
 
@@ -48,7 +48,7 @@ Two database changes, `20270112100010_fin_p2_setup.sql` and `20270112100020_fin_
 - "Next 14 days" lists every bill due in those days that isn't paid, whichever month it counts in.
 - Three new permissions, for purchases and cash flow, are prepared.
 
-## Finance Part 2: new first screens and a shorter menu (27/12/2026, not live yet)
+## Finance Part 2: new first screens and a shorter menu (27/12/2026)
 
 Owner approved 27/12/2026. One database change, `20270112100005_fin_views.sql`, run only on a local copy so far.
 

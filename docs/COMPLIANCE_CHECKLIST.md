@@ -430,7 +430,7 @@ Built on the local harness only; the migrations are not yet on the live database
 - [ ] Decide how long replaced and removed accounts are kept. Today they stay until the business is deleted. Add this to the retention list (1.9). [A]
 - [ ] The figures are for management and are not statutory accounts; the pages say so (`finance.footNote`). Keep that note on every page and export that shows them. [V]
 
-### Payments, big purchases and cash flow (27/12/2026, not live yet)
+### Payments, big purchases and cash flow (27/12/2026)
 
 - [x] Taventra Hub records payments and never sends money. It holds no sort code, account or card number: a bank account has a name only, and numbers are refused. Evidence: `fin_cash_setup_test.sql` 9/9, `cash-schemas.test.ts`. [V]
 - [x] Bank balances and the forecast open only for people with "See cash flow", the whole business, pay access and two-step sign-in. Evidence: `fin_cash_setup_test.sql`, `fin_cash_flow_test.sql`. [V]
