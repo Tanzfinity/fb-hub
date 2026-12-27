@@ -181,8 +181,8 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       "staff-home",
       "",
       [
-        link("See my shifts"),
-        text("My tasks"),
+        link(/^Clock/),
+        link(/^Tasks/),
         (page) =>
           page
             .getByRole("navigation")

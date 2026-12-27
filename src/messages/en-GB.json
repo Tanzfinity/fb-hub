@@ -8035,7 +8035,7 @@
           },
           "allPages": {
             "title": "Find any page",
-            "body": "Select <b>All pages</b> <m>1</m> at the right end of the menu to see every page you can open. Pages you pinned come first. Select <b>Customise pins</b> <m>2</m> to change them. On a phone, tap <b>Menu</b>.",
+            "body": "Select <b>All pages</b> <m>1</m> at the right end of the menu to see every page you can open. Pages you pinned come first. Select <b>Customise pins</b> <m>2</m> to change them. On a phone, <b>All pages</b> is a tile on <b>Home</b> and under <b>Menu</b>. Tap a tile such as <b>Operations</b> to see its pages; the arrow at the top left takes you back.",
             "alt": "The All pages list open on a computer, with the All pages button and the Customise pins link highlighted."
           },
           "help": {
@@ -8050,7 +8050,7 @@
           },
           "account": {
             "title": "Your account settings",
-            "body": "Select your name at the top right to open your account menu. On a phone it is under <b>Menu</b>. There you can choose how the app looks <m>1</m>: Light, Dark or the same as your device. Set up two-step sign-in <m>2</m> to protect your account, switch to another business, and sign out <m>3</m> when you finish on a shared device.",
+            "body": "Select your name at the top right to open your account menu. On a phone, tap your initials at the top left of <b>Home</b> or <b>Today</b>; managers also have it under <b>Menu</b>, <b>Settings</b>. There you can choose how the app looks <m>1</m>: Light, Dark or the same as your device. Set up two-step sign-in <m>2</m> to protect your account, switch to another business, and sign out <m>3</m> when you finish on a shared device.",
             "tip": "Two-step sign-in is needed before anyone can see HR or pay details.",
             "alt": "The open account menu, with the account button, the Light, Dark and System choice, the Two-step sign-in link and the Sign out button highlighted."
           }
@@ -8258,7 +8258,7 @@
         "steps": {
           "open": {
             "title": "Open two-step sign-in",
-            "body": "Open your account menu (your name at the top right on a computer, or <b>Menu</b> on a phone) and choose <b>Two-step sign-in</b>. Then type your password and press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
+            "body": "Open your account menu (your name at the top right on a computer, or your initials at the top left of <b>Home</b> or <b>Today</b> on a phone) and choose <b>Two-step sign-in</b>. Then type your password and press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
             "alt": "The two-step sign-in page, with the Set up an authenticator app button highlighted."
           },
           "scan": {
@@ -8409,7 +8409,7 @@
         "steps": {
           "what": {
             "title": "Choose the kind of issue",
-            "body": "On a phone, tap <b>Report an issue</b> on Today, or <b>Menu</b>, <b>Operations</b>, <b>Issues</b> if you are a manager. On a computer, choose <b>Operations</b>, <b>Issues</b>, then <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
+            "body": "On a phone, tap <b>Issues</b> on Today, or <b>Operations</b>, <b>Issues</b> on Home if you are a manager. Then tap <b>Report an issue</b>. On a computer, choose <b>Operations</b>, <b>Issues</b>, then <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
             "alt": "The Report an issue form on a phone, with the Food safety option highlighted."
           },
           "details": {
@@ -9717,8 +9717,8 @@
           },
           "home": {
             "title": "Know your home screen",
-            "body": "<b>Today</b> shows your next shifts <m>1</m>, your tasks <m>2</m> and today's briefing. The bar at the bottom has <b>Rota</b>, <b>Checklists</b> <m>3</m> and <b>Me</b> <m>4</m>. The bell at the top shows what is new. Everything else is under <b>Me</b>, then <b>All pages</b>.",
-            "alt": "The home screen of a team member on a phone, with See my shifts, My tasks, Checklists and Me highlighted."
+            "body": "<b>Today</b> has a picture button for each of your pages, such as <b>Clock</b> <m>1</m> and <b>Tasks</b> <m>2</m>. Under them, <b>Your day</b> shows your shift, what you have to do and the briefing: slide the cards sideways. The bar at the bottom has <b>Rota</b>, <b>Checklists</b> <m>3</m> and <b>Me</b> <m>4</m>. The bell at the top shows what is new. <b>All pages</b> has everything else.",
+            "alt": "The home screen of a team member on a phone, with Clock, Tasks, Checklists and Me highlighted."
           },
           "clock": {
             "title": "Clock in",
@@ -13275,6 +13275,7 @@
     "room": {
       "back": "Room board",
       "archived": "No longer in use",
+      "state": "Status",
       "assignee": "Assigned to",
       "lastCleaned": "Last cleaned",
       "lastInspected": "Last inspected",

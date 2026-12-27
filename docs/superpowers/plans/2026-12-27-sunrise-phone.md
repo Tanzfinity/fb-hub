@@ -128,8 +128,8 @@ Not changed: computers and tablets, every form, table and record page, the rota,
 
 ### Task 7: Finish
 
-- [ ] DESIGN_SYSTEM.md: a phone section with these values; the rules it changes ("no symbols", the clear glass bar) say "from 768 px" or name the new one. CHANGELOG, ARCHITECTURE decisions table, help guides that describe the phone menu, and their pictures.
-- [ ] `e2e/` specs that use the phone menu follow the new names.
+- [x] DESIGN_SYSTEM.md: a phone section with these values; the rules it changes ("no symbols", the clear glass bar) say "from 768 px" or name the new one. CHANGELOG, ARCHITECTURE decisions table, help guides that describe the phone menu, and their pictures.
+- [x] `e2e/` specs that use the phone menu follow the new names.
 - [ ] Format, lint, types, all Vitest tests, build; the phone specs on the local app; larger text, more contrast, reduced motion; leak check 0.
 - [ ] **Independent review of the whole branch; fix; pictures to the owner. Then ask before publishing.** Publishing uses the one roll-back step and needs no database change.
 

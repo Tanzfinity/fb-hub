@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## A new look for phones (27/12/2026, not live yet)
+
+The Sunrise phone design the owner chose from pictures. Only below 768 px: tablets and computers look exactly as before. No database change.
+
+- **Home** (managers) and **Today** (staff) open with picture buttons in 3D, one for each area or page the person has. An area opens its pages as a list with a picture and one line about each.
+- **Three cards that slide sideways**: for managers what needs them, today's figures and the briefing; for staff the briefing, their shift and what they have to do. Everything else on these pages stays below.
+- **The menu** has the same buttons. The phone's own Back closes it or goes one step back, and coming back from a page shows the list it was opened from.
+- **A solid bar at the bottom** in place of the glass one, with the open page in plum.
+- **All pages and Me** use the same lists with pictures.
+- **Moved:** the account and signing out are under the initials at the top left of the first page (managers also have it in Menu, Settings). The six pages a person pinned stay on All pages.
+
+Fixed on the way: a link to the page that is already open closes the menu; two quick taps on Back or Menu no longer leave the page; the New list can't hide behind the bar; a room's page in Housekeeping shows the word "Status" where it showed a code.
+
 ## Finance Part 2: cash flow for 13 weeks (27/12/2026)
 
 Six database changes, `20270112100050_fin_cash_setup.sql` to `20270112100090_push_active_members.sql` (`…080` is the step for the example demo), run only on a local copy so far.
