@@ -18,6 +18,10 @@ export type StockReport = {
     name: string;
     delivered_pence: number;
     delivery_lines: number;
+    returned_pence: number;
+    staff_meal_pence: number;
+    free_item_pence: number;
+    given_records: number;
     waste_pence: number;
     waste_records: number;
     stocktakes: number;
@@ -73,12 +77,18 @@ export async function StockReportCard({ report }: { report: StockReport }) {
                       {formatPence(p.delivered_pence)}
                       <span className="text-muted-foreground block text-xs">
                         {t("lines", { count: p.delivery_lines })}
+                        {p.returned_pence
+                          ? ` · ${t("sentBack", { value: formatPence(p.returned_pence) })}`
+                          : null}
                       </span>
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {formatPence(p.waste_pence)}
                       <span className="text-muted-foreground block text-xs">
                         {t("records", { count: p.waste_records })}
+                        {p.given_records
+                          ? ` · ${t("given", { value: formatPence(p.staff_meal_pence + p.free_item_pence) })}`
+                          : null}
                       </span>
                     </TableCell>
                     <TableCell

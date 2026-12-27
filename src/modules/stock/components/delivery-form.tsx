@@ -10,6 +10,7 @@ import { Input, Label, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { bookDelivery } from "../actions";
 import { MAX_DELIVERY_LINES, type StockUnit } from "../constants";
+import { priceFor } from "../cost";
 
 type Item = {
   id: string;
@@ -18,9 +19,15 @@ type Item = {
   supplier_id: string | null;
   unit_cost_pence: number | null;
 };
-type Line = { key: number; itemId: string; quantity: string; cost: string };
+type Line = { key: number; itemId: string; quantity: string; cost: string; costPer: string };
 
-const pounds = (pence: number | null) => (pence === null ? "" : (pence / 100).toFixed(2));
+const emptyLine = (key: number): Line => ({
+  key,
+  itemId: "",
+  quantity: "",
+  cost: "",
+  costPer: "1",
+});
 
 /**
  * Books a delivery in: supplier, reference and one line per item. Managers also see the
@@ -51,7 +58,7 @@ export function DeliveryForm({
   const clientId = useRef<string | null>(null);
   const [supplierId, setSupplierId] = useState("");
   const [reference, setReference] = useState("");
-  const [lines, setLines] = useState<Line[]>([{ key: 0, itemId: "", quantity: "", cost: "" }]);
+  const [lines, setLines] = useState<Line[]>([emptyLine(0)]);
   const [error, setError] = useState<string | null>(null);
 
   // Items from the chosen supplier first, then the rest.
@@ -70,14 +77,16 @@ export function DeliveryForm({
         if (r.key !== key) return r;
         const next = { ...r, ...patch };
         if (patch.itemId !== undefined && manager) {
-          next.cost = pounds(byId.get(patch.itemId)?.unit_cost_pence ?? null);
+          const cost = byId.get(patch.itemId)?.unit_cost_pence ?? null;
+          const paid = cost === null ? { price: "", per: "1" } : priceFor(cost);
+          next.cost = paid.price;
+          next.costPer = paid.per;
         }
         return next;
       }),
     );
   };
-  const addLine = () =>
-    setLines((rows) => [...rows, { key: nextKey.current++, itemId: "", quantity: "", cost: "" }]);
+  const addLine = () => setLines((rows) => [...rows, emptyLine(nextKey.current++)]);
   const removeLine = (key: number) => setLines((rows) => rows.filter((r) => r.key !== key));
 
   const submit = (e: React.FormEvent) => {
@@ -102,6 +111,7 @@ export function DeliveryForm({
           itemId: l.itemId,
           quantity: l.quantity,
           cost: manager ? l.cost || null : null,
+          costPer: manager ? l.costPer || null : null,
         })),
       });
       if (result.status === "error") {
@@ -109,7 +119,7 @@ export function DeliveryForm({
         return;
       }
       clientId.current = null;
-      setLines([{ key: nextKey.current++, itemId: "", quantity: "", cost: "" }]);
+      setLines([emptyLine(nextKey.current++)]);
       setReference("");
       if (result.message) notice?.(result.message);
       router.refresh();
@@ -194,15 +204,30 @@ export function DeliveryForm({
                 />
               </div>
               {manager ? (
-                <div className="flex w-32 flex-col gap-1">
-                  <Label htmlFor={`del-cost-${line.key}`}>{t("deliveries.costPerUnit")}</Label>
-                  <Input
-                    id={`del-cost-${line.key}`}
-                    inputMode="decimal"
-                    value={line.cost}
-                    onChange={(e) => change(line.key, { cost: e.target.value })}
-                  />
-                </div>
+                <>
+                  <div className="flex w-28 flex-col gap-1">
+                    <Label htmlFor={`del-cost-${line.key}`}>{t("deliveries.price")}</Label>
+                    <Input
+                      id={`del-cost-${line.key}`}
+                      inputMode="decimal"
+                      value={line.cost}
+                      onChange={(e) => change(line.key, { cost: e.target.value })}
+                    />
+                  </div>
+                  <div className="flex w-32 flex-col gap-1">
+                    <Label htmlFor={`del-per-${line.key}`}>
+                      {item
+                        ? t("deliveries.priceForUnit", { unit: t(`units.${item.unit}`) })
+                        : t("deliveries.priceFor")}
+                    </Label>
+                    <Input
+                      id={`del-per-${line.key}`}
+                      inputMode="decimal"
+                      value={line.costPer}
+                      onChange={(e) => change(line.key, { costPer: e.target.value })}
+                    />
+                  </div>
+                </>
               ) : null}
               {lines.length > 1 ? (
                 <Button

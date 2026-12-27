@@ -2825,6 +2825,7 @@ export type Database = {
           p_par_level: number | null;
           p_reorder_level: number | null;
           p_opening_quantity?: number | null;
+          p_unit_cost_exact?: number | null;
         };
         Returns: string;
       };
@@ -2903,7 +2904,7 @@ export type Database = {
       };
       st_item_costs: {
         Args: { p_organisation_id: string; p_location_id?: string | null };
-        Returns: { item_id: string; unit_cost_pence: number }[];
+        Returns: { item_id: string; unit_cost_pence: number; unit_cost_exact: number }[];
       };
       st_stocktake_lines: {
         Args: { p_organisation_id: string; p_stocktake_id: string };

@@ -67,17 +67,18 @@ export async function loadStock(
   const [rows, costs, suppliers] = await Promise.all([
     fetchAll<StockItem>(page),
     manager
-      ? fetchAll<{ item_id: string; unit_cost_pence: number }>((from, to) =>
-          supabase
-            .rpc("st_item_costs", {
-              p_organisation_id: ws.organisation.id,
-              p_location_id: opts.locationId,
-            })
-            .order("item_id")
-            .range(from, to),
+      ? fetchAll<{ item_id: string; unit_cost_pence: number; unit_cost_exact: number }>(
+          (from, to) =>
+            supabase
+              .rpc("st_item_costs", {
+                p_organisation_id: ws.organisation.id,
+                p_location_id: opts.locationId,
+              })
+              .order("item_id")
+              .range(from, to),
         )
       : Promise.resolve({
-          data: [] as { item_id: string; unit_cost_pence: number }[],
+          data: [] as { item_id: string; unit_cost_pence: number; unit_cost_exact: number }[],
           error: null,
         }),
     supabase
@@ -86,7 +87,10 @@ export async function loadStock(
       .eq("organisation_id", ws.organisation.id)
       .order("name"),
   ]);
-  const cost = new Map((costs.data ?? []).map((c) => [c.item_id, c.unit_cost_pence]));
+  // In pence, and not always whole: 0.4 is £4.00 for 1,000 g.
+  const cost = new Map(
+    (costs.data ?? []).map((c) => [c.item_id, Number(c.unit_cost_exact ?? c.unit_cost_pence)]),
+  );
   return {
     manager,
     /** The workspace with the permissions that count here, for tabs and buttons. */

@@ -4,17 +4,18 @@ import { stockAccess } from "./data";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
-import { poundsToPence } from "@/core/money";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { can } from "@/core/tenancy";
 import {
   ADJUST_REASONS,
+  GIVEN_REASONS,
   MAX_DELIVERY_LINES,
   STOCK_CATEGORIES,
   STOCK_UNITS,
   WASTE_REASONS,
   parseQuantity,
 } from "./constants";
+import { unitCostOf } from "./cost";
 
 const NS = "stock";
 
@@ -27,13 +28,11 @@ const optionalText = (max: number) =>
 const optionalUuid = z.preprocess(emptyToNull, z.uuid().nullable());
 const optionalString = z.preprocess(emptyToNull, z.string().trim().max(40).nullable());
 
-/** "", null → null; "0" / "£0.00" → 0; otherwise pounds → pence (or an error). */
-function costToPence(value: string | null, message: string): number | null {
-  if (value === null) return null;
-  if (/^[£\s]*0+(\.0{1,2})?$/.test(value)) return 0;
-  const pence = poundsToPence(value);
-  if (pence === null) throw new ActionError(message);
-  return pence;
+/** What was paid and for how many → the exact cost of one, in pence. Nothing typed → null. */
+function unitCost(price: string | null, per: string | null, message: string): number | null {
+  const cost = unitCostOf(price ?? "", per ?? "");
+  if (cost === undefined) throw new ActionError(message);
+  return cost;
 }
 
 function quantityOrNull(value: string | null, message: string): number | null {
@@ -137,6 +136,7 @@ export async function saveItem(_: ActionResult, fd: FormData) {
           supplierId: optionalUuid,
           supplierCode: optionalText(60),
           cost: optionalString,
+          costPer: optionalString,
           par: optionalString,
           reorder: optionalString,
           opening: optionalString,
@@ -152,6 +152,7 @@ export async function saveItem(_: ActionResult, fd: FormData) {
             "supplierId",
             "supplierCode",
             "cost",
+            "costPer",
             "par",
             "reorder",
             "opening",
@@ -160,7 +161,7 @@ export async function saveItem(_: ActionResult, fd: FormData) {
       if (!parsed.success) return invalidInput();
       const d = parsed.data;
       if (!d.itemId && !d.locationId) throw new ActionError(t("errors.property"));
-      const cost = costToPence(d.cost, t("errors.cost")) ?? 0;
+      const cost = unitCost(d.cost, d.costPer, t("errors.cost")) ?? 0;
       const par = quantityOrNull(d.par, t("errors.quantity"));
       const reorder = quantityOrNull(d.reorder, t("errors.quantity"));
       const opening = d.itemId ? null : quantityOrNull(d.opening, t("errors.quantity"));
@@ -177,7 +178,8 @@ export async function saveItem(_: ActionResult, fd: FormData) {
         p_storage_area: d.storageArea,
         p_supplier_id: d.supplierId,
         p_supplier_code: d.supplierCode,
-        p_unit_cost_pence: cost,
+        p_unit_cost_pence: Math.round(cost),
+        p_unit_cost_exact: cost,
         p_par_level: par,
         p_reorder_level: reorder,
         p_opening_quantity: opening,
@@ -222,7 +224,7 @@ export async function recordWaste(_: ActionResult, fd: FormData) {
       .object({
         itemId: z.uuid(),
         quantity: z.string().trim().min(1).max(20),
-        reason: z.enum(WASTE_REASONS),
+        reason: z.enum([...WASTE_REASONS, ...GIVEN_REASONS]),
         note: optionalText(500),
         clientId: z.uuid(),
       })
@@ -258,6 +260,7 @@ const deliverySchema = z.object({
         itemId: z.uuid(),
         quantity: z.string().trim().min(1).max(20),
         cost: optionalString,
+        costPer: optionalString,
       }),
     )
     .min(1)
@@ -275,8 +278,8 @@ export async function bookDelivery(input: { orgSlug: string } & z.input<typeof d
     const lines = d.lines.map((l) => {
       const quantity = parseQuantity(l.quantity);
       if (quantity === null || quantity <= 0) throw new ActionError(t("errors.quantity"));
-      const cost = manager ? costToPence(l.cost, t("errors.cost")) : null;
-      return { item_id: l.itemId, quantity, ...(cost === null ? {} : { unit_cost_pence: cost }) };
+      const cost = manager ? unitCost(l.cost, l.costPer, t("errors.cost")) : null;
+      return { item_id: l.itemId, quantity, ...(cost === null ? {} : { unit_cost_exact: cost }) };
     });
     if (new Set(lines.map((l) => l.item_id)).size !== lines.length) {
       throw new ActionError(t("errors.duplicateLine"));
@@ -313,6 +316,9 @@ export async function adjustStock(_: ActionResult, fd: FormData) {
       const d = parsed.data;
       const quantity = parseQuantity(d.quantity);
       if (quantity === null || quantity <= 0) throw new ActionError(t("errors.quantity"));
+      if (d.reason === "supplier_return" && d.direction === "add") {
+        throw new ActionError(t("errors.returnAdds"));
+      }
       const { error } = await supabase.rpc("st_adjust", {
         p_organisation_id: ws.organisation.id,
         p_item_id: d.itemId,

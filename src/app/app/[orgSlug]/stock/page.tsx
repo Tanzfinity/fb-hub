@@ -24,6 +24,7 @@ import {
   valuePence,
   type StockCategory,
 } from "@/modules/stock/constants";
+import { formatUnitCost } from "@/modules/stock/cost";
 import { loadStock } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -222,7 +223,7 @@ export default async function StockPage({
                     : null,
                   manager && item.unit_cost_pence
                     ? t("items.costPer", {
-                        cost: formatPence(item.unit_cost_pence),
+                        cost: formatUnitCost(item.unit_cost_pence),
                         unit: t(`unitsOne.${item.unit}`),
                       })
                     : null,

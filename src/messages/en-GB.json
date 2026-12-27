@@ -3475,7 +3475,9 @@
       "stocktakes": "{count, plural, one {# stocktake} other {# stocktakes}}",
       "reasonsTitle": "Waste by reason",
       "topWasteTitle": "Most wasted items (by value)",
-      "disclaimer": "Values use the costs your managers entered. They are estimates, not accounts."
+      "disclaimer": "Values use the costs your managers entered. They are estimates, not accounts.",
+      "sentBack": "{value} sent back",
+      "given": "{value} staff meals and free items, not included"
     },
     "events": {
       "title": "Events",
@@ -10528,12 +10530,15 @@
       "damaged": "Damaged",
       "over_production": "Over-production",
       "returned": "Returned by a guest",
-      "other": "Other"
+      "other": "Other",
+      "staff_meal": "Staff meal",
+      "free_item": "Given free"
     },
     "adjustReasons": {
       "correction": "Correction",
       "transfer": "Moved to another property",
-      "other": "Other"
+      "other": "Other",
+      "supplier_return": "Sent back to the supplier"
     },
     "quick": {
       "waste": "Record waste",
@@ -10564,8 +10569,8 @@
       "supplier": "Supplier",
       "noSupplier": "No supplier",
       "supplierCode": "Supplier product code",
-      "cost": "Cost per unit",
-      "costHint": "Excluding VAT. Only stock managers see costs.",
+      "cost": "Cost",
+      "costHint": "What you pay without VAT, and for how many: £4.00 for 1000 g, or £1.80 for 1 bottle. Only stock managers see costs.",
       "reorder": "Reorder level",
       "reorderHint": "When stock falls to this, it goes on the order list.",
       "par": "Par level",
@@ -10584,7 +10589,8 @@
       "restore": "Restore item",
       "restoreHint": "Bring this item back into the lists.",
       "details": "Details",
-      "change": "Change this item"
+      "change": "Change this item",
+      "costFor": "for"
     },
     "history": {
       "title": "History",
@@ -10594,7 +10600,7 @@
     },
     "adjust": {
       "title": "Adjust stock",
-      "hint": "Use this to correct a mistake or move stock to another property. Waste has its own page.",
+      "hint": "Use this to correct a mistake, send goods back to a supplier or move stock to another property. Waste has its own page.",
       "direction": "Change",
       "add": "Add",
       "remove": "Take off",
@@ -10604,7 +10610,7 @@
     },
     "waste": {
       "title": "Waste",
-      "description": "Record anything thrown away, so stock stays right and you can see what is wasted.",
+      "description": "Record anything thrown away, eaten by staff or given free, so stock stays right.",
       "record": "Record waste",
       "item": "Item",
       "chooseItem": "Choose an item",
@@ -10640,7 +10646,9 @@
       "cost": "Cost",
       "timesRecorded": "{count, plural, one {Recorded once} other {Recorded # times}}",
       "weekNone": "Nothing wasted this week.",
-      "costNote": "Valued at the cost per unit when each waste was recorded. Weeks run Monday to Sunday. An estimate from your stock records, not your accounts."
+      "costNote": "Valued at the cost per unit when each waste was recorded. Weeks run Monday to Sunday. An estimate from your stock records, not your accounts.",
+      "givenHint": "Staff meals and free items come off the stock and are never counted as waste.",
+      "given": "Staff meals and free items"
     },
     "deliveries": {
       "title": "Stock deliveries",
@@ -10653,17 +10661,19 @@
       "lines": "What arrived",
       "lineItem": "Item {n}",
       "chooseItem": "Choose an item",
-      "costPerUnit": "Cost per unit (£)",
       "addLine": "Add another item",
       "removeLine": "Remove item {n}",
-      "costHint": "Costs are pre-filled from each item. A changed cost becomes the item's new cost.",
+      "costHint": "Prices without VAT, filled in from each item: £4.00 for 1000 g. A changed price becomes the item's new cost.",
       "save": "Book delivery in",
       "saved": "{count, plural, one {Delivery booked in (# item).} other {Delivery booked in (# items).}}",
       "failed": "The delivery could not be saved. Check your connection and try again.",
       "noLines": "Choose at least one item.",
       "recent": "Recent deliveries",
       "none": "No deliveries booked in yet.",
-      "noItems": "A manager needs to add stock items before deliveries can be booked in."
+      "noItems": "A manager needs to add stock items before deliveries can be booked in.",
+      "price": "Price (£)",
+      "priceFor": "For how many",
+      "priceForUnit": "For how many {unit}"
     },
     "stocktakes": {
       "title": "Stocktakes",
@@ -10783,13 +10793,14 @@
     },
     "errors": {
       "property": "Choose a property you work at.",
-      "cost": "Enter the cost in pounds and pence, for example 4.50.",
+      "cost": "Enter the price in pounds and pence, for example 4.50, and how many it buys.",
       "quantity": "Enter a quantity above zero, with up to 3 decimal places.",
       "reorderAbovePar": "The reorder level cannot be higher than the par level.",
       "wasteNote": "Add a note when the reason is Other.",
       "delivery": "Check the delivery lines and try again.",
       "duplicateLine": "Each item can only appear once in a delivery.",
-      "adjust": "Fill in the change, quantity, reason and what happened."
+      "adjust": "Fill in the change, quantity, reason and what happened.",
+      "returnAdds": "Goods sent back to a supplier are taken off the stock."
     },
     "hero": {
       "title": "Low or out",
@@ -14841,7 +14852,10 @@
         "returned": "Returned",
         "other": "Other",
         "correction": "Correction",
-        "transfer": "Transfer"
+        "transfer": "Transfer",
+        "staff_meal": "Staff meal",
+        "free_item": "Given free",
+        "supplier_return": "Sent back to the supplier"
       },
       "findTakes": "{count, plural, one {# stocktake was} other {# stocktakes were}} submitted and {deliveries, plural, one {# delivery line was} other {# delivery lines were}} booked in.",
       "findWaste": "{count, plural, one {# waste record} other {# waste records}}, worth {value}.",
@@ -14877,7 +14891,9 @@
         "value": "Values use each item’s cost at the time; they are worked out securely and shown only as totals."
       },
       "findWasteCount": "{count, plural, one {# waste record} other {# waste records}}.",
-      "findDiffsCount": "{count, plural, one {# count difference} other {# count differences}}."
+      "findDiffsCount": "{count, plural, one {# count difference} other {# count differences}}.",
+      "returnsHeading": "Sent back to suppliers",
+      "givenHeading": "Staff meals and free items (not waste)"
     },
     "leave": {
       "title": "Leave and sickness report",

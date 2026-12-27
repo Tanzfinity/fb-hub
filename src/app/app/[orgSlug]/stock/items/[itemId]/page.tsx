@@ -31,6 +31,7 @@ import {
   type StockCategory,
   type StockUnit,
 } from "@/modules/stock/constants";
+import { formatUnitCost } from "@/modules/stock/cost";
 import { ITEM_COLUMNS, type StockItem, stockAccess } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -111,7 +112,7 @@ export default async function StockItemPage({
   ]);
   const cost =
     manager && !costError
-      ? (costs?.find((c) => c.item_id === item.id)?.unit_cost_pence ?? 0)
+      ? Number(costs?.find((c) => c.item_id === item.id)?.unit_cost_exact ?? 0)
       : null;
   const supplierName = suppliers?.find((s) => s.id === item.supplier_id)?.name ?? null;
   const level = stockLevel(item);
@@ -139,7 +140,7 @@ export default async function StockItemPage({
     [
       t("items.cost"),
       cost !== null
-        ? t("items.costPer", { cost: formatPence(cost), unit: t(`unitsOne.${item.unit}`) })
+        ? t("items.costPer", { cost: formatUnitCost(cost), unit: t(`unitsOne.${item.unit}`) })
         : null,
     ],
     [

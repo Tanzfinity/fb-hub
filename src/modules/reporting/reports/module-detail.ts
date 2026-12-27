@@ -1,4 +1,5 @@
 import "server-only";
+import { isGiven } from "@/modules/stock/constants";
 import { getTranslations } from "next-intl/server";
 import { formatPence } from "@/core/money";
 import { isoToLondonLocal } from "@/core/time";
@@ -700,7 +701,7 @@ export async function buildStock(ctx: BuildContext): Promise<ReportFile> {
             )
             .eq("organisation_id", org)
             .in("location_id", ids)
-            .in("kind", ["waste", "count", "delivery"])
+            .in("kind", ["waste", "count", "delivery", "adjustment"])
             .gte("occurred_at", start)
             .lt("occurred_at", end)
             .order("occurred_at")
@@ -778,8 +779,11 @@ export async function buildStock(ctx: BuildContext): Promise<ReportFile> {
       bad: bad ? [2] : undefined,
     };
   };
-  const list = moves.data ?? [];
-  const waste = list.filter((m) => m.kind === "waste");
+  // An adjustment is a correction or a move, and not listed here, unless goods went back to a supplier.
+  const returns = (moves.data ?? []).filter((m) => m.reason === "supplier_return");
+  const list = (moves.data ?? []).filter((m) => m.kind !== "adjustment");
+  const waste = list.filter((m) => m.kind === "waste" && !isGiven(m.reason));
+  const given = list.filter((m) => m.kind === "waste" && isGiven(m.reason));
   const diffs = list.filter((m) => m.kind === "count" && Number(m.quantity_change) !== 0);
   const deliveries = list.filter((m) => m.kind === "delivery");
   const wasteValue = sumOf("waste_pence");
@@ -867,6 +871,26 @@ export async function buildStock(ctx: BuildContext): Promise<ReportFile> {
         rows: deliveries.map((m) => moveRow(m, false)),
         empty: t("emptyDeliveries"),
       },
+      ...(returns.length
+        ? [
+            {
+              heading: t("returnsHeading"),
+              columns: moveColumns(t("col.quantity")),
+              rows: returns.map((m) => moveRow(m, false)),
+              empty: "",
+            },
+          ]
+        : []),
+      ...(given.length
+        ? [
+            {
+              heading: t("givenHeading"),
+              columns: moveColumns(t("col.quantity")),
+              rows: given.map((m) => moveRow(m, false)),
+              empty: "",
+            },
+          ]
+        : []),
     ],
     problemCount: waste.length + diffs.length + notCounted,
   });

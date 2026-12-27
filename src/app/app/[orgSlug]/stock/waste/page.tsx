@@ -17,7 +17,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, isoDateDaysAgo, londonToday } from "@/core/time";
 import { QuickWaste } from "@/modules/stock/components/quick-waste";
-import { formatQuantity } from "@/modules/stock/constants";
+import { GIVEN_REASONS, formatQuantity, isGiven } from "@/modules/stock/constants";
 import { loadStock, stockAccess } from "@/modules/stock/data";
 import {
   mondayOf,
@@ -72,6 +72,7 @@ export default async function StockWastePage({
               .eq("organisation_id", ws.organisation.id)
               .eq("location_id", current.id)
               .eq("kind", "waste")
+              .not("reason", "in", `(${GIVEN_REASONS.join(",")})`)
               .gte("occurred_at", `${isoDateDaysAgo(28)}T00:00:00Z`)
               .order("occurred_at", { ascending: false })
               .order("id")
@@ -86,6 +87,8 @@ export default async function StockWastePage({
           })
         : Promise.resolve(null),
     ]);
+  const wasted = (recent ?? []).filter((m) => !isGiven(m.reason));
+  const given = (recent ?? []).filter((m) => isGiven(m.reason));
   const weekRows = (weekResult?.data ?? []) as WasteWeekRow[];
   const weekFailed = Boolean(weekResult?.error);
   const top = topWaste(weekRows);
@@ -220,34 +223,41 @@ export default async function StockWastePage({
         </TintBox>
       ) : null}
 
-      <ListRows tone="cream" title={t("waste.recent")} count={recent?.length ?? 0}>
-        {recent?.length ? null : <EmptyState title={t("waste.none")} />}
-        {(recent ?? []).map((m) => {
-          const item = itemById.get(m.item_id);
-          return (
-            <ListRow
-              key={m.id}
-              href={item ? `${base}/items/${item.id}` : undefined}
-              fullTitle
-              title={item?.name ?? t("waste.archivedItem")}
-              meta={[
-                m.reason ? t(`wasteReasons.${m.reason}`) : null,
-                m.note,
-                formatDateTime(m.occurred_at),
-                displayName(people, m.recorded_by),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              trailing={
-                <span className="shrink-0 font-bold tabular-nums">
-                  {formatQuantity(Math.abs(Number(m.quantity_change)))}
-                  {item ? ` ${t(`units.${item.unit}`)}` : ""}
-                </span>
-              }
-            />
-          );
-        })}
-      </ListRows>
+      {[
+        { key: "waste", title: t("waste.recent"), rows: wasted },
+        { key: "given", title: t("waste.given"), rows: given },
+      ].map((list) =>
+        list.key === "given" && !list.rows.length ? null : (
+          <ListRows key={list.key} tone="cream" title={list.title} count={list.rows.length}>
+            {list.rows.length ? null : <EmptyState title={t("waste.none")} />}
+            {list.rows.map((m) => {
+              const item = itemById.get(m.item_id);
+              return (
+                <ListRow
+                  key={m.id}
+                  href={item ? `${base}/items/${item.id}` : undefined}
+                  fullTitle
+                  title={item?.name ?? t("waste.archivedItem")}
+                  meta={[
+                    m.reason ? t(`wasteReasons.${m.reason}`) : null,
+                    m.note,
+                    formatDateTime(m.occurred_at),
+                    displayName(people, m.recorded_by),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  trailing={
+                    <span className="shrink-0 font-bold tabular-nums">
+                      {formatQuantity(Math.abs(Number(m.quantity_change)))}
+                      {item ? ` ${t(`units.${item.unit}`)}` : ""}
+                    </span>
+                  }
+                />
+              );
+            })}
+          </ListRows>
+        ),
+      )}
     </div>
   );
 }

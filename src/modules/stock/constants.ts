@@ -47,7 +47,12 @@ export const WASTE_REASONS = [
 ] as const;
 export type WasteReason = (typeof WASTE_REASONS)[number];
 
-export const ADJUST_REASONS = ["correction", "transfer", "other"] as const;
+/** Used, not wasted: taken off the stock like waste, and in no waste figure (private.st_is_waste). */
+export const GIVEN_REASONS = ["staff_meal", "free_item"] as const;
+export const isGiven = (reason: string | null) =>
+  (GIVEN_REASONS as readonly string[]).includes(reason ?? "");
+
+export const ADJUST_REASONS = ["correction", "transfer", "supplier_return", "other"] as const;
 export type AdjustReason = (typeof ADJUST_REASONS)[number];
 
 export const MOVEMENT_KINDS = ["opening", "delivery", "waste", "count", "adjustment"] as const;

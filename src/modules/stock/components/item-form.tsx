@@ -10,6 +10,7 @@ import {
   type StockCategory,
   type StockUnit,
 } from "../constants";
+import { priceFor } from "../cost";
 
 export type ItemFormValues = {
   id: string | null;
@@ -20,12 +21,12 @@ export type ItemFormValues = {
   storage_area: string | null;
   supplier_id: string | null;
   supplier_code: string | null;
+  /** In pence, and not always whole. */
   unit_cost_pence: number;
   par_level: number | null;
   reorder_level: number | null;
 };
 
-const pounds = (pence: number) => (pence / 100).toFixed(2);
 const qty = (v: number | null) => (v === null ? "" : formatQuantity(v).replace(/,/g, ""));
 
 /** Managers add or change a stock item. Works without JavaScript. */
@@ -42,6 +43,7 @@ export async function ItemForm({
 }) {
   const t = await getTranslations("stock");
   const creating = !values.id;
+  const paid = priceFor(values.unit_cost_pence);
   const choosable = suppliers.filter((s) => !s.archived_at || s.id === values.supplier_id);
   return (
     <ActionForm action={saveItem}>
@@ -151,8 +153,17 @@ export async function ItemForm({
               id="item-cost"
               name="cost"
               inputMode="decimal"
-              className="w-32"
-              defaultValue={pounds(values.unit_cost_pence)}
+              className="w-28"
+              defaultValue={paid.price}
+              aria-describedby="item-cost-hint"
+            />
+            <label htmlFor="item-cost-per">{t("items.costFor")}</label>
+            <Input
+              id="item-cost-per"
+              name="costPer"
+              inputMode="decimal"
+              className="w-24"
+              defaultValue={paid.per}
               aria-describedby="item-cost-hint"
             />
           </div>

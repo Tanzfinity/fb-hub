@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/form-controls";
 import { recordWaste } from "../actions";
-import { WASTE_REASONS, formatQuantity, type StockUnit } from "../constants";
+import { GIVEN_REASONS, WASTE_REASONS, formatQuantity, type StockUnit } from "../constants";
 import { filterItems } from "../waste";
 
 type Item = { id: string; name: string; unit: StockUnit; on_hand: number };
@@ -142,7 +142,7 @@ export function QuickWaste({
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-semibold">{t("waste.reason")}</legend>
             <div className="flex flex-wrap gap-x-6">
-              {WASTE_REASONS.map((r, n) => (
+              {[...WASTE_REASONS, ...GIVEN_REASONS].map((r, n) => (
                 <label
                   key={r}
                   className="flex min-h-11 cursor-pointer items-center gap-2 has-checked:font-bold"
@@ -158,6 +158,7 @@ export function QuickWaste({
                 </label>
               ))}
             </div>
+            <p className="text-muted-foreground text-sm">{t("waste.givenHint")}</p>
           </fieldset>
           <div className="flex flex-col gap-2">
             <Label htmlFor="waste-note">

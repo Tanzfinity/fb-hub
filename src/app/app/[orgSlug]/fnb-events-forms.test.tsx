@@ -389,7 +389,7 @@ describe("stock", () => {
     expect(page).toContain("1 bottle · Reorder");
     expect(sends(page, "saveItem")).toEqual([
       ...["orgSlug", "itemId", "name", "category", "unit", "storageArea"],
-      ...["supplierId", "supplierCode", "cost", "reorder", "par"],
+      ...["supplierId", "supplierCode", "cost", "costPer", "reorder", "par"],
     ]);
     expect(sends(page, "setItemArchived")).toEqual(["orgSlug", "itemId", "archived"]);
     const moves = await render(ItemPage, one, { tab: "movements" }, { itemId: ID });
