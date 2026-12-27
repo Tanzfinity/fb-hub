@@ -9469,7 +9469,7 @@
           },
           "diary": {
             "title": "Read the diary",
-            "body": "Open <b>Diary</b>. Move between days <m>2</m> and choose whether the columns are therapists or rooms <m>3</m>. Peach means booked. Mauve means the guest has confirmed. Green means checked in. Cancelled bookings and no-shows are crossed out, and a red edge means a clash. Each booking also says its status in words. Select <b>New booking</b> <m>1</m> to add one.",
+            "body": "Open <b>Diary</b>. Move between days <m>2</m> and choose whether the columns are therapists or rooms <m>3</m>. Peach means booked. Mauve means the guest has confirmed. Green means checked in. Cancelled bookings are crossed out, no-shows are pale with a dashed edge, and a red edge means a clash. Each booking also says its status in words. Select <b>New booking</b> <m>1</m> to add one.",
             "alt": "The spa diary, with New booking, Next day and By room highlighted."
           },
           "book": {

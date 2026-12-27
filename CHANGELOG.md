@@ -4,9 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## Soft 3D on the computer app (27/12/2026, not live yet)
 
-The look the owner approved from pictures. From 768 px on screen only: phones (except the spa diary's "booked" colour) and printed pages keep their look. No database change.
+The look the owner approved from pictures. From 768 px on screen only: phones (except the spa diary's "booked" colour) and printed pages keep their look; on a printed Home the four figures have a box around them. No database change.
 
-- **Boxes:** every box on every workspace page stands out in soft 3D, with one edge a box: a box inside another stays flat.
+- **Boxes:** the boxes on workspace pages stand out in soft 3D, with one edge a box: a box inside another stays flat. Invoices, event sheets and event documents stay flat, as on paper.
 - **Figure cards** on Home, Finance, CAPEX, Cash flow and the area pages. A card that opens a page lifts under the pointer and goes down when pressed; one that opens nothing stays still.
 - **Charts:** solid bars, rings and gauges at the same sizes as before. Lines, budgets, forecasts and guests' money stay flat.
 - **Reports:** every report is on its own soft card, with the same words, count, Open and Download.
@@ -16,7 +16,7 @@ The look the owner approved from pictures. From 768 px on screen only: phones (e
 
 Also new:
 
-- Home's four figures open the page behind them; with All properties, a figure whose page shows one property opens Reports, which adds them up too. New page "Operational health": the score and each area's part in it, from the figures Home already read.
+- Home's four figures open the page behind them; with All properties, a figure whose page shows one property opens Reports, which adds them up too. New page "Operational health": the score and each area's part in it, from the figures Home already read, for the people whose Home shows that score.
 
 Fixed on the way:
 
