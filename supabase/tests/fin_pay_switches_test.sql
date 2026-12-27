@@ -227,6 +227,13 @@ begin
     'fin_remove_asset select public.fin_remove_asset(@org, x.id, ''2026-06-20'', 1000, ''sold'', x.seen) from (select * from public.fin_assets(@org, null) q where q.gone_on is null order by random() limit 1) x',
     'fin_keep_asset select public.fin_keep_asset(@org, x.id) from (select * from public.fin_assets(@org, null) q where q.gone_on is not null order by random() limit 1) x',
     'fin_save_capex_check select public.fin_save_capex_check(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, ''2026-01-01'', 1000, 1000, 0, 0)',
+    -- the cash flow: nothing of it moves a figure of the profit
+    'fin_save_cash_settings select public.fin_save_cash_settings(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, ''{"card_days": 3}'')',
+    'fin_save_bank_account select public.fin_save_bank_account(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, null, ''Main account'', 0)',
+    'fin_save_balances select public.fin_save_balances(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, ''2026-06-02'', (select jsonb_agg(jsonb_build_object(''account_id'', a ->> ''id'', ''amount_pence'', 1)) from jsonb_array_elements(public.fin_cash_setup(@org) -> ''accounts'') a), true)',
+    'fin_save_cash_plan select public.fin_save_cash_plan(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, ''{"name": "Loan", "kind": "loan", "money_in": false, "amount_pence": 1, "first_on": "2026-06-02"}'')',
+    'fin_end_cash_plan select public.fin_end_cash_plan(@org, (public.fin_cash_setup(@org) -> ''plans'' -> 0 ->> ''id'')::uuid)', 'fin_expect_invoice select public.fin_expect_invoice(@org, @bill, null)',
+    'fin_tick_cash select public.fin_tick_cash(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, ''wages'', ''2026-06-02'', true)', 'fin_cash_flow select public.fin_cash_flow(@org) ->> ''today''',
     'fin_reverse_payment select public.fin_reverse_payment(@org, (select p.id from public.fin_bill_payments(@org, @bill) p where p.reversed_at is null limit 1), ''not paid'')',
     'fin_end_regular_cost select public.fin_end_regular_cost(@org, @cost, ''2026-05-01'')',
     'fin_save_sales select public.fin_save_sales(@org, @loc, ''sales_food_drink'', ''2026-06-01'', 500000)',
