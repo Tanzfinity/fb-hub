@@ -162,6 +162,11 @@ export function TillCountForm({
         count={
           till.float_pence ? t("withFloat", { amount: formatPence(till.float_pence) }) : undefined
         }
+        description={
+          till.expected_pence === undefined
+            ? undefined
+            : t("expected", { amount: formatPence(till.expected_pence) })
+        }
       >
         <div className="divide-border border-border divide-y border-t">
           {NOTES.map((n) => {

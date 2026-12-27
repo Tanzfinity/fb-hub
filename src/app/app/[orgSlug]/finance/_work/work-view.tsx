@@ -9,7 +9,9 @@ import { TintBox } from "@/components/ui/tint-box";
 import { can, type Workspace } from "@/core/tenancy";
 import { Answer, type Headline } from "@/modules/finance/components/dash/headline";
 import { pounds } from "@/modules/finance/dash-words";
+import { loadCloseLeft } from "@/modules/finance/close-load";
 import { loadMonth } from "@/modules/finance/data";
+import { exact } from "@/modules/finance/day-words";
 import { formatMonth } from "@/modules/finance/months";
 import { monthGaps } from "@/modules/finance/month-gaps";
 import type { FinanceSetup } from "@/modules/finance/setup";
@@ -96,6 +98,9 @@ export async function WorkView({ ws, setup, month, now, base }: Props) {
   const all = groups.reduce((n, g) => n + g.pence, 0);
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <Suspense fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}>
+        <DaysToDo {...{ ws, month, base }} />
+      </Suspense>
       {bills === "failed" ? (
         <Alert tone="warning">{t("billsFailed")}</Alert>
       ) : groups.length ? (
@@ -156,6 +161,63 @@ export async function WorkView({ ws, setup, month, now, base }: Props) {
         <ToCloseList {...{ ws, setup, month, now, base }} />
       </Suspense>
     </div>
+  );
+}
+
+/** The daily close of each property that uses it: days to sign, days that changed or are not closed, and what is not banked. */
+async function DaysToDo({ ws, month, base }: Pick<Props, "ws" | "month" | "base">) {
+  const t = await getTranslations("finance.close.todo");
+  const left = await loadCloseLeft(ws, month);
+  if (!left) return <Alert tone="warning">{t("failed")}</Alert>;
+  if (!left.length) return null;
+  const ym = month.slice(0, 7);
+  const rows = left.flatMap((l) => {
+    const here = `${base}/daily-close/${l.id}`;
+    const list = `${base}/daily-close?month=${ym}&property=${l.id}`;
+    const mine = l.to_sign.filter((d) => d.mine);
+    const others = l.to_sign.length - mine.length;
+    // Those that wait for a signature are counted above.
+    const open = l.open.filter((d) => !l.to_sign.some((x) => x.day === d));
+    return [
+      mine.length && { title: t("sign", { n: mine.length }), href: `${here}/${mine[0].day}` },
+      others && {
+        title: t("waits", { n: others }),
+        href: `${here}/${l.to_sign.find((d) => !d.mine)!.day}`,
+      },
+      l.changed.length && {
+        title: t("changed", { n: l.changed.length }),
+        href: `${here}/${l.changed[0]}`,
+      },
+      open.length && {
+        title: t("open", { n: open.length, month: formatMonth(month) }),
+        href: list,
+      },
+      l.not_banked_pence > 0 && {
+        title: t("bank", { amount: exact(l.not_banked_pence) }),
+        href: list,
+      },
+    ]
+      .filter((r) => typeof r === "object")
+      .map((r) => ({
+        ...r,
+        key: `${l.id} ${r.title}`,
+        meta: left.length > 1 ? l.name : undefined,
+      }));
+  });
+  if (!rows.length)
+    return (
+      <TintBox heading="h2" tone="cream" title={t("title")}>
+        <BoxBody>
+          <p>{t("done")}</p>
+        </BoxBody>
+      </TintBox>
+    );
+  return (
+    <ListRows title={t("title")} tone="cream">
+      {rows.map(({ key, ...r }) => (
+        <ListRow key={key} {...r} fullTitle phoneFit />
+      ))}
+    </ListRows>
   );
 }
 

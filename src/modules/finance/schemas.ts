@@ -456,6 +456,7 @@ export const closeSchema = z.object({
   month: month("month"),
   reason: optional(words("closeReason", 300)),
   confirmDays: tick,
+  confirmOpenDays: tick,
   hidden: hiddenWages,
 });
 export const releaseSchema = z.object({

@@ -153,8 +153,16 @@ export async function FinanceTabs({ ws }: { ws: Workspace }) {
     budgets,
     // The cash flow for those who may open it (its page sends the others on), the bills for everybody else.
     can(ws, "finance.cash")
-      ? { href: `${base}/cash-flow`, label: t("fiCosts"), also: [`${base}/costs`, `${base}/count`] }
-      : { href: `${base}/costs`, label: t("fiCosts"), also: [`${base}/count`] },
+      ? {
+          href: `${base}/cash-flow`,
+          label: t("fiCosts"),
+          also: [`${base}/costs`, `${base}/daily-close`, `${base}/count`],
+        }
+      : {
+          href: `${base}/costs`,
+          label: t("fiCosts"),
+          also: [`${base}/daily-close`, `${base}/count`],
+        },
     capex,
     { href: `${base}/key-figures`, label: t("fiKey") },
     {

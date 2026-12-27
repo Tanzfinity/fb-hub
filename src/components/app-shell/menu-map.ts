@@ -304,12 +304,16 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             key: "financeCosts",
             path: "/finance/cash-flow",
             show: (g) => finance(g) && g.can("finance.cash"),
-            inside: [{ key: "financeBills", path: "/finance/costs" }],
+            inside: [
+              { key: "financeDays", path: "/finance/daily-close" },
+              { key: "financeBills", path: "/finance/costs" },
+            ],
           },
           {
             key: "financeCosts",
             path: "/finance/costs",
             show: (g) => finance(g) && !g.can("finance.cash"),
+            inside: [{ key: "financeDays", path: "/finance/daily-close" }],
           },
           {
             key: "financeCount",

@@ -80,9 +80,14 @@ export function ReleaseWagesForm(at: At) {
 
 export function CloseMonthForm({
   askDays,
+  askOpenDays,
   wages,
   ...at
-}: At & { askDays: boolean; wages: "wagesWithPay" | "wagesWithoutPay" | "wagesEnded" }) {
+}: At & {
+  askDays: boolean;
+  askOpenDays: boolean;
+  wages: "wagesWithPay" | "wagesWithoutPay" | "wagesEnded";
+}) {
   const t = useTranslations("finance.pl.close");
   return (
     <AskingForm
@@ -96,6 +101,14 @@ export function CloseMonthForm({
           name="confirmDays"
           value="1"
           label={t("confirmDays")}
+          className="self-start"
+        />
+      ) : null}
+      {askOpenDays ? (
+        <CheckboxTile
+          name="confirmOpenDays"
+          value="1"
+          label={t("confirmOpenDays")}
           className="self-start"
         />
       ) : null}

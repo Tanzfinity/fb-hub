@@ -287,7 +287,11 @@ const closedWords = <K extends string>(hidden: string | null, key: K) =>
 
 export async function closeMonth(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
-    const { locationId, month, reason, confirmDays, hidden } = await read(fd, closeSchema, t);
+    const { locationId, month, reason, confirmDays, confirmOpenDays, hidden } = await read(
+      fd,
+      closeSchema,
+      t,
+    );
     const { error } = await supabase.rpc("fin_set_month_status", {
       p_org: ws.organisation.id,
       p_location: locationId,
@@ -295,6 +299,7 @@ export async function closeMonth(_: ActionResult, fd: FormData): Promise<ActionR
       p_status: "locked",
       p_reason: reason,
       p_confirm_missing_days: confirmDays,
+      p_confirm_open_days: confirmOpenDays,
       p_hidden: hidden,
     });
     if (error) return staysHidden(error, t) ?? refuse(error, t);

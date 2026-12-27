@@ -104,6 +104,9 @@ export const paidOutOf = (till: DayTill) => till.paid_out.reduce((a, p) => a + p
 export const cashDifferenceOf = (till: DayTill) =>
   less(plus(less(till.counted_pence, till.float_pence), paidOutOf(till)), till.cash_reported);
 const takesCards = (till: DayTill) => till.card_pence !== null || till.card_reported !== null;
+/** No card total is £0 only once the till is counted and its report is typed: before that a card total may still come. */
+const cardPart = (till: DayTill, side: "card_pence" | "card_reported") =>
+  !takesCards(till) && till.counted && till.cash_reported !== null ? 0 : till[side];
 export const cardDifferenceOf = (till: DayTill) => less(till.card_pence, till.card_reported);
 
 export function dayTotals(
@@ -113,7 +116,6 @@ export function dayTotals(
     (s) => s.at_till && s.status !== null && s.status !== "not_connected",
   );
   const tills = day.tills.filter((t) => t.used);
-  const cards = tills.filter(takesCards);
   const none = day.shut && sales.length === 0;
   const net = none ? 0 : sum(sales.map((s) => s.net_pence));
   const vat = none ? 0 : sum(sales.map((s) => s.vat_pence));
@@ -123,7 +125,7 @@ export function dayTotals(
     day.other.reduce((a, o) => a + o.pence, 0),
   );
   const cashReported = sum(tills.map((t) => t.cash_reported));
-  const cardReported = cards.length ? sum(cards.map((t) => t.card_reported)) : 0;
+  const cardReported = sum(tills.map((t) => cardPart(t, "card_reported")));
   const reported = plus(
     plus(cashReported, cardReported),
     day.payments.length ? sum(day.payments.map((p) => p.pence)) : 0,
@@ -134,7 +136,7 @@ export function dayTotals(
     toBank,
     tills.reduce((a, t) => a + paidOutOf(t), 0),
   );
-  const cardCounted = cards.length ? sum(cards.map((t) => t.card_pence)) : 0;
+  const cardCounted = sum(tills.map((t) => cardPart(t, "card_pence")));
   const unknown: Unknown[] = [];
   if (toAccountFor === null) unknown.push("sales");
   if (reported === null) unknown.push("payments");
@@ -155,5 +157,164 @@ export function dayTotals(
     paidOut,
     toBank,
     unknown,
+  };
+}
+
+export type DayStatus = "not_started" | "draft" | "handed_in" | "closed" | "reopened";
+export type MyPart = "counted" | "handed_in" | null;
+type By = { by: string | null; at: string; reason: string | null };
+/** What public.fin_day() returns. */
+export type DayRecord = {
+  day: string;
+  /** The trading day that is running. */
+  today: string;
+  /** This property closes that day. */
+  closes: boolean;
+  status: DayStatus;
+  /** Goes up with each change; a save made on an older one is refused. */
+  revision: number;
+  /** A mark of the figures shown, so that nobody signs what they did not see. */
+  seen: string | null;
+  month_locked: boolean;
+  shut: string | null;
+  submitted_by: string | null;
+  submitted_at: string | null;
+  signed_by: string | null;
+  signed_at: string | null;
+  one_person: boolean | null;
+  sent_back: By | null;
+  reopened: By | null;
+  second_person: boolean;
+  my_part: MyPart;
+  pay_types: PayType[];
+  figures: DayFigures;
+  changed: { stream: Stream | "payment"; was: number | null; now: number | null }[];
+  versions: {
+    version: number;
+    signed_by: string | null;
+    signed_at: string;
+    one_person: boolean;
+    reopened_by: string | null;
+    reopened_reason: string | null;
+  }[];
+  /** Event payments of that day that no day counts yet. */
+  offers: { id: string; invoice: string; method: string; pence: number }[];
+};
+
+export type DayRow = {
+  day: string;
+  status: DayStatus | "shut";
+  changed: boolean;
+  submitted_by: string | null;
+  signed_by: string | null;
+  one_person: boolean | null;
+  my_part: MyPart;
+  net_pence: number | null;
+  cash_difference: number | null;
+  to_bank: number | null;
+};
+/** What public.fin_close_month() returns. */
+export type MonthOfDays = {
+  month: string;
+  today: string;
+  /** null: this property does not use daily close. */
+  from_day: string | null;
+  locked: boolean;
+  days: DayRow[];
+  not_banked_pence: number;
+  bankings: {
+    id: string;
+    banked_on: string;
+    pence: number;
+    reference: string | null;
+    recorded_by: string | null;
+  }[];
+};
+/** What public.fin_close_left() returns: one for each property that uses daily close. */
+export type CloseLeft = {
+  id: string;
+  name: string;
+  /** Days of the month that nobody closed, up to yesterday. */
+  open: string[];
+  changed: string[];
+  /** Days that somebody agreed to when the month was closed without them. */
+  confirmed: number;
+  not_banked_pence: number;
+  to_sign: { day: string; mine: boolean }[];
+};
+
+export type NextStep =
+  | "fill"
+  | "unfinished"
+  | "hand_in"
+  | "sign"
+  | "other_signs"
+  | "waits"
+  | "reopen"
+  | "changed"
+  | "done"
+  | "locked";
+
+/** The one thing that comes next on a day, for this person. The database decides again. */
+export function nextStep(
+  day: {
+    status: DayStatus;
+    month_locked: boolean;
+    second_person: boolean;
+    my_part: MyPart;
+    changed: unknown[];
+    figures: { stops: unknown[] };
+  },
+  me: { enter: boolean; sign: boolean; reopen: boolean },
+): NextStep {
+  if (day.month_locked) return "locked";
+  if (day.status === "closed")
+    return day.changed.length ? (me.reopen ? "reopen" : "changed") : "done";
+  if (day.figures.stops.length) return me.enter ? "fill" : "unfinished";
+  if (!day.second_person && me.sign) return "sign";
+  if (day.status === "handed_in") return !me.sign ? "waits" : day.my_part ? "other_signs" : "sign";
+  return me.enter ? "hand_in" : "unfinished";
+}
+
+const REPORTS = ["cash_report", "card_report", "card_slip", "pay_type"];
+const COUNTS = ["count", "no_count", "no_tills"];
+const REASONS = ["reason", "report_reason"];
+/** What still stops the day, under the question that it answers. */
+export function checksOf(stops: DayStop[]) {
+  const of = (codes: string[]) => stops.filter((s) => codes.includes(s.code));
+  const known = [...REPORTS, ...COUNTS, ...REASONS];
+  return {
+    sales: stops.filter((s) => !known.includes(s.code)),
+    reports: of(REPORTS),
+    counts: of(COUNTS),
+    reasons: of(REASONS),
+  };
+}
+
+/** The month of days in a few figures. The day that is running is not late. */
+export function summaryOf(
+  days: DayRow[],
+  today: string,
+  me: { sign: boolean; secondPerson: boolean },
+) {
+  const due = days.filter((d) => d.status !== "shut" && (d.day < today || d.status === "closed"));
+  const closed = due.filter((d) => d.status === "closed");
+  const known = closed.filter((d) => d.cash_difference !== null);
+  const toSign = days.filter((d) => d.status === "handed_in");
+  const changed = closed.filter((d) => d.changed);
+  const mine = me.sign ? toSign.find((d) => !me.secondPerson || !d.my_part) : undefined;
+  const open = due.find((d) => d.status !== "closed" && d.status !== "handed_in") ?? changed[0];
+  return {
+    closed: closed.length,
+    of: due.length,
+    toSign: toSign.map((d) => d.day),
+    changed: changed.map((d) => d.day),
+    /** null: no day is closed yet. */
+    cashDifference: known.length ? known.reduce((n, d) => n + d.cash_difference!, 0) : null,
+    next: mine
+      ? { day: mine.day, step: "sign" as const }
+      : open
+        ? { day: open.day, step: "open" as const }
+        : null,
   };
 }

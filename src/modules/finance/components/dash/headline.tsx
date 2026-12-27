@@ -5,6 +5,8 @@ export type Headline = {
   key: string;
   label: string;
   value: string;
+  /** Red, where the figure itself is the problem: a till that is short. */
+  tone?: "bad";
   /** What it is made of. */
   href?: string;
   /** A second value of the same figure, beside it: its share of sales. */
@@ -67,7 +69,7 @@ export function Answer({
               )}
             </dt>
             <dd className="order-1 text-[24px] leading-tight font-bold tracking-tight break-words tabular-nums lg:text-[32px]">
-              <span className="mr-2">{f.value}</span>
+              <span className={cn("mr-2", f.tone && "text-(--danger-text)")}>{f.value}</span>
               {f.beside ? (
                 <span className="text-muted-foreground inline-block text-base font-semibold tracking-normal">
                   {f.beside}

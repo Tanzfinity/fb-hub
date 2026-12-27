@@ -100,6 +100,8 @@ export type MyTill = {
   id: string;
   name: string;
   float_pence: number;
+  /** Cash on the till report with the float. Only where the business shows it while somebody counts, and once the report is typed. */
+  expected_pence?: number;
   /** By anybody. */
   counted: boolean;
   mine: MyCount | null;

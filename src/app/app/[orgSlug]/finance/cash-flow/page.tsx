@@ -34,7 +34,7 @@ import {
   TickForm,
 } from "@/modules/finance/components/cash-forms";
 import { Answer } from "@/modules/finance/components/dash/headline";
-import { ViewSwitch } from "@/modules/finance/components/dash/view-switch";
+import { CashSwitch } from "@/modules/finance/components/cash-switch";
 import { DownloadMenu } from "@/modules/finance/components/download-menu";
 import { pounds, signedPounds } from "@/modules/finance/dash-words";
 import { loadSetup } from "@/modules/finance/data";
@@ -95,13 +95,7 @@ export default async function CashFlowPage({
         }
         actions={
           <>
-            <ViewSwitch
-              label={tf("costs.switch.label")}
-              views={[
-                { href: base, label: tf("costs.switch.cash"), active: true },
-                { href: `${finance}/costs`, label: tf("costs.switch.bills"), active: false },
-              ]}
-            />
+            <CashSwitch ws={ws} setup={setup} at="cash" />
             {flow?.balance && !form ? (
               <>
                 <Button asChild variant="secondary" size="lg">

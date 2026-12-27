@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { dayTotals, type DayFigures, type DaySale, type DayTill } from "./day-close";
+import {
+  checksOf,
+  dayTotals,
+  nextStep,
+  summaryOf,
+  type DayFigures,
+  type DayRow,
+  type DaySale,
+  type DayTill,
+} from "./day-close";
 
 const sale = (stream: DaySale["stream"], net: number | null, vat: number | null): DaySale => ({
   stream,
@@ -124,6 +133,27 @@ describe("dayTotals", () => {
     expect(noSlip).toMatchObject({ cardDifference: null, unknown: ["counts"] });
   });
 
+  it("does not take cards for £0 while a till is not counted or its report is not typed", () => {
+    const nothing = {
+      counted_pence: null,
+      float_pence: null,
+      card_pence: null,
+      cash_reported: null,
+      card_reported: null,
+    };
+    const open = till({ ...nothing, counted: false });
+    expect(dayTotals({ ...friday, tills: [open] })).toMatchObject({
+      cardReported: null,
+      cardCounted: null,
+      cardDifference: null,
+    });
+    // One till is known to the penny; the other may still bring a card total.
+    expect(dayTotals({ ...friday, tills: [friday.tills[0], open] })).toMatchObject({
+      cardReported: null,
+      cardCounted: null,
+    });
+  });
+
   it("keeps both sides equal on 200 made-up days, in whole pence", () => {
     let seed = 7;
     const any = (max: number) => (seed = (seed * 48_271) % 2_147_483_647) % max;
@@ -160,5 +190,109 @@ describe("dayTotals", () => {
       expect(day.cashDifference).toBe(short === 0 ? 0 : -short);
       expect(day.toBank! + paid + short).toBe(cash);
     }
+  });
+});
+
+describe("nextStep", () => {
+  const me = { enter: true, sign: true, reopen: true };
+  const day = {
+    status: "draft" as const,
+    month_locked: false,
+    second_person: true,
+    my_part: null as "counted" | "handed_in" | null,
+    changed: [] as { stream: string }[],
+    figures: { stops: [] as { code: string }[] },
+  };
+  const missing = { stops: [{ code: "no_count" }] };
+
+  it("is one thing at a time: fill in, hand in, sign", () => {
+    expect(nextStep({ ...day, figures: missing }, me)).toBe("fill");
+    expect(nextStep(day, me)).toBe("hand_in");
+    expect(nextStep({ ...day, status: "handed_in" }, me)).toBe("sign");
+    expect(nextStep({ ...day, status: "closed" }, me)).toBe("done");
+  });
+
+  it("asks for somebody else when this person counted, handed in or may not sign", () => {
+    const handed = { ...day, status: "handed_in" as const };
+    expect(nextStep({ ...handed, my_part: "counted" }, me)).toBe("other_signs");
+    expect(nextStep(handed, { ...me, sign: false })).toBe("waits");
+    expect(nextStep({ ...handed, my_part: "counted", second_person: false }, me)).toBe("sign");
+    expect(nextStep(day, { ...me, enter: false })).toBe("unfinished");
+  });
+
+  it("lets one person sign a day that was not handed in, where the business chose that", () => {
+    expect(nextStep({ ...day, second_person: false }, me)).toBe("sign");
+    expect(nextStep({ ...day, second_person: false }, { ...me, sign: false })).toBe("hand_in");
+  });
+
+  it("puts a changed day first, and nothing in a closed month", () => {
+    const changed = { ...day, status: "closed" as const, changed: [{ stream: "rooms" }] };
+    expect(nextStep(changed, me)).toBe("reopen");
+    expect(nextStep(changed, { ...me, reopen: false })).toBe("changed");
+    expect(nextStep({ ...changed, month_locked: true }, me)).toBe("locked");
+  });
+});
+
+describe("checksOf", () => {
+  it("puts each thing that stops a day under its question", () => {
+    const groups = checksOf([
+      { code: "vat", stream: "rooms" },
+      { code: "count", name: "Bar till" },
+      { code: "cash_report", name: "Bar till" },
+      { code: "pay_type", kind: "voucher" },
+      { code: "reason", name: "Bar till" },
+      { code: "report_reason" },
+    ]);
+    expect(Object.entries(groups).map(([k, v]) => [k, v.map((s) => s.code)])).toEqual([
+      ["sales", ["vat"]],
+      ["reports", ["cash_report", "pay_type"]],
+      ["counts", ["count"]],
+      ["reasons", ["reason", "report_reason"]],
+    ]);
+  });
+});
+
+describe("summaryOf", () => {
+  const row = (day: string, over: Partial<DayRow>): DayRow => ({
+    day,
+    status: "closed",
+    changed: false,
+    submitted_by: null,
+    signed_by: null,
+    one_person: false,
+    my_part: null,
+    net_pence: 100,
+    cash_difference: 0,
+    to_bank: 10,
+    ...over,
+  });
+
+  it("counts the days that are over, without those on which the property was closed", () => {
+    const days = [
+      row("2026-11-10", { cash_difference: -1_300 }),
+      row("2026-11-11", { status: "shut", cash_difference: null }),
+      row("2026-11-12", { changed: true, cash_difference: -1_000 }),
+      row("2026-11-13", { status: "handed_in", cash_difference: null }),
+      row("2026-11-14", { status: "not_started", cash_difference: null }),
+    ];
+    const read = summaryOf(days, "2026-11-14", { sign: true, secondPerson: true });
+    expect(read).toEqual({
+      closed: 2,
+      of: 3,
+      toSign: ["2026-11-13"],
+      changed: ["2026-11-12"],
+      cashDifference: -2_300,
+      next: { day: "2026-11-13", step: "sign" },
+    });
+  });
+
+  it("gives the oldest day that is not done, and none when all are", () => {
+    const late = [row("2026-11-12", { status: "draft" }), row("2026-11-13", { status: "draft" })];
+    const me = { sign: true, secondPerson: true };
+    expect(summaryOf(late, "2026-11-14", me).next).toEqual({ day: "2026-11-12", step: "open" });
+    expect(summaryOf([row("2026-11-12", {})], "2026-11-14", me).next).toBeNull();
+    const mine = [row("2026-11-12", { status: "handed_in", my_part: "counted" })];
+    expect(summaryOf(mine, "2026-11-14", me).next).toBeNull();
+    expect(summaryOf([], "2026-11-14", me).cashDifference).toBeNull();
   });
 });

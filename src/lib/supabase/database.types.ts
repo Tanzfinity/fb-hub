@@ -3434,6 +3434,10 @@ export type Database = {
         Args: { p_org: string; p_location: string; p_month: string };
         Returns: Json;
       };
+      fin_close_left: {
+        Args: { p_org: string; p_month: string };
+        Returns: Json;
+      };
       fin_save_day: {
         Args: { p_org: string; p_location: string; p_day: string; p_payload: Json; p_version: number };
         Returns: number;
@@ -3630,6 +3634,7 @@ export type Database = {
           p_status: string;
           p_reason: string | null;
           p_confirm_missing_days?: boolean;
+          p_confirm_open_days?: boolean;
           p_hidden?: string | null;
         };
         Returns: undefined;

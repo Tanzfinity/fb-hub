@@ -352,6 +352,7 @@ describe("closing and reopening a month", () => {
       p_status: "locked",
       p_reason: null,
       p_confirm_missing_days: true,
+      p_confirm_open_days: false,
       p_hidden: null,
     });
   });

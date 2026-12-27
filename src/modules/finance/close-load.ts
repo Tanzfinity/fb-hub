@@ -1,7 +1,9 @@
 import "server-only";
+import { cache } from "react";
 import type { Workspace } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
 import type { CloseSetup } from "./close";
+import type { CloseLeft, DayRecord, MonthOfDays } from "./day-close";
 import { isDay } from "./schemas";
 import type { MyTills } from "./till-count";
 
@@ -25,3 +27,50 @@ export async function loadMyTills(ws: Workspace, day: unknown): Promise<MyTills>
   if (error) throw new Error(`The tills did not load (${error.code})`);
   return data as unknown as MyTills;
 }
+
+/** One day of a property. Null: another property's, or none; the database answers the same to both. */
+export async function loadDay(
+  ws: Workspace,
+  location: string,
+  day: string,
+): Promise<DayRecord | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_day", {
+    p_org: ws.organisation.id,
+    p_location: location,
+    p_day: day,
+  });
+  if (error?.code === "42501") return null;
+  if (error) throw new Error(`The day did not load (${error.code})`);
+  return data as unknown as DayRecord;
+}
+
+export async function loadMonthOfDays(
+  ws: Workspace,
+  location: string,
+  month: string,
+): Promise<MonthOfDays | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_close_month", {
+    p_org: ws.organisation.id,
+    p_location: location,
+    p_month: month,
+  });
+  if (error?.code === "42501") return null;
+  if (error) throw new Error(`The month of days did not load (${error.code})`);
+  return data as unknown as MonthOfDays;
+}
+
+/** What the daily close still needs, for To do and Close the month. Null: it did not load. */
+export const loadCloseLeft = cache(async (ws: Workspace, month: string) => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_close_left", {
+    p_org: ws.organisation.id,
+    p_month: month,
+  });
+  if (error) {
+    console.error("daily close", error.code);
+    return null;
+  }
+  return data as unknown as CloseLeft[];
+});

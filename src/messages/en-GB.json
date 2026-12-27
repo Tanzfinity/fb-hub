@@ -1095,7 +1095,8 @@
         "workforceReports": "Workforce reports",
         "takings": "Takings",
         "financeCapex": "CAPEX",
-        "financeCount": "Count a till"
+        "financeCount": "Count a till",
+        "financeDays": "Daily close"
       },
       "integrations": "Integrations"
     },
@@ -18636,11 +18637,6 @@
         "saved": "The payment is undone",
         "done": "Undone",
         "why": "undone: {reason}"
-      },
-      "switch": {
-        "label": "Cash and bills",
-        "cash": "Cash flow",
-        "bills": "Bills"
       }
     },
     "setup": {
@@ -18932,7 +18928,12 @@
       "closeFrom": "Choose the first day to close.",
       "closeOver": "Type an amount of £0 or more, for example 5.00.",
       "tillName": "Give the till a name of 2 to 60 letters.",
-      "tillFloat": "Type the float, for example 150.00, or leave it empty."
+      "tillFloat": "Type the float, for example 150.00, or leave it empty.",
+      "dayAmount": "One amount can't be read. Type pounds only, for example 1,250.00.",
+      "dayReason": "Give a reason of 2 to 300 letters.",
+      "bankedOn": "Choose the day it was banked.",
+      "banked": "Type what was banked, more than £0.",
+      "paidOutVat": "The VAT must be less than what was paid."
     },
     "fromAccounts": "{month} comes from the accounts for {places}. What you enter here is kept, but doesn't count in that month.",
     "import": {
@@ -19308,7 +19309,11 @@
         "reopenEnds": "People with \"See wage totals\" see this month's wages now. Once you reopen it, those wages and every total they are in, such as the whole business and the year so far, are hidden from them for good. Closing it again doesn't bring them back.",
         "reopenEndsPartly": "People with \"See wage totals\" see the wages of some parts of the business in this month now. Once you reopen it, those are hidden from them for good. Closing it again doesn't bring them back.",
         "reopenHidden": "People with \"See wage totals\" don't see this month's wages. That stays so for good, also when you close it again.",
-        "wagesEnded": "People with \"See wage totals\" don't see this month's wages, because it was reopened after its wage totals were decided."
+        "wagesEnded": "People with \"See wage totals\" don't see this month's wages, because it was reopened after its wage totals were decided.",
+        "openDays": "{count, plural, one {# day is} other {# days are}} not signed in Daily close: {days}.",
+        "changedDays": "Can't be closed yet. Sales changed after {count, plural, one {this day was} other {these days were}} signed: {days}. Open {count, plural, one {it} other {each}} again in Daily close.",
+        "confirmOpenDays": "The month is right without these days signed",
+        "withOpenDays": "{count, plural, one {# day} other {# days}} not signed in Daily close {count, plural, one {was} other {were}} confirmed."
       },
       "closedDays": {
         "title": "Days without takings",
@@ -21195,7 +21200,354 @@
         "handedIn": "Count handed in. Thank you.",
         "kept": "No signal. Your count is kept on this phone and sent when you are back online.",
         "waiting": "{n, plural, one {# count waits} other {# counts wait}} on this phone for a connection.",
-        "sent": "{n, plural, one {Your count was} other {# counts were}} sent."
+        "sent": "{n, plural, one {Your count was} other {# counts were}} sent.",
+        "expected": "The till report says {amount} in cash should be in the drawer, with the float and before anything paid out."
+      },
+      "switch": {
+        "label": "Cash and bills",
+        "work": "To do",
+        "close": "Daily close",
+        "bills": "Bills",
+        "cash": "Cash flow"
+      },
+      "day": {
+        "title": "Daily close",
+        "previousDay": "Previous day",
+        "nextDay": "Next day",
+        "about": {
+          "not_started": "{property}. Nothing is entered yet.",
+          "draft": "{property}. Not handed in yet.",
+          "handed_in": "{property}. Handed in by {name} at {time}. Waiting for a signature.",
+          "handedSecond": "{property}. Handed in by {name} at {time}. Waiting for a second person.",
+          "closed": "{property}. Signed by {name} on {when}.",
+          "onePerson": "{property}. Closed by one person, {name}, on {when}.",
+          "reopened": "{property}. Opened again by {name}. Not closed yet.",
+          "shut": "{property}. Marked as a day when it was closed.",
+          "off": "{property} does not close this day in Finance."
+        },
+        "somebody": "somebody who has left",
+        "figures": {
+          "sales": "Sales without VAT",
+          "report": "Till report difference",
+          "cash": "Cash counted",
+          "bank": "To bank",
+          "explained": "Everything is explained",
+          "reason": "The reason is below",
+          "noReason": "Needs a reason",
+          "waitsFor": "Waits for the amounts below",
+          "tills": "{n, plural, =0 {No till counted} one {# till counted} other {# tills counted}}",
+          "bankNote": "Counted, without the floats",
+          "typed": "From {streams}"
+        },
+        "notKnown": "Not known yet",
+        "short": "{amount} short",
+        "over": "{amount} over",
+        "streams": {
+          "food_drink": "food and drink",
+          "rooms": "rooms",
+          "spa": "spa",
+          "events": "events",
+          "other": "other sales",
+          "payment": "an event payment"
+        },
+        "streamNames": {
+          "food_drink": "Food and drink",
+          "rooms": "Rooms",
+          "spa": "Spa",
+          "events": "Events",
+          "other": "Other sales",
+          "payment": "Event payment"
+        },
+        "payKinds": {
+          "cash": "cash",
+          "card": "card",
+          "bank": "bank transfers",
+          "voucher": "vouchers",
+          "guest_account": "guest accounts",
+          "other": "other ways to pay"
+        },
+        "payNames": {
+          "cash": "Cash",
+          "card": "Card",
+          "bank": "Bank transfer",
+          "voucher": "Vouchers used",
+          "guest_account": "Put on guest accounts",
+          "other": "Paid another way"
+        },
+        "otherNames": {
+          "tips": "Optional tips",
+          "vouchers_sold": "Gift vouchers sold",
+          "deposits": "Deposits taken",
+          "guest_accounts_paid": "Old guest accounts paid",
+          "other": "Other money taken"
+        },
+        "otherNotes": {
+          "tips": "Kept for the team, not a sale",
+          "vouchers_sold": "Money held until they are used",
+          "deposits": "Money held until the date",
+          "guest_accounts_paid": "Sold on an earlier day",
+          "other": "Not a sale"
+        },
+        "due": {
+          "title": "What the day should add up to",
+          "description": "From takings and the till reports",
+          "net": "Without VAT",
+          "vat": "VAT",
+          "gross": "With VAT",
+          "name": "What",
+          "split": "Food {food}, drink {drink}",
+          "till": "From the connected till",
+          "from": {
+            "events": "From Events",
+            "spa": "From Spa"
+          },
+          "sales": "Sales",
+          "eventPayment": "Event payment, invoice {invoice}",
+          "undone": "Undone in Events",
+          "total": "To account for",
+          "missing": "Missing",
+          "choose": "Choose a source",
+          "none": "Nothing entered",
+          "notConnected": "Not connected",
+          "monthly": "Typed once a month",
+          "beside": "Not at the tills",
+          "eventsNote": "Paid by invoice, so the tills don't explain it.",
+          "monthlyNote": "Typed once a month, so it is not part of a day."
+        },
+        "paid": {
+          "title": "How it was paid",
+          "name": "How",
+          "report": "Till report",
+          "counted": "Counted",
+          "difference": "Difference",
+          "card": "Card machine totals",
+          "cash": "{bank} without the floats, {out} paid out",
+          "cashNone": "The drawers without the floats",
+          "voucher": "Sold and counted on an earlier day",
+          "guest_account": "Paid later, at check-out",
+          "total": "Total"
+        },
+        "tills": {
+          "title": "Tills",
+          "agrees": "{name}. Agrees.",
+          "said": "{name}: “{reason}”",
+          "reason": "{name}. {reason}",
+          "noReason": "{name}. No reason given yet.",
+          "noReport": "{name} counted {amount}. The till report is not typed yet.",
+          "waiting": "Not counted",
+          "added": "Added after this day",
+          "count": "Count a till",
+          "none": "There is no till yet. Somebody who manages Finance adds one in the set-up.",
+          "reports": "The till reports: {reason}"
+        },
+        "out": {
+          "title": "Paid out of the till",
+          "from": "From {till}",
+          "bill": "Make it a bill, paid in cash",
+          "billShort": "Make a bill",
+          "isBill": "A bill",
+          "supplier": "Who was paid?",
+          "line": "What it was for",
+          "area": "Part of the business",
+          "choose": "Choose…",
+          "vat": "VAT in it",
+          "vatHint": "From the receipt. Leave it empty if there is none.",
+          "amount": "The bill is {amount}, what was paid out of the till.",
+          "save": "Make this bill",
+          "saved": "The bill is saved."
+        },
+        "checks": {
+          "title": "Before you sign",
+          "sales": "Sales from every department are in",
+          "reports": "Every till report is in",
+          "counts": "Every till is counted",
+          "reasons": "Every difference has a reason",
+          "me": "You did not count a till or hand it in",
+          "yes": "Yes",
+          "no": "No",
+          "counted": "You counted a till, so somebody else signs.",
+          "handed_in": "You handed it in, so somebody else signs.",
+          "allowed": "This business lets one person do both."
+        },
+        "stops": {
+          "sale": "Sales of {stream} are missing",
+          "spa_price": "A finished treatment in Spa has no price",
+          "choose": "Two systems sent sales of {stream}. Choose one in Finance set-up",
+          "vat": "The VAT on {stream} is missing",
+          "split": "Food and drink do not add up to their sales",
+          "no_sales": "No sales are entered",
+          "payment_undone": "An event payment was undone in Events. Take it out of the day",
+          "no_tills": "There is no till to count. Add one in Finance set-up",
+          "no_count": "No till is counted",
+          "count": "{name} is not counted",
+          "cash_report": "The cash on the till report of {name} is missing",
+          "card_report": "The card total on the till report of {name} is missing",
+          "card_slip": "The card machine total of {name} is missing. Count that till again with its slip",
+          "reason": "The difference at {name} has no reason",
+          "pay_type": "The amount for {kind} is missing",
+          "report_reason": "The till reports do not add up to the day, and nobody said why"
+        },
+        "fill": {
+          "title": "Fill in the day",
+          "description": "Each part saves on its own. An empty box means not known; type 0 for nothing.",
+          "done": "Done",
+          "todo": "To do",
+          "optional": "optional",
+          "save": "Save",
+          "saved": "Saved.",
+          "sales": "Sales",
+          "salesMeta": "Without VAT, with the VAT beside it.",
+          "net": "{stream}, without VAT",
+          "vat": "{stream}, VAT",
+          "food": "Of which food",
+          "drink": "Of which drink",
+          "splitHint": "Without VAT. Leave both empty if you don't split them.",
+          "fromTill": "{stream}: {amount} without VAT, from the connected till",
+          "monthly": "{stream}: typed once a month in Finance, so it is not asked here. To close days with it, take the month’s amount away or choose Takings as its source in Finance set-up.",
+          "other": "Tips, vouchers and deposits",
+          "otherMeta": "Money taken that is not a sale of this day.",
+          "tips": "Optional tips",
+          "vouchers_sold": "Gift vouchers sold",
+          "deposits": "Deposits taken, not in Events",
+          "guest_accounts_paid": "Old guest accounts paid",
+          "otherMoney": "Anything else",
+          "what": "What it was",
+          "events": "Paid in Events that day",
+          "event": "Invoice {invoice}, {amount}, {method}",
+          "methods": {
+            "card": "card",
+            "bank": "bank transfer",
+            "cash": "cash",
+            "cheque": "cheque",
+            "other": "another way"
+          },
+          "eventsHint": "Tick what went through a till that day.",
+          "reports": "Till reports",
+          "reportsMeta": "What each till says was paid. Put a minus in front if more was refunded than sold.",
+          "cash": "Cash",
+          "card": "Card",
+          "whole": "Other ways to pay, for the whole day",
+          "reasons": "Reasons",
+          "reasonsMeta": "Only for what does not agree.",
+          "reasonFor": "{till}: {difference}",
+          "reasonDay": "The till reports: {difference}",
+          "reasonNone": "Nothing needs a reason.",
+          "reasonHint": "For example: wrong change given, about 21:00."
+        },
+        "act": {
+          "fill": "Fill in what is missing",
+          "hand_in": "Hand in the day",
+          "sign": "Sign and close the day",
+          "back": "Send back",
+          "reopen": "Open the day again",
+          "unfinished": "This day is not ready to sign yet.",
+          "other_signs_counted": "You counted a till, so somebody else signs this day.",
+          "other_signs_handed_in": "You handed this day in, so somebody else signs it.",
+          "waits": "Somebody who may sign a day closes it.",
+          "locked": "This month is closed in Finance, so the day can't change.",
+          "backWhy": "What should they look at?",
+          "backHint": "The person who handed it in reads this.",
+          "backSend": "Send it back",
+          "reopenWhy": "Why is it opened again?",
+          "reopenHint": "The signed copy is kept. The day is handed in and signed again.",
+          "cancel": "Cancel",
+          "handed": "The day is handed in.",
+          "closed": "The day is closed.",
+          "sentBack": "The day is sent back.",
+          "reopened": "The day is open again."
+        },
+        "sentBack": "{name} sent it back: “{reason}”",
+        "reopenedWhy": "{name} opened it again: “{reason}”",
+        "changed": {
+          "title": "Sales changed after this day was closed",
+          "line": "{stream}: {was} was signed, now {now}.",
+          "body": "The figures here are the signed ones. To take the change in, the day is opened, looked at and closed again.",
+          "ask": "Somebody who manages Finance can open it."
+        },
+        "versions": {
+          "title": "Signed copies",
+          "line": "Copy {n}, signed by {name} on {when}",
+          "reopened": "Opened again by {name}: “{reason}”"
+        },
+        "monthBox": {
+          "closed": "Days closed",
+          "of": "{closed} of {of}",
+          "changed": "{days} changed after closing: check {n, plural, one {it} other {them}} again",
+          "cash": "Cash differences",
+          "none": "None closed yet",
+          "open": "See every day"
+        }
+      },
+      "month": {
+        "title": "Daily close",
+        "description": "What was sold, how it was paid and what is in the till, signed each day.",
+        "offTitle": "{property} does not use daily close yet",
+        "offBody": "It takes a few questions: the first day, the tills and who signs.",
+        "offAsk": "Somebody who manages Finance can start it in the set-up.",
+        "offButton": "Set up daily close",
+        "before": "Daily close starts on {day} here.",
+        "figures": {
+          "closed": "Days closed",
+          "of": "{closed} of {of}",
+          "toSign": "Waiting for a signature",
+          "changed": "{n, plural, one {# day} other {# days}} changed after closing",
+          "cash": "Cash differences",
+          "cashNote": "Of the days that are closed",
+          "bank": "Not banked",
+          "bankNote": "Of every closed day so far",
+          "none": "None closed yet"
+        },
+        "next": {
+          "sign": "Sign {day}",
+          "open": "Go to {day}"
+        },
+        "days": "Days",
+        "daysCount": "{closed} of {of} closed",
+        "status": {
+          "not_started": "Not started",
+          "draft": "Started",
+          "handed_in": "Waiting for a signature",
+          "closed": "Closed",
+          "reopened": "Opened again",
+          "shut": "We were closed",
+          "changed": "Changed after closing",
+          "today": "Today"
+        },
+        "row": {
+          "sales": "{amount} without VAT",
+          "signed": "Signed by {name}",
+          "onePerson": "Closed by one person, {name}",
+          "handed": "Handed in by {name}",
+          "cash": "cash {difference}"
+        },
+        "bank": {
+          "title": "Banked",
+          "left": "{amount} not banked",
+          "none": "Everything counted is banked",
+          "over": "{amount} more banked than counted",
+          "add": "Add what went to the bank",
+          "on": "Day it was banked",
+          "amount": "Amount",
+          "reference": "Reference",
+          "optional": "optional",
+          "save": "Save",
+          "saved": "Saved.",
+          "line": "{day}, {amount}",
+          "by": "By {name}",
+          "undo": "Take it away",
+          "undone": "Taken away.",
+          "empty": "Nothing was banked this month."
+        }
+      },
+      "todo": {
+        "title": "Daily close",
+        "sign": "{n, plural, one {# day} other {# days}} to sign",
+        "waits": "{n, plural, one {# day waits} other {# days wait}} for a signature",
+        "open": "{n, plural, one {# day} other {# days}} of {month} not closed",
+        "changed": "{n, plural, one {# day} other {# days}} changed after closing",
+        "bank": "{amount} not banked",
+        "done": "Every day is signed.",
+        "failed": "The daily close did not load. Open this page again in a moment."
       }
     }
   }
