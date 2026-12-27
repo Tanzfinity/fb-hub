@@ -75,7 +75,8 @@ export async function LastWeekCard({ ctx }: { ctx: DashCtx }) {
                   ) : (
                     <>
                       <span className="text-2xl font-bold tabular-nums">{shown ?? "—"}</span>
-                      <span>
+                      {/* Five boxes in half a row are narrow: the words go under the change. */}
+                      <span className="md:[&>*]:flex-wrap md:[&>*]:whitespace-normal">
                         <ChangeBadge
                           t={t}
                           m={m}

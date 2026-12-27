@@ -300,3 +300,8 @@ describe("a card with a coloured line", () => {
     );
   });
 });
+
+it("a bar lying down keeps its dark edge to a quarter of its height, 5 px at most", () => {
+  const row = /\[data-bar3d="row"\]::after \{([^}]*)\}/.exec(read("src/app/raised.css"));
+  expect(row![1].match(/calc\(100% - min\(5px, 25%\)\)/g)).toHaveLength(2);
+});
