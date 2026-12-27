@@ -3173,6 +3173,10 @@ export type Database = {
       };
       // Finance (migrations 20270110100010 to 20270110100060; only what the screens call).
       fin_setup: { Args: { p_org: string }; Returns: Json };
+      fin_so_far: {
+        Args: { p_org: string; p_location: string | null; p_month: string };
+        Returns: Json;
+      };
       fin_start_budget: { Args: { p_org: string; p: Json }; Returns: string };
       fin_save_budget_lines: {
         Args: { p_org: string; p_id: string; p_lines: Json; p_replace_hidden?: boolean };

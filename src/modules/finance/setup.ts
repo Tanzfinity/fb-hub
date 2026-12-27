@@ -83,6 +83,12 @@ export type FinanceSetup = {
     min_pay_group: number;
     /** The employer's pension contribution in every wage total, in hundredths of a per cent. Only pay access changes it. */
     pension_bp: number;
+    /** From how much a difference to the budget is listed under "Needs you". */
+    needs_you_from_pence: number;
+    /** The groups that are not in the profit that a property's manager controls. */
+    site_profit_leaves_out: ("shared" | "property")[];
+    /** The first screen of a role, by the id of the role: a layout, never access (views.ts). */
+    first_views: Record<string, string>;
     set_up_at: string | null;
     steps_done: string[];
   };

@@ -6,6 +6,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import type { MonthRow } from "./missing";
+import { soFarSchema, type SoFar } from "./month-so-far";
 import { monthsBetween } from "./months";
 import { unenteredRows, type Unentered } from "./profit-loss";
 import { locationsIn, type FinanceSetup } from "./setup";
@@ -273,6 +274,21 @@ export async function loadCounts(ws: Workspace, location: string | null, month: 
     p_month: month,
   });
   return must("The counts of the month", result);
+}
+
+/** What each property sold and paid by day in a month that is not over, up to its last complete day. */
+export async function loadSoFar(
+  ws: Workspace,
+  location: string | null,
+  month: string,
+): Promise<SoFar> {
+  const supabase = await createClient();
+  const result = await supabase.rpc("fin_so_far", {
+    p_org: ws.organisation.id,
+    p_location: location,
+    p_month: month,
+  });
+  return soFarSchema.parse(must("The month so far", result));
 }
 
 /** The days without takings that closing a month asks about. */

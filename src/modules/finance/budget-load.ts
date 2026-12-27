@@ -6,6 +6,7 @@ import { budgetRows, type Budget, type BudgetHead, type BudgetLine } from "./bud
 import { budgetView } from "./budget-table";
 import { monthsBetween } from "./months";
 import { buildView, withPlaced, type Part, type PlView } from "./profit-loss";
+import type { FinRow } from "./statement";
 
 /** Every budget this person can open, newest year and version first, without amounts. */
 export async function loadBudgets(ws: Workspace): Promise<BudgetHead[]> {
@@ -29,6 +30,8 @@ export const loadBudget = cache(async (ws: Workspace, id: string): Promise<Budge
 
 export type PlanView = {
   view: PlView;
+  /** The budget as rows, for a month that is not over (month-so-far.ts). */
+  rows: FinRow[];
   /** More than one when the first month of the business's year changed. */
   budgets: { name: string; version: number }[];
   /** The rooms and covers that its sales are worked out from. */
@@ -72,6 +75,7 @@ export async function loadPlan(
     : budgetView(list, place, o.seesPay);
   return {
     view: withPlaced(view, placed),
+    rows: list,
     budgets: budgets.map(({ name, version }) => ({ name, version })),
     drivers,
   };
