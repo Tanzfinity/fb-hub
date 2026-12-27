@@ -558,6 +558,11 @@
       0 9px 8px -3px var(--raise-shade);
     color: var(--block-ink);
   }
+  /* In a small cell and in the key: the same block, its edge inside. */
+  :root .block-3d-small {
+    border-radius: 5px;
+    box-shadow: inset 0 -3px 0 var(--block-edge);
+  }
   /* A draft is flat and dashed. */
   :root .block-3d-draft {
     background: var(--block-band);
@@ -620,6 +625,40 @@
   :root .block-mark-info {
     color: var(--block-info);
   }
+  /* Narrow columns: the whole time stays on its block, and marks move to the corner. */
+  @media (max-width: 84rem) {
+    .block-cell {
+      position: relative;
+    }
+    :root .block-cell .block-mark {
+      position: absolute;
+      top: -3px;
+      right: 1px;
+      width: 11px;
+      height: 11px;
+      margin: 0;
+    }
+    :root .block-cell .block-mark:has(+ .block-mark) {
+      right: 18px;
+    }
+  }
+  @media (max-width: 75rem) {
+    :root .block-cell {
+      padding-inline: 1px;
+      border-left-width: 1px;
+      font-size: 12px;
+      line-height: calc(13px * 10 / 7); /* the line it has at 13px, so the block keeps its height */
+      letter-spacing: -0.03em;
+    }
+    .block-cell > :first-child {
+      justify-content: center;
+    }
+  }
+  @media (max-width: 63.99rem) {
+    :root .block-cell {
+      font-size: 11px;
+    }
+  }
 
   /* A department's row: a pale band with its name on a solid tab. */
   :root .dept-tab-row {
@@ -643,6 +682,46 @@
   }
   :root .dept-tab .dept-ink {
     color: var(--block-ink);
+  }
+  .dept-tab .dept-swatch,
+  .dept-pill .dept-swatch {
+    display: none;
+  }
+  :root .dept-tab-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: -4px -3px -4px -5px;
+    border-radius: 6px;
+    background: #ffffff;
+    box-shadow: 0 1px 0 var(--block-edge);
+    color: #000000;
+  }
+  .dept-tab-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  /* As wide as the colour bar it stands in for. */
+  :root .dept-pill-icon {
+    display: block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0 -3px 0 -7px;
+    color: var(--block-mark);
+  }
+  :root[data-theme="dark"] .dept-pill-icon {
+    --block-mark: var(--block-light);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .dept-pill-icon {
+      --block-mark: var(--block-light);
+    }
+  }
+  :root .block-dot {
+    background-color: var(--block-mark);
   }
   :root .dept-tab-side {
     border-left-color: var(--block-mark);

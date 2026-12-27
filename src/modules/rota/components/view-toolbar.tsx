@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { CalendarDays, Clock, Download, Printer, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/form-controls";
+import { DepartmentIcon } from "@/components/ui/department-icon";
 import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
 import { deptClass } from "@/core/department-colours";
 import { cn } from "@/lib/utils";
@@ -186,7 +187,7 @@ export async function DeptPills({
   filter,
   href,
 }: {
-  departments: { id: string; name: string; colour: string }[];
+  departments: { id: string; name: string; colour: string; kind: string; spa: boolean }[];
   filter: { all: boolean; ids: string[]; none: boolean };
   href: (dept: string) => string;
 }) {
@@ -220,11 +221,13 @@ export async function DeptPills({
               aria-current={on ? "true" : undefined}
               className={cn(
                 deptClass(d.colour),
-                "bg-surface border-border text-foreground hover:bg-surface-muted flex h-11 items-center gap-2 rounded-full border pr-3.5 pl-3 text-sm font-medium sm:h-8",
+                "dept-pill bg-surface border-border text-foreground hover:bg-surface-muted flex h-11 items-center gap-2 rounded-full border pr-3.5 pl-3 text-sm font-medium sm:h-8",
                 on && "dept-tint border-(--dept) ring-1 ring-(--dept)",
               )}
             >
+              {/* Phones: a colour bar. From 768 px: the department's icon in its place. */}
               <span className="dept-swatch h-3.5 w-1.5 rounded-[3px]" aria-hidden />
+              <DepartmentIcon kind={d.kind} spa={d.spa} className="dept-pill-icon hidden" />
               {d.name}
             </Link>
           );

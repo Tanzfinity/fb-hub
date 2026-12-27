@@ -78,7 +78,7 @@ describe("shift cells use the department colour as edge and tint, or as a tested
     "src/modules/rota/components/day-view.tsx",
   ])("%s", (file) => {
     const src = readFileSync(join(root, file), "utf8");
-    expect(src).toMatch(/"dept-tint dept-edge /);
+    expect(src).toMatch(/\bdept-tint dept-edge /);
     // Never department colour as text. A solid department fill behind words is only ever
     // `.block-3d` or `.dept-tab` (screens from 768 px), whose contrast raised.test.ts checks;
     // phones and paper keep this tint.
