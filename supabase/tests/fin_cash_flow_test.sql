@@ -235,7 +235,9 @@ begin
   -- late: only from the day that somebody expects it
   perform set_config('test.today', '2027-02-03', true); perform pg_temp.start('2027-02-03', 1);
   j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'events'); if r <> '22/02 300000' or not pg_temp.gap(j, 'late_invoices') then v := v || ' late ' || r; end if;
+  if jsonb_array_length(j -> 'late') <> 1 or j -> 'late' -> 0 ->> 'number' <> 'T-2' or j -> 'late' -> 0 ->> 'pence' <> '600000' or j -> 'late' -> 0 ->> 'on_day' is not null then v := v || ' the late one ' || (j -> 'late')::text; end if;
   r := pg_temp.as_user(uo, format('select public.fin_expect_invoice(%L, %L, %L)', org, inv, '2027-02-10')); j := pg_temp.flow(uo, org, co); r := r || pg_temp.part(j, 'events'); if r <> '10/02 600000, 22/02 300000' then v := v || ' expected ' || r; end if;
+  if j -> 'late' -> 0 ->> 'on_day' <> '2027-02-10' then v := v || ' its day'; end if;
   -- K8 cancelled: what was still to come is gone
   update public.ev_events q set status = 'cancelled', cancelled_at = now() where q.id = ev; j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'events'); if r <> '' then v := v || ' cancelled ' || r; end if;
   delete from public.ev_invoice_payments q where q.organisation_id = org; delete from public.ev_invoices q where q.organisation_id = org; delete from public.ev_events q where q.organisation_id = org;
@@ -246,7 +248,9 @@ begin
   v := ''; perform pg_temp.clear(org), pg_temp.start(today, 5000000);
   insert into private.fin_purchases (organisation_id, location_id, name, kind, planned_month, cost_pence, vat_pence, stage, approved_pence, authors) values (org, loc, 'Oven', 'upkeep', '2027-01-01', 1000000, 200000, 'ordered', 1000000, array[uo]) returning id into p;
   insert into private.fin_purchase_orders (purchase_id, supplier_name, net_pence, vat_pence, ordered_on, pay_on) values (p, 'Acme', 1000000, 200000, '2026-12-20', '2027-01-22') returning id into x;
-  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'purchases'); if r <> '22/01 -1200000' then v := v || ' ordered ' || r; end if;
+  insert into private.fin_purchases (organisation_id, location_id, name, kind, planned_month, cost_pence, vat_pence, stage, authors) values (org, loc, 'Seating', 'growth', '2027-01-01', 500000, null, 'asked', array[uo]);
+  j := pg_temp.flow(uo, org, co); if j -> 'asked' -> 0 ->> 'name' <> 'Seating' or j -> 'asked' -> 0 ->> 'pence' <> '600000' or jsonb_array_length(j -> 'asked') <> 1 then v := v || ' asked ' || (j -> 'asked')::text; end if;
+  r := pg_temp.part(j, 'purchases'); if r <> '22/01 -1200000' then v := v || ' ordered ' || r; end if;
   b := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'net_pence', 400000, 'vat_pence', 80000, 'is_capital', true, 'line', 'other_shared', 'bill_date', '2027-01-04', 'due_date', '2027-01-13'));
   r := pg_temp.as_user(uo, format('select public.fin_link_bill(%L, %L, %L, %L)', org, b, p, x)); if r like 'ERR%' then v := v || r; end if;
   j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'purchases'); if r <> '13/01 -480000, 22/01 -720000' then v := v || ' billed ' || r; end if;

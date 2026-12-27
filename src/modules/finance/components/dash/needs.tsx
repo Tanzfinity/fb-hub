@@ -3,6 +3,8 @@ import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import type { Workspace } from "@/core/tenancy";
 import { can } from "@/core/tenancy";
+import { formatDate } from "@/core/time";
+import { firstBelow } from "../../cash-flow";
 import { againstWords, cellPounds, largestLine, pounds } from "../../dash-words";
 import { formatMonth } from "../../months";
 import { needsYou, type Need } from "../../needs-you";
@@ -11,6 +13,7 @@ import type { MonthPicture } from "../../picture-load";
 import { type Say } from "../../pl-words";
 import type { BudgetHead } from "../../budget";
 import type { FinanceSetup } from "../../setup";
+import type { Money } from "./money-boxes";
 
 const lineName = (t: Say, key: string) => t(key === "pay" ? "pl.rows.pay" : `lines.${key}`);
 
@@ -25,6 +28,7 @@ export function NeedsYou({
   open,
   budgets,
   base,
+  cash = null,
 }: {
   t: Say;
   ws: Workspace;
@@ -35,6 +39,7 @@ export function NeedsYou({
   open: boolean;
   budgets: BudgetHead[];
   base: string;
+  cash?: Money["cash"];
 }) {
   const from = setup.settings.needs_you_from_pence;
   const ym = month.slice(0, 7);
@@ -71,7 +76,23 @@ export function NeedsYou({
     several ? t("dash.needs.at", { place: nameOf(id), what }) : what;
   const covered = (id: string | null) => place === null || id === place;
   const { gaps } = loaded;
+  const low =
+    cash && cash.spare !== null && cash.spare < 0
+      ? firstBelow(cash.weeks, cash.flow.settings.lowest_pence!)
+      : null;
   const rows = [
+    ...(low
+      ? [
+          {
+            key: "cash",
+            href: `${base}/cash-flow`,
+            title: t("dash.money.low"),
+            meta: t("dash.money.lowMeta", { week: formatDate(low.start) }),
+            word: t("dash.money.lowWord", { amount: pounds(-cash!.spare!) }),
+            tone: "danger" as const,
+          },
+        ]
+      : []),
     ...list.map((n) => ({
       key: `${n.placeId}-${n.key}`,
       href: `${base}/profit-and-loss?month=${ym}&property=${n.placeId ?? "all"}`,

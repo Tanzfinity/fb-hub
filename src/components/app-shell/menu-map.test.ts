@@ -121,7 +121,10 @@ describe("the menus", () => {
         "Team: Staff, New starters, Skills matrix, Qualifications",
         "Payroll: Pay & payroll, Sickness cost, HR access log",
       ],
-      ["Finance", ": Finance, Profit and loss, Budgets, Bills, CAPEX, Key figures, Finance set-up"],
+      [
+        "Finance",
+        ": Finance, Profit and loss, Budgets, Cash and bills, CAPEX, Key figures, Finance set-up",
+      ],
       [
         "Safety & Compliance",
         "Food safety: Food safety, Cleaning, Delivery checks, HACCP plan, Inspection records",
@@ -219,6 +222,16 @@ describe("the menus", () => {
     expect(at({ scope: menuPagesFor({ kinds: ["kitchen", "management"], spa: true }) })).toEqual([
       "/finance/budgets",
     ]);
+  });
+
+  it("Cash and bills opens the cash flow for those who may see cash, and the bills for everybody else", () => {
+    const at = (perms: PermissionKey[]) =>
+      paths({ modules: ["finance"], perms }).filter((x) => /cash-flow|costs/.test(x));
+    expect(at(["finance.view"])).toEqual(["/finance/costs"]);
+    expect(at(["finance.view", "finance.cash"])).toEqual(["/finance/cash-flow"]);
+    expect(at(["finance.cash"])).toEqual([]);
+    const { menus } = build({ modules: ["finance"], perms: ["finance.view", "finance.cash"] });
+    expect(menuFor(menus, `${base}/finance/costs`)?.menu.key).toBe("finance");
   });
 
   it("a page inside Set-up is found by the search box and belongs to Set-up", () => {

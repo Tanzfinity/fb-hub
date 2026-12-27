@@ -209,7 +209,10 @@ export default async function FinancePage({
                     ) : view === "work" ? (
                       <WorkHead {...{ ws, setup, month, now, base }} />
                     ) : (
-                      <MonthHead {...{ ws, setup, place, month, now, base }} />
+                      <MonthHead
+                        {...{ ws, setup, place, month, now, base }}
+                        business={view === "business"}
+                      />
                     )}
                   </Suspense>
                 ) : null}

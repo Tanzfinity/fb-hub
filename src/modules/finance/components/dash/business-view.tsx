@@ -15,15 +15,18 @@ import { locationsIn, type FinanceSetup } from "../../setup";
 import { FigureTable, type FigureCell, type FigureRow } from "../figure-table";
 import { HiddenWhy } from "../hidden-why";
 import type { ViewProps } from "./month-view";
+import { loadMoney, MoneyBoxes } from "./money-boxes";
 import { NeedsYou } from "./needs";
 import { Trend } from "./trend";
 
 /** The first screen of whoever has several properties: each of them, the one furthest below its budget first. */
 export async function BusinessView({ ws, setup, month, now, base }: ViewProps) {
   const t = (await getTranslations("finance")) as unknown as Say;
-  const [loaded, budgets] = await Promise.all([
+  const [loaded, budgets, money] = await Promise.all([
     loadPicture(ws, setup, null, month, now),
     can(ws, "finance.approve_budget") ? loadBudgets(ws) : [],
+    // The bank and the purchases are as they are today, so not beside an earlier month.
+    month === now ? loadMoney(ws, setup) : null,
   ]);
   if (!loaded) return null;
   const { picture, places, central } = loaded;
@@ -57,8 +60,10 @@ export async function BusinessView({ ws, setup, month, now, base }: ViewProps) {
               {...{ t, ws, setup, loaded, month, base, budgets }}
               place={null}
               open={month >= now}
+              cash={money?.cash ?? null}
             />
           </div>
+          {money ? <MoneyBoxes {...{ t, money, base }} /> : null}
         </div>
       </div>
     </div>

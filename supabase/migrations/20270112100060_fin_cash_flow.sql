@@ -473,7 +473,7 @@ declare
   v_today constant date := private.org_today(p_org);
   v_moves private.fin_cash_move[];
 begin
-  if v_company is null then return v || '{"moves": [], "gaps": [{"gap": "balance", "detail": null, "n": 1}], "deposits": [], "vouchers": 0, "asked": [], "last": null}'; end if;
+  if v_company is null then return v || '{"moves": [], "gaps": [{"gap": "balance", "detail": null, "n": 1}], "deposits": [], "vouchers": 0, "asked": [], "late": [], "last": null}'; end if;
   begin
     perform private.fin_ensure(p_org, null, (v_today - interval '4 months')::date, v_today, null);
   exception when lock_not_available then
@@ -485,6 +485,11 @@ begin
     'gaps', coalesce((select jsonb_agg(to_jsonb(g)) from private.fin_cash_gaps(p_org, v_company, v_moves) g), '[]'),
     'deposits', coalesce((select jsonb_agg(jsonb_build_object('event_day', d.event_day, 'pence', d.pence) order by d.event_day) from private.fin_cash_deposits(p_org, v_company, v_moves) d where d.pence <> 0), '[]'),
     'vouchers', private.fin_cash_vouchers(p_org, v_company),
+    -- event money that is late: in the forecast only from the day that somebody expects it
+    'late', coalesce((select jsonb_agg(jsonb_build_object('id', m.invoice_id, 'event_id', m.event_id, 'number', m.number, 'pence', m.balance_pence, 'due_on', m.due_on, 'on_day', x.on_day) order by m.due_on, m.number)
+        from private.ev_invoice_money(p_org, null, null, null) m left join private.fin_expected_on x on x.invoice_id = m.invoice_id and x.on_day >= v_today
+        where private.module_enabled(p_org, 'events') and m.balance_pence > 0 and m.kind <> 'credit' and m.due_on < v_today and m.location_id in (select p.location_id from private.fin_cash_places(p_org, v_company) p)
+          and not exists (select 1 from public.ev_events v where v.id = m.event_id and v.status = 'cancelled')), '[]'),
     -- purchases that wait for somebody's decision: not in the forecast, for "What if?"
     'asked', coalesce((select jsonb_agg(jsonb_build_object('id', u.id, 'name', u.name, 'day', coalesce(u.needed_by, u.planned_month), 'pence', round(u.cost_pence * (1 + coalesce(u.vat_pence::numeric / u.cost_pence, 0.2)))::bigint) order by u.planned_month, u.name)
         from private.fin_purchases u where u.organisation_id = p_org and u.stage = 'asked' and coalesce(u.company_id, private.fin_company_of(p_org, u.location_id)) = v_company), '[]'),

@@ -299,7 +299,18 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
           { key: "finance", path: "/finance" },
           { key: "financeProfit", path: "/finance/profit-and-loss", show: finance },
           { key: "financeBudgets", path: "/finance/budgets", show: budgets },
-          { key: "financeCosts", path: "/finance/costs", show: finance },
+          // One entry, two halves: the cash flow for those who may open it, the bills for everybody else.
+          {
+            key: "financeCosts",
+            path: "/finance/cash-flow",
+            show: (g) => finance(g) && g.can("finance.cash"),
+            inside: [{ key: "financeBills", path: "/finance/costs" }],
+          },
+          {
+            key: "financeCosts",
+            path: "/finance/costs",
+            show: (g) => finance(g) && !g.can("finance.cash"),
+          },
           { key: "financeCapex", path: "/finance/capex", show: capex },
           { key: "financeKey", path: "/finance/key-figures", show: finance },
           {

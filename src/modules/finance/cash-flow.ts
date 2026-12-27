@@ -223,3 +223,22 @@ export function whatIf(
       return moves.filter((m) => !(m.source_kind === "purchase" && m.source_id === change.id));
   }
 }
+
+export type CashGap = { gap: string; detail: string | null; n: number };
+/** Without these the forecast leaves out money that goes out or comes in, so nobody is told what they can still spend. */
+const NEEDED = [
+  "sales",
+  "wages",
+  "vat",
+  "vat_other",
+  "budget",
+  "whole_budget",
+  "no_company",
+] as const;
+export type NeededGap = (typeof NEEDED)[number];
+export const missingForAnswer = (gaps: CashGap[]): NeededGap[] =>
+  NEEDED.filter((k) => gaps.some((g) => g.gap === k));
+
+/** The first week that ends below the minimum, without the guests' money; null when none does. */
+export const firstBelow = (weeks: CashWeek[], minimum: number): CashWeek | null =>
+  weeks.find((w) => own(w) < minimum) ?? null;

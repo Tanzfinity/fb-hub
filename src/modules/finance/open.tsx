@@ -1,10 +1,13 @@
 import "server-only";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import type { PermissionKey } from "@/core/permissions";
 import { can, requireModule, requirePermission, type Workspace } from "@/core/tenancy";
+import { mayOpenCash } from "./cash-access";
+import { loadSetup } from "./data";
 
 /**
  * The same three checks on every Finance page: module, permission, then two-step sign-in. Returns the page to
@@ -42,6 +45,17 @@ export async function capexGate(ws: Workspace, page: { title: string; next: stri
   if (!canOpenCapex(ws)) requirePermission(ws, "finance.view");
   return twoStep(ws, page);
 }
+/**
+ * The cash flow: finance.cash, the whole business and access to pay, because the wages are in it. Somebody without one of
+ * them goes to the bills, which is the other half of the same menu entry.
+ */
+export async function cashGate(ws: Workspace, page: { title: string; next: string }) {
+  const gate = await financeGate(ws, "finance.view", page);
+  if (gate) return gate;
+  if (!mayOpenCash(ws, await loadSetup(ws))) redirect(`/app/${ws.organisation.slug}/finance/costs`);
+  return null;
+}
+
 /** Some page of Finance, for its layout. */
 export function requireSomeFinance(ws: Workspace) {
   if (!canOpenBudgets(ws) && !canOpenCapex(ws)) requirePermission(ws, "finance.view");

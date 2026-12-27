@@ -1,0 +1,198 @@
+import { createTranslator } from "next-intl";
+import { describe, expect, it } from "vitest";
+import messages from "@/messages/en-GB.json";
+import { CASH_PARTS, type CashMove } from "./cash-flow";
+import type { CashFlow } from "./cash-setup";
+import {
+  cashStory,
+  gapWords,
+  moveHref,
+  moveMeta,
+  moveName,
+  scenarios,
+  weeksOf,
+} from "./cash-words";
+import type { Say } from "./pl-words";
+
+const t = createTranslator({ locale: "en-GB", messages, namespace: "finance" }) as unknown as Say;
+
+const move = (over: Partial<CashMove>): CashMove => ({
+  on_day: "2027-02-03",
+  due_on: "2027-02-03",
+  part: "vat",
+  what: null,
+  pence: -100,
+  vat_pence: 0,
+  sure: "known",
+  source_kind: "plan",
+  source_id: "p",
+  item_key: null,
+  state: "ahead",
+  event_day: null,
+  ...over,
+});
+/** The drawing that was approved: £66,000 at the lowest, £4,000 of guests, £60,000 to keep. */
+const flow = (over: Partial<CashFlow> = {}): CashFlow => ({
+  company_id: "c",
+  companies: [{ id: "c", name: "Fernhill" }],
+  settings: {
+    lowest_pence: 6_000_000,
+    card_days: 2,
+    supplier_days: 30,
+    pay_every: "month",
+    pay_day: 28,
+    pay_start: null,
+    hmrc_share_bp: 2000,
+    hmrc_every: "month",
+    hmrc_paid_by: null,
+    vat_scheme: "standard",
+    vat_every: 3,
+    vat_quarter: 3,
+    vat_paid_by: null,
+    sales_vat_bp: {},
+    sales_from: "budget",
+    tips_owed_pence: null,
+    tips_on: null,
+  },
+  accounts: [],
+  balance: { on_day: "2026-12-24", pence: 8_400_000, has_day: true, overdraft: 0 },
+  plans: [],
+  today: "2026-12-28",
+  moves: [move({ pence: -1_800_000 })],
+  gaps: [],
+  deposits: [{ event_day: "2027-06-01", pence: 400_000 }],
+  vouchers: 0,
+  asked: [],
+  late: [],
+  last: null,
+  ...over,
+});
+const story = (f: CashFlow) => cashStory(t, f, weeksOf(f));
+const spend = (f: CashFlow) => story(f).figures.find((x) => x.key === "spend")!;
+
+describe("cashStory", () => {
+  it("says what can still be spent, and the sum behind it", () => {
+    const s = story(flow());
+    expect(s.answer).toBe("You can spend £2,000 more and end every week above your minimum.");
+    expect(s.why).toBe("The lowest week is 01/02/2027, when VAT is due.");
+    expect(s.figures.map((f) => f.value)).toEqual(["£84,000", "£66,000", "£4,000", "£2,000"]);
+    expect(spend(flow()).note).toBe("£66,000 less £4,000 less £60,000");
+  });
+  it("never rounds up what can be spent, nor down what is short", () => {
+    const at = (lowest_pence: number) =>
+      story(flow({ settings: { ...flow().settings, lowest_pence } }));
+    expect(at(5_999_901).answer).toContain("£2,000 more");
+    expect(at(6_199_950).answer).toBe("There is nothing to spare above your minimum.");
+    expect(at(6_250_001).answer).toBe(
+      "Cash may go up to £501 below your minimum. It is first below it in the week of 01/02/2027.",
+    );
+  });
+  it("says when a day inside a week is lower than every end of a week, and too low", () => {
+    const f = flow({
+      moves: [
+        move({ on_day: "2027-02-02", pence: -3_000_000 }),
+        move({ on_day: "2027-02-04", pence: 1_200_000, source_kind: "sales", part: "sales_rooms" }),
+      ],
+    });
+    expect(story(f).answer).toContain("You can spend £2,000 more");
+    expect(story(f).why).toBe(
+      "The lowest week is 01/02/2027, when VAT is due. But inside a week it may dip to £54,000, on 02/02/2027.",
+    );
+  });
+  it("without a minimum, it says how to get one and gives no amount", () => {
+    const f = flow({ settings: { ...flow().settings, lowest_pence: null } });
+    expect(story(f).answer).toBe(
+      "The lowest week is 01/02/2027, with £66,000 in the bank at its end.",
+    );
+    expect(spend(f)).toMatchObject({ value: "Not known", note: "No minimum is set" });
+  });
+  it("without the wages or the VAT, nobody is told what they can spend", () => {
+    const f = flow({
+      gaps: [
+        { gap: "vat", detail: null, n: 1 },
+        { gap: "wages", detail: "2027-01-01", n: 2 },
+        { gap: "payments", detail: null, n: 1 },
+      ],
+    });
+    expect(story(f).answer).toBe("This forecast is not complete yet. Missing: wages, VAT.");
+    expect(spend(f)).toMatchObject({ value: "Not known", note: "Missing: wages, VAT" });
+  });
+});
+
+describe("scenarios", () => {
+  it("gives the lowest week of each, and says from when it is below the minimum", () => {
+    const f = flow({
+      asked: [{ id: "a", name: "Outdoor seating", day: "2027-01-01", pence: 620_000 }],
+      moves: [
+        move({ pence: -1_800_000 }),
+        move({
+          source_kind: "sales",
+          part: "sales_rooms",
+          what: "sales_rooms",
+          sure: "budget",
+          on_day: "2027-03-01",
+          pence: 1_000_000,
+        }),
+        move({
+          source_kind: "purchase",
+          part: "purchases",
+          what: "Oven",
+          source_id: "o",
+          sure: "expected",
+          pence: -100_000,
+        }),
+      ],
+    });
+    const got = scenarios(t, f);
+    expect(got.map((s) => s.title)).toEqual([
+      "Sales are 5% lower",
+      "Sales are 10% lower",
+      "Sales are 20% lower",
+      "Costs are 5% higher",
+      "Buy: Outdoor seating",
+      "Leave out: Oven",
+    ]);
+    expect(got.find((s) => s.key === "buy-a")).toEqual({
+      key: "buy-a",
+      title: "Buy: Outdoor seating",
+      words: "£6,200 with VAT, not approved yet. Below your minimum from 01/02/2027",
+      result: "£58,800 at the lowest",
+      bad: true,
+    });
+    expect(got.at(-1)).toMatchObject({ result: "£66,000 at the lowest", bad: false });
+  });
+});
+
+describe("the words and the record of each amount", () => {
+  const o = { base: "/app/x/finance", payments: true, events: true };
+  it("names it", () => {
+    expect(moveName(t, move({ source_kind: "vat", what: "2026-12-01" }))).toBe(
+      "VAT to the end of December 2026",
+    );
+    expect(moveName(t, move({ source_kind: "budget", what: "rent", part: "overheads" }))).toBe(
+      messages.finance.lines.rent,
+    );
+    expect(moveMeta(t, move({ due_on: "2027-01-28", state: "ask" }))).toBe(
+      "Planned payment. Was due 28/01/2027, counted this week",
+    );
+  });
+  it("leads to it, where the person can open it", () => {
+    expect(moveHref(move({ source_kind: "bill", source_id: "b" }), o)).toBe(
+      "/app/x/finance/costs?tab=owed&bill=b",
+    );
+    expect(moveHref(move({ source_kind: "bill" }), { ...o, payments: false })).toBeNull();
+    expect(moveHref(move({ source_kind: "event", source_id: "e" }), o)).toBe("/app/x/events/e");
+    expect(moveHref(move({ source_kind: "event" }), { ...o, events: false })).toBeNull();
+    expect(moveHref(move({ source_kind: "wages" }), o)).toBeNull();
+  });
+  it("every part and every kind of source has words", () => {
+    for (const part of CASH_PARTS) {
+      expect(messages.finance.cash.parts).toHaveProperty(part);
+      expect(messages.finance.cash.goes).toHaveProperty(part);
+    }
+    expect(gapWords(t, { gap: "balance_old", detail: "2026-12-10", n: 18 })).toBe(
+      "Your balance is of 10/12/2026, 18 days ago. A new one makes the forecast better.",
+    );
+    expect(gapWords(t, { gap: "vat_back", detail: "2026-12-01", n: 120_000 })).toContain("£1,200");
+  });
+});

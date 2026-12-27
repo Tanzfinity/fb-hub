@@ -15,8 +15,10 @@ import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
 import { can, getWorkspace } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
+import { mayOpenCash } from "@/modules/finance/cash-access";
 import { BillForm, VoidBillForm } from "@/modules/finance/components/bill-form";
 import type { CostChoices } from "@/modules/finance/components/cost-fields";
+import { ViewSwitch } from "@/modules/finance/components/dash/view-switch";
 import { FromAccounts } from "@/modules/finance/components/from-accounts";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import {
@@ -215,13 +217,28 @@ export default async function FinanceCostsPage({
         title={t("costs.title")}
         description={t("costs.description")}
         actions={
-          mayAdd && !adding ? (
-            <Button asChild>
-              <Link href={query({ new: "1" })}>
-                {t(tab === "monthly" ? "costs.addCost" : "costs.addBill")}
-              </Link>
-            </Button>
-          ) : undefined
+          <>
+            {mayOpenCash(ws, setup) ? (
+              <ViewSwitch
+                label={t("costs.switch.label")}
+                views={[
+                  {
+                    href: `/app/${slug}/finance/cash-flow`,
+                    label: t("costs.switch.cash"),
+                    active: false,
+                  },
+                  { href: base, label: t("costs.switch.bills"), active: true },
+                ]}
+              />
+            ) : null}
+            {mayAdd && !adding ? (
+              <Button asChild>
+                <Link href={query({ new: "1" })}>
+                  {t(tab === "monthly" ? "costs.addCost" : "costs.addBill")}
+                </Link>
+              </Button>
+            ) : null}
+          </>
         }
       />
       <FinanceTabs ws={ws} />

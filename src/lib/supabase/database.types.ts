@@ -3378,6 +3378,42 @@ export type Database = {
         Args: { p_org: string; p_company: string; p_year: string };
         Returns: Json;
       };
+      fin_cash_flow: {
+        Args: { p_org: string; p_company?: string | null };
+        Returns: Json;
+      };
+      fin_cash_setup: {
+        Args: { p_org: string; p_company?: string | null };
+        Returns: Json;
+      };
+      fin_end_cash_plan: {
+        Args: { p_org: string; p_id: string };
+        Returns: undefined;
+      };
+      fin_expect_invoice: {
+        Args: { p_org: string; p_invoice: string; p_day: string | null };
+        Returns: undefined;
+      };
+      fin_save_balances: {
+        Args: { p_org: string; p_company: string; p_day: string; p_items: Json; p_has_day: boolean };
+        Returns: undefined;
+      };
+      fin_save_bank_account: {
+        Args: { p_org: string; p_company: string; p_id: string | null; p_name: string; p_overdraft_pence: number; p_closed?: boolean };
+        Returns: string;
+      };
+      fin_save_cash_plan: {
+        Args: { p_org: string; p_company: string; p: Json };
+        Returns: string;
+      };
+      fin_save_cash_settings: {
+        Args: { p_org: string; p_company: string; p: Json };
+        Returns: undefined;
+      };
+      fin_tick_cash: {
+        Args: { p_org: string; p_company: string; p_key: string; p_due: string; p_left: boolean };
+        Returns: undefined;
+      };
       fin_decide_more: {
         Args: { p_org: string; p_id: string; p_yes: boolean; p_reason: string | null; p_seen: number; p_confirm?: boolean };
         Returns: undefined;

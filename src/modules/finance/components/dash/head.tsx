@@ -8,6 +8,7 @@ import type { Say } from "../../pl-words";
 import type { FinanceSetup } from "../../setup";
 import { storyOf } from "../../story";
 import { Answer } from "./headline";
+import { loadMoney, moneyFigures } from "./money-boxes";
 
 /** The answer of a month and its four figures, for one property or for everything that the person covers. */
 export async function MonthHead({
@@ -17,6 +18,7 @@ export async function MonthHead({
   month,
   now,
   base,
+  business = false,
 }: {
   ws: Workspace;
   setup: FinanceSetup;
@@ -24,9 +26,14 @@ export async function MonthHead({
   month: string;
   now: string;
   base: string;
+  /** The owner's screen: cash and purchases take the place of the last two figures when they are known. */
+  business?: boolean;
 }) {
   const t = (await getTranslations("finance")) as unknown as Say;
-  const loaded = await loadPicture(ws, setup, place, month, now);
+  const [loaded, money] = await Promise.all([
+    loadPicture(ws, setup, place, month, now),
+    business && month === now ? loadMoney(ws, setup) : null,
+  ]);
   if (!loaded) return <Alert tone="warning">{t("busy")}</Alert>;
   const query = `month=${month.slice(0, 7)}&property=${place ?? "all"}`;
   const story = storyOf(t, {
@@ -38,6 +45,7 @@ export async function MonthHead({
         ? {}
         : { profit: `${base}/profit-and-loss?${query}`, key: `${base}/key-figures?${query}` },
   });
+  const extra = money ? moneyFigures(t, money, base) : [];
   const to = loaded.soFar && salesTo(loaded.soFar);
   const sales =
     to &&
@@ -56,7 +64,10 @@ export async function MonthHead({
   return (
     <div className="flex flex-col gap-4">
       {sales ? <p className="text-muted-foreground -mt-2">{sales}</p> : null}
-      <Answer {...story} />
+      <Answer
+        {...story}
+        figures={[...story.figures.slice(0, story.figures.length - extra.length), ...extra]}
+      />
     </div>
   );
 }

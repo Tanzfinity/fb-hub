@@ -28,7 +28,7 @@ import {
 import { MonthSelect, PoundsInput } from "./cost-fields";
 
 /** Choices as rows to tap, with an optional quiet line. */
-function Choices({
+export function Choices({
   name,
   legend,
   value,
