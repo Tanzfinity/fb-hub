@@ -162,6 +162,17 @@ begin
   reset role;
   passed := passed + 1;
 
-  raise exception 'NOTIFICATION SETTINGS TESTS PASSED (%/10)', passed;
+  -- N11 nothing goes to the phone of somebody who is suspended or has left, not even an urgent one
+  update public.memberships m set status = 'suspended' where m.organisation_id = org_b and m.user_id = ua;
+  if private.push_wanted(org_b, ua, 'task.assigned', winter_noon) or private.push_wanted(org_b, ua, 'incident.reported_urgent', winter_noon) then
+    raise exception 'NOTIFICATION SETTINGS TEST FAILED: N11 pushed to a suspended member';
+  end if;
+  update public.memberships m set status = 'active' where m.organisation_id = org_b and m.user_id = ua;
+  if not private.push_wanted(org_b, ua, 'incident.reported_urgent', winter_noon) then
+    raise exception 'NOTIFICATION SETTINGS TEST FAILED: N11 an active member got nothing';
+  end if;
+  passed := passed + 1;
+
+  raise exception 'NOTIFICATION SETTINGS TESTS PASSED (%/11)', passed;
 end
 $t$;

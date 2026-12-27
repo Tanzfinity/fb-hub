@@ -62,6 +62,8 @@ begin
   -- P4 A notification for someone with a device queues one call; without a device, none
   reset role;
   select id into org from public.organisations limit 1;
+  -- only people who work there get one
+  insert into public.memberships (organisation_id, user_id, role_id) select org, u, (select r.id from public.roles r where r.organisation_id = org order by r.key limit 1) from unnest(array[ua, ub]) u on conflict do nothing;
   select count(*) into q_before from net.http_request_queue;
   insert into public.notifications (organisation_id, recipient_id, kind, title) values (org, ub, 'test.push', 'Test');
   insert into public.notifications (organisation_id, recipient_id, kind, title) values (org, ua, 'test.push', 'Test');
