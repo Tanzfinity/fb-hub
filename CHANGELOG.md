@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Payroll report: checks in words (27/12/2026, not live yet)
+
+- The Payroll report under Reports showed codes such as "hr.payroll.checks.no_rate" in place of its checks. They read as on the Pay page again.
+
 ## A new look for phones (27/12/2026)
 
 The Sunrise phone design the owner chose from pictures. Only below 768 px: tablets and computers look exactly as before. No database change.
