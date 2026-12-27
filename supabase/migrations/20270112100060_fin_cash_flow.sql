@@ -444,6 +444,25 @@ language sql security definer set search_path = '' as $$
   on conflict (company_id, made_on) do update set days = excluded.days;
 $$;
 
+-- Money of guests for events that are still to come, in the bank on the day of the balance. What came after it is among the moves.
+create function private.fin_cash_deposits(p_org uuid, p_company uuid, p_moves private.fin_cash_move[])
+returns table (event_day date, pence bigint)
+language sql stable security definer set search_path = '' as $$
+  select (e.starts_at at time zone 'Europe/London')::date, sum(case when f.refund then -f.amount_pence else f.amount_pence end)::bigint
+  from public.ev_invoice_payments f join public.ev_invoices i on i.id = f.invoice_id join public.ev_events e on e.id = i.event_id
+  where f.organisation_id = p_org and f.reversed_at is null and (e.starts_at at time zone 'Europe/London')::date >= private.org_today(p_org)
+    and i.location_id in (select p.location_id from private.fin_cash_places(p_org, p_company) p) and private.module_enabled(p_org, 'events')
+    and not exists (select 1 from unnest(p_moves) m where m.source_kind = 'event_payment' and m.source_id = i.id and m.on_day = f.paid_on)
+  group by 1;
+$$;
+create function private.fin_cash_vouchers(p_org uuid, p_company uuid)
+returns bigint
+language sql stable security definer set search_path = '' as $$
+  select coalesce(sum(q.balance_pence), 0)::bigint from public.spa_vouchers q
+  where q.organisation_id = p_org and q.status = 'active' and q.kind = 'value' and q.expires_on >= private.org_today(p_org) and private.module_enabled(p_org, 'spa')
+    and exists (select 1 from private.fin_cash_places(p_org, p_company) p where p.location_id is not distinct from q.location_id);
+$$;
+
 -- Everything that the page needs. moves: what is counted, and what was asked about.
 create function public.fin_cash_flow(p_org uuid, p_company uuid default null)
 returns jsonb
@@ -453,29 +472,22 @@ declare
   v_company uuid := (v ->> 'company_id')::uuid;
   v_today constant date := private.org_today(p_org);
   v_moves private.fin_cash_move[];
-  v_places uuid[];
 begin
-  if v_company is null then return v || '{"moves": [], "gaps": [{"gap": "balance", "detail": null, "n": 1}], "deposits": [], "vouchers": 0, "last": null}'; end if;
+  if v_company is null then return v || '{"moves": [], "gaps": [{"gap": "balance", "detail": null, "n": 1}], "deposits": [], "vouchers": 0, "asked": [], "last": null}'; end if;
   begin
     perform private.fin_ensure(p_org, null, (v_today - interval '4 months')::date, v_today, null);
   exception when lock_not_available then
     raise exception 'Finance is working out these months. Try again in a moment.' using errcode = '55P03';
   end;
   v_moves := array(select m from private.fin_cash_moves(p_org, v_company) m);
-  v_places := array(select p.location_id from private.fin_cash_places(p_org, v_company) p where p.location_id is not null);
   return v || jsonb_build_object(
     'moves', coalesce((select jsonb_agg(to_jsonb(m) order by m.on_day, m.part, m.pence) from unnest(v_moves) m where m.state <> 'back'), '[]'),
     'gaps', coalesce((select jsonb_agg(to_jsonb(g)) from private.fin_cash_gaps(p_org, v_company, v_moves) g), '[]'),
-    -- money of guests for events that are still to come, in the bank on the day of the balance
-    'deposits', coalesce((select jsonb_agg(jsonb_build_object('event_day', d.day, 'pence', d.pence) order by d.day) from (
-        select (e.starts_at at time zone 'Europe/London')::date as day, sum(case when f.refund then -f.amount_pence else f.amount_pence end)::bigint as pence
-        from public.ev_invoice_payments f join public.ev_invoices i on i.id = f.invoice_id join public.ev_events e on e.id = i.event_id
-        where f.organisation_id = p_org and f.reversed_at is null and i.location_id = any (v_places) and (e.starts_at at time zone 'Europe/London')::date >= v_today
-          and not exists (select 1 from unnest(v_moves) m where m.source_kind = 'event_payment' and m.source_id = i.id and m.on_day = f.paid_on)
-          and private.module_enabled(p_org, 'events')
-        group by 1) d where d.pence <> 0), '[]'),
-    'vouchers', case when private.module_enabled(p_org, 'spa') then coalesce((select sum(q.balance_pence) from public.spa_vouchers q where q.organisation_id = p_org and q.status = 'active' and q.kind = 'value' and q.expires_on >= v_today
-        and (q.location_id = any (v_places) or (q.location_id is null and exists (select 1 from private.fin_cash_places(p_org, v_company) p where p.location_id is null)))), 0) else 0 end,
+    'deposits', coalesce((select jsonb_agg(jsonb_build_object('event_day', d.event_day, 'pence', d.pence) order by d.event_day) from private.fin_cash_deposits(p_org, v_company, v_moves) d where d.pence <> 0), '[]'),
+    'vouchers', private.fin_cash_vouchers(p_org, v_company),
+    -- purchases that wait for somebody's decision: not in the forecast, for "What if?"
+    'asked', coalesce((select jsonb_agg(jsonb_build_object('id', u.id, 'name', u.name, 'day', coalesce(u.needed_by, u.planned_month), 'pence', round(u.cost_pence * (1 + coalesce(u.vat_pence::numeric / u.cost_pence, 0.2)))::bigint) order by u.planned_month, u.name)
+        from private.fin_purchases u where u.organisation_id = p_org and u.stage = 'asked' and coalesce(u.company_id, private.fin_company_of(p_org, u.location_id)) = v_company), '[]'),
     'last', (select jsonb_build_object('made_on', c.made_on, 'on_day', b.on_day, 'expected', (c.days ->> b.on_day::text)::bigint, 'entered', b.pence) from private.fin_cash_balance(v_company) b
              join lateral (select k.* from private.fin_cash_copies k where k.company_id = v_company and k.made_on < b.on_day order by k.made_on desc limit 1) c on true where c.days ? b.on_day::text));
 end;

@@ -90,6 +90,9 @@ begin
       || pg_temp.log_as(uo, org, '{}', k, 'aal1') || ' ' || pg_temp.log_as(us, org, '{}', k) || ' ' || pg_temp.log_as(ub, org, '{}', k);
     if v <> 'ok ok ok 42501 42501 42501 42501 42501' then fails := fails || ('X8 ' || k || ' ' || v); end if;
   end loop;
+  -- the cash flow: only with everything that it needs
+  v := pg_temp.log_as(uo, org, '{}', 'cash_flow') || ' ' || pg_temp.log_as(ug, org, '{}', 'cash_flow') || ' ' || pg_temp.log_as(uo, org, '{}', 'cash_flow', 'aal1') || ' ' || pg_temp.log_as(ub, org, '{}', 'cash_flow');
+  if v <> 'ok 42501 42501 42501' then fails := fails || ('X8 cash_flow ' || v); end if;
   if not exists (select 1 from unnest(fails) f where f like 'X8%') then passed := passed + 1; end if;
 
   if cardinality(fails) > 0 then raise exception 'FINANCE EXPORT TESTS FAILED (%/8): %', passed, array_to_string(fails, ' | '); end if;

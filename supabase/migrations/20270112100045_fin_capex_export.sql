@@ -2,7 +2,7 @@
 -- Plan: docs/superpowers/plans/2026-12-27-finance-part-2-capex-cash.md, task 5.
 --  * log_export() knows purchases and owned_items: Finance switched on, two-step sign-in, one of the permissions that open these
 --    pages (finance.view, finance.capex, finance.approve_capex), and a property that the person covers. Without a property it is
---    all that they cover. The log keeps the year, the property, the format and the number of rows; never an amount.
+--    all that they cover. cash_flow: only for people who may open the cash flow. The log keeps the year, the property, the format and the number of rows; never an amount.
 -- Previous definition: 20270110100080_fin_report_export (log_export), patched the same way here.
 -- Tests: supabase/tests/fin_export_test.sql.
 
@@ -25,11 +25,13 @@ begin
      '    when ''profit_loss'' then private.fin_can(p_org, ''finance.view'')
     when ''purchases'' then private.fin_can(p_org, ''finance.view'') or private.fin_can(p_org, ''finance.capex'') or private.fin_can(p_org, ''finance.approve_capex'')
     when ''owned_items'' then private.fin_can(p_org, ''finance.view'') or private.fin_can(p_org, ''finance.capex'') or private.fin_can(p_org, ''finance.approve_capex'')
+    when ''cash_flow'' then private.fin_cash_can(p_org)
 '),
     ('    when ''profit_loss'' then exists (select 1 from private.fin_locations(p_org) f(id)
 ',
      '    when ''purchases'' then private.fin_covers(p_org, v_location)
     when ''owned_items'' then private.fin_covers(p_org, v_location)
+    when ''cash_flow'' then private.fin_cash_can(p_org)
     when ''profit_loss'' then exists (select 1 from private.fin_locations(p_org) f(id)
 ')
   ) v(old_text, new_text) loop

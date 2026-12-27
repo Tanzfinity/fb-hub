@@ -27,7 +27,8 @@ export type ExportKind =
   | "finance_budget"
   | "key_figures"
   | "purchases"
-  | "owned_items";
+  | "owned_items"
+  | "cash_flow";
 
 /**
  * Records a download in the audit log: who, what, which week or period and
