@@ -77,7 +77,7 @@ async function ClockCard({ ws }: Props) {
   } | null;
   if (!state?.configured) return null;
   return (
-    <Card className={state.state === "out" ? "" : "border-success/40"}>
+    <Card line={state.state === "out" ? undefined : "success"}>
       <CardContent className="flex items-center gap-4 pt-(--card-pad)">
         <Clock className="text-accent-text size-6 shrink-0" aria-hidden />
         <div className="min-w-0 flex-1">

@@ -86,7 +86,6 @@ export async function PerformanceBlock({
 }: {
   title: string;
   tone: BoxTone;
-  /** The page's main block. */
   current: SiteFigures;
   previous: SiteFigures | null;
   lastYear: SiteFigures | null | undefined;

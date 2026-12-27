@@ -583,7 +583,10 @@ describe.each([
   ["sunrise light", ":root "],
   ["sunrise dark", ':root[data-theme="dark"] '],
 ] as const)("the spa diary's blocks, %s", (theme, root) => {
-  const css = readFileSync(join(process.cwd(), "src/app/raised.css"), "utf8");
+  const css = readFileSync(join(process.cwd(), "src/app/raised.css"), "utf8").replaceAll(
+    ':where([data-look="sunrise"]) ',
+    "",
+  );
   const block = (cls: string) => {
     const at = css.indexOf(`\n  ${root}.${cls} {`);
     expect(at, cls).toBeGreaterThan(-1);

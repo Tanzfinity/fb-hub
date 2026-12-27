@@ -9,7 +9,8 @@ import { contrastRatio, mixOver } from "@/lib/contrast";
  */
 const read = (f: string) =>
   readFileSync(join(process.cwd(), f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-const css = read("src/app/raised.css");
+// Without the marker that every rule is under: raised-states.test.tsx checks that one.
+const css = read("src/app/raised.css").replaceAll(':where([data-look="sunrise"]) ', "");
 
 type Rule = { selector: string; at: string[]; body: string };
 const rules: Rule[] = [];
@@ -243,11 +244,7 @@ describe("the rota's blocks", () => {
     expect(off[0].body).toContain("box-shadow: none");
     // The key's small ones too: their own rule is stronger.
     expect(off[0].selector).toContain(":root .block-3d-inset.block-3d-small");
-    // Forced colours paint every edge alike: a clash there has a second line.
-    const clash = rules.filter(
-      (r) => /block-3d-clash/.test(r.selector) && r.at.at(-1) === "@media (forced-colors: active)",
-    );
-    expect(clash.map((r) => r.body).join()).toMatch(/outline: 2px solid/);
+    // A clash there has a second line: raised-states.test.tsx.
   });
 
   it("keeps the table's square cells inside the rounded card", () => {

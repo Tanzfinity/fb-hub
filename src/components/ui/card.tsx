@@ -10,17 +10,22 @@ import { cn } from "@/lib/utils";
 export function Card({
   className,
   raised = true,
+  line,
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & {
   /** False for a card that stays flat on the computer app (`raised.css`). */
   raised?: boolean;
+  /** A line round the card in a colour that says something; kept when raised. */
+  line?: "success";
 }) {
   return (
     <div
       data-slot="card"
       data-raised={raised ? "plain" : undefined}
+      data-line={line}
       className={cn(
         "bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) [--card-pad:1rem] sm:[--card-pad:1.5rem] [.brand-navy_&]:rounded-lg",
+        line === "success" && "border-success/40",
         className,
       )}
       {...props}

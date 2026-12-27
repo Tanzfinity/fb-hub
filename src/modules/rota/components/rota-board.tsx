@@ -866,7 +866,7 @@ export function RotaBoard(props: RotaBoardProps) {
             // The cell's controls float over it (shown on hover or focus), so rows keep the
             // board's height (FINAL-rota).
             mine.length || off || leave ? (
-              <div className="absolute right-0.5 bottom-0.5">{menu("dots")}</div>
+              <div className="cell-dots absolute right-0.5 bottom-0.5">{menu("dots")}</div>
             ) : (
               // An empty cell: add a shift, mark a day off in one click, or more.
               <div className="absolute inset-0.5 flex flex-col justify-center gap-0.5">
