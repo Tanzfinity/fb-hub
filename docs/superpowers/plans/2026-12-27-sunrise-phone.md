@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** the owner approved the pictures on 27/12/2026. This plan waits for the owner's approval; no app code changes before it.
+**Status:** approved by the owner on 27/12/2026 (the pictures, then this plan).
 
 **Goal:** On a phone, Taventra opens on 3D tiles in the Sunrise colours, and a tile opens that area's pages as a list with a 3D symbol each.
 
