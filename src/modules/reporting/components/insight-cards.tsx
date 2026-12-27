@@ -91,6 +91,7 @@ export async function FiguresTable({
       heading="h2"
       title={title}
       tone="peach"
+      raised
       description={
         previous
           ? `${t("trends.hint", { from: formatDate(previous.from), to: formatDate(previous.to) })}${

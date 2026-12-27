@@ -464,6 +464,7 @@ export default async function ReportsSummaryPage({
               heading="h2"
               title={t("checklists.overTime")}
               tone="mauve"
+              raised
               className="scroll-mt-24"
             >
               <BoxBody className="gap-6">

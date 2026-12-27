@@ -86,7 +86,7 @@ function Properties({
   const title = t("dash.business.title");
   if (!loaded.places.length)
     return (
-      <TintBox className="order-2 lg:order-none" heading="h2" tone="mauve" title={title}>
+      <TintBox className="order-2 lg:order-none" heading="h2" tone="mauve" title={title} raised>
         <BoxBody>
           <p>{t("overview.propertiesAccounts")}</p>
         </BoxBody>
@@ -186,6 +186,7 @@ function Properties({
       className="order-2 lg:order-none"
       heading="h2"
       tone="mauve"
+      raised
       title={title}
       count={t("dash.business.order")}
     >

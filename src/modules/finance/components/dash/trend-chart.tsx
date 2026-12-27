@@ -1,3 +1,4 @@
+import { bar3d } from "@/components/charts/bar3d";
 import { ChartTable } from "@/components/charts/chart-table";
 import { cn } from "@/lib/utils";
 import { trendScale } from "../../dash-words";
@@ -65,6 +66,7 @@ export function TrendChart({
                   {b.now === null ? null : (
                     <span
                       data-bar={b.now}
+                      data-bar3d={b.expected ? undefined : bar3d(b.now)}
                       className={cn(
                         "absolute left-1/2 w-3/5 max-w-9 -translate-x-1/2",
                         b.now < 0 ? "rounded-b-[4px]" : "rounded-t-[4px]",

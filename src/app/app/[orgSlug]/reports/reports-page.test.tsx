@@ -131,6 +131,27 @@ describe("Reports", () => {
     }
   });
 
+  it("the number beside each group is the number of reports under it", async () => {
+    const html = await page();
+    const { GROUPS } = await import("@/modules/reporting/reports/registry");
+    for (const g of GROUPS) {
+      const b = box(html, `reports="${g}"`);
+      const [head] = b.split("</h3>").slice(1);
+      expect(words(head).match(/^\d+/)?.[0], g).toBe(String(b.match(/data-row/g)?.length));
+    }
+  });
+
+  it("gives each group its colour for the cards, with the Performance summary first", async () => {
+    const html = await page();
+    expect(
+      [...html.matchAll(/data-reports="\w+" data-tone="(\w+)"/g)].slice(0, 3).map((m) => m[1]),
+    ).toEqual(["peach", "mauve", "cream"]);
+    const first = box(html, 'reports="operations"');
+    expect(first.indexOf("/reports/performance")).toBeLessThan(
+      first.indexOf("/reports/operations"),
+    );
+  });
+
   it("offers a pay report's sign-in step in place of Open and Download", async () => {
     const pay = box(await page(), 'reports="pay"');
     expect(pay).toContain("/account/security?next=");

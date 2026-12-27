@@ -1,3 +1,4 @@
+import { bar3d } from "@/components/charts/bar3d";
 import { cn } from "@/lib/utils";
 
 export type ChangeRow = {
@@ -53,8 +54,9 @@ export function ProfitChanges({
                 >
                   {r.pence !== null && Math.sign(r.pence) === side ? (
                     <span
+                      data-bar3d={bar3d(r.pence, "row")}
                       className={cn(
-                        "h-5",
+                        "relative h-5",
                         side > 0 ? "bg-success rounded-r-[4px]" : "bg-danger-solid rounded-l-[4px]",
                       )}
                       style={{ width: width(r.pence) }}

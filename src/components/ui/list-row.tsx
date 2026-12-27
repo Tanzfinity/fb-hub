@@ -120,6 +120,7 @@ export function ListRows({
   tone = "peach",
   description,
   action,
+  raised,
   className,
   children,
 }: {
@@ -131,6 +132,8 @@ export function ListRows({
   tone?: BoxTone;
   description?: React.ReactNode;
   action?: React.ReactNode;
+  /** As on `TintBox`; needs a title. */
+  raised?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -163,6 +166,7 @@ export function ListRows({
       tone={tone}
       description={description}
       action={action}
+      raised={raised}
       className={className}
     >
       {rows}

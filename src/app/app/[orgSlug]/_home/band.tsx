@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ChevronRight } from "lucide-react";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import {
@@ -7,6 +8,7 @@ import {
 } from "@/components/brand/header-backgrounds";
 import { PageHelp } from "@/components/help/page-help";
 import { Skeleton } from "@/components/ui/feedback";
+import Link from "@/components/ui/link";
 import { CustomiseButton } from "@/components/workspace/customise-board";
 import { nowMs } from "@/core/time";
 import { timeZone } from "@/i18n/request";
@@ -42,6 +44,8 @@ const longDate = (date: Date) =>
     .format(date)
     .replace(",", "");
 
+const TONES = ["peach", "mauve", "cream"] as const;
+
 type FigureKey = "onShift" | "checks" | "covers" | "health";
 /** The words of a figure, or null when there is nothing to count yet. */
 type Read = (ctx: DashCtx) => Promise<Loaded<{ value: string; whole?: string } | null>>;
@@ -53,12 +57,15 @@ const over = <T, R>(r: Loaded<T>, f: (data: T) => R): Loaded<R> =>
 export const FIGURES: {
   key: FigureKey;
   short: "onShiftShort" | "checksShort" | "coversShort" | "health";
+  /** The page behind the figure, under the workspace: one that everybody who sees it may open. */
+  to: string;
   visible: (ctx: DashCtx) => boolean;
   read: Read;
 }[] = [
   {
     key: "onShift",
     short: "onShiftShort",
+    to: "/rota?view=day",
     visible: ({ ws }) => gates.shifts(ws),
     read: async ({ ws, scope, today }) =>
       over(await loadShiftsToday(ws, scope, today), (d) => {
@@ -69,6 +76,7 @@ export const FIGURES: {
   {
     key: "checks",
     short: "checksShort",
+    to: "/checklists",
     visible: ({ ws }) => gates.checksToday(ws),
     read: async ({ ws, scope }) =>
       over(await loadChecksToday(ws, scope), (rows) => {
@@ -79,6 +87,7 @@ export const FIGURES: {
   {
     key: "covers",
     short: "coversShort",
+    to: "/rota/planning",
     visible: ({ ws }) => gates.covers(ws),
     read: async ({ ws, scope, today }) =>
       over(await loadForecasts(ws, scope, today), (rows) => {
@@ -89,6 +98,7 @@ export const FIGURES: {
   {
     key: "health",
     short: "health",
+    to: "/health",
     visible: ({ ws }) => healthAreas(ws).length > 0,
     read: async ({ ws, scope }) =>
       over(await loadHealth(ws, scope), (areas) => {
@@ -107,7 +117,10 @@ async function FigureValue({ ctx, read }: { ctx: DashCtx; read: Read }) {
       <span className="flex min-h-[46px] flex-wrap items-center gap-x-2 font-semibold">
         {t("unavailable")}
         {/* A plain link: a full page load, so nothing kept from the failed one is reused. */}
-        <a href={`/app/${ctx.ws.organisation.slug}`} className="underline underline-offset-4">
+        <a
+          href={`/app/${ctx.ws.organisation.slug}`}
+          className="relative z-10 underline underline-offset-4"
+        >
           {t("retry")}
         </a>
       </span>
@@ -121,8 +134,9 @@ async function FigureValue({ ctx, read }: { ctx: DashCtx; read: Read }) {
 
 /**
  * The top of Home, exactly as the owner's picture (design 2026-12-23, section 5): the greeting and
- * date, Customise, and four plain figures on the Sunrise colours, straight under the header and
- * across the page. A person who chose their own picture gets white text on it instead. A figure
+ * date, Customise, and four figures on the Sunrise colours, straight under the header and
+ * across the page. Each figure is a soft 3D card that lifts under the pointer (`raised.css`) and
+ * opens the page behind it (owner, 27/12/2026). A person who chose their own picture gets white text on it instead. A figure
  * the person may not see is left out. From 768 px: a phone has the header, the tiles and the
  * figures card instead (phone-home.tsx).
  */
@@ -140,7 +154,6 @@ export async function HomeBand({ ctx, band }: { ctx: DashCtx; band: Band }) {
   const period = tp(`periods.${dayPeriod(now)}`);
   const name = (ws.user.fullName ?? "").trim().split(/\s+/)[0] ?? "";
   const figures = FIGURES.filter((f) => f.visible(ctx));
-  const line = picture ? "border-white/30" : "border-foreground/20";
 
   return (
     <div
@@ -171,18 +184,30 @@ export async function HomeBand({ ctx, band }: { ctx: DashCtx; band: Band }) {
         <CustomiseButton />
       </div>
       {figures.length ? (
-        <dl aria-label={t("figures.label")} className="mt-[22px] flex">
+        <dl
+          aria-label={t("figures.label")}
+          className="mt-[22px] grid auto-cols-fr grid-flow-col gap-3 lg:gap-4"
+        >
           {figures.map((f, i) => (
             <div
               key={f.key}
               data-figure={f.key}
-              className={cn(
-                "flex min-w-0 flex-1 flex-col-reverse justify-end px-4 py-1 lg:px-6",
-                i === 0 ? "pl-0 lg:pl-0" : cn("border-l", line),
-              )}
+              data-tone={TONES[i % TONES.length]}
+              className="group border-border bg-surface text-foreground relative flex min-w-0 flex-col-reverse justify-end rounded-(--radius-box) border px-4 pt-2.5 pb-3.5 lg:px-5"
             >
-              <dt className="leading-[1.45]">
-                {t(`figures.${f.key}`)}
+              <dt className="flex items-center justify-between gap-2 leading-[1.45]">
+                {/* The link covers the card. */}
+                <Link
+                  href={`/app/${ws.organisation.slug}${f.to}`}
+                  className="after:absolute after:inset-0 after:rounded-(--radius-box) focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-(--ring)"
+                >
+                  {t(`figures.${f.key}`)}
+                </Link>
+                <ChevronRight
+                  data-go
+                  aria-hidden
+                  className="text-accent-text size-5 shrink-0 max-lg:hidden"
+                />
                 {f.key === "health" ? <span className="sr-only">. {th("disclaimer")}</span> : null}
               </dt>
               <dd title={f.key === "health" ? th("disclaimer") : undefined}>

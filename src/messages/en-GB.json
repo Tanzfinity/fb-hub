@@ -8030,7 +8030,7 @@
           },
           "actionCentre": {
             "title": "Start with what needs you",
-            "body": "<b>Needs you</b> <m>1</m> shows the most urgent things in three boxes: <b>Checks</b>, <b>To approve</b> and <b>Team</b>. Select one to deal with it, or <b>See all</b> for the full list. <b>Today</b> <m>2</m> shows the plan for the day, who is on shift and how many jobs each area has.",
+            "body": "<b>Needs you</b> <m>1</m> shows the most urgent things in three boxes: <b>Checks</b>, <b>To approve</b> and <b>Team</b>. Select one to deal with it, or <b>See all</b> for the full list. <b>Today</b> <m>2</m> shows the plan for the day, who is on shift and how many jobs each area has. On a computer, the cards at the top show today's figures: select one to open the page behind it. <b>Operational health</b> opens the score of each area. It sums up your records and is not an inspection rating.",
             "alt": "Home, with the Needs you and Today headings highlighted."
           },
           "allPages": {

@@ -289,6 +289,20 @@ describe("the new Home", () => {
     expect(part(html, 'data-figure="health"')).toContain("95%");
   });
 
+  it("each figure is a card that opens the page behind it", async () => {
+    const html = await draw();
+    const links = (key: string, next?: string) =>
+      [
+        ...part(html, `data-figure="${key}"`, next ? `data-figure="${next}"` : "</dl>").matchAll(
+          /href="([^"]+)"/g,
+        ),
+      ].map((m) => m[1]);
+    expect(links("onShift", "checks")).toEqual(["/app/x/rota?view=day"]);
+    expect(links("checks", "covers")).toEqual(["/app/x/checklists"]);
+    expect(links("covers", "health")).toEqual(["/app/x/rota/planning"]);
+    expect(links("health")).toEqual(["/app/x/health"]);
+  });
+
   it("shows three things at most in each box, its total, and all of them in My work", async () => {
     const html = await draw();
     const checks = part(html, 'data-needs="checks"', "</section>");
@@ -438,6 +452,25 @@ describe("help on Home", () => {
       expect(html.match(/data-page-help-stub/g), band).toHaveLength(2);
       expect(part(html, `data-home-band="${band}"`, "<dl")).toContain('stub="by path"');
     }
+  });
+});
+
+describe("the page behind Operational health", () => {
+  const open = async () => {
+    const { default: Health } = await import("../health/page");
+    return drawn(await Health({ params: Promise.resolve({ orgSlug: "x" }) } as never));
+  };
+
+  it("shows the score and its areas, and that it is not a rating", async () => {
+    const html = text(await open());
+    expect(html).toContain("95%");
+    expect(html).toContain("Food safety");
+    expect(html).toContain("It is not an inspection rating");
+  });
+
+  it("is not there for somebody who sees none of the areas", async () => {
+    h.off = ["food_safety", "rota", "maintenance"];
+    await expect(open()).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
   });
 });
 

@@ -1,6 +1,18 @@
 import { useId } from "react";
 import { ChartTable } from "./chart-table";
-import { ChartPeriod, Grid, H, PLOT, StripePattern, W, XLabels, xOf, yOf } from "./frame";
+import {
+  BarShade,
+  ChartPeriod,
+  Grid,
+  Shade,
+  H,
+  PLOT,
+  StripePattern,
+  W,
+  XLabels,
+  xOf,
+  yOf,
+} from "./frame";
 
 export type ChartLabels = {
   /** "Show as a table". */
@@ -54,6 +66,7 @@ export function BarChart({
       >
         <defs>
           <StripePattern id={stripes} />
+          <BarShade id={stripes} />
         </defs>
         <Grid ticks={ticks} max={max} format={format} />
         <g aria-hidden>
@@ -100,6 +113,19 @@ export function BarChart({
                 : { fill: `url(#${stripes})` })}
             />
           ),
+        )}
+        {data.map((d, i) =>
+          d.value ? (
+            <Shade
+              key={i}
+              id={stripes}
+              x={xOf(i, data.length) - width / 2}
+              y={yOf(d.value, max)}
+              width={width}
+              height={PLOT.bottom - yOf(d.value, max)}
+              rx={5}
+            />
+          ) : null,
         )}
         <XLabels labels={data} />
       </svg>

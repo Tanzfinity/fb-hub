@@ -274,6 +274,7 @@ function Forecast({
           heading="h2"
           tone="mauve"
           className="order-2 lg:order-none"
+          raised
           title={t("cash.chart.title")}
           count={t("cash.chart.count")}
         >
@@ -335,6 +336,7 @@ function Forecast({
             heading="h2"
             tone="peach"
             className="order-1 lg:order-none"
+            raised
             title={t("cash.ask.title")}
             count={t("cash.ask.count")}
             description={t("cash.ask.body")}

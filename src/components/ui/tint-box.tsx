@@ -19,6 +19,7 @@ export function TintBox({
   heading: Heading = "h3",
   description,
   action,
+  raised = false,
   className,
   children,
   ...rest
@@ -33,6 +34,8 @@ export function TintBox({
   description?: React.ReactNode;
   /** One link or button on the right of the strip. */
   action?: React.ReactNode;
+  /** Soft 3D from 768 px (`raised.css`): only the two to four boxes a page is about. */
+  raised?: boolean;
 } & Omit<React.ComponentProps<"section">, "title">) {
   const counted =
     count !== undefined ? (
@@ -51,6 +54,7 @@ export function TintBox({
   return (
     <section
       {...rest}
+      data-raised={raised ? tone : undefined}
       className={cn(
         "border-border bg-surface flex min-w-0 flex-col rounded-(--radius-box) border",
         className,

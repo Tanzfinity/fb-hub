@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Soft 3D on the computer app: cards, charts and reports (27/12/2026, not live yet)
+
+- The main cards on Home, Reports, one report, the performance summary, Finance and the spa diary stand out in soft 3D. Chart bars are solid, at the same heights as before. Lines, budgets, forecasts and guests' money stay flat.
+- Every report is on its own soft card, with the same words, count, Open and Download. The number beside a group now counts all its reports: Operations said 12 above 13.
+- Home's four figures are cards that lift under the pointer and open the page behind them. New page "Operational health": the score and each area's part in it, from the figures Home already read.
+- From 768 px on screen only. Phones and printed pages keep their look. People who ask for less movement, more contrast or forced colours get the cards without it.
+
 ## Payroll report: checks in words (27/12/2026, not live yet)
 
 - The Payroll report under Reports showed codes such as "hr.payroll.checks.no_rate" in place of its checks. They read as on the Pay page again.

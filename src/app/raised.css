@@ -1,0 +1,242 @@
+/*
+ * Soft 3D on the computer app (owner, 27/12/2026; pictures in
+ * docs/superpowers/plans/2026-12-27-desktop-3d-drawings): the main cards, the charts, the reports,
+ * the rota and the spa diary. Light, edge and shadow only: nothing here moves or resizes a page.
+ * Screens from 768 px: phones and printed pages keep the flat look. `raised.test.ts` checks it.
+ */
+@media screen and (min-width: 48rem) {
+  :root {
+    --raise-shade: rgb(63 36 52 / 0.3);
+    --raise-into: #6b3f52;
+    --raise-light: rgb(255 255 255 / 0.85);
+    --raise-gloss: rgb(255 255 255 / 0.5);
+    --raise-keep: 72%;
+  }
+  :root[data-theme="dark"] {
+    --raise-shade: rgb(0 0 0 / 0.6);
+    --raise-into: #ffffff;
+    --raise-light: rgb(255 255 255 / 0.13);
+    --raise-gloss: rgb(255 255 255 / 0.09);
+    --raise-keep: 78%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --raise-shade: rgb(0 0 0 / 0.6);
+      --raise-into: #ffffff;
+      --raise-light: rgb(255 255 255 / 0.13);
+      --raise-gloss: rgb(255 255 255 / 0.09);
+      --raise-keep: 78%;
+    }
+  }
+
+  /* 1. The main cards: the box's own strip colour as a solid lower edge. */
+  [data-raised] {
+    --raise-tone: var(--box-peach);
+    --raise-edge: color-mix(in srgb, var(--raise-tone) var(--raise-keep), var(--raise-into));
+    border-color: color-mix(in srgb, var(--raise-tone) 82%, var(--raise-into));
+    box-shadow:
+      0 6px 0 0 var(--raise-edge),
+      0 18px 20px -8px var(--raise-shade);
+  }
+  [data-raised="mauve"] {
+    --raise-tone: var(--box-mauve);
+  }
+  [data-raised="cream"] {
+    --raise-tone: var(--box-cream);
+  }
+  [data-raised] > :first-child {
+    background-image: linear-gradient(180deg, var(--raise-gloss), transparent 60%);
+    box-shadow: inset 0 2px 0 var(--raise-light);
+  }
+
+  /* 2. Bars: light and shade inside the bar. One under 8 px keeps its plain colour. */
+  [data-bar3d] {
+    container-type: size;
+  }
+  [data-bar3d]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  @container (min-width: 8px) and (min-height: 8px) {
+    [data-bar3d]::after {
+      background-image:
+        linear-gradient(
+          90deg,
+          transparent calc(100% - clamp(3px, 20%, 12px)),
+          rgb(0 0 0 / 0.3) calc(100% - clamp(3px, 20%, 12px))
+        ),
+        linear-gradient(180deg, rgb(255 255 255 / 0.17), transparent 50%, rgb(0 0 0 / 0.1));
+      box-shadow:
+        inset 0 2px 0 rgb(255 255 255 / 0.42),
+        inset 1px 0 0 rgb(255 255 255 / 0.22);
+    }
+    [data-bar3d="down"]::after {
+      box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.28);
+    }
+    [data-bar3d="row"]::after {
+      background-image: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.32),
+        rgb(255 255 255 / 0.04) 50%,
+        transparent calc(100% - 5px),
+        rgb(0 0 0 / 0.32) calc(100% - 5px)
+      );
+      box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.4);
+    }
+  }
+
+  /* 3. Reports: each report on its own soft card, under its group's name. */
+  [data-reports] {
+    --raise-tone: var(--box-peach);
+    border: 0;
+    background: none;
+  }
+  [data-reports][data-tone="mauve"] {
+    --raise-tone: var(--box-mauve);
+  }
+  [data-reports][data-tone="cream"] {
+    --raise-tone: var(--box-cream);
+  }
+  [data-reports] > :first-child {
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 4px 2px 0;
+    background: none;
+  }
+  [data-reports] > ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 16px;
+    margin-top: 12px;
+    border: 0;
+  }
+  [data-reports] li[data-row] {
+    position: relative;
+    border: 1px solid color-mix(in srgb, var(--raise-tone) 82%, var(--raise-into));
+    border-radius: var(--radius-box);
+    background: linear-gradient(
+      180deg,
+      var(--raise-tone),
+      color-mix(in srgb, var(--raise-tone) 35%, var(--surface)) 44px,
+      var(--surface) 72px
+    );
+    box-shadow:
+      0 4px 0 0 color-mix(in srgb, var(--raise-tone) 80%, var(--raise-into)),
+      0 12px 14px -8px var(--raise-shade);
+  }
+  /* An open Download list lies over the cards after it. */
+  [data-reports] li[data-row]:has(details[open]) {
+    z-index: 20;
+  }
+  [data-reports] li[data-row] > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    gap: 16px 12px;
+    height: 100%;
+    padding: 15px 20px 16px;
+  }
+  [data-reports] li[data-row] > div > :first-child {
+    display: contents;
+  }
+  [data-reports] li[data-row] > div > :first-child > div {
+    grid-column: 1 / -1;
+    align-self: start;
+  }
+  [data-reports] li[data-row] > div > :first-child > div > p + p {
+    margin-top: 5px;
+  }
+  /* The problem count, beside the buttons. */
+  [data-reports] li[data-row] > div > :first-child > span {
+    grid-area: 2 / 1;
+    font-size: 15px;
+    line-height: 1.3;
+    text-wrap: balance;
+    white-space: normal;
+  }
+  [data-reports] li[data-row] > div > :not(:first-child) {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  @media (min-width: 80rem) {
+    [data-reports] > ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* 4. Home's figures: each lifts under the pointer and goes down when pressed. */
+  [data-figure] {
+    --raise-tone: var(--box-peach);
+    --raise-edge: color-mix(in srgb, var(--raise-tone) var(--raise-keep), var(--raise-into));
+    border-color: color-mix(in srgb, var(--raise-tone) 82%, var(--raise-into));
+    background: linear-gradient(180deg, var(--surface) 40%, var(--raise-tone));
+    box-shadow:
+      inset 0 2px 0 var(--raise-light),
+      0 5px 0 0 var(--raise-edge),
+      0 14px 18px -8px var(--raise-shade);
+  }
+  [data-figure][data-tone="mauve"] {
+    --raise-tone: var(--box-mauve);
+  }
+  [data-figure][data-tone="cream"] {
+    --raise-tone: var(--box-cream);
+  }
+  /* The place under the lifted card still counts as the card, so it does not flicker. */
+  [data-figure] a::after {
+    bottom: -11px;
+  }
+  [data-figure]:hover {
+    box-shadow:
+      inset 0 2px 0 var(--raise-light),
+      0 10px 0 0 var(--raise-edge),
+      0 26px 26px -10px var(--raise-shade);
+  }
+  [data-figure]:active {
+    box-shadow:
+      inset 0 2px 0 var(--raise-light),
+      0 2px 0 0 var(--raise-edge),
+      0 6px 8px -4px var(--raise-shade);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-figure],
+    [data-figure] [data-go] {
+      transition:
+        transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.3),
+        box-shadow 220ms ease-out;
+    }
+    [data-figure]:hover {
+      transform: translateY(-5px);
+    }
+    [data-figure]:hover [data-go] {
+      transform: translateX(5px);
+    }
+    [data-figure]:active {
+      transform: translateY(3px);
+    }
+  }
+
+  @media (prefers-contrast: more), (forced-colors: active) {
+    [data-figure],
+    [data-raised],
+    [data-raised] > :first-child,
+    [data-reports] li[data-row] {
+      background-image: none;
+      box-shadow: none;
+    }
+    [data-figure],
+    [data-reports] li[data-row] {
+      border-color: var(--input);
+      background-color: var(--surface);
+    }
+    [data-bar3d]::after {
+      content: none;
+    }
+    .raise-shade {
+      display: none;
+    }
+  }
+}
