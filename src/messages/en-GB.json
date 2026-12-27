@@ -19476,7 +19476,7 @@
       },
       "rota": {
         "title": "Weekly wage budgets for the Rota",
-        "body": "The wages of this budget can become the weekly wage budgets in the Rota. Nothing changes there until you accept. Everybody who plans this property's rota sees them. Employer costs and agency staff aren't in them.",
+        "body": "The wages of this budget can become the weekly wage budgets in the Rota. Nothing changes there until you accept. Employer costs and agency staff aren't in them.",
         "weeks": "{count, plural, one {# week} other {# weeks}} from {from}, {total} in all.",
         "show": "See the weeks",
         "week": "Week from {day}",
