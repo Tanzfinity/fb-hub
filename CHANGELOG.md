@@ -11,9 +11,9 @@ The Sunrise phone design the owner chose from pictures. Only below 768 px: table
 - **The menu** has the same buttons. The phone's own Back closes it or goes one step back, and coming back from a page shows the list it was opened from.
 - **A solid bar at the bottom** in place of the glass one, with the open page in plum.
 - **All pages and Me** use the same lists with pictures.
-- **Moved:** the account and signing out are under the initials at the top left of the first page (managers also have it in Menu, Settings). The six pages a person pinned stay on All pages.
+- **Moved:** the account and signing out are under the initials at the top left of the first page (managers also have it in Menu, Settings). The six pages a person pinned stay on All pages on a computer.
 
-Fixed on the way: a link to the page that is already open closes the menu; two quick taps on Back or Menu no longer leave the page; the New list can't hide behind the bar; a room's page in Housekeeping shows the word "Status" where it showed a code.
+Fixed on the way: a link to the page that is already open closes the menu; two quick taps on Back or Menu no longer leave the page; a shift's times are never covered by the drawing beside them; the New list can't hide behind the bar; a room's page in Housekeeping shows the word "Status" where it showed a code; the staff's "To do" counts every open task, on computers too, where it stopped at 20.
 
 ## Finance Part 2: cash flow for 13 weeks (27/12/2026)
 

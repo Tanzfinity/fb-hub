@@ -153,7 +153,7 @@ const BRIEFING = {
   name: "briefing",
   tone: "peach",
   art: "card-horn",
-  artClassName: "top-[62px] left-2.5 h-[60px] w-[52px]",
+  artClassName: "top-3 left-px h-[60px] w-[52px] min-[401px]:-left-[3px]",
 } as const;
 
 async function BriefingWaiting({ ctx }: { ctx: DashCtx }) {

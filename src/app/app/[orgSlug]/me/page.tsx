@@ -193,7 +193,7 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
         </nav>
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <MyRecord ws={ws} />
         <MyFirst90Days ws={ws} />
 
@@ -228,7 +228,7 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
                 className="flex flex-row flex-wrap items-end gap-3"
               >
                 <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                <div className="flex flex-col gap-1">
+                <div className="flex max-w-full flex-col gap-1">
                   <Label htmlFor="bd-day">{tb("day")}</Label>
                   <Select id="bd-day" name="day" defaultValue="1" className="w-24">
                     {Array.from({ length: 31 }, (_, i) => (
@@ -238,9 +238,9 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
                     ))}
                   </Select>
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex max-w-full flex-col gap-1">
                   <Label htmlFor="bd-month">{tb("month")}</Label>
-                  <Select id="bd-month" name="month" defaultValue="1" className="w-40">
+                  <Select id="bd-month" name="month" defaultValue="1" className="w-40 max-w-full">
                     {months.map((m, i) => (
                       <option key={m} value={i + 1}>
                         {m}
@@ -327,7 +327,12 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
               </fieldset>
               <p className="text-muted-foreground">{tns("alwaysNote")}</p>
               <div>
-                <SubmitButton size="md">{tns("save")}</SubmitButton>
+                <SubmitButton
+                  size="md"
+                  className="max-md:h-auto max-md:min-h-11 max-md:whitespace-normal"
+                >
+                  {tns("save")}
+                </SubmitButton>
               </div>
             </ActionForm>
           </div>

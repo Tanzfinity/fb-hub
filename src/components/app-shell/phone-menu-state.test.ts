@@ -168,12 +168,14 @@ describe("the phone menu's place in the browser's history", () => {
     expect(isSecondTap(tap(1000))).toBe(false);
     openPhoneMenu("fnb");
     expect(isSecondTap(tap(1150))).toBe(true);
-    expect(isSecondTap(tap(1300))).toBe(false); // nothing opened in between
+    expect(isSecondTap(tap(1300))).toBe(true); // a third quick tap neither
+    expect(isSecondTap(tap(1750))).toBe(false);
+    expect(isSecondTap(tap(1900))).toBe(false); // nothing opened in between
     openPhoneMenu("spa");
-    expect(isSecondTap(tap(1400, 200))).toBe(false); // another spot
+    expect(isSecondTap(tap(2000, 200))).toBe(false); // another spot
     openPhoneMenu("fnb");
-    expect(isSecondTap(tap(2400, 200))).toBe(false); // later
+    expect(isSecondTap(tap(3000, 200))).toBe(false); // later
     openPhoneMenu("spa");
-    expect(isSecondTap(tap(2450, 200, 0))).toBe(false); // the keyboard
+    expect(isSecondTap(tap(3050, 200, 0))).toBe(false); // the keyboard
   });
 });

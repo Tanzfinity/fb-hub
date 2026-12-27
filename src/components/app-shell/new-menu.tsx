@@ -84,7 +84,9 @@ export function NewMenu({
         hidden={!open}
         className={cn(
           "bg-surface text-foreground border-border absolute top-full z-40 mt-2 rounded-md border p-2 shadow-lg",
-          compact ? "inset-x-4 overflow-y-auto" : "right-0 w-64 max-w-[calc(100vw-2rem)]",
+          compact
+            ? "inset-x-4 overflow-y-auto data-up:top-auto data-up:bottom-full data-up:mt-0 data-up:mb-2"
+            : "right-0 w-64 max-w-[calc(100vw-2rem)]",
         )}
       >
         <p className="text-muted-foreground px-3 pt-1 pb-2 text-xs font-semibold">

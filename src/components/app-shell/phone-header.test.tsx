@@ -123,7 +123,12 @@ describe("the property under the title", () => {
 
 describe("PhoneContext", () => {
   it("is a light strip under the header, not on the first page, which has the property", () => {
-    const strip = () => renderToStaticMarkup(<PhoneContext label="Current property" home="/app/x">x</PhoneContext>);
+    const strip = () =>
+      renderToStaticMarkup(
+        <PhoneContext label="Current property" home="/app/x">
+          x
+        </PhoneContext>,
+      );
     expect(strip()).toContain("bg-surface");
     path.current = "/app/x";
     expect(strip()).toBe("");

@@ -8035,7 +8035,7 @@
           },
           "allPages": {
             "title": "Find any page",
-            "body": "Select <b>All pages</b> <m>1</m> at the right end of the menu to see every page you can open. Pages you pinned come first. Select <b>Customise pins</b> <m>2</m> to change them. On a phone, <b>All pages</b> is a tile on <b>Home</b> and under <b>Menu</b>. Tap a tile such as <b>Operations</b> to see its pages; the arrow at the top left takes you back.",
+            "body": "Select <b>All pages</b> <m>1</m> at the right end of the menu to see every page you can open. Pages you pinned come first. Select <b>Customise pins</b> <m>2</m> to change them. On a phone, <b>All pages</b> is under <b>Menu</b>, and on <b>Home</b> if it has picture buttons. Tap one such as <b>Operations</b> to see its pages; the arrow at the top left takes you back.",
             "alt": "The All pages list open on a computer, with the All pages button and the Customise pins link highlighted."
           },
           "help": {
@@ -8409,7 +8409,7 @@
         "steps": {
           "what": {
             "title": "Choose the kind of issue",
-            "body": "On a phone, tap <b>Issues</b> on Today, or <b>Operations</b>, <b>Issues</b> on Home if you are a manager. Then tap <b>Report an issue</b>. On a computer, choose <b>Operations</b>, <b>Issues</b>, then <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
+            "body": "On a phone, tap <b>Issues</b> on Today, or <b>Menu</b>, <b>Operations</b>, <b>Issues</b> if you are a manager. Then tap <b>Report an issue</b>. On a computer, choose <b>Operations</b>, <b>Issues</b>, then <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
             "alt": "The Report an issue form on a phone, with the Food safety option highlighted."
           },
           "details": {
@@ -8969,7 +8969,7 @@
           },
           "list": {
             "title": "Read a new enquiry",
-            "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Website enquiries</b> <m>1</m>. The number beside it shows how many are waiting. When a new enquiry arrives you get a notification under <b>My work</b>, <b>Updates</b>, but no email. To get it on your phone too, open Taventra Hub on the phone, tap <b>Menu</b>, then <b>My details</b>, and select <b>Turn on notifications</b>. You see the date they want and which rooms are free that day <m>2</m>. Open <b>Contact and message</b> <m>4</m> for their name, phone, email and message. To take it further, select <b>Start a booking</b> <m>3</m>.",
+            "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Website enquiries</b> <m>1</m>. The number beside it shows how many are waiting. When a new enquiry arrives you get a notification under <b>My work</b>, <b>Updates</b>, but no email. To get it on your phone too, open Taventra Hub on the phone, tap <b>Menu</b>, <b>Settings</b>, <b>My details</b>, and select <b>Turn on notifications</b>. You see the date they want and which rooms are free that day <m>2</m>. Open <b>Contact and message</b> <m>4</m> for their name, phone, email and message. To take it further, select <b>Start a booking</b> <m>3</m>.",
             "alt": "Website enquiries, with the rooms free that day, Start a booking and Contact and message highlighted."
           },
           "answer": {
@@ -9240,7 +9240,7 @@
         "steps": {
           "shifts": {
             "title": "See your shifts",
-            "body": "Tap <b>Rota</b> in the bar at the bottom of the screen, or <b>See my shifts</b> on your home screen. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. Further down, <b>My time</b> shows the time you clocked for the last two weeks.",
+            "body": "Tap <b>Rota</b> in the bar at the bottom of the screen. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. Further down, <b>My time</b> shows the time you clocked for the last two weeks.",
             "alt": "My shifts on a phone, with Upcoming shifts highlighted.",
             "tip": "Managers on a computer: open HR & Payroll, Clock in and out, then See my time."
           },
@@ -9717,7 +9717,7 @@
           },
           "home": {
             "title": "Know your home screen",
-            "body": "<b>Today</b> has a picture button for each of your pages, such as <b>Clock</b> <m>1</m> and <b>Tasks</b> <m>2</m>. Under them, <b>Your day</b> shows your shift, what you have to do and the briefing: slide the cards sideways. The bar at the bottom has <b>Rota</b>, <b>Checklists</b> <m>3</m> and <b>Me</b> <m>4</m>. The bell at the top shows what is new. <b>All pages</b> has everything else.",
+            "body": "<b>Today</b> has a picture button for each of your pages, such as <b>Clock</b> <m>1</m> and <b>Tasks</b> <m>2</m>. Under them, <b>Your day</b> shows your shift, what you have to do and the briefing: slide the cards sideways. The bar at the bottom has <b>Rota</b>, <b>Checklists</b> <m>3</m> and <b>Me</b> <m>4</m>. The bell at the top shows what is new. <b>All pages</b>, here or under <b>Me</b>, has everything else.",
             "alt": "The home screen of a team member on a phone, with Clock, Tasks, Checklists and Me highlighted."
           },
           "clock": {

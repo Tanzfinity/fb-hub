@@ -137,13 +137,14 @@ let lastTap = { at: -Infinity, x: 0, y: 0, hash: "" };
 export function isSecondTap(e: Tap): boolean {
   const last = lastTap;
   const hash = window.location.hash;
-  lastTap = { at: e.timeStamp, x: e.clientX, y: e.clientY, hash };
-  return (
+  const second =
     e.detail > 0 &&
     e.timeStamp - last.at < 400 &&
     Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30 &&
-    last.hash !== hash
-  );
+    last.hash !== hash;
+  // A blocked tap keeps the first one's place, so a third quick tap is blocked as well.
+  lastTap = { at: e.timeStamp, x: e.clientX, y: e.clientY, hash: second ? last.hash : hash };
+  return second;
 }
 
 /** Held keys that open a link elsewhere (a new tab or window). */

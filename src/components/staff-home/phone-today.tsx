@@ -94,14 +94,14 @@ const SHIFT = {
   name: "shift",
   tone: "mauve",
   art: "card-clock",
-  artClassName: "top-[54px] left-1/2 h-[72px] w-[66px] -translate-x-1/2",
+  artClassName: "top-1 left-1/2 h-[72px] w-[66px] -translate-x-1/2",
 } as const;
 const TODO = { name: "todo", tone: "cream", art: "card-todo" } as const;
 const BRIEFING = {
   name: "briefing",
   tone: "peach",
   art: "card-horn",
-  artClassName: "top-[62px] left-2.5 h-[60px] w-[52px]",
+  artClassName: "top-3 left-px h-[60px] w-[52px] min-[401px]:-left-[3px]",
 } as const;
 
 async function Waiting({ card }: { card: StaffCardKey }) {

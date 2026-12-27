@@ -35,8 +35,8 @@ export function PhoneCard({
   art,
   small = false,
   artClassName = small
-    ? "top-12 right-2 h-[50px] w-[50px]"
-    : "top-9 right-2.5 h-[74px] w-[78px] min-[401px]:right-3",
+    ? "top-[18px] -right-px h-[50px] w-[50px] min-[401px]:-right-[5px]"
+    : "top-1.5 right-px h-[74px] w-[78px] min-[401px]:-right-px",
   children,
 }: {
   /** For tests and focus. */
@@ -54,7 +54,8 @@ export function PhoneCard({
   const inside = (
     <>
       <h3 className="relative leading-[1.22] font-semibold">{title}</h3>
-      {/* The number and the drawing share this height; the lines sit at the foot. */}
+      {/* The number and the drawing share this height, under the title however long it is; the
+          lines sit at the foot. */}
       <span
         className={cn(
           "relative block min-h-[4.75rem] flex-1 leading-[1.14] font-semibold tracking-[-0.034em] tabular-nums",
@@ -62,8 +63,8 @@ export function PhoneCard({
         )}
       >
         {number}
+        <PhoneIcon name={art} className={cn("absolute", artClassName)} />
       </span>
-      <PhoneIcon name={art} className={cn("absolute", artClassName)} />
       {children}
     </>
   );

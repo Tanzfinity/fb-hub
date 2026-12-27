@@ -74,10 +74,10 @@ Not changed: computers and tablets, every form, table and record page, the rota,
 
 **Produces:** `PHONE_ICONS: Record<string, IconKey>` keyed by the menu's page key; `<PhoneIcon name={IconKey} size={44 | 52 | 74} />`, which draws the light and the dark file and shows one by theme.
 
-- [ ] Give menu pages their key: `NavItem.key?: string`, set in `buildMenus` and `settingsLinks`.
-- [ ] Failing test: every page key the menus can produce, each settings page, tile and card has an entry in the map; every entry has both files; each file is at most 12 KB.
-- [ ] About 40 symbols are drawn. Draw the missing ones in the same silver, peach and mauve, about 35, so that no list shows the same symbol twice (same test).
-- [ ] Look at the whole sheet in light and dark at real size; redraw any that cannot be recognised at 44 px. Tests pass; commit.
+- [x] Give menu pages their key: `NavItem.key?: string`, set in `buildMenus` and `settingsLinks`.
+- [x] Failing test: every page key the menus can produce, each settings page, tile and card has an entry in the map; every entry has both files; each file is at most 12 KB.
+- [x] About 40 symbols are drawn. Draw the missing ones in the same silver, peach and mauve, about 35, so that no list shows the same symbol twice (same test).
+- [x] Look at the whole sheet in light and dark at real size; redraw any that cannot be recognised at 44 px. Tests pass; commit.
 
 ### Task 2: Header and bottom bar
 
@@ -85,8 +85,8 @@ Not changed: computers and tablets, every form, table and record page, the rota,
 
 **Produces:** `<PhoneTop title back? avatar? search? notifications? assistant? property />`, used by Home, Today, Menu and the lists. Other pages keep today's header with the same round buttons.
 
-- [ ] Failing tests: the assistant button only for people who have that page; one property shows its name without an arrow; the initials open the account menu with sign out in it; the bar's open tab has `aria-current`, and its number is read out.
-- [ ] Build; measure contrast of every new pair; browser 320, 360 and 440 px, light and dark. Commit.
+- [x] Failing tests: the assistant button only for people who have that page; one property shows its name without an arrow; the initials open the account menu with sign out in it; the bar's open tab has `aria-current`, and its number is read out.
+- [x] Build; measure contrast of every new pair; browser 320, 360 and 440 px, light and dark. Commit.
 
 ### Task 3: Tiles, Menu and area lists
 
@@ -94,9 +94,9 @@ Not changed: computers and tablets, every form, table and record page, the rota,
 
 **Produces:** `managerTiles(menus, { departments, settings, allPages }): Tile[]`, where `Tile = { key, label, icon, href, opens: MenuKey | "settings" | null }`; an event that opens the sheet at an area from a Home tile.
 
-- [ ] Failing tests: the twelve tiles in the pictures' order for an owner; an area without pages has no tile; an area with one page opens that page; Departments appears once; every page has a line of at most 38 letters, and none is the page's own name.
-- [ ] Menu shows New, the tiles, then Manager Assistant and Help. An area opens its list with headings, Back and Search. Settings opens as today with the account in it.
-- [ ] Focus, Escape, Back, scroll lock and the no-JavaScript link are tested as they are for the present sheet. Commit.
+- [x] Failing tests: the twelve tiles in the pictures' order for an owner; an area without pages has no tile; an area with one page opens that page; Departments appears once; every page has a line of at most 38 letters, and none is the page's own name.
+- [x] Menu shows New, the tiles, then Manager Assistant and Help. An area opens its list with headings, Back and Search. Settings opens as today with the account in it.
+- [x] Focus, Escape, Back, scroll lock and the no-JavaScript link are tested as they are for the present sheet. Commit.
 
 ### Task 4: Manager Home
 
@@ -104,9 +104,9 @@ Not changed: computers and tablets, every form, table and record page, the rota,
 
 **Produces:** cards `needs` (total and three groups from `groupWork`), `figures` (the first three of `FIGURES`, reused), `briefing` (today's briefings, only with that module). The reads are the ones Home makes today, plus one small one for the briefing.
 
-- [ ] Failing tests: total = the red number = My work; "not recorded" and "could not be loaded" are shown as words; no briefing today says so; no Briefings module, no card; a person's added cards still show in their order.
-- [ ] Build; browser at 320, 360 and 440 px, light and dark, real demo data; axe 0; 1280 px picture identical. Time to first picture on a slow phone no worse than today, measured before and after. Commit.
-- [ ] **Independent review. Pictures from the real app to the owner, beside the approved ones.**
+- [x] Failing tests: total = the red number = My work; "not recorded" and "could not be loaded" are shown as words; no briefing today says so; no Briefings module, no card; a person's added cards still show in their order.
+- [x] Build; browser at 320, 360 and 440 px, light and dark, real demo data; axe 0; 1280 px picture identical. Time to first picture on a slow phone no worse than today, measured before and after. Commit.
+- [x] **Independent review. Pictures from the real app to the owner, beside the approved ones.**
 
 ## Stage B: staff, and everywhere else
 
@@ -116,22 +116,22 @@ Not changed: computers and tablets, every form, table and record page, the rota,
 
 **Produces:** `staffTiles(model, pages): Tile[]` in the pictures' order (Clock, Tasks, Briefings, Handovers, Requests, Allergy check, SOPs, Issues, 86 board), then any other page of theirs that has no tab; more than twelve ends with "All pages".
 
-- [ ] Failing tests: only their own pages; the shift card uses the shift as announced, with the clock button only where the present card has it; a tablet-only clock says so; "No shift today"; confirming a briefing still works from the card's page.
-- [ ] A computer or tablet keeps the present staff Today. Browser as Task 4 with a staff sign-in; clock in and out, a checklist offline and back. Commit.
+- [x] Failing tests: only their own pages; the shift card uses the shift as announced, with the clock button only where the present card has it; a tablet-only clock says so; "No shift today"; confirming a briefing still works from the card's page.
+- [x] A computer or tablet keeps the present staff Today. Browser as Task 4 with a staff sign-in; clock in and out, a checklist offline and back. Commit.
 
 ### Task 6: The other phone pages
 
 **Files:** Modify `more/page.tsx`, `search`, `notifications`, `inbox`, `me`, `departments/_lib/department-home.tsx`: header, tiles or rows only, no change to what they do.
 
-- [ ] All pages, Me and Search use the new rows and round header buttons. A department manager's Home has the new header.
-- [ ] Walk 25 pages from every module at 360 px in both themes: no sideways scrolling, nothing behind the bar. Commit.
+- [x] All pages, Me and Search use the new rows and round header buttons. A department manager's Home has the new header.
+- [x] Walk 25 pages from every module at 360 px in both themes: no sideways scrolling, nothing behind the bar. Commit.
 
 ### Task 7: Finish
 
 - [x] DESIGN_SYSTEM.md: a phone section with these values; the rules it changes ("no symbols", the clear glass bar) say "from 768 px" or name the new one. CHANGELOG, ARCHITECTURE decisions table, help guides that describe the phone menu, and their pictures.
 - [x] `e2e/` specs that use the phone menu follow the new names.
-- [ ] Format, lint, types, all Vitest tests, build; the phone specs on the local app; larger text, more contrast, reduced motion; leak check 0.
-- [ ] **Independent review of the whole branch; fix; pictures to the owner. Then ask before publishing.** Publishing uses the one roll-back step and needs no database change.
+- [x] Format, lint, types, all Vitest tests, build; the phone specs on the local app; larger text, more contrast, reduced motion; leak check 0.
+- [x] **Independent review of the whole branch; fix; pictures to the owner. Then ask before publishing.** Publishing uses the one roll-back step and needs no database change.
 
 ## Cannot be checked here
 
