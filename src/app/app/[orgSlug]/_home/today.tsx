@@ -47,7 +47,7 @@ export const TODAY_BOXES: {
 export async function TodayBoxWaiting({ card }: { card: TodayCard }) {
   const t = await getTranslations("workspaceCustomise.dashboardCards");
   return (
-    <TintBox title={t(card)} tone={TONE[card]} className="flex-1" headClassName={headOf(card)}>
+    <TintBox title={t(card)} tone={TONE[card]} className="flex-1">
       {Array.from({ length: ROWS }, (_, i) => (
         <div key={i} aria-hidden className={ROW}>
           <Skeleton className="h-4 w-full max-w-60" />
@@ -56,9 +56,6 @@ export async function TodayBoxWaiting({ card }: { card: TodayCard }) {
     </TintBox>
   );
 }
-
-/** On a phone Plan is a plain list under "Today", as in the phone picture. */
-const headOf = (card: TodayCard) => (card === "today_plan" ? "max-md:sr-only" : undefined);
 
 /** First names for the plan, whole names for who is on shift. */
 async function names(ctx: DashCtx): Promise<Map<string, string>> {
@@ -102,21 +99,18 @@ async function PlanBox({ ctx }: { ctx: DashCtx }) {
     return t("startOpen", { count: i.count });
   };
   return (
-    <TintBox
-      data-today="today_plan"
-      title={t("plan")}
-      tone={TONE.today_plan}
-      className="flex-1"
-      headClassName={headOf("today_plan")}
-    >
+    <TintBox data-today="today_plan" title={t("plan")} tone={TONE.today_plan} className="flex-1">
       {failed ? <LoadFailed words={t("planFailed")} retry={tf("retry")} href={base} /> : null}
       {items.length === 0 && !failed ? (
-        <p className={cn(ROW, "text-muted-foreground max-md:border-t-0")}>{t("planEmpty")}</p>
+        <p className={cn(ROW, "text-muted-foreground")}>{t("planEmpty")}</p>
       ) : (
         <ul>
           {items.slice(from, from + rows).map((i) => (
-            <li key={i.key} className="border-border border-t max-md:first:border-t-0">
-              <Link href={i.href} className="hover:bg-surface-muted flex min-h-[41px] gap-3 px-5">
+            <li key={i.key} className="border-border border-t">
+              <Link
+                href={i.href}
+                className="hover:bg-surface-muted flex min-h-[41px] gap-3 px-5 max-md:min-h-11"
+              >
                 <b className="text-accent-text w-12 shrink-0 self-center tabular-nums">{i.time}</b>
                 <span className="min-w-0 flex-1 self-center py-1.5 leading-[1.35]">
                   {words(i)}

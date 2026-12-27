@@ -44,15 +44,13 @@ describe("PhoneTabBar", () => {
     }
   });
 
-  it("is one floating glass capsule with the current tab in a glass pill", () => {
+  it("is one floating capsule with the current tab in plum", () => {
     const bar = html("/app/x/approvals");
-    expect(bar.match(/^<nav [^>]*class="([^"]*)"/)?.[1]).toMatch(/\bphone-glass\b/);
-    // One backdrop-filter layer only: the bar. The tabs are plain tints on it.
-    expect(bar.match(/class="[^"]*\bphone-glass\b(?!-)/g)).toHaveLength(1);
+    expect(bar.match(/^<nav [^>]*class="([^"]*)"/)?.[1]).toMatch(/\bphone-capsule\b/);
     const current = links(bar).filter((a) => a.includes("aria-current"));
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/app/x/approvals"');
-    expect(links(bar).filter((a) => a.includes("phone-glass-pill"))).toEqual(current);
+    expect(links(bar).filter((a) => a.includes("phone-tab-open"))).toEqual(current);
   });
 
   it("marks More as the page itself on /more", () => {
@@ -67,7 +65,7 @@ describe("PhoneTabBar", () => {
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/app/x/more"');
     expect(current[0]).toContain('aria-current="true"');
-    expect(current[0]).toContain("phone-glass-pill");
+    expect(current[0]).toContain("phone-tab-open");
   });
 
   it("lights nothing outside the workspace", () => {
@@ -88,7 +86,10 @@ describe("PhoneTabBar", () => {
         label="Main"
         menu={{
           menus: [],
-          allPages: { href: "/app/x/more", label: "All pages", icon: "more" },
+          tiles: [],
+          lines: {},
+          property: null,
+          search: { href: "/app/x/search", label: "Search" },
           settings: [],
           name: "Alex Taylor",
           roleLine: "Owner · Oakmere",
@@ -98,7 +99,9 @@ describe("PhoneTabBar", () => {
           currentOrgId: "o1",
           labels: {
             title: "Menu",
-            back: "Back to menu",
+            back: "Back",
+            close: "Close menu",
+            tiles: "Areas",
             settings: "Settings",
             profile: "My details",
             account: "Account",
@@ -113,14 +116,14 @@ describe("PhoneTabBar", () => {
         }}
       />,
     );
-    const bar = markup.slice(0, markup.indexOf("<section"));
+    const bar = markup.slice(0, markup.indexOf("</nav>"));
     expect(bar.match(/<svg/g)).toHaveLength(tabs.length);
     expect(bar.match(/^<nav [^>]*>/)?.[0]).toBe(html("/app/x").match(/^<nav [^>]*>/)?.[0]);
     expect(bar).toMatch(/<span aria-hidden="true" class="[^"]*bg-danger-solid[^"]*">13<\/span>/);
     expect(bar).toContain('<span class="sr-only"> (13)</span>');
     const current = links(bar).filter((a) => a.includes("aria-current"));
     expect(current).toHaveLength(1);
-    expect(current[0]).toContain("phone-glass-pill");
+    expect(current[0]).toContain("phone-tab-open");
     for (const a of links(bar)) expect(a).toContain("min-h-11");
     const last = bar.match(/<a [^>]*href="\/app\/x\/more"[^>]*>/)?.[0] ?? "";
     expect(last).toContain('aria-expanded="false"');

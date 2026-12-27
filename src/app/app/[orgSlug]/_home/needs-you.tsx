@@ -10,7 +10,6 @@ import { nowMs } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { Checking, loadOpenItems, WaitForItems } from "../_dashboard/open-items";
 import type { DashCtx } from "../_dashboard/registry";
-import { NeedsTabs } from "./needs-tabs";
 
 /** The most urgent things each box shows; the rest are one tap away in My work. */
 const SHOWN = 3;
@@ -27,17 +26,18 @@ export const FOOT =
  * Needs you (design 2026-12-23, section 5): Checks, To approve and Team, the three most urgent in
  * each. It counts everything that needs the person, at every property, so it always equals the
  * red number and the My work page. The list is the page's slowest read and waits on its own.
+ * From 768 px: a phone has one card with the three numbers (phone-cards.tsx).
  */
 export async function NeedsYou({ ctx }: { ctx: DashCtx }) {
   const t = await getTranslations("app.home.needs");
   return (
-    <section aria-labelledby="home-needs" className={cn(SECTION, "max-md:gap-0")}>
+    <section aria-labelledby="home-needs" className={cn(SECTION, "max-md:hidden")}>
       <div className="flex flex-wrap items-baseline gap-x-3">
         <h2 id="home-needs" className={SECTION_TITLE}>
           {t("title")}
         </h2>
         {/* Said once to screen readers: checking, then the count or that it failed. */}
-        <p role="status" className="text-muted-foreground max-md:sr-only">
+        <p role="status" className="text-muted-foreground">
           <WaitForItems ctx={ctx} fallback={<Checking />}>
             <Count ctx={ctx} />
           </WaitForItems>
@@ -50,7 +50,8 @@ export async function NeedsYou({ ctx }: { ctx: DashCtx }) {
   );
 }
 
-async function Count({ ctx }: { ctx: DashCtx }) {
+/** Checking, then the count or that it failed, for screen readers. */
+export async function Count({ ctx }: { ctx: DashCtx }) {
   const [items, t] = await Promise.all([loadOpenItems(ctx.ws), getTranslations("app.home.needs")]);
   return items ? t("count", { count: workCount(items, nowMs()) }) : t("failed");
 }
@@ -94,25 +95,21 @@ async function Boxes({ ctx }: { ctx: DashCtx }) {
   );
   const words = { t: tw, ta, tc };
   return (
-    <NeedsTabs
-      label={t("tabs")}
-      boxes={WORK_GROUPS.map((group) => {
+    <div className="flex flex-wrap items-stretch gap-4">
+      {WORK_GROUPS.map((group) => {
         const all = groups[group];
         const name = tw(`groups.${group}`);
-        return {
-          group,
-          tab: `${name} ${all.length}`,
-          box: (
+        return (
+          <div key={group} className="flex min-w-0 flex-[1_1_300px]">
             <TintBox
               data-needs={group}
               title={name}
               count={all.length}
               tone={TONE[group]}
               className="flex-1"
-              headClassName="max-md:sr-only"
             >
               {all.length === 0 ? (
-                <p className="border-border text-muted-foreground flex min-h-[62px] items-center px-5 md:border-t">
+                <p className="border-border text-muted-foreground flex min-h-[62px] items-center border-t px-5">
                   {tw("nothing")}
                 </p>
               ) : (
@@ -134,10 +131,10 @@ async function Boxes({ ctx }: { ctx: DashCtx }) {
                 </>
               )}
             </TintBox>
-          ),
-        };
+          </div>
+        );
       })}
-    />
+    </div>
   );
 }
 
@@ -151,7 +148,7 @@ function Row({
   base: string;
 }) {
   return (
-    <li className="border-border border-t max-md:first:border-t-0">
+    <li className="border-border border-t">
       <Link
         href={`${base}${item.link}`}
         className="hover:bg-surface-muted flex min-h-[61px] items-center gap-3 px-5 py-2"
@@ -181,30 +178,21 @@ function Row({
 async function Waiting() {
   const t = await getTranslations("work.groups");
   return (
-    <>
-      <div className="border-border mt-1 h-[47px] border-b md:hidden" />
-      <div className="flex flex-wrap items-stretch gap-4 max-md:mt-3.5">
-        {WORK_GROUPS.map((group, n) => (
-          <TintBox
-            key={group}
-            title={t(group)}
-            tone={TONE[group]}
-            className={cn("flex-[1_1_300px]", n > 0 && "max-md:hidden")}
-            headClassName="max-md:sr-only"
-          >
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                aria-hidden
-                className="border-border flex h-[62px] items-center border-t px-5 max-md:first-of-type:border-t-0"
-              >
-                <Skeleton className="h-4 w-full max-w-60" />
-              </div>
-            ))}
-            <div className="border-border h-[49px] border-t" />
-          </TintBox>
-        ))}
-      </div>
-    </>
+    <div className="flex flex-wrap items-stretch gap-4">
+      {WORK_GROUPS.map((group) => (
+        <TintBox key={group} title={t(group)} tone={TONE[group]} className="flex-[1_1_300px]">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              aria-hidden
+              className="border-border flex h-[62px] items-center border-t px-5"
+            >
+              <Skeleton className="h-4 w-full max-w-60" />
+            </div>
+          ))}
+          <div className="border-border h-[49px] border-t" />
+        </TintBox>
+      ))}
+    </div>
   );
 }

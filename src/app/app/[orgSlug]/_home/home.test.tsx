@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   setupDone: true,
   widgets: [] as string[],
   fail: [] as string[],
+  briefings: { data: [], error: null } as { data: unknown; error: unknown },
 }));
 
 vi.mock("server-only", () => ({}));
@@ -38,8 +39,16 @@ vi.mock("next/navigation", async (orig) => ({
   useRouter: () => ({ refresh() {}, push() {}, prefetch() {} }),
   usePathname: () => "/app/x",
 }));
+/** Today's briefings, whatever is asked of them. */
+const briefings = () => {
+  const q: Record<string, unknown> = {};
+  for (const f of ["select", "eq", "is", "order"]) q[f] = () => q;
+  q.limit = async () => h.briefings;
+  return q;
+};
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
+    from: () => briefings(),
     rpc: async (fn: string) => ({
       data: fn === "setup_progress" ? setupProgress(h.setupDone) : null,
       error: null,
@@ -121,6 +130,8 @@ vi.mock("@/components/app-shell/needs-from-page", () => ({ NeedsFromPage: () => 
 const MENUS = ["operations", "fnb", "events", "rooms", "spa", "people", "safety", "reports"];
 vi.mock("@/components/app-shell/workspace-menus", () => ({
   loadMenus: async () => ({
+    base: "/app/x",
+    scope: null,
     menus: MENUS.map((key) => ({ key, label: `Menu ${key}`, columns: [] })),
   }),
 }));
@@ -261,6 +272,7 @@ beforeEach(() => {
     setupDone: true,
     widgets: [],
     fail: [],
+    briefings: { data: [], error: null },
   });
 });
 
@@ -364,12 +376,66 @@ describe("the new Home", () => {
   });
 });
 
+describe("Home on a phone (owner's pictures, 27/12/2026)", () => {
+  const card = (html: string, name: string) => part(html, `data-phone-card="${name}"`, "</li>");
+
+  it("shows the person's areas as tiles, then Settings and All pages", async () => {
+    const html = await draw();
+    const tiles = [...html.matchAll(/data-tile="([^"]*)"/g)].map((m) => m[1]);
+    expect(tiles).toEqual([...MENUS, "settings", "allpages"]);
+    expect(html.indexOf('data-tile="allpages"')).toBeLessThan(html.indexOf('id="phone-today"'));
+  });
+
+  it("the cards say the same numbers as the computer's Home", async () => {
+    const html = await draw();
+    const needs = card(html, "needs");
+    expect(text(needs)).toContain("Needs you 8 Checks 7 To approve 1 Team 0");
+    expect(needs).toContain('href="/app/x/inbox"');
+    const figures = card(html, "figures");
+    expect(text(figures)).toContain("On shift 1 of 3 Checks done 0 of 1 Covers No data");
+    expect(figures).toContain('href="/app/x/today"');
+  });
+
+  it("says so in words when nothing waits, and when a read failed, with another try", async () => {
+    h.items = async () => [];
+    expect(text(card(await draw(), "needs"))).toContain("Nothing is waiting for you");
+    h.items = async () => null;
+    h.fail = ["checks"];
+    h.briefings = { data: null, error: "failed" };
+    const html = await draw();
+    expect(card(html, "needs")).not.toMatch(/>0</);
+    expect(text(card(html, "figures"))).toContain("Checks done Not available");
+    for (const name of ["needs", "figures", "briefing"])
+      expect(card(html, name), name).toContain("Try again");
+  });
+
+  it("the briefing card: none yet, one, several, another property's, and no module", async () => {
+    const at = (id: string, title: string, location_id: string | null) => ({
+      id,
+      title,
+      location_id,
+    });
+    expect(text(card(await draw(), "briefing"))).toContain("No briefing for today yet.");
+    h.briefings = { data: [at("1", "New menu", "p1"), at("2", "Elsewhere", "p2")], error: null };
+    let html = card(await draw(), "briefing");
+    expect(html).toContain("New menu");
+    expect(html).not.toContain("Elsewhere");
+    expect(html).toContain('href="/app/x/briefings/1"');
+    h.briefings = { data: [at("1", "New menu", "p1"), at("3", "Pay day", null)], error: null };
+    html = card(await draw(), "briefing");
+    expect(text(html)).toContain("and 1 more");
+    expect(html).toContain('href="/app/x/briefings"');
+    h.off = ["briefings"];
+    expect(await draw()).not.toContain('data-phone-card="briefing"');
+  });
+});
+
 describe("help on Home", () => {
-  it("has one help button in the band, on the plain colours and on a picture", async () => {
+  it("has one help button in the band and one on a phone, on the plain colours and on a picture", async () => {
     for (const band of ["sunrise", "picture"]) {
       h.pref = { "page:home": { order: [], hidden: [], values: { band } } };
       const html = await draw();
-      expect(html.match(/data-page-help-stub/g), band).toHaveLength(1);
+      expect(html.match(/data-page-help-stub/g), band).toHaveLength(2);
       expect(part(html, `data-home-band="${band}"`, "<dl")).toContain('stub="by path"');
     }
   });
@@ -395,8 +461,8 @@ describe("Home while the Action Centre is slow or down", () => {
     const html = await draw();
     expect(html).toContain("data-home-band");
     const failed = "Your work couldn&#x27;t be loaded just now.";
-    // Said to screen readers, in Needs you and in Jobs by area.
-    expect(html.split(failed)).toHaveLength(4);
+    // Said to screen readers and shown, on a computer and on a phone, and in Jobs by area.
+    expect(html.split(failed)).toHaveLength(6);
     expect(part(html, 'data-today="jobs_by_area"', "</section>")).toContain("Try again");
     expect(part(html, 'id="home-needs"', 'id="home-today"')).toContain('<a href="/app/x"');
     expect(html).not.toMatch(/Nothing waiting|All clear/);

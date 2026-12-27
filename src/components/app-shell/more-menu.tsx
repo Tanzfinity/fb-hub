@@ -13,7 +13,8 @@ import { LIST_ICON_TONE, RowChevron } from "@/components/ui/list-row";
 import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/utils";
 import { CountPill } from "./count-pill";
-import { ExternalNote, externalProps, NavIcon, type NavItem } from "./nav-link";
+import { ExternalNote, NavIcon, type NavItem } from "./nav-link";
+import { externalProps } from "./shell-values";
 import { isNavItemActive } from "./nav-model";
 import { filterMoreSections, type MoreSection } from "./more-sections";
 

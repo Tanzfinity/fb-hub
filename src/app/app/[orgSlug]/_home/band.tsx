@@ -49,9 +49,16 @@ type Read = (ctx: DashCtx) => Promise<Loaded<{ value: string; whole?: string } |
 const over = <T, R>(r: Loaded<T>, f: (data: T) => R): Loaded<R> =>
   r.error ? { data: null, error: r.error } : ({ data: f(r.data as T), error: null } as Loaded<R>);
 
-const FIGURES: { key: FigureKey; visible: (ctx: DashCtx) => boolean; read: Read }[] = [
+/** `short`: its name on a phone, under `app.home.figures`. */
+export const FIGURES: {
+  key: FigureKey;
+  short: "onShiftShort" | "checksShort" | "coversShort" | "health";
+  visible: (ctx: DashCtx) => boolean;
+  read: Read;
+}[] = [
   {
     key: "onShift",
+    short: "onShiftShort",
     visible: ({ ws }) => gates.shifts(ws),
     read: async ({ ws, scope, today }) =>
       over(await loadShiftsToday(ws, scope, today), (d) => {
@@ -61,6 +68,7 @@ const FIGURES: { key: FigureKey; visible: (ctx: DashCtx) => boolean; read: Read 
   },
   {
     key: "checks",
+    short: "checksShort",
     visible: ({ ws }) => gates.checksToday(ws),
     read: async ({ ws, scope }) =>
       over(await loadChecksToday(ws, scope), (rows) => {
@@ -70,6 +78,7 @@ const FIGURES: { key: FigureKey; visible: (ctx: DashCtx) => boolean; read: Read 
   },
   {
     key: "covers",
+    short: "coversShort",
     visible: ({ ws }) => gates.covers(ws),
     read: async ({ ws, scope, today }) =>
       over(await loadForecasts(ws, scope, today), (rows) => {
@@ -79,6 +88,7 @@ const FIGURES: { key: FigureKey; visible: (ctx: DashCtx) => boolean; read: Read 
   },
   {
     key: "health",
+    short: "health",
     visible: ({ ws }) => healthAreas(ws).length > 0,
     read: async ({ ws, scope }) =>
       over(await loadHealth(ws, scope), (areas) => {
@@ -88,14 +98,13 @@ const FIGURES: { key: FigureKey; visible: (ctx: DashCtx) => boolean; read: Read 
   },
 ];
 
-const VALUE =
-  "text-2xl leading-[1.45] font-bold whitespace-nowrap md:text-[32px] md:tracking-[-0.02em]";
+const VALUE = "text-[32px] leading-[1.45] font-bold tracking-[-0.02em] whitespace-nowrap";
 
 async function FigureValue({ ctx, read }: { ctx: DashCtx; read: Read }) {
   const [t, figure] = await Promise.all([getTranslations("app.home.figures"), read(ctx)]);
   if (figure.error)
     return (
-      <span className="flex min-h-[35px] flex-wrap items-center gap-x-2 text-sm font-semibold md:min-h-[46px] md:text-base">
+      <span className="flex min-h-[46px] flex-wrap items-center gap-x-2 font-semibold">
         {t("unavailable")}
         {/* A plain link: a full page load, so nothing kept from the failed one is reused. */}
         <a href={`/app/${ctx.ws.organisation.slug}`} className="underline underline-offset-4">
@@ -104,12 +113,7 @@ async function FigureValue({ ctx, read }: { ctx: DashCtx; read: Read }) {
       </span>
     );
   const d = figure.data;
-  if (!d)
-    return (
-      <span className="flex min-h-[35px] items-center text-sm font-semibold md:min-h-[46px] md:text-base">
-        {t("none")}
-      </span>
-    );
+  if (!d) return <span className="flex min-h-[46px] items-center font-semibold">{t("none")}</span>;
   return (
     <span className={VALUE}>{d.whole ? t("of", { part: d.value, whole: d.whole }) : d.value}</span>
   );
@@ -119,7 +123,8 @@ async function FigureValue({ ctx, read }: { ctx: DashCtx; read: Read }) {
  * The top of Home, exactly as the owner's picture (design 2026-12-23, section 5): the greeting and
  * date, Customise, and four plain figures on the Sunrise colours, straight under the header and
  * across the page. A person who chose their own picture gets white text on it instead. A figure
- * the person may not see is left out; phones show the first three.
+ * the person may not see is left out. From 768 px: a phone has the header, the tiles and the
+ * figures card instead (phone-home.tsx).
  */
 export async function HomeBand({ ctx, band }: { ctx: DashCtx; band: Band }) {
   const { ws } = ctx;
@@ -141,60 +146,49 @@ export async function HomeBand({ ctx, band }: { ctx: DashCtx; band: Band }) {
     <div
       data-home-band={band}
       className={cn(
-        "relative isolate -mx-4 -mt-4 px-[18px] pt-3.5 pb-5 sm:-mx-8 md:-mt-[26px] md:px-8 md:pt-[26px] md:pb-7",
+        "relative isolate -mx-8 -mt-[26px] px-8 pt-[26px] pb-7 max-md:hidden",
         picture ? "text-white" : "text-foreground bg-(image:--home-band)",
       )}
     >
-      {picture
-        ? (["phone", "wide"] as const).map((shape) => (
-            <div
-              key={shape}
-              aria-hidden
-              className={cn(
-                "bg-sidebar absolute inset-0 -z-10 bg-cover bg-center",
-                shape === "phone" ? "md:hidden" : "max-md:hidden",
-              )}
-              style={{
-                backgroundImage: headerBackgroundImage(picture.selected, picture.photoUrl, shape),
-              }}
-            />
-          ))
-        : null}
-      {/* The "?" sits between the greeting and Customise, so Customise keeps its place; on phones it
-          stays beside the greeting. */}
-      <div className="flex items-start gap-2 md:flex-wrap md:items-center md:gap-3">
+      {picture ? (
+        <div
+          aria-hidden
+          className="bg-sidebar absolute inset-0 -z-10 bg-cover bg-center"
+          style={{
+            backgroundImage: headerBackgroundImage(picture.selected, picture.photoUrl, "wide"),
+          }}
+        />
+      ) : null}
+      {/* The "?" sits between the greeting and Customise, so Customise keeps its place. */}
+      <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-[1_1_320px]">
-          <h1 className="text-[26px] leading-[1.45] font-bold tracking-[-0.02em] break-words md:text-[32px] md:leading-[1.15]">
+          <h1 className="text-[32px] leading-[1.15] font-bold tracking-[-0.02em] break-words">
             {name ? t("greeting", { period, name }) : t("greetingNoName", { period })}
           </h1>
-          <p className="mt-0.5 leading-[1.45] md:mt-1">{longDate(now)}</p>
+          <p className="mt-1 leading-[1.45]">{longDate(now)}</p>
         </div>
         <PageHelp />
-        <CustomiseButton className="max-md:hidden" />
+        <CustomiseButton />
       </div>
       {figures.length ? (
-        <dl aria-label={t("figures.label")} className="mt-4 flex gap-3.5 md:mt-[22px] md:gap-0">
+        <dl aria-label={t("figures.label")} className="mt-[22px] flex">
           {figures.map((f, i) => (
             <div
               key={f.key}
               data-figure={f.key}
               className={cn(
-                "flex min-w-0 flex-1 flex-col-reverse justify-end md:px-4 md:py-1 lg:px-6",
-                i === 0 ? "md:pl-0 lg:pl-0" : cn("border-l pl-3.5", line),
-                i >= 3 && "max-md:hidden",
+                "flex min-w-0 flex-1 flex-col-reverse justify-end px-4 py-1 lg:px-6",
+                i === 0 ? "pl-0 lg:pl-0" : cn("border-l", line),
               )}
             >
-              <dt className="text-sm leading-[1.45] md:text-base">
-                <span className="max-md:hidden">{t(`figures.${f.key}`)}</span>
-                <span className="md:hidden">
-                  {f.key === "health" ? t("figures.health") : t(`figures.${f.key}Short`)}
-                </span>
+              <dt className="leading-[1.45]">
+                {t(`figures.${f.key}`)}
                 {f.key === "health" ? <span className="sr-only">. {th("disclaimer")}</span> : null}
               </dt>
               <dd title={f.key === "health" ? th("disclaimer") : undefined}>
                 <Suspense
                   fallback={
-                    <span className="flex h-[35px] items-center md:h-[46px]">
+                    <span className="flex h-[46px] items-center">
                       <Skeleton className="h-6 w-16" />
                     </span>
                   }

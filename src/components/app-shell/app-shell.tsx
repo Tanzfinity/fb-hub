@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { can, canSeeSettings, type OrganisationSummary, type Workspace } from "@/core/tenancy";
 import { newItemsFor, type NewItemKey } from "./new-menu-items";
 import { NewMenu } from "./new-menu";
+import { homeFor } from "@/core/home";
+import type { NavItem } from "./nav-link";
 import { HEADER_WORD } from "./header-classes";
 import { MyWorkLink } from "./my-work-link";
 import { Breadcrumbs } from "./breadcrumbs";
@@ -21,7 +23,7 @@ import { initialsOf } from "./initials";
 import { PropertyName, PropertySelect } from "./shell-controls";
 import { Logo } from "@/components/brand/logo";
 import { AppHeader } from "./app-header";
-import { menuJumpPages } from "./menu-map";
+import { menuJumpPages, menuPagesOf, type Menu } from "./menu-map";
 import { loadMenus } from "./workspace-menus";
 import { PinsEditor } from "./pins-editor";
 import { RecentPageTracker } from "./recent-page-tracker";
@@ -29,12 +31,14 @@ import { PINS_SURFACE, pinKey, pinsFor } from "./pins";
 import { getPreference } from "@/core/workspace-prefs";
 import type { PhoneCustomiseLabels } from "@/app/app/[orgSlug]/_dashboard/phone-customise";
 import { showsRegulatory } from "@/core/regulatory-badge";
-import { PHONE_ICON_BUTTON, PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
+import { PhoneContext, PhoneHeader } from "./phone-header";
+import { PHONE_MENU_PANEL } from "./shell-values";
 import { PhoneTabBar } from "./phone-bar";
 import type { MenuSheetProps } from "./phone-menu-sheet";
 import { MainColumn } from "./main-column";
 import { AreaTabs } from "./area-tabs";
 import { phoneTabs } from "./phone-tabs";
+import { managerTiles } from "./phone-tiles-shape";
 import { NeedsProvider } from "./needs-provider";
 
 /**
@@ -150,7 +154,7 @@ export async function AppShell({
     noPages: t("jump.noPages"),
     recent: t("jump.recent"),
   };
-  const propertyPicker = (tone?: "plain") =>
+  const propertyPicker = (tone?: "plain" | "phone") =>
     properties.length > 1 && property ? (
       <PropertySelect
         tone={tone}
@@ -183,7 +187,11 @@ export async function AppShell({
       })}
       panelClassName={phone ? PHONE_MENU_PANEL : undefined}
       showName={!phone}
-      buttonClassName={PHONE_ICON_BUTTON}
+      buttonClassName={
+        phone
+          ? "bg-accent text-accent-foreground size-[min(2.75rem,13.75vw)] min-w-0 font-semibold"
+          : undefined
+      }
       above={phone ? "[data-bottom-bar]" : undefined}
       labels={{
         account: t("account.label"),
@@ -196,13 +204,21 @@ export async function AppShell({
       }}
     />
   );
+  const search = { href: `${base}/search`, label: t("search.label") };
   // The manager phone's Menu tab opens this sheet; staff have a Me tab instead (minimal staff
   // layout, 18/12/2026).
   const menuSheet: MenuSheetProps | undefined = isStaff
     ? undefined
     : {
         menus,
-        allPages: { href: `${base}/more`, label: tm("allPages"), icon: "more" },
+        tiles: managerTiles(menus, {
+          settings: tm("settings"),
+          allPages: { href: `${base}/more`, label: tm("allPages"), icon: "more" },
+        }),
+        lines: phoneLines(menus, settings, tm.raw),
+        property: propertyPicker("phone"),
+        search,
+        newMenu: <NewMenu items={newItems} labels={newLabels} compact />,
         assistant: assistantPage && { ...assistantPage, label: th("assistant") },
         settings: settings.filter((s) => s.href !== "/help"),
         help: settings.find((s) => s.href === "/help"),
@@ -218,6 +234,8 @@ export async function AppShell({
         labels: {
           title: tm("menu"),
           back: tm("back"),
+          close: tm("close"),
+          tiles: tm("tiles"),
           settings: tm("settings"),
           profile: tm("myDetails"),
           account: t("phoneMore.account"),
@@ -251,26 +269,26 @@ export async function AppShell({
             {workspace.organisation.is_demo ? (
               <DemoBanner expiresAt={workspace.organisation.demo_expires_at} />
             ) : null}
-            {/* Staff keep their slim header: logo, alerts and their initials, with the property
-              below (minimal staff layout, 18/12/2026). Managers: leaf, property, Search, New; the
-              rest is in Menu and My work. */}
-            {isStaff ? (
-              <>
-                <PhoneHeader
-                  home={base}
-                  notifications={notifications}
-                  account={accountMenu(true)}
-                />
-                <PhoneContext>{propertyPicker()}</PhoneContext>
-              </>
-            ) : (
-              <PhoneHeader
-                home={base}
-                property={propertyPicker("plain")}
-                search={{ href: `${base}/search`, label: t("search.label") }}
-                newMenu={<NewMenu items={newItems} labels={newLabels} compact />}
-              />
-            )}
+            {/* On the first page: the person's initials, its name over the property, search (staff:
+              alerts) and Manager Assistant (owner's pictures, 27/12/2026). On the others managers have
+              the leaf, property, New and search; staff the logo, alerts and their initials. */}
+            <PhoneHeader
+              home={base}
+              title={isStaff ? t("nav.today") : tm("home")}
+              // A department's own page has its heading below.
+              titleAs={homeFor(workspace) === "department" ? "p" : "h1"}
+              phoneProperty={propertyPicker("phone")}
+              assistant={assistantPage && { href: assistantPage.href, label: th("assistant") }}
+              account={accountMenu(true)}
+              {...(isStaff
+                ? { notifications }
+                : {
+                    property: propertyPicker("plain"),
+                    search,
+                    newMenu: <NewMenu items={newItems} labels={newLabels} compact />,
+                  })}
+            />
+            {isStaff ? <PhoneContext home={base}>{propertyPicker()}</PhoneContext> : null}
             <RecentPageTracker
               orgSlug={workspace.organisation.slug}
               hrefs={navJumpItems.map((i) => i.href)}
@@ -355,4 +373,21 @@ export async function AppShell({
       </NeedsProvider>
     </ShellCountsProvider>
   );
+}
+
+/** The line under each page's name in the phone's lists, only for pages the person has. */
+function phoneLines(
+  menus: Menu[],
+  settings: NavItem[],
+  raw: (key: string) => unknown,
+): Record<string, string> {
+  const pages = raw("lines") as Record<string, string>;
+  const own = raw("settingsLines") as Record<string, string>;
+  const last = (href: string) => href.slice(href.lastIndexOf("/") + 1);
+  return Object.fromEntries([
+    ...menus
+      .flatMap(menuPagesOf)
+      .flatMap((p) => (p.page && pages[p.page] ? [[p.page, pages[p.page]]] : [])),
+    ...settings.flatMap((s) => (own[last(s.href)] ? [[s.href, own[last(s.href)]]] : [])),
+  ]);
 }

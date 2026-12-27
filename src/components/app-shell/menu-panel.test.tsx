@@ -50,6 +50,7 @@ describe("the header's menus", () => {
       "Rooms",
       "Spa",
       "HR & Payroll",
+      "Finance",
       "Safety & Compliance",
       "Reports",
       "All pages",

@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { MenuSheet, type MenuSheetProps } from "./phone-menu-sheet";
+import type { MenuView } from "./phone-menu-state";
+import { managerTiles } from "./phone-tiles-shape";
 import { OWNER_MENUS, OWNER_SETTINGS } from "./test-menus";
 
 vi.mock("@/app/(auth)/actions", () => ({ signOut: async () => {} }));
@@ -9,7 +11,14 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/app/x" }));
 
 const props: MenuSheetProps = {
   menus: OWNER_MENUS,
-  allPages: { href: "/app/x/more", label: "All pages", icon: "more" },
+  tiles: managerTiles(OWNER_MENUS, {
+    settings: "Settings",
+    allPages: { href: "/app/x/more", label: "All pages", icon: "more" },
+  }),
+  lines: { kitchen: "Prep and kitchen checks", "/app/x/settings": "People, roles" },
+  property: <p>Oakmere House</p>,
+  search: { href: "/app/x/search", label: "Search" },
+  newMenu: <button type="button">New</button>,
   assistant: { href: "/app/x/assistant", label: "Manager Assistant", icon: "assistant" },
   settings: OWNER_SETTINGS.filter((s) => s.href !== "/help"),
   help: OWNER_SETTINGS.find((s) => s.href === "/help"),
@@ -24,7 +33,9 @@ const props: MenuSheetProps = {
   currentOrgId: "o1",
   labels: {
     title: "Menu",
-    back: "Back to menu",
+    back: "Back",
+    close: "Close menu",
+    tiles: "Areas",
     settings: "Settings",
     profile: "My details",
     account: "Account",
@@ -37,14 +48,10 @@ const props: MenuSheetProps = {
     signOut: "Sign out",
   },
 };
-const html = (
-  p: Partial<MenuSheetProps> = {},
-  view?: Parameters<typeof MenuSheet>[0]["initialView"],
-) =>
-  renderToStaticMarkup(
-    <MenuSheet {...props} {...p} open onClose={() => {}} id="menu" initialView={view} />,
-  );
+const html = (p: Partial<MenuSheetProps> = {}, view: MenuView | null = "tiles") =>
+  renderToStaticMarkup(<MenuSheet {...props} {...p} id="menu" view={view} />);
 const hrefs = (m: string) => [...m.matchAll(/<a [^>]*href="([^"]*)"/g)].map((x) => x[1]);
+const pagesOf = (m: string) => hrefs(m).filter((h) => h !== "/app/x/search");
 
 describe("MenuSheet (design 2026-12-23)", () => {
   it("fills the page under the header, named by its heading, and is hidden while closed", () => {
@@ -52,39 +59,48 @@ describe("MenuSheet (design 2026-12-23)", () => {
     expect(markup).toMatch(/^<section [^>]*id="menu"/);
     expect(markup.match(/^<section [^>]*>/)?.[0]).not.toContain("hidden=");
     const labelled = markup.match(/aria-labelledby="([^"]+)"/)?.[1];
-    expect(markup).toMatch(new RegExp(`<h2 id="${labelled}"[^>]*>Menu</h2>`));
-    expect(
-      renderToStaticMarkup(<MenuSheet {...props} open={false} onClose={() => {}} id="menu" />),
-    ).toMatch(/^<section [^>]*hidden=""/);
+    expect(markup).toMatch(new RegExp(`<h1 id="${labelled}"[^>]*>Menu</h1>`));
+    expect(html({}, null)).toMatch(/^<section [^>]*hidden=""/);
   });
 
-  it("lists the person's areas as words", () => {
-    const areas = [...html().matchAll(/data-area="[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1]);
-    expect(areas).toEqual([...OWNER_MENUS.map((m) => m.label.replace("&", "&amp;")), "Settings"]);
+  it("starts with New, then the 3D tiles, then Manager Assistant and Help", () => {
+    const markup = html();
+    expect(markup.indexOf(">New<")).toBeLessThan(markup.indexOf("data-tile"));
+    expect([...markup.matchAll(/data-tile="([^"]*)"/g)].map((m) => m[1])).toEqual([
+      ...OWNER_MENUS.map((m) => m.key),
+      "departments",
+      "settings",
+      "allpages",
+    ]);
+    expect(pagesOf(markup).slice(-2)).toEqual(["/app/x/assistant", "/help"]);
+    expect(hrefs(html({ assistant: undefined }))).not.toContain("/app/x/assistant");
+    expect(markup).toMatch(/<a (?=[^>]*href="\/help")(?=[^>]*target="_blank")[^>]*>/);
+    expect(markup).toMatch(/<button[^>]*aria-label="Close menu"/);
   });
 
-  it("an area opens its grouped pages with 'Back to menu'", () => {
+  it("an area shows its grouped pages with a line about each, Back and search", () => {
     const markup = html({}, "fnb");
-    expect(markup).toMatch(/<button[^>]*>Back to menu<\/button>/);
-    expect([...markup.matchAll(/<h3[^>]*>([^<]*)/g)].map((m) => m[1])).toEqual([
+    expect(markup).toMatch(/<button[^>]*aria-label="Back"/);
+    expect(markup).toMatch(/<h1[^>]*>Food &amp; Beverage<\/h1>/);
+    expect([...markup.matchAll(/<h2[^>]*>([^<]*)/g)].map((m) => m[1])).toEqual([
       "Service",
       "Menus and allergens",
       "Stock",
     ]);
     const fnb = OWNER_MENUS.find((m) => m.key === "fnb")!;
-    expect(hrefs(markup)).toEqual(fnb.columns.flatMap((c) => c.pages.map((p) => p.href)));
+    expect(pagesOf(markup)).toEqual(fnb.columns.flatMap((c) => c.pages.map((p) => p.href)));
+    expect(markup).toContain("Prep and kitchen checks");
+    expect(markup).not.toContain(">New<");
   });
 
-  it("All pages, Settings and Help are one row under the areas, then Manager Assistant", () => {
-    expect(hrefs(html())).toEqual(["/app/x/more", "/help", "/app/x/assistant"]);
-    expect(hrefs(html({ assistant: undefined }))).not.toContain("/app/x/assistant");
-    expect(html()).toMatch(/<a (?=[^>]*href="\/help")(?=[^>]*target="_blank")[^>]*>/);
+  it("an area the person does not have shows the tiles", () => {
+    expect(html({ menus: [] }, "finance")).toContain("data-tile");
   });
 
-  it("Settings opens the settings pages and the account, with 'Back to menu'", () => {
+  it("Settings shows the settings pages, then the account", () => {
     const markup = html({}, "settings");
-    expect(markup).toMatch(/<button[^>]*>Back to menu<\/button>/);
-    expect(hrefs(markup).slice(0, props.settings.length)).toEqual(
+    expect(markup).toMatch(/<button[^>]*aria-label="Back"/);
+    expect(pagesOf(markup).slice(0, props.settings.length)).toEqual(
       props.settings.map((s) => s.href),
     );
   });
@@ -104,7 +120,7 @@ describe("MenuSheet (design 2026-12-23)", () => {
   });
 
   it("gives every row a 44 px target", () => {
-    for (const a of (html() + html({}, "settings")).match(/<a [^>]*>/g) ?? [])
-      expect(a).toMatch(/min-h-1[12]/);
+    for (const a of (html() + html({}, "fnb") + html({}, "settings")).match(/<a [^>]*>/g) ?? [])
+      expect(a).toMatch(/min-h-1[12]|min-h-20|min-h-\[100px\]|size-\[min\(2\.75rem/);
   });
 });

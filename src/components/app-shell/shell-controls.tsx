@@ -7,13 +7,27 @@ import { setCurrentProperty } from "@/core/property-actions";
 import { cn } from "@/lib/utils";
 import { initialsOf } from "./initials";
 
-/** "plain": the header's, a plain word (the owner's picture). */
-export type ShellTone = "default" | "plain";
+/**
+ * "plain": the header's, a plain word (the owner's picture). "phone": the small line under a phone
+ * page's title (owner's picture, 27/12/2026).
+ */
+export type ShellTone = "default" | "plain" | "phone";
+
+const PHONE_LINE =
+  "flex max-w-full min-w-0 items-center gap-1 text-[13px] leading-[17px] font-medium";
 
 /* ---------- Property switch ---------- */
 
 /** The one property someone works at (no switch needed): a long name is cut short, in full as a title. */
 export function PropertyName({ name, tone = "default" }: { name: string; tone?: ShellTone }) {
+  if (tone === "phone")
+    return (
+      <p className={PHONE_LINE}>
+        <span className="truncate" title={name}>
+          {name}
+        </span>
+      </p>
+    );
   return (
     <p
       className={cn(
@@ -68,6 +82,50 @@ export function PropertySelect({
   const value = offerAll && scopeAll ? ALL : current;
   const shown = value === ALL ? allLabel : (properties.find((p) => p.id === value)?.name ?? "");
   const chip = value === ALL ? allInitials : initialsOf(shown);
+  const options = (
+    <>
+      {offerAll ? <option value={ALL}>{allLabel}</option> : null}
+      {properties.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.name}
+        </option>
+      ))}
+    </>
+  );
+  const noScript = (
+    <noscript>
+      <button type="submit" className="text-sm underline">
+        {label}
+      </button>
+    </noscript>
+  );
+  if (tone === "phone")
+    return (
+      // The select covers the whole title (PhoneTitle is its positioned parent), a 44 px target.
+      <form
+        ref={form}
+        action={(fd) => startTransition(() => setCurrentProperty(fd))}
+        aria-busy={pending}
+        className="min-w-0"
+      >
+        <input type="hidden" name="orgSlug" value={orgSlug} />
+        <span aria-hidden className={PHONE_LINE}>
+          <span className="truncate">{shown}</span>
+          <ChevronDown className="size-3.5 shrink-0" strokeWidth={3} />
+        </span>
+        <select
+          key={value}
+          name="propertyId"
+          defaultValue={value}
+          aria-label={label}
+          onChange={() => form.current?.requestSubmit()}
+          className="absolute inset-0 size-full cursor-pointer appearance-none text-base opacity-0"
+        >
+          {options}
+        </select>
+        {noScript}
+      </form>
+    );
   return (
     <form
       ref={form}
@@ -108,12 +166,7 @@ export function PropertySelect({
               : "text-foreground max-w-64 rounded-full pr-9 pl-4 text-sm font-bold sm:pl-12",
           )}
         >
-          {offerAll ? <option value={ALL}>{allLabel}</option> : null}
-          {properties.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
+          {options}
         </select>
         {plain ? null : (
           <ChevronDown
@@ -122,11 +175,7 @@ export function PropertySelect({
           />
         )}
       </div>
-      <noscript>
-        <button type="submit" className="text-sm underline">
-          {label}
-        </button>
-      </noscript>
+      {noScript}
     </form>
   );
 }

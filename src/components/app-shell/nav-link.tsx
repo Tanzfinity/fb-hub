@@ -56,6 +56,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isNavItemActive } from "./nav-model";
+import { externalProps } from "./shell-values";
 
 // Icons are resolved on the client so server components can pass plain strings.
 const ICONS: Record<string, LucideIcon> = {
@@ -118,6 +119,8 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 export type NavItem = {
+  /** The page's key under `app.menus.pages` (pages of the menus): names its symbol and its line. */
+  page?: string;
   href: string;
   label: string;
   icon: keyof typeof ICONS;
@@ -151,9 +154,6 @@ const CURRENT_PILL = "bg-hero text-hero-foreground font-bold";
 export function ExternalNote({ item, newTab }: { item: NavItem; newTab?: string }) {
   return item.external && newTab ? <span className="sr-only"> {newTab}</span> : null;
 }
-
-export const externalProps = (item: NavItem) =>
-  item.external ? { target: "_blank", rel: "noopener" } : undefined;
 
 /** A page inside a pop-up panel (the account menu, a rail fly-out). */
 export function TopPanelLink({ item, newTab }: { item: NavItem; newTab?: string }) {
