@@ -33,7 +33,7 @@ export function Answer({
   return (
     <div className="flex flex-col gap-4">
       {answer ? (
-        <div>
+        <div data-answer>
           <p className="text-[19px] leading-snug font-bold text-balance break-words">{answer}</p>
           {why ? <p className="text-muted-foreground mt-1">{why}</p> : null}
         </div>

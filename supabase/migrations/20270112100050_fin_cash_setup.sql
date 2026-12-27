@@ -46,7 +46,7 @@ create table private.fin_bank_accounts (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null,
   organisation_id uuid not null,
-  name text not null check (char_length(btrim(name)) between 2 and 60 and name !~ '[0-9]{6}'),
+  name text not null check (char_length(btrim(name)) between 2 and 60 and regexp_replace(name, '[^0-9[:alpha:]]', '', 'g') !~ '[0-9]{6}'),
   overdraft_pence bigint not null default 0 check (overdraft_pence between 0 and 100000000000),
   created_at timestamptz not null default now(),
   archived_at timestamptz,
@@ -246,7 +246,7 @@ declare v_id uuid;
 begin
   perform private.require_cash(p_org, p_company);
   perform private.fin_lock(p_org);
-  if p_name ~ '[0-9]{6}' then raise exception 'Use a name, not the account number. Taventra doesn''t need it.' using errcode = '22023'; end if;
+  if regexp_replace(p_name, '[^0-9[:alpha:]]', '', 'g') ~ '[0-9]{6}' then raise exception 'Use a name, not the account number. Taventra doesn''t need it.' using errcode = '22023'; end if;
   if p_id is null then
     if (select count(*) from private.fin_bank_accounts a where a.company_id = p_company and a.archived_at is null) >= 20 then raise exception 'A company can have 20 accounts here.' using errcode = '22023'; end if;
     insert into private.fin_bank_accounts (company_id, organisation_id, name, overdraft_pence) values (p_company, p_org, btrim(p_name), coalesce(p_overdraft_pence, 0)) returning id into v_id;

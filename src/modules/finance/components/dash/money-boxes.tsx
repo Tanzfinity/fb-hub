@@ -138,10 +138,10 @@ function CashBox({ t, cash, base }: { t: Say; cash: NonNullable<Money["cash"]>; 
             label: (
               <Two
                 a={t("cash.figures.lowest")}
-                b={t("cash.figures.lowestNote", { week: formatDate(low.start) })}
+                b={t("cash.figures.lowestNote", { day: formatDate(low.lowDay.day) })}
               />
             ),
-            value: pounds(low.close),
+            value: pounds(low.lowDay.pence),
           },
           low && {
             label: (

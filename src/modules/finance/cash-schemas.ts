@@ -23,7 +23,10 @@ export function parseBalance(typed: unknown): number | null {
 export const accountSchema = z.object({
   company,
   id: optional(id),
-  name: text("accountName", 2, 60).refine((v) => !/\d{6}/.test(v), "accountNumber"),
+  name: text("accountName", 2, 60).refine(
+    (v) => !/\d{6}/.test(v.replace(/[^\p{L}\d]/gu, "")),
+    "accountNumber",
+  ),
   overdraft: pounds("overdraft", { min: 0 }).transform((v) => v ?? 0),
   closed: tick,
 });

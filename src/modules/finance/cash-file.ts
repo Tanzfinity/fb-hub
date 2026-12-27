@@ -16,7 +16,7 @@ export function cashSections(
     {
       heading: t("cash.file.weeks"),
       columns: [
-        { label: t("cash.weeks.week") },
+        { label: t("cash.weeks.week"), width: 0.8 },
         { label: t("cash.weeks.open"), kind: "pence" },
         { label: t("cash.weeks.in"), kind: "pence" },
         { label: t("cash.weeks.out"), kind: "pence" },
@@ -24,6 +24,9 @@ export function cashSections(
         { label: t("cash.file.estimated"), kind: "pence" },
         { label: t("cash.weeks.close"), kind: "pence" },
         { label: t("cash.file.held"), kind: "pence" },
+        { label: t("cash.figures.lowest"), width: 0.8 },
+        { label: t("cash.file.lowest"), kind: "pence" },
+        { label: t("cash.file.lowestHeld"), kind: "pence" },
       ],
       rows: weeks.map((w) => [
         day(w.start),
@@ -34,8 +37,18 @@ export function cashSections(
         w.estimated,
         w.close,
         w.held,
+        day(w.lowDay.day),
+        w.lowDay.pence,
+        w.lowDay.held,
       ]),
-      problems: weeks.map((w) => (minimum !== null && w.close - w.held < minimum ? [6] : [])),
+      problems: weeks.map((w) =>
+        minimum === null
+          ? []
+          : [
+              ...(w.close - w.held < minimum ? [6] : []),
+              ...(w.lowDay.pence - w.lowDay.held < minimum ? [9] : []),
+            ],
+      ),
     },
     {
       heading: t("cash.file.moves"),

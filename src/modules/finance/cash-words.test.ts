@@ -73,8 +73,8 @@ const spend = (f: CashFlow) => story(f).figures.find((x) => x.key === "spend")!;
 describe("cashStory", () => {
   it("says what can still be spent, and the sum behind it", () => {
     const s = story(flow());
-    expect(s.answer).toBe("You can spend £2,000 more and end every week above your minimum.");
-    expect(s.why).toBe("The lowest week is 01/02/2027, when VAT is due.");
+    expect(s.answer).toBe("You can spend £2,000 more and stay above your minimum every day.");
+    expect(s.why).toBe("The lowest day is 03/02/2027, when VAT is due.");
     expect(s.figures.map((f) => f.value)).toEqual(["£84,000", "£66,000", "£4,000", "£2,000"]);
     expect(spend(flow()).note).toBe("£66,000 less £4,000 less £60,000");
   });
@@ -87,23 +87,22 @@ describe("cashStory", () => {
       "Cash may go up to £501 below your minimum. It is first below it in the week of 01/02/2027.",
     );
   });
-  it("says when a day inside a week is lower than every end of a week, and too low", () => {
+  it("goes by the lowest day, not by the end of its week", () => {
     const f = flow({
       moves: [
         move({ on_day: "2027-02-02", pence: -3_000_000 }),
         move({ on_day: "2027-02-04", pence: 1_200_000, source_kind: "sales", part: "sales_rooms" }),
       ],
     });
-    expect(story(f).answer).toContain("You can spend £2,000 more");
-    expect(story(f).why).toBe(
-      "The lowest week is 01/02/2027, when VAT is due. But inside a week it may dip to £54,000, on 02/02/2027.",
+    expect(story(f).answer).toBe(
+      "Cash may go up to £10,000 below your minimum. It is first below it in the week of 01/02/2027.",
     );
+    expect(story(f).why).toBe("The lowest day is 02/02/2027, when VAT is due.");
+    expect(story(f).figures[1]).toMatchObject({ value: "£54,000", note: "On 02/02/2027" });
   });
   it("without a minimum, it says how to get one and gives no amount", () => {
     const f = flow({ settings: { ...flow().settings, lowest_pence: null } });
-    expect(story(f).answer).toBe(
-      "The lowest week is 01/02/2027, with £66,000 in the bank at its end.",
-    );
+    expect(story(f).answer).toBe("The lowest day is 03/02/2027, with £66,000 in the bank.");
     expect(spend(f)).toMatchObject({ value: "Not known", note: "No minimum is set" });
   });
   it("without the wages or the VAT, nobody is told what they can spend", () => {
@@ -174,6 +173,11 @@ describe("the words and the record of each amount", () => {
     );
     expect(moveMeta(t, move({ due_on: "2027-01-28", state: "ask" }))).toBe(
       "Planned payment. Was due 28/01/2027, counted this week",
+    );
+  });
+  it("a payment of an event in cash and an event without its invoice have words", () => {
+    expect(gapWords(t, { gap: "not_invoiced", detail: null, n: 2 })).toBe(
+      "2 events took place and are not fully invoiced yet. What they still owe is not counted.",
     );
   });
   it("leads to it, where the person can open it", () => {

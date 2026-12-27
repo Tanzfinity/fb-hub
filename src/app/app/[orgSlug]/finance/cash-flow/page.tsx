@@ -264,7 +264,7 @@ function Forecast({
   const low = lowestWeek(weeks);
   const minimum = flow.settings.lowest_pence;
   const tips = flow.settings.tips_owed_pence !== null;
-  const waiting = flow.moves.filter((m) => (m.state === "ask" || m.state === "kept") && m.item_key);
+  const waiting = flow.moves.filter((m) => m.state !== "ahead" && m.state !== "left" && m.item_key);
   const totals = cashTotals(weeks);
   const company = flow.company_id!;
   return (
@@ -346,7 +346,7 @@ function Forecast({
                   <ActionRow
                     key={`${m.item_key} ${m.due_on}`}
                     title={name}
-                    meta={t("cash.ask.due", {
+                    meta={t(m.pence > 0 ? "cash.ask.dueIn" : "cash.ask.due", {
                       day: formatDate(m.due_on),
                       amount: formatPence(Math.abs(m.pence)),
                     })}
@@ -359,6 +359,7 @@ function Forecast({
                       due={m.due_on}
                       name={name}
                       kept={m.state === "kept"}
+                      comesIn={m.pence > 0}
                     />
                   </ActionRow>
                 );

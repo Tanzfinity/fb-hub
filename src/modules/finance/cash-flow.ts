@@ -33,7 +33,8 @@ export type CashMove = {
   source_kind: string;
   source_id: string | null;
   item_key: string | null;
-  state: "ahead" | "ask" | "kept" | "left";
+  /** unsure: money in that was due before the balance. It is taken to be in it. */
+  state: "ahead" | "ask" | "kept" | "left" | "unsure";
   event_day: string | null;
 };
 /** Money in the bank that is not the business's own. */
@@ -55,8 +56,10 @@ export type CashWeek = {
   estimated: number;
   /** Deposits of events still to come, vouchers and tips in the bank at the end of the week. */
   held: number;
-  /** The lowest day inside the week. */
-  lowDay: { day: string; pence: number };
+  /** The day with the least of the business's own money, and the guests' money in the bank on it. */
+  lowDay: { day: string; pence: number; held: number };
+  /** That day is lower than where the week starts and where it ends. */
+  dips: boolean;
   moves: CashMove[];
 };
 
@@ -66,6 +69,9 @@ const mondayOf = (day: string) =>
 const sum = (moves: { pence: number }[]) => moves.reduce((n, m) => n + m.pence, 0);
 const paid = (out: { pence: number }[]) => Math.abs(sum(out));
 
+/** What is the business's own on that day. */
+const spare = (d: { pence: number; held: number }) => d.pence - d.held;
+
 export function cashWeeks(
   balance: number,
   today: string,
@@ -73,7 +79,20 @@ export function cashWeeks(
   held: Held,
 ): CashWeek[] {
   const first = mondayOf(today);
-  const live = moves.filter((m) => m.state !== "left");
+  const live = moves.filter((m) => m.state !== "left" && m.state !== "unsure");
+  // Deposits of events still to come after this day, vouchers and tips.
+  const heldOn = (day: string) =>
+    held.vouchers +
+    held.tips +
+    Math.max(
+      0,
+      sum(held.deposits.filter((d) => d.event_day > day)) +
+        sum(
+          live.filter(
+            (m) => m.event_day && m.part === "events" && m.on_day <= day && m.event_day > day,
+          ),
+        ),
+    );
   let open = balance + sum(live.filter((m) => m.on_day < first));
   return Array.from({ length: WEEKS }, (_, i) => {
     const start = addDays(first, i * 7);
@@ -81,12 +100,16 @@ export function cashWeeks(
     const inside = live.filter((m) => m.on_day >= start && m.on_day <= end);
     const out = inside.filter((m) => m.pence < 0);
     const known = paid(out.filter((m) => m.sure === "known"));
-    const lowDay = { day: start, pence: open };
-    let at = open;
-    for (const day of [...new Set(inside.map((m) => m.on_day))].sort()) {
-      at += sum(inside.filter((m) => m.on_day === day));
-      if (at < lowDay.pence) Object.assign(lowDay, { day, pence: at });
-    }
+    const starts = { day: start, pence: open, held: heldOn(addDays(start, -1)) };
+    const days = [...new Set(inside.map((m) => m.on_day))].sort().map((day) => ({
+      day,
+      pence: open + sum(inside.filter((m) => m.on_day <= day)),
+      held: heldOn(day),
+    }));
+    // The start of a later week is the end of the one before it, and counts there.
+    const lowDay = (i && days.length ? days : [starts, ...days]).reduce((a, b) =>
+      spare(b) < spare(a) ? b : a,
+    );
     const week: CashWeek = {
       start,
       end,
@@ -96,19 +119,9 @@ export function cashWeeks(
       close: open + sum(inside),
       known,
       estimated: paid(out) - known,
-      held:
-        held.vouchers +
-        held.tips +
-        Math.max(
-          0,
-          sum(held.deposits.filter((d) => d.event_day > end)) +
-            sum(
-              live.filter(
-                (m) => m.event_day && m.part === "events" && m.on_day <= end && m.event_day > end,
-              ),
-            ),
-        ),
+      held: heldOn(end),
       lowDay,
+      dips: spare(lowDay) < Math.min(spare(starts), open + sum(inside) - heldOn(end)),
       moves: inside,
     };
     open = week.close;
@@ -116,16 +129,18 @@ export function cashWeeks(
   });
 }
 
-const own = (w: CashWeek) => w.close - w.held;
+const own = (w: CashWeek) => spare(w.lowDay);
 
-/** The week with the least of the business's own money, and the part that takes the most in it. */
+/** The week with the day that has the least of the business's own money, and the part that takes the most on that day. */
 export function lowestWeek(weeks: CashWeek[]): CashWeek & { biggest: CashPart | null } {
   const low = weeks.reduce((a, b) => (own(b) < own(a) ? b : a));
-  const parts = [...partsOf(low.moves)].filter(([, p]) => p < 0).sort((a, b) => a[1] - b[1]);
+  const parts = [...partsOf(low.moves.filter((m) => m.on_day === low.lowDay.day))]
+    .filter(([, p]) => p < 0)
+    .sort((a, b) => a[1] - b[1]);
   return { ...low, biggest: parts[0]?.[0] ?? null };
 }
 
-/** What can still be spent with the minimum kept in every week; null without a minimum. */
+/** What can still be spent with the minimum kept on every day; null without a minimum. */
 export function canSpend(weeks: CashWeek[], minimum: number | null): number | null {
   return minimum === null ? null : own(lowestWeek(weeks)) - minimum;
 }
@@ -239,6 +254,6 @@ export type NeededGap = (typeof NEEDED)[number];
 export const missingForAnswer = (gaps: CashGap[]): NeededGap[] =>
   NEEDED.filter((k) => gaps.some((g) => g.gap === k));
 
-/** The first week that ends below the minimum, without the guests' money; null when none does. */
+/** The first week with a day below the minimum, without the guests' money; null when none does. */
 export const firstBelow = (weeks: CashWeek[], minimum: number): CashWeek | null =>
   weeks.find((w) => own(w) < minimum) ?? null;

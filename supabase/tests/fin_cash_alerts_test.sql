@@ -110,7 +110,7 @@ begin
 
 
   execute format($f$create function pg_temp.told(p_kind text) returns text language sql as $b$
-    select coalesce(string_agg(case n.recipient_id when %L then 'owner' when %L then 'manager' else 'other' end || ' ' || n.title, '; ' order by n.created_at, n.title), '') from public.notifications n where n.organisation_id = %L and n.kind = 'finance.' || p_kind $b$ $f$, uo, ug, org);
+    select coalesce(string_agg(case n.recipient_id when %L then 'owner' when %L then 'manager' else 'other' end || ' ' || case when p_kind = 'cash_low' then substring(n.body from '^[^.]*') else n.title end, '; ' order by n.created_at, n.title), '') from public.notifications n where n.organisation_id = %L and n.kind = 'finance.' || p_kind $b$ $f$, uo, ug, org);
 
   -- at night nobody is signed in
   execute 'create function pg_temp.night() returns void language plpgsql as $b$ begin perform set_config(''request.jwt.claims'', '''', true); perform private.fin_cash_check(); end $b$';
@@ -127,6 +127,8 @@ begin
   if pg_temp.told('cash_low') not like '%08/02/2027; owner Cash may go below your minimum in the week of 18/01/2027' then v := v || ' earlier: ' || pg_temp.told('cash_low'); end if;
   r := pg_temp.as_user(uo, format('select public.fin_end_cash_plan(%L, %L)', org, p)); perform pg_temp.night();
   select count(*) into n from public.notifications q where q.organisation_id = org and q.kind = 'finance.cash_low'; if n <> 2 then v := v || ' told again ' || n; end if;
+  -- the title shows on a locked phone
+  if exists (select 1 from public.notifications q where q.organisation_id = org and q.kind = 'finance.cash_low' and q.title <> 'Look at your cash flow') then v := v || ' the title says it'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W1' || v); end if;
 
   -- W2 only people who may open it: the manager has the whole business without pay, and the cash permission is not enough
@@ -171,6 +173,11 @@ begin
   insert into public.ev_invoices (organisation_id, location_id, event_id, kind, seq, number, content, total_pence, issued_on, due_on) values (org, loc, ev, 'deposit', 1, 'T-1', '{}', 100001, '2026-12-01', '2026-12-15') returning id into inv;
   insert into public.ev_invoice_payments (organisation_id, invoice_id, amount_pence, paid_on, method) values (org, inv, 100001, '2026-12-15', 'bank');
   if private.fin_cash_low_week(org, co) is distinct from '2027-01-04' then v := v || ' ' || coalesce(private.fin_cash_low_week(org, co)::text, 'not low'); end if;
+  -- a day inside the week counts, though the week ends well
+  update private.fin_cash_settings q set lowest_pence = 500000 where q.company_id = co; if private.fin_cash_low_week(org, co) is not null then v := v || ' low already'; end if;
+  perform pg_temp.plan(uo, org, co, '{"first_on": "2027-01-19", "repeats": "once", "amount_pence": 700000}'), pg_temp.plan(uo, org, co, '{"first_on": "2027-01-21", "repeats": "once", "kind": "new_money", "money_in": true, "amount_pence": 700000}');
+  if private.fin_cash_low_week(org, co) is distinct from '2027-01-18' then v := v || ' a day inside the week'; end if;
+  delete from private.fin_cash_plans q where q.organisation_id = org;
   update private.fin_cash_settings q set lowest_pence = 899999 where q.company_id = co; if private.fin_cash_low_week(org, co) is not null then v := v || ' exactly the minimum is not below it'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W6' || v); end if;
 

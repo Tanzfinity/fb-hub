@@ -1,10 +1,10 @@
 -- Taventra Hub · Finance Part 2 (8/9): "Cash may go below your minimum" (27/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-27-finance-part-2-capex-cash.md, task 8.
---  * Once a night, for every company with a balance that is no older than 14 days: the first week that ends below its minimum, guests' money left out,
+--  * Once a night, for every company with a balance that is no older than 14 days: the first week with a day below its minimum, guests' money left out,
 --    as the page counts it. Without a minimum: below £0, or below the overdrafts.
 --  * Told once for a week, and again only when the first low week comes earlier, or when a low week comes back after the forecast had recovered.
 --  * A balance older than a week: "Enter your bank balance", once a week at most, and no longer after eight weeks.
---  * To people who may open the cash flow: finance.cash, the whole business and access to pay. Never an amount in the text.
+--  * To people who may open the cash flow: finance.cash, the whole business and access to pay. Never an amount in the text, and nothing in the title.
 --  * One business that fails doesn't stop the others.
 -- One new scheduled job, 56 4 * * * (UTC): a minute that no other job uses.
 -- Tests: supabase/tests/fin_cash_alerts_test.sql
@@ -41,15 +41,17 @@ create function private.fin_cash_low_week(p_org uuid, p_company uuid)
 returns date
 language sql stable security definer set search_path = '' as $$
   with b as (select * from private.fin_cash_balance(p_company)),
-  q as materialized (select array(select m from private.fin_cash_moves(p_org, p_company) m where m.state not in ('left', 'back')) as moves),
-  d as materialized (select x.* from q cross join lateral private.fin_cash_deposits(p_org, p_company, q.moves) x),
+  q as materialized (select array(select m from private.fin_cash_moves(p_org, p_company) m where m.state not in ('left', 'back', 'unsure')) as moves),
+  d as materialized (select x.* from q cross join lateral private.fin_cash_deposits(p_org, p_company) x),
   s as (select (select x.lowest_pence from private.fin_cash_settings x where x.company_id = p_company) as lowest,
-               coalesce((select x.tips_owed_pence from private.fin_cash_settings x where x.company_id = p_company), 0) + private.fin_cash_vouchers(p_org, p_company) as others)
-  select min(w.monday) from b cross join q cross join s
-  cross join lateral (select date_trunc('week', private.org_today(p_org))::date + 7 * i as monday from generate_series(0, 12) i) w
-  where b.pence + coalesce((select sum(m.pence) from unnest(q.moves) m where m.on_day <= w.monday + 6), 0)
-        - case when s.lowest is null then 0 else s.others + greatest(0, coalesce((select sum(d.pence) from d where d.event_day > w.monday + 6), 0)
-          + coalesce((select sum(m.pence) from unnest(q.moves) m where m.part = 'events' and m.on_day <= w.monday + 6 and m.event_day > w.monday + 6), 0)) end
+               coalesce((select x.tips_owed_pence from private.fin_cash_settings x where x.company_id = p_company), 0) + private.fin_cash_vouchers(p_org, p_company) as others),
+  -- the start of this week, and every day on which something moves
+  w as (select date_trunc('week', private.org_today(p_org))::date as monday),
+  days as (select w.monday - 1 as day from w union select m.on_day from w cross join q cross join lateral unnest(q.moves) m where m.on_day between w.monday and w.monday + 90)
+  select min(date_trunc('week', greatest(x.day, w.monday))::date) from b cross join q cross join s cross join w cross join days x
+  where b.pence + coalesce((select sum(m.pence) from unnest(q.moves) m where m.on_day <= x.day), 0)
+        - case when s.lowest is null then 0 else s.others + greatest(0, coalesce((select sum(d.pence) from d where d.event_day > x.day), 0)
+          + coalesce((select sum(m.pence) from unnest(q.moves) m where m.part = 'events' and m.on_day <= x.day and m.event_day > x.day), 0)) end
         < coalesce(s.lowest, -b.overdraft);
 $$;
 
@@ -77,8 +79,10 @@ begin
         perform private.fin_ensure(c.org, null, (v_today - interval '4 months')::date, v_today, null);
         v_week := private.fin_cash_low_week(c.org, c.id);
         if v_week is not null and v_week <> all (a.told) and (a.low_week is null or a.low_week < v_monday or v_week < a.low_week) then
-          perform private.notify(c.org, p, 'finance.cash_low', format('Cash may go below %s in the week of %s', case when exists (select 1 from private.fin_cash_settings s where s.company_id = c.id and s.lowest_pence is not null) then 'your minimum' else 'zero' end, to_char(v_week, 'DD/MM/YYYY')),
-            case when c.several then c.name || '. ' else '' end || 'Open the cash flow to see what goes out in that week.', '/finance/cash-flow?company=' || c.id) from private.fin_cash_people(c.org) p;
+          -- the title shows on a locked phone: what it is about is in the text
+          perform private.notify(c.org, p, 'finance.cash_low', 'Look at your cash flow',
+            format('Cash may go below %s in the week of %s. ', case when exists (select 1 from private.fin_cash_settings s where s.company_id = c.id and s.lowest_pence is not null) then 'your minimum' else 'zero' end, to_char(v_week, 'DD/MM/YYYY'))
+            || case when c.several then c.name || '. ' else '' end || 'Open it to see what goes out in that week.', '/finance/cash-flow?company=' || c.id) from private.fin_cash_people(c.org) p;
           a.told := a.told || v_week; a.low_week := v_week;
         elsif v_week is null or a.low_week < v_monday then
           a.low_week := v_week;

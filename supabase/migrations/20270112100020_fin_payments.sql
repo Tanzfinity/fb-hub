@@ -450,6 +450,8 @@ begin
     c.vat_pence, c.pay_day, c.pay_every, c.pay_month
   from private.fin_regular_costs c
   where c.organisation_id = p_org and (v_pay or private.fin_line_figure(c.line) is distinct from 'wages')
+    -- what stands below EBITDA is for people who cover the whole business, as on the bills
+    and (v_whole or not exists (select 1 from private.fin_lines l where l.key = c.line and l.section = 'below'))
     and case when p_location is not null then c.location_id = p_location
              when c.location_id is null then v_whole
              else c.location_id = any (v_mine) end

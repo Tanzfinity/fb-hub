@@ -17,6 +17,11 @@
 -- Taventra never says whether something is CAPEX for tax: the answers and the person's reason are kept for the accountant.
 -- Tests: supabase/tests/fin_purchases_test.sql, src/modules/finance/purchases.test.ts.
 
+-- The most VAT that an amount can have: 20%, and £1 for the rounding of its lines.
+create function private.fin_most_vat(p_net bigint)
+returns bigint
+language sql immutable set search_path = '' as $$ select ceil(p_net * 0.2)::bigint + 100 $$;
+
 create table private.fin_purchases (
   id uuid primary key default gen_random_uuid(),
   organisation_id uuid not null references public.organisations (id) on delete cascade,
@@ -30,7 +35,7 @@ create table private.fin_purchases (
   planned_month date not null check (extract(day from planned_month) = 1),   -- the year of the budget that it belongs to
   needed_by date,
   cost_pence bigint not null check (cost_pence between 1 and 100000000000),
-  vat_pence bigint check (vat_pence between 0 and 100000000000),
+  vat_pence bigint,
   contingency_pence bigint not null default 0 check (contingency_pence between 0 and 100000000000),
   yearly_benefit_pence bigint check (yearly_benefit_pence between 1 and 100000000000),
   benefit_how text check (char_length(btrim(benefit_how)) between 2 and 500),
@@ -90,7 +95,7 @@ create table private.fin_purchase_orders (
   purchase_id uuid not null references private.fin_purchases (id) on delete cascade,
   supplier_name text not null check (char_length(btrim(supplier_name)) between 2 and 120),
   net_pence bigint not null check (net_pence between 1 and 100000000000),
-  vat_pence bigint not null default 0 check (vat_pence between 0 and 100000000000),
+  vat_pence bigint not null default 0 check (vat_pence between 0 and private.fin_most_vat(net_pence)),
   ordered_on date not null,
   pay_on date,                            -- when it is expected to be paid: for the cash flow, until the bill is in
   created_by uuid references public.profiles (id) on delete set null,
@@ -203,6 +208,21 @@ language sql stable security definer set search_path = '' as $$
                              and (a.department_id is null or exists (select 1 from public.role_permissions rp where rp.role_id = m.role_id and rp.permission_key = 'departments.access_all')))));
 $$;
 
+-- Which of these people may still open it: only they are told about it. Somebody who left, or works somewhere else now, isn't.
+create function private.fin_purchase_told(p private.fin_purchases, p_people uuid[])
+returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select m.user_id from public.memberships m
+  where m.organisation_id = p.organisation_id and m.status = 'active' and m.user_id = any (p_people)
+    and exists (select 1 from public.role_permissions rp where rp.role_id = m.role_id and rp.permission_key in ('finance.capex', 'finance.approve_capex'))
+    and (exists (select 1 from public.role_permissions rp where rp.role_id = m.role_id and rp.permission_key = 'locations.access_all')
+         or not exists (
+           select 1 from public.locations l
+           where l.organisation_id = p.organisation_id and (l.id = p.location_id or (p.location_id is null and l.archived_at is null))
+             and not exists (select 1 from public.employee_assignments a where a.membership_id = m.id and a.location_id = l.id
+                             and (a.department_id is null or exists (select 1 from public.role_permissions rp where rp.role_id = m.role_id and rp.permission_key = 'departments.access_all')))));
+$$;
+
 -- The purchase, locked for a change, or the same refusal whether it is somebody else's or does not exist. p_seen: the revision the person was shown;
 -- p_check false where an old page can do no harm.
 create function private.require_purchase(p_org uuid, p_id uuid, p_perm text, p_seen bigint, p_check boolean default true)
@@ -233,6 +253,19 @@ language sql security definer set search_path = '' as $$
 $$;
 
 -- All without VAT. paid: null when payments are not recorded. In use with an order or a bill: nothing more is needed; with neither, the bill is still to come.
+-- What is still to be billed of each open order. A bill of the purchase from the order's supplier that nobody put on an order is taken off too, the oldest
+-- order first. A credit note puts nothing back on order.
+create function private.fin_order_left(p_purchase uuid)
+returns table (order_id uuid, net bigint)
+language sql stable security definer set search_path = '' as $$
+  with o as (
+    select x.id, lower(btrim(x.supplier_name)) as supplier, x.ordered_on,
+      greatest(0, x.net_pence - coalesce((select sum(b.net_pence) from private.fin_bills b where b.order_id = x.id and b.voided_at is null and not b.is_credit), 0)) as net
+    from private.fin_purchase_orders x where x.purchase_id = p_purchase and x.ended_at is null),
+  f as (select lower(btrim(b.supplier_name)) as supplier, sum(b.net_pence) as net from private.fin_bills b where b.purchase_id = p_purchase and b.order_id is null and b.voided_at is null and not b.is_credit group by 1)
+  select o.id, greatest(0, least(o.net, sum(o.net) over (partition by o.supplier order by o.ordered_on, o.id) - coalesce(f.net, 0)))::bigint from o left join f on f.supplier = o.supplier;
+$$;
+
 create function private.fin_purchase_cost(p private.fin_purchases)
 returns table (billed bigint, on_order bigint, still_needed bigint, expected bigint, paid bigint)
 language sql stable security definer set search_path = '' as $$
@@ -245,14 +278,15 @@ language sql stable security definer set search_path = '' as $$
   ),
   t as (
     select coalesce((select sum(b.net) from bills b), 0)::bigint as billed,
-      coalesce((select sum(greatest(0, o.net_pence - coalesce((select sum(b.net) from bills b where b.order_id = o.id and b.net > 0), 0)))   -- a credit note puts nothing back on order
-                from private.fin_purchase_orders o where o.purchase_id = p.id and o.ended_at is null), 0)::bigint as on_order,
+      -- what was billed before anything came off: money back makes a purchase cheaper, it doesn't have to be spent again. A bill that was taken back in full does
+      coalesce((select case when sum(b.net) > 0 then sum(b.net) filter (where b.net > 0) end from bills b), 0)::bigint as gross,
+      coalesce((select sum(q.net) from private.fin_order_left(p.id) q), 0)::bigint as on_order,
       case when s.pay_from is not null then coalesce((select sum(b.paid) from bills b), 0)::bigint end as paid
     from s
   )
   select t.billed, t.on_order, n.needed, t.billed + t.on_order + n.needed, t.paid
   from t cross join lateral (select case when p.stage in ('closed', 'cancelled') or (p.stage = 'in_use' and t.billed + t.on_order <> 0) then 0
-                                         else greatest(0, coalesce(p.expected_pence, p.cost_pence) - t.billed - t.on_order) end::bigint as needed) n;
+                                         else greatest(0, coalesce(p.expected_pence, p.cost_pence) - t.gross - t.on_order) end::bigint as needed) n;
 $$;
 
 -- p: id and seen (to change one), the fields below, quotes [{supplier_name, net_pence, note, chosen}].
@@ -286,6 +320,8 @@ begin
   perform private.fin_check_ahead(p_org, n.planned_month), private.fin_check_closed(p_org, n.location_id, n.planned_month);
   perform private.fin_lock(p_org);
   perform private.fin_ensure_company(p_org);
+  if n.vat_pence is not null and (n.vat_pence < 0 or n.vat_pence > private.fin_most_vat(n.cost_pence)) then raise exception 'VAT can''t be more than 20%% of the cost.' using errcode = '22023'; end if;
+  if n.company_id <> private.fin_company_of(p_org, n.location_id) then raise exception 'This property belongs to another company.' using errcode = '22023'; end if;
   n.company_id := coalesce(n.company_id, private.fin_company_of(p_org, n.location_id));
   if n.budget_item_id is not null then
     select b.location_id into v_item from private.fin_budget_capital c join private.fin_budgets b on b.id = c.budget_id
@@ -366,6 +402,7 @@ begin
   end if;
   update private.fin_purchases x set stage = p_to, revision = x.revision + 1,
     asked_by = case when p_to = 'asked' then v_me when p_to = 'draft' then null else x.asked_by end,
+    authors = case when p_to = 'asked' and v_me <> all (x.authors) then x.authors || v_me else x.authors end,
     asked_at = case when p_to = 'asked' then now() when p_to = 'draft' then null else x.asked_at end,
     approved_pence = case when p_to = 'approved' then x.cost_pence + x.contingency_pence else x.approved_pence end,
     approved_by = case when p_to = 'approved' then v_me else x.approved_by end,
@@ -379,7 +416,7 @@ begin
     from private.fin_purchase_approvers(p, case when exists (select 1 from private.fin_purchase_approvers(p, p.authors || v_me)) then p.authors || v_me else array[v_me] end) a;
   elsif v_deciding then
     perform private.notify(p_org, u.u, 'finance.purchase_' || p_to, case p_to when 'approved' then 'A purchase was approved' else 'A purchase was refused' end, p.name, v_link)
-    from (select distinct y as u from unnest(p.authors || p.asked_by) y where y is not null) u;
+    from private.fin_purchase_told(p, p.authors || p.asked_by) u(u);
   end if;
   perform private.fin_audit(p_org, 'update', 'fin_purchases', p_id, array['stage', p_to] || case when v_alone then array['approved_alone'] else '{}' end);
 end;
@@ -428,8 +465,9 @@ begin
     approved_alone = x.approved_alone or v_alone, more_pence = null, more_reason = null, more_by = null, revision = x.revision + 1
   where x.id = p_id;
   perform private.fin_purchase_step(p_id, case when p_yes then 'more_approved' else 'more_refused' end, p_reason, p.more_pence);
-  perform private.notify(p_org, p.more_by, case when p_yes then 'finance.purchase_approved' else 'finance.purchase_refused' end,
-    case when p_yes then 'More money for a purchase was approved' else 'More money for a purchase was refused' end, p.name, '/finance/capex/' || p_id);
+  perform private.notify(p_org, u, case when p_yes then 'finance.purchase_approved' else 'finance.purchase_refused' end,
+    case when p_yes then 'More money for a purchase was approved' else 'More money for a purchase was refused' end, p.name, '/finance/capex/' || p_id)
+  from private.fin_purchase_told(p, array[p.more_by]) u;
   perform private.fin_audit(p_org, 'update', 'fin_purchases', p_id, array[case when p_yes then 'more_approved' else 'more_refused' end] || case when v_alone then array['approved_alone'] else '{}' end);
 end;
 $$;
@@ -442,6 +480,7 @@ declare
   q private.fin_purchases;
   n private.fin_purchase_orders;
   c record;
+  v_ended bigint;
 begin
   if jsonb_typeof(p) is distinct from 'object' or exists (select 1 from jsonb_object_keys(p) k where k <> all (array['supplier_name', 'net_pence', 'vat_pence', 'ordered_on', 'pay_on', 'seen'])) then
     raise exception 'This order is not valid.' using errcode = '22023';
@@ -451,7 +490,14 @@ begin
   n := jsonb_populate_record(null::private.fin_purchase_orders, p - 'seen');
   perform private.fin_check_day(d) from unnest(array[n.ordered_on, n.pay_on]) d;
   select * into c from private.fin_purchase_cost(q);
-  if c.billed + c.on_order + n.net_pence > q.approved_pence then
+  if n.vat_pence < 0 or n.vat_pence > private.fin_most_vat(n.net_pence) then raise exception 'VAT can''t be more than 20%% of the amount.' using errcode = '22023'; end if;
+  -- an order that was finished before all of it was billed is not money to order with again
+  select coalesce(sum(greatest(0, o.net_pence - coalesce((select sum(b.net_pence) from private.fin_bills b where b.order_id = o.id and b.voided_at is null and not b.is_credit), 0))), 0) into v_ended
+  from private.fin_purchase_orders o where o.purchase_id = p_id and o.ended_how = 'finished';
+  if c.billed + c.on_order + v_ended + n.net_pence > q.approved_pence then
+    if c.billed + c.on_order + n.net_pence <= q.approved_pence then
+      raise exception 'This goes over the approved amount: an order was finished before all of it was billed, so it still counts. Link its bills, or ask for more money.' using errcode = '22023', detail = 'over';
+    end if;
     raise exception 'This order goes over the amount that was approved. Ask for more money first.' using errcode = '22023', detail = 'over';
   end if;
   insert into private.fin_purchase_orders (purchase_id, supplier_name, net_pence, vat_pence, ordered_on, pay_on, created_by)
@@ -467,7 +513,7 @@ exception
 end;
 $$;
 
--- finished: billed in full. cancelled: nothing more will be billed. Either way nothing is left on order; its bills stay.
+-- finished: billed in full; what isn't billed still counts towards the approved amount. cancelled: nothing more will be billed, and who approved it is told. Either way nothing is left on order; its bills stay.
 create function public.fin_end_order(p_org uuid, p_order uuid, p_how text)
 returns void
 language plpgsql security definer set search_path = '' set lock_timeout = '5s' as $$
@@ -481,6 +527,10 @@ begin
   if o.id is null then raise exception 'This order has already ended.' using errcode = '22023'; end if;
   update private.fin_purchases x set revision = x.revision + 1 where x.id = v_purchase;
   perform private.fin_purchase_step(v_purchase, 'order_' || p_how, o.supplier_name, o.net_pence);
+  if p_how = 'cancelled' then
+    perform private.notify(p_org, u, 'finance.purchase_asked', 'An order for a purchase was cancelled', p.name, '/finance/capex/' || p.id)
+    from private.fin_purchases p cross join lateral private.fin_purchase_told(p, array[p.approved_by]) u where p.id = v_purchase and u <> (select auth.uid());
+  end if;
   perform private.fin_audit(p_org, 'update', 'fin_purchase_orders', p_order, array['ended_how']);
 end;
 $$;
@@ -532,7 +582,8 @@ begin
     if p_order is not null and not exists (select 1 from private.fin_purchase_orders o where o.id = p_order and o.purchase_id = p_purchase) then
       raise exception 'That order was not found.' using errcode = '22023';
     end if;
-    -- it was a running cost until now: those months change
+    -- it was a running cost until now: that is for people who may change bills, and those months change
+    if not b.is_capital and not coalesce(private.fin_can(p_org, 'finance.bills'), false) then raise exception 'You do not have permission to do that.' using errcode = '42501'; end if;
     if not b.is_capital then perform private.fin_check_open(p_org, b.location_id, b.from_month, b.to_month); end if;
     update private.fin_bills x set purchase_id = p_purchase, order_id = p_order, is_capital = true, updated_at = clock_timestamp() where x.id = p_bill;
     if not b.is_capital then perform private.fin_mark_stale(p_org, b.location_id is null, b.location_id, b.from_month, b.to_month); end if;
@@ -675,12 +726,14 @@ begin
 end;
 $$;
 
--- Bills that could belong to this purchase: the same property, on no purchase, from the last two years.
+-- Bills that could belong to this purchase: the same property, on no purchase, from the last two years. Running costs only for people who may change bills.
 create function public.fin_purchase_bills(p_org uuid, p_id uuid)
 returns table (id uuid, supplier_name text, reference text, bill_date date, net_pence bigint, is_credit boolean, is_capital boolean)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
-declare p private.fin_purchases;
+declare
+  p private.fin_purchases;
+  v_bills constant boolean := coalesce(private.fin_can(p_org, 'finance.bills'), false);
 begin
   if not coalesce(private.fin_can(p_org, 'finance.capex'), false) then
     raise exception 'You do not have permission to do that.' using errcode = '42501';
@@ -691,6 +744,7 @@ begin
   select b.id, b.supplier_name, b.reference, b.bill_date, b.net_pence, b.is_credit, b.is_capital
   from private.fin_bills b join private.fin_lines l on l.key = b.line
   where b.organisation_id = p_org and b.location_id is not distinct from p.location_id and b.purchase_id is null and b.voided_at is null and l.section <> 'below'
+    and p.stage in ('approved', 'ordered', 'in_use', 'cancelled') and (b.is_capital or v_bills)
     and private.fin_line_figure(b.line) is distinct from 'wages' and b.bill_date >= private.org_today(p_org) - 730
   order by b.is_capital desc, b.bill_date desc, b.created_at desc, b.id limit 200;
 end;
@@ -700,7 +754,7 @@ do $g$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where (n.nspname = 'private' and (p.proname like 'fin\_purchase%' or p.proname in ('require_purchase', 'require_purchase_reader', 'fin_guard_purchase_steps', 'fin_guard_purchase_bill')))
+           where (n.nspname = 'private' and (p.proname like 'fin\_purchase%' or p.proname in ('require_purchase', 'require_purchase_reader', 'fin_order_left', 'fin_most_vat', 'fin_guard_purchase_steps', 'fin_guard_purchase_bill')))
               or (n.nspname = 'public' and p.proname in ('fin_save_purchase', 'fin_move_purchase', 'fin_ask_more', 'fin_decide_more', 'fin_save_order', 'fin_end_order', 'fin_set_still_needed', 'fin_link_bill',
                                                          'fin_save_review', 'fin_purchases', 'fin_purchase_budget', 'fin_purchase', 'fin_purchase_bills')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);

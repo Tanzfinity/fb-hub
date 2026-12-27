@@ -543,7 +543,8 @@ export function TickForm({
   due,
   name,
   kept,
-}: Where & { itemKey: string; due: string; name: string; kept: boolean }) {
+  comesIn,
+}: Where & { itemKey: string; due: string; name: string; kept: boolean; comesIn: boolean }) {
   const t = useTranslations("finance.cash.ask");
   return (
     <ActionForm action={tickCash} className="flex-row flex-wrap items-center gap-2">
@@ -555,9 +556,9 @@ export function TickForm({
         variant="secondary"
         name="left"
         value="yes"
-        aria-label={t("yesOf", { name })}
+        aria-label={t(comesIn ? "yesIn" : "yesOf", { name })}
       >
-        {t(kept ? "nowYes" : "yes")}
+        {t(kept ? (comesIn ? "nowIn" : "nowYes") : "yes")}
       </SubmitButton>
       {kept ? null : (
         <SubmitButton
@@ -565,7 +566,7 @@ export function TickForm({
           variant="secondary"
           name="left"
           value="no"
-          aria-label={t("noOf", { name })}
+          aria-label={t(comesIn ? "noIn" : "noOf", { name })}
         >
           {t("no")}
         </SubmitButton>

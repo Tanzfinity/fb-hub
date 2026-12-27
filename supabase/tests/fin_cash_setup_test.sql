@@ -61,6 +61,7 @@ begin
   -- B1 only somebody with the cash flow, the whole business and pay; with two-step sign-in
   v := '';
   a1 := pg_temp.acc(uo, org, co, 'Main account', 500000)::uuid;
+  r := pg_temp.acc(uo, org, co, 'Main 20-45-12 1234 5678'); if r not like 'ERR:22023%number%' then v := v || ' an account number ' || r; end if;
   foreach r in array array[
     pg_temp.setup(ug, org, co) ->> 'error', pg_temp.set(ug, org, co, '{"card_days": 1}'), pg_temp.acc(ug, org, co, 'Mine'), pg_temp.bal(ug, org, co, today, jsonb_build_array(jsonb_build_object('account_id', a1, 'amount_pence', 1))),
     pg_temp.plan(ug, org, co, jsonb_build_object('first_on', today)), pg_temp.as_user(uo, format('select public.fin_cash_setup(%L, %L)', org, co), 'aal1')] loop

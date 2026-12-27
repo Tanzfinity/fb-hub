@@ -44,6 +44,12 @@ describe("balances", () => {
       id: null,
       closed: false,
     });
+    expect(problem(accountSchema.safeParse({ company: CO, name: "Main 20-45-12 1234 5678" }))).toBe(
+      "accountNumber",
+    );
+    expect(accountSchema.safeParse({ company: CO, name: "Reserve 2026, tier 45" }).success).toBe(
+      true,
+    );
     expect(problem(accountSchema.safeParse({ company: CO, name: "12345678" }))).toBe(
       "accountNumber",
     );

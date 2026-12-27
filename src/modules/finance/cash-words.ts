@@ -37,17 +37,10 @@ export function cashStory(t: Say, f: CashFlow, weeks: CashWeek[]): Story {
   const spare = canSpend(weeks, minimum);
   const missing = missingForAnswer(f.gaps);
   const names = missing.map((k) => t(`cash.needs.${k}`)).join(", ");
-  const week = formatDate(low.start);
-  // The figures are the ends of weeks. A day inside a week that is lower than all of them, and too low, is said too.
-  const worst = weeks.map((w) => w.lowDay).reduce((a, b) => (b.pence < a.pence ? b : a));
-  const dip =
-    worst.pence < low.close && worst.pence < (minimum ?? 0)
-      ? ` ${t("cash.answer.day", { amount: pounds(worst.pence), day: formatDate(worst.day) })}`
-      : "";
-  const when = low.biggest
-    ? t("cash.answer.lowestWhen", { week, part: t(`cash.goes.${low.biggest}`) })
-    : t("cash.answer.lowest", { week });
-  const why = when + dip;
+  const day = formatDate(low.lowDay.day);
+  const why = low.biggest
+    ? t("cash.answer.lowestWhen", { day, part: t(`cash.goes.${low.biggest}`) })
+    : t("cash.answer.lowest", { day });
   const below = minimum === null ? null : firstBelow(weeks, minimum);
 
   const say = (): Pick<Story, "answer" | "why"> => {
@@ -55,7 +48,7 @@ export function cashStory(t: Say, f: CashFlow, weeks: CashWeek[]): Story {
       return { answer: t("cash.answer.missing", { names }), why: t("cash.answer.missingWhy") };
     if (spare === null)
       return {
-        answer: t("cash.answer.noMinimum", { week, amount: pounds(low.close) }),
+        answer: t("cash.answer.noMinimum", { day, amount: pounds(low.lowDay.pence) }),
         why: t("cash.answer.noMinimumWhy"),
       };
     if (spare < 0)
@@ -80,13 +73,13 @@ export function cashStory(t: Say, f: CashFlow, weeks: CashWeek[]): Story {
     {
       key: "lowest",
       label: t("cash.figures.lowest"),
-      value: pounds(low.close),
-      note: t("cash.figures.lowestNote", { week }),
+      value: pounds(low.lowDay.pence),
+      note: t("cash.figures.lowestNote", { day }),
     },
     {
       key: "guests",
       label: t("cash.figures.guests"),
-      value: pounds(low.held),
+      value: pounds(low.lowDay.held),
       note: t(f.settings.tips_owed_pence ? "cash.figures.guestsTips" : "cash.figures.guestsNote"),
     },
     missing.length
@@ -111,8 +104,8 @@ export function cashStory(t: Say, f: CashFlow, weeks: CashWeek[]): Story {
               ? { against: { words: t("cash.figures.belowMinimum"), tone: "bad" as const } }
               : {
                   note: t("cash.figures.spendNote", {
-                    lowest: pounds(low.close),
-                    held: pounds(low.held),
+                    lowest: pounds(low.lowDay.pence),
+                    held: pounds(low.lowDay.held),
                     minimum: pounds(minimum!),
                   }),
                 }),
@@ -197,7 +190,7 @@ export function scenarios(t: Say, f: CashFlow): Scenario[] {
       whatIf(f.moves, change, { today: f.today, vatEvery: f.settings.vat_every }),
     );
     const below = minimum === null ? null : firstBelow(weeks, minimum);
-    const under = weeks.find((w) => w.close < 0);
+    const under = weeks.find((w) => Math.min(w.close, w.lowDay.pence) < 0);
     return {
       key,
       title,
@@ -213,7 +206,7 @@ export function scenarios(t: Say, f: CashFlow): Scenario[] {
       ]
         .filter(Boolean)
         .join(". "),
-      result: t("cash.if.lowest", { amount: pounds(Math.min(...weeks.map((w) => w.close))) }),
+      result: t("cash.if.lowest", { amount: pounds(lowestWeek(weeks).lowDay.pence) }),
       bad: below !== null || under !== undefined,
     };
   };

@@ -56,9 +56,8 @@ export function CashWeeks({
         {weeks.map((w) => {
           const own = w.close - w.held;
           const below = minimum !== null && own < minimum;
-          // The lowest day inside a week can be lower than both of its ends.
-          const dips = w.lowDay.pence < Math.min(w.open, w.close);
-          const dipsBelow = dips && !below && w.lowDay.pence < (minimum ?? 0);
+          const dipsBelow =
+            w.dips && !below && w.lowDay.pence - w.lowDay.held < (minimum ?? w.lowDay.held * -1);
           return (
             <details key={w.start} id={`week-${w.start}`} className="scroll-mt-24">
               <summary
@@ -96,7 +95,7 @@ export function CashWeeks({
                   cn("font-bold", below && "text-(--danger-text)"),
                 )}
                 <Toggle words={words} className="hidden text-right lg:block" />
-                {dips ? (
+                {w.dips ? (
                   <span
                     className={cn(
                       "text-sm lg:col-span-full lg:-mt-1",

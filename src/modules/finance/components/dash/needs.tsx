@@ -88,7 +88,7 @@ export function NeedsYou({
             href: `${base}/cash-flow`,
             title: t("dash.money.low"),
             meta: t("dash.money.lowMeta", { week: formatDate(low.start) }),
-            word: t("dash.money.lowWord", { amount: pounds(-cash!.spare!) }),
+            word: t("dash.money.lowWord", { amount: pounds(Math.ceil(-cash!.spare! / 100) * 100) }),
             tone: "danger" as const,
           },
         ]

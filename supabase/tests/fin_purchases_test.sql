@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance Part 2, 4/9: big purchases (CAPEX), from the request to the last bill.
 -- Plan: docs/superpowers/plans/2026-12-27-finance-part-2-capex-cash.md, task 3.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE PURCHASES TESTS PASSED (14/14)". Local database only.
+-- Self-rolling-back. success → "FINANCE PURCHASES TESTS PASSED (18/18)". Local database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -344,6 +344,64 @@ begin
   j := pg_temp.look(uo, org, p) -> 'cost'; if (j ->> 'on_order')::bigint <> 0 or (j ->> 'billed')::bigint <> 100000 then v := v || ' credited order ' || j::text; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('C14' || v); end if;
 
+  -- C15 an approval is spent once: an order that was finished before all of it was billed still counts, and an order that was cancelled is told to who approved it
+  v := '';
+  p := pg_temp.okd(ug, uo, org, jsonb_build_object('location_id', loc, 'cost_pence', 1000000));
+  o1 := pg_temp.ord(ug, org, p, 1000000)::uuid; r := pg_temp.as_user(ug, format('select public.fin_end_order(%L, %L, %L)', org, o1, 'finished'));
+  r := pg_temp.ord(ug, org, p, 1000000); if r not like 'ERR:22023%' then v := v || ' twice ' || r; end if;
+  p := pg_temp.okd(ug, uo, org, jsonb_build_object('location_id', loc, 'cost_pence', 1000000));
+  o1 := pg_temp.ord(ug, org, p, 1000000)::uuid; delete from public.notifications q where q.organisation_id = org;
+  r := pg_temp.as_user(ug, format('select public.fin_end_order(%L, %L, %L)', org, o1, 'cancelled'));
+  if not exists (select 1 from public.notifications q where q.organisation_id = org and q.recipient_id = uo and q.title = 'An order for a purchase was cancelled') then v := v || ' nobody was told'; end if;
+  r := pg_temp.ord(ug, org, p, 1000000); if r like 'ERR%' then v := v || ' after it was cancelled ' || r; end if;
+  -- VAT is never more than 20% of the amount
+  p := pg_temp.okd(ug, uo, org, jsonb_build_object('location_id', loc, 'cost_pence', 100000));
+  r := pg_temp.as_user(ug, format('select public.fin_save_order(%L, %L, %L)', org, p, jsonb_build_object('supplier_name', 'Acme', 'net_pence', 100, 'vat_pence', 90000000, 'ordered_on', today, 'seen', pg_temp.rev(p)))); if r not like 'ERR:22023%VAT%' then v := v || ' VAT of an order ' || r; end if;
+  r := pg_temp.want(ug, org, jsonb_build_object('location_id', loc, 'vat_pence', 90000000)); if r not like 'ERR:22023%VAT%' then v := v || ' VAT of a purchase ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C15' || v); end if;
+
+  -- C16 finance.capex alone opens no running costs, and takes none out of the profit
+  v := '';
+  p := pg_temp.okd(ug, uo, org, jsonb_build_object('location_id', loc)); c := pg_temp.want(ug, org, jsonb_build_object('location_id', loc))::uuid;
+  b := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'supplier_name', 'Solicitor', 'bill_date', today));
+  perform pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'supplier_name', 'Oven maker', 'bill_date', today, 'is_capital', true));
+  r := pg_temp.as_user(ug, format('select coalesce(string_agg(q.supplier_name, '','' order by q.supplier_name), '''') from public.fin_purchase_bills(%L, %L) q', org, p)); if r !~ 'Solicitor' or r !~ 'Oven maker' then v := v || ' with bills ' || r; end if;
+  r := pg_temp.as_user(ug, format('select count(*)::text from public.fin_purchase_bills(%L, %L) q', org, c)); if r <> '0' then v := v || ' a draft ' || r; end if;
+  delete from public.role_permissions q using public.memberships x where x.organisation_id = org and x.user_id = ug and q.role_id = x.role_id and q.permission_key = 'finance.bills';
+  r := pg_temp.as_user(ug, format('select coalesce(string_agg(q.supplier_name, '','' order by q.supplier_name), '''') from public.fin_purchase_bills(%L, %L) q', org, p)); if r ~ 'Solicitor' or r !~ 'Oven maker' then v := v || ' without bills ' || r; end if;
+  r := pg_temp.link(ug, org, b, p); if r not like 'ERR:42501%' then v := v || ' linked a cost ' || r; end if;
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, x.role_id, 'finance.bills' from public.memberships x where x.organisation_id = org and x.user_id = ug on conflict do nothing;
+  if v = '' then passed := passed + 1; else fails := fails || ('C16' || v); end if;
+
+  -- C17 whoever sent it is one of its people, also after it was taken back; and its company is that of its property
+  v := '';
+  p := pg_temp.want(ug, org, jsonb_build_object('location_id', loc))::uuid;
+  r := pg_temp.move(uo, org, p, 'asked') || pg_temp.move(uo, org, p, 'draft') || pg_temp.move(ug, org, p, 'asked'); if r <> '' then v := v || ' ' || r; end if;
+  r := pg_temp.move(uo, org, p, 'approved'); if r not like 'ERR:22023%' then v := v || ' approved what they sent ' || r; end if;
+  insert into private.fin_companies (organisation_id, name) values (org, 'Other Ltd') returning id into c;
+  insert into private.fin_location_companies (location_id, organisation_id, company_id) select loc, org, q.id from private.fin_companies q where q.organisation_id = org and q.id <> c on conflict (location_id) do update set company_id = excluded.company_id;
+  r := pg_temp.want(ug, org, jsonb_build_object('location_id', loc, 'company_id', c)); if r not like 'ERR:22023%' then v := v || ' another company ' || r; end if;
+  delete from private.fin_location_companies q where q.organisation_id = org; update private.fin_companies q set archived_at = now() where q.id = c;
+  if v = '' then passed := passed + 1; else fails := fails || ('C17' || v); end if;
+
+  -- C18 only people who may still open it are told
+  v := '';
+  p := pg_temp.want(ug, org, jsonb_build_object('location_id', loc))::uuid; perform pg_temp.move(ug, org, p, 'asked'); delete from public.notifications q where q.organisation_id = org;
+  update public.employee_assignments q set location_id = loc2 where q.organisation_id = org; r := pg_temp.move(uo, org, p, 'approved');
+  if exists (select 1 from public.notifications q where q.organisation_id = org and q.recipient_id = ug) then v := v || ' moved to another property'; end if;
+  update public.employee_assignments q set location_id = loc where q.organisation_id = org;
+  r := pg_temp.as_user(ug, format('select public.fin_ask_more(%L, %L, 50000, %L, %L)', org, p, 'Pipework', pg_temp.rev(p))); delete from public.notifications q where q.organisation_id = org;
+  update public.memberships q set status = 'suspended' where q.organisation_id = org and q.user_id = ug;
+  r := pg_temp.as_user(uo, format('select public.fin_decide_more(%L, %L, true, null, %L)', org, p, pg_temp.rev(p)));
+  if r <> '' or exists (select 1 from public.notifications q where q.organisation_id = org and q.recipient_id = ug) then v := v || ' left ' || r; end if;
+  update public.memberships q set status = 'active' where q.organisation_id = org and q.user_id = ug;
+  p := pg_temp.want(ug, org, jsonb_build_object('location_id', loc))::uuid; perform pg_temp.move(ug, org, p, 'asked'); r := pg_temp.move(uo, org, p, 'approved');
+  if not exists (select 1 from public.notifications q where q.organisation_id = org and q.recipient_id = ug) then v := v || ' the author was not told ' || r; end if;
+  -- a cost below EBITDA is for the whole business, on the list of monthly costs as on the bills
+  r := pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Loan interest', 'line', 'interest_paid', 'area', 'shared', 'net_pence', 77700, 'from_month', m))); if r like 'ERR%' then v := v || r; end if;
+  r := pg_temp.as_user(ug, format('select count(*)::text from public.fin_regular_costs(%L, null) q where q.name = %L', org, 'Loan interest')) || pg_temp.as_user(uo, format('select count(*)::text from public.fin_regular_costs(%L, null) q where q.name = %L', org, 'Loan interest')); if r <> '01' then v := v || ' interest ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C18' || v); end if;
+
   -- C13 a business with purchases, orders and linked bills can still be deleted
   v := '';
   begin delete from public.organisations q where q.id = org; exception when others then v := v || ' ' || sqlerrm; end;
@@ -351,5 +409,5 @@ begin
   if v = '' then passed := passed + 1; else fails := fails || ('C13' || v); end if;
 
   if array_length(fails, 1) > 0 then raise exception E'FINANCE PURCHASES TESTS: % passed, % failed\n%', passed, array_length(fails, 1), array_to_string(fails, E'\n'); end if;
-  raise exception 'FINANCE PURCHASES TESTS PASSED (%/14)', passed;
+  raise exception 'FINANCE PURCHASES TESTS PASSED (%/18)', passed;
 end $t$;

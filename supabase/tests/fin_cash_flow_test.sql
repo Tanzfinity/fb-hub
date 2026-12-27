@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance Part 2, 7/9: the 13 weeks.
 -- Plan: docs/superpowers/plans/2026-12-27-finance-part-2-capex-cash.md, task 7.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE CASH FLOW TESTS PASSED (15/15)". Local database only.
+-- Self-rolling-back. success → "FINANCE CASH FLOW TESTS PASSED (24/24)". Local database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -303,6 +303,118 @@ begin
   j := pg_temp.flow(uo, org, co) -> 'last'; if (j ->> 'expected')::bigint is distinct from 4970000 or (j ->> 'entered')::bigint is distinct from 4900000 or j ->> 'made_on' <> '2027-01-04' then v := v || ' ' || coalesce(j::text, 'nothing'); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('K17' || v); end if;
 
+  -- K18 one small monthly wage cost doesn't take the place of the whole wage budget
+  v := ''; perform pg_temp.clear(org), pg_temp.start(today, 5000000);
+  r := pg_temp.set(uo, org, co, '{"pay_every": "month", "pay_day": 28}');
+  perform pg_temp.budget(org, loc, g::date, 'shared', 'wages', 4000000), pg_temp.budget(org, loc2, g::date, 'shared', 'wages', 1000000) from generate_series('2027-01-01'::timestamp, '2027-03-01', '1 month') g;
+  r := pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'Director', 'line', 'wages', 'area', 'shared', 'net_pence', 300000, 'from_month', '2027-01-01'))); if r like 'ERR%' then v := v || r; end if;
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'wages'); if r <> '28/01 -5000000, 26/02 -5000000, 25/03 -5000000' then v := v || ' ' || r; end if;
+  -- the payroll of the month itself, typed as a bill, is what counts
+  b := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'wages', 'area', 'shared', 'net_pence', 4300000, 'vat_pence', 0, 'bill_date', '2027-01-04')); c := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc2, 'line', 'wages', 'area', 'shared', 'net_pence', 900000, 'vat_pence', 0, 'bill_date', '2027-01-04'));
+  perform private.fin_ensure(org, null, '2027-01-01', '2027-01-04', null);
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'wages'); if r !~ '^28/01 -(5500000|5200000), 26/02 -5000000' then v := v || ' typed ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('K18' || v); end if;
+
+  -- K19 money in that was due before the balance is in it, unless somebody says no; and a question stays, whatever balances come after it
+  v := ''; perform pg_temp.clear(org), pg_temp.start('2026-12-28', 1), pg_temp.start(today, 5000000);
+  r := pg_temp.plan(uo, org, co, '{"first_on": "2026-12-30", "kind": "new_money", "money_in": true, "repeats": "once", "amount_pence": 2000000}');
+  r := pg_temp.plan(uo, org, co, '{"first_on": "2026-12-30", "kind": "loan", "repeats": "once", "amount_pence": 900000}');
+  j := pg_temp.flow(uo, org, co);
+  if (select mv ->> 'state' from jsonb_array_elements(j -> 'moves') mv where mv ->> 'part' = 'owner') is distinct from 'unsure' then v := v || ' money in ' || pg_temp.part(j, 'owner'); end if;
+  perform set_config('test.today', '2027-01-05', true); perform pg_temp.start('2027-01-05', 5000000);
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'loans'); if r <> '05/01 -900000' then v := v || ' forgotten ' || r; end if;
+  select mv into j from jsonb_array_elements(j -> 'moves') mv where mv ->> 'part' = 'owner';
+  r := pg_temp.as_user(uo, format('select public.fin_tick_cash(%L, %L, %L, %L, false)', org, co, j ->> 'item_key', j ->> 'due_on')); j := pg_temp.flow(uo, org, co);
+  if (select mv ->> 'state' from jsonb_array_elements(j -> 'moves') mv where mv ->> 'part' = 'owner') is distinct from 'kept' then v := v || ' still to come ' || r || pg_temp.part(j, 'owner'); end if;
+  perform set_config('test.today', '2027-01-04', true);
+  if v = '' then passed := passed + 1; else fails := fails || ('K19' || v); end if;
+
+  -- K20 an event's final invoice is all that it owes; a credit note doesn't bring the quote back
+  v := ''; perform pg_temp.clear(org), pg_temp.start(today, 5000000);
+  insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests, confirmed_at) values (org, loc, 'Party', 'party', 'confirmed', '2027-01-20 14:00+00', '2027-01-20 23:00+00', 80, now()) returning id into ev;
+  insert into public.ev_event_details (event_id, organisation_id, quoted_total_pence) values (ev, org, 1000000) on conflict (event_id) do update set quoted_total_pence = 1000000;
+  insert into public.ev_invoices (organisation_id, location_id, event_id, kind, seq, number, content, total_pence, issued_on, due_on) values (org, loc, ev, 'final', 1, 'F-1', '{"vat": {"net_pence": 750000}}', 900000, '2027-01-02', '2027-01-15') returning id into inv;
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'events'); if r <> '15/01 900000' then v := v || ' final ' || r; end if;
+  insert into public.ev_invoices (organisation_id, location_id, event_id, kind, seq, number, content, total_pence, issued_on, due_on, credits_id) values (org, loc, ev, 'credit', 2, 'F-2', '{"vat": {"net_pence": 83333}}', 100000, '2027-01-03', null, inv);
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'events'); if r <> '15/01 800000' then v := v || ' credited ' || r; end if;
+  -- paid in cash after the balance: not in the bank, so not the guests' money in it
+  insert into public.ev_invoice_payments (organisation_id, invoice_id, amount_pence, paid_on, method) values (org, inv, 800000, '2027-01-05', 'cash');
+  perform set_config('test.today', '2027-01-06', true); j := pg_temp.flow(uo, org, co); if j -> 'deposits' <> '[]' then v := v || ' cash ' || (j -> 'deposits')::text; end if;
+  delete from public.ev_invoice_payments q where q.organisation_id = org; delete from public.ev_invoices q where q.organisation_id = org;
+  -- K21 an event that took place without an invoice for all of it is named
+  perform set_config('test.today', '2027-01-20', true); perform pg_temp.start('2027-01-20', 1); j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'events'); if r <> '20/01 1000000' or pg_temp.gap(j, 'not_invoiced') then v := v || ' on the day ' || r; end if;
+  perform set_config('test.today', '2027-01-21', true); j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'events'); if r <> '' or not pg_temp.gap(j, 'not_invoiced') then v := v || ' the day after ' || r; end if;
+  delete from public.ev_events q where q.organisation_id = org; perform set_config('test.today', '2027-01-04', true);
+  if v = '' then passed := passed + 1; else fails := fails || ('K20' || v); end if;
+
+  -- K22 a bill covers the budget of its line, whichever part of the business it is for; one of the whole business covers what is left of the properties
+  v := ''; perform pg_temp.clear(org), pg_temp.start(today, 5000000);
+  perform pg_temp.budget(org, loc, '2027-01-01', 'food_drink', 'stock_food', 400000), pg_temp.budget(org, loc2, '2027-01-01', 'food_drink', 'stock_food', 100000);
+  b := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'area', 'events', 'line', 'stock_food', 'net_pence', 300000, 'vat_pence', 0, 'bill_date', '2027-01-04', 'due_date', '2027-01-20'));
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'suppliers'); if r <> '20/01 -300000, 02/03 -200000' then v := v || ' another part ' || r; end if;
+  b := pg_temp.bill(uo, org, jsonb_build_object('area', 'food_drink', 'line', 'stock_food', 'net_pence', 150000, 'vat_pence', 0, 'bill_date', '2027-01-04', 'due_date', '2027-01-20'));
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'suppliers'); if r <> '20/01 -300000, 20/01 -150000, 02/03 -50000' then v := v || ' the whole business ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('K22' || v); end if;
+
+  -- K23 a purchase: a credit note takes off, and never puts back; a bill of the order's supplier is the order's, also when nobody linked it to the order
+  v := ''; perform pg_temp.clear(org), pg_temp.start(today, 5000000);
+  insert into private.fin_purchases (organisation_id, location_id, name, kind, planned_month, cost_pence, vat_pence, stage, approved_pence, authors) values (org, loc, 'Oven', 'upkeep', '2027-01-01', 1000000, 200000, 'ordered', 1000000, array[uo]) returning id into p;
+  insert into private.fin_purchase_orders (purchase_id, supplier_name, net_pence, vat_pence, ordered_on, pay_on) values (p, 'Acme', 1000000, 200000, '2026-12-20', '2027-01-22') returning id into x;
+  b := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'net_pence', 1000000, 'vat_pence', 200000, 'is_capital', true, 'line', 'other_shared', 'bill_date', '2027-01-04', 'due_date', '2027-01-13'));
+  r := pg_temp.as_user(uo, format('select public.fin_link_bill(%L, %L, %L, null)', org, b, p)); if r like 'ERR%' then v := v || r; end if;
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'purchases'); if r <> '13/01 -1200000' then v := v || ' not linked to its order ' || r; end if;
+  c := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'net_pence', 100000, 'vat_pence', 20000, 'is_credit', true, 'is_capital', true, 'line', 'other_shared', 'bill_date', '2027-01-04'));
+  r := pg_temp.as_user(uo, format('select public.fin_link_bill(%L, %L, %L, %L)', org, c, p, x)); if r like 'ERR%' then v := v || r; end if;
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'purchases'); if r <> '13/01 -1200000' then v := v || ' credited ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('K23' || v); end if;
+
+  -- K24 the VAT estimate: takings that are missing in a past month come from the budget; a return for any month of the quarter takes its place; by payments, a bill still to pay counts when it is paid
+  v := ''; perform pg_temp.clear(org), pg_temp.start(today, 5000000);
+  r := pg_temp.set(uo, org, co, '{"sales_from": "budget", "vat_scheme": "standard", "vat_quarter": 3, "vat_paid_by": "transfer"}'); if r <> '' then v := v || r; end if;
+  perform pg_temp.budget(org, loc, '2026-12-01', 'rooms', 'sales_rooms', 5000000);
+  r := pg_temp.as_user(uo, format('select public.fin_save_sales(%L, %L, %L, %L, 310000)', org, loc, 'sales_food_drink', '2026-12-01')); if r like 'ERR%' then v := v || r; end if;
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'vat'); if r <> '05/02 -1062000' then v := v || ' missing takings ' || r; end if;
+  r := pg_temp.plan(uo, org, co, '{"first_on": "2027-02-05", "kind": "vat_return", "repeats": "once", "amount_pence": 1000000, "vat_period": "2026-11-01"}'); if r like 'ERR%' then v := v || r; end if;
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'vat'); if r <> '05/02 -1000000' then v := v || ' another month of the quarter ' || r; end if;
+  perform pg_temp.clear(org), pg_temp.start(today, 5000000);
+  r := pg_temp.set(uo, org, co, '{"sales_from": "budget", "vat_scheme": "cash", "vat_every": 1, "vat_quarter": null, "vat_paid_by": "transfer"}'); if r <> '' then v := v || r; end if;
+  perform pg_temp.budget(org, loc, '2027-01-01', 'rooms', 'sales_rooms', 5000000);
+  b := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'net_pence', 1000000, 'vat_pence', 200000, 'bill_date', '2027-01-04', 'due_date', '2027-01-20'));
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'vat'); if r !~ '05/03 -800000' then v := v || ' a bill still to pay ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('K24' || v); end if;
+
+  -- K25 a balance from before that day's payments: that day's card money is still to come, and the comparison is with the evening before
+  v := ''; perform pg_temp.clear(org), pg_temp.start(today, 5000000, false);
+  r := pg_temp.set(uo, org, co, '{"sales_from": "budget", "sales_vat_bp": {"sales_rooms": 0}}');
+  perform pg_temp.budget(org, loc, '2027-01-01', 'rooms', 'sales_rooms', 3100000), pg_temp.budget(org, loc, '2026-12-01', 'rooms', 'sales_rooms', 3100000);
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'sales_rooms'); if r !~ '^04/01 (300000|400000), 05/01 100000' then v := v || ' that day ' || left(r, 60); end if;
+  perform pg_temp.clear(org); delete from private.fin_cash_copies q where q.organisation_id = org;
+  b := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'net_pence', 3000000, 'vat_pence', 0, 'bill_date', '2027-01-04', 'due_date', '2027-01-11'));
+  r := pg_temp.bal(uo, org, co, today, jsonb_build_array(jsonb_build_object('account_id', a1, 'amount_pence', 5000000)));
+  perform set_config('test.today', '2027-01-11', true); perform pg_temp.start('2027-01-11', 5000000, false);
+  j := pg_temp.flow(uo, org, co) -> 'last'; if (j ->> 'expected')::bigint is distinct from 5000000 then v := v || ' compared with ' || coalesce(j::text, 'nothing'); end if;
+  perform set_config('test.today', '2027-01-04', true);
+  if v = '' then passed := passed + 1; else fails := fails || ('K25' || v); end if;
+
+  -- K26 a month that was closed on uploaded accounts has bills that are still to be paid: its budget stays
+  v := ''; perform pg_temp.clear(org), pg_temp.start(today, 5000000);
+  perform pg_temp.budget(org, loc, '2026-12-01', 'food_drink', 'stock_food', 3000000);
+  insert into private.fin_months (organisation_id, location_id, month, status, version, rows) values (org, loc, '2026-12-01', 'locked', 1, jsonb_build_array(jsonb_build_object('organisation_id', org, 'location_id', loc, 'month', '2026-12-01', 'area', 'food_drink', 'line', 'stock_food', 'amount_pence', 2900000, 'source', 'accounts', 'status', 'complete')));
+  j := pg_temp.flow(uo, org, co); r := pg_temp.part(j, 'suppliers'); if r <> '29/01 -3000000' then v := v || ' ' || r; end if;
+  delete from private.fin_months q where q.organisation_id = org;
+  if v = '' then passed := passed + 1; else fails := fails || ('K26' || v); end if;
+
+  -- K27 two companies: a property without one, and its purchases, are named
+  v := ''; perform pg_temp.clear(org), pg_temp.start(today, 5000000);
+  insert into private.fin_companies (organisation_id, name) values (org, 'Third Ltd') returning id into co2;
+  insert into private.fin_location_companies (location_id, organisation_id, company_id) values (loc, org, co) on conflict (location_id) do update set company_id = excluded.company_id;
+  j := pg_temp.flow(uo, org, co); if not pg_temp.gap(j, 'no_company') then v := v || ' the property'; end if;
+  insert into private.fin_location_companies (location_id, organisation_id, company_id) values (loc2, org, co2) on conflict (location_id) do update set company_id = excluded.company_id;
+  j := pg_temp.flow(uo, org, co); if pg_temp.gap(j, 'no_company') then v := v || ' named without a reason'; end if;
+  insert into private.fin_purchases (organisation_id, name, kind, planned_month, cost_pence, stage, approved_pence, authors) values (org, 'Van', 'growth', '2027-02-01', 9000000, 'approved', 9000000, array[uo]);
+  j := pg_temp.flow(uo, org, co); if not pg_temp.gap(j, 'no_company') then v := v || ' the purchase'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('K27' || v); end if;
+
   if array_length(fails, 1) > 0 then raise exception E'FINANCE CASH FLOW TESTS: % passed, % failed\n%', passed, array_length(fails, 1), array_to_string(fails, E'\n'); end if;
-  raise exception 'FINANCE CASH FLOW TESTS PASSED (%/15)', passed;
+  raise exception 'FINANCE CASH FLOW TESTS PASSED (%/24)', passed;
 end $t$;

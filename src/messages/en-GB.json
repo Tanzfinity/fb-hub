@@ -9792,6 +9792,46 @@
           }
         }
       },
+      "read-your-cash-flow": {
+        "title": "Read your cash flow",
+        "summary": "See what may go in and out of the bank in the next 13 weeks, which day is the lowest and how much you can still spend.",
+        "steps": {
+          "who": {
+            "title": "Who can open it",
+            "body": "The cash flow is for people who may see the bank balance, the whole business and pay, with two-step sign-in. Everybody else goes to <b>Bills</b>."
+          },
+          "questions": {
+            "title": "Answer five questions",
+            "body": "Open <b>Finance</b>, then <b>Cash and bills</b>. The first time, five questions <m>1</m> give a first forecast. Type what is in each account; never type an account number. Under <b>Make this more exact</b> <m>2</m>, set the least you want to keep in the bank and check the VAT on your sales.",
+            "alt": "Set up the cash flow, with the five questions and Make this more exact highlighted."
+          },
+          "read": {
+            "title": "Read the answer first",
+            "body": "The sentence at the top <m>1</m> says how much you can still spend, or when cash may go below your minimum. <b>You can spend</b> <m>2</m> is the bank balance on the lowest day, less the guests’ money you hold on it and less your minimum. Guests’ money is deposits, vouchers and tips. What Finance doesn’t know yet is listed by name; it is never counted as £0.",
+            "alt": "The cash flow, with the answer and You can spend highlighted."
+          },
+          "week": {
+            "title": "Open a week",
+            "body": "Select a week to see every amount in it and where it comes from. <b>Known</b> is a bill, an order or something you planned. <b>Estimated</b> comes from a budget or is worked out, such as VAT. A week can end well and still be low on one day; the row says so."
+          },
+          "whatif": {
+            "title": "Try “What if?”",
+            "body": "See the lowest day again if sales are lower, costs are higher, or you buy or leave out a big purchase. Nothing is saved."
+          },
+          "plans": {
+            "title": "Add what Finance can’t know",
+            "body": "Select <b>Add a planned payment</b> for loans, company tax, the owner’s money or a VAT return. A VAT return you add takes the place of the estimate for the same months."
+          },
+          "weekly": {
+            "title": "Type a new balance every week",
+            "body": "Select <b>Enter a new balance</b>. The page then lists what was due before it and asks whether it is in your balance: answer <b>Yes</b> or <b>No</b>. Until you say yes, a payment stays in this week. Money in is counted only when you say no, so the forecast stays careful. When the balance is more than a week old, the page reminds you."
+          },
+          "careful": {
+            "title": "It is a forecast, not a promise",
+            "body": "The amounts are with VAT, unlike the rest of Finance. VAT, PAYE and tax are estimates: check them with your accountant. Taventra Hub never moves money and isn’t connected to your bank."
+          }
+        }
+      },
       "read-the-profit-and-loss": {
         "title": "Read the profit and loss, and close a month",
         "summary": "See sales, costs, EBITDA and net profit for a month or the year so far, find what is missing, and lock a month when it is right.",
@@ -20560,16 +20600,15 @@
         "action": "Set up the cash flow"
       },
       "answer": {
-        "spend": "You can spend {amount} more and end every week above your minimum.",
+        "spend": "You can spend {amount} more and stay above your minimum every day.",
         "nothing": "There is nothing to spare above your minimum.",
         "below": "Cash may go up to {amount} below your minimum. It is first below it in the week of {week}.",
-        "day": "But inside a week it may dip to {amount}, on {day}.",
-        "noMinimum": "The lowest week is {week}, with {amount} in the bank at its end.",
+        "noMinimum": "The lowest day is {day}, with {amount} in the bank.",
         "noMinimumWhy": "Set the least you want to keep in the bank, and this page also says what you can still spend.",
         "missing": "This forecast is not complete yet. Missing: {names}.",
         "missingWhy": "The weeks below hold only what Taventra knows, so don't decide on them yet.",
-        "lowest": "The lowest week is {week}.",
-        "lowestWhen": "The lowest week is {week}, when {part}."
+        "lowest": "The lowest day is {day}.",
+        "lowestWhen": "The lowest day is {day}, when {part}."
       },
       "needs": {
         "sales": "sales",
@@ -20578,7 +20617,7 @@
         "vat_other": "your VAT returns",
         "budget": "a budget for every property",
         "whole_budget": "costs that are only in the budget of the whole business",
-        "no_company": "the company of some costs"
+        "no_company": "the company of some costs or properties"
       },
       "goes": {
         "wages": "wages are paid",
@@ -20617,9 +20656,9 @@
       "figures": {
         "bank": "In the bank",
         "bankNote": "Typed in for {day}",
-        "lowest": "Lowest week",
-        "lowestNote": "At the end of the week of {week}",
-        "guests": "Guest money in that week",
+        "lowest": "Lowest day",
+        "lowestNote": "On {day}",
+        "guests": "Guest money on that day",
         "guestsNote": "Deposits and vouchers",
         "guestsTips": "Deposits, vouchers and tips",
         "spend": "You can spend",
@@ -20688,16 +20727,20 @@
         "dueKept": "Was due {day}, counted this week"
       },
       "ask": {
-        "title": "Has this left the bank?",
+        "title": "Is this in your bank balance?",
         "count": "Asked with each new balance",
-        "body": "These were due before your last balance. Until you say yes, they stay in this week.",
-        "due": "Due {day}, {amount}",
+        "body": "These were due before your last balance. Until you say yes, a payment stays in this week. Money in is counted only when you say no.",
+        "due": "Payment due {day}, {amount}",
         "yes": "Yes",
         "no": "No",
         "yesOf": "Yes, {name} has left the bank",
         "noOf": "No, {name} has not left the bank yet",
         "kept": "Not yet",
-        "nowYes": "It has left now"
+        "nowYes": "It has left now",
+        "dueIn": "Money due in {day}, {amount}",
+        "yesIn": "Yes, {name} has arrived",
+        "noIn": "No, {name} has not arrived yet",
+        "nowIn": "It has arrived now"
       },
       "late": {
         "title": "Late event money",
@@ -20732,7 +20775,7 @@
         "without": "Leave out: {name}",
         "withoutNote": "{amount} with VAT, approved and not ordered",
         "below": "Below your minimum from {week}",
-        "above": "Every week ends above your minimum",
+        "above": "Above your minimum every day",
         "under": "Below £0 from {week}",
         "lowest": "{amount} at the lowest"
       },
@@ -20760,7 +20803,8 @@
         "payments": "Which bills are paid. Every bill due after the balance is counted in full.",
         "credits": "{n, plural, one {1 credit note} other {# credit notes}} you have not used yet. They would lower what you pay.",
         "late_invoices": "{n, plural, one {1 event invoice is} other {# event invoices are}} late, with no day that you expect the money.",
-        "no_company": "{n, plural, one {1 cost has} other {# costs have}} no company, so they are not counted."
+        "no_company": "{n, plural, one {1 cost, purchase or property has} other {# costs, purchases or properties have}} no company, so they are not counted.",
+        "not_invoiced": "{n, plural, one {1 event took place and is} other {# events took place and are}} not fully invoiced yet. What they still owe is not counted."
       },
       "plans": {
         "title": "Planned payments",
@@ -21002,7 +21046,9 @@
         "company": "Company",
         "balance": "Bank balance",
         "minimum": "Minimum",
-        "noMinimum": "Not set"
+        "noMinimum": "Not set",
+        "lowest": "In the bank on the lowest day",
+        "lowestHeld": "Guest money on the lowest day"
       },
       "foot": "With VAT, unlike the rest of Finance. Estimates for managing the business. VAT and tax: check with your accountant."
     }
