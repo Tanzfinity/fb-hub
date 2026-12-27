@@ -146,10 +146,10 @@ function Properties({
     .sort((a, b) => (a.off ?? Infinity) - (b.off ?? Infinity) || 0);
   const all = sites.every((n) => n !== null) ? sites.reduce<number>((n, x) => n + x!, 0) : null;
   const margin = ({ soFar }: Picture): FigureCell => {
-    const { value } = foodMargin(soFar, null).now;
-    return value === null
-      ? { value: t("overview.against.unknown"), tone: "quiet" }
-      : { value: formatShare(value) };
+    const { now, stock } = foodMargin(soFar, null);
+    if (now.value === null) return { value: t("overview.against.unknown"), tone: "quiet" };
+    const share = formatShare(now.value);
+    return { value: stock ? t(`gross.short.${stock}`, { share }) : share };
   };
   const cells = (p: Picture, own: FigureCell): FigureCell[] =>
     shut

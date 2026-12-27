@@ -3435,6 +3435,35 @@ export type Database = {
         Args: { p_org: string; p_location: string; p_month: string };
         Returns: Json;
       };
+      fin_gross_profit: {
+        Args: { p_org: string; p_location: string | null; p_month: string };
+        Returns: Json;
+      };
+      fin_save_stock_value: {
+        Args: {
+          p_org: string;
+          p_location: string;
+          p_line: string;
+          p_on: string;
+          p_pence: number | null;
+          p_was_pence?: number | null;
+        };
+        Returns: undefined;
+      };
+      fin_save_food_split: {
+        Args: {
+          p_org: string;
+          p_location: string;
+          p_month: string;
+          p_food_pence: number | null;
+          p_drink_pence: number | null;
+        };
+        Returns: undefined;
+      };
+      fin_stock_due: {
+        Args: { p_org: string };
+        Returns: { location_id: string; count_by: string }[];
+      };
       fin_close_left: {
         Args: { p_org: string; p_month: string };
         Returns: Json;

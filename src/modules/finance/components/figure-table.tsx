@@ -17,7 +17,8 @@ export type FigureRow = {
   note?: React.ReactNode;
   /** One for each column after the name. */
   cells: FigureCell[];
-  strong?: boolean;
+  /** "soft": a sum on the way to the result. */
+  strong?: boolean | "soft";
   /** Starts a group: its name stands above this row. */
   group?: string;
 };
@@ -38,12 +39,15 @@ export function FigureTable({
   columns,
   rows,
   more = false,
+  level = false,
 }: {
   /** What the table shows, for a screen reader. */
   label: string;
   /** The first is the name's. */
   columns: string[];
   rows: FigureRow[];
+  /** The columns count the same: the first figure is no more than the others. */
+  level?: boolean;
   /** Something stands under the table in the same box. */
   more?: boolean;
 }) {
@@ -84,7 +88,7 @@ export function FigureTable({
                 data-figure={r.key}
                 className={cn(
                   "max-md:border-border md:[&>*]:border-border max-md:flex max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-0.5 max-md:border-t max-md:px-5 max-md:py-2.5 md:[&>*]:border-t",
-                  r.strong && "bg-box-mauve",
+                  r.strong && (r.strong === "soft" ? "bg-surface-muted" : "bg-box-mauve"),
                 )}
               >
                 <th
@@ -119,6 +123,7 @@ export function FigureTable({
                       "px-3 py-2.5 text-right align-top tabular-nums last:pr-5 max-md:p-0 max-md:last:pr-0",
                       i > 0 && "max-md:basis-full max-md:text-left max-md:text-sm",
                       (i === 0 || r.strong) && "font-semibold",
+                      level && !r.strong && "md:font-normal",
                       // An amount or a short word stays in one piece.
                       typeof c.value === "string" && c.value.length <= 16 && "whitespace-nowrap",
                       c.tone && TONE[c.tone],

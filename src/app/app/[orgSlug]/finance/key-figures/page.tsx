@@ -121,6 +121,7 @@ async function Figures({
   const left = boxes.flatMap((b) =>
     leftOut(t, b.rows, nameOf).map((x) => ({ ...x, box: boxTitle(t, b.group, place) })),
   );
+  const gross = `/app/${ws.organisation.slug}/finance/gross-profit?${new URLSearchParams({ month: month.slice(0, 7), property: place ?? "all" })}`;
   const shown = boxes.flatMap((b) =>
     b.rows
       .filter((r) => r.now.value !== null)
@@ -128,6 +129,7 @@ async function Figures({
         key: `${b.group}-${r.key}`,
         group: i === 0 ? boxTitle(t, b.group, place) : undefined,
         name: t(`key.names.${r.key}`),
+        href: r.key === "fbGrossProfit" || r.key === "fbGrossMargin" ? gross : undefined,
         note: [
           t(`key.formula.${r.key}`) + (besideWords(t, r, nameOf).length ? "." : ""),
           ...besideWords(t, r, nameOf),

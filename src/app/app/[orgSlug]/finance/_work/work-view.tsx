@@ -7,6 +7,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { can, type Workspace } from "@/core/tenancy";
+import { formatDate } from "@/core/time";
 import { Answer, type Headline } from "@/modules/finance/components/dash/headline";
 import { pounds } from "@/modules/finance/dash-words";
 import { loadCloseLeft } from "@/modules/finance/close-load";
@@ -15,7 +16,7 @@ import { exact } from "@/modules/finance/day-words";
 import { formatMonth } from "@/modules/finance/months";
 import { monthGaps } from "@/modules/finance/month-gaps";
 import type { FinanceSetup } from "@/modules/finance/setup";
-import { loadMoney, loadToClose } from "./data";
+import { loadMoney, loadStockDue, loadToClose } from "./data";
 
 type Props = { ws: Workspace; setup: FinanceSetup; month: string; now: string; base: string };
 
@@ -100,6 +101,9 @@ export async function WorkView({ ws, setup, month, now, base }: Props) {
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
       <Suspense fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}>
         <DaysToDo {...{ ws, month, base }} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <StockToCount {...{ ws, setup, base }} />
       </Suspense>
       {bills === "failed" ? (
         <Alert tone="warning">{t("billsFailed")}</Alert>
@@ -216,6 +220,38 @@ async function DaysToDo({ ws, month, base }: Pick<Props, "ws" | "month" | "base"
     <ListRows title={t("title")} tone="cream">
       {rows.map(({ key, ...r }) => (
         <ListRow key={key} {...r} fullTitle phoneFit />
+      ))}
+    </ListRows>
+  );
+}
+
+/** The last days of a month, where stock is counted: without a count its gross profit is only an estimate. */
+async function StockToCount({ ws, setup, base }: Pick<Props, "ws" | "setup" | "base">) {
+  const t = await getTranslations("finance.close.todo");
+  const due = await loadStockDue(ws);
+  if (!due) return <Alert tone="warning">{t("countFailed")}</Alert>;
+  if (!due.length) return null;
+  const mayCount = can(ws, "stock.count") || can(ws, "stock.manage");
+  return (
+    <ListRows title={t("countTitle")} tone="peach">
+      {due.map((d) => (
+        <ListRow
+          key={d.location_id}
+          href={
+            mayCount
+              ? `/app/${ws.organisation.slug}/stock/stocktakes`
+              : `${base}/gross-profit?month=${d.count_by.slice(0, 7)}&property=${d.location_id}`
+          }
+          title={t("count", { day: formatDate(d.count_by) })}
+          meta={[
+            setup.locations.length > 1 && setup.locations.find((l) => l.id === d.location_id)?.name,
+            t("countMeta"),
+          ]
+            .filter(Boolean)
+            .join(". ")}
+          fullTitle
+          phoneFit
+        />
       ))}
     </ListRows>
   );

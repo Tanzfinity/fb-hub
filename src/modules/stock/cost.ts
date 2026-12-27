@@ -20,11 +20,21 @@ export function unitCostOf(price: string, per: string): number | null | undefine
   return (pence > 0 && cost === 0) || cost > MAX_UNIT_COST ? undefined : cost;
 }
 
-/** A price and a number of units that give the same cost back: £4.00 for 1000. */
+/** Packs of things that cost less than a penny each: grams and millilitres. */
+const SMALL_PACKS = [1000, 100, 10, 750, 700, 500, 250];
+const PACKS = Array.from({ length: 1000 }, (_, i) => i + 1);
+
+/** A price and a number of units that give the same cost back: £4.00 for 1000, £4.55 for 12. */
 export function priceFor(unitCost: number): { price: string; per: string } {
   const exact = Math.round(unitCost * 10_000);
-  const per = [1, 1000, 100, 10].find((n) => (exact * n) % 10_000 === 0) ?? 10_000;
-  return { price: ((exact * per) / 1_000_000).toFixed(2), per: String(per) };
+  const paid = (per: number) => Math.round((exact * per) / 10_000);
+  const per =
+    exact === 0
+      ? 1
+      : ([...(exact < 10_000 ? SMALL_PACKS : []), ...PACKS].find(
+          (n) => Math.round((paid(n) * 10_000) / n) === exact,
+        ) ?? 10_000);
+  return { price: (paid(per) / 100).toFixed(2), per: String(per) };
 }
 
 /** 180 → "£1.80", 0.4 → "0.4p", 150.25 → "£1.5025". */

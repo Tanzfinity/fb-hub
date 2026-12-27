@@ -114,6 +114,21 @@ export function unansweredLines(
 
 const BESIDE: ReadonlySet<string> = new Set<LineKey>(["memo_waste", "memo_one_off"]);
 
+export type StockLabel = "counted" | "estimate";
+/**
+ * Whether stock is what was used, counted at both ends of the month, or an estimate from what was bought. null: from accounts, which
+ * have their own way, or nothing. It goes by the source, so a month that was closed before stock was counted says it too.
+ */
+export function stockLabel(rows: Pick<FinRow, "amountPence" | "source">[]): StockLabel | null {
+  const own = rows.filter(
+    (r) => r.amountPence !== null && !r.source.startsWith("accounts") && !isNothing(r),
+  );
+  return own.length === 0 ? null : own.every(isCounted) ? "counted" : "estimate";
+}
+const isCounted = (r: Pick<FinRow, "source">) => r.source.endsWith("_counted");
+const isNothing = (r: Pick<FinRow, "amountPence" | "source">) =>
+  r.amountPence === 0 && !isCounted(r);
+
 /** What a reader must know beside the figures; messages: finance.notes. */
 export const NOTES = [
   "purchases_not_stock_used",
@@ -190,7 +205,7 @@ export type AreaStatement = {
 
 export type Statement = {
   sales: Figure;
-  /** What was bought, not what was used: there is no month-end count yet. */
+  /** What was used, where stock was counted at both ends of the month; otherwise what was bought. See stockLabel(). */
   purchases: Figure;
   grossProfit: Figure;
   /** "shared" holds what belongs to no single part; its profit is minus the shared costs. */
@@ -372,7 +387,11 @@ export function buildStatement(rows: FinRow[], inUse?: (month: string) => string
   );
   const noted: Record<Note, boolean> = {
     purchases_not_stock_used: rows.some(
-      (r) => section(r) === "stock" && r.amountPence !== null && !r.source.startsWith("accounts"),
+      (r) =>
+        section(r) === "stock" &&
+        r.amountPence !== null &&
+        !r.source.startsWith("accounts") &&
+        !isCounted(r),
     ),
     employer_costs_assumed: fromClock,
     employment_allowance_left_out: fromClock,

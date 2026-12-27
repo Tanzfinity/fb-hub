@@ -76,11 +76,14 @@ begin
     || pg_temp.log_as(uo, org, '{}', 'finance_budget', 'aal1') || ' ' || pg_temp.log_as(us, org, '{}', 'finance_budget') || ' ' || pg_temp.log_as(ub, org, '{}', 'finance_budget');
   if v = 'ok ok 42501 42501 42501 42501 42501' then passed := passed + 1; else fails := fails || ('X6 ' || v); end if;
 
-  -- X7 key figures: the same, and never the whole business for somebody at one property
-  v := pg_temp.log_as(uo, org, '{}', 'key_figures') || ' ' || pg_temp.log_as(ug, org, jsonb_build_object('location_id', loc), 'key_figures') || ' '
-    || pg_temp.log_as(ug, org, jsonb_build_object('location_id', loc2), 'key_figures') || ' ' || pg_temp.log_as(ug, org, '{}', 'key_figures') || ' '
-    || pg_temp.log_as(uo, org, '{}', 'key_figures', 'aal1') || ' ' || pg_temp.log_as(us, org, '{}', 'key_figures') || ' ' || pg_temp.log_as(ub, org, '{}', 'key_figures');
-  if v = 'ok ok 42501 42501 42501 42501 42501' then passed := passed + 1; else fails := fails || ('X7 ' || v); end if;
+  -- X7 key figures and the gross profit: the same, and never the whole business for somebody at one property
+  foreach k in array array['key_figures', 'gross_profit'] loop
+    v := pg_temp.log_as(uo, org, '{}', k) || ' ' || pg_temp.log_as(ug, org, jsonb_build_object('location_id', loc), k) || ' '
+      || pg_temp.log_as(ug, org, jsonb_build_object('location_id', loc2), k) || ' ' || pg_temp.log_as(ug, org, '{}', k) || ' '
+      || pg_temp.log_as(uo, org, '{}', k, 'aal1') || ' ' || pg_temp.log_as(us, org, '{}', k) || ' ' || pg_temp.log_as(ub, org, '{}', k);
+    if v <> 'ok ok 42501 42501 42501 42501 42501' then fails := fails || ('X7 ' || k || ' ' || v); end if;
+  end loop;
+  if not exists (select 1 from unnest(fails) f where f like 'X7%') then passed := passed + 1; end if;
 
   -- X8 purchases and what the business owns: also for somebody who only asks for or approves them, for a place they cover
   update public.role_permissions set permission_key = 'finance.approve_capex' where organisation_id = org and permission_key = 'finance.view' and role_id = (select x.id from public.roles x where x.key = 'fin_reader_' || sfx);

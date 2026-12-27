@@ -10,7 +10,7 @@ import {
   type PlView,
   type Term,
 } from "./profit-loss";
-import { addsToProfit, lineSection, type LineKey } from "./statement";
+import { addsToProfit, lineSection, type LineKey, type StockLabel } from "./statement";
 
 /** The words of the profit and loss, the same on the screen and in a download. `t` is the "finance" namespace. */
 export type Say = (key: string, values?: Record<string, string | number>) => string;
@@ -25,13 +25,21 @@ export const shareWords = (t: Say, c: Cell) =>
   c.margin === "known" ? formatShare(c.marginBp!) : t(`pl.marginWords.${c.margin}`);
 
 const isPart = (key: string) => (PARTS as readonly string[]).includes(key);
+const isStock = (key: string) => key === "stock" || key.startsWith("stock_");
 export const rowName = (t: Say, row: PlRow) =>
   row.kind === "line" && row.key !== "pay"
-    ? t(`lines.${row.key}`)
+    ? t(`${isStock(row.key) && row.cell.stock === "counted" ? "used" : "lines"}.${row.key}`)
     : isPart(row.key)
       ? t(`areas.${row.key}`)
       : t(`pl.rows.${row.key}`);
-export const termName = (t: Say, term: Term) => t(`pl.rows.${term.key}`);
+export const termName = (t: Say, term: Term) =>
+  term.key === "stock" ? stockName(t, term.cell) : t(`pl.rows.${term.key}`);
+/** Stock that was counted is what was used; anything else is what was bought. */
+export const stockName = (t: Say, c: Pick<Cell, "stock">) =>
+  t(c.stock === "counted" ? "used.stock" : "pl.rows.stock");
+/** Beside every gross profit and every line of stock. */
+export const stockWords = (t: Say, c: { stock?: StockLabel | null }): string[] =>
+  c.stock ? [t(`stockIs.${c.stock}`)] : [];
 /** A profit of a part has the words of every part. */
 const wordsKey = (row: PlRow) => (isPart(row.key) ? "partProfit" : row.key);
 export const marginName = (t: Say, row: PlRow) => t(`pl.margins.${wordsKey(row)}`);
@@ -105,6 +113,11 @@ export function rowNotes(t: Say, row: PlRow, months = false): string[] {
   if (c.unentered.length) {
     const why = unenteredWhy(t, row.kind, c, months);
     if (why) notes.push(why);
+  }
+  if (isStock(row.key) || row.key === "grossProfit") {
+    const said = stockWords(t, c);
+    notes.push(...said);
+    if (said.length && c.stock === "estimate") return notes;
   }
   if (c.word === "estimate") notes.push(t("pl.words.estimate"));
   return notes;

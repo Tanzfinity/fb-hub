@@ -49,7 +49,13 @@ describe("the top of the first screens", () => {
       ["EBITDA", "£20,290", "19.5% of sales", "£5,710 below", undefined],
       ["Sales", "£104,000", undefined, "£4,000 above", undefined],
       ["Wages, share of sales", "35.9%", undefined, "£7,310 over", "Budget 30.0%"],
-      ["Food and drink margin", "65.0%", undefined, "1.0 points below", "Budget 66.0%"],
+      [
+        "Food and drink margin",
+        "65.0%",
+        undefined,
+        "1.0 points below",
+        "Estimate, from what was bought. Budget 66.0%",
+      ],
     ]);
   });
 
@@ -155,11 +161,11 @@ describe("the top of the first screens", () => {
     const shut = story([actual[0], actual[1], hidden, actual[3]], budget, null, false);
     // Nothing to look at would be no first screen: it leads with what this person can see and change.
     expect(shut.answer).toBe("Sales of November 2026 are £4,000 above budget.");
-    expect(shut.why).toBe("Stock bought is £2,400 over. Wages and profit are hidden from you.");
+    expect(shut.why).toBe("Stock is £2,400 over. Wages and profit are hidden from you.");
     expect(shut.figures.map((f) => [f.label, f.value, f.against?.words])).toEqual([
       ["Sales", "£104,000", "£4,000 above"],
       ["Food and drink margin", "65.0%", "1.0 points below"],
-      ["Stock bought", "£36,400", "£2,400 over"],
+      ["Stock", "£36,400", "£2,400 over"],
       ["Shared costs", "£10,000", "On budget"],
     ]);
     const unplanned = story([actual[0], actual[1], hidden, actual[3]], null, null, false);

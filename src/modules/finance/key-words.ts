@@ -1,7 +1,7 @@
 import { formatPence } from "@/core/money";
 import type { Section } from "@/lib/report-file/model";
 import type { KeyGroup, KeyRow, Unit, Value, Why } from "./key-figures";
-import { formatShare, unenteredWords, type Say } from "./pl-words";
+import { formatShare, stockWords, unenteredWords, type Say } from "./pl-words";
 
 /** The words of the key figures, the same on the screen and in a download. `t` is the "finance" namespace. Pure. */
 export type NameOf = (place: string) => string;
@@ -22,11 +22,12 @@ export function whyWords(t: Say, why: Why, nameOf: NameOf): string {
   });
 }
 
-/** What to know beside a figure that is shown: costs that are not in it, and a property without rooms that is. */
+/** What to know beside a figure that is shown: whether stock was counted, costs that are not in it, and a property without rooms that is. */
 export const besideWords = (t: Say, r: KeyRow, nameOf: NameOf): string[] =>
   r.now.value === null
     ? []
     : [
+        ...stockWords(t, r),
         ...(r.unentered.length ? [unenteredWords(t, r.unentered)] : []),
         ...(r.noRooms.length
           ? [

@@ -1,5 +1,6 @@
 import { Fragment, Suspense } from "react";
 import { getTranslations } from "next-intl/server";
+import Link from "@/components/ui/link";
 import { FactRows } from "@/components/ui/open-row";
 import { TintBox, type BoxTone } from "@/components/ui/tint-box";
 import { cn } from "@/lib/utils";
@@ -63,6 +64,7 @@ export async function ProfitLossTable({
   plan,
   groups,
   several,
+  gross,
 }: {
   id: string;
   title: string;
@@ -77,6 +79,8 @@ export async function ProfitLossTable({
   groups: Group[];
   /** The page adds up more than one month. */
   several: boolean;
+  /** How the gross profit is worked out, for the month on show. */
+  gross?: string;
 }) {
   const t = (await getTranslations("finance")) as unknown as Say;
   const head = "bg-table-head px-3 py-2 text-right text-sm font-semibold";
@@ -127,7 +131,7 @@ export async function ProfitLossTable({
                     <Late {...{ t, view, before, plan, group: g, figure: row.key }} />
                   )}
                   {own ? (
-                    <Rows {...{ t, row, view, before, plan, several }} />
+                    <Rows {...{ t, row, view, before, plan, several, gross }} />
                   ) : (
                     <OnlyBeside {...{ t, row, view, before, plan }} />
                   )}
@@ -162,7 +166,12 @@ function Heading({ span, children }: { span: number; children: React.ReactNode }
   );
 }
 
-function Rows({ row, several, ...shared }: Shared & { row: PlRow; several: boolean }) {
+function Rows({
+  row,
+  several,
+  gross,
+  ...shared
+}: Shared & { row: PlRow; several: boolean; gross?: string }) {
   const { t, view, before, plan } = shared;
   const share = row.kind === "profit";
   const name = rowName(t, row);
@@ -181,7 +190,17 @@ function Rows({ row, several, ...shared }: Shared & { row: PlRow; several: boole
             strong ? "font-bold" : "font-normal md:pl-9",
           )}
         >
-          <span className="break-words">{name}</span>
+          {gross && row.key === "grossProfit" ? (
+            <Link
+              href={gross}
+              title={t("gross.open")}
+              className="text-accent-text relative break-words before:absolute before:-inset-x-2 before:-inset-y-2.5 hover:underline"
+            >
+              {name}
+            </Link>
+          ) : (
+            <span className="break-words">{name}</span>
+          )}
           {notes.length ? (
             <span className="text-muted-foreground block max-w-2xl text-sm font-normal">
               {notes.join(" ")}

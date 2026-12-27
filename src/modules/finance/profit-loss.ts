@@ -5,12 +5,14 @@ import {
   LINE_KEYS,
   lineSection,
   marginBp,
+  stockLabel,
   type Area,
   type Figure,
   type FinRow,
   type LineKey,
   type Section,
   type Statement,
+  type StockLabel,
 } from "./statement";
 
 /**
@@ -49,6 +51,8 @@ export type Cell = {
   unentered: LineKey[];
   /** The months of those. */
   unenteredIn: string[];
+  /** What is known of the stock in it: used, as counted, or only bought. Left out without any. */
+  stock?: StockLabel;
 };
 
 /** The rows that are not a line of the set-up; messages: finance.pl.rows. */
@@ -224,12 +228,19 @@ export function buildView(
       pence,
       word,
       ...share(pence, word, of),
+      ...labelled(own, pence),
       reasons: [...new Set(hidden.map((r) => r.source))],
       missing: LINE_KEYS.filter((k) => gaps.some((r) => r.line === k)),
       months: [...new Set(gaps.map((r) => r.month))].sort(),
       unentered: word === "hidden" ? [] : LINE_KEYS.filter((k) => none.some((r) => r.line === k)),
       unenteredIn: word === "hidden" ? [] : [...new Set(none.map((r) => r.month))].sort(),
     };
+  };
+  /** The label belongs to stock and to what is left after it; pay is no less an estimate for it. */
+  const labelled = (list: FinRow[], pence: number | null): Pick<Cell, "stock"> => {
+    const stock =
+      pence === null ? null : stockLabel(list.filter((r) => lineSection(r.line) === "stock"));
+    return stock ? { stock } : {};
   };
   /** A figure of the statement, with the reasons and gaps of the rows it is made of. */
   const figure = (f: Figure, made: (r: FinRow) => boolean, of = st.sales, whole = true): Cell => {
@@ -241,6 +252,7 @@ export function buildView(
       pence: f.pence,
       word,
       ...share(f.pence, word, of),
+      ...labelled(list, f.pence),
       reasons:
         word !== "hidden" ? [] : from.reasons.length ? from.reasons : ["accounts_not_matched"],
       missing: [...lines],

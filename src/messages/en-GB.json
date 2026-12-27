@@ -1096,7 +1096,8 @@
         "takings": "Takings",
         "financeCapex": "CAPEX",
         "financeCount": "Count a till",
-        "financeDays": "Daily close"
+        "financeDays": "Daily close",
+        "financeGross": "Gross profit"
       },
       "integrations": "Integrations"
     },
@@ -9856,6 +9857,10 @@
             "title": "When there are words instead of an amount",
             "body": "<b>Missing</b>: nobody has entered it. <b>None entered</b>: the same, for a cost that the budget has. It isn't compared with the budget, and neither is a total with it in. If it was £0, choose <b>Nothing was spent</b> on the Finance overview. <b>Not connected</b>: the part of Taventra Hub that counts it is off. <b>Choose a source</b>: two places have an amount. <b>Estimate</b>: worked out, such as wages from hours. <b>Hidden</b>: it holds wages that you can't see, and the reason stands beside it. A profit that needs a missing amount says what is missing. Nothing unknown is ever shown as £0. Changes to hours or pay can take up to 15 minutes to show."
           },
+          "gross": {
+            "title": "See how the gross profit is worked out",
+            "body": "Choose <b>Gross profit</b> in the table, or in <b>Key figures</b>. The page shows the stock at the start, what was bought, sent back to suppliers and left at the end, for food, drink and both together. <b>Counted</b>: stock was counted and signed off at the start and the end of the month. <b>Estimate</b>: one of them is missing, so it goes by what was bought, and the page says which. If you don't count stock in Taventra Hub, choose one property and type what the stock was worth on both days. Food and drink have a margin of their own when the daily close, or you, say how much of the sales was food."
+          },
           "days": {
             "title": "Say which days you were closed",
             "body": "Under <b>Close the month</b>, open the property. Tick the days without takings on which you were closed <m>1</m>, say why, and save <m>2</m>. If you were open, add the takings of that day instead.",
@@ -18162,7 +18167,7 @@
   },
   "finance": {
     "notes": {
-      "purchases_not_stock_used": "Stock is what was bought in the month, not what was used. There is no month-end count yet.",
+      "purchases_not_stock_used": "Some stock is what was bought, not what was used, because it wasn’t counted at the start and the end of the month. The gross profit is then an estimate.",
       "employer_costs_assumed": "Employer National Insurance and pension are worked out from pay, as if everyone were in the pension scheme. Payroll may differ.",
       "employment_allowance_left_out": "The Employment Allowance is not taken off. If your business claims it, employer costs are lower than shown.",
       "stock_some_costs_missing": "Some deliveries have no cost, so purchases are higher than shown.",
@@ -18949,7 +18954,9 @@
       "dayReason": "Give a reason of 2 to 300 letters.",
       "bankedOn": "Choose the day it was banked.",
       "banked": "Type what was banked, more than £0.",
-      "paidOutVat": "The VAT must be less than what was paid."
+      "paidOutVat": "The VAT must be less than what was paid.",
+      "stockValue": "Type what the stock was worth as an amount, £0 or more.",
+      "foodSales": "Type the food sales as an amount that is not more than the food and drink sales."
     },
     "fromAccounts": "{month} comes from the accounts for {places}. What you enter here is kept, but doesn't count in that month.",
     "import": {
@@ -19166,7 +19173,7 @@
       "period": "{from} to {to}",
       "sections": {
         "sales": "Sales, without VAT",
-        "stock": "Stock bought",
+        "stock": "Stock",
         "wages": "Wages",
         "direct": "Other department costs",
         "shared": "Costs shared by the whole business",
@@ -19240,7 +19247,7 @@
       },
       "how": {
         "title": "How this is worked out",
-        "grossProfit": "Sales less the stock that was bought.",
+        "grossProfit": "Sales less the stock that was used. Where stock wasn’t counted at the start and the end of the month, it is what was bought.",
         "gop": "Gross operating profit: what is left after stock, wages, department costs and shared costs. Rent, rates and insurance come after it.",
         "ebitda": "Earnings before interest, tax, depreciation and amortisation. Here it is after rent. It is not cash: loan repayments, tax and big purchases are not in it.",
         "adjustedEbitda": "EBITDA with the costs that were marked as one-off added back.",
@@ -19457,7 +19464,7 @@
         "costPerRoom": "Wages and costs of Rooms ÷ rooms sold",
         "covers": "Guests served, from the takings",
         "spendPerHead": "Food and drink sales ÷ covers",
-        "fbGrossProfit": "Food and drink sales less its stock bought",
+        "fbGrossProfit": "Food and drink sales less the stock for them",
         "fbGrossMargin": "Gross profit ÷ food and drink sales × 100",
         "primeCost": "Its stock and wages ÷ its sales × 100",
         "wages": "Wages, employer costs and agency staff ÷ sales × 100",
@@ -19839,7 +19846,7 @@
       "rest": "The rest of the month is counted at budget.",
       "is": {
         "sales": "Sales are {words}.",
-        "stock": "Stock bought is {words}.",
+        "stock": "Stock is {words}.",
         "wages": "Wages are {words}.",
         "direct": "Other department costs are {words}.",
         "shared": "Shared costs are {words}.",
@@ -19847,7 +19854,7 @@
       },
       "groups": {
         "sales": "Sales",
-        "stock": "Stock bought",
+        "stock": "Stock",
         "wages": "Wages",
         "direct": "Other department costs",
         "shared": "Shared costs",
@@ -19933,7 +19940,7 @@
         "none": "Nothing needs you for {month}.",
         "ebitda": "Profit is below budget",
         "wages": "Wages are above budget",
-        "stock": "Stock bought is above budget",
+        "stock": "Stock is above budget",
         "direct": "Other department costs are above budget",
         "shared": "Shared costs are above budget",
         "property": "Property costs are above budget",
@@ -21586,7 +21593,168 @@
         "changed": "{n, plural, one {# day} other {# days}} changed after closing",
         "bank": "{amount} not banked",
         "done": "Every day is signed.",
-        "failed": "The daily close did not load. Open this page again in a moment."
+        "failed": "The daily close did not load. Open this page again in a moment.",
+        "count": "Count your stock before {day}",
+        "countMeta": "So that the gross profit is counted, not an estimate",
+        "countTitle": "Stock count",
+        "countFailed": "The stock counts did not load. Open this page again in a moment."
+      }
+    },
+    "used": {
+      "stock": "Stock used",
+      "stock_food": "Food used",
+      "stock_drink": "Drinks used",
+      "stock_other": "Other goods used"
+    },
+    "stockIs": {
+      "counted": "Counted at the start and the end.",
+      "estimate": "Estimate, from what was bought."
+    },
+    "gross": {
+      "title": "Gross profit",
+      "description": "What is left of food and drink sales after the food and drink that was used.",
+      "open": "How the gross profit is worked out",
+      "label": {
+        "counted": "Counted",
+        "estimate": "Estimate",
+        "accounts": "From accounts"
+      },
+      "yes": "Yes",
+      "no": "No",
+      "notKnown": "Not known",
+      "notSplit": "Not split",
+      "notCounted": "Not counted",
+      "partlyCounted": "Only what was counted at both ends",
+      "noSales": "No sales",
+      "and": "{first} and {last}",
+      "how": "How it is worked out",
+      "withoutVat": "Without VAT",
+      "name": "Amount",
+      "columns": {
+        "food": "Food",
+        "drink": "Drink",
+        "other": "Other goods",
+        "together": "Together"
+      },
+      "rows": {
+        "sales": "Sales",
+        "start": "Stock at the start",
+        "bought": "Bought",
+        "returned": "Sent back to suppliers",
+        "moved": "Moved between properties",
+        "end": "Stock at the end",
+        "used": "Stock used",
+        "usedEstimate": "Stock used, estimate",
+        "profit": "Gross profit",
+        "margin": "Margin"
+      },
+      "figures": {
+        "profit": "Food and drink gross profit",
+        "food": "Food margin",
+        "drink": "Drink margin",
+        "atEnd": "Stock at the end",
+        "used": {
+          "food": "{amount} of food used",
+          "drink": "{amount} of drink used"
+        },
+        "bought": {
+          "food": "Estimate. {amount} of food bought",
+          "drink": "Estimate. {amount} of drink bought"
+        },
+        "less": "{amount} less than at the start",
+        "more": "{amount} more than at the start",
+        "same": "The same as at the start"
+      },
+      "answer": {
+        "counted": "Stock was counted on {start} and {end}.",
+        "countedSome": "Stock was counted at the start and the end of {month}.",
+        "estimate": "This is an estimate: {month} doesn’t have a full count of its stock at the start and the end, so it goes by what was bought.",
+        "open": "{month} isn’t over, so this is an estimate from what was bought so far.",
+        "accounts": "Stock is as your accounts have it.",
+        "unknown": "The gross profit of {month} isn’t known yet.",
+        "nothing": "No food or drink was sold in {month}."
+      },
+      "inside": {
+        "title": "What is inside the stock used",
+        "food": "Food waste recorded",
+        "drink": "Drink waste recorded",
+        "other": "Waste of other goods recorded",
+        "given": "Staff meals and free items",
+        "already": "Already inside, not taken off again"
+      },
+      "goods": {
+        "stock_food": "food",
+        "stock_drink": "drink",
+        "stock_other": "other goods"
+      },
+      "states": {
+        "not_over": "The month isn’t over",
+        "no_count": "No count on {day}",
+        "not_typed": "No value typed for {day}",
+        "not_signed": "The count of {day} isn’t signed off",
+        "left_out": "Items were left out of the count of {day}",
+        "no_cost": "Something in the count of {day} has no cost"
+      },
+      "trust": {
+        "title": "Can I trust this figure?",
+        "about": "About",
+        "word": "Answer",
+        "start": "{goods} at the start",
+        "end": "{goods} at the end",
+        "counted": "Counted at the start and the end",
+        "signed": "Full counts, signed off",
+        "alone": "Signed off by the person who counted",
+        "typed": "Values that your team typed",
+        "accounts": "Stock from your accounts",
+        "accountsMeta": "Taventra shows the amount as it is in the accounts",
+        "kept": "How it was worked out isn’t kept",
+        "keptMeta": "The month was closed before this page was added",
+        "below": "More was left than there was to use",
+        "belowMeta": "{goods}. A delivery may be missing",
+        "soBought": "{why}, so it is what was bought",
+        "bought": "It is what was bought",
+        "costs": "Every item has a cost",
+        "costsMeta": "If one had none, the month would be an estimate",
+        "costsMissing": "{goods} was delivered without a cost",
+        "costsCounted": "Something that was counted has no cost",
+        "late": "Arrived after the month was closed",
+        "lateMeta": "{list}. Not in this figure",
+        "lateMore": "{list} and {count, plural, one {# more} other {# more}}",
+        "count": "Open the stock counts"
+      },
+      "trend": {
+        "food": "Food margin",
+        "together": "Gross profit margin",
+        "month": "Month",
+        "estimate": "{month}, estimate"
+      },
+      "type": {
+        "title": "What was your stock worth?",
+        "about": "Without VAT, at the end of each day below. With both ends typed the gross profit is counted, not an estimate.",
+        "start": "At the end of {day}, the start of the month",
+        "end": "At the end of {day}, the end of the month",
+        "notOver": "The end of the month can be typed once {month} is over.",
+        "stock_food": "Food",
+        "stock_drink": "Drink",
+        "stock_other": "Other goods to sell",
+        "of": "{goods} on {day}",
+        "save": "Save stock values",
+        "saved": "Stock values saved."
+      },
+      "split": {
+        "title": "How much of the sales was food?",
+        "about": "Food and drink sales of {month} are {amount} without VAT. Type the food; the rest is drink. Food and drink then each have a margin.",
+        "food": "Food sales",
+        "save": "Save food sales",
+        "saved": "Food sales saved."
+      },
+      "choose": "Choose one property to type what its stock was worth, or how much of its sales was food.",
+      "file": {
+        "about": "How the gross profit of food and drink is worked out for one month, without VAT. An amount that isn’t known says so and is never shown as £0."
+      },
+      "short": {
+        "counted": "{share}, counted",
+        "estimate": "{share}, estimate"
       }
     }
   }

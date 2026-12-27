@@ -77,6 +77,17 @@ export const loadToClose = cache(
   },
 );
 
+/** Where stock has to be counted in the last days of the month; only where the business counts it. Null: it did not load. */
+export async function loadStockDue(ws: Workspace) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_stock_due", { p_org: ws.organisation.id });
+  if (error) {
+    console.error("stock to count", error.code);
+    return null;
+  }
+  return data;
+}
+
 /** What is to be paid and what events owe. Once for a page: the answer and the lists below it use the same. */
 export const loadMoney = cache(async (ws: Workspace, setup: FinanceSetup) => {
   const today = londonToday();

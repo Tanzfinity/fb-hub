@@ -149,7 +149,7 @@ export async function FinanceTabs({ ws }: { ws: Workspace }) {
   }
   const tabs: SectionTab[] = [
     { href: base, label: t("fiStart"), exact: true },
-    { href: `${base}/profit-and-loss`, label: t("fiProfit") },
+    { href: `${base}/profit-and-loss`, label: t("fiProfit"), also: [`${base}/gross-profit`] },
     budgets,
     // The cash flow for those who may open it (its page sends the others on), the bills for everybody else.
     can(ws, "finance.cash")

@@ -167,6 +167,11 @@ async function Figures({ ws, setup, place, month, span, part, now }: View) {
     before,
     plan: plan?.view ?? null,
     several: from !== to,
+    // One month of food and drink, so not from the year or from another part of the business.
+    gross:
+      from === to && !part && view.parts.some((p) => p.key === "food_drink")
+        ? `/app/${ws.organisation.slug}/finance/gross-profit?${new URLSearchParams({ month: to.slice(0, 7), property: place ?? "all" })}`
+        : undefined,
   };
   const { notes, heldByBusiness } = view.statement;
   const about = [

@@ -8,6 +8,7 @@ import {
   type FinRow,
   type LineKey,
   type Section,
+  type StockLabel,
 } from "./statement";
 
 /**
@@ -109,6 +110,8 @@ export type KeyRow = {
   unentered: LineKey[];
   /** Properties without rooms whose sales and costs are in a figure for each room. */
   noRooms: string[];
+  /** For the figures that hold the stock of food and drink: used, as counted, or an estimate. */
+  stock?: StockLabel;
 };
 
 /** The figures that hold pay: with hidden pay none of them has a value. */
@@ -264,7 +267,17 @@ function unsplit(
     : out("missing", { lines: asked });
 }
 
-type Figures = { values: Record<KeyKey, Value>; unentered: Partial<Record<KeyKey, LineKey[]>> };
+type Figures = {
+  values: Record<KeyKey, Value>;
+  unentered: Partial<Record<KeyKey, LineKey[]>>;
+  stock?: StockLabel;
+};
+/** The figures that hold the stock of food and drink. */
+const HOLD_STOCK: ReadonlySet<KeyKey> = new Set<KeyKey>([
+  "fbGrossProfit",
+  "fbGrossMargin",
+  "primeCost",
+]);
 function figures(v: PlView, n: Counts, actual: PlView = v): Figures {
   const get = (key: string) => findRow(v, key)?.cell;
   const sales = get("sales");
@@ -371,6 +384,7 @@ function figures(v: PlView, n: Counts, actual: PlView = v): Figures {
   };
   return {
     values,
+    stock: food.of("stock")?.stock,
     unentered: {
       goppar: ofGop,
       gop: ofGop,
@@ -393,7 +407,7 @@ function figures(v: PlView, n: Counts, actual: PlView = v): Figures {
 export function foodMargin(
   view: PlView,
   plan: PlView | null,
-): { now: Value; plan: Value | null; unentered: LineKey[] } {
+): { now: Value; plan: Value | null; unentered: LineKey[]; stock?: StockLabel } {
   const none = out("not_set");
   const of = (v: PlView) =>
     figures(v, { sold: none, available: none, covers: none, minutes: none }, view);
@@ -404,6 +418,7 @@ export function foodMargin(
       plan &&
       (alike(view, plan, "fbGrossMargin") ? of(plan).values.fbGrossMargin : out("not_alike")),
     unentered: now.unentered.fbGrossMargin ?? [],
+    ...(now.values.fbGrossMargin.value !== null && now.stock ? { stock: now.stock } : {}),
   };
 }
 
@@ -566,6 +581,7 @@ export function keyFigures(o: KeyInput): { group: KeyGroup; rows: KeyRow[] }[] {
             plan: plan && (alike(o.view, o.plan!, key) ? plan[key] : out("not_alike")),
             unentered: value.why?.key === "hidden" ? [] : (now.unentered[key] ?? []),
             noRooms: key === "trevpar" || key === "goppar" ? noRooms : [],
+            ...(HOLD_STOCK.has(key) && now.stock ? { stock: now.stock } : {}),
           };
         }),
     }));

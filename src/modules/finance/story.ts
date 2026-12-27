@@ -4,7 +4,7 @@ import { foodMargin } from "./key-figures";
 import type { Picture } from "./month-picture";
 import { formatMonth } from "./months";
 import { againstOf, groupOf, type OverviewKey } from "./overview";
-import { formatShare, unenteredWords, type Say } from "./pl-words";
+import { formatShare, stockWords, unenteredWords, type Say } from "./pl-words";
 import { findRow, type PlView } from "./profit-loss";
 
 /** The top of the first screens in words. Pure, so what a screen says can be tested without one. `t` is the "finance" namespace. */
@@ -166,9 +166,12 @@ export function storyOf(
                 },
           note: food.unentered.length
             ? unenteredWords(t, food.unentered)
-            : food.plan?.value != null
-              ? t("overview.budget", { amount: formatShare(food.plan.value) })
-              : undefined,
+            : [
+                ...stockWords(t, food),
+                ...(food.plan?.value != null
+                  ? [t("overview.budget", { amount: formatShare(food.plan.value) })]
+                  : []),
+              ].join(" ") || undefined,
           href: o.links.key,
         },
   ];

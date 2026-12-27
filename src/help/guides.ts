@@ -651,7 +651,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "read-the-profit-and-loss",
-    routes: ["finance/profit-and-loss"],
+    routes: ["finance/profit-and-loss", "finance/gross-profit"],
     section: "modules",
     audience: "managers",
     device: "desktop",
@@ -660,6 +660,7 @@ export const helpGuides: HelpGuide[] = [
       { key: "open", shot: "finance-profit" },
       { key: "read", shot: "finance-profit-how" },
       { key: "words" },
+      { key: "gross" },
       { key: "days", shot: "finance-closed-days" },
       { key: "close" },
       { key: "reopen" },

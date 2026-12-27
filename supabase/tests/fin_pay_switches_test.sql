@@ -234,6 +234,9 @@ begin
     'fin_save_cash_plan select public.fin_save_cash_plan(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, ''{"name": "Loan", "kind": "loan", "money_in": false, "amount_pence": 1, "first_on": "2026-06-02"}'')',
     'fin_end_cash_plan select public.fin_end_cash_plan(@org, (public.fin_cash_setup(@org) -> ''plans'' -> 0 ->> ''id'')::uuid)', 'fin_expect_invoice select public.fin_expect_invoice(@org, @bill, null)',
     'fin_tick_cash select public.fin_tick_cash(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, ''wages'', ''2026-06-02'', true)', 'fin_cash_flow select public.fin_cash_flow(@org) ->> ''today''',
+    -- the gross profit: what stock was worth, and how much of the sales was food
+    'fin_save_stock_value select public.fin_save_stock_value(@org, @loc, ''stock_food'', ''2026-05-31'', 100000)', 'fin_save_stock_value select public.fin_save_stock_value(@org, @loc, ''stock_food'', ''2026-06-30'', 1)',
+    'fin_save_food_split select public.fin_save_food_split(@org, @loc, ''2026-06-01'', null, null)', 'fin_gross_profit select public.fin_gross_profit(@org, @loc, ''2026-06-01'') ->> ''month''',
     -- the daily close: how a property counts its tills
     'fin_save_close_setup select public.fin_save_close_setup(@org, @loc, ''{"from_day": "2026-07-01", "count_window_days": 3}'')',
     'fin_hand_in_count select public.fin_hand_in_count(@org, t.id, ''2026-07-02'', gen_random_uuid(), ''{"notes": {"5000": 3}, "coins_pence": 100, "paid_out": [{"what": "Temp", "pence": 500}]}'') from (select (x ->> ''id'')::uuid as id from jsonb_array_elements(public.fin_close_setup(@org, @loc) -> ''tills'') x limit 1) t',

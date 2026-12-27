@@ -106,6 +106,7 @@ it("food margin beside the budget", () => {
   expect(foodMargin(view(HOUSE), view(HOUSE))).toEqual({
     now: { value: 6_920 },
     plan: { value: 6_920 },
+    stock: "estimate",
     unentered: [],
   });
   expect(

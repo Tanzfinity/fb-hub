@@ -28,6 +28,11 @@ describe("priceFor", () => {
     expect(priceFor(180)).toEqual({ price: "1.80", per: "1" });
     expect(priceFor(0.4)).toEqual({ price: "4.00", per: "1000" });
     expect(priceFor(0)).toEqual({ price: "0.00", per: "1" });
+    // £4.55 for 12, £4.00 for 750 g, £5.00 for 750 g, £0.77 for 2
+    expect(priceFor(37.9167)).toEqual({ price: "4.55", per: "12" });
+    expect(priceFor(0.5333)).toEqual({ price: "4.00", per: "750" });
+    expect(priceFor(0.6667)).toEqual({ price: "5.00", per: "750" });
+    expect(priceFor(38.5)).toEqual({ price: "0.77", per: "2" });
     for (let n = 1; n < 4000; n++) {
       const cost = (n * 37) / 10000;
       const { price, per } = priceFor(cost);

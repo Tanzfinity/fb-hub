@@ -297,7 +297,12 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
         heading: false,
         pages: [
           { key: "finance", path: "/finance" },
-          { key: "financeProfit", path: "/finance/profit-and-loss", show: finance },
+          {
+            key: "financeProfit",
+            path: "/finance/profit-and-loss",
+            show: finance,
+            inside: [{ key: "financeGross", path: "/finance/gross-profit" }],
+          },
           { key: "financeBudgets", path: "/finance/budgets", show: budgets },
           // One entry, two halves: the cash flow for those who may open it, the bills for everybody else.
           {

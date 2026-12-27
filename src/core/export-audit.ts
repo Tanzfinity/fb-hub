@@ -26,6 +26,7 @@ export type ExportKind =
   | "profit_loss"
   | "finance_budget"
   | "key_figures"
+  | "gross_profit"
   | "purchases"
   | "owned_items"
   | "cash_flow";
