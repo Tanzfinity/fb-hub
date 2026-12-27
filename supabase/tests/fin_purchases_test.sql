@@ -255,6 +255,13 @@ begin
   j := pg_temp.as_user(ug, format('select public.fin_purchase_budget(%L, null, %L)', org, date_trunc('year', today)::date))::jsonb;
   if (j ->> 'total')::bigint is distinct from 1580000 or jsonb_array_length(j -> 'items') <> 2 or not exists (select 1 from jsonb_array_elements(j -> 'items') q where q ->> 'name' = 'Beds' and (q ->> 'purchase_id')::uuid = x) then v := v || ' plan ' || j::text; end if;
   if pg_temp.look(ug, org, x) ->> 'budget_pence' is distinct from '1080000' then v := v || ' item amount'; end if;
+  -- a budget of the whole business that plans no purchases does not hide those that the properties planned; one that plans some does
+  insert into private.fin_budgets (organisation_id, location_id, year_start, name, version, status, started_from, approved_at)
+  values (org, null, date_trunc('year', today)::date, 'All', 1, 'approved', 'properties', now()) returning id into w;
+  j := pg_temp.as_user(uo, format('select public.fin_purchase_budget(%L, null, null)', org))::jsonb; if (j ->> 'total')::bigint is distinct from 1580000 then v := v || ' whole budget without purchases ' || (j ->> 'total'); end if;
+  insert into private.fin_budget_capital (budget_id, name, month, area, amount_pence) values (w, 'Everything', date_trunc('month', today)::date, 'shared', 700000);
+  j := pg_temp.as_user(uo, format('select public.fin_purchase_budget(%L, null, null)', org))::jsonb; if (j ->> 'total')::bigint is distinct from 700000 then v := v || ' whole budget ' || (j ->> 'total'); end if;
+  delete from private.fin_budgets q where q.id = w;
   -- the year is the business's own: any day finds it, and none is today's
   update private.fin_settings set year_start_month = 4 where organisation_id = org;
   j := pg_temp.as_user(uo, format('select public.fin_purchase_budget(%L, null, %L)', org, '2027-03-31'))::jsonb; if j ->> 'year' <> '2026-04-01' then v := v || ' year of March ' || (j ->> 'year'); end if;
@@ -282,6 +289,8 @@ begin
   p := pg_temp.okd(ug, uo, org, jsonb_build_object('location_id', loc, 'yearly_benefit_pence', 300000));
   r := pg_temp.as_user(ug, format('select public.fin_save_review(%L, %L, 6, 140000, %L)', org, p, 'Less gas')); if r not like 'ERR:22023%' then v := v || ' not in use ' || r; end if;
   perform pg_temp.move(ug, org, p, 'in_use');
+  -- in use before the first order or bill: what it will cost is still what was expected, never £0
+  j := pg_temp.look(ug, org, p); if (j -> 'cost' ->> 'expected')::bigint is distinct from (j ->> 'cost_pence')::bigint then v := v || ' in use, nothing billed ' || (j ->> 'cost'); end if;
   r := pg_temp.as_user(ug, format('select public.fin_save_review(%L, %L, 6, 140000, %L)', org, p, 'Less gas')); if r <> '' then v := v || ' save ' || r; end if;
   r := pg_temp.as_user(ug, format('select public.fin_save_review(%L, %L, 6, 150000, %L)', org, p, 'Again')); if r not like 'ERR:22023%' then v := v || ' twice ' || r; end if;
   r := pg_temp.as_user(ug, format('select public.fin_save_review(%L, %L, 7, 150000, %L)', org, p, 'Seven')); if r not like 'ERR:22023%' then v := v || ' seven ' || r; end if;

@@ -135,14 +135,21 @@ export async function FinanceTabs({ ws }: { ws: Workspace }) {
   const t = await getTranslations("app.sectionTabs");
   const base = `/app/${ws.organisation.slug}/finance`;
   const budgets = { href: `${base}/budgets`, label: t("fiBudgets") };
-  // Somebody who only fills in or approves budgets has nothing else here.
-  if (!can(ws, "finance.view"))
-    return <SectionTabList tabs={[budgets]} label={t("financeLabel")} />;
+  const capex = { href: `${base}/capex`, label: t("fiCapex") };
+  // Somebody who only fills in budgets, asks or approves has nothing else here.
+  if (!can(ws, "finance.view")) {
+    const some = [
+      ...(can(ws, "finance.budget") || can(ws, "finance.approve_budget") ? [budgets] : []),
+      ...(can(ws, "finance.capex") || can(ws, "finance.approve_capex") ? [capex] : []),
+    ];
+    return <SectionTabList tabs={some.length ? some : [budgets]} label={t("financeLabel")} />;
+  }
   const tabs: SectionTab[] = [
     { href: base, label: t("fiStart"), exact: true },
     { href: `${base}/profit-and-loss`, label: t("fiProfit") },
     budgets,
     { href: `${base}/costs`, label: t("fiCosts") },
+    capex,
     { href: `${base}/key-figures`, label: t("fiKey") },
     {
       href: can(ws, "finance.manage") ? `${base}/setup` : `${base}/sales`,

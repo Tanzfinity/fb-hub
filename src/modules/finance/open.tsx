@@ -34,6 +34,19 @@ export async function budgetGate(ws: Workspace, page: { title: string; next: str
   return twoStep(ws, page);
 }
 
+/** CAPEX: also for people who only ask for big purchases or approve them. The database decides which ones they read. */
+export const canOpenCapex = (ws: Workspace) =>
+  can(ws, "finance.view") || can(ws, "finance.capex") || can(ws, "finance.approve_capex");
+export async function capexGate(ws: Workspace, page: { title: string; next: string }) {
+  requireModule(ws, "finance");
+  if (!canOpenCapex(ws)) requirePermission(ws, "finance.view");
+  return twoStep(ws, page);
+}
+/** Some page of Finance, for its layout. */
+export function requireSomeFinance(ws: Workspace) {
+  if (!canOpenBudgets(ws) && !canOpenCapex(ws)) requirePermission(ws, "finance.view");
+}
+
 async function twoStep(ws: Workspace, page: { title: string; next: string }) {
   if (ws.user.aal === "aal2") return null;
   const t = await getTranslations("finance.twoStep");

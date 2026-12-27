@@ -13,6 +13,7 @@ import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
 import { AddProperty } from "@/modules/finance/components/add-property";
 import { OverviewForm } from "@/modules/finance/components/overview-form";
+import { AssetsFromForm } from "@/modules/finance/components/asset-list";
 import { PaymentsFromForm } from "@/modules/finance/components/payments-from-form";
 import { MonthBar } from "@/modules/finance/components/month-bar";
 import {
@@ -83,7 +84,7 @@ export default async function FinanceSetupPage({
   const location = properties.find((l) => l.id === place);
   /** Choices that no figure waits for, beside the questions. */
   const extra = setup.whole_business
-    ? (["payments", "overview"] as const).find((k) => k === sp.step)
+    ? (["payments", "owned", "overview"] as const).find((k) => k === sp.step)
     : undefined;
   // A property manager's answers save one by one; only the whole business has questions to tick off.
   const form = setup.whole_business ? (
@@ -114,7 +115,7 @@ export default async function FinanceSetupPage({
             active: s === step && !extra,
           })),
           ...(setup.whole_business
-            ? (["payments", "overview"] as const).map((k) => ({
+            ? (["payments", "owned", "overview"] as const).map((k) => ({
                 href: `${base}?step=${k}`,
                 label: t(`${k}.tab`),
                 active: extra === k,
@@ -131,6 +132,17 @@ export default async function FinanceSetupPage({
             <PaymentsFromForm
               orgSlug={slug}
               from={setup.settings.payments_from}
+              months={monthOptions(londonToday(), 24, 0)}
+            />
+          </BoxBody>
+        </TintBox>
+      ) : extra === "owned" ? (
+        <TintBox heading="h2" tone="mauve" title={t("owned.title")}>
+          <BoxBody>
+            <p className="max-w-3xl">{t("owned.hint")}</p>
+            <AssetsFromForm
+              orgSlug={slug}
+              from={setup.settings.assets_from}
               months={monthOptions(londonToday(), 24, 0)}
             />
           </BoxBody>

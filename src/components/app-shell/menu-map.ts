@@ -48,6 +48,8 @@ const spa = (g: MenuGate) =>
 const finance = (g: MenuGate) => g.modules.has("finance") && g.can("finance.view");
 const budgets = (g: MenuGate) =>
   g.modules.has("finance") && any(g, "finance.view", "finance.budget", "finance.approve_budget");
+const capex = (g: MenuGate) =>
+  g.modules.has("finance") && any(g, "finance.view", "finance.capex", "finance.approve_capex");
 /** Set-up holds them (owner, 27/12/2026). */
 const FINANCE_SETUP = [
   { key: "financeSales", path: "/finance/sales" },
@@ -298,6 +300,7 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
           { key: "financeProfit", path: "/finance/profit-and-loss", show: finance },
           { key: "financeBudgets", path: "/finance/budgets", show: budgets },
           { key: "financeCosts", path: "/finance/costs", show: finance },
+          { key: "financeCapex", path: "/finance/capex", show: capex },
           { key: "financeKey", path: "/finance/key-figures", show: finance },
           {
             key: "financeSetup",

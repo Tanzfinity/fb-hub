@@ -1,4 +1,5 @@
 import Link from "@/components/ui/link";
+import { cn } from "@/lib/utils";
 
 export type Headline = {
   key: string;
@@ -24,17 +25,29 @@ export function Answer({
   why,
   figures,
 }: {
-  answer: string;
+  /** Left out where the page is a list, not a first screen. */
+  answer?: string;
   why?: string;
   figures: Headline[];
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <p className="text-[19px] leading-snug font-bold text-balance break-words">{answer}</p>
-        {why ? <p className="text-muted-foreground mt-1">{why}</p> : null}
-      </div>
-      <dl className="grid grid-cols-2 gap-y-5 lg:grid-cols-4">
+      {answer ? (
+        <div>
+          <p className="text-[19px] leading-snug font-bold text-balance break-words">{answer}</p>
+          {why ? <p className="text-muted-foreground mt-1">{why}</p> : null}
+        </div>
+      ) : null}
+      <dl
+        className={cn(
+          "grid grid-cols-2 gap-y-5",
+          figures.length === 5
+            ? "lg:grid-cols-5"
+            : figures.length === 3
+              ? "lg:grid-cols-3"
+              : "lg:grid-cols-4",
+        )}
+      >
         {figures.map((f) => (
           <div
             key={f.key}

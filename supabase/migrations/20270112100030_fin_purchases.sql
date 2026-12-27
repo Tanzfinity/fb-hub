@@ -229,7 +229,7 @@ language sql security definer set search_path = '' as $$
   insert into private.fin_purchase_steps (purchase_id, step, by_person, reason, amount_pence) values (p_id, p_step, (select auth.uid()), nullif(btrim(p_reason), ''), p_pence);
 $$;
 
--- All without VAT. paid: null when payments are not recorded.
+-- All without VAT. paid: null when payments are not recorded. In use with an order or a bill: nothing more is needed; with neither, the bill is still to come.
 create function private.fin_purchase_cost(p private.fin_purchases)
 returns table (billed bigint, on_order bigint, still_needed bigint, expected bigint, paid bigint)
 language sql stable security definer set search_path = '' as $$
@@ -248,7 +248,7 @@ language sql stable security definer set search_path = '' as $$
     from s
   )
   select t.billed, t.on_order, n.needed, t.billed + t.on_order + n.needed, t.paid
-  from t cross join lateral (select case when p.stage in ('in_use', 'closed', 'cancelled') then 0
+  from t cross join lateral (select case when p.stage in ('closed', 'cancelled') or (p.stage = 'in_use' and t.billed + t.on_order <> 0) then 0
                                          else greatest(0, coalesce(p.expected_pence, p.cost_pence) - t.billed - t.on_order) end::bigint as needed) n;
 $$;
 
@@ -606,8 +606,9 @@ begin
   v_year := coalesce(p_year, private.org_today(p_org));
   v_year := (date_trunc('month', v_year) - make_interval(months => (extract(month from v_year)::integer - s.year_start_month + 12) % 12))::date;
   if p_location is null and private.fin_whole_business(p_org) then v_ids := array_remove(array[private.fin_budget_of(p_org, null, v_year)], null); end if;
-  if coalesce(cardinality(v_ids), 0) = 0 then
-    v_ids := array(select b from private.fin_locations(p_org) l cross join lateral private.fin_budget_of(p_org, l, v_year) b where b is not null and (p_location is null or l = p_location));
+  -- a budget of the whole business without one purchase in it does not hide the purchases that the properties planned
+  if not exists (select 1 from private.fin_budget_capital c where c.budget_id = any (v_ids)) then
+    v_ids := coalesce(v_ids, '{}') || array(select b from private.fin_locations(p_org) l cross join lateral private.fin_budget_of(p_org, l, v_year) b where b is not null and (p_location is null or l = p_location));
   end if;
   return jsonb_build_object(
     'year', v_year, 'whole', private.fin_whole_business(p_org), 'assets_from', s.assets_from, 'payments_from', s.payments_from, 'capex_min_pence', s.capex_min_pence,

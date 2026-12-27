@@ -122,6 +122,8 @@ export function FigureTable({
                       // An amount or a short word stays in one piece.
                       typeof c.value === "string" && c.value.length <= 16 && "whitespace-nowrap",
                       c.tone && TONE[c.tone],
+                      // Nothing to say in this column: on a phone its name would stand alone.
+                      c.value === "" && "max-md:hidden",
                     )}
                   >
                     {i > 0 ? (

@@ -121,7 +121,7 @@ describe("the menus", () => {
         "Team: Staff, New starters, Skills matrix, Qualifications",
         "Payroll: Pay & payroll, Sickness cost, HR access log",
       ],
-      ["Finance", ": Finance, Profit and loss, Budgets, Bills, Key figures, Finance set-up"],
+      ["Finance", ": Finance, Profit and loss, Budgets, Bills, CAPEX, Key figures, Finance set-up"],
       [
         "Safety & Compliance",
         "Food safety: Food safety, Cleaning, Delivery checks, HACCP plan, Inspection records",
@@ -181,6 +181,7 @@ describe("the menus", () => {
     ["/finance", ["finance"], ["finance.view"]],
     ["/finance/profit-and-loss", ["finance"], ["finance.view"]],
     ["/finance/budgets", ["finance"], ["finance.view", "finance.budget", "finance.approve_budget"]],
+    ["/finance/capex", ["finance"], ["finance.view", "finance.capex", "finance.approve_capex"]],
     ["/finance/key-figures", ["finance"], ["finance.view"]],
     ["/finance/costs", ["finance"], ["finance.view"]],
   ];
@@ -192,24 +193,27 @@ describe("the menus", () => {
     if (any.length) expect(paths({ modules: mods, perms: [] })).not.toContain(p);
   });
 
-  it("Finance is hidden without finance.view, but for Budgets to those who draft or approve them", () => {
+  it("Finance is hidden without finance.view, but for Budgets and CAPEX to those who draft, ask or approve", () => {
     const others = ["finance.bills", "finance.manage"];
     const at = (p: Person) => paths(p).filter((x) => x.startsWith("/finance"));
     expect(at({ perms: [...others, "pay.manage", "org.manage"] })).toEqual([]);
     for (const one of ["finance.budget", "finance.approve_budget"])
       expect(at({ perms: [...others, one] })).toEqual(["/finance/budgets"]);
+    for (const one of ["finance.capex", "finance.approve_capex"])
+      expect(at({ perms: [...others, one] })).toEqual(["/finance/capex"]);
     expect(at({ modules: EVERY_MODULE.filter((m) => m !== "finance") })).toEqual([]);
     expect(at({ modules: ["finance"], perms: ["finance.view", "finance.bills"] })).toEqual([
       "/finance",
       "/finance/profit-and-loss",
       "/finance/budgets",
       "/finance/costs",
+      "/finance/capex",
       "/finance/key-figures",
       // Set-up, for somebody who may only type sales and read the accounts.
       "/finance/sales",
     ]);
     const manager = at({ modules: ["finance"], perms: ["finance.view", "finance.manage"] });
-    expect(manager).toHaveLength(6);
+    expect(manager).toHaveLength(7);
     expect(manager.at(-1)).toBe("/finance/setup");
     // Someone limited to their departments: only the budget they may be asked to fill in.
     expect(at({ scope: menuPagesFor({ kinds: ["kitchen", "management"], spa: true }) })).toEqual([

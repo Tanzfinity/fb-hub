@@ -25,7 +25,9 @@ export type ExportKind =
   | "dish_costing"
   | "profit_loss"
   | "finance_budget"
-  | "key_figures";
+  | "key_figures"
+  | "purchases"
+  | "owned_items";
 
 /**
  * Records a download in the audit log: who, what, which week or period and
