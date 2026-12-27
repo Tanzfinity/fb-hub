@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { NewMenu } from "@/components/app-shell/new-menu";
 import { newItemsFor, type NewItemKey } from "@/components/app-shell/new-menu-items";
-import { PhoneTiles } from "@/components/app-shell/phone-tiles";
+import { PhoneFirstTiles } from "@/components/app-shell/phone-first-page";
 import { managerTiles } from "@/components/app-shell/phone-tiles-shape";
 import { loadMenus } from "@/components/app-shell/workspace-menus";
 import { PageHelp } from "@/components/help/page-help";
@@ -11,26 +11,17 @@ import { Checking, WaitForItems } from "../_dashboard/open-items";
 import { Count } from "./needs-you";
 import { HomePhoneCards } from "./phone-cards";
 
-/** Content lines up with the first page's header: 24 px from the edge, 16 px up to 400 px wide. */
-export const PHONE_SIDE = "min-[401px]:max-sm:px-2";
-
 /** The light from the top right and the 3D tiles: the first thing on a phone's Home. */
 export async function PhoneHomeTiles({ ctx }: { ctx: DashCtx }) {
   const [{ base, menus }, t] = await Promise.all([loadMenus(ctx.ws), getTranslations("app.menus")]);
   return (
-    <div className={`${PHONE_SIDE} pt-2 md:hidden`}>
-      <div
-        aria-hidden
-        className="phone-glow phone-glow-below absolute -inset-x-4 -top-4 -z-10 h-[410px] sm:-inset-x-8"
-      />
-      <PhoneTiles
-        label={t("tiles")}
-        tiles={managerTiles(menus, {
-          settings: t("settings"),
-          allPages: { href: `${base}/more`, label: t("allPages"), icon: "more" },
-        })}
-      />
-    </div>
+    <PhoneFirstTiles
+      label={t("tiles")}
+      tiles={managerTiles(menus, {
+        settings: t("settings"),
+        allPages: { href: `${base}/more`, label: t("allPages"), icon: "more" },
+      })}
+    />
   );
 }
 

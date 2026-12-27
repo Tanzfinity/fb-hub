@@ -3094,6 +3094,8 @@
     "todayShiftTime": "{start}–{end}",
     "clockInNow": "Clock in",
     "clockGoTo": "Clock out or take a break",
+    "clockOutShort": "Clock out or break",
+    "yourDay": "Your day",
     "toDoTitle": "To do now",
     "toDoNone": "Nothing to do right now.",
     "toDoMore": "{count, plural, one {# more} other {# more}}",

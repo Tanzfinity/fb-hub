@@ -28,7 +28,8 @@ import {
   TODAY_CARDS,
 } from "./cards";
 import { NeedsYou, SECTION, SECTION_TITLE } from "./needs-you";
-import { PHONE_SIDE, PhoneHomeCards, PhoneHomeTiles } from "./phone-home";
+import { PHONE_SIDE } from "@/components/app-shell/phone-first-page";
+import { PhoneHomeCards, PhoneHomeTiles } from "./phone-home";
 import { TODAY_BOXES, TodayBox } from "./today";
 
 /**

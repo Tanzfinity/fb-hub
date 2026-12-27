@@ -6,6 +6,7 @@ import {
   PhoneCardLine,
   PhoneCards,
 } from "@/components/app-shell/phone-card";
+import { PhoneRetry } from "@/components/app-shell/phone-first-page";
 import { Skeleton } from "@/components/ui/feedback";
 import { groupWork, WORK_GROUPS, workCount } from "@/core/my-work";
 import { nowMs } from "@/core/time";
@@ -18,17 +19,9 @@ import { briefingHref, briefingsHere } from "./phone-cards-shape";
 
 const baseOf = (ctx: DashCtx) => `/app/${ctx.ws.organisation.slug}`;
 
-/** A full page load, so nothing kept from the failed read is used again. */
 async function Retry({ ctx }: { ctx: DashCtx }) {
   const t = await getTranslations("app.home.figures");
-  return (
-    <a
-      href={baseOf(ctx)}
-      className="relative flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
-    >
-      {t("retry")}
-    </a>
-  );
+  return <PhoneRetry href={baseOf(ctx)} label={t("retry")} />;
 }
 
 /**
