@@ -118,30 +118,24 @@ export default async function CashSetupPage({
                       today={today}
                     />
                   ) : null}
-                  <section
-                    aria-label={t(cash.accounts.length ? "balance.addAnother" : "balance.addTitle")}
-                    className="flex flex-col gap-3"
-                  >
-                    <h3 className="font-bold">
-                      {t(cash.accounts.length ? "balance.addAnother" : "balance.addTitle")}
-                    </h3>
-                    <AccountForm
-                      key={cash.accounts.length}
-                      {...at}
-                      first={cash.accounts.length === 0}
-                    />
-                  </section>
-                  {cash.accounts.map((a) => (
-                    <section
-                      key={a.id}
-                      aria-label={t("balance.account", { name: a.name })}
-                      className="border-border flex flex-col gap-3 border-t pt-5"
-                    >
-                      <h3 className="font-bold">{t("balance.account", { name: a.name })}</h3>
-                      <AccountForm {...at} account={a} />
-                      <CloseAccountForm {...at} account={a} />
+                  {cash.accounts.length ? (
+                    <div className="divide-border border-border divide-y rounded-(--radius-box) border">
+                      {cash.accounts.map((a) => (
+                        <Fold key={a.id} title={t("balance.change", { name: a.name })}>
+                          <AccountForm {...at} account={a} />
+                          <CloseAccountForm {...at} account={a} />
+                        </Fold>
+                      ))}
+                      <Fold key={`new-${cash.accounts.length}`} title={t("balance.addAnother")}>
+                        <AccountForm {...at} />
+                      </Fold>
+                    </div>
+                  ) : (
+                    <section aria-label={t("balance.addTitle")} className="flex flex-col gap-3">
+                      <h3 className="font-bold">{t("balance.addTitle")}</h3>
+                      <AccountForm {...at} first />
                     </section>
-                  ))}
+                  )}
                 </div>
               </OpenRow>
               <OpenRow {...row("sales", s.sales_from && t(`sales.word.${s.sales_from}`))}>
@@ -233,5 +227,16 @@ export default async function CashSetupPage({
         </>
       )}
     </div>
+  );
+}
+
+function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details>
+      <summary className="hover:bg-surface-muted flex min-h-11 cursor-pointer items-center px-4 font-semibold">
+        {title}
+      </summary>
+      <div className="flex flex-col gap-5 px-4 pt-2 pb-5">{children}</div>
+    </details>
   );
 }

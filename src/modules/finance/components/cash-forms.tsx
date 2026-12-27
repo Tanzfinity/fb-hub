@@ -72,7 +72,7 @@ export function AccountForm({
         </Field>
       </div>
       <SubmitButton variant={first ? "primary" : "secondary"} className="self-start">
-        {account ? t("change", { name: account.name }) : t("add")}
+        {account ? t("saveAccount") : t("add")}
       </SubmitButton>
     </ActionForm>
   );
