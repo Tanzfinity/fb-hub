@@ -114,17 +114,35 @@ export function unansweredLines(
 
 const BESIDE: ReadonlySet<string> = new Set<LineKey>(["memo_waste", "memo_one_off"]);
 
-export type StockLabel = "counted" | "estimate";
+/** Every word but "counted" is an estimate, with its reason; messages: finance.stockIs. */
+export const STOCK_LABELS = ["counted", "estimate", "cost", "added", "unknown"] as const;
+export type StockLabel = (typeof STOCK_LABELS)[number];
 /**
- * Whether stock is what was used, counted at both ends of the month, or an estimate from what was bought. null: from accounts, which
- * have their own way, or nothing. It goes by the source, so a month that was closed before stock was counted says it too.
+ * Whether stock is what was used, counted at both ends of the month, or an estimate: from what was bought ("estimate"), because
+ * something has no cost ("cost") or came without a delivery ("added"), or because a line is not known ("unknown"). null: from
+ * accounts, which have their own way, or nothing. It goes by the source, so a month that was closed before stock was counted says it too.
  */
-export function stockLabel(rows: Pick<FinRow, "amountPence" | "source">[]): StockLabel | null {
+export function stockLabel(
+  rows: Pick<FinRow, "amountPence" | "source" | "status">[],
+): StockLabel | null {
   const own = rows.filter(
     (r) => r.amountPence !== null && !r.source.startsWith("accounts") && !isNothing(r),
   );
-  return own.length === 0 ? null : own.every(isCounted) ? "counted" : "estimate";
+  if (rows.some(isUnknown)) return rows.some((r) => r.amountPence !== null) ? "unknown" : null;
+  if (own.length === 0) return null;
+  const rest = own.filter((r) => !isCounted(r));
+  if (!rest.length) return "counted";
+  return rest.every(isAdded)
+    ? "added"
+    : rest.every((r) => isAdded(r) || lacksCost(r))
+      ? "cost"
+      : "estimate";
 }
+/** Nothing says how much of a line of stock was used: no amount, and no question for anybody. The totals are without it, and say so. */
+export const isUnknown = (r: Pick<FinRow, "status">) => r.status === "not_known";
+/** Counted at both ends, and something came in without a delivery. */
+const isAdded = (r: Pick<FinRow, "source">) => r.source.endsWith("_added");
+const lacksCost = (r: Pick<FinRow, "source">) => r.source.endsWith("_some_costs_missing");
 const isCounted = (r: Pick<FinRow, "source">) => r.source.endsWith("_counted");
 const isNothing = (r: Pick<FinRow, "amountPence" | "source">) =>
   r.amountPence === 0 && !isCounted(r);
@@ -170,6 +188,7 @@ export type RowStatus =
   | "choose_source"
   | "held_by_business"
   | "hidden"
+  | "not_known"
   /** The budget has this cost and nobody entered anything (profit-loss.ts, unenteredRows): never a row of the database. */
   | "not_entered";
 
@@ -255,6 +274,7 @@ const minus = (a: Sum, ...rest: Sum[]) => rest.reduce((t, b) => plus(t, b, -1), 
 function rowState(row: FinRow): FigureState {
   if (row.status === "hidden") return "hidden";
   if (row.status === "held_by_business") return "ok";
+  if (isUnknown(row)) return "estimate";
   if (row.amountPence === null) return "incomplete";
   return row.status === "ok" || row.status === "estimate" ? row.status : "incomplete";
 }
@@ -391,11 +411,12 @@ export function buildStatement(rows: FinRow[], inUse?: (month: string) => string
         section(r) === "stock" &&
         r.amountPence !== null &&
         !r.source.startsWith("accounts") &&
-        !isCounted(r),
+        !isCounted(r) &&
+        !isAdded(r),
     ),
     employer_costs_assumed: fromClock,
     employment_allowance_left_out: fromClock,
-    stock_some_costs_missing: rows.some((r) => r.source.startsWith("stock_some_costs_missing")),
+    stock_some_costs_missing: rows.some(lacksCost),
     events_not_completed: rows.some((r) => r.source === "events_not_completed"),
     spa_not_completed: rows.some((r) => r.source === "spa_not_completed"),
     before_costs_held_by_business: held.size > 0,

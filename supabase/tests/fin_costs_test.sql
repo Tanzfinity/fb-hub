@@ -235,7 +235,12 @@ begin
   -- C15 a credit note for stock is taken while Stock counts the purchases; an ordinary stock bill is not
   v := '';
   r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'stock_food', 'area', 'food_drink', 'is_credit', true, 'net_pence', 300)); if r like 'ERR%' then v := v || ' ' || r; end if;
-  if pg_temp.cost(org, loc, '2026-03-01', 'stock_food') is distinct from -300 then v := v || ' counted as ' || coalesce(pg_temp.cost(org, loc, '2026-03-01', 'stock_food')::text, 'none'); end if;
+  -- alone it says nothing of what was used, which is never minus; beside a delivery it comes off
+  if pg_temp.cost(org, loc, '2026-03-01', 'stock_food') is not null then v := v || ' alone ' || pg_temp.cost(org, loc, '2026-03-01', 'stock_food'); end if;
+  with i as (insert into public.st_items (organisation_id, location_id, name, category, unit, unit_cost_pence) values (org, loc, 'Flour C15', 'food', 'each', 100) returning *)
+  insert into public.st_movements (organisation_id, location_id, item_id, kind, quantity_change, quantity_after, unit_cost_pence, occurred_at) select org, loc, i.id, 'delivery', 10, 10, 100, '2026-03-05 09:00+00' from i;
+  if pg_temp.cost(org, loc, '2026-03-01', 'stock_food') is distinct from 700 then v := v || ' counted as ' || coalesce(pg_temp.cost(org, loc, '2026-03-01', 'stock_food')::text, 'none'); end if;
+  delete from public.st_movements m using public.st_items i where i.id = m.item_id and i.location_id = loc and i.name = 'Flour C15'; delete from public.st_items i where i.location_id = loc and i.name = 'Flour C15';
   if v = '' then passed := passed + 1; else fails := fails || ('C15' || v); end if;
 
   -- C16 typed sales of a month: who may, what is accepted, and never into the figure of another source

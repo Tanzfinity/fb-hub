@@ -2,6 +2,7 @@ import { addMonths } from "./months";
 import { isPayLine, type FinanceSetup } from "./setup";
 import {
   buildStatement,
+  isUnknown,
   LINE_KEYS,
   lineSection,
   marginBp,
@@ -29,6 +30,7 @@ export const WORDS = [
   "choose_source",
   "held_by_business",
   "not_entered",
+  "not_known",
   "not_matched",
   "incomplete",
   "hidden",
@@ -51,9 +53,15 @@ export type Cell = {
   unentered: LineKey[];
   /** The months of those. */
   unenteredIn: string[];
+  /** The lines of stock in it that are not known: it is without them, an estimate, and not compared with anything. */
+  unknown: LineKey[];
   /** What is known of the stock in it: used, as counted, or only bought. Left out without any. */
   stock?: StockLabel;
 };
+
+/** An amount that is without something: nothing says better or worse of it. */
+export const isPartial = (c: Pick<Cell, "unentered" | "unknown">) =>
+  c.unentered.length > 0 || c.unknown.length > 0;
 
 /** The rows that are not a line of the set-up; messages: finance.pl.rows. */
 export const PL_ROWS = [
@@ -209,6 +217,7 @@ export function buildView(
     const none = list.filter(notEntered);
     const own = (whole ? list.filter(counted) : list).filter((r) => !notEntered(r));
     const known = own.filter((r) => r.amountPence !== null);
+    const unknown = own.filter(isUnknown);
     const gap = GAPS.find((g) => own.some((r) => r.status === g));
     const gaps = own.filter((r) => GAPS.some((g) => g === r.status));
     const hidden = own.filter((r) => r.status === "hidden");
@@ -218,8 +227,10 @@ export function buildView(
         (own.length === 0 && none.length > 0
           ? "not_entered"
           : own.length > 0 && known.length === 0
-            ? "held_by_business"
-            : own.some((r) => r.status === "estimate")
+            ? unknown.length
+              ? "not_known"
+              : "held_by_business"
+            : unknown.length || own.some((r) => r.status === "estimate")
               ? "estimate"
               : "ok"));
     const pence =
@@ -234,6 +245,7 @@ export function buildView(
       months: [...new Set(gaps.map((r) => r.month))].sort(),
       unentered: word === "hidden" ? [] : LINE_KEYS.filter((k) => none.some((r) => r.line === k)),
       unenteredIn: word === "hidden" ? [] : [...new Set(none.map((r) => r.month))].sort(),
+      unknown: word === "hidden" ? [] : LINE_KEYS.filter((k) => unknown.some((r) => r.line === k)),
     };
   };
   /** The label belongs to stock and to what is left after it; pay is no less an estimate for it. */
@@ -259,6 +271,7 @@ export function buildView(
       months: [],
       unentered: word === "hidden" ? [] : from.unentered,
       unenteredIn: word === "hidden" ? [] : from.unenteredIn,
+      unknown: word === "hidden" ? [] : from.unknown,
     };
   };
   const needs = (k: LineKey, made: (r: FinRow) => boolean) =>
@@ -300,6 +313,7 @@ export function buildView(
             months: months.filter((m) => !answered.has(m)),
             unentered: [],
             unenteredIn: [],
+            unknown: [],
           },
         },
       ];
@@ -534,6 +548,12 @@ export function gapsOf(v: PlView): LineKey[] {
 /** The budgeted costs that nobody entered. */
 export function unenteredOf(v: PlView): LineKey[] {
   const open = new Set(allRows(v).flatMap((r) => r.cell.unentered));
+  return LINE_KEYS.filter((k) => open.has(k));
+}
+
+/** The lines of stock that nothing is known of. */
+export function unknownOf(v: PlView): LineKey[] {
+  const open = new Set(allRows(v).flatMap((r) => r.cell.unknown));
   return LINE_KEYS.filter((k) => open.has(k));
 }
 

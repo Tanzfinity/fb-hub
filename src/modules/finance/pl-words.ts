@@ -3,6 +3,7 @@ import { addMonths, formatMonth } from "./months";
 import {
   findRow,
   gapsOf,
+  isPartial,
   misplaced,
   PARTS,
   type Cell,
@@ -28,15 +29,17 @@ const isPart = (key: string) => (PARTS as readonly string[]).includes(key);
 const isStock = (key: string) => key === "stock" || key.startsWith("stock_");
 export const rowName = (t: Say, row: PlRow) =>
   row.kind === "line" && row.key !== "pay"
-    ? t(`${isStock(row.key) && row.cell.stock === "counted" ? "used" : "lines"}.${row.key}`)
+    ? t(`${isStock(row.key) && isUsed(row.cell) ? "used" : "lines"}.${row.key}`)
     : isPart(row.key)
       ? t(`areas.${row.key}`)
       : t(`pl.rows.${row.key}`);
 export const termName = (t: Say, term: Term) =>
   term.key === "stock" ? stockName(t, term.cell) : t(`pl.rows.${term.key}`);
-/** Stock that was counted is what was used; anything else is what was bought. */
-export const stockName = (t: Say, c: Pick<Cell, "stock">) =>
-  t(c.stock === "counted" ? "used.stock" : "pl.rows.stock");
+/** Stock that was counted is what was used, also when that is not known; anything else is what was bought. */
+const isUsed = (c: Pick<Cell, "stock" | "word">) =>
+  c.stock === "counted" || c.stock === "added" || c.word === "not_known";
+export const stockName = (t: Say, c: Pick<Cell, "stock" | "word">) =>
+  t(isUsed(c) ? "used.stock" : "pl.rows.stock");
 /** Beside every gross profit and every line of stock. */
 export const stockWords = (t: Say, c: { stock?: StockLabel | null }): string[] =>
   c.stock ? [t(`stockIs.${c.stock}`)] : [];
@@ -80,6 +83,14 @@ const names = (t: Say, lines: LineKey[]) => lines.map((k) => t(`lines.${k}`)).jo
 /** "Nothing entered for Marketing, Card fees." */
 export const unenteredWords = (t: Say, lines: LineKey[]) =>
   t("pl.meta.unenteredLines", { lines: names(t, lines) });
+/** "Not known: Drinks used." */
+export const unknownWords = (t: Say, lines: LineKey[]) =>
+  t("pl.meta.unknownLines", { lines: lines.map((k) => t(`used.${k}`)).join(", ") });
+/** What an amount is without. */
+export const withoutWords = (t: Say, c: Pick<Cell, "unentered" | "unknown">): string[] => [
+  ...(c.unentered.length ? [unenteredWords(t, c.unentered)] : []),
+  ...(c.unknown.length ? [unknownWords(t, c.unknown)] : []),
+];
 /** Why a row is not compared; none for a line that says it already. */
 function unenteredWhy(t: Say, kind: PlRow["kind"], c: Cell, months: boolean): string | null {
   if (kind !== "line") return unenteredWords(t, c.unentered);
@@ -114,10 +125,12 @@ export function rowNotes(t: Say, row: PlRow, months = false): string[] {
     const why = unenteredWhy(t, row.kind, c, months);
     if (why) notes.push(why);
   }
+  if (c.word === "not_known") notes.push(t("pl.meta.not_known"));
+  else if (c.unknown.length) notes.push(unknownWords(t, c.unknown));
   if (isStock(row.key) || row.key === "grossProfit") {
     const said = stockWords(t, c);
     notes.push(...said);
-    if (said.length && c.stock === "estimate") return notes;
+    if (said.length && c.stock !== "counted") return notes;
   }
   if (c.word === "estimate") notes.push(t("pl.words.estimate"));
   return notes;
@@ -168,7 +181,7 @@ export function differenceOf(
   if (now?.word === "hidden" || plan?.word === "hidden") return none(t("pl.words.hidden"));
   if (view.open) return none(t("pl.budget.open"));
   // Which cost it is, and in which months, stands in the notes of the row.
-  if (now?.unentered.length) return none(t("pl.budget.notCompared"));
+  if (now && isPartial(now)) return none(t("pl.budget.notCompared"));
   const elsewhere = misplaced(view, planView, row);
   if (elsewhere.length)
     return {

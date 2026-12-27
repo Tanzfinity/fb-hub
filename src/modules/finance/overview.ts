@@ -1,4 +1,4 @@
-import { findRow, type Cell, type PlView } from "./profit-loss";
+import { findRow, isPartial, type Cell, type PlView } from "./profit-loss";
 import { HIDDEN_REASONS } from "./statement";
 
 /** The overview of a month: the groups of the profit and loss beside the budget, for the first screens. Pure. */
@@ -31,7 +31,7 @@ const counted = (c: Cell) => (c.word === "held_by_business" ? 0 : c.pence);
 
 export function againstOf(key: OverviewKey, now: Cell, plan: Cell): Against {
   const [a, b] = [counted(now), counted(plan)];
-  if (a === null || b === null || now.unentered.length) return { pence: null, verdict: null };
+  if (a === null || b === null || isPartial(now)) return { pence: null, verdict: null };
   const pence = a - b;
   const good = key === "sales" || key === "ebitda" ? pence : -pence;
   return { pence, verdict: pence === 0 ? "same" : good > 0 ? "better" : "worse" };

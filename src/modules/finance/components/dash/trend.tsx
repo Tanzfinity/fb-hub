@@ -6,6 +6,7 @@ import { pounds, shortPounds } from "../../dash-words";
 import { trendOf } from "../../month-picture";
 import { addMonths, formatMonth, monthsBetween } from "../../months";
 import { groupOf } from "../../overview";
+import { isPartial } from "../../profit-loss";
 import type { MonthPicture } from "../../picture-load";
 import { loadYearBefore } from "../../picture-load";
 import type { Say } from "../../pl-words";
@@ -52,12 +53,12 @@ export async function Trend({
     seesPay: setup.sees_pay,
     of,
     last: {
-      now: cell.unentered.length ? null : cell.pence,
+      now: isPartial(cell) ? null : cell.pence,
       plan: plan && groupOf(plan, of).pence,
       why:
         cell.word === "hidden"
           ? "hidden"
-          : cell.pence === null || cell.unentered.length
+          : cell.pence === null || isPartial(cell)
             ? "missing"
             : null,
     },

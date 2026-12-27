@@ -8,7 +8,7 @@ import { loadPlan } from "@/modules/finance/budget-load";
 import { planWords } from "@/modules/finance/budget-notes";
 import { addMonths, formatMonth, monthOf, monthsBetween } from "@/modules/finance/months";
 import type { Say } from "@/modules/finance/pl-words";
-import { gapsOf, unenteredOf, type Part } from "@/modules/finance/profit-loss";
+import { gapsOf, unenteredOf, unknownOf, type Part } from "@/modules/finance/profit-loss";
 import {
   profitLossFindings,
   profitLossGlossary,
@@ -105,7 +105,7 @@ export async function profitLossFile(
     ],
     findings: current ? findings : [{ text: t("pl.file.findStale"), problem: true }, ...findings],
     problemCount: inputs.reduce(
-      (n, i) => n + gapsOf(i.view).length + unenteredOf(i.view).length,
+      (n, i) => n + gapsOf(i.view).length + unenteredOf(i.view).length + unknownOf(i.view).length,
       0,
     ),
     sections: inputs.flatMap((i) => profitLossSections(t, i)),

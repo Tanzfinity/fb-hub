@@ -12,8 +12,17 @@ import {
 
 /** Characters in Windows-1252 above 0x7E that are not Latin-1 (all Helvetica can draw). */
 const CP1252_EXTRA = new Set("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ");
-/** Letters that do not decompose under NFD. */
-const FOLD: Record<string, string> = { Ł: "L", ł: "l", Đ: "D", đ: "d", ı: "i", Ħ: "H", ħ: "h" };
+/** Letters that do not decompose under NFD, and the minus of the screens (U+2212). */
+const FOLD: Record<string, string> = {
+  Ł: "L",
+  ł: "l",
+  Đ: "D",
+  đ: "d",
+  ı: "i",
+  Ħ: "H",
+  ħ: "h",
+  "\u2212": "-",
+};
 
 function drawable(ch: string): boolean {
   const c = ch.codePointAt(0)!;
@@ -22,7 +31,7 @@ function drawable(ch: string): boolean {
 
 /**
  * Text Helvetica (WinAnsi) can draw: accents are folded to the base letter, white space
- * becomes a space, anything else (emoji, non-Latin scripts, maths signs) becomes "?".
+ * becomes a space, a minus sign a hyphen, anything else (emoji, non-Latin scripts) becomes "?".
  */
 export function pdfSafe(text: string): string {
   let out = "";

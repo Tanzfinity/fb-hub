@@ -4,8 +4,8 @@ import { foodMargin } from "./key-figures";
 import type { Picture } from "./month-picture";
 import { formatMonth } from "./months";
 import { againstOf, groupOf, type OverviewKey } from "./overview";
-import { formatShare, stockWords, unenteredWords, type Say } from "./pl-words";
-import { findRow, type PlView } from "./profit-loss";
+import { formatShare, stockWords, withoutWords, type Say } from "./pl-words";
+import { findRow, isPartial, type PlView } from "./profit-loss";
 
 /** The top of the first screens in words. Pure, so what a screen says can be tested without one. `t` is the "finance" namespace. */
 
@@ -57,7 +57,7 @@ export function storyOf(
     if (!plan || kind === "so_far") return { answer: t("dash.answer.none", { month }) };
     const { pence } = againstOf("ebitda", ebitda, groupOf(plan, "ebitda"));
     if (pence === null) {
-      const gaps = [...ebitda.missing, ...ebitda.unentered];
+      const gaps = [...ebitda.missing, ...ebitda.unentered, ...ebitda.unknown];
       return groupOf(plan, "ebitda").word === "hidden"
         ? { answer: t("dash.answer.budgetHidden", { month }) }
         : {
@@ -83,17 +83,16 @@ export function storyOf(
   const wagesPlan = plan && groupOf(plan, "wages");
   const food = foodMargin(soFar, plan);
   const points =
-    food.now.value !== null && food.plan?.value != null && !food.unentered.length
+    food.now.value !== null && food.plan?.value != null && !isPartial(food)
       ? food.now.value - food.plan.value
       : null;
   const gop = findRow(now, "gop")!.cell;
   const gopPlan = plan && findRow(plan, "gop")!.cell;
   const gopOff =
-    gop.pence !== null && gopPlan?.pence != null && !gop.unentered.length
+    gop.pence !== null && gopPlan?.pence != null && !isPartial(gop)
       ? gop.pence - gopPlan.pence
       : null;
-  const note = (c: { unentered: Parameters<typeof unenteredWords>[1] }) =>
-    c.unentered.length ? unenteredWords(t, c.unentered) : undefined;
+  const note = (c: Parameters<typeof withoutWords>[1]) => withoutWords(t, c).join(" ") || undefined;
   const cost = (key: "stock" | "shared"): Headline => ({
     key,
     label: t(`dash.groups.${key}`),
@@ -164,8 +163,10 @@ export function storyOf(
                   ),
                   tone: points === 0 ? "quiet" : points > 0 ? "good" : "bad",
                 },
-          note: food.unentered.length
-            ? unenteredWords(t, food.unentered)
+          note: isPartial(food)
+            ? [...withoutWords(t, food), ...(food.unknown.length ? stockWords(t, food) : [])].join(
+                " ",
+              )
             : [
                 ...stockWords(t, food),
                 ...(food.plan?.value != null

@@ -38,6 +38,7 @@ export type KeyCounts = {
 export const WHYS = [
   "hidden",
   "missing",
+  "not_known",
   "not_matched",
   "held",
   "no_sales",
@@ -108,6 +109,8 @@ export type KeyRow = {
   plan: Value | null;
   /** Budgeted costs in it that nobody entered: the figure is without them. */
   unentered: LineKey[];
+  /** Lines of stock in it that are not known: the figure is without them. */
+  unknown: LineKey[];
   /** Properties without rooms whose sales and costs are in a figure for each room. */
   noRooms: string[];
   /** For the figures that hold the stock of food and drink: used, as counted, or an estimate. */
@@ -147,6 +150,7 @@ function amount(c: Cell | undefined): Value {
   if (c.missing.length) return out("missing", { lines: c.missing });
   // Nothing entered adds nothing; the figure says which costs it is without.
   if (c.word === "not_entered") return { value: 0 };
+  if (c.word === "not_known") return out("not_known", { lines: c.unknown });
   if (c.pence === null) return out(c.word === "held_by_business" ? "held" : "missing");
   return { value: c.pence };
 }
@@ -270,6 +274,7 @@ function unsplit(
 type Figures = {
   values: Record<KeyKey, Value>;
   unentered: Partial<Record<KeyKey, LineKey[]>>;
+  unknown: Partial<Record<KeyKey, LineKey[]>>;
   stock?: StockLabel;
 };
 /** The figures that hold the stock of food and drink. */
@@ -350,14 +355,30 @@ function figures(v: PlView, n: Counts, actual: PlView = v): Figures {
       : { value: marginBp(n.sold.value * n.available.per, n.available.value * n.sold.per)! };
   };
   const wages = share(gopTerm("wages"));
-  const without = (...cells: (Cell | undefined)[]) => {
-    const list = new Set(cells.flatMap((c) => c?.unentered ?? []));
-    return LINE_KEYS.filter((k) => list.has(k));
+  /** What each figure is without, of the costs that nobody entered or of the stock that is not known. */
+  const without = (what: "unentered" | "unknown"): Figures["unentered"] => {
+    const of = (...cells: (Cell | undefined)[]) => {
+      const list = new Set(cells.flatMap((c) => c?.[what] ?? []));
+      return LINE_KEYS.filter((k) => list.has(k));
+    };
+    const [gop, ebitda, net] = (["gop", "ebitda", "netProfit"] as const).map((k) => of(get(k)));
+    const stock = of(food.of("stock"));
+    return {
+      goppar: gop,
+      gop,
+      gopMargin: gop,
+      ebitda,
+      ebitdaMargin: ebitda,
+      breakEven: ebitda,
+      netProfit: net,
+      netMargin: net,
+      costPerRoom: of(rooms.of("wages"), rooms.of("direct")),
+      fbGrossProfit: stock,
+      fbGrossMargin: stock,
+      primeCost: of(food.of("stock"), food.of("wages")),
+      wages: of(gopTerm("wages")),
+    };
   };
-  const [ofGop, ofEbitda, ofNet] = (["gop", "ebitda", "netProfit"] as const).map((k) =>
-    without(get(k)),
-  );
-  const ofStock = without(food.of("stock"));
 
   const values = {
     roomsSold: occupancy(),
@@ -385,21 +406,8 @@ function figures(v: PlView, n: Counts, actual: PlView = v): Figures {
   return {
     values,
     stock: food.of("stock")?.stock,
-    unentered: {
-      goppar: ofGop,
-      gop: ofGop,
-      gopMargin: ofGop,
-      ebitda: ofEbitda,
-      ebitdaMargin: ofEbitda,
-      breakEven: ofEbitda,
-      netProfit: ofNet,
-      netMargin: ofNet,
-      costPerRoom: without(rooms.of("wages"), rooms.of("direct")),
-      fbGrossProfit: ofStock,
-      fbGrossMargin: ofStock,
-      primeCost: without(food.of("stock"), food.of("wages")),
-      wages: without(gopTerm("wages")),
-    },
+    unentered: without("unentered"),
+    unknown: without("unknown"),
   };
 }
 
@@ -407,7 +415,13 @@ function figures(v: PlView, n: Counts, actual: PlView = v): Figures {
 export function foodMargin(
   view: PlView,
   plan: PlView | null,
-): { now: Value; plan: Value | null; unentered: LineKey[]; stock?: StockLabel } {
+): {
+  now: Value;
+  plan: Value | null;
+  unentered: LineKey[];
+  unknown: LineKey[];
+  stock?: StockLabel;
+} {
   const none = out("not_set");
   const of = (v: PlView) =>
     figures(v, { sold: none, available: none, covers: none, minutes: none }, view);
@@ -418,6 +432,7 @@ export function foodMargin(
       plan &&
       (alike(view, plan, "fbGrossMargin") ? of(plan).values.fbGrossMargin : out("not_alike")),
     unentered: now.unentered.fbGrossMargin ?? [],
+    unknown: now.unknown.fbGrossMargin ?? [],
     ...(now.values.fbGrossMargin.value !== null && now.stock ? { stock: now.stock } : {}),
   };
 }
@@ -580,6 +595,7 @@ export function keyFigures(o: KeyInput): { group: KeyGroup; rows: KeyRow[] }[] {
                 : value,
             plan: plan && (alike(o.view, o.plan!, key) ? plan[key] : out("not_alike")),
             unentered: value.why?.key === "hidden" ? [] : (now.unentered[key] ?? []),
+            unknown: value.why?.key === "hidden" ? [] : (now.unknown[key] ?? []),
             noRooms: key === "trevpar" || key === "goppar" ? noRooms : [],
             ...(HOLD_STOCK.has(key) && now.stock ? { stock: now.stock } : {}),
           };

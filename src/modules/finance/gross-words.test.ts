@@ -2,7 +2,7 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import messages from "@/messages/en-GB.json";
 import { grossProfit, type StockLine, type WorkedPlace } from "./gross-profit";
-import { figuresOf, grossRows, trendOf, trustOf, type GrossAbout } from "./gross-words";
+import { answerOf, figuresOf, grossRows, trendOf, trustOf, type GrossAbout } from "./gross-words";
 import type { Say } from "./pl-words";
 
 const t = createTranslator({
@@ -234,5 +234,71 @@ describe("the last months", () => {
       title: "Gross profit margin",
       rows: [{ value: "72.5%" }, { value: "72.5%" }],
     });
+  });
+});
+
+describe("what the review asked to be said", () => {
+  const added = {
+    status: "estimate",
+    source: "stock_added",
+    added_pence: 50_000,
+    items_added: true,
+    by_counts: true,
+    used_pence: 3_450_000,
+  } as const;
+  it("an item added without a delivery has its own row, and says why the month is an estimate", () => {
+    const g = worked({ food: added });
+    const row = grossRows(t, g).find((r) => r.key === "added")!;
+    // Everything was counted at both ends, so no row is of a part.
+    expect(grossRows(t, g).flatMap((r) => r.note ?? [])).toEqual([]);
+    expect([row.name, ...row.cells.map((c) => c.value)]).toEqual([
+      "Added without a delivery",
+      "£500",
+      "£0",
+      "£500",
+    ]);
+    expect(trustOf(t, g, about).find((r) => r.key.startsWith("added"))).toMatchObject({
+      title: "Added in Stock without a delivery",
+      meta: "Food. It is in the stock used, and no delivery says where it came from",
+      word: "Estimate",
+    });
+    expect(answerOf(t, g, { open: false })).toBe(
+      "This is an estimate: stock was counted, but something was added in Stock without a delivery.",
+    );
+    expect(figuresOf(t, g, null)[1].note).toBe("Estimate. £34,500 of food used");
+  });
+  it("beside bills it is not added, and still said", () => {
+    const g = worked(
+      { food: { ...added, source: "bills_added", added_pence: 0, used_pence: 3_400_000 } },
+      { owner: "bills" },
+    );
+    expect(grossRows(t, g).some((r) => r.key === "added")).toBe(false);
+    expect(trustOf(t, g, about).find((r) => r.key.startsWith("added"))?.meta).toBe(
+      "Food. The bill has it already, so it isn’t added again",
+    );
+  });
+  it("says which kind of goods had no cost", () => {
+    const g = worked({
+      food: {
+        status: "estimate",
+        source: "stock_some_costs_missing",
+        costs_missing: true,
+        no_cost: ["returned", "moved"],
+        by_counts: false,
+      },
+    });
+    expect(trustOf(t, g, about).find((r) => r.key === "costs")).toMatchObject({
+      meta: "Food was sent back without a cost. Food was moved without a cost",
+      word: "No",
+    });
+    expect(answerOf(t, g, { open: false })).toBe(
+      "This is an estimate: something in November 2026 has no cost.",
+    );
+    // It was counted, so "Not counted" would be untrue.
+    expect(
+      grossRows(t, g)
+        .find((r) => r.key === "start")!
+        .cells.map((c) => c.value),
+    ).toEqual(["Not used", "£13,800", "£13,800"]);
   });
 });

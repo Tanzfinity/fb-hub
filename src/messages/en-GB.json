@@ -18170,7 +18170,7 @@
       "purchases_not_stock_used": "Some stock is what was bought, not what was used, because it wasn’t counted at the start and the end of the month. The gross profit is then an estimate.",
       "employer_costs_assumed": "Employer National Insurance and pension are worked out from pay, as if everyone were in the pension scheme. Payroll may differ.",
       "employment_allowance_left_out": "The Employment Allowance is not taken off. If your business claims it, employer costs are lower than shown.",
-      "stock_some_costs_missing": "Some deliveries have no cost, so purchases are higher than shown.",
+      "stock_some_costs_missing": "Some goods that were delivered, sent back or moved have no cost, so the stock used is an estimate.",
       "events_not_completed": "Some past events are not marked as completed. Their sales may be missing.",
       "spa_not_completed": "Some past treatments are not marked as completed. Their price is included.",
       "before_costs_held_by_business": "This profit is before costs held by the business. The business pays them for this property, so they are not taken off here."
@@ -19221,7 +19221,8 @@
         "not_matched": "Not matched",
         "incomplete": "Not complete",
         "hidden": "Hidden",
-        "not_entered": "None entered"
+        "not_entered": "None entered",
+        "not_known": "Not known"
       },
       "marginWords": {
         "no_sales": "n/a",
@@ -19243,7 +19244,9 @@
         "holdsAccounts": "Hidden because some accounts aren't matched yet and could hold wages.",
         "unenteredLines": "Nothing entered for {lines}.",
         "unenteredIn": "Nothing entered in {months}.",
-        "unenteredSome": "Nothing entered at one or more properties. The overview says which."
+        "unenteredSome": "Nothing entered at one or more properties. The overview says which.",
+        "not_known": "Nothing says how much of it was used: it was not counted at both ends of the month, and none was bought.",
+        "unknownLines": "Not known: {lines}."
       },
       "how": {
         "title": "How this is worked out",
@@ -19363,7 +19366,8 @@
         "findStale": "The figures could not be brought up to date when this file was made.",
         "worked": "Worked out",
         "budgetShare": "Share, budget",
-        "findUnentered": "Nothing entered for {lines}. The budget has them, so nothing with them in is compared."
+        "findUnentered": "Nothing entered for {lines}. The budget has them, so nothing with them in is compared.",
+        "findUnknown": "Not known: {lines}. The totals are without them, and nothing with them in is compared."
       },
       "budget": {
         "column": "Budget",
@@ -19507,7 +19511,8 @@
         "not_set": "It isn't set.",
         "not_alike": "It can't be compared.",
         "not_split_at": "At {places} the records have this in one sum for several parts of the business: {lines}.",
-        "none_entered": "Nothing is entered for {lines} at {places}."
+        "none_entered": "Nothing is entered for {lines} at {places}.",
+        "not_known": "Not known: {lines}. Nothing says how much of the stock was used."
       },
       "noRooms": "{count, plural, one {{places} has no rooms, and its} other {{places} have no rooms, and their}} sales and costs are in this figure too.",
       "tableTitle": "Figures of {month}"
@@ -21608,7 +21613,10 @@
     },
     "stockIs": {
       "counted": "Counted at the start and the end.",
-      "estimate": "Estimate, from what was bought."
+      "estimate": "Estimate, from what was bought.",
+      "cost": "Estimate, because something has no cost.",
+      "added": "Estimate, because something was added in Stock without a delivery.",
+      "unknown": "Estimate, because not all of the stock used is known."
     },
     "gross": {
       "title": "Gross profit",
@@ -21624,6 +21632,7 @@
       "notKnown": "Not known",
       "notSplit": "Not split",
       "notCounted": "Not counted",
+      "notUsed": "Not used",
       "partlyCounted": "Only what was counted at both ends",
       "noSales": "No sales",
       "and": "{first} and {last}",
@@ -21639,9 +21648,10 @@
       "rows": {
         "sales": "Sales",
         "start": "Stock at the start",
+        "added": "Added without a delivery",
         "bought": "Bought",
         "returned": "Sent back to suppliers",
-        "moved": "Moved between properties",
+        "moved": "Moved in or out",
         "end": "Stock at the end",
         "used": "Stock used",
         "usedEstimate": "Stock used, estimate",
@@ -21661,6 +21671,10 @@
           "food": "Estimate. {amount} of food bought",
           "drink": "Estimate. {amount} of drink bought"
         },
+        "usedEstimate": {
+          "food": "Estimate. {amount} of food used",
+          "drink": "Estimate. {amount} of drink used"
+        },
         "less": "{amount} less than at the start",
         "more": "{amount} more than at the start",
         "same": "The same as at the start"
@@ -21672,7 +21686,10 @@
         "open": "{month} isn’t over, so this is an estimate from what was bought so far.",
         "accounts": "Stock is as your accounts have it.",
         "unknown": "The gross profit of {month} isn’t known yet.",
-        "nothing": "No food or drink was sold in {month}."
+        "nothing": "No food or drink was sold in {month}.",
+        "added": "This is an estimate: stock was counted, but something was added in Stock without a delivery.",
+        "cost": "This is an estimate: something in {month} has no cost.",
+        "partly": "This is an estimate: nothing says how much {goods} was used, so its cost is left out."
       },
       "inside": {
         "title": "What is inside the stock used",
@@ -21715,12 +21732,20 @@
         "bought": "It is what was bought",
         "costs": "Every item has a cost",
         "costsMeta": "If one had none, the month would be an estimate",
-        "costsMissing": "{goods} was delivered without a cost",
         "costsCounted": "Something that was counted has no cost",
         "late": "Arrived after the month was closed",
         "lateMeta": "{list}. Not in this figure",
         "lateMore": "{list} and {count, plural, one {# more} other {# more}}",
-        "count": "Open the stock counts"
+        "count": "Open the stock counts",
+        "added": "Added in Stock without a delivery",
+        "addedMeta": "{goods}. It is in the stock used, and no delivery says where it came from",
+        "addedInBill": "{goods}. The bill has it already, so it isn’t added again",
+        "noCost": {
+          "bought": "{goods} was delivered without a cost",
+          "added": "{goods} was added in Stock without a cost",
+          "returned": "{goods} was sent back without a cost",
+          "moved": "{goods} was moved without a cost"
+        }
       },
       "trend": {
         "food": "Food margin",

@@ -10,7 +10,9 @@ import {
 } from "./gross-profit";
 import { foodMargin, keyFigures } from "./key-figures";
 import { besideWords } from "./key-words";
-import { rowName, rowNotes, type Say } from "./pl-words";
+import { expectedMonth, type SoFar } from "./month-so-far";
+import { amountWords, differenceOf, rowName, rowNotes, type Say } from "./pl-words";
+import { profitLossFindings, type FileInput } from "./profit-loss-file";
 import { buildView, findRow } from "./profit-loss";
 import { buildStatement, type FinRow } from "./statement";
 
@@ -288,6 +290,170 @@ describe("the word beside the gross profit wherever it is used", () => {
   });
 });
 
+/** Drink that was counted at one end, or moved or sent back, with none bought: public.fin_profit_and_loss() has a row that says so. */
+const unknown = (list: FinRow[]): FinRow[] =>
+  list.map((r) =>
+    r.line === "stock_drink"
+      ? { ...r, amountPence: null, status: "not_known", source: "stock" }
+      : r,
+  );
+describe("a line of stock that is not known", () => {
+  const list = unknown(rows("stock_counted"));
+  const PARTLY = "Estimate, because not all of the stock used is known.";
+  const row = (key: string) => findRow(view(list), key)!;
+  it("Profit and loss says Not known for the line, and estimate for what is left without it", () => {
+    expect(row("stock_drink").cell).toMatchObject({ pence: null, word: "not_known" });
+    expect(amountWords(t, row("stock_drink").cell)).toBe("Not known");
+    expect(row("grossProfit").cell).toMatchObject({ pence: 14_600_000, word: "estimate" });
+    expect(rowNotes(t, row("grossProfit"))).toEqual(["Not known: Drinks used.", PARTLY]);
+    expect(rowNotes(t, row("stock_food"))).toEqual(["Counted at the start and the end."]);
+    expect(buildStatement(list, () => ["house"]).missing).not.toContain("stock_drink");
+  });
+  it("Gross profit has the same amounts and the same word", () => {
+    const held = line({
+      end_pence: null,
+      end_state: "no_count",
+      used_pence: null,
+      status: "not_known",
+    });
+    const g = grossProfit(month(place({ split: null }, food, held)));
+    expect(g.columns.at(-1)).toMatchObject({ profit: 14_600_000, label: "estimate" });
+    expect(g.columns[1]).toMatchObject({ used: null, start: null, end: null });
+  });
+  it("Key figures and the overview say estimate too, and nothing with it in is compared with the budget", () => {
+    const margin = foodMargin(view(list), view(rows("stock_counted")));
+    expect(margin).toMatchObject({
+      now: { value: 8_110 },
+      stock: "unknown",
+      unknown: ["stock_drink"],
+    });
+    const plan = view(rows("budget"));
+    const against = (key: string) =>
+      differenceOf(t, view(list), row(key).cell, plan, row(key)).words;
+    expect(against("stock_food")).toBe("£0.00");
+    expect(["stock_drink", "grossProfit", "ebitda"].map(against)).toEqual(
+      Array(3).fill("Not compared"),
+    );
+  });
+  it("the download names it", () => {
+    const findings = profitLossFindings(t, [
+      {
+        name: null,
+        view: view(list),
+        plan: null,
+        before: null,
+        part: null,
+      } as unknown as FileInput,
+    ]);
+    expect(findings.map((f) => f.text)).toContain(
+      "Not known: Drinks used. The totals are without them, and nothing with them in is compared.",
+    );
+  });
+  it("the forecast of this month takes it from the budget", () => {
+    const x = expectedMonth(list, rows("budget"), {
+      month: NOV,
+      overTo: "2026-11-10",
+      places: [],
+    } as unknown as SoFar);
+    expect(x.atBudget).toContain("stock_drink");
+  });
+});
+
+describe("the profit and loss and the gross profit of the same month", () => {
+  type P = {
+    id: string | null;
+    sales: number | null;
+    food: number | null;
+    drink: number | null;
+    source?: string;
+  };
+  const both = (list: P[]) => {
+    const made = list.map((p) => {
+      const at = (key: string, n: number | null, status: string) => ({
+        line: key,
+        area: "food_drink",
+        amount_pence: n,
+        status,
+        source: p.source ?? (key === "sales_food_drink" ? "typed" : "bills"),
+      });
+      return {
+        location_id: p.id,
+        locked: false,
+        late: [],
+        rows: [
+          at("sales_food_drink", p.sales, p.sales === null ? "missing" : "ok"),
+          at("stock_food", p.food, "ok"),
+          at("stock_drink", p.drink, p.drink === null ? "not_known" : "ok"),
+        ],
+      } satisfies WorkedPlace;
+    });
+    const list2 = made.flatMap((p) =>
+      p.rows.map((r) => ({
+        locationId: p.location_id,
+        month: NOV,
+        area: r.area,
+        line: r.line,
+        amountPence: r.amount_pence,
+        status: r.status,
+        source: r.source,
+      })),
+    ) as FinRow[];
+    const v = buildView(list2, { place: null, seesPay: true, inUse: () => [] });
+    const terms = v.parts.find((r) => r.key === "food_drink")!.terms!;
+    const of = (key: string) => terms.find((x) => x.key === key)!.cell.pence;
+    const [sales, stock] = [of("sales"), of("stock")];
+    const g = grossProfit(month(...made)).columns.at(-1)!;
+    return {
+      pl: { sales, used: stock, profit: sales === null || stock === null ? null : sales - stock },
+      gross: { sales: g.sales, used: g.used, profit: g.profit },
+      margin: foodMargin(v, null).now.value,
+      g,
+    };
+  };
+  const house = { id: "house", sales: 100_000, food: 20_000, drink: 10_000 };
+  it.each<[string, P[], number | null]>([
+    ["two properties", [house, { ...house, id: "bar" }], 140_000],
+    ["one without a figure of its sales", [house, { ...house, id: "bar", sales: null }], null],
+    ["one whose drink is not known", [house, { ...house, id: "bar", drink: null }], 150_000],
+    ["one whose drink is not known, alone", [{ ...house, drink: null }], 80_000],
+
+    ["the accounts of the business", [{ ...house, id: null, source: "accounts" }], 70_000],
+  ])("agree: %s", (_, list, profit) => {
+    const x = both(list);
+    expect(x.gross).toEqual(x.pl);
+    expect(x.gross.profit).toBe(profit);
+    expect(x.g.margin).toBe(x.margin);
+  });
+});
+
+describe("something was added in Stock without a delivery", () => {
+  const added = line({
+    ...food,
+    status: "estimate",
+    source: "stock_added",
+    added_pence: 50_000,
+    items_added: true,
+    by_counts: true,
+    used_pence: 3_450_000,
+  });
+  it("has a row of its own, and the column still adds up", () => {
+    const g = grossProfit(month(place({}, added)));
+    expect(g).toMatchObject({ label: "estimate", why: "added" });
+    const [f] = g.columns;
+    expect(f).toMatchObject({ label: "estimate", added: 50_000, start: 980_000, end: 840_000 });
+    expect(f.start! + f.added! + f.bought! - f.returned! + f.moved! - f.end!).toBe(f.used);
+  });
+  it("Profit and loss calls it used, and an estimate for that reason", () => {
+    const list = rows("stock_added", "estimate");
+    const gross = findRow(view(list), "grossProfit")!;
+    expect(rowName(t, findRow(view(list), "stock_food")!)).toBe("Food used");
+    expect(rowNotes(t, gross)).toEqual([
+      "Estimate, because something was added in Stock without a delivery.",
+    ]);
+    expect(buildStatement(list, () => ["house"]).notes).not.toContain("purchases_not_stock_used");
+  });
+});
+
 describe("drink is in stock and none was bought in a month that isn't over", () => {
   it("is not known, and never £0", () => {
     const over = { status: "estimate", source: "stock", end_state: "not_over" } as const;
@@ -296,7 +462,7 @@ describe("drink is in stock and none was bought in a month that isn't over", () 
       ...over,
       start_pence: 1_350_000,
       end_pence: null,
-      status: "none",
+      status: "not_known",
       used_pence: null,
     });
     const g = grossProfit({
@@ -305,7 +471,7 @@ describe("drink is in stock and none was bought in a month that isn't over", () 
         {
           location_id: "house",
           locked: false,
-          rows: [sales(18_000_000), used("stock_food", bought)],
+          rows: [sales(18_000_000), used("stock_food", bought), used("stock_drink", held)],
           late: [],
           owner: "stock",
           counts: true,
@@ -327,7 +493,7 @@ describe("drink is in stock and none was bought in a month that isn't over", () 
       end_pence: null,
       end_state: "no_count",
       end_on: null,
-      status: "none",
+      status: "not_known",
       used_pence: null,
     });
     const g = grossProfit({
@@ -336,7 +502,7 @@ describe("drink is in stock and none was bought in a month that isn't over", () 
         {
           location_id: "house",
           locked: false,
-          rows: [sales(18_000_000), used("stock_food", food)],
+          rows: [sales(18_000_000), used("stock_food", food), used("stock_drink", held)],
           late: [],
           owner: "stock",
           counts: true,

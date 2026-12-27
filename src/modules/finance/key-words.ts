@@ -1,7 +1,8 @@
 import { formatPence } from "@/core/money";
 import type { Section } from "@/lib/report-file/model";
+import { isStockLine } from "./gross-profit";
 import type { KeyGroup, KeyRow, Unit, Value, Why } from "./key-figures";
-import { formatShare, stockWords, unenteredWords, type Say } from "./pl-words";
+import { formatShare, stockWords, withoutWords, type Say } from "./pl-words";
 
 /** The words of the key figures, the same on the screen and in a download. `t` is the "finance" namespace. Pure. */
 export type NameOf = (place: string) => string;
@@ -16,7 +17,9 @@ export function whyWords(t: Say, why: Why, nameOf: NameOf): string {
   if (why.key === "missing" && !why.lines?.length) return t("key.why.missingAny");
   if (why.key === "held" && !why.lines?.length) return t("key.why.heldAny");
   return t(`key.why.${why.key}`, {
-    lines: (why.lines ?? []).map((l) => t(`lines.${l}`)).join(", "),
+    lines: (why.lines ?? [])
+      .map((l) => t(`${why.key === "not_known" && isStockLine(l) ? "used" : "lines"}.${l}`))
+      .join(", "),
     places: (why.places ?? []).map(nameOf).join(", "),
     days: why.days ?? 0,
   });
@@ -28,7 +31,7 @@ export const besideWords = (t: Say, r: KeyRow, nameOf: NameOf): string[] =>
     ? []
     : [
         ...stockWords(t, r),
-        ...(r.unentered.length ? [unenteredWords(t, r.unentered)] : []),
+        ...withoutWords(t, r),
         ...(r.noRooms.length
           ? [
               t("key.noRooms", {

@@ -4,7 +4,13 @@ import type { Section } from "@/lib/report-file/model";
 import type { Headline } from "./components/dash/headline";
 import { pounds } from "./dash-words";
 import { exact } from "./day-words";
-import type { Column, Gap, GrossProfit, StockLineKey } from "./gross-profit";
+import {
+  NO_COST,
+  type Column,
+  type Gap,
+  type GrossProfit,
+  type StockLineKey,
+} from "./gross-profit";
 import { addMonths, formatMonth } from "./months";
 import { formatShare, type Say } from "./pl-words";
 
@@ -50,10 +56,10 @@ export function grossRows(t: Say, g: GrossProfit): GrossTableRow[] {
     n === null ? quiet(word) : { value: exact(-n || 0) };
   /** Other goods are sold with the food and drink, so their sales have no column of their own. */
   const ofSales = (c: Column, cell: () => GrossCell) => (c.key === "other" ? none : cell());
-  const some = (key: "returned" | "moved") => g.columns.some((c) => c[key]);
+  const some = (key: "added" | "returned" | "moved") => g.columns.some((c) => c[key]);
   /** The start and the end together are only of what was counted: said where something wasn't. */
   const partly = (key: "start" | "end") =>
-    g.label === "estimate" && g.columns.some((c) => c[key] !== null)
+    g.label === "estimate" && g.why !== "added" && g.columns.some((c) => c[key] !== null)
       ? t("gross.partlyCounted")
       : undefined;
   return [
@@ -66,9 +72,12 @@ export function grossRows(t: Say, g: GrossProfit): GrossTableRow[] {
             "start",
             t("gross.rows.start"),
             false,
-            (c) => amount(c.start, "notCounted"),
+            (c) => amount(c.start, c.unused.start ? "notUsed" : "notCounted"),
             partly("start"),
           ),
+          ...(some("added")
+            ? [row("added", t("gross.rows.added"), false, (c) => amount(c.added, "notKnown"))]
+            : []),
           row("bought", t("gross.rows.bought"), false, (c) => amount(c.bought, "notKnown")),
           ...(some("returned")
             ? [
@@ -80,7 +89,13 @@ export function grossRows(t: Say, g: GrossProfit): GrossTableRow[] {
           ...(some("moved")
             ? [row("moved", t("gross.rows.moved"), false, (c) => amount(c.moved, "notKnown"))]
             : []),
-          row("end", t("gross.rows.end"), false, (c) => minus(c.end, "notCounted"), partly("end")),
+          row(
+            "end",
+            t("gross.rows.end"),
+            false,
+            (c) => minus(c.end, c.unused.end ? "notUsed" : "notCounted"),
+            partly("end"),
+          ),
         ]
       : []),
     row("used", usedName(t, g), "soft", (c) => amount(c.used, "notKnown")),
@@ -116,9 +131,12 @@ export function figuresOf(
       note:
         c.used === null
           ? undefined
-          : t(`gross.figures.${isEstimate(c) ? "bought" : "used"}.${key}`, {
-              amount: pounds(c.used),
-            }),
+          : t(
+              `gross.figures.${!isEstimate(c) ? "used" : c.why === "added" ? "usedEstimate" : "bought"}.${key}`,
+              {
+                amount: pounds(c.used),
+              },
+            ),
     };
   };
   const split = at("food")?.margin != null || at("drink")?.margin != null;
@@ -172,12 +190,13 @@ export type GrossAbout = {
 };
 export type Trust = { key: string; title: string; meta: string; word: string; good: boolean };
 
+const list = (t: Say, names: string[]) =>
+  names.length > 1
+    ? t("gross.and", { first: names.slice(0, -1).join(", "), last: names.at(-1)! })
+    : names[0];
 const goods = (t: Say, lines: StockLineKey[]) => {
   const names = lines.map((l) => t(`gross.goods.${l}`));
-  const said =
-    names.length > 1
-      ? t("gross.and", { first: names.slice(0, -1).join(", "), last: names.at(-1)! })
-      : names[0];
+  const said = list(t, names);
   return said.charAt(0).toUpperCase() + said.slice(1);
 };
 /** The day that a count was for: the last of the month before, or of this one. */
@@ -231,6 +250,15 @@ export function trustOf(t: Say, g: GrossProfit, o: GrossAbout): Trust[] {
       meta: t("gross.trust.belowMeta", { goods: goods(t, [b.line]) }),
       ...estimate,
     });
+  for (const a of g.added)
+    rows.push({
+      key: `added ${a.place} ${a.line}`,
+      title: at(a.place, word("trust.added")),
+      meta: t(`gross.trust.${a.inBill ? "addedInBill" : "addedMeta"}`, {
+        goods: goods(t, [a.line]),
+      }),
+      ...estimate,
+    });
   if (o.before?.label && o.before.label !== "accounts") {
     const [first] = o.before.gaps;
     const counted = o.before.label === "counted";
@@ -246,7 +274,7 @@ export function trustOf(t: Say, g: GrossProfit, o: GrossAbout): Trust[] {
       good: counted,
     });
   }
-  if (g.fromStock && g.workings) {
+  if (g.workings && (g.fromStock || g.costsMissing.length)) {
     const uncosted = g.gaps.some((x) => x.state === "no_cost");
     const none = !g.costsMissing.length && !uncosted;
     rows.push({
@@ -255,9 +283,16 @@ export function trustOf(t: Say, g: GrossProfit, o: GrossAbout): Trust[] {
       meta: none
         ? word("trust.costsMeta")
         : g.costsMissing.length
-          ? t("gross.trust.costsMissing", {
-              goods: goods(t, [...new Set(g.costsMissing.map((c) => c.line))]),
-            })
+          ? NO_COST.flatMap((kind) => {
+              const lines = g.costsMissing.filter((c) => c.kinds.includes(kind));
+              return lines.length
+                ? [
+                    t(`gross.trust.noCost.${kind}`, {
+                      goods: goods(t, [...new Set(lines.map((c) => c.line))]),
+                    }),
+                  ]
+                : [];
+            }).join(". ")
           : word("trust.costsCounted"),
       word: word(none ? "yes" : "no"),
       good: none,
@@ -343,6 +378,15 @@ export function answerOf(t: Say, g: GrossProfit, o: { open: boolean }): string {
           end: formatDate(g.dates.end),
         })
       : t("gross.answer.countedSome", { month });
+  if (!o.open && g.why === "unknown")
+    return t("gross.answer.partly", {
+      goods: list(
+        t,
+        g.unknown.map((l) => t(`gross.goods.${l}`)),
+      ),
+    });
+  if (!o.open && (g.why === "added" || g.why === "cost"))
+    return t(`gross.answer.${g.why}`, { month });
   return t(o.open ? "gross.answer.open" : "gross.answer.estimate", { month });
 }
 

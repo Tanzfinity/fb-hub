@@ -36,8 +36,8 @@ export type GrossLoaded = {
   months: { month: string; g: GrossProfit | null }[];
 };
 
-/** The one way to the gross profit: the page and its download. The amounts are those of Key figures. Null: being worked out. */
-export const loadGross = cache(
+/** One month as its own page has it. Null: being worked out. */
+const loadOne = cache(
   async (
     ws: Workspace,
     setup: FinanceSetup,
@@ -45,30 +45,14 @@ export const loadGross = cache(
     place: string | null,
     month: string,
     now: string,
-  ): Promise<GrossLoaded | null> => {
+  ): Promise<Omit<GrossLoaded, "months"> | null> => {
     // First, because it brings the month up to date.
     const key = await loadKeyFigures(ws, setup, place, month, now);
-    if (!key) return null;
-    const earlier = Array.from({ length: TREND - 1 }, (_, i) => addMonths(month, i - TREND + 1));
-    const [worked, ...before] = await Promise.all([
-      loadWorked(ws, place, month),
-      ...earlier.map((m) =>
-        loadWorked(ws, place, m).then(
-          (x) => x && grossProfit(x),
-          (e: unknown) => {
-            console.error("gross profit", e);
-            return null;
-          },
-        ),
-      ),
-    ]);
+    const worked = key && (await loadWorked(ws, place, month));
     if (!worked) return null;
-    const row = key.boxes
-      .find((b) => b.group === "food_drink")
-      ?.rows.find((r) => r.key === "fbGrossProfit");
-    const share = key.boxes
-      .find((b) => b.group === "food_drink")
-      ?.rows.find((r) => r.key === "fbGrossMargin");
+    const rows = key.boxes.find((b) => b.group === "food_drink")?.rows;
+    const row = rows?.find((r) => r.key === "fbGrossProfit");
+    const share = rows?.find((r) => r.key === "fbGrossMargin");
     const names = [...setup.locations, ...setup.closed_locations];
     const why = row?.now.why
       ? whyWords(t, row.now.why, (id) => names.find((l) => l.id === id)?.name ?? "")
@@ -79,16 +63,35 @@ export const loadGross = cache(
       g.columns = g.columns.map((c) =>
         c.key === "together" ? { ...c, profit: null, margin: null } : c,
       );
-    const months = [...earlier.map((m, i) => ({ month: m, g: before[i] })), { month, g }];
+    return { worked, g, why, plan: share?.plan ? { value: share.plan.value } : null, key };
+  },
+);
+
+/** The one way to the gross profit: the page and its download. The amounts are those of Key figures. Null: being worked out. */
+export const loadGross = cache(
+  async (
+    ws: Workspace,
+    setup: FinanceSetup,
+    t: Say,
+    place: string | null,
+    month: string,
+    now: string,
+  ): Promise<GrossLoaded | null> => {
+    const own = await loadOne(ws, setup, t, place, month, now);
+    if (!own) return null;
+    const months: GrossLoaded["months"] = [];
+    // One after the other: the database brings one month of a business up to date at a time.
+    for (let i = 1 - TREND; i < 0; i++) {
+      const m = addMonths(month, i);
+      const x = await loadOne(ws, setup, t, place, m, now).catch((e: unknown) => {
+        console.error("gross profit", e);
+        return null;
+      });
+      months.push({ month: m, g: x?.g ?? null });
+    }
+    months.push({ month, g: own.g });
     // Months before the business began say nothing.
     const first = months.findIndex((m) => m.g && !m.g.nothing);
-    return {
-      worked,
-      g,
-      why,
-      plan: share?.plan ? { value: share.plan.value } : null,
-      key,
-      months: first < 0 ? months.slice(-1) : months.slice(first),
-    };
+    return { ...own, months: first < 0 ? months.slice(-1) : months.slice(first) };
   },
 );

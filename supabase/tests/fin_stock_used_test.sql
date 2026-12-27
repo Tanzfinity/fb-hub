@@ -67,17 +67,21 @@ begin
     create function pg_temp.moves(p_item uuid, p_kind text, p_qty numeric, p_at timestamptz, p_reason text default null, p_cost numeric default null) returns uuid language sql as $b$
       insert into public.st_movements (organisation_id, location_id, item_id, kind, quantity_change, quantity_after, unit_cost_exact, reason, occurred_at, recorded_at)
       select i.organisation_id, i.location_id, i.id, p_kind, p_qty, 0, coalesce(p_cost, i.unit_cost_exact), p_reason, p_at, p_at from public.st_items i where i.id = p_item returning id $b$;
-    -- a count as Stock keeps it: the take, what was counted, and a movement with the cost of that moment
+    -- a count by Stock's own functions, started, counted, handed in and signed as people do it; the clock is moved to p_at afterwards. Nobody named: an owner of the business
     create function pg_temp.counts(p_org uuid, p_loc uuid, p_cat text, p_at timestamptz, p_items jsonb, p_status text default 'approved', p_by uuid default null, p_signed uuid default null) returns uuid language plpgsql as $b$
-      declare t uuid; e record;
+      declare t uuid; e record; r text; q text; v_by uuid := coalesce(p_by, (select m.user_id from public.memberships m join public.roles x on x.id = m.role_id where m.organisation_id = p_org and x.key = 'owner' order by m.created_at limit 1));
       begin
-        insert into public.st_stocktakes (organisation_id, location_id, category, status, started_at, submitted_by, submitted_at, items_counted, items_not_counted, approved_by, approved_at)
-        values (p_org, p_loc, p_cat, p_status, p_at, p_by, p_at, 1, 0, p_signed, case when p_status = 'approved' then p_at end) returning id into t;
-        for e in select i.*, (p_items ->> i.id::text)::numeric as q from public.st_items i where p_items ? i.id::text loop
-          insert into public.st_stocktake_counts (client_id, organisation_id, stocktake_id, item_id, quantity, counted_by, counted_at, received_at) values (gen_random_uuid(), p_org, t, e.id, e.q, p_by, p_at, p_at);
-          insert into public.st_movements (organisation_id, location_id, item_id, kind, quantity_change, quantity_after, unit_cost_exact, stocktake_id, occurred_at, recorded_at)
-          values (p_org, p_loc, e.id, 'count', 0, e.q, e.unit_cost_exact, t, p_at, p_at);
+        t := pg_temp.as_user(v_by, format('select public.st_start_stocktake(%L, %L, %L, gen_random_uuid())', p_org, p_loc, p_cat))::uuid;
+        for e in select * from jsonb_each_text(p_items) loop
+          r := pg_temp.as_user(v_by, format('select public.st_record_count(%L, %L, %L, %s, gen_random_uuid(), null)', p_org, t, e.key, e.value)); if r like 'ERR%' then raise exception 'count: %', r; end if;
         end loop;
+        r := pg_temp.as_user(v_by, format('select public.st_submit_stocktake(%L, %L, null)', p_org, t)); if r like 'ERR%' then raise exception 'hand in: %', r; end if;
+        if p_status = 'approved' then
+          r := pg_temp.as_user(coalesce(p_signed, v_by), format('select public.st_approve_stocktake(%L, %L, null)', p_org, t)); if r like 'ERR%' then raise exception 'sign: %', r; end if;
+        end if;
+        update public.st_stocktakes set started_at = p_at, submitted_at = p_at, approved_at = case when p_status = 'approved' then p_at end where id = t;
+        update public.st_stocktake_counts set counted_at = p_at, received_at = p_at where stocktake_id = t;
+        update public.st_movements set occurred_at = p_at, recorded_at = p_at where stocktake_id = t;
         return t;
       end $b$;
     create function pg_temp.used(p_org uuid, p_loc uuid, p_month date, p_line text) returns jsonb language sql as $b$

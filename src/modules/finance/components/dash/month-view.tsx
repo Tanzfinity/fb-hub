@@ -19,7 +19,7 @@ import { groupOf } from "../../overview";
 import { loadPicture } from "../../picture-load";
 import { formatShare, type Say } from "../../pl-words";
 import { wagesByDay } from "../../story";
-import { misplaced, PARTS } from "../../profit-loss";
+import { isPartial, misplaced, PARTS, type Cell } from "../../profit-loss";
 import type { FinanceSetup } from "../../setup";
 import { FigureTable, type FigureCell } from "../figure-table";
 import { HiddenWhy } from "../hidden-why";
@@ -128,7 +128,7 @@ function Changes({
     );
   const [ebitda, budget] = [groupOf(now, "ebitda"), groupOf(plan, "ebitda")];
   const difference =
-    ebitda.pence !== null && budget.pence !== null && !ebitda.unentered.length
+    ebitda.pence !== null && budget.pence !== null && !isPartial(ebitda)
       ? againstWords(t, "ebitda", ebitda.pence - budget.pence)
       : null;
   const open = kind === "expected";
@@ -153,7 +153,7 @@ function Changes({
               : t(
                   c.now.word === "hidden" || groupOf(plan, c.key).word === "hidden"
                     ? "pl.words.hidden"
-                    : c.now.unentered.length
+                    : isPartial(c.now)
                       ? "overview.against.unentered"
                       : "overview.against.unknown",
                 ),
@@ -211,11 +211,8 @@ function Departments({
     (p) => term(soFar, p, "sales") || profit(now, p) || (plan && profit(plan, p)),
   );
   if (!parts.length) return null;
-  const diff = (
-    a?: { pence: number | null; unentered: unknown[] },
-    b?: { pence: number | null },
-  ) =>
-    (a && (a.pence === null || a.unentered.length)) || b?.pence === null || (!a && !b)
+  const diff = (a?: Pick<Cell, "pence" | "unentered" | "unknown">, b?: { pence: number | null }) =>
+    (a && (a.pence === null || isPartial(a))) || b?.pence === null || (!a && !b)
       ? null
       : (a?.pence ?? 0) - (b?.pence ?? 0);
   const against = (pence: number | null, hidden: boolean): FigureCell =>

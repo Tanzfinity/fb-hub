@@ -2,7 +2,7 @@ import { niceMax } from "@/components/charts/scale";
 import type { SoFar } from "./month-so-far";
 import { againstOf, groupOf, OVERVIEW_ROWS, type Against, type OverviewKey } from "./overview";
 import type { Say } from "./pl-words";
-import type { Cell, PlView } from "./profit-loss";
+import { isPartial, type Cell, type PlView } from "./profit-loss";
 import type { LineKey } from "./statement";
 
 /** Amounts, differences and scales of the first screens. Records keep their pennies; these pages don't. Pure. */
@@ -88,7 +88,7 @@ export function largestLine(
   const [a, b] = [lines(now), lines(plan)];
   let most: { line: LineKey | "pay"; pence: number } | null = null;
   for (const [key, cell] of a) {
-    if (cell.pence === null || cell.unentered.length || b.get(key)?.pence === null) continue;
+    if (cell.pence === null || isPartial(cell) || b.get(key)?.pence === null) continue;
     const pence = cell.pence - (b.get(key)?.pence ?? 0);
     if (pence > 0 && pence > (most?.pence ?? 0)) most = { line: key as LineKey | "pay", pence };
   }

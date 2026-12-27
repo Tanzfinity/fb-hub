@@ -104,6 +104,10 @@ describe("pdfSafe", () => {
 });
 
 describe("toPdfBytes", () => {
+  it("draws a minus as one, so that an amount below £0 is never a question", () => {
+    expect(pdfSafe("\u2212£400")).toBe("-£400");
+  });
+
   it("makes a PDF", async () => {
     const bytes = await toPdfBytes(sample());
     expect(new TextDecoder().decode(bytes.slice(0, 4))).toBe("%PDF");

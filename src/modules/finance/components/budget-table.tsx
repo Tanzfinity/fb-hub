@@ -8,7 +8,7 @@ import { yearName } from "../budget";
 import { changeOf, inThousands, thousands, wholePounds, type BudgetRow } from "../budget-table";
 import { formatMonth } from "../months";
 import { amountWords, formatShare, type Say } from "../pl-words";
-import type { Cell } from "../profit-loss";
+import { isPartial, type Cell } from "../profit-loss";
 
 export type YearBefore = {
   rows: Pick<BudgetRow, "key" | "kind" | "year">[];
@@ -203,7 +203,9 @@ async function Earlier({
 }: Beside & { short: (c: Cell) => string; className: string }) {
   const view = await before.view;
   const then = view?.rows.find((r) => r.key === row.key)?.year;
-  const change = changeOf(row.year.pence, then?.pence ?? null);
+  // Without all of the stock used the year before is too good to go by.
+  const partial = then != null && isPartial(then);
+  const change = partial ? null : changeOf(row.year.pence, then?.pence ?? null);
   const quiet = "text-muted-foreground font-normal";
   return (
     <>
@@ -222,7 +224,7 @@ async function Earlier({
             ? signedShare(change)
             : then?.word === "hidden" || row.year.word === "hidden"
               ? t("pl.words.hidden")
-              : t("pl.marginWords.no_sales")}
+              : t(partial ? "pl.budget.notCompared" : "pl.marginWords.no_sales")}
         </td>
       )}
     </>
@@ -232,7 +234,10 @@ async function Earlier({
 async function PhoneEarlier({ t, row, before }: Beside) {
   const view = await before.view;
   const then = view?.rows.find((r) => r.key === row.key)?.year;
-  const change = before.soFar ? null : changeOf(row.year.pence, then?.pence ?? null);
+  const change =
+    before.soFar || (then && isPartial(then))
+      ? null
+      : changeOf(row.year.pence, then?.pence ?? null);
   const amount = !view ? t("pl.failed") : then ? amountWords(t, then) : t("pl.none");
   return (
     <>

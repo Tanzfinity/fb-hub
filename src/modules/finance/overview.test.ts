@@ -108,6 +108,7 @@ it("food margin beside the budget", () => {
     plan: { value: 6_920 },
     stock: "estimate",
     unentered: [],
+    unknown: [],
   });
   expect(
     foodMargin(view(HOUSE.filter((r) => r.line !== "sales_food_drink")), null).now.why?.key,
@@ -167,6 +168,7 @@ describe("the words of the key figures", () => {
               now: { value: 5_905_090 },
               plan: { value: null, why: { key: "not_set" } },
               unentered: [],
+              unknown: [],
               noRooms: [],
             },
             {
@@ -175,6 +177,7 @@ describe("the words of the key figures", () => {
               now: { value: null, why: { key: "hidden" } },
               plan: { value: 3_820 },
               unentered: [],
+              unknown: [],
               noRooms: [],
             },
           ],

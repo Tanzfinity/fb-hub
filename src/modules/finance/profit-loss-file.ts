@@ -17,6 +17,7 @@ import {
   findRow,
   gapsOf,
   unenteredOf,
+  unknownOf,
   shownRows,
   shownSections,
   type Cell,
@@ -153,6 +154,12 @@ export function profitLossFindings(
     if (none.length)
       add(
         by(t("pl.file.findUnentered", { lines: none.map((l) => t(`lines.${l}`)).join(", ") })),
+        true,
+      );
+    const unknown = unknownOf(view);
+    if (unknown.length)
+      add(
+        by(t("pl.file.findUnknown", { lines: unknown.map((l) => t(`used.${l}`)).join(", ") })),
         true,
       );
     if (plan && view.open) add(t("pl.budget.notOver"));

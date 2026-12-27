@@ -1,4 +1,11 @@
-import { marginBp, stockLabel, type LineKey, type StockLabel } from "./statement";
+import {
+  isUnknown,
+  marginBp,
+  stockLabel,
+  type FinRow,
+  type LineKey,
+  type StockLabel,
+} from "./statement";
 
 /**
  * How the gross profit of food and drink is worked out, from what public.fin_gross_profit() returns: stock at the start, what was
@@ -20,6 +27,10 @@ export const END_STATES = [
 ] as const;
 export type EndState = (typeof END_STATES)[number];
 
+/** The kinds of goods that can be without a cost; messages: finance.gross.trust.noCost. */
+export const NO_COST = ["bought", "added", "returned", "moved"] as const;
+export type NoCost = (typeof NO_COST)[number];
+
 export type StockLine = {
   start_pence: number | null;
   start_state: EndState;
@@ -33,9 +44,16 @@ export type StockLine = {
   end_on: string | null;
   end_alone: boolean;
   used_pence: number | null;
-  status: "ok" | "estimate" | "missing" | "none";
+  status: "ok" | "estimate" | "missing" | "not_known" | "none";
   source: string;
   costs_missing: boolean;
+  /** Which of them; left out, like those below, in a month that was closed before it was kept. */
+  no_cost?: NoCost[];
+  /** What was there when an item was added in Stock without a delivery. £0 beside bills, which have it already. */
+  added_pence?: number;
+  items_added?: boolean;
+  /** Worked out from both ends, so that the parts add up to it; otherwise from what was bought. */
+  by_counts?: boolean;
   below: boolean;
   waste_pence: number;
   given_pence: number;
@@ -72,15 +90,20 @@ export type Column = {
   sales: number | null;
   /** What was counted: null where nothing of it was. */
   start: number | null;
+  added: number | null;
   bought: number | null;
   returned: number | null;
   moved: number | null;
   end: number | null;
+  /** Counted or typed, but not what the amount was worked out from. */
+  unused: { start: boolean; end: boolean };
   used: number | null;
   profit: number | null;
   /** Hundredths of a per cent; null without sales, which is not 0%. */
   margin: number | null;
-  label: StockLabel | "accounts" | null;
+  label: "counted" | "estimate" | "accounts" | null;
+  /** Why it is an estimate. */
+  why: Exclude<StockLabel, "counted"> | null;
 };
 /** Why a line is no more than an estimate. */
 export type Gap = {
@@ -92,6 +115,7 @@ export type Gap = {
 export type GrossProfit = {
   month: string;
   label: Column["label"];
+  why: Column["why"];
   /** Nothing is sold and nothing is bought. */
   nothing: boolean;
   /** Start, bought and end are known to make up the amounts. */
@@ -101,7 +125,11 @@ export type GrossProfit = {
   gaps: Gap[];
   /** More was left than there was to use: a delivery may be missing. */
   below: { place: string | null; line: StockLineKey }[];
-  costsMissing: { place: string | null; line: StockLineKey }[];
+  costsMissing: { place: string | null; line: StockLineKey; kinds: NoCost[] }[];
+  /** An item was added in Stock without a delivery. */
+  added: { place: string | null; line: StockLineKey; inBill: boolean }[];
+  /** Nothing says how much of these was used. */
+  unknown: StockLineKey[];
   alone: boolean;
   typed: boolean;
   /** When stock was counted, where every count was on the same day. */
@@ -123,12 +151,18 @@ const add = (list: (number | null)[]) =>
 const less = (a: number | null, b: number | null) => (a === null || b === null ? null : a - b);
 
 /** Label of the rows: accounts are neither counted here nor an estimate of ours. */
-function labelOf(rows: WorkedRow[]): Column["label"] {
-  const own = rows.filter((r) => r.amount_pence !== null);
-  return (
-    stockLabel(own.map((r) => ({ amountPence: r.amount_pence, source: r.source }))) ??
-    (own.some((r) => r.amount_pence !== 0 && r.source.startsWith("accounts")) ? "accounts" : null)
+function labelOf(rows: WorkedRow[]): Pick<Column, "label" | "why"> {
+  const stock = stockLabel(
+    rows.map((r) => ({
+      amountPence: r.amount_pence,
+      source: r.source,
+      status: r.status as FinRow["status"],
+    })),
   );
+  if (stock === "counted") return { label: stock, why: null };
+  if (stock) return { label: "estimate", why: stock };
+  const accounts = rows.some((r) => r.amount_pence && r.source.startsWith("accounts"));
+  return { label: accounts ? "accounts" : null, why: null };
 }
 
 export function grossProfit(m: WorkedMonth): GrossProfit {
@@ -164,7 +198,10 @@ export function grossProfit(m: WorkedMonth): GrossProfit {
   /** Counted at one end, and nothing that says how much of it was used. */
   const isHeld = (x: (typeof places)[number], line: StockLineKey) => {
     const l = x.p.lines?.[line];
-    return Boolean(!has(x, line) && l?.status === "none" && (l.start_pence || l.end_pence));
+    return (
+      x.stock.some((r) => r.line === line && isUnknown(r as Pick<FinRow, "status">)) ||
+      Boolean(!has(x, line) && l?.status === "none" && (l.start_pence || l.end_pence))
+    );
   };
   const workings =
     places.some((x) => x.p.lines) &&
@@ -172,22 +209,30 @@ export function grossProfit(m: WorkedMonth): GrossProfit {
 
   const column = (line: StockLineKey): Column => {
     const key = NAMES[line];
-    const with_ = places.filter((x) => has(x, line));
+    // As in the profit and loss: what is not known is left out, and what is left is an estimate.
+    const with_ = places.filter((x) => has(x, line) && !isHeld(x, line));
     const all = with_.flatMap((x) => working(x, line) ?? []);
-    const counted = all.filter((l) => l.status === "ok");
+    const counted = all.filter((l) => l.by_counts ?? l.status === "ok");
     const sales = key === "other" ? null : (split?.[key] ?? null);
     const nothing = with_.length === 0;
     const held = nothing && places.some((x) => isHeld(x, line));
     // Sold and never bought, or only held: the cost is not known, which is not £0.
     const used = held || (nothing && sales) ? null : add(with_.map((x) => amount(x, line)));
     const profit = less(sales, used);
-    const of = (f: (l: StockLine) => number | null) => (workings ? add(all.map(f)) : null);
+    const of = (f: (l: StockLine) => number | null) => (workings && !held ? add(all.map(f)) : null);
     const ends = (f: (l: StockLine) => number | null) =>
       !workings || held || (all.length > 0 && !counted.length) ? null : add(counted.map(f));
+    const here = places.flatMap((x) =>
+      has(x, line) || isHeld(x, line) ? (working(x, line) ?? []) : [],
+    );
+    const unused = (at: "start" | "end") =>
+      here.length > 0 && here.every((l) => known(l[`${at}_state`]));
     return {
       key,
       sales,
+      unused: { start: unused("start"), end: unused("end") },
       start: ends((l) => l.start_pence),
+      added: of((l) => l.added_pence ?? 0),
       bought: of((l) => l.bought_pence),
       returned: of((l) => l.returned_pence),
       moved: of((l) => l.moved_pence),
@@ -195,7 +240,7 @@ export function grossProfit(m: WorkedMonth): GrossProfit {
       used,
       profit,
       margin: marginBp(profit, sales),
-      label: labelOf(with_.flatMap((x) => x.stock.filter((r) => r.line === line))),
+      ...labelOf(places.flatMap((x) => x.stock.filter((r) => r.line === line))),
     };
   };
   const lines = STOCK_LINES.map(column);
@@ -207,18 +252,29 @@ export function grossProfit(m: WorkedMonth): GrossProfit {
       x.stock.some((r) => r.area === "shared" && r.amount_pence !== 0) ||
       (x.sales !== 0 && !x.stock.some((r) => r.area === "food_drink")),
   );
-  const used = open ? null : add(places.flatMap((x) => STOCK_LINES.map((line) => amount(x, line))));
+  const amounts = places.flatMap((x) =>
+    STOCK_LINES.flatMap((line) => (isHeld(x, line) ? [] : [amount(x, line)])),
+  );
+  const nothingKnown =
+    places.some((x) => x.stock.length > 0) &&
+    places.every((x) => x.stock.every((r) => isUnknown(r as Pick<FinRow, "status">)));
+  const used = open || nothingKnown ? null : add(amounts);
   const profit = less(sales, used);
-  const sum = (k: "start" | "bought" | "returned" | "moved" | "end") => {
+  const sum = (k: "start" | "added" | "bought" | "returned" | "moved" | "end") => {
     const some = shown.flatMap((c) => c[k] ?? []);
     return workings && some.length ? add(some) : null;
   };
-  const allLabel = labelOf(places.flatMap((x) => x.stock));
+  const all = labelOf(places.flatMap((x) => x.stock));
   const partly = places.some((x) => STOCK_LINES.some((line) => isHeld(x, line)));
   const together: Column = {
     key: "together",
     sales,
+    unused: {
+      start: shown.some((c) => c.unused.start),
+      end: shown.some((c) => c.unused.end),
+    },
     start: sum("start"),
+    added: sum("added"),
     bought: sum("bought"),
     returned: sum("returned"),
     moved: sum("moved"),
@@ -226,7 +282,7 @@ export function grossProfit(m: WorkedMonth): GrossProfit {
     used,
     profit,
     margin: marginBp(profit, sales),
-    label: partly && allLabel === "counted" ? "estimate" : allLabel,
+    ...(partly && all.label === "counted" ? { label: "estimate", why: "unknown" } : all),
   };
 
   const inUse = places.flatMap((x) =>
@@ -262,6 +318,7 @@ export function grossProfit(m: WorkedMonth): GrossProfit {
   return {
     month: m.month,
     label: together.label,
+    why: together.why,
     nothing: places.every((x) => !x.sold.length && !x.stock.length),
     workings,
     columns: [...shown, together],
@@ -269,7 +326,11 @@ export function grossProfit(m: WorkedMonth): GrossProfit {
     below: inUse.filter((x) => x.l.below).map(({ place, line }) => ({ place, line })),
     costsMissing: inUse
       .filter((x) => x.l.costs_missing)
-      .map(({ place, line }) => ({ place, line })),
+      .map(({ place, line, l }) => ({ place, line, kinds: l.no_cost ?? ["bought"] })),
+    added: inUse
+      .filter((x) => x.l.by_counts && x.l.items_added)
+      .map(({ place, line, l }) => ({ place, line, inBill: !l.source.startsWith("stock") })),
+    unknown: STOCK_LINES.filter((line) => places.some((x) => isHeld(x, line))),
     alone: inUse.some(({ l }) => l.start_alone || l.end_alone),
     typed: inUse.some(({ l }) => l.start_state === "typed" || l.end_state === "typed"),
     dates: { start: day("start"), end: day("end") },

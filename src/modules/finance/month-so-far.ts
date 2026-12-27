@@ -134,10 +134,11 @@ export function budgetSoFar(
 }
 
 const NOT_ENTERED = new Set(["not_entered", "stock_not_entered", "budgeted", "budgeted_anywhere"]);
-/** Nobody has entered it, or the part of Taventra that would count it is not used. */
+/** Nobody has entered it, nothing says how much of it was used, or the part of Taventra that would count it is not used. */
 const absent = (r: FinRow) =>
   r.amountPence === null &&
   (r.status === "not_entered" ||
+    r.status === "not_known" ||
     r.status === "not_connected" ||
     (r.status === "missing" && NOT_ENTERED.has(r.source)));
 /** The same every month, or somebody said that it was nothing. */

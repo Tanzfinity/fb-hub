@@ -1,7 +1,7 @@
 import { budgetView } from "./budget-table";
 import { expectedMonth, type SoFar } from "./month-so-far";
 import { groupOf } from "./overview";
-import { buildView, type PlView } from "./profit-loss";
+import { buildView, isPartial, type PlView } from "./profit-loss";
 import type { FinRow, LineKey } from "./statement";
 
 /** What the first screens show of a month: a place, and the business with its properties. Pure. */
@@ -177,7 +177,8 @@ export function siteProfit(view: PlView, leavesOut: ("shared" | "property")[]): 
   const cells = [groupOf(view, "ebitda"), ...leavesOut.map((k) => groupOf(view, k))];
   if (cells.some((c) => c.pence === null && c.word !== "held_by_business")) return null;
   const [all, ...out] = cells;
-  if (all.unentered.some((l) => !out.some((c) => c.unentered.includes(l)))) return null;
+  for (const what of ["unentered", "unknown"] as const)
+    if (all[what].some((l) => !out.some((c) => c[what].includes(l)))) return null;
   return cells.reduce((n, c) => n + (c.pence ?? 0), 0);
 }
 
@@ -217,7 +218,7 @@ export function trendOf(o: {
           o.of,
         )
       : null;
-    const known = cell && !cell.unentered.length ? cell.pence : null;
+    const known = cell && !isPartial(cell) ? cell.pence : null;
     return {
       month,
       now: known,
