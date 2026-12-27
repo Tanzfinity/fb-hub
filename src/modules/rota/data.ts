@@ -74,6 +74,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     removalsRes,
     bandsRes,
     away,
+    spaRes,
   ] = await Promise.all([
     listTeam(ws),
     // This week's shifts at every property (people also work elsewhere).
@@ -139,7 +140,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       .eq("organisation_id", org),
     supabase
       .from("departments")
-      .select("id, name, colour")
+      .select("id, name, colour, kind")
       .eq("organisation_id", org)
       .eq("location_id", locationId)
       .is("archived_at", null)
@@ -216,6 +217,10 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
         })
       : none,
     visitorsAway(ws, supabase, monday, addDays(monday, 6)),
+    // Which departments run a spa, for their icon only: when it cannot be read they get people.
+    ws.enabledModules.has("spa")
+      ? supabase.from("spa_settings").select("department_id").eq("organisation_id", org)
+      : none,
   ]);
   const awayLabel = (await getTranslations("rota"))("visitorAway");
   // Departments each person is assigned to at this property (main department first).
@@ -257,7 +262,8 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
         inTeam(m.membershipId),
     )
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
-  const departments = departmentsRes.data ?? [];
+  const spas = new Set((spaRes.data ?? []).map((s) => s.department_id));
+  const departments = (departmentsRes.data ?? []).map((d) => ({ ...d, spa: spas.has(d.id) }));
   const plannable = departments.filter((d) => inScope(d.id));
   const typeNames = new Map((typesRes.data ?? []).map((t) => [t.id, t.name]));
   const leave = [

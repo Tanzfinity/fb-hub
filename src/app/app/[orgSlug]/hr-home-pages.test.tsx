@@ -89,10 +89,8 @@ vi.mock("@/components/app-shell/needs-from-page", () => ({ NeedsFromPage: () => 
 vi.mock("@/components/app-shell/nav-items", () => ({
   buildNavItems: async () => [{ href: "/app/x/tasks", label: "Tasks list", icon: "tasks" }],
 }));
-vi.mock("@/components/app-shell/more-menu", () => ({
-  NavRow: ({ item }: { item: { href: string; label: string } }) => (
-    <a href={item.href}>{item.label}</a>
-  ),
+vi.mock("@/components/app-shell/workspace-menus", () => ({
+  loadMenus: async () => ({ base: "/app/x", scope: null, menus: [], settings: [], pages: [] }),
 }));
 vi.mock("@/components/app-shell/preferences-card", () => ({ PreferencesCard: () => null }));
 vi.mock("@/components/action-centre/action-list", async (orig) => ({

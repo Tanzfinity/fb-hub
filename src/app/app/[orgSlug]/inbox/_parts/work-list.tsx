@@ -60,7 +60,10 @@ export async function WorkList({
   const shown = only ? [only] : WORK_GROUPS.filter((g) => work.groups[g].length > 0);
   if (shown.length === 0)
     return (
-      <p className="border-border bg-surface rounded-(--radius-box) border px-5 py-5">
+      <p
+        data-raised="plain"
+        className="border-border bg-surface rounded-(--radius-box) border px-5 py-5"
+      >
         {t("nothing")}
       </p>
     );
@@ -105,7 +108,7 @@ async function Group({
   const wide = whole ? rows.length : SHOWN;
   const more = (n: number) => t("seeMore", { count: rows.length - n });
   return (
-    <TintBox data-work={group} title={name} count={rows.length} tone={TONE[group]}>
+    <TintBox data-work={group} heading="h2" title={name} count={rows.length} tone={TONE[group]}>
       {rows.length === 0 ? (
         <p className="border-border text-muted-foreground border-t px-5 py-5">{tw("nothing")}</p>
       ) : (
@@ -212,7 +215,7 @@ async function Several({ ws, rows }: { ws: Workspace; rows: Row<ActionItem>[] })
 export async function WorkWaiting({ only }: { only: WorkGroup | null }) {
   const t = await getTranslations("work.groups");
   return (only ? [only] : WORK_GROUPS).map((group) => (
-    <TintBox key={group} title={t(group)} tone={TONE[group]}>
+    <TintBox key={group} heading="h2" title={t(group)} tone={TONE[group]}>
       {[0, 1, 2].map((i) => (
         <div key={i} aria-hidden className="border-border flex h-[69px] items-center border-t px-5">
           <Skeleton className="h-4 w-full max-w-60" />

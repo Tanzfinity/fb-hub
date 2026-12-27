@@ -94,6 +94,48 @@ export function StripePattern({ id }: { id: string }) {
   );
 }
 
+/** The light and the side of a solid bar, over its own colour (computer screens, `raised.css`). */
+export function BarShade({ id }: { id: string }) {
+  return (
+    <>
+      <linearGradient id={`${id}-side`}>
+        <stop offset="80%" stopOpacity={0} />
+        <stop offset="80%" stopOpacity={0.3} />
+      </linearGradient>
+      <linearGradient id={`${id}-light`} x2="0" y2="1">
+        <stop stopColor="#fff" stopOpacity={0.36} />
+        <stop offset="50%" stopColor="#fff" stopOpacity={0} />
+        <stop offset="50%" stopOpacity={0} />
+        <stop offset="100%" stopOpacity={0.12} />
+      </linearGradient>
+    </>
+  );
+}
+
+/** Hidden on phones, on paper and for people who ask for more contrast. */
+export const SHADE = "raise-shade max-md:hidden print:hidden";
+
+/** The shade of one bar, in exactly the bar's own place. Nothing on a bar under 8 units. */
+export function Shade({
+  id,
+  ...bar
+}: {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rx: number;
+}) {
+  if (bar.height < 8) return null;
+  return (
+    <g data-shade aria-hidden className={SHADE}>
+      <rect {...bar} fill={`url(#${id}-light)`} />
+      <rect {...bar} fill={`url(#${id}-side)`} />
+    </g>
+  );
+}
+
 /** The window the chart covers (Today, Last 7 days, Next 7 days), as a pale turquoise pill. */
 export function ChartPeriod({ period }: { period?: string }) {
   return period ? (

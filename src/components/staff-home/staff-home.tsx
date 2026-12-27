@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/feedback";
+import { PHONE_SIDE } from "@/components/app-shell/phone-first-page";
 import { CustomiseBoard } from "@/components/workspace/customise-board";
 import { cardNames, customiseLabels } from "@/components/workspace/customise-labels";
 import type { Workspace } from "@/core/tenancy";
@@ -7,6 +8,7 @@ import { editableLayout } from "@/core/workspace-customise";
 import { getPreference, getTemplate, layoutFor } from "@/core/workspace-prefs";
 import { cn } from "@/lib/utils";
 import { STAFF_CARD_KEYS, staffCards, staffDefaultLayout, WIDE_STAFF_CARDS } from "./cards";
+import { PHONE_REPLACED, StaffPhoneDay, StaffPhoneTiles } from "./phone-today";
 import { STAFF_CARD_COMPONENTS } from "./staff-cards";
 
 /**
@@ -30,32 +32,42 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
   const shown = layoutFor(allowed, template, pref);
 
   return (
-    <div className="flex flex-col gap-6">
-      {greeting}
-      <CustomiseBoard
-        orgSlug={ws.organisation.slug}
-        surface="dashboard"
-        cards={editableLayout(allowed, template, pref)}
-        names={names}
-        labels={labels}
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-          {shown.map(({ key }) => {
-            const CardBody = STAFF_CARD_COMPONENTS[key];
-            return (
-              <div
-                key={key}
-                data-card={key}
-                className={cn("empty:hidden", WIDE_STAFF_CARDS.has(key) && "sm:col-span-2")}
-              >
-                <Suspense fallback={<Skeleton className="h-28 w-full rounded-(--radius-box)" />}>
-                  <CardBody ws={ws} />
-                </Suspense>
-              </div>
-            );
-          })}
-        </div>
-      </CustomiseBoard>
+    // On a phone the tiles' light lies behind everything here, so it needs its own layer.
+    <div className="flex flex-col gap-6 max-md:relative max-md:isolate max-md:gap-4">
+      {/* A phone's header says Today, with the property and the person's initials. */}
+      <div className="max-md:hidden">{greeting}</div>
+      <StaffPhoneTiles ws={ws} />
+      <div className={cn("flex flex-col gap-4", PHONE_SIDE)}>
+        <StaffPhoneDay ws={ws} shown={shown.map((c) => c.key)} />
+        <CustomiseBoard
+          orgSlug={ws.organisation.slug}
+          surface="dashboard"
+          cards={editableLayout(allowed, template, pref)}
+          names={names}
+          labels={labels}
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+            {shown.map(({ key }) => {
+              const CardBody = STAFF_CARD_COMPONENTS[key];
+              return (
+                <div
+                  key={key}
+                  data-card={key}
+                  className={cn(
+                    "empty:hidden",
+                    WIDE_STAFF_CARDS.has(key) && "sm:col-span-2",
+                    PHONE_REPLACED.has(key) && "max-md:hidden",
+                  )}
+                >
+                  <Suspense fallback={<Skeleton className="h-28 w-full rounded-(--radius-box)" />}>
+                    <CardBody ws={ws} />
+                  </Suspense>
+                </div>
+              );
+            })}
+          </div>
+        </CustomiseBoard>
+      </div>
     </div>
   );
 }

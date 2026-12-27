@@ -98,7 +98,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "find-your-way-around",
-    routes: ["", "more", "areas"],
+    routes: ["", "more", "areas", "health"],
     section: "gettingStarted",
     audience: "everyone",
     device: "desktop",

@@ -273,11 +273,10 @@ export default async function RotaRangePage({
                               <span
                                 key={s.id}
                                 className={cn(
-                                  s.department_id
-                                    ? deptClass(colour.get(s.department_id) ?? "slate")
-                                    : "",
-                                  "dept-tint block rounded px-0.5 py-0.5 text-center tabular-nums",
-                                  s.status === "draft" && "border-border border border-dashed",
+                                  deptClass(s.department_id ? colour.get(s.department_id) : null),
+                                  "block-3d block-3d-small dept-tint block rounded px-0.5 py-0.5 text-center tabular-nums",
+                                  s.status === "draft" &&
+                                    "block-3d-draft border-border border border-dashed",
                                 )}
                               >
                                 {hh(s.starts_at)}

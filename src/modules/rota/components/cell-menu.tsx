@@ -154,7 +154,7 @@ export function Popover({
       >
         {trigger ?? (
           // A text "⋯" rather than an icon: this button is repeated in every cell.
-          <span aria-hidden className="text-base leading-none font-bold">
+          <span aria-hidden className="cell-dots-face text-base leading-none font-bold">
             ⋯
           </span>
         )}

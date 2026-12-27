@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { TriangleAlert } from "lucide-react";
+import { bar3d } from "@/components/charts/bar3d";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { HourStaffing } from "../planning";
 
@@ -21,7 +22,7 @@ export async function StaffingChart({ rows }: { rows: HourStaffing[] }) {
   const pct = (n: number) => `${(n / max) * 100}%`;
 
   return (
-    <Card className="rota-shape">
+    <Card raised={false} className="rota-shape">
       <CardHeader className="pb-2">
         <CardTitle className="text-base">{t("title")}</CardTitle>
         <CardDescription>{short ? t("short", { count: short }) : t("covered")}</CardDescription>
@@ -48,7 +49,11 @@ export async function StaffingChart({ rows }: { rows: HourStaffing[] }) {
               className="group relative flex h-full min-w-0 flex-1 items-end"
               title={t("tooltip", { time: hh(r.hour), onDuty: r.onDuty, needed: r.needed })}
             >
-              <div className="bg-primary w-full rounded-t" style={{ height: pct(r.onDuty) }} />
+              <div
+                data-bar3d={bar3d(r.onDuty)}
+                className="bg-primary relative w-full rounded-t"
+                style={{ height: pct(r.onDuty) }}
+              />
               {r.needed ? (
                 <div
                   className="bg-foreground absolute inset-x-0 h-0.5"

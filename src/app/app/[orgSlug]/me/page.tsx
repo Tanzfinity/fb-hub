@@ -4,7 +4,9 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { TintBox } from "@/components/ui/tint-box";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { buildNavItems } from "@/components/app-shell/nav-items";
-import { NavRow } from "@/components/app-shell/more-menu";
+import { phoneLooks } from "@/components/app-shell/phone-look";
+import { PhoneRow, PhoneRows } from "@/components/app-shell/phone-rows";
+import { loadMenus } from "@/components/app-shell/workspace-menus";
 import { PreferencesCard } from "@/components/app-shell/preferences-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form-controls";
@@ -42,8 +44,9 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
   const supabase = await createClient();
   const tr = await getTranslations("me.shiftReminders");
   const rota = ws.enabledModules.has("rota");
-  const [items, { properties }, { data: birthday }, { data: notices }] = await Promise.all([
+  const [items, menus, { properties }, { data: birthday }, { data: notices }] = await Promise.all([
     buildNavItems(ws),
+    loadMenus(ws),
     getCurrentProperty(ws),
     supabase
       .from("birthdays")
@@ -57,6 +60,8 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       .maybeSingle(),
   ]);
   const tns = await getTranslations("me.notifications");
+  const tm = await getTranslations("app.menus");
+  const looks = phoneLooks({ ...menus, raw: tm.raw });
   const pushOff = new Set(notices?.push_off ?? []);
   const remindersOn = notices?.shift_reminders ?? true;
   const months = Array.from({ length: 12 }, (_, i) =>
@@ -101,14 +106,26 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
   const shortcuts =
     ws.workspaceLevel === "staff"
       ? [
-          on("rota") ? { href: `${base}/requests`, title: t("links.requests") } : null,
-          on("rota") ? { href: `${base}/rota/me`, title: t("links.hours") } : null,
-          on("tasks") ? { href: `${base}/tasks`, title: t("links.tasks") } : null,
-          on("briefings") ? { href: `${base}/briefings`, title: t("links.briefings") } : null,
-          on("incidents") ? { href: `${base}/issues`, title: t("links.issues") } : null,
-          on("sop_library") ? { href: `${base}/sops`, title: t("links.procedures") } : null,
-          { href: `/help`, title: t("links.help") },
-          { href: `${base}/more`, title: t("links.allPages") },
+          on("rota")
+            ? { href: `${base}/requests`, title: t("links.requests"), icon: "requests" as const }
+            : null,
+          on("rota")
+            ? { href: `${base}/rota/me`, title: t("links.hours"), icon: "timesheet" as const }
+            : null,
+          on("tasks")
+            ? { href: `${base}/tasks`, title: t("links.tasks"), icon: "tasks" as const }
+            : null,
+          on("briefings")
+            ? { href: `${base}/briefings`, title: t("links.briefings"), icon: "briefings" as const }
+            : null,
+          on("incidents")
+            ? { href: `${base}/issues`, title: t("links.issues"), icon: "issues" as const }
+            : null,
+          on("sop_library")
+            ? { href: `${base}/sops`, title: t("links.procedures"), icon: "sops" as const }
+            : null,
+          { href: `/help`, title: t("links.help"), icon: "help" as const },
+          { href: `${base}/more`, title: t("links.allPages"), icon: "allpages" as const },
         ].filter((x) => x !== null)
       : [];
 
@@ -154,15 +171,29 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
 
       {shortcuts.length ? (
         <nav aria-label={t("links.title")}>
-          <ListRows title={t("links.title")}>
+          <div className="max-md:hidden">
+            <ListRows title={t("links.title")}>
+              {shortcuts.map((x) => (
+                <ListRow key={x.href} href={x.href} title={x.title} />
+              ))}
+            </ListRows>
+          </div>
+          <PhoneRows heading={t("links.title")} className="md:hidden">
             {shortcuts.map((x) => (
-              <ListRow key={x.href} href={x.href} title={x.title} />
+              <li key={x.href}>
+                <PhoneRow
+                  page={{ href: x.href, label: x.title, icon: "more" }}
+                  icon={x.icon}
+                  line={looks[x.href]?.line}
+                  newTab={tn("opensInNewTab")}
+                />
+              </li>
             ))}
-          </ListRows>
+          </PhoneRows>
         </nav>
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <MyRecord ws={ws} />
         <MyFirst90Days ws={ws} />
 
@@ -197,7 +228,7 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
                 className="flex flex-row flex-wrap items-end gap-3"
               >
                 <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                <div className="flex flex-col gap-1">
+                <div className="flex max-w-full flex-col gap-1">
                   <Label htmlFor="bd-day">{tb("day")}</Label>
                   <Select id="bd-day" name="day" defaultValue="1" className="w-24">
                     {Array.from({ length: 31 }, (_, i) => (
@@ -207,9 +238,9 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
                     ))}
                   </Select>
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex max-w-full flex-col gap-1">
                   <Label htmlFor="bd-month">{tb("month")}</Label>
-                  <Select id="bd-month" name="month" defaultValue="1" className="w-40">
+                  <Select id="bd-month" name="month" defaultValue="1" className="w-40 max-w-full">
                     {months.map((m, i) => (
                       <option key={m} value={i + 1}>
                         {m}
@@ -296,7 +327,12 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
               </fieldset>
               <p className="text-muted-foreground">{tns("alwaysNote")}</p>
               <div>
-                <SubmitButton size="md">{tns("save")}</SubmitButton>
+                <SubmitButton
+                  size="md"
+                  className="max-md:h-auto max-md:min-h-11 max-md:whitespace-normal"
+                >
+                  {tns("save")}
+                </SubmitButton>
               </div>
             </ActionForm>
           </div>
@@ -304,14 +340,18 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
 
         {/* A phone has no menu row of its own; a computer has All pages in the header (T1). */}
         <nav aria-labelledby="me-everything" className="flex flex-col gap-2 md:hidden">
-          <h2 id="me-everything" className="eyebrow px-1">
-            {t("everything")}
-          </h2>
-          <ListRows>
+          <PhoneRows heading={<span id="me-everything">{t("everything")}</span>}>
             {items.map((item) => (
-              <NavRow key={item.href} item={item} newTab={tn("opensInNewTab")} />
+              <li key={item.href}>
+                <PhoneRow
+                  page={item}
+                  icon={looks[item.href]?.icon ?? "allpages"}
+                  line={looks[item.href]?.line}
+                  newTab={tn("opensInNewTab")}
+                />
+              </li>
             ))}
-          </ListRows>
+          </PhoneRows>
         </nav>
 
         <PreferencesCard />

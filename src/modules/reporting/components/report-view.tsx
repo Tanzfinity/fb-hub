@@ -30,6 +30,7 @@ function SectionBox({
     </TintBox>
   ) : (
     <section
+      data-raised="plain"
       className={cn(
         "border-border bg-surface overflow-hidden rounded-(--radius-box) border",
         className,

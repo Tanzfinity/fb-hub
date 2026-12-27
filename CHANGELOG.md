@@ -2,6 +2,46 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Soft 3D on the computer app (27/12/2026)
+
+The look the owner approved from pictures. From 768 px on screen only: phones (except the spa diary's "booked" colour) and printed pages keep their look; on a printed Home the four figures have a box around them. No database change.
+
+- **Boxes:** the boxes on workspace pages stand out in soft 3D, with one edge a box: a box inside another stays flat. Invoices, event sheets and event documents stay flat, as on paper.
+- **Figure cards** on Home, Finance, CAPEX, Cash flow and the area pages. A card that opens a page lifts under the pointer and goes down when pressed; one that opens nothing stays still.
+- **Charts:** solid bars, rings and gauges at the same sizes as before. Lines, budgets, forecasts and guests' money stay flat.
+- **Reports:** every report is on its own soft card, with the same words, count, Open and Download.
+- **Rota:** shifts are solid blocks in a stronger shade of their department's colour, in the week and on the day view, and departments are tabs with a small picture. A block being dragged is raised. Drafts, unsaved and changed shifts, warnings and Spotlight keep their own marks, and the three dots of a shift's menu have a plate, so they show on every colour.
+- **Spa diary:** bookings are solid blocks. Booked is peach in place of gold, on phones too. Statuses are still written in words.
+- **Less movement, more contrast and forced colours** get the pages without the 3D; the rota then tells states apart by the kind of line.
+
+Also new:
+
+- Home's four figures open the page behind them; with All properties, a figure whose page shows one property opens Reports, which adds them up too. New page "Operational health": the score and each area's part in it, from the figures Home already read, for the people whose Home shows that score.
+
+Fixed on the way:
+
+- The number beside a group on Reports now counts all its reports: Operations said 12 above 13.
+- Home's optional card "Last week": the change of one figure was printed over the next one.
+- Rota day view: a shift dropped on another person's row is given to them. The dragged block was found under the pointer before the row, so the person never changed.
+- 26 help pictures of Home, Reports, the rota and the spa diary were taken again.
+
+## Payroll report: checks in words (27/12/2026)
+
+- The Payroll report under Reports showed codes such as "hr.payroll.checks.no_rate" in place of its checks. They read as on the Pay page again.
+
+## A new look for phones (27/12/2026)
+
+The Sunrise phone design the owner chose from pictures. Only below 768 px: tablets and computers look exactly as before. No database change.
+
+- **Home** (managers) and **Today** (staff) open with picture buttons in 3D, one for each area or page the person has. An area opens its pages as a list with a picture and one line about each.
+- **Three cards that slide sideways**: for managers what needs them, today's figures and the briefing; for staff the briefing, their shift and what they have to do. Everything else on these pages stays below.
+- **The menu** has the same buttons. The phone's own Back closes it or goes one step back, and coming back from a page shows the list it was opened from.
+- **A solid bar at the bottom** in place of the glass one, with the open page in plum.
+- **All pages and Me** use the same lists with pictures.
+- **Moved:** the account and signing out are under the initials at the top left of the first page (managers also have it in Menu, Settings). The six pages a person pinned stay on All pages on a computer.
+
+Fixed on the way: a link to the page that is already open closes the menu; two quick taps on Back or Menu no longer leave the page; a shift's times are never covered by the drawing beside them; the New list can't hide behind the bar; a room's page in Housekeeping shows the word "Status" where it showed a code; the staff's "To do" counts every open task, on computers too, where it stopped at 20.
+
 ## Finance Part 2: cash flow for 13 weeks (27/12/2026)
 
 Six database changes, `20270112100050_fin_cash_setup.sql` to `20270112100090_push_active_members.sql` (`…080` is the step for the example demo), run only on a local copy so far.

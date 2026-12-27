@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { isoToLondonLocal } from "@/core/time";
 import { cn } from "@/lib/utils";
 import type { RotaShift } from "../data";
-import { moveShift, snap, toUpdateOp } from "../day-drag";
+import { moveShift, rowUnder, snap, toUpdateOp } from "../day-drag";
 import { ReviewDialog } from "./review-dialog";
 
 /**
@@ -181,77 +181,87 @@ export function DragBar({
   const reassigned = member !== shift.membership_id;
 
   return (
-    <Link
-      ref={ref}
-      href={href}
-      title={title}
-      draggable={false}
-      className={cn(
-        className,
-        "cursor-grab touch-none select-none hover:brightness-95",
-        offset && "z-10 cursor-grabbing shadow-lg",
-        saved && "ring-primary ring-2 ring-offset-1",
-      )}
-      style={{
-        left: `calc(${left}% + ${(base / span) * 100}%)`,
-        width: `${width}%`,
-        transform: offset ? `translate(${offset.dx}px, ${offset.dy}px)` : undefined,
-      }}
-      onPointerDown={(e) => {
-        if (!ctx || e.button !== 0) return;
-        const track = e.currentTarget.closest<HTMLElement>("[data-day-track]");
-        if (!track) return;
-        drag.current = {
-          x: e.clientX,
-          y: e.clientY,
-          width: track.getBoundingClientRect().width,
-          id: e.pointerId,
-        };
-        moved.current = false;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-      }}
-      onPointerMove={(e) => {
-        if (!drag.current) return;
-        const dx = e.clientX - drag.current.x;
-        const dy = e.clientY - drag.current.y;
-        if (!moved.current && Math.hypot(dx, dy) < 5) return;
-        moved.current = true;
-        setOffset({ dx, dy, width: drag.current.width });
-      }}
-      onPointerUp={(e) => {
-        if (!drag.current || !ctx) return;
-        if (moved.current) {
-          const dx = e.clientX - drag.current.x;
-          const target = document
-            .elementsFromPoint(e.clientX, e.clientY)
-            .map((el) => (el as HTMLElement).closest<HTMLElement>("[data-day-track]"))
-            .find(Boolean);
-          // Dropped on a person's row gives them the shift; an open-shift row or outside keeps it.
-          const to = target?.dataset.member || member;
-          ctx.setMove(shift, { delta: minutes(dx, drag.current.width), member: to });
-        }
-        cancel();
-      }}
-      onPointerCancel={cancel}
-      onClick={(e) => {
-        // A drag is not a click: stay on the page.
-        if (moved.current) {
-          e.preventDefault();
+    <>
+      {/* While it moves, a dashed line keeps the place it came from. */}
+      {offset ? (
+        <span
+          aria-hidden
+          className="block-place pointer-events-none absolute inset-y-1 max-md:hidden print:hidden"
+          style={{ left: `calc(${left}% + ${(base / span) * 100}%)`, width: `${width}%` }}
+        />
+      ) : null}
+      <Link
+        ref={ref}
+        href={href}
+        title={title}
+        draggable={false}
+        className={cn(
+          className,
+          "cursor-grab touch-none select-none hover:brightness-95",
+          offset && "block-3d-lifted z-10 cursor-grabbing shadow-lg",
+          saved && "block-3d-unsaved ring-primary ring-2 ring-offset-1",
+        )}
+        style={{
+          left: `calc(${left}% + ${(base / span) * 100}%)`,
+          width: `${width}%`,
+          transform: offset ? `translate(${offset.dx}px, ${offset.dy}px)` : undefined,
+        }}
+        onPointerDown={(e) => {
+          if (!ctx || e.button !== 0) return;
+          const track = e.currentTarget.closest<HTMLElement>("[data-day-track]");
+          if (!track) return;
+          drag.current = {
+            x: e.clientX,
+            y: e.clientY,
+            width: track.getBoundingClientRect().width,
+            id: e.pointerId,
+          };
           moved.current = false;
-        }
-      }}
-    >
-      {offset || saved ? (
-        <span className="bg-surface text-foreground mr-1.5 rounded px-1 font-semibold tabular-nums">
-          {time}
-        </span>
-      ) : null}
-      {reassigned && member ? (
-        <span className="bg-primary text-primary-foreground mr-1.5 rounded px-1 font-semibold">
-          {t("moveTo", { name: ctx?.names.get(member) ?? "" })}
-        </span>
-      ) : null}
-      {children}
-    </Link>
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (!drag.current) return;
+          const dx = e.clientX - drag.current.x;
+          const dy = e.clientY - drag.current.y;
+          if (!moved.current && Math.hypot(dx, dy) < 5) return;
+          moved.current = true;
+          setOffset({ dx, dy, width: drag.current.width });
+        }}
+        onPointerUp={(e) => {
+          if (!drag.current || !ctx) return;
+          if (moved.current) {
+            const dx = e.clientX - drag.current.x;
+            const target = rowUnder(
+              document.elementsFromPoint(e.clientX, e.clientY),
+              e.currentTarget,
+            );
+            // Dropped on a person's row gives them the shift; an open-shift row or outside keeps it.
+            const to = target?.dataset.member || member;
+            ctx.setMove(shift, { delta: minutes(dx, drag.current.width), member: to });
+          }
+          cancel();
+        }}
+        onPointerCancel={cancel}
+        onClick={(e) => {
+          // A drag is not a click: stay on the page.
+          if (moved.current) {
+            e.preventDefault();
+            moved.current = false;
+          }
+        }}
+      >
+        {offset || saved ? (
+          <span className="bg-surface text-foreground mr-1.5 rounded px-1 font-semibold tabular-nums">
+            {time}
+          </span>
+        ) : null}
+        {reassigned && member ? (
+          <span className="bg-primary text-primary-foreground mr-1.5 rounded px-1 font-semibold">
+            {t("moveTo", { name: ctx?.names.get(member) ?? "" })}
+          </span>
+        ) : null}
+        {children}
+      </Link>
+    </>
   );
 }

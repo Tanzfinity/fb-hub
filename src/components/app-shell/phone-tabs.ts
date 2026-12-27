@@ -109,7 +109,7 @@ export function phoneTabs(
       icon: "rota",
       match: [rota.href, ...(rota.match ?? [])],
     });
-  tabs.push({ href: `${base}/more`, label: labels.menu, icon: "more" });
+  tabs.push({ href: `${base}/more`, label: labels.menu, icon: "overview" });
   return tabs;
 }
 

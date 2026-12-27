@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Brush, ShieldCheck, Users, Wrench, type LucideIcon } from "lucide-react";
+import { bar3d } from "@/components/charts/bar3d";
+import { SHADE } from "@/components/charts/frame";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { Workspace } from "@/core/tenancy";
@@ -40,7 +42,7 @@ const TONE: Record<HealthStatus, { stroke: string; fill: string; pill: string }>
 /** Circumference of the ring (r = 41). */
 const RING = 2 * Math.PI * 41;
 
-/** The ring card. No link: there is no health page. */
+/** The ring card, on the health page and Home. */
 export async function HealthPanel({ health }: { health: Loaded<HealthArea[]> }) {
   const t = await getTranslations("app.dashboard.health");
   const overall = health.data ? overallHealth(health.data) : null;
@@ -86,6 +88,24 @@ export async function HealthPanel({ health }: { health: Loaded<HealthArea[]> }) 
                 transform="rotate(-90 48 48)"
                 className={TONE[status].stroke}
               />
+              {/* A light along the ring, for the same length as the score. */}
+              {score > 0 && (
+                <circle
+                  data-shade
+                  aria-hidden
+                  cx="48"
+                  cy="48"
+                  r="41"
+                  fill="none"
+                  stroke="white"
+                  strokeOpacity={0.34}
+                  strokeWidth={8 / 3}
+                  strokeLinecap="round"
+                  strokeDasharray={`${((RING * score) / 100).toFixed(1)} ${RING.toFixed(1)}`}
+                  transform="rotate(-90 48 48)"
+                  className={SHADE}
+                />
+              )}
               <text
                 x="48"
                 y="56"
@@ -206,7 +226,8 @@ export async function HealthByArea({
                   {score !== null && status && (
                     <span
                       data-fill
-                      className={cn("block h-full rounded-full", TONE[status].fill)}
+                      data-bar3d={bar3d(score, "row")}
+                      className={cn("relative block h-full rounded-full", TONE[status].fill)}
                       style={{ width: `${score}%` }}
                     />
                   )}

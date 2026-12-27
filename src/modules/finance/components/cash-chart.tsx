@@ -1,3 +1,4 @@
+import { bar3d } from "@/components/charts/bar3d";
 import { ChartTable } from "@/components/charts/chart-table";
 import { cn } from "@/lib/utils";
 import type { CashWeek } from "../cash-flow";
@@ -74,6 +75,7 @@ export function CashChart({
                   <span className="relative min-h-0 flex-1">
                     <span
                       data-bar={w.close}
+                      data-bar3d={bar3d(own)}
                       className={cn(
                         "absolute left-1/2 w-3/5 max-w-10 -translate-x-1/2",
                         own < 0 ? "rounded-b-[4px]" : held === 0 && "rounded-t-[4px]",

@@ -36,6 +36,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/feedback";
 import { useNotice } from "@/components/forms/notices";
+import { DepartmentIcon } from "@/components/ui/department-icon";
 import { deptClass } from "@/core/department-colours";
 import { isoToLondonLocal } from "@/core/time";
 import { variance } from "../forecast";
@@ -130,7 +131,7 @@ export type RotaBoardProps = {
   }[];
   /** "membershipId|date" → when they are not available (managers only). */
   unavailable: Record<string, string>;
-  departments: { id: string; name: string; colour: string }[];
+  departments: { id: string; name: string; colour: string; kind: string; spa: boolean }[];
   plannable: Option[];
   requireDepartment: boolean;
   leaveTypes: LeaveTypeOption[];
@@ -398,7 +399,15 @@ export function RotaBoard(props: RotaBoardProps) {
   } | null>(null);
   const beginRef = useRef<((copy: boolean) => void) | null>(null);
   const justDragged = useRef(false);
-  const dragRef = useRef<{ id: string; label: string; copy: boolean } | null>(null);
+  /** The shift being dragged; `left` and `top` are its box from the pointer that took it. */
+  const dragRef = useRef<{
+    id: string;
+    label: string;
+    copy: boolean;
+    left: number;
+    top: number;
+  } | null>(null);
+  const liftRef = useRef<HTMLDivElement>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
   const overRef = useRef<HTMLElement | null>(null);
   const sourceRef = useRef<HTMLElement | null>(null);
@@ -412,6 +421,11 @@ export function RotaBoard(props: RotaBoardProps) {
     if (!editable) return;
     const cellAt = (x: number, y: number) =>
       document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-cell]") ?? null;
+    // The old place is dashed for a move; a copy leaves the shift where it is.
+    const markSource = () => {
+      const d = dragRef.current;
+      if (d && sourceRef.current) sourceRef.current.dataset.dragging = d.copy ? "copy" : "move";
+    };
     const paint = (x: number, y: number) => {
       const d = dragRef.current;
       const ghost = ghostRef.current;
@@ -419,6 +433,9 @@ export function RotaBoard(props: RotaBoardProps) {
       ghost.style.transform = `translate(${x + 12}px, ${y + 12}px)`;
       ghost.textContent = `${d.label} · ${d.copy ? ghostText.current.copy : ghostText.current.move}`;
       ghost.dataset.copy = d.copy ? "true" : "false";
+      if (liftRef.current)
+        liftRef.current.style.transform = `translate(${x + d.left}px, ${y + d.top}px)`;
+      markSource();
       const over = cellAt(x, y);
       if (over !== overRef.current) {
         overRef.current?.removeAttribute("data-drop");
@@ -432,6 +449,7 @@ export function RotaBoard(props: RotaBoardProps) {
       sourceRef.current?.removeAttribute("data-dragging");
       sourceRef.current = null;
       if (ghostRef.current) ghostRef.current.hidden = true;
+      liftRef.current?.replaceChildren();
       document.body.style.removeProperty("cursor");
       dragRef.current = null;
     };
@@ -440,9 +458,25 @@ export function RotaBoard(props: RotaBoardProps) {
       if (!p) return false;
       const s = draftShiftsRef.current.find((x) => x.id === p.id);
       if (!s) return false;
-      dragRef.current = { id: p.id, label: `${hhmm(s.startsAt)}–${hhmm(s.endsAt)}`, copy };
       sourceRef.current = document.querySelector<HTMLElement>(`[data-shift="${p.id}"]`);
-      sourceRef.current?.setAttribute("data-dragging", "");
+      const block = sourceRef.current?.querySelector<HTMLElement>("button");
+      const box = block?.getBoundingClientRect();
+      dragRef.current = {
+        id: p.id,
+        label: `${hhmm(s.startsAt)}–${hhmm(s.endsAt)}`,
+        copy,
+        left: (box?.left ?? 0) - p.x,
+        top: (box?.top ?? 0) - p.y,
+      };
+      markSource();
+      // A picture of the block, lifted, goes with the pointer.
+      if (block && box) {
+        const lifted = block.cloneNode(true) as HTMLElement;
+        lifted.removeAttribute("id");
+        lifted.classList.add("block-3d-lifted");
+        lifted.style.width = `${box.width}px`;
+        liftRef.current?.replaceChildren(lifted);
+      }
       if (ghostRef.current) ghostRef.current.hidden = false;
       document.body.style.cursor = "grabbing";
       window.getSelection()?.removeAllRanges();
@@ -538,6 +572,7 @@ export function RotaBoard(props: RotaBoardProps) {
         if (g) {
           g.textContent = `${d.label} · ${d.copy ? ghostText.current.copy : ghostText.current.move}`;
           g.dataset.copy = d.copy ? "true" : "false";
+          markSource();
         }
       }
       if (e.key === "Escape") {
@@ -685,16 +720,22 @@ export function RotaBoard(props: RotaBoardProps) {
     const body = (
       <span className="flex items-center gap-1" aria-hidden>
         <span className="font-bold whitespace-nowrap tabular-nums">{label}</span>
-        {s.isTraining ? <GraduationCap className="text-info size-3.5 shrink-0" /> : null}
-        {warnings.length ? <TriangleAlert className="text-warning size-3.5 shrink-0" /> : null}
+        {s.isTraining ? (
+          <GraduationCap className="block-mark block-mark-info text-info size-3.5 shrink-0" />
+        ) : null}
+        {warnings.length ? (
+          <TriangleAlert className="block-mark text-warning size-3.5 shrink-0" />
+        ) : null}
       </span>
     );
     const cls = cn(
-      "dept-tint dept-edge block rounded-[6px] border border-transparent px-2.5 py-1.5 text-[13px]",
+      // From 768 px a solid block (`raised.css`); the tint and rings are for phones and paper.
+      "block-3d block-cell dept-tint dept-edge block rounded-[6px] border border-transparent px-2.5 py-1.5 text-[13px]",
       deptClass(s.departmentId ? colourOf.get(s.departmentId) : null),
-      s.changed && "ring-warning ring-1",
-      unsaved && "ring-rota-mark ring-2",
-      spotKind && (shiftLit(s) ? "ring-primary ring-2" : "opacity-30"),
+      s.status === "draft" && "block-3d-draft",
+      s.changed && "block-3d-changed ring-warning ring-1",
+      unsaved && "block-3d-unsaved ring-rota-mark ring-2",
+      spotKind && (shiftLit(s) ? "block-3d-lit ring-primary ring-2" : "opacity-30"),
     );
     if (!editable)
       return (
@@ -784,7 +825,7 @@ export function RotaBoard(props: RotaBoardProps) {
           "rota-cell group relative",
           d.date === props.today && "bg-rota-today",
           leave?.approved && "bg-leave/8",
-          busy && !leave && "bg-surface-muted/70",
+          busy && !leave && "rota-off bg-surface-muted/70",
         )}
       >
         <div className="flex flex-col gap-1">
@@ -825,7 +866,7 @@ export function RotaBoard(props: RotaBoardProps) {
             // The cell's controls float over it (shown on hover or focus), so rows keep the
             // board's height (FINAL-rota).
             mine.length || off || leave ? (
-              <div className="absolute right-0.5 bottom-0.5">{menu("dots")}</div>
+              <div className="cell-dots absolute right-0.5 bottom-0.5">{menu("dots")}</div>
             ) : (
               // An empty cell: add a shift, mark a day off in one click, or more.
               <div className="absolute inset-0.5 flex flex-col justify-center gap-0.5">
@@ -934,7 +975,7 @@ export function RotaBoard(props: RotaBoardProps) {
         title={extra}
         className={cn(
           deptClass(colourOf.get(p.group) ?? null),
-          "border-border bg-surface dept-edge sticky left-0 z-10 w-56 min-w-56 border-r border-b p-2 pl-3 text-left align-middle font-normal",
+          "dept-tab-side border-border bg-surface dept-edge sticky left-0 z-10 w-56 min-w-56 border-r border-b p-2 pl-3 text-left align-middle font-normal",
           p.isSelf && "bg-rota-today",
           spotKind && !personLit(p) && "text-muted-foreground",
         )}
@@ -1037,17 +1078,19 @@ export function RotaBoard(props: RotaBoardProps) {
             id: k ?? "none",
             name: k ?? (props.group === "role" ? tb("group.noRole") : tb("group.noShiftGroup")),
             colour: "slate",
+            kind: "",
+            spa: false,
             people: visiblePeople.filter((p) => keyOf(p) === k),
           }));
         })()
       : props.group === "department"
         ? [
-            ...props.departments.map((d) => ({ id: d.id, name: d.name, colour: d.colour })),
-            { id: "none", name: t("view.noDepartment"), colour: "slate" },
+            ...props.departments,
+            { id: "none", name: t("view.noDepartment"), colour: "slate", kind: "", spa: false },
           ]
             .map((g) => ({ ...g, people: visiblePeople.filter((p) => p.group === g.id) }))
             .filter((g) => g.people.length)
-        : [{ id: "all", name: "", colour: "", people: visiblePeople }];
+        : [{ id: "all", name: "", colour: "", kind: "", spa: false, people: visiblePeople }];
 
   const openRow = (
     <tr className="bg-surface-muted/40">
@@ -1084,17 +1127,26 @@ export function RotaBoard(props: RotaBoardProps) {
 
   // Staff only ever see published shifts, so the planning states are for managers.
   const legend: [string, string][] = [
-    ["dept-tint border-border border", tb("key.shift")],
+    ["block-3d block-3d-small dept-slate dept-tint border-border border", tb("key.shift")],
     ...(manager
       ? ([
-          ["border-border border border-dashed", tb("key.draft")],
-          ["border-border border ring-1 ring-warning", tb("key.changed")],
-          ["border-border border ring-2 ring-rota-mark", tb("key.unsaved")],
+          [
+            "block-3d block-3d-small block-3d-draft dept-slate border-border border border-dashed",
+            tb("key.draft"),
+          ],
+          [
+            "block-3d block-3d-small block-3d-changed dept-slate border-border border ring-1 ring-warning",
+            tb("key.changed"),
+          ],
+          [
+            "block-3d block-3d-small block-3d-unsaved dept-slate border-border border ring-2 ring-rota-mark",
+            tb("key.unsaved"),
+          ],
         ] as [string, string][])
       : []),
     ["bg-surface-muted border border-border", tb("key.open")],
     ["bg-leave/25", tb("key.leave")],
-    ["bg-surface-muted/70 border border-border", tb("key.unavailable")],
+    ["rota-off bg-surface-muted/70 border border-border", tb("key.unavailable")],
     ["bg-info print:bg-info/20", tb("key.training")], // the cap's own colour,
   ];
 
@@ -1358,7 +1410,10 @@ export function RotaBoard(props: RotaBoardProps) {
       ))}
       {props.departments.map((d) => (
         <span key={d.id} className={cn(deptClass(d.colour), "flex items-center gap-1.5")}>
-          <span className="dept-swatch inline-block size-3 shrink-0 rounded-full" aria-hidden />
+          <span
+            className="block-dot dept-swatch inline-block size-3 shrink-0 rounded-full"
+            aria-hidden
+          />
           <span className="dept-ink font-medium print:font-normal">{d.name}</span>
         </span>
       ))}
@@ -1462,9 +1517,10 @@ export function RotaBoard(props: RotaBoardProps) {
         {/* Desktop and tablet: the grid */}
         <div
           className={cn(
-            "bg-surface shadow-card isolate hidden min-w-0 flex-1 rounded-(--radius-box) border border-(--card-edge)",
+            "rota-raised bg-surface shadow-card isolate hidden min-w-0 flex-1 rounded-(--radius-box) border border-(--card-edge)",
             mode === "grid" && "md:block",
           )}
+          data-raised="plain"
         >
           <div
             // Somebody who only reads the rota has nothing to tab to inside: the arrow keys scroll it.
@@ -1711,11 +1767,14 @@ export function RotaBoard(props: RotaBoardProps) {
                             scope="rowgroup"
                             className={cn(
                               deptClass(g.colour),
-                              "border-border bg-surface-muted/60 dept-band sticky left-0 border-b p-2 pl-3 text-left",
+                              "dept-tab-row border-border bg-surface-muted/60 dept-band sticky left-0 border-b p-2 pl-3 text-left",
                             )}
                           >
-                            <span className="flex items-center gap-2 text-xs font-semibold">
+                            <span className="dept-tab flex items-center gap-2 text-xs font-semibold">
                               <span className="dept-swatch size-3 rounded-[3px]" aria-hidden />
+                              <span className="dept-tab-icon hidden" aria-hidden>
+                                <DepartmentIcon kind={g.kind} spa={g.spa} />
+                              </span>
                               <span className="dept-ink font-bold tracking-wide uppercase print:font-semibold print:tracking-normal print:normal-case">
                                 {tb(
                                   "groupLine",
@@ -2114,6 +2173,13 @@ export function RotaBoard(props: RotaBoardProps) {
         </aside>
       ) : null}
 
+      {/* The lifted block while dragging (filled in directly). Not for less movement or phones. */}
+      <div
+        ref={liftRef}
+        aria-hidden
+        inert
+        className="rota-shape pointer-events-none fixed top-0 left-0 z-50 hidden md:motion-safe:block print:hidden"
+      />
       {/* The floating "Move shift" / "Copy shift" label while dragging (filled in directly). */}
       <div
         ref={ghostRef}

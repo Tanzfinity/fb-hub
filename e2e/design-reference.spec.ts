@@ -140,8 +140,10 @@ test("no sideways scroll at 1440, 1280, 1024 and 768 px", async ({ page }) => {
 });
 
 /** Opens the first property's row and then its "Edit details". */
-async function openPropertyDetails(page: Page) {
-  const row = page.getByRole("main").locator("details").first();
+async function openPropertyDetails(page: Page, name?: string) {
+  // The list is in the order of the names, so a renamed property is looked for by its new one.
+  const rows = page.getByRole("main").locator("details");
+  const row = (name ? rows.filter({ hasText: name }) : rows).first();
   // With one property the row starts open.
   if ((await row.getAttribute("open")) === null) await row.locator("summary").first().click();
   const details = row.locator("details").filter({ has: page.getByLabel("Property name") });
@@ -171,7 +173,7 @@ test("long property name keeps the phone header in one row at 360 px", async ({ 
     await noSidewaysScroll(page);
   } finally {
     await page.goto(`${base}/settings/locations`);
-    const again = await openPropertyDetails(page);
+    const again = await openPropertyDetails(page, long);
     await again.getByLabel("Property name").fill(original);
     await again.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText(original).filter({ visible: true }).first()).toBeVisible();
@@ -196,18 +198,52 @@ for (const dark of [false, true])
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
-    // The current tab: one, Home here. Its contrast on the glass is in src/lib/contrast.test.ts.
+    // The current tab: one, Home here. Its contrast is in src/lib/contrast.test.ts.
     const current = bar.locator(':scope > ul [aria-current="page"]');
     await expect(current).toHaveCount(1);
     await expect(current).toHaveText("Home");
 
-    // The header: the brand, search and New; the desktop header is hidden.
+    // Home's header: the account, the page's name and search; New is beside "Today".
     const header = page.locator("[data-phone-header]");
+    await expect(header.getByRole("button", { name: "Account" })).toBeVisible();
+    await expect(header.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Search" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("button", { name: "New" })).toBeVisible();
+    await expect(page.locator("[data-top-header]")).toBeHidden();
+    // Other pages: the brand, search and New.
+    await page.goto(`${base}/tasks`);
     await expect(header.getByRole("link", { name: "Taventra Hub" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Search" })).toBeVisible();
     await expect(header.getByRole("button", { name: "New" })).toBeVisible();
-    await expect(page.locator("[data-top-header]")).toBeHidden();
   });
+
+test("the phone's menu: an area opens its list, Back and a second tap never leave the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const base = await signIn(page);
+  await page.goto(`${base}/tasks`);
+  const bar = page.locator("[data-bottom-bar]");
+  await bar.getByRole("link", { name: "Home" }).click();
+  await page.waitForURL(`**${base}`);
+  await page.waitForLoadState("networkidle");
+  const operations = page.locator('#main [data-tile="operations"]');
+  await operations.click();
+  const menu = page.locator('section[role="main"]');
+  await expect(menu.getByRole("heading", { name: "Operations", level: 1 })).toBeFocused();
+  await expect(page.locator("#main")).toHaveAttribute("inert", "");
+  // Past the time in which a tap on the same spot counts as a double tap.
+  await page.waitForTimeout(450);
+  await menu.getByRole("button", { name: "Back" }).dblclick();
+  await expect(menu).toBeHidden();
+  await expect(operations).toBeFocused();
+  await bar.getByRole("link", { name: "Menu" }).click();
+  await expect(menu.getByRole("heading", { name: "Menu", level: 1 })).toBeVisible();
+  // A link to the page that is already open only closes the menu.
+  await bar.getByRole("link", { name: "Home" }).click();
+  await expect(menu).toBeHidden();
+  await expect(page.locator("#main")).not.toHaveAttribute("inert", "");
+});
 
 for (const width of [390, 360])
   test(`at ${width} px the bottom bar never covers the end of a long page`, async ({ page }) => {
@@ -261,6 +297,7 @@ for (const dark of [false, true])
       "Rooms",
       "Spa",
       "HR & Payroll",
+      "Finance",
       "Safety & Compliance",
       "Reports",
       "Settings",
@@ -282,7 +319,8 @@ for (const dark of [false, true])
     await page.keyboard.press("Tab");
     await expect(box).toBeFocused();
     await page.keyboard.type("waste");
-    await expect(links).toHaveText(["Waste"]);
+    // A phone has a line about the page under its name.
+    await expect(links).toHaveText([/^Waste/]);
     await box.fill("zzqq");
     await expect(links).toHaveText(["Search everything for “zzqq”"]);
     await expect(links).toHaveAttribute("href", `${base}/search?q=zzqq`);
@@ -323,9 +361,7 @@ for (const [width, height] of [
       await page.goto(base);
       await expect(page.locator("h1:visible").first()).toBeVisible();
       if (scrolled) await page.evaluate(() => window.scrollTo(0, 400));
-      const button = page.locator("[data-phone-header]").getByRole("button", {
-        name: "New",
-      });
+      const button = page.getByRole("main").getByRole("button", { name: "New" });
       await button.click();
       await expect(button).toHaveAttribute("aria-expanded", "true");
       const panel = page.locator(`[id="${await button.getAttribute("aria-controls")}"]`);

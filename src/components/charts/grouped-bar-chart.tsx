@@ -1,6 +1,7 @@
+import { useId } from "react";
 import { ChartTable } from "./chart-table";
 import type { ChartLabels } from "./bar-chart";
-import { Grid, H, PLOT, W, XLabels, xOf, yOf } from "./frame";
+import { BarShade, Grid, H, PLOT, Shade, W, XLabels, xOf, yOf } from "./frame";
 
 const TONE = {
   base: "fill-chart-highlight",
@@ -37,6 +38,7 @@ export function GroupedBarChart({
   table: { caption: string; firstColumn: string };
   labels: ChartLabels;
 }) {
+  const shade = `shade-${useId().replace(/:/g, "")}`;
   const band = (PLOT.right - PLOT.left) / Math.max(data.length, 1);
   const bar = Math.min(8, (band * 0.7) / series.length);
   const gap = 1.5;
@@ -57,6 +59,9 @@ export function GroupedBarChart({
         role="img"
         aria-label={summary}
       >
+        <defs>
+          <BarShade id={shade} />
+        </defs>
         <Grid ticks={ticks} max={max} format={format} />
         {data.map((d, i) =>
           series.map((s, k) => {
@@ -74,6 +79,19 @@ export function GroupedBarChart({
               />
             );
           }),
+        )}
+        {data.map((d, i) =>
+          series.map((s, k) => (
+            <Shade
+              key={`${i}-${s.key}`}
+              id={shade}
+              x={xOf(i, data.length) - group / 2 + k * (bar + gap)}
+              y={yOf(d.values[s.key] ?? 0, max)}
+              width={bar}
+              height={PLOT.bottom - yOf(d.values[s.key] ?? 0, max)}
+              rx={2}
+            />
+          )),
         )}
         <XLabels labels={data} />
       </svg>

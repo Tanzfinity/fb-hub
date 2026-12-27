@@ -8,7 +8,8 @@ import { CountPill } from "./count-pill";
 import { menuButtonProps, panelId, useHeaderMenu } from "./header-menu";
 import { ItemCount } from "./live-badge";
 import { menuFor, openMenuKey, type Menu } from "./menu-map";
-import { ExternalNote, externalProps, type NavItem } from "./nav-link";
+import { ExternalNote, type NavItem } from "./nav-link";
+import { externalProps } from "./shell-values";
 import { isNavItemActive } from "./nav-model";
 
 export type MenuBarLabels = {

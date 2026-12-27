@@ -155,3 +155,37 @@ describe("HealthByArea", () => {
     expect(html).not.toContain("data-area");
   });
 });
+
+describe("the health score in soft 3D (from 768 px on screen, like every ring and bar)", () => {
+  const some = areas([
+    ["foodSafety", 95, 90],
+    ["cleaning", 40, 80],
+    ["staffing", null, 70],
+  ]);
+
+  it("has a light along the ring, exactly as long as the score", async () => {
+    const html = renderToStaticMarkup(await HealthPanel({ health: some }));
+    const arcs = [...html.matchAll(/<circle[^>]*stroke-dasharray="([^"]+)"[^>]*>/g)];
+    expect(arcs).toHaveLength(2);
+    expect(arcs[1][1]).toBe(arcs[0][1]);
+    expect(arcs[1][0]).toContain("data-shade");
+    expect(arcs[1][0]).toContain("raise-shade max-md:hidden print:hidden");
+    const none = renderToStaticMarkup(await HealthPanel({ health: areas([]) }));
+    expect(none).not.toContain("data-shade");
+  });
+
+  it("has solid bars at the same lengths, and nothing on an area without a score", async () => {
+    const html = renderToStaticMarkup(
+      await HealthByArea({
+        ws: ws(["food_safety", "reporting", "rota"], ["reports.view", "rota.view"]),
+        health: some,
+      }),
+    );
+    const fills = [...html.matchAll(/<span[^>]*data-fill[^>]*>/g)].map((m) => m[0]);
+    expect(fills.length).toBeGreaterThan(0);
+    for (const f of fills) {
+      expect(f).toContain('data-bar3d="row"');
+      expect(f).toMatch(/class="relative /);
+    }
+  });
+});

@@ -16,6 +16,7 @@ import { reportBase, type BuildContext } from "./context";
 export async function buildPayroll(ctx: BuildContext): Promise<ReportFile> {
   const t = await getTranslations("reportScreens.payroll");
   const p = await getTranslations("hr.payroll");
+  const h = await getTranslations("hr");
   const tf = await getTranslations("reportFile");
   const { ws, scope } = ctx;
   const loc = scope.location === "all" ? null : (scope.locations[0]?.id ?? null);
@@ -25,7 +26,8 @@ export async function buildPayroll(ctx: BuildContext): Promise<ReportFile> {
     loadPayrollChecks(supabase, ws, scope.from, scope.to, loc),
   ]);
   if (pay.error || checks.error) throw new Error("payroll report failed");
-  const tc = p as unknown as (k: string, v?: Record<string, string | number>) => string;
+  // The checks' words are shared with the Pay page, beside "payroll" and not inside it.
+  const tc = h as unknown as (k: string, v?: Record<string, string | number>) => string;
   const checkText = (c: PayrollCheck) =>
     tc(`checks.${c.key}`, {
       n: c.detail ?? 0,

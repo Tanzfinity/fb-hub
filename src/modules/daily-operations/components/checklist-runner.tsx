@@ -238,7 +238,10 @@ export function ChecklistRunner({
       ) : null}
       {syncMessage ? <Alert tone="success">{syncMessage}</Alert> : null}
 
-      <section className="border-border bg-surface rounded-(--radius-box) border">
+      <section
+        data-raised="plain"
+        className="border-border bg-surface rounded-(--radius-box) border"
+      >
         <div
           className="bg-box-peach sticky top-(--app-header-h) z-10 flex items-center justify-between gap-3 rounded-t-[13px] px-5 py-3.5 text-[17px] font-bold"
           aria-live="polite"

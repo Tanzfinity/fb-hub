@@ -470,12 +470,14 @@ export function buildMenus(input: {
             const path = page.path as string;
             if (!page.show(gate) || (scope && !scope.has(path))) return [];
             const inside = page.inside?.map((i) => ({
+              page: i.key,
               href: base + i.path,
               label: t(`pages.${i.key}`),
               icon: ICON[menu.key],
             }));
             return [
               {
+                page: page.key,
                 href: base + path,
                 label,
                 icon: ICON[menu.key],
@@ -487,7 +489,7 @@ export function buildMenus(input: {
             .flat()
             .map((p) => inModel.get(base + p))
             .find((i) => i !== undefined);
-          return found ? [{ ...found, label }] : [];
+          return found ? [{ ...found, page: page.key, label }] : [];
         }),
       }))
       .filter((c) => c.pages.length > 0),

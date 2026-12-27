@@ -1,3 +1,4 @@
+import { bar3d } from "@/components/charts/bar3d";
 import { formatDate } from "@/core/time";
 import { bucketDays, percent, type Bucket, type Granularity } from "../report";
 
@@ -79,7 +80,8 @@ export function DailyChart({
                     <span className="bg-border block h-[2px] w-full" />
                   ) : (
                     <span
-                      className="bg-primary block w-full rounded-t-[4px]"
+                      data-bar3d={bar3d(pct)}
+                      className="bg-primary relative block w-full rounded-t-[4px]"
                       style={{ height: `${Math.max(pct ?? 0, 2)}%` }}
                     />
                   )}

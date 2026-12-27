@@ -1,20 +1,26 @@
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import type { BookingTone } from "../diary";
-import { BLOCK_CLASS, CLOSED_CLASS, TONE_CLASS, TURNOVER_CLASS } from "./booking-tone";
+import { BLOCK_CLASS, CLOSED_CLASS, TONE_BLOCK, TONE_CLASS, TURNOVER_CLASS } from "./booking-tone";
 
 /** The key under the diary board (`diary-board.tsx`): every colour and pattern, in words. */
 export async function DiaryKey() {
   const t = await getTranslations("spa.board");
   const td = await getTranslations("spa.diary");
-  const tone = (key: BookingTone, label = t(`tone.${key}`)) => ({ cls: TONE_CLASS[key], label });
+  const tone = (key: BookingTone, label = t(`tone.${key}`)) => ({
+    cls: cn(TONE_CLASS[key], TONE_BLOCK[key] && `${TONE_BLOCK[key]} block-3d-small`),
+    label,
+  });
   const items = [
     tone("booked"),
     tone("confirmed"),
     tone("checked_in"),
     tone("completed"),
     tone("cancelled", t("key.off")),
-    { cls: "border-danger bg-surface", label: t("key.clash") },
+    {
+      cls: "border-danger bg-surface block-3d block-3d-inset block-3d-clash block-3d-small",
+      label: t("key.clash"),
+    },
     { cls: BLOCK_CLASS, label: t("blocked") },
     { cls: cn(CLOSED_CLASS, "border-border"), label: t("closed") },
     { cls: TURNOVER_CLASS, label: td("keyTurnover") },

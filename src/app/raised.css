@@ -1,0 +1,1070 @@
+/*
+ * Soft 3D on the computer app (owner, 27/12/2026; pictures in
+ * docs/superpowers/plans/2026-12-27-desktop-3d-drawings): the main cards, the charts, the reports,
+ * the rota and the spa diary. Light, edge and shadow only: nothing here moves or resizes a page.
+ * Screens from 768 px: phones and printed pages keep the flat look. `raised.test.ts` checks it.
+ * Only inside data-look="sunrise" (the workspace and the signed-in account pages): a stylesheet
+ * stays loaded after moving to another page, so each rule names that marker, at no strength.
+ */
+@media screen and (min-width: 48rem) {
+  :root {
+    --raise-shade: rgb(63 36 52 / 0.3);
+    --raise-into: #6b3f52;
+    --raise-light: rgb(255 255 255 / 0.85);
+    --raise-gloss: rgb(255 255 255 / 0.5);
+    --raise-keep: 72%;
+  }
+  :root[data-theme="dark"] {
+    --raise-shade: rgb(0 0 0 / 0.6);
+    --raise-into: #ffffff;
+    --raise-light: rgb(255 255 255 / 0.13);
+    --raise-gloss: rgb(255 255 255 / 0.09);
+    --raise-keep: 78%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --raise-shade: rgb(0 0 0 / 0.6);
+      --raise-into: #ffffff;
+      --raise-light: rgb(255 255 255 / 0.13);
+      --raise-gloss: rgb(255 255 255 / 0.09);
+      --raise-keep: 78%;
+    }
+  }
+
+  /* 1. Every box: the box's own strip colour as a solid lower edge. */
+  :where([data-look="sunrise"]) [data-raised] {
+    --raise-tone: var(--box-peach);
+    --raise-edge: color-mix(in srgb, var(--raise-tone) var(--raise-keep), var(--raise-into));
+    border-color: color-mix(in srgb, var(--raise-tone) 82%, var(--raise-into));
+    box-shadow:
+      0 6px 0 0 var(--raise-edge),
+      0 18px 20px -8px var(--raise-shade);
+  }
+  :where([data-look="sunrise"]) [data-raised="mauve"] {
+    --raise-tone: var(--box-mauve);
+  }
+  :where([data-look="sunrise"]) [data-raised="cream"] {
+    --raise-tone: var(--box-cream);
+  }
+  :where([data-look="sunrise"]) [data-raised]:where(:not([data-raised="plain"])) > :first-child {
+    background-image: linear-gradient(180deg, var(--raise-gloss), transparent 60%);
+    box-shadow: inset 0 2px 0 var(--raise-light);
+  }
+  /* A card with a line of its own colour keeps it. */
+  :where([data-look="sunrise"]) [data-raised][data-line="success"] {
+    border-color: color-mix(in srgb, var(--success) 40%, transparent);
+  }
+  /* One edge a box: nothing inside a raised box or a window stands out again. */
+  :where([data-look="sunrise"]) :is([data-raised], dialog) [data-raised] {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+
+  /* 2. Bars: light and shade inside the bar. One under 8 px keeps its plain colour. */
+  :where([data-look="sunrise"]) [data-bar3d] {
+    container-type: size;
+  }
+  :where([data-look="sunrise"]) [data-bar3d]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  @container (min-width: 8px) and (min-height: 8px) {
+    :where([data-look="sunrise"]) [data-bar3d]::after {
+      background-image:
+        linear-gradient(
+          90deg,
+          transparent calc(100% - clamp(3px, 20%, 12px)),
+          rgb(0 0 0 / 0.3) calc(100% - clamp(3px, 20%, 12px))
+        ),
+        linear-gradient(180deg, rgb(255 255 255 / 0.17), transparent 50%, rgb(0 0 0 / 0.1));
+      box-shadow:
+        inset 0 2px 0 rgb(255 255 255 / 0.42),
+        inset 1px 0 0 rgb(255 255 255 / 0.22);
+    }
+    :where([data-look="sunrise"]) [data-bar3d="down"]::after {
+      box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.28);
+    }
+    :where([data-look="sunrise"]) [data-bar3d="row"]::after {
+      background-image: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.32),
+        rgb(255 255 255 / 0.04) 50%,
+        transparent calc(100% - min(5px, 25%)),
+        rgb(0 0 0 / 0.32) calc(100% - min(5px, 25%))
+      );
+      box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.4);
+    }
+  }
+
+  /* 3. Reports: each report on its own soft card, under its group's name. */
+  :where([data-look="sunrise"]) [data-reports] {
+    --raise-tone: var(--box-peach);
+    border: 0;
+    background: none;
+  }
+  :where([data-look="sunrise"]) [data-reports][data-tone="mauve"] {
+    --raise-tone: var(--box-mauve);
+  }
+  :where([data-look="sunrise"]) [data-reports][data-tone="cream"] {
+    --raise-tone: var(--box-cream);
+  }
+  :where([data-look="sunrise"]) [data-reports] > :first-child {
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 4px 2px 0;
+    background: none;
+  }
+  :where([data-look="sunrise"]) [data-reports] > ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 16px;
+    margin-top: 12px;
+    border: 0;
+  }
+  :where([data-look="sunrise"]) [data-reports] li[data-row] {
+    position: relative;
+    border: 1px solid color-mix(in srgb, var(--raise-tone) 82%, var(--raise-into));
+    border-radius: var(--radius-box);
+    background: linear-gradient(
+      180deg,
+      var(--raise-tone),
+      color-mix(in srgb, var(--raise-tone) 35%, var(--surface)) 44px,
+      var(--surface) 72px
+    );
+    box-shadow:
+      0 4px 0 0 color-mix(in srgb, var(--raise-tone) 80%, var(--raise-into)),
+      0 12px 14px -8px var(--raise-shade);
+  }
+  /* An open Download list lies over the cards after it. */
+  :where([data-look="sunrise"]) [data-reports] li[data-row]:has(details[open]) {
+    z-index: 20;
+  }
+  :where([data-look="sunrise"]) [data-reports] li[data-row] > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    gap: 16px 12px;
+    height: 100%;
+    padding: 15px 20px 16px;
+  }
+  :where([data-look="sunrise"]) [data-reports] li[data-row] > div > :first-child {
+    display: contents;
+  }
+  :where([data-look="sunrise"]) [data-reports] li[data-row] > div > :first-child > div {
+    grid-column: 1 / -1;
+    align-self: start;
+  }
+  :where([data-look="sunrise"]) [data-reports] li[data-row] > div > :first-child > div > p + p {
+    margin-top: 5px;
+  }
+  /* The problem count, beside the buttons. */
+  :where([data-look="sunrise"]) [data-reports] li[data-row] > div > :first-child > span {
+    grid-area: 2 / 1;
+    font-size: 15px;
+    line-height: 1.3;
+    text-wrap: balance;
+    white-space: normal;
+  }
+  :where([data-look="sunrise"]) [data-reports] li[data-row] > div > :not(:first-child) {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  @media (min-width: 80rem) {
+    :where([data-look="sunrise"]) [data-reports] > ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* 4. Figure cards. One that opens something lifts under the pointer and goes down when pressed. */
+  :where([data-look="sunrise"]) [data-lift] {
+    --raise-tone: var(--box-peach);
+    --raise-edge: color-mix(in srgb, var(--raise-tone) var(--raise-keep), var(--raise-into));
+    position: relative;
+    border: 1px solid color-mix(in srgb, var(--raise-tone) 82%, var(--raise-into));
+    border-radius: var(--radius-box);
+    background: linear-gradient(180deg, var(--surface) 40%, var(--raise-tone));
+    box-shadow:
+      inset 0 2px 0 var(--raise-light),
+      0 5px 0 0 var(--raise-edge),
+      0 14px 18px -8px var(--raise-shade);
+  }
+  :where([data-look="sunrise"]) [data-lift][data-tone="mauve"] {
+    --raise-tone: var(--box-mauve);
+  }
+  :where([data-look="sunrise"]) [data-lift][data-tone="cream"] {
+    --raise-tone: var(--box-cream);
+  }
+  :where([data-look="sunrise"]) [data-lift]:is(a, :has(a)):hover {
+    box-shadow:
+      inset 0 2px 0 var(--raise-light),
+      0 10px 0 0 var(--raise-edge),
+      0 26px 26px -10px var(--raise-shade);
+  }
+  :where([data-look="sunrise"]) [data-lift]:is(a, :has(a)):active {
+    box-shadow:
+      inset 0 2px 0 var(--raise-light),
+      0 2px 0 0 var(--raise-edge),
+      0 6px 8px -4px var(--raise-shade);
+  }
+  /* While it moves, the place it leaves still counts as the card: no flicker, no lost click. */
+  :where([data-look="sunrise"]) [data-lift]:hover a::after,
+  :where([data-look="sunrise"]) a[data-lift]:hover::after {
+    content: "";
+    position: absolute;
+    inset: -9px 0 -11px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where([data-look="sunrise"]) [data-lift]:is(a, :has(a)),
+    :where([data-look="sunrise"]) [data-lift] [data-go] {
+      transition:
+        transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.3),
+        box-shadow 220ms ease-out;
+    }
+    :where([data-look="sunrise"]) [data-lift]:is(a, :has(a)):hover {
+      transform: translateY(-5px);
+    }
+    :where([data-look="sunrise"]) [data-lift]:is(a, :has(a)):hover [data-go] {
+      transform: translateX(5px);
+    }
+    :where([data-look="sunrise"]) [data-lift]:is(a, :has(a)):active {
+      transform: translateY(3px);
+    }
+  }
+
+  /* 5. A row of figures (Finance, CAPEX): the same cards; the link covers its card. */
+  :where([data-look="sunrise"]) [data-lifts] {
+    gap: 16px;
+  }
+  :where([data-look="sunrise"]) [data-lifts] > [data-lift] {
+    padding: 12px 18px 14px;
+  }
+  :where([data-look="sunrise"]) [data-lifts] > [data-lift] a {
+    position: static;
+  }
+  :where([data-look="sunrise"]) [data-lifts] > [data-lift] a::before {
+    inset: 0;
+    border-radius: var(--radius-box);
+  }
+  :where([data-look="sunrise"]) [data-lifts] > [data-lift] a:focus-visible {
+    outline: none;
+  }
+  :where([data-look="sunrise"]) [data-lifts] > [data-lift] a:focus-visible::before {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* 6. An area's key figures: the name on the page, then one card a figure, the number first. */
+  :where([data-look="sunrise"]) [data-lift-box] {
+    border: 0;
+    background: none;
+  }
+  :where([data-look="sunrise"]) [data-lift-box] > :first-child {
+    padding: 4px 2px 0;
+    background: none;
+  }
+  :where([data-look="sunrise"]) [data-lift-box] > p {
+    border: 0;
+    padding: 0 2px;
+  }
+  :where([data-look="sunrise"]) [data-lift-box] > ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin-top: 12px;
+    border: 0;
+  }
+  :where([data-look="sunrise"]) [data-lift-box] [data-lift] > * {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 2px;
+    height: 100%;
+    padding: 12px 18px 14px;
+    border-radius: inherit;
+    background: none;
+  }
+  :where([data-look="sunrise"]) [data-lift-box] [data-lift] > * > :last-child {
+    min-height: 40px;
+    font-size: 28px;
+    line-height: 40px;
+    letter-spacing: -0.02em;
+  }
+  :where([data-look="sunrise"]) [data-lift-box] [data-lift] > * > :last-child:not(.font-bold) {
+    font-size: 17px;
+  }
+
+  /*
+   * 7. The rota's blocks: the nine department colours, solid. Light page, then dark.
+   * Made by one rule from the colour a business picks, so words always read: raised.test.ts.
+   */
+  :root :where([data-look="sunrise"]) .dept-violet {
+    --block-top: #6c22b7;
+    --block-bottom: #5c00a3;
+    --block-edge: #3c006e;
+    --block-ink: #ffffff;
+    --block-light: #8d5ecf;
+    --block-mark: #6413ad;
+    --block-band: #e5def5;
+  }
+  :root :where([data-look="sunrise"]) .dept-green {
+    --block-top: #1a8344;
+    --block-bottom: #007035;
+    --block-edge: #004920;
+    --block-ink: #ffffff;
+    --block-light: #5fa773;
+    --block-mark: #077a3b;
+    --block-band: #ddebe0;
+  }
+  :root :where([data-look="sunrise"]) .dept-teal {
+    --block-top: #33d7c2;
+    --block-bottom: #1dc2ae;
+    --block-edge: #017f71;
+    --block-ink: #1f0f19;
+    --block-light: #8ffdeb;
+    --block-mark: #1fcdb8;
+    --block-band: #e6f8f4;
+  }
+  :root :where([data-look="sunrise"]) .dept-red {
+    --block-top: #de271d;
+    --block-bottom: #c50d09;
+    --block-edge: #840202;
+    --block-ink: #ffffff;
+    --block-light: #fb705f;
+    --block-mark: #d3150f;
+    --block-band: #fee1dc;
+  }
+  :root :where([data-look="sunrise"]) .dept-slate {
+    --block-top: #445e77;
+    --block-bottom: #344e65;
+    --block-edge: #193248;
+    --block-ink: #ffffff;
+    --block-light: #6e8498;
+    --block-mark: #3c566e;
+    --block-band: #dfe4e8;
+  }
+  :root :where([data-look="sunrise"]) .dept-amber {
+    --block-top: #6f3818;
+    --block-bottom: #5d2805;
+    --block-edge: #421500;
+    --block-ink: #ffffff;
+    --block-light: #906148;
+    --block-mark: #66300f;
+    --block-band: #e8ded9;
+  }
+  :root :where([data-look="sunrise"]) .dept-blue {
+    --block-top: #3270e3;
+    --block-bottom: #205dcf;
+    --block-edge: #00369b;
+    --block-ink: #ffffff;
+    --block-light: #689dfb;
+    --block-mark: #2967d9;
+    --block-band: #dee9fc;
+  }
+  :root :where([data-look="sunrise"]) .dept-pink {
+    --block-top: #e66bab;
+    --block-bottom: #d25999;
+    --block-edge: #982166;
+    --block-ink: #1f0f19;
+    --block-light: #fea7d0;
+    --block-mark: #dc62a2;
+    --block-band: #fde8f1;
+  }
+  :root :where([data-look="sunrise"]) .dept-orange {
+    --block-top: #fea268;
+    --block-bottom: #ef8d4b;
+    --block-edge: #a95100;
+    --block-ink: #1f0f19;
+    --block-light: #fedfcc;
+    --block-mark: #f99655;
+    --block-band: #fff0e6;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .dept-violet {
+    --block-top: #855add;
+    --block-bottom: #7447c8;
+    --block-edge: #50179b;
+    --block-ink: #ffffff;
+    --block-light: #a98cf6;
+    --block-mark: #7c51d3;
+    --block-band: #452c58;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .dept-green {
+    --block-top: #4ca36e;
+    --block-bottom: #38915c;
+    --block-edge: #006134;
+    --block-ink: #1f0f19;
+    --block-light: #86c99c;
+    --block-mark: #429a65;
+    --block-band: #3d3f3b;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .dept-teal {
+    --block-top: #2cd0d3;
+    --block-bottom: #12bbbe;
+    --block-edge: #0c7a7b;
+    --block-ink: #1f0f19;
+    --block-light: #8af7f8;
+    --block-mark: #14c6c9;
+    --block-band: #3f4a54;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .dept-red {
+    --block-top: #de2f26;
+    --block-bottom: #c80c0d;
+    --block-edge: #860203;
+    --block-ink: #ffffff;
+    --block-light: #fb7464;
+    --block-mark: #d3211b;
+    --block-band: #5d242c;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .dept-slate {
+    --block-top: #8792a8;
+    --block-bottom: #758096;
+    --block-edge: #495367;
+    --block-ink: #1f0f19;
+    --block-light: #b1bacd;
+    --block-mark: #7e899f;
+    --block-band: #473a4a;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .dept-amber {
+    --block-top: #996a5a;
+    --block-bottom: #865949;
+    --block-edge: #5f3526;
+    --block-ink: #ffffff;
+    --block-light: #bc9486;
+    --block-mark: #906151;
+    --block-band: #4b2f35;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .dept-blue {
+    --block-top: #339ffe;
+    --block-bottom: #018bee;
+    --block-edge: #055a9c;
+    --block-ink: #1f0f19;
+    --block-light: #94c9ff;
+    --block-mark: #1b95f8;
+    --block-band: #3a3e61;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .dept-pink {
+    --block-top: #fe9eb8;
+    --block-bottom: #f186a5;
+    --block-edge: #ac4868;
+    --block-ink: #1f0f19;
+    --block-light: #ffe0e7;
+    --block-mark: #fb8fae;
+    --block-band: #673b4e;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .dept-orange {
+    --block-top: #f97422;
+    --block-bottom: #e0630c;
+    --block-edge: #953d00;
+    --block-ink: #1f0f19;
+    --block-light: #ffb693;
+    --block-mark: #ee6a10;
+    --block-band: #64322f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .dept-violet {
+      --block-top: #855add;
+      --block-bottom: #7447c8;
+      --block-edge: #50179b;
+      --block-ink: #ffffff;
+      --block-light: #a98cf6;
+      --block-mark: #7c51d3;
+      --block-band: #452c58;
+    }
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .dept-green {
+      --block-top: #4ca36e;
+      --block-bottom: #38915c;
+      --block-edge: #006134;
+      --block-ink: #1f0f19;
+      --block-light: #86c99c;
+      --block-mark: #429a65;
+      --block-band: #3d3f3b;
+    }
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .dept-teal {
+      --block-top: #2cd0d3;
+      --block-bottom: #12bbbe;
+      --block-edge: #0c7a7b;
+      --block-ink: #1f0f19;
+      --block-light: #8af7f8;
+      --block-mark: #14c6c9;
+      --block-band: #3f4a54;
+    }
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .dept-red {
+      --block-top: #de2f26;
+      --block-bottom: #c80c0d;
+      --block-edge: #860203;
+      --block-ink: #ffffff;
+      --block-light: #fb7464;
+      --block-mark: #d3211b;
+      --block-band: #5d242c;
+    }
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .dept-slate {
+      --block-top: #8792a8;
+      --block-bottom: #758096;
+      --block-edge: #495367;
+      --block-ink: #1f0f19;
+      --block-light: #b1bacd;
+      --block-mark: #7e899f;
+      --block-band: #473a4a;
+    }
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .dept-amber {
+      --block-top: #996a5a;
+      --block-bottom: #865949;
+      --block-edge: #5f3526;
+      --block-ink: #ffffff;
+      --block-light: #bc9486;
+      --block-mark: #906151;
+      --block-band: #4b2f35;
+    }
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .dept-blue {
+      --block-top: #339ffe;
+      --block-bottom: #018bee;
+      --block-edge: #055a9c;
+      --block-ink: #1f0f19;
+      --block-light: #94c9ff;
+      --block-mark: #1b95f8;
+      --block-band: #3a3e61;
+    }
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .dept-pink {
+      --block-top: #fe9eb8;
+      --block-bottom: #f186a5;
+      --block-edge: #ac4868;
+      --block-ink: #1f0f19;
+      --block-light: #ffe0e7;
+      --block-mark: #fb8fae;
+      --block-band: #673b4e;
+    }
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .dept-orange {
+      --block-top: #f97422;
+      --block-bottom: #e0630c;
+      --block-edge: #953d00;
+      --block-ink: #1f0f19;
+      --block-light: #ffb693;
+      --block-mark: #ee6a10;
+      --block-band: #64322f;
+    }
+  }
+
+  :root {
+    /* On the white square behind a mark, in both themes. */
+    --block-warning: #a02c05;
+    --block-info: #7b3f66;
+  }
+  :root :where([data-look="sunrise"]) .block-3d {
+    border-color: transparent;
+    border-radius: 9px;
+    background:
+      linear-gradient(var(--block-light), var(--block-light)) 0 0 / 100% 1.5px no-repeat border-box,
+      linear-gradient(var(--block-top), var(--block-bottom)) border-box;
+    box-shadow:
+      0 4px 0 var(--block-edge),
+      0 9px 8px -3px var(--raise-shade);
+    color: var(--block-ink);
+  }
+  :root :where([data-look="sunrise"]) .block-3d:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* In a small cell and in the key: the same block, its edge inside. */
+  :root :where([data-look="sunrise"]) .block-3d-small {
+    border-radius: 5px;
+    box-shadow: inset 0 -3px 0 var(--block-edge);
+  }
+  /* A draft is flat and dashed. */
+  :root :where([data-look="sunrise"]) .block-3d-draft {
+    background: var(--block-band);
+    box-shadow: none;
+    color: var(--foreground);
+  }
+  :where([data-look="sunrise"]) .block-3d-draft {
+    --block-dash: var(--block-edge);
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .block-3d-draft {
+    --block-dash: var(--block-light);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .block-3d-draft {
+      --block-dash: var(--block-light);
+    }
+  }
+  :where([data-look="sunrise"]) .block-3d-draft:not(:focus-visible) {
+    outline: 2px dashed var(--block-dash);
+    outline-offset: -2px;
+  }
+  /* A ring round the block: changed since published, not saved yet, or picked by Spotlight. */
+  :where([data-look="sunrise"]) .block-3d-changed {
+    --block-ring: var(--warning);
+  }
+  :where([data-look="sunrise"]) .block-3d-unsaved {
+    --block-ring: var(--rota-mark);
+  }
+  :where([data-look="sunrise"]) .block-3d-lit {
+    --block-ring: var(--primary);
+  }
+  :root :where([data-look="sunrise"]) :is(.block-3d-changed, .block-3d-unsaved, .block-3d-lit) {
+    box-shadow:
+      0 0 0 1.5px #ffffff,
+      0 9px 8px -3px var(--raise-shade);
+  }
+  :where([data-look="sunrise"])
+    :is(.block-3d-changed, .block-3d-unsaved, .block-3d-lit):not(:focus-visible) {
+    outline: 2.5px solid var(--block-ring);
+    outline-offset: 1.5px;
+  }
+  /* A draft keeps its dashes inside the ring. */
+  :root
+    :where([data-look="sunrise"])
+    .block-3d-draft:is(.block-3d-changed, .block-3d-unsaved, .block-3d-lit) {
+    box-shadow: 0 0 0 2.5px var(--block-ring);
+  }
+  :where([data-look="sunrise"])
+    .block-3d-draft:is(.block-3d-changed, .block-3d-unsaved, .block-3d-lit):not(:focus-visible) {
+    outline: 2px dashed var(--block-dash);
+    outline-offset: -2px;
+  }
+  /* Warning and training marks: a white square shows on every colour. */
+  :root :where([data-look="sunrise"]) .block-mark {
+    margin-left: 3px;
+    border-radius: 4px;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px #ffffff;
+    color: var(--block-warning);
+  }
+  /* On a day bar the words run up to the mark. */
+  :root :where([data-look="sunrise"]) [data-day-track] .block-mark {
+    margin-left: 7px;
+  }
+  :root :where([data-look="sunrise"]) .block-mark + .block-mark {
+    margin-left: 0;
+  }
+  :root :where([data-look="sunrise"]) .block-mark-info {
+    color: var(--block-info);
+  }
+  /*
+   * The ⋯ menu lies over a block's corner: its dots have a small square of the page's colour, at
+   * the button's foot, under the words. The button itself stays clear and keeps its 24 px.
+   */
+  :root :where([data-look="sunrise"]) .cell-dots .rota-icon-btn {
+    align-items: flex-end;
+    justify-content: flex-end;
+    background: none;
+  }
+  :root :where([data-look="sunrise"]) .cell-dots .cell-dots-face {
+    width: 18px;
+    height: 10px;
+    border-radius: 4px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--input);
+    color: var(--foreground);
+    line-height: 10px;
+    text-align: center;
+  }
+  :root :where([data-look="sunrise"]) .cell-dots .rota-icon-btn:focus-visible {
+    box-shadow: none;
+  }
+  :root :where([data-look="sunrise"]) .cell-dots .rota-icon-btn:focus-visible .cell-dots-face {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4.5px var(--ring);
+  }
+  @media (pointer: coarse) {
+    :root :where([data-look="sunrise"]) .cell-dots .rota-icon-btn {
+      opacity: 1;
+    }
+  }
+  /* Being moved: the block lifts, and a dashed line keeps its old place. */
+  :root :where([data-look="sunrise"]) .block-3d.block-3d-lifted {
+    box-shadow:
+      0 4px 0 var(--block-edge),
+      0 20px 18px -6px var(--raise-shade);
+  }
+  :where([data-look="sunrise"]) .rota-chip[data-dragging] {
+    opacity: 1;
+  }
+  :root :where([data-look="sunrise"]) .rota-chip[data-dragging="move"] .block-3d,
+  :where([data-look="sunrise"]) .block-place {
+    border-color: transparent;
+    border-radius: 9px;
+    outline: 2px dashed var(--rota-mark);
+    outline-offset: -2px;
+    background: color-mix(in srgb, var(--rota-mark) 14%, var(--surface));
+    box-shadow: none;
+    color: transparent;
+  }
+  :root :where([data-look="sunrise"]) .rota-chip[data-dragging="move"] .block-mark {
+    visibility: hidden;
+  }
+
+  /*
+   * Narrow columns: the whole time stays on its block, and marks move to the corner, clear of the
+   * words. Two marks need more room beside the time, so they move first.
+   */
+  @media (max-width: 90rem) {
+    :where([data-look="sunrise"]) .block-cell:has(.block-mark + .block-mark) {
+      position: relative;
+    }
+    :root
+      :where([data-look="sunrise"])
+      .block-cell:where(:has(.block-mark + .block-mark))
+      .block-mark {
+      position: absolute;
+      top: -7px;
+      right: 1px;
+      width: 10px;
+      height: 10px;
+      margin: 0;
+      box-shadow:
+        0 0 0 2px #ffffff,
+        0 0 0 3px var(--block-edge);
+    }
+    :root :where([data-look="sunrise"]) .block-cell .block-mark:has(+ .block-mark) {
+      right: 16px;
+    }
+  }
+  @media (max-width: 89.99rem) {
+    :where([data-look="sunrise"]) .block-cell {
+      position: relative;
+    }
+    :root
+      :where([data-look="sunrise"])
+      .block-cell
+      .block-mark:not(:has(+ .block-mark), .block-mark + .block-mark) {
+      position: absolute;
+      top: -7px;
+      right: 1px;
+      width: 10px;
+      height: 10px;
+      margin: 0;
+      box-shadow:
+        0 0 0 2px #ffffff,
+        0 0 0 3px var(--block-edge);
+    }
+  }
+  @media (max-width: 75rem) {
+    :root :where([data-look="sunrise"]) .block-cell {
+      padding-inline: 1px;
+      border-left-width: 1px;
+      font-size: 12px;
+      line-height: 18.565px; /* the line it has at 13px, so the block keeps its height */
+      letter-spacing: -0.03em;
+    }
+    :where([data-look="sunrise"]) .block-cell > :first-child {
+      justify-content: center;
+    }
+  }
+  @media (max-width: 63.99rem) {
+    :root :where([data-look="sunrise"]) .block-cell {
+      font-size: 11px;
+    }
+  }
+
+  /* A department's row: a pale band with its name on a solid tab. */
+  :root :where([data-look="sunrise"]) .dept-tab-row {
+    border-bottom-color: var(--block-mark);
+    background: var(--block-band);
+    box-shadow: inset 0 -1px 0 var(--block-mark);
+  }
+  :where([data-look="sunrise"]) .dept-tab {
+    width: max-content;
+    min-width: 284px;
+    height: 2rem;
+    margin: -0.5rem 0 -0.5rem -0.75rem;
+    padding: 0.5rem 10px 0.5rem 0.75rem;
+    border-radius: 0 12px 12px 0;
+    background: linear-gradient(var(--block-top), var(--block-bottom));
+    box-shadow:
+      inset 0 1.5px 0 var(--block-light),
+      inset 0 -4px 0 var(--block-edge),
+      4px 2px 7px -2px var(--raise-shade);
+    color: var(--block-ink);
+  }
+  :root :where([data-look="sunrise"]) .dept-tab .dept-ink {
+    color: var(--block-ink);
+  }
+  :where([data-look="sunrise"]) .dept-tab .dept-swatch,
+  :where([data-look="sunrise"]) .dept-pill .dept-swatch {
+    display: none;
+  }
+  :root :where([data-look="sunrise"]) .dept-tab-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: -4px -3px -4px -5px;
+    border-radius: 6px;
+    background: #ffffff;
+    box-shadow: 0 1px 0 var(--block-edge);
+    color: #000000;
+  }
+  :where([data-look="sunrise"]) .dept-tab-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  /* As wide as the colour bar it stands in for. */
+  :root :where([data-look="sunrise"]) .dept-pill-icon {
+    display: block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0 -3px 0 -7px;
+    color: var(--block-mark);
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .dept-pill-icon {
+    --block-mark: var(--block-light);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .dept-pill-icon {
+      --block-mark: var(--block-light);
+    }
+  }
+  :root :where([data-look="sunrise"]) .block-dot {
+    background-color: var(--block-mark);
+  }
+  :root :where([data-look="sunrise"]) .dept-tab-side {
+    border-left-color: var(--block-mark);
+  }
+
+  /*
+   * The spa diary: the same blocks with their edge inside, because the time a room needs starts
+   * right under a booking. Checked in is the rota's green (.dept-green). A clash changes the edge.
+   */
+  :root :where([data-look="sunrise"]) .tone-booked {
+    --block-top: #ffe1d1;
+    --block-bottom: #ffcfb7;
+    --block-edge: #a8664c;
+    --block-ink: #2b1219;
+    --block-light: #fff5ef;
+  }
+  :root :where([data-look="sunrise"]) .tone-confirmed {
+    --block-top: #8e62a8;
+    --block-bottom: #7a4d95;
+    --block-edge: #4d2a63;
+    --block-ink: #ffffff;
+    --block-light: #b990d0;
+  }
+  :root :where([data-look="sunrise"]) .tone-completed {
+    --block-top: #ffffff;
+    --block-bottom: #f3ecef;
+    --block-edge: #8b7580;
+    --block-ink: var(--foreground);
+    --block-light: #ffffff;
+    --block-side: #0b6b45;
+  }
+  :root :where([data-look="sunrise"]) .block-3d-clash {
+    --block-edge: #b3150f;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .tone-booked {
+    --block-top: #f4cbb6;
+    --block-bottom: #e8b69d;
+    --block-edge: #8f5640;
+    --block-ink: #2b1219;
+    --block-light: #fde6da;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .tone-confirmed {
+    --block-top: #b88bd0;
+    --block-bottom: #a576bf;
+    --block-edge: #5b3473;
+    --block-ink: #1f0f19;
+    --block-light: #dcbcee;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .tone-completed {
+    --block-top: #4a3a45;
+    --block-bottom: #3b2d37;
+    --block-edge: #8f7984;
+    --block-ink: var(--foreground);
+    --block-light: #6b5964;
+    --block-side: #6fd08f;
+  }
+  :root[data-theme="dark"] :where([data-look="sunrise"]) .block-3d-clash {
+    --block-edge: #e0352a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .tone-booked {
+      --block-top: #f4cbb6;
+      --block-bottom: #e8b69d;
+      --block-edge: #8f5640;
+      --block-ink: #2b1219;
+      --block-light: #fde6da;
+    }
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .tone-confirmed {
+      --block-top: #b88bd0;
+      --block-bottom: #a576bf;
+      --block-edge: #5b3473;
+      --block-ink: #1f0f19;
+      --block-light: #dcbcee;
+    }
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .tone-completed {
+      --block-top: #4a3a45;
+      --block-bottom: #3b2d37;
+      --block-edge: #8f7984;
+      --block-ink: var(--foreground);
+      --block-light: #6b5964;
+      --block-side: #6fd08f;
+    }
+    :root:not([data-theme="light"]) :where([data-look="sunrise"]) .block-3d-clash {
+      --block-edge: #e0352a;
+    }
+  }
+  :root :where([data-look="sunrise"]) .block-3d-inset {
+    border-color: var(--block-edge);
+    background: linear-gradient(
+        var(--block-top, var(--surface)),
+        var(--block-bottom, var(--surface))
+      )
+      padding-box;
+    box-shadow:
+      inset 0 1.5px 0 var(--block-light, transparent),
+      inset 0 -3px 0 var(--block-edge),
+      0 5px 8px -2px var(--raise-shade);
+  }
+  :root :where([data-look="sunrise"]) .block-3d-inset.block-3d-small {
+    box-shadow:
+      inset 0 1px 0 var(--block-light, transparent),
+      inset 0 -2px 0 var(--block-edge);
+  }
+  :root :where([data-look="sunrise"]) .tone-completed:not(.block-3d-clash) {
+    border-left-color: var(--block-side);
+  }
+  /* The column cuts what is outside a block: its focus ring is inside, on a plain line. */
+  :root :where([data-look="sunrise"]) .block-3d-inset:focus-visible {
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 3px var(--surface);
+  }
+
+  /* Days somebody cannot work are hatched. */
+  :where([data-look="sunrise"]) .rota-off {
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--foreground) 11%, transparent) 0 2px,
+      transparent 2px 8px
+    );
+  }
+
+  /* The grid's own box, in the colour of its heading row. */
+  :root :where([data-look="sunrise"]) .rota-raised {
+    --raise-tone: var(--rota-head);
+    box-shadow:
+      0 7px 0 0 var(--raise-edge),
+      0 18px 20px -8px var(--raise-shade);
+  }
+  /* The head's cells are square: without this they show past the card's round corners. */
+  :root :where([data-look="sunrise"]) .rota-raised > :first-child {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+  }
+  :root :where([data-look="sunrise"]) .rota-raised > :last-child {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
+  }
+
+  @media (prefers-contrast: more), (forced-colors: active) {
+    :where([data-look="sunrise"]) [data-lift],
+    :where([data-look="sunrise"]) [data-lift]:is(a, :has(a)):hover,
+    :where([data-look="sunrise"]) [data-lift]:is(a, :has(a)):active,
+    :where([data-look="sunrise"]) [data-raised],
+    :where([data-look="sunrise"]) [data-raised] > :first-child,
+    :where([data-look="sunrise"]) [data-reports] li[data-row] {
+      background-image: none;
+      box-shadow: none;
+    }
+    :where([data-look="sunrise"]) [data-lift],
+    :where([data-look="sunrise"]) [data-reports] li[data-row] {
+      border-color: var(--input);
+      background-color: var(--surface);
+    }
+    :root :where([data-look="sunrise"]) .rota-raised {
+      box-shadow: none;
+    }
+    /* Blocks: plain words in a solid line; the department keeps its colour at the left. */
+    :root :where([data-look="sunrise"]) .block-3d,
+    :root :where([data-look="sunrise"]) .block-3d.block-3d-lifted,
+    :root :where([data-look="sunrise"]) :is(.block-3d-changed, .block-3d-unsaved, .block-3d-lit),
+    :root
+      :where([data-look="sunrise"])
+      .block-3d-draft:is(.block-3d-changed, .block-3d-unsaved, .block-3d-lit) {
+      border-color: var(--foreground);
+      border-left-color: var(--block-mark);
+      background: var(--surface);
+      box-shadow: none;
+      color: var(--foreground);
+    }
+    :root :where([data-look="sunrise"]) .block-3d-draft {
+      border-color: transparent;
+    }
+    /*
+     * Each state by the kind of its line, not its colour: forced colours paint them all alike.
+     * Changed is dotted, not saved is double, Spotlight is thick; a draft keeps its dashes inside.
+     */
+    :root :where([data-look="sunrise"]) .block-3d-changed:not(:focus-visible) {
+      outline: 3px dotted var(--block-ring);
+      outline-offset: 1px;
+    }
+    :root :where([data-look="sunrise"]) .block-3d-unsaved:not(:focus-visible) {
+      outline: 4px double var(--block-ring);
+      outline-offset: 1px;
+    }
+    :root :where([data-look="sunrise"]) .block-3d-lit:not(:focus-visible) {
+      outline: 4px solid var(--block-ring);
+      outline-offset: 1px;
+    }
+    :where([data-look="sunrise"]) .block-cell {
+      position: relative;
+    }
+    :where([data-look="sunrise"])
+      .block-3d-draft:is(.block-3d-changed, .block-3d-unsaved, .block-3d-lit)::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 2px dashed var(--block-dash);
+      border-radius: 8px;
+      pointer-events: none;
+    }
+    :root :where([data-look="sunrise"]) .block-mark,
+    :root :where([data-look="sunrise"]) .block-cell .block-mark {
+      box-shadow: none;
+    }
+    /* The diary's blocks go back to the flat colours that phones have. */
+    :root :where([data-look="sunrise"]) .block-3d-inset,
+    :root :where([data-look="sunrise"]) .block-3d-inset.block-3d-small {
+      border-color: revert-layer;
+      background: revert-layer;
+      box-shadow: none;
+      color: revert-layer;
+    }
+    :root :where([data-look="sunrise"]) .tone-completed:not(.block-3d-clash) {
+      border-left-color: revert-layer;
+    }
+    /* Forced colours paint every edge alike: a clash has a second line inside its own. */
+    :where([data-look="sunrise"]) .block-3d-clash:not(:focus-visible) {
+      outline: 2px solid;
+      outline-offset: -5px;
+    }
+    /* Forced colours paint a see-through border solid, so a draft's takes the page's colour. */
+    @media (forced-colors: active) {
+      :root :where([data-look="sunrise"]) .block-3d.block-3d-draft {
+        border-color: Canvas;
+      }
+    }
+    :where([data-look="sunrise"]) .dept-tab {
+      background: var(--surface);
+      box-shadow: none;
+    }
+    :root :where([data-look="sunrise"]) .dept-tab,
+    :root :where([data-look="sunrise"]) .dept-tab .dept-ink {
+      color: var(--foreground);
+    }
+    :where([data-look="sunrise"]) .rota-off {
+      background-image: none;
+    }
+    :where([data-look="sunrise"]) [data-bar3d]::after {
+      content: none;
+    }
+    :where([data-look="sunrise"]) .raise-shade {
+      display: none;
+    }
+  }
+}

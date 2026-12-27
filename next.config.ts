@@ -53,6 +53,14 @@ const nextConfig: NextConfig = {
         source: "/((?!embed/(?:spa|events)/).*)",
         headers: [{ key: "X-Frame-Options", value: "DENY" }],
       },
+      {
+        // The phone's symbols (public/phone-icons): kept for a day, then checked in the background,
+        // so a page on a slow phone does not ask about fifteen small pictures every time.
+        source: "/phone-icons/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
       // The service worker must always be re-checked so fixes reach devices quickly.
       {
         source: "/sw.js",

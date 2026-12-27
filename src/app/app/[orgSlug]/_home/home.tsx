@@ -28,13 +28,16 @@ import {
   TODAY_CARDS,
 } from "./cards";
 import { NeedsYou, SECTION, SECTION_TITLE } from "./needs-you";
+import { PHONE_SIDE } from "@/components/app-shell/phone-first-page";
+import { PhoneHomeCards, PhoneHomeTiles } from "./phone-home";
 import { TODAY_BOXES, TodayBox } from "./today";
 
 /**
  * Home for managers (owner's picture, design 2026-12-23, section 5): the band, Needs you, Today.
  * The band and Needs you always stay. Under Today a person can move or hide Plan, On shift and
  * Jobs by area, and add any card of the old Overview. The old arrangement ("dashboard") is never
- * read or changed.
+ * read or changed. A phone (owner's pictures, 27/12/2026) has 3D tiles in place of the band and
+ * three cards in place of Needs you; everything else follows under them.
  */
 export async function Home({ ctx }: { ctx: DashCtx }) {
   const { ws } = ctx;
@@ -70,95 +73,100 @@ export async function Home({ ctx }: { ctx: DashCtx }) {
   ]);
 
   return (
-    <CustomiseBoard
-      orgSlug={ws.organisation.slug}
-      surface={HOME_SURFACE}
-      cards={editableLayout(allowed, template, doc, [], { defaultWide: HOME_DEFAULT_WIDE })}
-      names={names}
-      labels={labels}
-      placement="inside"
-      sizes={{ fixed: TODAY_CARDS }}
-      choice={{
-        name: "band",
-        legend: tb("label"),
-        value: band,
-        options: [
-          { value: "sunrise", label: tb("sunrise") },
-          { value: "picture", label: tb("picture") },
-        ],
-        extra: (
-          <Suspense fallback={null}>
-            <PicturePicker ctx={ctx} />
-          </Suspense>
-        ),
-      }}
-    >
-      <Suspense fallback={null}>
-        <NeedsFromPage ws={ws} />
-      </Suspense>
-      <HomeBand ctx={ctx} band={band} />
-      <div className="flex flex-col gap-[18px] pt-[18px] md:gap-[30px] md:pt-7">
-        <CustomiseEditor />
-        {/* Review M3: someone below property level is told the figures are property-wide. */}
-        {showsPropertyWideNote(ws.workspaceLevel) ? (
-          <Alert tone="info" live={false} title={td("propertyWide.title")}>
-            {td("propertyWide.body")}
-          </Alert>
-        ) : null}
+    // On a phone the tiles' light lies behind everything here, so it needs its own layer.
+    <div className="max-md:relative max-md:isolate">
+      <CustomiseBoard
+        orgSlug={ws.organisation.slug}
+        surface={HOME_SURFACE}
+        cards={editableLayout(allowed, template, doc, [], { defaultWide: HOME_DEFAULT_WIDE })}
+        names={names}
+        labels={labels}
+        placement="inside"
+        sizes={{ fixed: TODAY_CARDS }}
+        choice={{
+          name: "band",
+          legend: tb("label"),
+          value: band,
+          options: [
+            { value: "sunrise", label: tb("sunrise") },
+            { value: "picture", label: tb("picture") },
+          ],
+          extra: (
+            <Suspense fallback={null}>
+              <PicturePicker ctx={ctx} />
+            </Suspense>
+          ),
+        }}
+      >
         <Suspense fallback={null}>
-          <GettingStarted workspace={ws} />
+          <NeedsFromPage ws={ws} />
         </Suspense>
-        <NeedsYou ctx={ctx} />
-        {shown.length ? (
-          <section aria-labelledby="home-today" className={SECTION}>
-            <div className="flex flex-wrap items-baseline gap-x-3">
-              <h2 id="home-today" className={SECTION_TITLE}>
-                {t("title")}
-              </h2>
-              <p className="text-muted-foreground max-md:hidden">{t("intro")}</p>
-            </div>
-            <div className="flex flex-wrap items-stretch gap-4">
-              {shown.map((key) => {
-                if (isTodayCard(key))
+        <HomeBand ctx={ctx} band={band} />
+        <PhoneHomeTiles ctx={ctx} />
+        <div className={cn("flex flex-col gap-[18px] pt-4 md:gap-[30px] md:pt-7", PHONE_SIDE)}>
+          <CustomiseEditor />
+          {/* Review M3: someone below property level is told the figures are property-wide. */}
+          {showsPropertyWideNote(ws.workspaceLevel) ? (
+            <Alert tone="info" live={false} title={td("propertyWide.title")}>
+              {td("propertyWide.body")}
+            </Alert>
+          ) : null}
+          <Suspense fallback={null}>
+            <GettingStarted workspace={ws} />
+          </Suspense>
+          <NeedsYou ctx={ctx} />
+          <PhoneHomeCards ctx={ctx} />
+          {shown.length ? (
+            <section aria-labelledby="home-today" className={SECTION}>
+              <div className="flex flex-wrap items-baseline gap-x-3 max-md:hidden">
+                <h2 id="home-today" className={SECTION_TITLE}>
+                  {t("title")}
+                </h2>
+                <p className="text-muted-foreground">{t("intro")}</p>
+              </div>
+              <div className="flex flex-wrap items-stretch gap-4">
+                {shown.map((key) => {
+                  if (isTodayCard(key))
+                    return (
+                      <div
+                        key={key}
+                        data-home-card={key}
+                        className={cn(
+                          "flex min-w-0 flex-[1_1_300px]",
+                          key !== phoneBox && "max-md:hidden",
+                        )}
+                      >
+                        <TodayBox card={key} ctx={ctx} />
+                      </div>
+                    );
+                  const card = added.get(key)!;
                   return (
                     <div
                       key={key}
                       data-home-card={key}
                       className={cn(
-                        "flex min-w-0 flex-[1_1_300px]",
-                        key !== phoneBox && "max-md:hidden",
+                        "min-w-0",
+                        wide.has(key) ? "basis-full" : "flex-[1_1_100%] lg:flex-[1_1_440px]",
                       )}
                     >
-                      <TodayBox card={key} ctx={ctx} />
+                      <Suspense
+                        fallback={
+                          <Skeleton
+                            className={cn("w-full rounded-(--radius-box)", SKELETON[card.key])}
+                          />
+                        }
+                      >
+                        <card.Card ctx={ctx} />
+                      </Suspense>
                     </div>
                   );
-                const card = added.get(key)!;
-                return (
-                  <div
-                    key={key}
-                    data-home-card={key}
-                    className={cn(
-                      "min-w-0",
-                      wide.has(key) ? "basis-full" : "flex-[1_1_100%] lg:flex-[1_1_440px]",
-                    )}
-                  >
-                    <Suspense
-                      fallback={
-                        <Skeleton
-                          className={cn("w-full rounded-(--radius-box)", SKELETON[card.key])}
-                        />
-                      }
-                    >
-                      <card.Card ctx={ctx} />
-                    </Suspense>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        ) : null}
-      </div>
-    </CustomiseBoard>
+                })}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      </CustomiseBoard>
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useState } from "react";
+import { useEffect, useId } from "react";
 import { ItemCount } from "./live-badge";
 
 import Link from "@/components/ui/link";
@@ -11,14 +11,20 @@ import { NavIcon, type NavItem } from "./nav-link";
 import { isNavItemActive } from "./nav-model";
 import { activePhoneTab } from "./phone-tabs";
 import { MenuSheet, type MenuSheetProps } from "./phone-menu-sheet";
+import {
+  closeForThisPage,
+  isSecondTap,
+  opensElsewhere,
+  toggleMenuTab,
+  usePhoneMenu,
+} from "./phone-menu-state";
 
 /**
- * The phone bottom bar (below 768 px): the tabs from `phoneTabs` on one floating capsule of clear
- * glass, like the iPhone's own tab bar (owner, 26/12/2026). Each tab is its icon, with any count
- * on the corner, over its name; the open one sits in a glass pill. Managers and staff look the
- * same. The glass is `.phone-glass` in globals.css. The bar is 4 rem high and ends 4.75 rem from
- * the bottom edge (or 4 rem above the home indicator); the page is padded by more than that (see
- * MainColumn), so it never covers the end of a page.
+ * The phone bottom bar (below 768 px): the tabs from `phoneTabs` on one floating capsule (owner's
+ * pictures, 27/12/2026). Each tab is its icon, with any count on the corner, over its name; the
+ * open one is plum (`.phone-capsule` and `.phone-tab-open` in globals.css). Managers and staff look
+ * the same. The bar is 4 rem high and ends 4.75 rem from the bottom edge (or 4 rem above the home
+ * indicator); the page is padded by more than that (see MainColumn), so it never covers its end.
  */
 export function PhoneTabBar({
   tabs,
@@ -35,18 +41,23 @@ export function PhoneTabBar({
 }) {
   const pathname = usePathname();
   const sheetId = useId();
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  // Close the sheet once one of its links has navigated.
-  const [seenPath, setSeenPath] = useState(pathname);
-  if (seenPath !== pathname) {
-    setSeenPath(pathname);
-    setOpen(false);
-  }
+  const view = usePhoneMenu();
+  const open = Boolean(menu && view);
+  const hasMenu = Boolean(menu);
+  useEffect(() => {
+    if (!hasMenu) return;
+    const onTap = (e: MouseEvent) => {
+      if (!isSecondTap(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener("click", onTap, true);
+    return () => window.removeEventListener("click", onTap, true);
+  }, [hasMenu]);
   const last = tabs.length - 1;
   const here = activePhoneTab(tabs, pathname);
   // While the menu is open, Menu is the lit tab.
-  const lit = menu && open ? last : here;
+  const lit = open ? last : here;
   // "page" when the tab is the page shown (or holds it, like Rota's pages); "true" when Menu
   // only stands for the section of a page without a tab of its own.
   const current = here < 0 ? undefined : isNavItemActive(tabs[here], pathname) ? "page" : "true";
@@ -55,7 +66,12 @@ export function PhoneTabBar({
       <nav
         data-bottom-bar
         aria-label={label}
-        className="phone-glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto max-w-lg rounded-full md:hidden print:hidden"
+        onClickCapture={open ? closeForThisPage : undefined}
+        className={cn(
+          "phone-capsule fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-w-lg rounded-full md:hidden print:hidden",
+          // Over the open menu; otherwise under the header, whose lists can reach down here.
+          open ? "z-50" : "z-20",
+        )}
       >
         <ul className="flex h-16 items-stretch p-1">
           {tabs.map((tab, i) => (
@@ -67,15 +83,17 @@ export function PhoneTabBar({
                   ? {
                       "aria-controls": sheetId,
                       "aria-expanded": open,
+                      "data-opens-menu": "",
                       onClick: (e: React.MouseEvent) => {
+                        if (opensElsewhere(e)) return;
                         e.preventDefault();
-                        setOpen((o) => !o);
+                        toggleMenuTab(view);
                       },
                     }
                   : {})}
                 className={cn(
-                  "text-foreground flex min-h-11 w-full min-w-11 flex-col items-center justify-center gap-0.5 rounded-full transition-transform duration-150 focus-visible:outline-offset-[-3px] motion-safe:active:scale-94",
-                  i === lit ? "phone-glass-pill font-bold" : "font-semibold",
+                  "flex min-h-11 w-full min-w-11 flex-col items-center justify-center gap-0.5 rounded-full font-semibold transition-transform duration-150 focus-visible:outline-offset-[-3px] motion-safe:active:scale-94",
+                  i === lit ? "phone-tab-open" : "text-muted-foreground",
                 )}
               >
                 <TabFace tab={tab} />
@@ -84,7 +102,18 @@ export function PhoneTabBar({
           ))}
         </ul>
       </nav>
-      {menu ? <MenuSheet {...menu} id={sheetId} open={open} onClose={close} /> : null}
+      {/* The page fades out behind the bar on the first page and in the menu; other pages can have
+          buttons of their own down there. */}
+      {open || pathname === tabs[0]?.href ? (
+        <div
+          aria-hidden
+          className={cn(
+            "to-background pointer-events-none fixed inset-x-0 bottom-0 h-26 bg-linear-to-b from-transparent to-78% md:hidden print:hidden",
+            open ? "z-[45]" : "z-10",
+          )}
+        />
+      ) : null}
+      {menu ? <MenuSheet {...menu} id={sheetId} view={view} /> : null}
     </>
   );
 }
@@ -104,7 +133,7 @@ function TabFace({ tab }: { tab: NavItem }) {
           )}
         </ItemCount>
       </span>
-      <span className="text-[min(0.6875rem,3.75vw)] leading-[1.25] whitespace-nowrap">
+      <span className="text-[min(0.75rem,3.75vw)] leading-[1.25] whitespace-nowrap">
         {tab.label}
         <ItemCount item={tab}>
           {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}

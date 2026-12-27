@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
+import { PhoneNew } from "@/components/app-shell/phone-new";
 import { PageHelp } from "@/components/help/page-help";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/feedback";
@@ -78,7 +79,7 @@ export async function DepartmentHome({
     // Keyed on the department, so a switch starts each part again instead of keeping the old one.
     <div key={dept.id} data-department-home={dept.id} className="flex flex-col gap-5 md:gap-6">
       <header className="flex flex-col gap-4">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 lg:flex lg:items-center lg:gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 max-md:relative lg:flex lg:items-center lg:gap-2">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h1 className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] break-words lg:text-[32px]">
               {dept.name}
@@ -92,7 +93,19 @@ export async function DepartmentHome({
               <QuickButtons ws={ws} dept={row} />
             </Suspense>
           </div>
-          <PageHelp />
+          {atHome ? (
+            // The phone's header has no New on its first page. From 768 px the box is not there.
+            <div className="flex items-center gap-2 md:contents">
+              <PageHelp />
+              <div className="md:hidden">
+                <Suspense fallback={null}>
+                  <PhoneNew ws={ws} />
+                </Suspense>
+              </div>
+            </div>
+          ) : (
+            <PageHelp />
+          )}
         </div>
         {departments.length > 1 ? (
           <LinkTabs

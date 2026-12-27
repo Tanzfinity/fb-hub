@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { SHADE } from "./frame";
 
 /**
  * A percentage as a ring (small, for "Today at a glance"), a half circle, or a row of ten
@@ -62,6 +63,21 @@ export function Gauge({
             className={i < on ? "fill-chart-line" : "fill-chart-track"}
           />
         ))}
+        {Array.from({ length: on }, (_, i) => (
+          <rect
+            key={i}
+            data-shade
+            aria-hidden
+            x={i * (w + gap) + w * 0.22}
+            y={72}
+            width={w * 0.28}
+            height={20}
+            rx={w * 0.14}
+            fill="#fff"
+            opacity={0.34}
+            className={SHADE}
+          />
+        ))}
       </svg>
     );
   }
@@ -93,6 +109,20 @@ export function Gauge({
             className="stroke-chart-line"
             strokeWidth={22}
             strokeLinecap="round"
+          />
+        ) : null}
+        {/* A light along the ring, for the same length as its figure. */}
+        {pct ? (
+          <path
+            data-shade
+            aria-hidden
+            d={`M24 120 A96 96 0 0 1 ${end.x.toFixed(1)} ${end.y.toFixed(1)}`}
+            fill="none"
+            stroke="#fff"
+            strokeOpacity={0.34}
+            strokeWidth={6}
+            strokeLinecap="round"
+            className={SHADE}
           />
         ) : null}
         {caption ? (
@@ -143,6 +173,23 @@ export function Gauge({
           strokeLinecap="round"
           strokeDasharray={`${(length * pct) / 100} ${length}`}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      ) : null}
+      {pct ? (
+        <circle
+          data-shade
+          aria-hidden
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="#fff"
+          strokeOpacity={0.4}
+          strokeWidth={stroke / 3}
+          strokeLinecap="round"
+          strokeDasharray={`${(length * pct) / 100} ${length}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          className={SHADE}
         />
       ) : null}
       <text

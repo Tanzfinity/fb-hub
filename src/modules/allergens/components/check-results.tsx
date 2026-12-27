@@ -129,7 +129,10 @@ function GroupBox({
   if (!count) return null;
   const Heading = level;
   return (
-    <section className="border-border bg-surface min-w-0 rounded-(--radius-box) border">
+    <section
+      data-raised="plain"
+      className="border-border bg-surface min-w-0 rounded-(--radius-box) border"
+    >
       <div
         className={cn(
           "flex items-center justify-between gap-3 rounded-t-[13px] px-5 py-3.5 text-[17px] leading-[1.45] font-bold",

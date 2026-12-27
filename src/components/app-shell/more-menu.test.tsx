@@ -23,6 +23,7 @@ const html = renderToStaticMarkup(
       label="All pages"
       searchHref="/app/x/search"
       newTab="(opens in a new tab)"
+      looks={{ "/app/x/tasks": { icon: "tasks", line: "Jobs given to you" } }}
     />
   </NextIntlClientProvider>,
 );
@@ -41,6 +42,12 @@ describe("MoreMenu", () => {
     );
     const hrefs = [...html.matchAll(/<a [^>]*href="([^"]*)"/g)].map((m) => m[1]);
     expect(hrefs).toEqual(sections.flatMap((s) => s.items.map((i) => i.href)));
+  });
+
+  it("draws a page on a phone with its symbol and line, both only there", () => {
+    const row = html.match(/<a [^>]*href="\/app\/x\/tasks".*?<\/a>/)![0];
+    expect(row).toMatch(/<span aria-hidden="true" class="[^"]*\bmd:hidden\b[^"]*"><img alt=""/);
+    expect(row).toMatch(/<span class="[^"]*\bmd:hidden\b[^"]*">Jobs given to you<\/span>/);
   });
 
   it("gives every row a target of at least 44 px and says a new tab in words", () => {

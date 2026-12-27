@@ -51,7 +51,7 @@ import {
   type DiaryTreatment,
   type SavedMove,
 } from "../diary";
-import { BLOCK_CLASS, CLOSED_CLASS, TONE_CLASS, TURNOVER_CLASS } from "./booking-tone";
+import { BLOCK_CLASS, CLOSED_CLASS, TONE_BLOCK, TONE_CLASS, TURNOVER_CLASS } from "./booking-tone";
 import { useDiaryDrag, type DropSpot } from "./diary-drag";
 import {
   BlockDialog,
@@ -1134,8 +1134,10 @@ function Card({
         className={cn(
           "relative flex h-full flex-col overflow-hidden rounded-sm border-2 px-2 text-xs leading-[15px] [-webkit-touch-callout:none] focus-visible:outline-offset-[-3px]",
           TONE_CLASS[tone],
+          TONE_BLOCK[tone],
+          card.clash && "block-3d-clash",
+          card.clash && (tone === "booked" ? "border-diary-booked-clash" : "border-danger"),
           lines === 1 ? "justify-center" : "py-1",
-          card.clash && "border-danger",
           movable && "cursor-grab select-none pointer-coarse:pr-12",
           saving && "cursor-progress",
         )}

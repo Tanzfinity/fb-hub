@@ -31,7 +31,8 @@ const PRESETS: Period[] = [...CALENDAR];
 const TONES: BoxTone[] = ["peach", "mauve", "cream"];
 
 /**
- * Reports: every report this person may open, one box per group and one row per report, with its
+ * Reports: every report this person may open, one box per group and one row per report (from
+ * 768 px a soft card each, `raised.css`), with its
  * problem count for the chosen period and property (streamed in), Open (the report on screen) and
  * Download (Excel, CSV, PDF). Which reports appear is each report's own rule; the report page and
  * the download route check it again. "Figures by area" holds today's figures of the area
@@ -150,9 +151,11 @@ export default async function ReportsHubPage({
           {groups.map((g, i) => (
             <TintBox
               key={g.key}
+              raised={false}
               data-reports={g.key}
+              data-tone={TONES[i % TONES.length]}
               title={t(`groups.${g.key}`)}
-              count={g.defs.length}
+              count={g.defs.length + (i === 0 && showPerformance ? 1 : 0)}
               tone={TONES[i % TONES.length]}
             >
               <ul className="border-border border-t">

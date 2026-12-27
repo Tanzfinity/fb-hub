@@ -979,7 +979,7 @@
       "theme": "Theme"
     },
     "menus": {
-      "back": "Back to menu",
+      "back": "Back",
       "bar": "Main menu",
       "home": "Home",
       "menu": "Menu",
@@ -1100,7 +1100,96 @@
         "financeGross": "Gross profit",
         "financeHeld": "Money held"
       },
-      "integrations": "Integrations"
+      "integrations": "Integrations",
+      "lines": {
+        "checklists": "Opening, closing and daily checks",
+        "tasks": "Jobs given to you or your team",
+        "handovers": "Notes for the next shift",
+        "briefings": "What the team must know today",
+        "issues": "Report a problem and follow it up",
+        "maintenance": "Repairs and planned work",
+        "equipment": "Machines, service dates and records",
+        "sops": "How we do things, step by step",
+        "departments": "Each department on one page",
+        "restaurant": "Covers and service",
+        "kitchen": "Prep and kitchen checks",
+        "bar": "Bar checks and drinks",
+        "prep": "Today’s prep for the kitchen",
+        "eightySix": "Items that are off tonight",
+        "allergens": "Dish records and approvals",
+        "allergyCheck": "Tick the allergens to check",
+        "staffMenus": "Name lists of dishes, for staff",
+        "costing": "Expected gross profit per dish",
+        "stock": "Counts and orders",
+        "deliveries": "Book stock in when it arrives",
+        "stocktakes": "Count what you hold",
+        "waste": "Record anything thrown away",
+        "suppliers": "Who you buy from, with documents",
+        "events": "Every event and its details",
+        "eventCalendar": "Events by month and by room",
+        "eventEnquiries": "New requests from clients",
+        "eventInvoices": "Bills to clients and payments",
+        "eventTasks": "Event jobs given to you",
+        "eventRooms": "Spaces, sizes and layouts",
+        "housekeeping": "Room status and cleaning",
+        "assignRooms": "Who cleans which room",
+        "lostProperty": "Items found and handed back",
+        "spa": "The spa today at a glance",
+        "spaDiary": "Treatments by therapist and room",
+        "spaMyDay": "Your own treatments today",
+        "spaBookings": "Find or make a booking",
+        "spaWaitlist": "Guests waiting for a time",
+        "spaTreatments": "What you offer, times and prices",
+        "spaPackages": "Treatments sold together",
+        "spaVouchers": "Gift vouchers sold and used",
+        "spaSettings": "Opening times, rooms and rules",
+        "rota": "Who works when",
+        "weekPlan": "The coming week on one page",
+        "labour": "Planned hours and cost",
+        "requests": "Time off and shift swaps",
+        "clock": "Start, break and finish times",
+        "timesheets": "Hours worked, ready to approve",
+        "absence": "Sickness and days missed",
+        "staff": "Everyone’s details and documents",
+        "newStarters": "First days and what is left to do",
+        "skills": "Who can do what",
+        "qualifications": "Certificates and expiry dates",
+        "pay": "Pay rates and payroll files",
+        "sicknessCost": "What sick days cost",
+        "hrLog": "Who opened private records",
+        "finance": "Sales, bills and costs",
+        "financeProfit": "What was earned, spent and left",
+        "financeBudgets": "Plan a year by month",
+        "financeKey": "Each figure with its formula",
+        "financeBills": "What you owe, and when",
+        "financeSales": "Sales typed in month by month",
+        "financeCosts": "Money due in and out",
+        "financeImport": "Bring in figures from a file",
+        "financeSetup": "Where each figure comes from",
+        "foodSafety": "Temperatures, checks and problems",
+        "cleaning": "Cleaning jobs and sign-off",
+        "deliveryChecks": "Check food as it arrives",
+        "haccp": "Hazards, limits and actions",
+        "records": "Everything an inspector may ask for",
+        "audits": "Score how each area is doing",
+        "auditActions": "What to put right after an audit",
+        "regulatory": "Changes in the law that affect you",
+        "licences": "What you hold and when it ends",
+        "martynsLaw": "Public protection, step by step",
+        "reports": "Every report, with downloads",
+        "performance": "Week, month and year compared",
+        "workforceReports": "Hours, absence and staffing",
+        "takings": "Sales by day, typed or from a till",
+        "financeCapex": "Big purchases used for over a year"
+      },
+      "close": "Close menu",
+      "tiles": "Areas",
+      "settingsLines": {
+        "locations": "Your sites and their departments",
+        "settings": "People, roles and preferences",
+        "integrations": "Tills, booking systems and more",
+        "help": "Guides for every page"
+      }
     },
     "home": {
       "greeting": "Good {period}, {name}",
@@ -1123,8 +1212,7 @@
       "needs": {
         "title": "Needs you",
         "count": "{count, plural, =0 {Nothing is waiting for you} one {# thing, most urgent first} other {# things, most urgent first}}",
-        "failed": "Your work couldn't be loaded just now.",
-        "tabs": "Show"
+        "failed": "Your work couldn't be loaded just now."
       },
       "today": {
         "title": "Today",
@@ -1153,6 +1241,10 @@
         "label": "Top of the page",
         "sunrise": "Sunrise colours",
         "picture": "My picture"
+      },
+      "briefing": {
+        "failed": "Couldn't be loaded just now.",
+        "more": "and {count, plural, one {# more} other {# more}}"
       }
     }
   },
@@ -3007,6 +3099,8 @@
     "todayShiftTime": "{start}–{end}",
     "clockInNow": "Clock in",
     "clockGoTo": "Clock out or take a break",
+    "clockOutShort": "Clock out or break",
+    "yourDay": "Your day",
     "toDoTitle": "To do now",
     "toDoNone": "Nothing to do right now.",
     "toDoMore": "{count, plural, one {# more} other {# more}}",
@@ -7944,12 +8038,12 @@
           },
           "actionCentre": {
             "title": "Start with what needs you",
-            "body": "<b>Needs you</b> <m>1</m> shows the most urgent things in three boxes: <b>Checks</b>, <b>To approve</b> and <b>Team</b>. Select one to deal with it, or <b>See all</b> for the full list. <b>Today</b> <m>2</m> shows the plan for the day, who is on shift and how many jobs each area has.",
+            "body": "<b>Needs you</b> <m>1</m> shows the most urgent things in three boxes: <b>Checks</b>, <b>To approve</b> and <b>Team</b>. Select one to deal with it, or <b>See all</b> for the full list. <b>Today</b> <m>2</m> shows the plan for the day, who is on shift and how many jobs each area has. On a computer, the cards at the top show today's figures: select one to open the page behind it. <b>Operational health</b> opens the score of each area. It sums up your records and is not an inspection rating.",
             "alt": "Home, with the Needs you and Today headings highlighted."
           },
           "allPages": {
             "title": "Find any page",
-            "body": "Select <b>All pages</b> <m>1</m> at the right end of the menu to see every page you can open. Pages you pinned come first. Select <b>Customise pins</b> <m>2</m> to change them. On a phone, tap <b>Menu</b>.",
+            "body": "Select <b>All pages</b> <m>1</m> at the right end of the menu to see every page you can open. Pages you pinned come first. Select <b>Customise pins</b> <m>2</m> to change them. On a phone, <b>All pages</b> is under <b>Menu</b>, and on <b>Home</b> if it has picture buttons. Tap one such as <b>Operations</b> to see its pages; the arrow at the top left takes you back.",
             "alt": "The All pages list open on a computer, with the All pages button and the Customise pins link highlighted."
           },
           "help": {
@@ -7964,7 +8058,7 @@
           },
           "account": {
             "title": "Your account settings",
-            "body": "Select your name at the top right to open your account menu. On a phone it is under <b>Menu</b>. There you can choose how the app looks <m>1</m>: Light, Dark or the same as your device. Set up two-step sign-in <m>2</m> to protect your account, switch to another business, and sign out <m>3</m> when you finish on a shared device.",
+            "body": "Select your name at the top right to open your account menu. On a phone, tap your initials at the top left of <b>Home</b> or <b>Today</b>; managers also have it under <b>Menu</b>, <b>Settings</b>. There you can choose how the app looks <m>1</m>: Light, Dark or the same as your device. Set up two-step sign-in <m>2</m> to protect your account, switch to another business, and sign out <m>3</m> when you finish on a shared device.",
             "tip": "Two-step sign-in is needed before anyone can see HR or pay details.",
             "alt": "The open account menu, with the account button, the Light, Dark and System choice, the Two-step sign-in link and the Sign out button highlighted."
           }
@@ -8172,7 +8266,7 @@
         "steps": {
           "open": {
             "title": "Open two-step sign-in",
-            "body": "Open your account menu (your name at the top right on a computer, or <b>Menu</b> on a phone) and choose <b>Two-step sign-in</b>. Then type your password and press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
+            "body": "Open your account menu (your name at the top right on a computer, or your initials at the top left of <b>Home</b> or <b>Today</b> on a phone) and choose <b>Two-step sign-in</b>. Then type your password and press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
             "alt": "The two-step sign-in page, with the Set up an authenticator app button highlighted."
           },
           "scan": {
@@ -8323,7 +8417,7 @@
         "steps": {
           "what": {
             "title": "Choose the kind of issue",
-            "body": "On a phone, tap <b>Report an issue</b> on Today, or <b>Menu</b>, <b>Operations</b>, <b>Issues</b> if you are a manager. On a computer, choose <b>Operations</b>, <b>Issues</b>, then <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
+            "body": "On a phone, tap <b>Issues</b> on Today, or <b>Menu</b>, <b>Operations</b>, <b>Issues</b> if you are a manager. Then tap <b>Report an issue</b>. On a computer, choose <b>Operations</b>, <b>Issues</b>, then <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
             "alt": "The Report an issue form on a phone, with the Food safety option highlighted."
           },
           "details": {
@@ -8883,7 +8977,7 @@
           },
           "list": {
             "title": "Read a new enquiry",
-            "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Website enquiries</b> <m>1</m>. The number beside it shows how many are waiting. When a new enquiry arrives you get a notification under <b>My work</b>, <b>Updates</b>, but no email. To get it on your phone too, open Taventra Hub on the phone, tap <b>Menu</b>, then <b>My details</b>, and select <b>Turn on notifications</b>. You see the date they want and which rooms are free that day <m>2</m>. Open <b>Contact and message</b> <m>4</m> for their name, phone, email and message. To take it further, select <b>Start a booking</b> <m>3</m>.",
+            "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Website enquiries</b> <m>1</m>. The number beside it shows how many are waiting. When a new enquiry arrives you get a notification under <b>My work</b>, <b>Updates</b>, but no email. To get it on your phone too, open Taventra Hub on the phone, tap <b>Menu</b>, <b>Settings</b>, <b>My details</b>, and select <b>Turn on notifications</b>. You see the date they want and which rooms are free that day <m>2</m>. Open <b>Contact and message</b> <m>4</m> for their name, phone, email and message. To take it further, select <b>Start a booking</b> <m>3</m>.",
             "alt": "Website enquiries, with the rooms free that day, Start a booking and Contact and message highlighted."
           },
           "answer": {
@@ -9154,7 +9248,7 @@
         "steps": {
           "shifts": {
             "title": "See your shifts",
-            "body": "Tap <b>Rota</b> in the bar at the bottom of the screen, or <b>See my shifts</b> on your home screen. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. Further down, <b>My time</b> shows the time you clocked for the last two weeks.",
+            "body": "Tap <b>Rota</b> in the bar at the bottom of the screen. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. Further down, <b>My time</b> shows the time you clocked for the last two weeks.",
             "alt": "My shifts on a phone, with Upcoming shifts highlighted.",
             "tip": "Managers on a computer: open HR & Payroll, Clock in and out, then See my time."
           },
@@ -9383,7 +9477,7 @@
           },
           "diary": {
             "title": "Read the diary",
-            "body": "Open <b>Diary</b>. Move between days <m>2</m> and choose whether the columns are therapists or rooms <m>3</m>. Gold means booked. Mauve means the guest has confirmed. Green means checked in. Cancelled bookings and no-shows are crossed out, and a red edge means a clash. Each booking also says its status in words. Select <b>New booking</b> <m>1</m> to add one.",
+            "body": "Open <b>Diary</b>. Move between days <m>2</m> and choose whether the columns are therapists or rooms <m>3</m>. Peach means booked. Mauve means the guest has confirmed. Green means checked in. Cancelled bookings are crossed out, no-shows are pale with a dashed edge, and a red edge means a clash. Each booking also says its status in words. Select <b>New booking</b> <m>1</m> to add one.",
             "alt": "The spa diary, with New booking, Next day and By room highlighted."
           },
           "book": {
@@ -9631,8 +9725,8 @@
           },
           "home": {
             "title": "Know your home screen",
-            "body": "<b>Today</b> shows your next shifts <m>1</m>, your tasks <m>2</m> and today's briefing. The bar at the bottom has <b>Rota</b>, <b>Checklists</b> <m>3</m> and <b>Me</b> <m>4</m>. The bell at the top shows what is new. Everything else is under <b>Me</b>, then <b>All pages</b>.",
-            "alt": "The home screen of a team member on a phone, with See my shifts, My tasks, Checklists and Me highlighted."
+            "body": "<b>Today</b> has a picture button for each of your pages, such as <b>Clock</b> <m>1</m> and <b>Tasks</b> <m>2</m>. Under them, <b>Your day</b> shows your shift, what you have to do and the briefing: slide the cards sideways. The bar at the bottom has <b>Rota</b>, <b>Checklists</b> <m>3</m> and <b>Me</b> <m>4</m>. The bell at the top shows what is new. <b>All pages</b>, here or under <b>Me</b>, has everything else.",
+            "alt": "The home screen of a team member on a phone, with Clock, Tasks, Checklists and Me highlighted."
           },
           "clock": {
             "title": "Clock in",
@@ -13225,6 +13319,7 @@
     "room": {
       "back": "Room board",
       "archived": "No longer in use",
+      "state": "Status",
       "assignee": "Assigned to",
       "lastCleaned": "Last cleaned",
       "lastInspected": "Last inspected",

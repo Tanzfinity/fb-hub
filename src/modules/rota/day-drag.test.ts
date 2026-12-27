@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RotaShift } from "./data";
-import { canDrag, moveShift, toUpdateOp } from "./day-drag";
+import { canDrag, moveShift, rowUnder, toUpdateOp } from "./day-drag";
 
 const hours = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 3_600_000;
 const shift = (over: Partial<RotaShift> = {}): RotaShift => ({
@@ -90,5 +90,44 @@ describe("canDrag", () => {
   });
   it("is false for a cancelled shift", () => {
     expect(canDrag(shift({ status: "cancelled" }), scope)).toBe(false);
+  });
+});
+
+describe("the row a dragged shift is dropped on", () => {
+  type Node = { row: string | null; inside?: Node };
+  const el = (row: string | null, inside?: Node): Node & Pick<Element, "closest" | "contains"> => {
+    const node = {
+      row,
+      inside,
+      closest: () => (row === null ? null : { dataset: { member: row } }),
+      contains: (other: unknown): boolean => {
+        for (let n: Node | undefined = other as Node; n; n = n.inside) if (n === node) return true;
+        return false;
+      },
+    };
+    return node as never;
+  };
+  const member = (stack: unknown[], bar: unknown) =>
+    rowUnder(stack as Element[], bar as Element)?.dataset.member;
+
+  it("is the row under the pointer, not the one the bar came from", () => {
+    const bar = el("alice");
+    const words = el("alice", bar);
+    expect(member([words, bar, el("ben"), el(null)], bar)).toBe("ben");
+  });
+
+  it("is another person's row when the pointer is over a shift of theirs", () => {
+    const bar = el("alice");
+    expect(member([bar, el("ben"), el("ben"), el(null)], bar)).toBe("ben");
+  });
+
+  it("is its own row when it only moves along it", () => {
+    const bar = el("alice");
+    expect(member([bar, el("alice"), el(null)], bar)).toBe("alice");
+  });
+
+  it("is no row outside the timeline", () => {
+    const bar = el("alice");
+    expect(member([bar, el(null)], bar)).toBeUndefined();
   });
 });

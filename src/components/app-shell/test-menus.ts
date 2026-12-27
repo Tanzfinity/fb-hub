@@ -17,6 +17,7 @@ const modules = new Set<string>([
   "hr_pay",
   "pms",
   "regulatory_intelligence",
+  "finance",
 ]);
 const gate = { modules, can: () => true, workforceReports: true };
 

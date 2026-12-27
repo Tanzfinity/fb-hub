@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { TriangleAlert } from "lucide-react";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -127,17 +128,28 @@ export async function DayView({
     const time = `${hhmm(s.starts_at)}–${hhmm(s.ends_at)}`;
     const className = cn(
       "absolute inset-y-1 flex items-center overflow-hidden rounded-md border px-2 text-xs whitespace-nowrap",
+      // From 768 px a solid block (`raised.css`); the tints are for phones and paper.
+      deptClass(d?.colour),
+      "block-3d",
       warn.length
-        ? "bg-warning-tint border-warning text-foreground border-2"
-        : [deptClass(d?.colour), "dept-tint dept-edge border-border"],
-      s.status === "draft" && "border-dashed",
+        ? "block-3d-changed bg-warning-tint border-warning text-foreground border-2"
+        : "dept-tint dept-edge border-border",
+      s.status === "draft" && "block-3d-draft border-dashed",
     );
     const style = { left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` };
     const content = (
       <>
         <span className="sr-only">{time} · </span>
         <span className="truncate">{label}</span>
-        {warn.length ? <span className="sr-only"> · {warn.join(" · ")}</span> : null}
+        {warn.length ? (
+          <>
+            <TriangleAlert
+              className="block-mark mr-1 size-3.5 shrink-0 max-md:hidden print:hidden"
+              aria-hidden
+            />
+            <span className="sr-only"> · {warn.join(" · ")}</span>
+          </>
+        ) : null}
       </>
     );
     const title = [time, label, ...warn].join("\n");
@@ -202,7 +214,7 @@ export async function DayView({
   };
 
   return (
-    <Card className="rota-shape">
+    <Card raised={false} className="rota-shape">
       <CardHeader className="pb-2">
         <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-base">
           <span className="flex flex-wrap items-center gap-2">

@@ -29,7 +29,8 @@ import { BriefingAck } from "@/modules/briefings/components/briefing-ack";
 import { asAnnounced, mineOrAnnouncedMine } from "@/modules/rota/announced";
 import type { ModuleKey } from "@/core/modules";
 import type { StaffCardKey } from "./cards";
-import { proceduresForPerson, requestSummary, todayShifts, toDoNow } from "./summaries";
+import { readBriefings, readTodayShift, readToDo } from "./reads";
+import { proceduresForPerson, requestSummary } from "./summaries";
 
 /**
  * The staff home's cards, one async component each (each in its own Suspense boundary, so a
@@ -77,7 +78,7 @@ async function ClockCard({ ws }: Props) {
   } | null;
   if (!state?.configured) return null;
   return (
-    <Card className={state.state === "out" ? "" : "border-success/40"}>
+    <Card line={state.state === "out" ? undefined : "success"}>
       <CardContent className="flex items-center gap-4 pt-(--card-pad)">
         <Clock className="text-accent-text size-6 shrink-0" aria-hidden />
         <div className="min-w-0 flex-1">
@@ -167,38 +168,10 @@ async function NextShiftsCard({ ws }: Props) {
 }
 
 async function BriefingsCard({ ws }: Props) {
-  const t = await getTranslations("staffHome");
-  const supabase = await createClient();
   const base = `/app/${ws.organisation.slug}`;
-  const today = londonToday();
-  const [{ current }, briefings, acks] = await Promise.all([
-    getCurrentProperty(ws),
-    supabase
-      .from("briefings")
-      .select("id, title, body, requires_ack, location_id, published_at")
-      .eq("organisation_id", ws.organisation.id)
-      .eq("briefing_date", today)
-      .is("archived_at", null)
-      .order("published_at", { ascending: false })
-      .limit(5),
-    supabase
-      .from("briefing_acknowledgements")
-      .select("briefing_id, acknowledged_at")
-      .eq("organisation_id", ws.organisation.id)
-      .eq("user_id", ws.user.id)
-      // Newest first, so the 1,000-row cap never drops today's confirmations.
-      .order("acknowledged_at", { ascending: false })
-      .limit(500),
-  ]);
-  if (briefings.error || acks.error) return <LoadFailed />;
-  const acked = new Map((acks.data ?? []).map((a) => [a.briefing_id, a.acknowledged_at]));
-  const todays = (briefings.data ?? [])
-    .filter((b) => !current || !b.location_id || b.location_id === current.id)
-    // Briefings still to acknowledge first.
-    .sort(
-      (a, b) =>
-        Number(a.requires_ack && acked.has(a.id)) - Number(b.requires_ack && acked.has(b.id)),
-    );
+  const [t, read] = await Promise.all([getTranslations("staffHome"), readBriefings(ws)]);
+  if (!read) return <LoadFailed />;
+  const { todays, acked } = read;
   const toAck = todays.filter((b) => b.requires_ack && !acked.has(b.id)).length;
   return (
     <section aria-labelledby="home-briefing" className="flex flex-col gap-3">
@@ -479,48 +452,11 @@ async function WaitingCard({ ws }: Props) {
   );
 }
 
-type ClockState = {
-  state: "in" | "break" | "out";
-  clock_in_at?: string;
-  configured: boolean;
-  method: string | null;
-} | null;
-
 /** Today's shift (ST1): times and role, and the clock button when clocking is set up here. */
 async function TodayShiftCard({ ws }: Props) {
-  const t = await getTranslations("staffHome");
-  const supabase = await createClient();
-  const nowIso = new Date(nowMs()).toISOString();
-  const today = londonToday();
-  const canClock = ws.enabledModules.has("time_attendance") && can(ws, "time.clock");
-  const [{ current }, shifts] = await Promise.all([
-    getCurrentProperty(ws),
-    supabase
-      .from("shifts")
-      .select(
-        "id, membership_id, starts_at, ends_at, role_label, changed_since_publish, published_version",
-      )
-      .eq("organisation_id", ws.organisation.id)
-      .or(mineOrAnnouncedMine(ws.membershipId))
-      .eq("status", "published")
-      .gt("ends_at", nowIso)
-      .order("starts_at")
-      .order("id")
-      .limit(10),
-  ]);
-  if (shifts.error) return <LoadFailed />;
-  let clock: ClockState = null;
-  if (canClock && current) {
-    const { data, error } = await supabase.rpc("clock_status", {
-      p_org: ws.organisation.id,
-      p_location: current.id,
-    });
-    if (!error) clock = data as ClockState;
-  }
-  const mine = (shifts.data ?? [])
-    .map(asAnnounced)
-    .filter((x) => x.membership_id === ws.membershipId);
-  const view = todayShifts(mine, nowIso, today);
+  const [t, read] = await Promise.all([getTranslations("staffHome"), readTodayShift(ws)]);
+  if (!read) return <LoadFailed />;
+  const { view, clock } = read;
   const hhmm = (iso: string) => isoToLondonLocal(iso).slice(11, 16);
   const clockHref = `/app/${ws.organisation.slug}/clock`;
   return (
@@ -601,35 +537,10 @@ async function TodayShiftCard({ ws }: Props) {
 
 /** To do now (ST1): unfinished checklists here and my open tasks, soonest due first. */
 async function ToDoCard({ ws }: Props) {
-  const t = await getTranslations("staffHome");
-  const supabase = await createClient();
   const base = `/app/${ws.organisation.slug}`;
   const wantChecks = ws.enabledModules.has("daily_operations");
-  const wantTasks = ws.enabledModules.has("tasks");
-  const [{ current }, checks, tasks] = await Promise.all([
-    getCurrentProperty(ws),
-    wantChecks
-      ? supabase.rpc("todays_checklists", { p_organisation_id: ws.organisation.id })
-      : Promise.resolve({ data: [], error: null }),
-    wantTasks
-      ? supabase
-          .from("tasks")
-          .select("id, title, due_at")
-          .eq("organisation_id", ws.organisation.id)
-          // Mine, or anyone in my role (as on the Tasks page).
-          .or(`assignee_id.eq.${ws.user.id},assigned_role_id.eq.${ws.role.id}`)
-          .eq("status", "open")
-          .order("due_at", { ascending: true, nullsFirst: false })
-          .order("id")
-          .limit(20)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
-  if (checks.error || tasks.error) return <LoadFailed />;
-  const items = toDoNow(checks.data ?? [], tasks.data ?? [], {
-    now: new Date(nowMs()).toISOString(),
-    today: londonToday(),
-    locationId: current?.id ?? null,
-  });
+  const [t, items] = await Promise.all([getTranslations("staffHome"), readToDo(ws)]);
+  if (!items) return <LoadFailed />;
   const shown = items.slice(0, 5);
   const hrefOf = (i: (typeof items)[number]) =>
     i.kind === "task"

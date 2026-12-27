@@ -3,58 +3,18 @@
 import { ItemCount } from "./live-badge";
 
 import { useId, useState } from "react";
-import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Search } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
-import { LIST_ICON_TONE, RowChevron } from "@/components/ui/list-row";
 import { SearchField } from "@/components/ui/search-field";
-import { cn } from "@/lib/utils";
 import { CountPill } from "./count-pill";
-import { ExternalNote, externalProps, NavIcon, type NavItem } from "./nav-link";
-import { isNavItemActive } from "./nav-model";
+import { ExternalNote } from "./nav-link";
+import { PhoneIcon } from "./phone-icon";
+import type { PhoneLook } from "./phone-look";
+import { externalProps } from "./shell-values";
 import { filterMoreSections, type MoreSection } from "./more-sections";
-
-/**
- * A menu page as a list row (Me): the tinted icon, the name, any count and the chevron,
- * styled like `ListRow`. The whole row is the link, at least 56 px tall.
- */
-export function NavRow({ item, newTab }: { item: NavItem; newTab?: string }) {
-  const active = isNavItemActive(item, usePathname());
-  return (
-    <Link
-      href={item.href}
-      {...externalProps(item)}
-      aria-current={active ? "page" : undefined}
-      className="hover:bg-surface-muted flex min-h-14 items-center gap-3 px-4 py-3 focus-visible:outline-offset-[-3px]"
-    >
-      <span
-        className={cn(
-          "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
-          LIST_ICON_TONE.accent,
-        )}
-      >
-        <NavIcon name={item.icon} />
-      </span>
-      <span
-        className={cn(
-          "text-foreground min-w-0 flex-1 truncate text-sm sm:text-[15px]",
-          active ? "font-bold" : "font-semibold",
-        )}
-      >
-        {item.label}
-        <ItemCount item={item}>
-          {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}
-        </ItemCount>
-        <ExternalNote item={item} newTab={newTab} />
-      </span>
-      <ItemCount item={item}>{(n) => <CountPill count={n} tone="ink" />}</ItemCount>
-      <RowChevron />
-    </Link>
-  );
-}
 
 /**
  * The All pages page: every page as a word under its menu's name, with a box that filters the list as
@@ -65,6 +25,7 @@ export function MoreMenu({
   label,
   searchHref,
   newTab,
+  looks,
 }: {
   sections: MoreSection[];
   /** The navigation landmark's name. */
@@ -73,6 +34,8 @@ export function MoreMenu({
   searchHref: string;
   /** "(opens in a new tab)", said after Help. */
   newTab: string;
+  /** Each page's symbol and line, by address: on a phone the pages are picture rows. */
+  looks: Record<string, PhoneLook>;
 }) {
   const t = useTranslations("moreMenu");
   const id = useId();
@@ -122,20 +85,38 @@ export function MoreMenu({
                 className="mb-6 break-inside-avoid"
               >
                 {s.label ? (
-                  <h2 id={headingId} className="pb-1 text-base font-bold">
+                  <h2
+                    id={headingId}
+                    className="pb-1 text-base font-bold max-md:pb-2 max-md:text-lg max-md:font-semibold"
+                  >
                     {s.label}
                   </h2>
                 ) : null}
-                <ul>
+                <ul className="max-md:flex max-md:flex-col max-md:gap-2.5">
                   {s.items.map((item) => (
                     <li key={item.href}>
                       <Link
                         href={item.href}
                         {...externalProps(item)}
-                        className="flex min-h-11 items-center gap-2 text-[15px] underline-offset-4 hover:underline"
+                        className="max-md:border-border max-md:bg-surface flex min-h-11 items-center gap-2 text-[15px] underline-offset-4 hover:underline max-md:min-h-20 max-md:gap-3.5 max-md:rounded-(--radius-box) max-md:border max-md:px-3.5 max-md:py-3 max-md:shadow-(--shadow-md)"
                       >
-                        {item.label}
-                        <ExternalNote item={item} newTab={newTab} />
+                        {looks[item.href] ? (
+                          <PhoneIcon
+                            name={looks[item.href].icon}
+                            className="h-[47px] w-[52px] md:hidden"
+                          />
+                        ) : null}
+                        <span className="min-w-0 max-md:flex-1">
+                          <span className="max-md:block max-md:text-base max-md:leading-6 max-md:font-semibold">
+                            {item.label}
+                            <ExternalNote item={item} newTab={newTab} />
+                          </span>
+                          {looks[item.href]?.line ? (
+                            <span className="text-muted-foreground block text-sm leading-5 md:hidden">
+                              {looks[item.href].line}
+                            </span>
+                          ) : null}
+                        </span>
                         <ItemCount item={item}>
                           {(n) => (
                             <>
