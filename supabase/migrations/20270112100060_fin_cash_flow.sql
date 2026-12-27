@@ -149,34 +149,77 @@ begin
 end;
 $$;
 
--- The wages, tax and pension of a month together: what is recorded, else the budget, else the last full month.
+-- What one of several companies pays for itself, without a property. With one company this is what belongs to the whole business: a place of its own.
+create function private.fin_cash_own(p_org uuid, p_company uuid, p_month date)
+returns table (line text, pence bigint, monthly bigint)      -- monthly: of it, monthly costs
+language sql stable security definer set search_path = '' as $$
+  select q.line, sum(q.pence)::bigint, coalesce(sum(q.pence) filter (where q.monthly), 0)::bigint from (
+    select b.line, case when b.is_credit then -s.pence else s.pence end as pence, false as monthly
+    from private.fin_bills b cross join lateral private.fin_spread(b.net_pence, b.from_month, b.to_month) s
+    where b.organisation_id = p_org and b.location_id is null and b.company_id = p_company and b.voided_at is null and not b.is_capital and p_month between b.from_month and b.to_month and s.month = p_month
+    union all
+    select c.line, c.net_pence, true from private.fin_regular_costs c
+    where c.organisation_id = p_org and c.location_id is null and c.company_id = p_company and c.from_month <= p_month and (c.to_month is null or c.to_month >= p_month)) q
+  where not exists (select 1 from private.fin_cash_places(p_org, p_company) p where p.location_id is null) group by q.line;
+$$;
+
+-- The wages, tax and pension of a month together. For each place (a property, or the business itself) and line: what is recorded, else the budget;
+-- the largest of what is recorded, typed and budgeted while the place is open: a later month, a running clock, an amount that is missing, or monthly
+-- costs alone, which are not the payroll. A closed month, uploaded accounts and "nothing spent" are what they say. A bill of the whole business
+-- covers what the budgets of the properties still leave. Without a budget and without a payroll: the last full month.
 create function private.fin_cash_wages(p_org uuid, p_company uuid, p_from date, p_to date)
 returns table (month date, pence bigint, sure text)
 language sql stable security definer set search_path = '' as $$
   with n as (select date_trunc('month', private.org_today(p_org))::date as now),
-  r as materialized (
-    select x.month, sum(x.amount_pence)::bigint as pence, bool_or(x.source ~ 'clock') as clock, bool_or(x.amount_pence is null) as part, bool_and(x.source = 'regular') as only_regular
-    from n cross join lateral private.fin_cash_records(p_org, p_company, least(p_from, (n.now - interval '1 month')::date), n.now) x where private.fin_line_figure(x.line) = 'wages' group by x.month),
+  places as materialized (select * from private.fin_cash_places(p_org, p_company)),
+  one as (select exists (select 1 from places where location_id is null) as sole),
+  every as (select x::date as month from n cross join lateral generate_series(least(date_trunc('month', p_from), n.now - interval '1 month'), p_to, interval '1 month') x),
+  -- in_one: the budget is of the whole business, so everything is compared with it together
+  g as materialized (select e.month, one.sole and private.fin_budget_of(p_org, null, e.month) is not null as in_one from every e cross join one),
+  a as materialized (
+    select g.month, case when g.in_one then null else x.location_id end as place, x.line, x.location_id, x.amount_pence as pence, x.source
+    from n cross join lateral private.fin_cash_records(p_org, p_company, (select min(month) from g), n.now) x join g on g.month = x.month where private.fin_line_figure(x.line) = 'wages'),
   b as materialized (
-    select g::date as month, (select nullif(sum(q.pence), 0)::bigint from private.fin_cash_budget(p_org, p_company, g::date) q where private.fin_line_figure(q.line) = 'wages') as pence
-    from generate_series(date_trunc('month', p_from), p_to, interval '1 month') g),
-  t as materialized (   -- what is typed and the budget, the larger of the two for each property and line: one monthly cost is not the whole payroll
-    select g::date as month, sum(greatest(coalesce(q.typed, 0), coalesce(q.budget, 0)))::bigint as pence, sum(q.typed) as typed
-    from generate_series(date_trunc('month', p_from), p_to, interval '1 month') g
-    cross join lateral (
-      select w.budget, k.typed from (select b.location_id, b.line, sum(b.pence) as budget, bool_or(b.location_id is null) as whole from private.fin_cash_budget(p_org, p_company, g::date) b where private.fin_line_figure(b.line) = 'wages' group by 1, 2) w
-      full join (select case when private.fin_budget_of(p_org, null, g::date) is not null and exists (select 1 from private.fin_cash_places(p_org, p_company) z where z.sole and z.location_id is null) then null else p.location_id end as location_id, c.line, sum(c.pence) as typed
-                 from private.fin_cash_places(p_org, p_company) p cross join lateral private.fin_cost_rows(p_org, p.location_id, g::date) c where private.fin_line_figure(c.line) = 'wages' group by 1, 2) k
-        on k.location_id is not distinct from w.location_id and k.line = w.line) q
-    group by 1)
-  select b.month,
-    case when b.month > n.now then coalesce(case when b.pence is null then greatest(t.pence, l.pence) else t.pence end, l.pence)
-         -- the clock of this month isn't finished, a month where somebody has no rate is not whole, and monthly costs alone are not the payroll
-         when (b.month = n.now and r.clock) or r.part or r.only_regular then greatest(r.pence, t.pence, case when b.pence is null then l.pence end)
-         else coalesce(r.pence, b.pence, l.pence) end,
-    case when b.pence is not null and r.pence is null and t.typed is null then 'budget' else 'expected' end
-  from b cross join n left join r on r.month = b.month left join t on t.month = b.month
-  left join lateral (select x.pence from r x where x.month < n.now and x.month < b.month and x.pence > 0 order by x.month desc limit 1) l on true;
+    select g.month, q.location_id as place, q.line, sum(q.pence) as pence from g cross join lateral private.fin_cash_budget(p_org, p_company, g.month) q
+    where private.fin_line_figure(q.line) = 'wages' group by 1, 2, 3 having sum(q.pence) <> 0),
+  c as materialized (   -- what is typed: bills and monthly costs. bills: of the business itself
+    select k.month, k.place, k.line, sum(k.pence) as pence, sum(k.bills) as bills from (
+      select g.month, case when g.in_one then null else p.location_id end as place, q.line, q.pence,
+        case when p.location_id is null then q.pence - coalesce((select sum(r.net_pence) from private.fin_regular_costs r where r.organisation_id = p_org and r.location_id is null and r.line = q.line and r.area = q.area
+                                                                  and r.from_month <= g.month and (r.to_month is null or r.to_month >= g.month)), 0) end as bills
+      from g cross join places p cross join lateral private.fin_cost_rows(p_org, p.location_id, g.month) q
+      union all select g.month, null, q.line, q.pence, q.pence - q.monthly from g cross join lateral private.fin_cash_own(p_org, p_company, g.month) q) k
+    where private.fin_line_figure(k.line) = 'wages' group by 1, 2, 3),
+  f as materialized (
+    select a.month, a.place, bool_or(a.source ~ 'clock' and a.month = n.now or a.pence is null and a.source <> 'business_wide') as waits, bool_and(a.source = 'regular') as monthly_only,
+      bool_or(a.source ~ '^accounts' or a.source = 'nothing_spent' and a.line = 'wages')
+        or bool_and((a.pence is not null or a.source = 'business_wide') and private.fin_month_locked(p_org, a.location_id, a.month, a.month)) as settled,
+      bool_or(a.source ~ '^accounts' and a.location_id is null) as all_accounts
+    from a cross join n group by 1, 2),
+  v as (
+    select k.month, k.place, k.line, sum(k.rec) as rec, sum(k.typed) as typed, sum(k.bud) as bud, sum(k.bills) as bills, sum(k.clock) as clock from (
+      select a.month, a.place, a.line, a.pence as rec, null::numeric as typed, null::numeric as bud, null::numeric as bills, case when a.source ~ 'clock' then a.pence end as clock from a
+      union all select b.month, b.place, b.line, null, null, b.pence, null, null from b
+      union all select c.month, c.place, c.line, null, c.pence, null, c.bills, null from c) k group by 1, 2, 3),
+  q as (
+    select v.*, z.open, coalesce(f.settled, false) as settled,
+      case when z.open then greatest(v.rec, v.typed, v.bud) when f.settled then v.rec else coalesce(v.rec, v.typed, v.bud) end as pence
+    from v cross join n left join f on f.month = v.month and f.place is not distinct from v.place
+    cross join lateral (select v.month > n.now or coalesce(f.waits or f.monthly_only and not f.settled, false) as open) z
+    where v.rec is not null or not exists (select 1 from f y where y.month = v.month and y.all_accounts)),
+  l as (   -- left: of the budgets of the properties. clash: a payroll bill of the business beside the clocks, and nobody has chosen between them
+    select q.month, q.line, sum(q.pence) as pence, coalesce(greatest(0, sum(q.bills) filter (where q.place is null)), 0) as bills,
+      coalesce(sum(case when q.settled then 0 when q.open then greatest(0, q.bud - coalesce(greatest(q.rec, q.typed), 0)) when q.rec is null and q.typed is null then q.bud end) filter (where q.place is not null), 0) as left,
+      (select sole from one) and bool_or(q.place is null and q.rec is null and q.typed is not null) as clash, coalesce(sum(q.clock) filter (where q.place is not null), 0) as clock
+    from q group by 1, 2),
+  m as materialized (select l.month, (sum(l.pence - least(l.bills, l.left)) - case when bool_or(l.clash) then least(sum(l.bills - least(l.bills, l.left)), sum(l.clock)) else 0 end)::bigint as pence from l group by 1),
+  z as (
+    select g.month, m.pence, exists (select 1 from b where b.month = g.month) as planned, exists (select 1 from v where v.month = g.month and coalesce(v.rec, v.typed) is not null) as known,
+      -- no payroll yet, or not all of it
+      g.month > n.now or exists (select 1 from f where f.month = g.month and f.waits) or not exists (select 1 from f where f.month = g.month and (f.settled or not f.monthly_only)) as more,
+      (select y.pence from m y where y.month < n.now and y.month < g.month and y.pence > 0 and exists (select 1 from a where a.month = y.month and a.pence > 0) order by y.month desc limit 1) as last
+    from g cross join n left join m on m.month = g.month where g.month >= date_trunc('month', p_from))
+  select z.month, case when z.more and not z.planned then greatest(z.pence, z.last) else coalesce(z.pence, z.last) end, case when z.planned and not z.known then 'budget' else 'expected' end from z;
 $$;
 
 create function private.fin_cash_part(p_line text)
@@ -264,8 +307,12 @@ begin
     v_moves := v_moves || array(
     with m as materialized (select q.*, v.status, (v.starts_at at time zone 'Europe/London')::date as event_day from private.ev_invoice_money(p_org, null, null, null) q join public.ev_events v on v.id = q.event_id where q.location_id = any (v_places)),
     o as (
-      select m.*, i.content, case when m.balance_pence < 0 then t when m.due_on >= t then private.fin_workday(p_org, m.due_on, 1) else private.fin_workday(p_org, (select n.on_day from private.fin_expected_on n where n.invoice_id = m.invoice_id and n.on_day >= t), 1) end as day
-      from m join public.ev_invoices i on i.id = m.invoice_id where m.kind <> 'credit' and m.balance_pence <> 0 and (m.balance_pence < 0 or m.status <> 'cancelled'))
+      select m.*, i.content, case when m.balance_pence < 0 then t when w.day >= t then w.day else a.day end as day
+      from m join public.ev_invoices i on i.id = m.invoice_id
+      -- due at a weekend: on the Monday, and it is late after that
+      cross join lateral (select private.fin_workday(p_org, m.due_on, 1) as day) w
+      left join lateral (select y.day from private.fin_expected_on n cross join lateral (select private.fin_workday(p_org, n.on_day, 1) as day) y where n.invoice_id = m.invoice_id and y.day >= t) a on true
+      where m.kind <> 'credit' and m.balance_pence <> 0 and (m.balance_pence < 0 or m.status <> 'cancelled'))
     select row(o.day, o.day, 'events', o.number, o.balance_pence::bigint, round(o.balance_pence * (1 - coalesce((o.content -> 'vat' ->> 'net_pence')::numeric, o.total_pence) / o.total_pence))::bigint, 'known', 'invoice', o.invoice_id, null, 'ahead', o.event_day)::private.fin_cash_move
     from o where o.day <= e
     union all
@@ -296,7 +343,8 @@ begin
   cross join lateral (select private.fin_workday(p_org, coalesce(p.needed_by, p.planned_month), -1) as due) k
   where p.still_needed > 0 and k.due <= e;
 
-  -- costs of the budget that no bill or monthly cost has covered yet, at the end of their month and the supplier's days
+  -- costs of the budget that no bill or monthly cost has covered yet, at the end of their month and the supplier's days. Those paid after the 13 weeks
+  -- are here for their VAT, and left out at the end
   select coalesce(jsonb_object_agg(q.line, q.share), '{}') into v_line_vat from (
     select b.line, sum(b.vat_pence)::numeric / sum(b.net_pence) as share from private.fin_bills b
     where b.organisation_id = p_org and b.voided_at is null and not b.is_credit and not b.is_capital and b.bill_date > t - 365 group by b.line) q;
@@ -306,14 +354,15 @@ begin
       from generate_series(date_trunc('month', v_open - s.supplier_days - 35), date_trunc('month', e), interval '1 month') g),
     b as materialized (
       select m.month, k.location_id, k.line, sum(k.pence) as pence from m cross join lateral private.fin_cash_budget(p_org, p_company, m.month) k
-      where m.due >= v_open and m.due <= e and (k.line = 'agency' or k.section not in ('sales', 'wages', 'below', 'memo', 'unmatched'))
+      where m.due >= v_open and (k.line = 'agency' or k.section not in ('sales', 'wages', 'below', 'memo', 'unmatched'))
         -- a closed month has every bill that it will have, unless its costs come from uploaded accounts
         and (not private.fin_month_locked(p_org, k.location_id, m.month, m.month)
              or exists (select 1 from private.fin_cash_records(p_org, p_company, m.month, m.month) a where a.line = k.line and a.location_id is not distinct from k.location_id and a.source ~ '^accounts'))
       group by 1, 2, 3),
     c as materialized (   -- bills and monthly costs, whichever part of the business they are for
       select m.month, p.location_id, k.line, sum(k.pence) as pence from m cross join private.fin_cash_places(p_org, p_company) p cross join lateral private.fin_cost_rows(p_org, p.location_id, m.month) k
-      where m.due >= v_open and m.due <= e group by 1, 2, 3)
+      where m.due >= v_open group by 1, 2, 3
+      union all select m.month, null, k.line, k.pence from m cross join lateral private.fin_cash_own(p_org, p_company, m.month) k where m.due >= v_open)
     select m.month, m.due, b.line, greatest(0, sum(greatest(0, b.pence - coalesce(case when b.location_id is null then (select sum(c.pence) from c where c.month = b.month and c.line = b.line)
                                                                                        else (select c.pence from c where c.month = b.month and c.line = b.line and c.location_id = b.location_id) end, 0)))
       -- one of the whole business covers what is left of the properties
@@ -403,6 +452,12 @@ begin
         select case when b.is_credit then 1 else -1 end * f.amount_pence::numeric * b.vat_pence / (b.net_pence + b.vat_pence) from private.fin_bill_payments f join private.fin_bills b on b.id = f.bill_id
         where s.vat_scheme = 'cash' and f.organisation_id = p_org and f.reversed_at is null and f.credit_bill_id is null and f.paid_on between x.first and x.ends and coalesce(b.company_id, private.fin_company_of(p_org, b.location_id)) = p_company
         union all
+        -- by payments: a bill that nobody recorded a payment for, because it was due before they were recorded, counts on the day that it was due
+        select case when b.is_credit then 1 else -1 end * b.vat_pence from private.fin_bills b cross join lateral private.fin_bill_state(b, v_from, t) z
+        cross join lateral (select case when v_from is null then private.fin_workday(p_org, coalesce(b.due_date, b.bill_date + s.supplier_days), -1) else coalesce(b.due_date, b.bill_date) end as due) k
+        where s.vat_scheme = 'cash' and b.organisation_id = p_org and b.voided_at is null and k.due between x.first and x.ends and (z.state = 'before' or v_from is null and (b.is_credit or k.due < v_open))
+          and coalesce(b.company_id, private.fin_company_of(p_org, b.location_id)) = p_company
+        union all
         -- monthly costs, and what is still only expected
         select -d.pence::numeric * c.vat_pence / (c.net_pence + c.vat_pence) from private.fin_regular_costs c cross join lateral private.fin_regular_due(c, x.first, x.ends) d
         where c.organisation_id = p_org and c.vat_pence > 0 and coalesce(c.company_id, private.fin_company_of(p_org, c.location_id)) = p_company
@@ -443,6 +498,10 @@ language sql stable security definer set search_path = '' as $$
     union all select 3, 'lowest', null, 1 from s where s.lowest_pence is null
     union all select 4, 'sales', null, 1 where not exists (select 1 from unnest(p_moves) m where m.source_kind = 'sales')
     union all select 5, 'no_last_year', null, 1 from s cross join t where s.sales_from = 'recent' and exists (select 1 from private.fin_cash_sales(p_org, p_company, t.today, t.today) c where c.how = 'no_last_year')
+    -- takings that nobody has entered for more than three days count as none, and make the average lower
+    union all select 5, 'sales_old', l.name, t.today - 1 - max(k.day) from s cross join t cross join p join public.locations l on l.id = p.location_id
+      cross join unnest(array['rooms', 'food_drink', 'spa', 'other']) x(stream) cross join lateral private.fin_takings(p_org, p.location_id, x.stream, t.today - 63, t.today - 1, (private.fin_settings_of(p_org)).day_ends_at) k
+      where s.sales_from = 'recent' and p.open and k.net_pence > 0 group by l.name, p.location_id, t.today having t.today - 1 - max(k.day) > 3
     union all select 6, 'vat_rates', null, 1 from s where coalesce(s.sales_vat_bp, '{}') = '{}' and exists (select 1 from unnest(p_moves) m where m.source_kind = 'sales')
     union all select 7, 'pay_day', null, 1 from s where s.pay_every is null
     union all select 8, 'wages', min(w.month)::text, count(*) from t cross join lateral private.fin_cash_wages(p_org, p_company, t.month, (date_trunc('week', t.today) + interval '90 days')::date) w where w.pence is null having count(*) > 0
@@ -458,7 +517,7 @@ language sql stable security definer set search_path = '' as $$
     union all select 16, 'credits', null, count(*) from private.fin_bills c cross join t cross join lateral private.fin_bill_state(c, (private.fin_settings_of(p_org)).payments_from, t.today) z
       where c.organisation_id = p_org and c.is_credit and c.voided_at is null and z.owed > 0 and coalesce(c.company_id, private.fin_company_of(p_org, c.location_id)) = p_company having count(*) > 0
     union all select 17, 'late_invoices', null, count(*) from t cross join lateral private.ev_invoice_money(p_org, null, null, null) m join p on p.location_id = m.location_id
-      where private.module_enabled(p_org, 'events') and m.balance_pence > 0 and m.kind <> 'credit' and m.due_on < t.today and not exists (select 1 from private.fin_expected_on x where x.invoice_id = m.invoice_id and x.on_day >= t.today)
+      where private.module_enabled(p_org, 'events') and m.balance_pence > 0 and m.kind <> 'credit' and private.fin_workday(p_org, m.due_on, 1) < t.today and not exists (select 1 from private.fin_expected_on x where x.invoice_id = m.invoice_id and private.fin_workday(p_org, x.on_day, 1) >= t.today)
         and not exists (select 1 from public.ev_events v where v.id = m.event_id and v.status = 'cancelled') having count(*) > 0
     union all select 18, 'no_company', null, q.n from (select (select count(*) from private.fin_bills c where c.organisation_id = p_org and c.voided_at is null and coalesce(c.company_id, private.fin_company_of(p_org, c.location_id)) is null)
       + (select count(*) from private.fin_regular_costs c where c.organisation_id = p_org and c.to_month is null and coalesce(c.company_id, private.fin_company_of(p_org, c.location_id)) is null)
@@ -523,8 +582,8 @@ begin
     'vouchers', private.fin_cash_vouchers(p_org, v_company),
     -- event money that is late: in the forecast only from the day that somebody expects it
     'late', coalesce((select jsonb_agg(jsonb_build_object('id', m.invoice_id, 'event_id', m.event_id, 'number', m.number, 'pence', m.balance_pence, 'due_on', m.due_on, 'on_day', x.on_day) order by m.due_on, m.number)
-        from private.ev_invoice_money(p_org, null, null, null) m left join private.fin_expected_on x on x.invoice_id = m.invoice_id and x.on_day >= v_today
-        where private.module_enabled(p_org, 'events') and m.balance_pence > 0 and m.kind <> 'credit' and m.due_on < v_today and m.location_id in (select p.location_id from private.fin_cash_places(p_org, v_company) p)
+        from private.ev_invoice_money(p_org, null, null, null) m left join private.fin_expected_on x on x.invoice_id = m.invoice_id and private.fin_workday(p_org, x.on_day, 1) >= v_today
+        where private.module_enabled(p_org, 'events') and m.balance_pence > 0 and m.kind <> 'credit' and private.fin_workday(p_org, m.due_on, 1) < v_today and m.location_id in (select p.location_id from private.fin_cash_places(p_org, v_company) p)
           and not exists (select 1 from public.ev_events v where v.id = m.event_id and v.status = 'cancelled')), '[]'),
     -- purchases that wait for somebody's decision: not in the forecast, for "What if?"
     'asked', coalesce((select jsonb_agg(jsonb_build_object('id', u.id, 'name', u.name, 'day', coalesce(u.needed_by, u.planned_month), 'pence', round(u.cost_pence * (1 + coalesce(u.vat_pence::numeric / u.cost_pence, 0.2)))::bigint) order by u.planned_month, u.name)

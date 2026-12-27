@@ -45,10 +45,10 @@ language sql stable security definer set search_path = '' as $$
   d as materialized (select x.* from q cross join lateral private.fin_cash_deposits(p_org, p_company) x),
   s as (select (select x.lowest_pence from private.fin_cash_settings x where x.company_id = p_company) as lowest,
                coalesce((select x.tips_owed_pence from private.fin_cash_settings x where x.company_id = p_company), 0) + private.fin_cash_vouchers(p_org, p_company) as others),
-  -- the start of this week, and every day on which something moves
-  w as (select date_trunc('week', private.org_today(p_org))::date as monday),
-  days as (select w.monday - 1 as day from w union select m.on_day from w cross join q cross join lateral unnest(q.moves) m where m.on_day between w.monday and w.monday + 90)
-  select min(date_trunc('week', greatest(x.day, w.monday))::date) from b cross join q cross join s cross join w cross join days x
+  -- what is there today, and every day from today on which something moves: a low day earlier this week is over
+  w as (select private.org_today(p_org) as today, date_trunc('week', private.org_today(p_org))::date + 90 as last),
+  days as (select w.today - 1 as day from w union select m.on_day from w cross join q cross join lateral unnest(q.moves) m where m.on_day between w.today and w.last)
+  select min(date_trunc('week', greatest(x.day, w.today))::date) from b cross join q cross join s cross join w cross join days x
   where b.pence + coalesce((select sum(m.pence) from unnest(q.moves) m where m.on_day <= x.day), 0)
         - case when s.lowest is null then 0 else s.others + greatest(0, coalesce((select sum(d.pence) from d where d.event_day > x.day), 0)
           + coalesce((select sum(m.pence) from unnest(q.moves) m where m.part = 'events' and m.on_day <= x.day and m.event_day > x.day), 0)) end

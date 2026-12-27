@@ -16,6 +16,8 @@ Six database changes, `20270112100050_fin_cash_setup.sql` to `20270112100090_pus
 - **A notification** when the forecast goes below the minimum. Its title says only "Look at your cash flow".
 - **Download** in Excel, CSV or PDF, recorded like every other one.
 
+Fixed after a second independent check, each with a test: orders can't pass the approved amount through a bill that is on no order; a purchase with an open order can't be closed; the first week counts from today, not from Monday; what one of several companies pays for itself is in its own forecast; a part of the payroll that is not recorded yet comes from the budget, and a closed month is what it says; event money that is due at a weekend stays until the Monday; the VAT estimate counts budgeted costs that are paid after the 13 weeks. Sales that nobody has entered for more than three days are named.
+
 Fixed after an independent check of Part 2: 12 findings about amounts and 10 about access, each with a test. Orders and purchases can't ask for more VAT than 20%, orders that are finished but not billed still count towards the approval, and only people who still work at a place are told about its purchases.
 
 **An older fault, fixed in the same release:** somebody whose access was stopped could still get notifications on a phone where they had allowed them, and read the title there. This could happen in every module. Notifications now go only to people who are active in the business.

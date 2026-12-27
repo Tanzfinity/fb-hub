@@ -20791,6 +20791,7 @@
         "lowest": "The least you want to keep in the bank.",
         "sales": "Sales. There is no budget and no sales to go by.",
         "no_last_year": "Last year's sales are not here, so it uses your last 8 weeks. It doesn't know your quiet season.",
+        "sales_old": "{detail} has no sales for the last {n} days. They count as £0 and make the forecast lower.",
         "vat_rates": "The VAT rates on your sales. It uses 20% until you check them.",
         "pay_day": "Your pay day. It uses the last day of the month.",
         "wages": "Wages for {n, plural, one {1 month} other {# months}}, from {detail}.",

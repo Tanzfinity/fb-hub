@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance Part 2, 8/9: the low-cash warning.
 -- Plan: docs/superpowers/plans/2026-12-27-finance-part-2-capex-cash.md, task 8.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE CASH ALERTS TESTS PASSED (6/6)". Local database only.
+-- Self-rolling-back. success → "FINANCE CASH ALERTS TESTS PASSED (6/7)". Local database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -181,6 +181,15 @@ begin
   update private.fin_cash_settings q set lowest_pence = 899999 where q.company_id = co; if private.fin_cash_low_week(org, co) is not null then v := v || ' exactly the minimum is not below it'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('W6' || v); end if;
 
+  -- W7 a day that has passed is not a warning: £10,000 on Monday, £9,000 out on Tuesday, £50,000 in on Wednesday
+  v := ''; delete from private.fin_cash_plans q where q.organisation_id = org; delete from public.ev_invoice_payments q where q.organisation_id = org; delete from public.ev_invoices q where q.organisation_id = org; delete from public.ev_events q where q.organisation_id = org;
+  perform pg_temp.start(today, 1000000); update private.fin_cash_settings q set lowest_pence = 500000, tips_owed_pence = null where q.company_id = co;
+  r := pg_temp.plan(uo, org, co, '{"first_on": "2027-01-05", "repeats": "once", "amount_pence": 900000}'); r := pg_temp.plan(uo, org, co, '{"first_on": "2027-01-06", "kind": "new_money", "money_in": true, "repeats": "once", "amount_pence": 5000000}');
+  perform set_config('test.today', '2027-01-05', true); if private.fin_cash_low_week(org, co) is distinct from '2027-01-04' then v := v || ' on Tuesday'; end if;
+  perform set_config('test.today', '2027-01-08', true); if private.fin_cash_low_week(org, co) is not null then v := v || ' on Friday'; end if;
+  perform set_config('test.today', '2027-01-04', true);
+  if v = '' then passed := passed + 1; else fails := fails || ('W7' || v); end if;
+
   if array_length(fails, 1) > 0 then raise exception E'FINANCE CASH ALERTS TESTS: % passed, % failed\n%', passed, array_length(fails, 1), array_to_string(fails, E'\n'); end if;
-  raise exception 'FINANCE CASH ALERTS TESTS PASSED (%/6)', passed;
+  raise exception 'FINANCE CASH ALERTS TESTS PASSED (%/7)', passed;
 end $t$;

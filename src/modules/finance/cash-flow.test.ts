@@ -49,7 +49,7 @@ describe("cashWeeks", () => {
         if (i) expect(w.open).toBe(weeks[i - 1].close);
         expect(w.known + w.estimated).toBe(w.out);
         expect(w.lowDay.pence).toBeLessThanOrEqual(w.close);
-        if (!i) expect(w.lowDay.pence).toBeLessThanOrEqual(w.open);
+        if (!i) expect(w.lowDay.day >= "2026-12-30").toBe(true);
       });
       const inside = moves.filter((m) => m.on_day <= "2027-03-28");
       expect(weeks[12].close).toBe(start + inside.reduce((n, m) => n + m.pence, 0));
@@ -141,6 +141,20 @@ describe("canSpend", () => {
   it("is never more than what is there today", () => {
     const up = cashWeeks(1000, "2027-01-04", [move({ on_day: "2027-01-04", pence: 500 })], none);
     expect(canSpend(up, 0)).toBe(1000);
+  });
+  it("starts from today: a low day earlier this week is over", () => {
+    const moves = [
+      move({ on_day: "2027-01-05", part: "suppliers", source_kind: "payment", pence: -900_000 }),
+      move({ on_day: "2027-01-06", part: "owner", source_kind: "plan", pence: 5_000_000 }),
+    ];
+    const friday = cashWeeks(1_000_000, "2027-01-08", moves, none);
+    expect(friday[0].lowDay).toEqual({ day: "2027-01-08", pence: 5_100_000, held: 0 });
+    expect(friday[0]).toMatchObject({ open: 1_000_000, close: 5_100_000, dips: false });
+    expect(canSpend(friday, 500_000)).toBe(4_600_000);
+    expect(firstBelow(friday, 500_000)).toBeNull();
+    const tuesday = cashWeeks(1_000_000, "2027-01-05", moves, none);
+    expect(tuesday[0].dips).toBe(true);
+    expect(canSpend(tuesday, 500_000)).toBe(-400_000);
   });
   it("goes below nothing when the minimum is not kept, and is unknown without one", () => {
     expect(canSpend(weeks, 7_000_000)).toBe(-800_000);

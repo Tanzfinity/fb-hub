@@ -100,12 +100,18 @@ export function cashWeeks(
     const inside = live.filter((m) => m.on_day >= start && m.on_day <= end);
     const out = inside.filter((m) => m.pence < 0);
     const known = paid(out.filter((m) => m.sure === "known"));
-    const starts = { day: start, pence: open, held: heldOn(addDays(start, -1)) };
-    const days = [...new Set(inside.map((m) => m.on_day))].sort().map((day) => ({
+    const at = (day: string) => ({
       day,
       pence: open + sum(inside.filter((m) => m.on_day <= day)),
       held: heldOn(day),
-    }));
+    });
+    // A low day earlier this week is over: the first week counts from what is there today.
+    const from = i ? start : today;
+    const starts = { ...at(addDays(from, -1)), day: from };
+    const days = [...new Set(inside.map((m) => m.on_day))]
+      .filter((day) => day >= from)
+      .sort()
+      .map(at);
     // The start of a later week is the end of the one before it, and counts there.
     const lowDay = (i && days.length ? days : [starts, ...days]).reduce((a, b) =>
       spare(b) < spare(a) ? b : a,
@@ -121,7 +127,7 @@ export function cashWeeks(
       estimated: paid(out) - known,
       held: heldOn(end),
       lowDay,
-      dips: spare(lowDay) < Math.min(spare(starts), open + sum(inside) - heldOn(end)),
+      dips: spare(lowDay) < Math.min(open - heldOn(addDays(start, -1)), spare(at(end))),
       moves: inside,
     };
     open = week.close;

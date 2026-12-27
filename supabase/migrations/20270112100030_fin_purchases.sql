@@ -254,7 +254,7 @@ $$;
 
 -- All without VAT. paid: null when payments are not recorded. In use with an order or a bill: nothing more is needed; with neither, the bill is still to come.
 -- What is still to be billed of each open order. A bill of the purchase from the order's supplier that nobody put on an order is taken off too, the oldest
--- order first. A credit note puts nothing back on order.
+-- order first, unless it is older than the order. A credit note puts nothing back on order.
 create function private.fin_order_left(p_purchase uuid)
 returns table (order_id uuid, net bigint)
 language sql stable security definer set search_path = '' as $$
@@ -262,8 +262,14 @@ language sql stable security definer set search_path = '' as $$
     select x.id, lower(btrim(x.supplier_name)) as supplier, x.ordered_on,
       greatest(0, x.net_pence - coalesce((select sum(b.net_pence) from private.fin_bills b where b.order_id = x.id and b.voided_at is null and not b.is_credit), 0)) as net
     from private.fin_purchase_orders x where x.purchase_id = p_purchase and x.ended_at is null),
-  f as (select lower(btrim(b.supplier_name)) as supplier, sum(b.net_pence) as net from private.fin_bills b where b.purchase_id = p_purchase and b.order_id is null and b.voided_at is null and not b.is_credit group by 1)
-  select o.id, greatest(0, least(o.net, sum(o.net) over (partition by o.supplier order by o.ordered_on, o.id) - coalesce(f.net, 0)))::bigint from o left join f on f.supplier = o.supplier;
+  -- all: the orders up to this one; most: what the bills can take off them, when a later order takes only later bills
+  q as (
+    select o.*, sum(o.net) over w as every, min(o.before + (select coalesce(sum(b.net_pence), 0) from private.fin_bills b
+        where b.purchase_id = p_purchase and b.order_id is null and b.voided_at is null and not b.is_credit and lower(btrim(b.supplier_name)) = o.supplier and b.bill_date >= o.ordered_on)) over w as most
+    from (select x.*, sum(x.net) over (partition by x.supplier order by x.ordered_on, x.id) - x.net as before from o x) o
+    window w as (partition by o.supplier order by o.ordered_on, o.id)),
+  t as (select q.*, least(q.every, q.most) as taken from q)
+  select t.id, (t.net - t.taken + coalesce(lag(t.taken) over (partition by t.supplier order by t.ordered_on, t.id), 0))::bigint from t;
 $$;
 
 create function private.fin_purchase_cost(p private.fin_purchases)
@@ -391,7 +397,7 @@ begin
     if v_alone and not coalesce(p_confirm, false) then
       raise exception 'Confirm how this purchase is approved.' using errcode = '22023', detail = 'alone';
     end if;
-  elsif p_to = 'cancelled' and exists (select 1 from private.fin_purchase_orders o where o.purchase_id = p_id and o.ended_at is null) then
+  elsif p_to in ('cancelled', 'closed') and exists (select 1 from private.fin_purchase_orders o where o.purchase_id = p_id and o.ended_at is null) then
     raise exception 'It has an open order. Say first whether the order is finished or cancelled.' using errcode = '22023';
   elsif p_to = 'in_use' then
     perform private.fin_check_day(v_on);
@@ -480,7 +486,7 @@ declare
   q private.fin_purchases;
   n private.fin_purchase_orders;
   c record;
-  v_ended bigint;
+  v_orders bigint;
 begin
   if jsonb_typeof(p) is distinct from 'object' or exists (select 1 from jsonb_object_keys(p) k where k <> all (array['supplier_name', 'net_pence', 'vat_pence', 'ordered_on', 'pay_on', 'seen'])) then
     raise exception 'This order is not valid.' using errcode = '22023';
@@ -491,12 +497,13 @@ begin
   perform private.fin_check_day(d) from unnest(array[n.ordered_on, n.pay_on]) d;
   select * into c from private.fin_purchase_cost(q);
   if n.vat_pence < 0 or n.vat_pence > private.fin_most_vat(n.net_pence) then raise exception 'VAT can''t be more than 20%% of the amount.' using errcode = '22023'; end if;
-  -- an order that was finished before all of it was billed is not money to order with again
-  select coalesce(sum(greatest(0, o.net_pence - coalesce((select sum(b.net_pence) from private.fin_bills b where b.order_id = o.id and b.voided_at is null and not b.is_credit), 0))), 0) into v_ended
-  from private.fin_purchase_orders o where o.purchase_id = p_id and o.ended_how = 'finished';
-  if c.billed + c.on_order + v_ended + n.net_pence > q.approved_pence then
+  -- the approved amount is for the whole of every order: also of one that was finished before all of it was billed, and of an open one with a bill
+  -- that only looks like its own because nobody linked it
+  select coalesce(sum(greatest(0, o.net_pence - coalesce((select sum(b.net_pence) from private.fin_bills b where b.order_id = o.id and b.voided_at is null and not b.is_credit), 0))), 0) into v_orders
+  from private.fin_purchase_orders o where o.purchase_id = p_id and (o.ended_at is null or o.ended_how = 'finished');
+  if c.billed + v_orders + n.net_pence > q.approved_pence then
     if c.billed + c.on_order + n.net_pence <= q.approved_pence then
-      raise exception 'This goes over the approved amount: an order was finished before all of it was billed, so it still counts. Link its bills, or ask for more money.' using errcode = '22023', detail = 'over';
+      raise exception 'This goes over the approved amount: an order that is not billed in full still counts. Link its bills to it, or ask for more money.' using errcode = '22023', detail = 'over';
     end if;
     raise exception 'This order goes over the amount that was approved. Ask for more money first.' using errcode = '22023', detail = 'over';
   end if;

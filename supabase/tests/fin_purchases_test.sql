@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance Part 2, 4/9: big purchases (CAPEX), from the request to the last bill.
 -- Plan: docs/superpowers/plans/2026-12-27-finance-part-2-capex-cash.md, task 3.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE PURCHASES TESTS PASSED (18/18)". Local database only.
+-- Self-rolling-back. success → "FINANCE PURCHASES TESTS PASSED (18/20)". Local database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -360,6 +360,35 @@ begin
   r := pg_temp.want(ug, org, jsonb_build_object('location_id', loc, 'vat_pence', 90000000)); if r not like 'ERR:22023%VAT%' then v := v || ' VAT of a purchase ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('C15' || v); end if;
 
+  -- C19 the approved amount can't be passed with a bill that is on no order
+  v := '';
+  p := pg_temp.okd(ug, uo, org, jsonb_build_object('location_id', loc, 'cost_pence', 1000000));
+  b := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'bill_date', today - 30, 'net_pence', 400000, 'vat_pence', 0, 'is_capital', true)); r := pg_temp.link(ug, org, b, p); if r <> '' then v := v || ' link ' || r; end if;
+  r := pg_temp.ord(ug, org, p, 600000); if r like 'ERR%' then v := v || ' the rest ' || r; end if;
+  r := pg_temp.ord(ug, org, p, 400000); if r not like 'ERR:22023%' then v := v || ' £14,000 of £10,000 ' || r; end if;
+  j := pg_temp.look(ug, org, p) -> 'cost'; if (j ->> 'on_order')::bigint is distinct from 600000 or (j ->> 'expected')::bigint is distinct from 1000000 then v := v || ' an older bill is not the order''s ' || j::text; end if;
+  -- a bill of the same supplier from after the order: probably the order's, so it isn't counted twice, but nothing more is ordered until somebody says so
+  p := pg_temp.okd(ug, uo, org, jsonb_build_object('location_id', loc, 'cost_pence', 1000000));
+  o1 := pg_temp.ord(ug, org, p, 600000)::uuid;
+  b := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'bill_date', today, 'net_pence', 600000, 'vat_pence', 0, 'is_capital', true)); r := pg_temp.link(ug, org, b, p);
+  j := pg_temp.look(ug, org, p) -> 'cost'; if (j ->> 'on_order')::bigint is distinct from 0 then v := v || ' twice ' || j::text; end if;
+  r := pg_temp.ord(ug, org, p, 400000); if r not like 'ERR:22023%Link its bills%' then v := v || ' before it is linked ' || r; end if;
+  r := pg_temp.link(ug, org, b, p, o1); r := pg_temp.ord(ug, org, p, 400000); if r like 'ERR%' then v := v || ' after it is linked ' || r; end if;
+  -- two orders of one supplier: an older bill is only the older order's
+  p := pg_temp.okd(ug, uo, org, jsonb_build_object('location_id', loc, 'cost_pence', 1000000));
+  insert into private.fin_purchase_orders (purchase_id, supplier_name, net_pence, vat_pence, ordered_on) values (p, 'Acme', 100000, 0, today - 60), (p, 'Acme', 500000, 0, today - 10);
+  b := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'bill_date', today - 30, 'net_pence', 300000, 'vat_pence', 0, 'is_capital', true)); r := pg_temp.link(ug, org, b, p);
+  if (select string_agg(q.net::text, ',' order by q.net) from private.fin_order_left(p) q) is distinct from '0,500000' then v := v || ' two orders ' || (select string_agg(q.net::text, ',' order by q.net) from private.fin_order_left(p) q); end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C19' || v); end if;
+
+  -- C20 a purchase with an open order isn't closed: its cost would leave the cash flow
+  v := '';
+  p := pg_temp.okd(ug, uo, org, jsonb_build_object('location_id', loc, 'cost_pence', 1000000)); o1 := pg_temp.ord(ug, org, p, 1000000)::uuid;
+  r := pg_temp.move(ug, org, p, 'in_use'); if r <> '' then v := v || ' in use ' || r; end if;
+  r := pg_temp.move(ug, org, p, 'closed', 'Done'); if r not like 'ERR:22023%open order%' then v := v || ' closed ' || r; end if;
+  r := pg_temp.as_user(ug, format('select public.fin_end_order(%L, %L, %L)', org, o1, 'finished')); r := pg_temp.move(ug, org, p, 'closed', 'Done'); if r <> '' then v := v || ' after it ended ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C20' || v); end if;
+
   -- C16 finance.capex alone opens no running costs, and takes none out of the profit
   v := '';
   p := pg_temp.okd(ug, uo, org, jsonb_build_object('location_id', loc)); c := pg_temp.want(ug, org, jsonb_build_object('location_id', loc))::uuid;
@@ -409,5 +438,5 @@ begin
   if v = '' then passed := passed + 1; else fails := fails || ('C13' || v); end if;
 
   if array_length(fails, 1) > 0 then raise exception E'FINANCE PURCHASES TESTS: % passed, % failed\n%', passed, array_length(fails, 1), array_to_string(fails, E'\n'); end if;
-  raise exception 'FINANCE PURCHASES TESTS PASSED (%/18)', passed;
+  raise exception 'FINANCE PURCHASES TESTS PASSED (%/20)', passed;
 end $t$;
