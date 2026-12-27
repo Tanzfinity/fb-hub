@@ -136,3 +136,89 @@ describe.each([
     expect(mixOver(t.get(`--box-${tone}`)!, t.get("--surface")!, 0.35)).toMatch(/^#/);
   });
 });
+
+/*
+ * The rota's blocks (approved 27/12/2026): each of the nine department colours has a lit top, a
+ * shaded bottom, a dark edge, a light line, its words' colour, an icon colour and a pale band.
+ */
+const DEPTS = ["teal", "blue", "violet", "pink", "red", "orange", "amber", "green", "slate"];
+const PARTS = ["top", "bottom", "edge", "ink", "light", "mark", "band"] as const;
+/** How different two colours look: distance in OKLab, times 100. */
+const difference = (a: string, b: string) => {
+  const lab = (hex: string) => {
+    const [r, g, b] = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+  };
+  const [x, y] = [lab(a), lab(b)];
+  return 100 * Math.hypot(...x.map((v, i) => v - y[i]));
+};
+
+describe.each([
+  ["light", ":root ", ':root:has([data-look="sunrise"]) {'],
+  ["dark", ':root[data-theme="dark"] ', ':root[data-theme="dark"]:has([data-look="sunrise"]) {'],
+])("the rota's block colours (%s)", (theme, root, start) => {
+  const page = block(start);
+  const colour = (dept: string) => {
+    const found = rules.filter((r) => r.selector === `${root}.dept-${dept}`);
+    expect(found, dept).toHaveLength(1);
+    const v = new Map(vars(found[0]));
+    return Object.fromEntries(
+      PARTS.map((p) => {
+        expect(v.get(`--block-${p}`), `${dept} ${p}`).toMatch(/^#[0-9a-f]{6}$/);
+        return [p, v.get(`--block-${p}`)!];
+      }),
+    ) as Record<(typeof PARTS)[number], string>;
+  };
+
+  it.each(DEPTS)("%s: words at least 4.5:1 on the block, its tab and its band", (d) => {
+    const c = colour(d);
+    for (const bg of [c.top, c.bottom, c.mark])
+      expect(contrastRatio(c.ink, bg)).toBeGreaterThanOrEqual(4.5);
+    // A draft's words sit on the band.
+    expect(contrastRatio(page.get("--foreground")!, c.band)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // On the dark page the edge is a shadow; the lit face and the light line set a block apart.
+  it.each(DEPTS)("%s: the block stands out 3:1 from the page, today's column and the band", (d) => {
+    const c = colour(d);
+    const outline = theme === "light" ? c.edge : c.top;
+    for (const bg of [page.get("--surface")!, page.get("--rota-today")!])
+      expect(contrastRatio(outline, bg)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(theme === "light" ? c.edge : c.light, c.band)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("any two colours can be told apart", () => {
+    const marks = DEPTS.map((d) => colour(d).mark);
+    for (let a = 0; a < marks.length; a++)
+      for (let b = a + 1; b < marks.length; b++)
+        expect(difference(marks[a], marks[b]), `${DEPTS[a]} ${DEPTS[b]}`).toBeGreaterThan(10);
+  });
+});
+
+describe("the rota's blocks", () => {
+  it("rings never hide the keyboard focus", () => {
+    const ringed = rules.filter(
+      (r) => /\.block-3d/.test(r.selector) && /\boutline\s*:/.test(r.body),
+    );
+    expect(ringed.length).toBeGreaterThan(0);
+    for (const r of ringed) expect(r.selector).toContain(":not(:focus-visible)");
+  });
+
+  it("lose their light and shade for more contrast and forced colours", () => {
+    const off = rules
+      .filter((r) => r.at.some((a) => /prefers-contrast: more/.test(a)))
+      .map((r) => r.selector)
+      .join(" ");
+    for (const hook of [".block-3d", ".block-3d-changed", ".dept-tab", ".rota-off", ".rota-raised"])
+      expect(off).toContain(hook);
+  });
+});

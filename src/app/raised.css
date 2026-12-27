@@ -292,6 +292,379 @@
     font-size: 17px;
   }
 
+  /*
+   * 7. The rota's blocks: the nine department colours, solid. Light page, then dark.
+   * Made by one rule from the colour a business picks, so words always read: raised.test.ts.
+   */
+  :root .dept-violet {
+    --block-top: #6c22b7;
+    --block-bottom: #5c00a3;
+    --block-edge: #3c006e;
+    --block-ink: #ffffff;
+    --block-light: #8d5ecf;
+    --block-mark: #6413ad;
+    --block-band: #e5def5;
+  }
+  :root .dept-green {
+    --block-top: #1a8344;
+    --block-bottom: #007035;
+    --block-edge: #004920;
+    --block-ink: #ffffff;
+    --block-light: #5fa773;
+    --block-mark: #077a3b;
+    --block-band: #ddebe0;
+  }
+  :root .dept-teal {
+    --block-top: #33d7c2;
+    --block-bottom: #1dc2ae;
+    --block-edge: #017f71;
+    --block-ink: #1f0f19;
+    --block-light: #8ffdeb;
+    --block-mark: #1fcdb8;
+    --block-band: #e6f8f4;
+  }
+  :root .dept-red {
+    --block-top: #de271d;
+    --block-bottom: #c50d09;
+    --block-edge: #840202;
+    --block-ink: #ffffff;
+    --block-light: #fb705f;
+    --block-mark: #d3150f;
+    --block-band: #fee1dc;
+  }
+  :root .dept-slate {
+    --block-top: #445e77;
+    --block-bottom: #344e65;
+    --block-edge: #193248;
+    --block-ink: #ffffff;
+    --block-light: #6e8498;
+    --block-mark: #3c566e;
+    --block-band: #dfe4e8;
+  }
+  :root .dept-amber {
+    --block-top: #6f3818;
+    --block-bottom: #5d2805;
+    --block-edge: #421500;
+    --block-ink: #ffffff;
+    --block-light: #906148;
+    --block-mark: #66300f;
+    --block-band: #e8ded9;
+  }
+  :root .dept-blue {
+    --block-top: #3270e3;
+    --block-bottom: #205dcf;
+    --block-edge: #00369b;
+    --block-ink: #ffffff;
+    --block-light: #689dfb;
+    --block-mark: #2967d9;
+    --block-band: #dee9fc;
+  }
+  :root .dept-pink {
+    --block-top: #e66bab;
+    --block-bottom: #d25999;
+    --block-edge: #982166;
+    --block-ink: #1f0f19;
+    --block-light: #fea7d0;
+    --block-mark: #dc62a2;
+    --block-band: #fde8f1;
+  }
+  :root .dept-orange {
+    --block-top: #fea268;
+    --block-bottom: #ef8d4b;
+    --block-edge: #a95100;
+    --block-ink: #1f0f19;
+    --block-light: #fedfcc;
+    --block-mark: #f99655;
+    --block-band: #fff0e6;
+  }
+  :root[data-theme="dark"] .dept-violet {
+    --block-top: #855add;
+    --block-bottom: #7447c8;
+    --block-edge: #50179b;
+    --block-ink: #ffffff;
+    --block-light: #a98cf6;
+    --block-mark: #7c51d3;
+    --block-band: #452c58;
+  }
+  :root[data-theme="dark"] .dept-green {
+    --block-top: #4ca36e;
+    --block-bottom: #38915c;
+    --block-edge: #006134;
+    --block-ink: #1f0f19;
+    --block-light: #86c99c;
+    --block-mark: #429a65;
+    --block-band: #3d3f3b;
+  }
+  :root[data-theme="dark"] .dept-teal {
+    --block-top: #2cd0d3;
+    --block-bottom: #12bbbe;
+    --block-edge: #0c7a7b;
+    --block-ink: #1f0f19;
+    --block-light: #8af7f8;
+    --block-mark: #14c6c9;
+    --block-band: #3f4a54;
+  }
+  :root[data-theme="dark"] .dept-red {
+    --block-top: #de2f26;
+    --block-bottom: #c80c0d;
+    --block-edge: #860203;
+    --block-ink: #ffffff;
+    --block-light: #fb7464;
+    --block-mark: #d3211b;
+    --block-band: #5d242c;
+  }
+  :root[data-theme="dark"] .dept-slate {
+    --block-top: #8792a8;
+    --block-bottom: #758096;
+    --block-edge: #495367;
+    --block-ink: #1f0f19;
+    --block-light: #b1bacd;
+    --block-mark: #7e899f;
+    --block-band: #473a4a;
+  }
+  :root[data-theme="dark"] .dept-amber {
+    --block-top: #996a5a;
+    --block-bottom: #865949;
+    --block-edge: #5f3526;
+    --block-ink: #ffffff;
+    --block-light: #bc9486;
+    --block-mark: #906151;
+    --block-band: #4b2f35;
+  }
+  :root[data-theme="dark"] .dept-blue {
+    --block-top: #339ffe;
+    --block-bottom: #018bee;
+    --block-edge: #055a9c;
+    --block-ink: #1f0f19;
+    --block-light: #94c9ff;
+    --block-mark: #1b95f8;
+    --block-band: #3a3e61;
+  }
+  :root[data-theme="dark"] .dept-pink {
+    --block-top: #fe9eb8;
+    --block-bottom: #f186a5;
+    --block-edge: #ac4868;
+    --block-ink: #1f0f19;
+    --block-light: #ffe0e7;
+    --block-mark: #fb8fae;
+    --block-band: #673b4e;
+  }
+  :root[data-theme="dark"] .dept-orange {
+    --block-top: #f97422;
+    --block-bottom: #e0630c;
+    --block-edge: #953d00;
+    --block-ink: #1f0f19;
+    --block-light: #ffb693;
+    --block-mark: #ee6a10;
+    --block-band: #64322f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .dept-violet {
+      --block-top: #855add;
+      --block-bottom: #7447c8;
+      --block-edge: #50179b;
+      --block-ink: #ffffff;
+      --block-light: #a98cf6;
+      --block-mark: #7c51d3;
+      --block-band: #452c58;
+    }
+    :root:not([data-theme="light"]) .dept-green {
+      --block-top: #4ca36e;
+      --block-bottom: #38915c;
+      --block-edge: #006134;
+      --block-ink: #1f0f19;
+      --block-light: #86c99c;
+      --block-mark: #429a65;
+      --block-band: #3d3f3b;
+    }
+    :root:not([data-theme="light"]) .dept-teal {
+      --block-top: #2cd0d3;
+      --block-bottom: #12bbbe;
+      --block-edge: #0c7a7b;
+      --block-ink: #1f0f19;
+      --block-light: #8af7f8;
+      --block-mark: #14c6c9;
+      --block-band: #3f4a54;
+    }
+    :root:not([data-theme="light"]) .dept-red {
+      --block-top: #de2f26;
+      --block-bottom: #c80c0d;
+      --block-edge: #860203;
+      --block-ink: #ffffff;
+      --block-light: #fb7464;
+      --block-mark: #d3211b;
+      --block-band: #5d242c;
+    }
+    :root:not([data-theme="light"]) .dept-slate {
+      --block-top: #8792a8;
+      --block-bottom: #758096;
+      --block-edge: #495367;
+      --block-ink: #1f0f19;
+      --block-light: #b1bacd;
+      --block-mark: #7e899f;
+      --block-band: #473a4a;
+    }
+    :root:not([data-theme="light"]) .dept-amber {
+      --block-top: #996a5a;
+      --block-bottom: #865949;
+      --block-edge: #5f3526;
+      --block-ink: #ffffff;
+      --block-light: #bc9486;
+      --block-mark: #906151;
+      --block-band: #4b2f35;
+    }
+    :root:not([data-theme="light"]) .dept-blue {
+      --block-top: #339ffe;
+      --block-bottom: #018bee;
+      --block-edge: #055a9c;
+      --block-ink: #1f0f19;
+      --block-light: #94c9ff;
+      --block-mark: #1b95f8;
+      --block-band: #3a3e61;
+    }
+    :root:not([data-theme="light"]) .dept-pink {
+      --block-top: #fe9eb8;
+      --block-bottom: #f186a5;
+      --block-edge: #ac4868;
+      --block-ink: #1f0f19;
+      --block-light: #ffe0e7;
+      --block-mark: #fb8fae;
+      --block-band: #673b4e;
+    }
+    :root:not([data-theme="light"]) .dept-orange {
+      --block-top: #f97422;
+      --block-bottom: #e0630c;
+      --block-edge: #953d00;
+      --block-ink: #1f0f19;
+      --block-light: #ffb693;
+      --block-mark: #ee6a10;
+      --block-band: #64322f;
+    }
+  }
+
+  :root {
+    /* On the white square behind a mark, in both themes. */
+    --block-warning: #a02c05;
+    --block-info: #7b3f66;
+  }
+  :root .block-3d {
+    border-color: transparent;
+    border-radius: 9px;
+    background:
+      linear-gradient(var(--block-light), var(--block-light)) 0 0 / 100% 1.5px no-repeat border-box,
+      linear-gradient(var(--block-top), var(--block-bottom)) border-box;
+    box-shadow:
+      0 4px 0 var(--block-edge),
+      0 9px 8px -3px var(--raise-shade);
+    color: var(--block-ink);
+  }
+  /* A draft is flat and dashed. */
+  :root .block-3d-draft {
+    background: var(--block-band);
+    box-shadow: none;
+    color: var(--foreground);
+  }
+  .block-3d-draft {
+    --block-dash: var(--block-edge);
+  }
+  :root[data-theme="dark"] .block-3d-draft {
+    --block-dash: var(--block-light);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .block-3d-draft {
+      --block-dash: var(--block-light);
+    }
+  }
+  .block-3d-draft:not(:focus-visible) {
+    outline: 2px dashed var(--block-dash);
+    outline-offset: -2px;
+  }
+  /* A ring round the block: changed since published, not saved yet, or picked by Spotlight. */
+  .block-3d-changed {
+    --block-ring: var(--warning);
+  }
+  .block-3d-unsaved {
+    --block-ring: var(--rota-mark);
+  }
+  .block-3d-lit {
+    --block-ring: var(--primary);
+  }
+  :root :is(.block-3d-changed, .block-3d-unsaved, .block-3d-lit) {
+    box-shadow:
+      0 0 0 1.5px #ffffff,
+      0 9px 8px -3px var(--raise-shade);
+  }
+  :is(.block-3d-changed, .block-3d-unsaved, .block-3d-lit):not(:focus-visible) {
+    outline: 2.5px solid var(--block-ring);
+    outline-offset: 1.5px;
+  }
+  /* A draft keeps its dashes inside the ring. */
+  :root .block-3d-draft:is(.block-3d-unsaved, .block-3d-lit) {
+    box-shadow: 0 0 0 2.5px var(--block-ring);
+  }
+  .block-3d-draft:is(.block-3d-unsaved, .block-3d-lit):not(:focus-visible) {
+    outline: 2px dashed var(--block-dash);
+    outline-offset: -2px;
+  }
+  /* Warning and training marks: a white square shows on every colour. */
+  :root .block-mark {
+    margin-left: 3px;
+    border-radius: 4px;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px #ffffff;
+    color: var(--block-warning);
+  }
+  :root .block-mark + .block-mark {
+    margin-left: 0;
+  }
+  :root .block-mark-info {
+    color: var(--block-info);
+  }
+
+  /* A department's row: a pale band with its name on a solid tab. */
+  :root .dept-tab-row {
+    border-bottom-color: var(--block-mark);
+    background: var(--block-band);
+    box-shadow: inset 0 -1px 0 var(--block-mark);
+  }
+  .dept-tab {
+    width: max-content;
+    min-width: 284px;
+    height: 2rem;
+    margin: -0.5rem 0 -0.5rem -0.75rem;
+    padding: 0.5rem 10px 0.5rem 0.75rem;
+    border-radius: 0 12px 12px 0;
+    background: linear-gradient(var(--block-top), var(--block-bottom));
+    box-shadow:
+      inset 0 1.5px 0 var(--block-light),
+      inset 0 -4px 0 var(--block-edge),
+      4px 2px 7px -2px var(--raise-shade);
+    color: var(--block-ink);
+  }
+  :root .dept-tab .dept-ink {
+    color: var(--block-ink);
+  }
+  :root .dept-tab-side {
+    border-left-color: var(--block-mark);
+  }
+
+  /* Days somebody cannot work are hatched. */
+  .rota-off {
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--foreground) 11%, transparent) 0 2px,
+      transparent 2px 8px
+    );
+  }
+
+  /* The grid's own box, in the colour of its heading row. */
+  :root .rota-raised {
+    --raise-tone: var(--rota-head);
+    box-shadow:
+      0 7px 0 0 var(--raise-edge),
+      0 18px 20px -8px var(--raise-shade);
+  }
+
   @media (prefers-contrast: more), (forced-colors: active) {
     [data-lift],
     [data-lift]:is(a, :has(a)):hover,
@@ -306,6 +679,36 @@
     [data-reports] li[data-row] {
       border-color: var(--input);
       background-color: var(--surface);
+    }
+    :root .rota-raised {
+      box-shadow: none;
+    }
+    /* Blocks: plain words in a solid line; the department keeps its colour at the left. */
+    :root .block-3d,
+    :root :is(.block-3d-changed, .block-3d-unsaved, .block-3d-lit),
+    :root .block-3d-draft:is(.block-3d-unsaved, .block-3d-lit) {
+      border-color: var(--foreground);
+      border-left-color: var(--block-mark);
+      background: var(--surface);
+      box-shadow: none;
+      color: var(--foreground);
+    }
+    :root .block-3d-draft {
+      border-color: transparent;
+    }
+    :root .block-mark {
+      box-shadow: none;
+    }
+    .dept-tab {
+      background: var(--surface);
+      box-shadow: none;
+    }
+    :root .dept-tab,
+    :root .dept-tab .dept-ink {
+      color: var(--foreground);
+    }
+    .rota-off {
+      background-image: none;
     }
     [data-bar3d]::after {
       content: none;

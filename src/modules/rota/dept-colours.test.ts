@@ -72,14 +72,16 @@ describe.each(THEMES)(
   },
 );
 
-describe("shift cells use the department colour only as edge and tint", () => {
+describe("shift cells use the department colour as edge and tint, or as a tested solid block", () => {
   it.each([
     "src/modules/rota/components/rota-board.tsx",
     "src/modules/rota/components/day-view.tsx",
   ])("%s", (file) => {
     const src = readFileSync(join(root, file), "utf8");
     expect(src).toMatch(/"dept-tint dept-edge /);
-    // Never department colour as text, and never a solid department fill behind text.
+    // Never department colour as text. A solid department fill behind words is only ever
+    // `.block-3d` or `.dept-tab` (screens from 768 px), whose contrast raised.test.ts checks;
+    // phones and paper keep this tint.
     expect(src).not.toMatch(/text-\(--dept|text-dept/);
     expect(src).not.toMatch(/bg-\(--dept/);
   });
