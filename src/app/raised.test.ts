@@ -231,6 +231,25 @@ describe("the rota's blocks", () => {
       expect(off).toContain(hook);
   });
 
+  it("the diary's blocks go back to their flat look, not to one plain look for every state", () => {
+    const off = rules.filter(
+      (r) =>
+        r.selector.startsWith(":root .block-3d-inset,") &&
+        r.at.some((a) => /contrast: more/.test(a)),
+    );
+    expect(off).toHaveLength(1);
+    for (const p of ["border-color", "background", "color"])
+      expect(off[0].body).toMatch(new RegExp(`(^|\\s)${p}: revert-layer`));
+    expect(off[0].body).toContain("box-shadow: none");
+    // The key's small ones too: their own rule is stronger.
+    expect(off[0].selector).toContain(":root .block-3d-inset.block-3d-small");
+    // Forced colours paint every edge alike: a clash there has a second line.
+    const clash = rules.filter(
+      (r) => /block-3d-clash/.test(r.selector) && r.at.at(-1) === "@media (forced-colors: active)",
+    );
+    expect(clash.map((r) => r.body).join()).toMatch(/outline: 2px solid/);
+  });
+
   it("keeps the table's square cells inside the rounded card", () => {
     expect(css).toMatch(/\.rota-raised > :first-child \{[^}]*border-top-left-radius: inherit/);
     expect(css).toMatch(/\.rota-raised > :last-child \{[^}]*border-bottom-left-radius: inherit/);

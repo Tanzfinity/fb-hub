@@ -104,6 +104,8 @@
   --neutral-foreground: #102c40;
   --diary-booked: #e0e5ea; /* spa diary on paper; Sunrise has its own (end of this file) */
   --diary-booked-edge: #6b7785;
+  --diary-booked-ink: #14263d;
+  --diary-booked-clash: #c42b23;
   --diary-confirmed: #cbe5fc;
   --diary-checked-in: #c6ecd0;
   --diary-turnover: #4e9a78; /* "getting the room ready" */
@@ -250,6 +252,8 @@
     --neutral-foreground: #cfe3ea;
     --diary-booked: #3d4854; /* spa diary: booked grey, confirmed light blue, checked in green */
     --diary-booked-edge: #a3b0bd;
+    --diary-booked-ink: #eaf3fb;
+    --diary-booked-clash: #ffb3b6;
     --diary-confirmed: #1c5488;
     --diary-checked-in: #1b5a3a;
     --info: #8cc4f0;
@@ -369,6 +373,8 @@
     --neutral-foreground: #cfe3ea;
     --diary-booked: #3d4854; /* spa diary: booked grey, confirmed light blue, checked in green */
     --diary-booked-edge: #a3b0bd;
+    --diary-booked-ink: #eaf3fb;
+    --diary-booked-clash: #ffb3b6;
     --diary-confirmed: #1c5488;
     --diary-checked-in: #1b5a3a;
     --info: #8cc4f0;
@@ -575,6 +581,8 @@
   --color-rota-mark: var(--rota-mark);
   --color-diary-booked: var(--diary-booked);
   --color-diary-booked-edge: var(--diary-booked-edge);
+  --color-diary-booked-ink: var(--diary-booked-ink);
+  --color-diary-booked-clash: var(--diary-booked-clash);
   --color-diary-confirmed: var(--diary-confirmed);
   --color-diary-checked-in: var(--diary-checked-in);
   --color-diary-turnover: var(--diary-turnover);
@@ -927,6 +935,8 @@ html:has([data-bottom-bar]) {
     --neutral-foreground: #102c40;
     --diary-booked: #e0e5ea;
     --diary-booked-edge: #6b7785;
+    --diary-booked-ink: #14263d;
+    --diary-booked-clash: #c42b23;
     --diary-confirmed: #cbe5fc;
     --diary-checked-in: #c6ecd0;
     --diary-turnover: #4e9a78;
@@ -1598,9 +1608,11 @@ body:has([data-phone-overview]) [data-phone-context] {
     --wx-rain-cloud: #f3e6f3;
     --wx-rain: #7b3f66;
     --wx-snow: #b5698f;
-    /* Spa diary: booked gold, confirmed mauve, checked in green, room being made ready plum */
-    --diary-booked: #ffe3b3;
-    --diary-booked-edge: #7d6538;
+    /* Spa diary: booked peach, confirmed mauve, checked in green, room being made ready plum */
+    --diary-booked: #ffcfb7;
+    --diary-booked-edge: #a8664c;
+    --diary-booked-ink: #2b1219;
+    --diary-booked-clash: #b42318;
     --diary-confirmed: #d8bfd8;
     --diary-confirmed-edge: #7b3f66;
     --diary-checked-in: #c7e3d4; /* --success over --success-tint */
@@ -1741,9 +1753,11 @@ body:has([data-phone-overview]) [data-phone-context] {
     --wx-rain-cloud: #cbb3bf;
     --wx-rain: #e6a9ce;
     --wx-snow: #f8ecee;
-    /* Spa diary: booked gold, confirmed mauve, checked in green, room being made ready rose */
-    --diary-booked: #40331f;
-    --diary-booked-edge: #ffe3b3;
+    /* Spa diary: booked peach, confirmed mauve, checked in green, room being made ready rose */
+    --diary-booked: #e8b69d;
+    --diary-booked-edge: #8f5640;
+    --diary-booked-ink: #2b1219;
+    --diary-booked-clash: #e0352a;
     --diary-confirmed: #7a5a80;
     --diary-confirmed-edge: #e6a9ce;
     --diary-checked-in: #40644e; /* --success over --success-tint */
@@ -1886,9 +1900,11 @@ body:has([data-phone-overview]) [data-phone-context] {
     --wx-rain-cloud: #cbb3bf;
     --wx-rain: #e6a9ce;
     --wx-snow: #f8ecee;
-    /* Spa diary: booked gold, confirmed mauve, checked in green, room being made ready rose */
-    --diary-booked: #40331f;
-    --diary-booked-edge: #ffe3b3;
+    /* Spa diary: booked peach, confirmed mauve, checked in green, room being made ready rose */
+    --diary-booked: #e8b69d;
+    --diary-booked-edge: #8f5640;
+    --diary-booked-ink: #2b1219;
+    --diary-booked-clash: #e0352a;
     --diary-confirmed: #7a5a80;
     --diary-confirmed-edge: #e6a9ce;
     --diary-checked-in: #40644e; /* --success over --success-tint */

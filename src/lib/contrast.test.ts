@@ -166,9 +166,23 @@ describe.each(ALL)("%s theme contrast", (theme) => {
     expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Booked has its own ink (27/12/2026): the peach is as light on the dark page. There the card
+  // itself stands out, so its darker edge need not.
+  it("a booked card in the spa diary is readable, and stands out 3:1 or more", () => {
+    const [fill, edge, ink] = ["", "-edge", "-ink"].map((n) => colour(theme, `diary-booked${n}`));
+    const stands = [fill, edge].map((c) => contrastRatio(c, colour(theme, "surface")));
+    expect(contrastRatio(ink, fill)).toBeGreaterThanOrEqual(4.5);
+    expect(Math.max(...stands)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("a clash's red edge shows round a booked card, on the page and on the card", () => {
+    const red = colour(theme, "diary-booked-clash");
+    expect(contrastRatio(red, colour(theme, "surface"))).toBeGreaterThanOrEqual(3);
+    expect(difference(red, colour(theme, "diary-booked"), "typical")).toBeGreaterThanOrEqual(25);
+  });
+
   // The spa diary: words on each status colour, and the card's edge against the diary behind it.
   it.each([
-    ["diary-booked", "diary-booked-edge"],
     ["diary-confirmed", "diary-confirmed-edge"],
     ["diary-checked-in", "success"],
     ["surface", "success"], // completed
@@ -457,13 +471,15 @@ describe.each(["sunrise light", "sunrise dark"] as const)("%s", (theme) => {
 
   // The spa diary (owner, 24/12/2026: Sunrise). Every fill and edge, on open and on closed time.
   it("diary words and edges are readable on every ground", () => {
-    for (const fill of ["diary-booked", "diary-confirmed", "diary-checked-in", "neutral-tint"])
+    for (const fill of ["diary-confirmed", "diary-checked-in", "neutral-tint"])
       expect(contrastRatio(colour(theme, "foreground"), colour(theme, fill)), fill).toBeGreaterThan(
         4.5,
       );
     for (const ground of ["surface", "neutral-tint"].map((n) => colour(theme, n))) {
-      for (const edge of ["diary-booked-edge", "diary-confirmed-edge", "success", "input"])
+      for (const edge of ["diary-confirmed-edge", "success", "input"])
         expect(contrastRatio(colour(theme, edge), ground), edge).toBeGreaterThanOrEqual(3);
+      const booked = ["diary-booked", "diary-booked-edge"].map((n) => colour(theme, n));
+      expect(Math.max(...booked.map((c) => contrastRatio(c, ground)))).toBeGreaterThanOrEqual(3);
       // "Getting the room ready" is drawn at 60%.
       const stripes = mixOver(colour(theme, "diary-turnover"), ground, 0.6);
       expect(contrastRatio(stripes, ground)).toBeGreaterThanOrEqual(3);
@@ -559,5 +575,72 @@ describe.each(["sunrise light", "sunrise dark"] as const)("the phone design, %s"
     expect(glow).toHaveLength(9);
     for (const c of theme === "sunrise light" ? glow.slice(0, 3) : glow.slice(3))
       expect(contrastRatio(colour(theme, "foreground"), c), c).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+/** The spa diary's solid blocks on a computer (approved 27/12/2026), in raised.css. */
+describe.each([
+  ["sunrise light", ":root "],
+  ["sunrise dark", ':root[data-theme="dark"] '],
+] as const)("the spa diary's blocks, %s", (theme, root) => {
+  const css = readFileSync(join(process.cwd(), "src/app/raised.css"), "utf8");
+  const block = (cls: string) => {
+    const at = css.indexOf(`\n  ${root}.${cls} {`);
+    expect(at, cls).toBeGreaterThan(-1);
+    const body = css.slice(at, css.indexOf("}", at));
+    return (part: string) => {
+      const value = new RegExp(`--block-${part}: ([^;]+);`).exec(body)?.[1] ?? "";
+      const token = /^var\(--([\w-]+)\)$/.exec(value);
+      return token ? colour(theme, token[1]) : value;
+    };
+  };
+  const TONES = ["tone-booked", "tone-confirmed", "dept-green", "tone-completed"];
+
+  it.each(TONES)("%s: words are 4.5:1 from top to bottom", (tone) => {
+    const c = block(tone);
+    for (const part of ["top", "bottom"])
+      expect(contrastRatio(c("ink"), c(part)), part).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(TONES)("%s: stands out 3:1 from open and from closed time", (tone) => {
+    const c = block(tone);
+    for (const ground of ["surface", "neutral-tint"])
+      expect(
+        Math.max(
+          ...["edge", "top", "bottom"].map((p) => contrastRatio(c(p), colour(theme, ground))),
+        ),
+        ground,
+      ).toBeGreaterThanOrEqual(3);
+  });
+
+  it("stay apart, for colour-blind people too", () => {
+    for (const eyes of Object.keys(EYES) as (keyof typeof EYES)[])
+      for (const part of ["top", "bottom"])
+        for (const [i, a] of TONES.entries())
+          for (const b of TONES.slice(i + 1))
+            expect(
+              difference(block(a)(part), block(b)(part), eyes),
+              `${eyes}: ${a}, ${b}, ${part}`,
+            ).toBeGreaterThanOrEqual(10);
+  });
+
+  it("booked is peach on every screen, never yellow", () => {
+    const hue = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      expect(r).toBeGreaterThan(g);
+      expect(g).toBeGreaterThan(b);
+      return (60 * (g - b)) / (r - b);
+    };
+    const c = block("tone-booked");
+    for (const hex of [c("top"), c("bottom"), colour(theme, "diary-booked")]) {
+      expect(hue(hex), hex).toBeGreaterThan(10);
+      expect(hue(hex), hex).toBeLessThan(35);
+    }
+  });
+
+  it("a clash's red edge stands out 3:1 from the page", () => {
+    const edge = block("block-3d-clash")("edge");
+    expect(edge).toBe(theme === "sunrise light" ? "#b3150f" : "#e0352a");
+    expect(contrastRatio(edge, colour(theme, "surface"))).toBeGreaterThanOrEqual(3);
   });
 });

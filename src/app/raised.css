@@ -758,6 +758,113 @@
     border-left-color: var(--block-mark);
   }
 
+  /*
+   * The spa diary: the same blocks with their edge inside, because the time a room needs starts
+   * right under a booking. Checked in is the rota's green (.dept-green). A clash changes the edge.
+   */
+  :root .tone-booked {
+    --block-top: #ffe1d1;
+    --block-bottom: #ffcfb7;
+    --block-edge: #a8664c;
+    --block-ink: #2b1219;
+    --block-light: #fff5ef;
+  }
+  :root .tone-confirmed {
+    --block-top: #8e62a8;
+    --block-bottom: #7a4d95;
+    --block-edge: #4d2a63;
+    --block-ink: #ffffff;
+    --block-light: #b990d0;
+  }
+  :root .tone-completed {
+    --block-top: #ffffff;
+    --block-bottom: #f3ecef;
+    --block-edge: #8b7580;
+    --block-ink: var(--foreground);
+    --block-light: #ffffff;
+    --block-side: #0b6b45;
+  }
+  :root .block-3d-clash {
+    --block-edge: #b3150f;
+  }
+  :root[data-theme="dark"] .tone-booked {
+    --block-top: #f4cbb6;
+    --block-bottom: #e8b69d;
+    --block-edge: #8f5640;
+    --block-ink: #2b1219;
+    --block-light: #fde6da;
+  }
+  :root[data-theme="dark"] .tone-confirmed {
+    --block-top: #b88bd0;
+    --block-bottom: #a576bf;
+    --block-edge: #5b3473;
+    --block-ink: #1f0f19;
+    --block-light: #dcbcee;
+  }
+  :root[data-theme="dark"] .tone-completed {
+    --block-top: #4a3a45;
+    --block-bottom: #3b2d37;
+    --block-edge: #8f7984;
+    --block-ink: var(--foreground);
+    --block-light: #6b5964;
+    --block-side: #6fd08f;
+  }
+  :root[data-theme="dark"] .block-3d-clash {
+    --block-edge: #e0352a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .tone-booked {
+      --block-top: #f4cbb6;
+      --block-bottom: #e8b69d;
+      --block-edge: #8f5640;
+      --block-ink: #2b1219;
+      --block-light: #fde6da;
+    }
+    :root:not([data-theme="light"]) .tone-confirmed {
+      --block-top: #b88bd0;
+      --block-bottom: #a576bf;
+      --block-edge: #5b3473;
+      --block-ink: #1f0f19;
+      --block-light: #dcbcee;
+    }
+    :root:not([data-theme="light"]) .tone-completed {
+      --block-top: #4a3a45;
+      --block-bottom: #3b2d37;
+      --block-edge: #8f7984;
+      --block-ink: var(--foreground);
+      --block-light: #6b5964;
+      --block-side: #6fd08f;
+    }
+    :root:not([data-theme="light"]) .block-3d-clash {
+      --block-edge: #e0352a;
+    }
+  }
+  :root .block-3d-inset {
+    border-color: var(--block-edge);
+    background: linear-gradient(
+        var(--block-top, var(--surface)),
+        var(--block-bottom, var(--surface))
+      )
+      padding-box;
+    box-shadow:
+      inset 0 1.5px 0 var(--block-light, transparent),
+      inset 0 -3px 0 var(--block-edge),
+      0 5px 8px -2px var(--raise-shade);
+  }
+  :root .block-3d-inset.block-3d-small {
+    box-shadow:
+      inset 0 1px 0 var(--block-light, transparent),
+      inset 0 -2px 0 var(--block-edge);
+  }
+  :root .tone-completed:not(.block-3d-clash) {
+    border-left-color: var(--block-side);
+  }
+  /* The column cuts what is outside a block: its focus ring is inside, on a plain line. */
+  :root .block-3d-inset:focus-visible {
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 3px var(--surface);
+  }
+
   /* Days somebody cannot work are hatched. */
   .rota-off {
     background-image: repeating-linear-gradient(
@@ -818,6 +925,24 @@
     }
     :root .block-mark {
       box-shadow: none;
+    }
+    /* The diary's blocks go back to the flat colours that phones have. */
+    :root .block-3d-inset,
+    :root .block-3d-inset.block-3d-small {
+      border-color: revert-layer;
+      background: revert-layer;
+      box-shadow: none;
+      color: revert-layer;
+    }
+    :root .tone-completed:not(.block-3d-clash) {
+      border-left-color: revert-layer;
+    }
+    /* Forced colours paint every edge alike: a clash has a second line inside its own. */
+    @media (forced-colors: active) {
+      .block-3d-clash:not(:focus-visible) {
+        outline: 2px solid;
+        outline-offset: -5px;
+      }
     }
     .dept-tab {
       background: var(--surface);

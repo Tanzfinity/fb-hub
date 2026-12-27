@@ -123,6 +123,9 @@ describe("the Sunrise layer", () => {
       expect(approved).toContain(b);
       approved.add(mixOver(a, b, share));
     }
+    // Booked in the spa diary is a peach of its own (owner, 27/12/2026), with its edge and ink.
+    for (const c of ["#ffcfb7", "#a8664c", "#e8b69d", "#8f5640", "#2b1219", "#e0352a"])
+      approved.add(c);
     for (const value of hexes((n) => part.test(n))) expect(approved).toContain(value);
   });
 

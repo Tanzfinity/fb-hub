@@ -97,6 +97,18 @@ describe("DiaryBoard", () => {
     expect(html).toContain(cls);
     // In words for the eye and in the link's name.
     expect(html.split(word)).toHaveLength(3);
+    // A solid block on a computer; cancelled and no-show stay flat and dashed.
+    const link = /class="([^"]*)"/.exec(html.match(/<a [^>]*>/)![0])![1].split(" ");
+    const block = {
+      booked: "tone-booked",
+      confirmed: "tone-confirmed",
+      checked_in: "dept-green",
+      completed: "tone-completed",
+      cancelled: null,
+      no_show: null,
+    }[tone];
+    if (block) expect(link).toEqual(expect.arrayContaining(["block-3d", "block-3d-inset", block]));
+    else expect(link.join(" ")).not.toContain("block-3d");
     // Quieter by colour, never see-through: --muted-foreground on --surface-muted is 4.5:1.
     expect(html.match(/<a [^>]*>/)![0]).not.toMatch(/(^|[ "])opacity-/);
   });
@@ -113,8 +125,40 @@ describe("DiaryBoard", () => {
       render({ appointments: [booking("a", { clash: true, source: "integration" })] }),
       "a",
     );
-    for (const x of ["border-danger", "bg-diary-booked", "Clash", "Imported"])
+    for (const x of [
+      "border-diary-booked-clash",
+      "block-3d-clash",
+      "bg-diary-booked",
+      "Clash",
+      "Imported",
+    ])
       expect(html).toContain(x);
+  });
+
+  it("a clash on a booked card has its own red, which shows on the peach in the dark too", () => {
+    const edge = (over: Partial<DiaryAppointment>) =>
+      card(render({ appointments: [booking("a", { ...over, clash: true })] }), "a");
+    expect(edge({})).toContain("border-diary-booked-clash");
+    expect(edge({ confirmed: true })).toContain("border-danger");
+  });
+
+  it.each([
+    ["Booked", "tone-booked", {}],
+    ["Confirmed", "tone-confirmed", { confirmed: true }],
+    ["Checked in", "dept-green", { status: "checked_in" }],
+    ["Completed", "tone-completed", { status: "completed" }],
+  ] as const)("a clash on %s keeps both words and both looks", (word, block, over) => {
+    // Even at a quarter of an hour, where only one line fits.
+    for (const ends_at of [at("11:00"), at("10:15")]) {
+      const html = card(
+        render({ appointments: [booking("a", { ...over, ends_at, clash: true })] }),
+        "a",
+      );
+      expect(html.match(/<a [^>]*>/)![0]).toContain(`${block} block-3d-clash`);
+      const seen = html.slice(html.indexOf('class="block shrink-0'));
+      expect(seen).toContain("Clash");
+      expect(seen).toContain(word);
+    }
   });
 
   it("shows a group as one card, and separate thermal bookings side by side", () => {
