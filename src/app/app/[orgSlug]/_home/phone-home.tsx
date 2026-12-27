@@ -1,11 +1,9 @@
 import { getTranslations } from "next-intl/server";
-import { NewMenu } from "@/components/app-shell/new-menu";
-import { newItemsFor, type NewItemKey } from "@/components/app-shell/new-menu-items";
 import { PhoneFirstTiles } from "@/components/app-shell/phone-first-page";
+import { PhoneNew } from "@/components/app-shell/phone-new";
 import { managerTiles } from "@/components/app-shell/phone-tiles-shape";
 import { loadMenus } from "@/components/app-shell/workspace-menus";
 import { PageHelp } from "@/components/help/page-help";
-import { can } from "@/core/tenancy";
 import type { DashCtx } from "../_dashboard/registry";
 import { Checking, WaitForItems } from "../_dashboard/open-items";
 import { Count } from "./needs-you";
@@ -27,29 +25,15 @@ export async function PhoneHomeTiles({ ctx }: { ctx: DashCtx }) {
 
 /** "Today" with help and New beside it, over the cards. */
 export async function PhoneHomeCards({ ctx }: { ctx: DashCtx }) {
-  const { ws } = ctx;
-  const [{ base, scope }, t] = await Promise.all([loadMenus(ws), getTranslations("app")]);
+  const t = await getTranslations("app.home.today");
   return (
     <div className="flex flex-col gap-2 md:hidden">
       <div className="relative flex min-h-11 flex-wrap items-center gap-2">
         <h2 id="phone-today" className="flex-1 text-lg leading-7 font-semibold">
-          {t("home.today.title")}
+          {t("title")}
         </h2>
         <PageHelp />
-        <NewMenu
-          compact
-          items={newItemsFor({
-            modules: ws.enabledModules,
-            can: (p) => can(ws, p),
-            base,
-            scope,
-          })}
-          labels={{
-            button: t("newMenu.button"),
-            heading: t("newMenu.heading"),
-            items: t.raw("newMenu.items") as Record<NewItemKey, string>,
-          }}
-        />
+        <PhoneNew ws={ctx.ws} />
       </div>
       <p role="status" className="sr-only">
         <WaitForItems ctx={ctx} fallback={<Checking />}>

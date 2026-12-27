@@ -19,7 +19,6 @@ export function TintBox({
   heading: Heading = "h3",
   description,
   action,
-  headClassName,
   className,
   children,
   ...rest
@@ -34,7 +33,6 @@ export function TintBox({
   description?: React.ReactNode;
   /** One link or button on the right of the strip. */
   action?: React.ReactNode;
-  headClassName?: string;
 } & Omit<React.ComponentProps<"section">, "title">) {
   const counted =
     count !== undefined ? (
@@ -63,7 +61,6 @@ export function TintBox({
           "flex items-center justify-between gap-3 rounded-t-[13px] px-5 py-3.5 text-[17px] leading-[1.45] font-bold",
           TONE[tone],
           action && "flex-wrap gap-y-1 py-2",
-          headClassName,
         )}
       >
         {action ? (

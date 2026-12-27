@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { ItemCount } from "./live-badge";
 
 import Link from "@/components/ui/link";
@@ -11,7 +11,13 @@ import { NavIcon, type NavItem } from "./nav-link";
 import { isNavItemActive } from "./nav-model";
 import { activePhoneTab } from "./phone-tabs";
 import { MenuSheet, type MenuSheetProps } from "./phone-menu-sheet";
-import { toggleMenuTab, usePhoneMenu } from "./phone-menu-state";
+import {
+  closeForThisPage,
+  isSecondTap,
+  opensElsewhere,
+  toggleMenuTab,
+  usePhoneMenu,
+} from "./phone-menu-state";
 
 /**
  * The phone bottom bar (below 768 px): the tabs from `phoneTabs` on one floating capsule (owner's
@@ -37,6 +43,17 @@ export function PhoneTabBar({
   const sheetId = useId();
   const view = usePhoneMenu();
   const open = Boolean(menu && view);
+  const hasMenu = Boolean(menu);
+  useEffect(() => {
+    if (!hasMenu) return;
+    const onTap = (e: MouseEvent) => {
+      if (!isSecondTap(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener("click", onTap, true);
+    return () => window.removeEventListener("click", onTap, true);
+  }, [hasMenu]);
   const last = tabs.length - 1;
   const here = activePhoneTab(tabs, pathname);
   // While the menu is open, Menu is the lit tab.
@@ -49,6 +66,7 @@ export function PhoneTabBar({
       <nav
         data-bottom-bar
         aria-label={label}
+        onClickCapture={open ? closeForThisPage : undefined}
         className={cn(
           "phone-capsule fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-w-lg rounded-full md:hidden print:hidden",
           // Over the open menu; otherwise under the header, whose lists can reach down here.
@@ -65,7 +83,9 @@ export function PhoneTabBar({
                   ? {
                       "aria-controls": sheetId,
                       "aria-expanded": open,
+                      "data-opens-menu": "",
                       onClick: (e: React.MouseEvent) => {
+                        if (opensElsewhere(e)) return;
                         e.preventDefault();
                         toggleMenuTab(view);
                       },

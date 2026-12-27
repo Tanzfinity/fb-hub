@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { MoreMenu } from "@/components/app-shell/more-menu";
 import { moreSections } from "@/components/app-shell/more-sections";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { phoneLooks } from "@/components/app-shell/phone-look";
 import { PreferencesCard } from "@/components/app-shell/preferences-card";
 import { loadMenus } from "@/components/app-shell/workspace-menus";
 import { LegalLinksCard } from "@/components/legal/legal-links-card";
@@ -34,6 +35,7 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
         label={t("allPages")}
         searchHref={`${base}/search`}
         newTab={tn("opensInNewTab")}
+        looks={phoneLooks({ menus, settings, pages, raw: t.raw })}
       />
       {ws.user.isAnonymous ? null : <PushToggle />}
       <PreferencesCard />

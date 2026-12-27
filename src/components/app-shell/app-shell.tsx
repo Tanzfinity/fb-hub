@@ -4,7 +4,6 @@ import { can, canSeeSettings, type OrganisationSummary, type Workspace } from "@
 import { newItemsFor, type NewItemKey } from "./new-menu-items";
 import { NewMenu } from "./new-menu";
 import { homeFor } from "@/core/home";
-import type { NavItem } from "./nav-link";
 import { HEADER_WORD } from "./header-classes";
 import { MyWorkLink } from "./my-work-link";
 import { Breadcrumbs } from "./breadcrumbs";
@@ -23,7 +22,7 @@ import { initialsOf } from "./initials";
 import { PropertyName, PropertySelect } from "./shell-controls";
 import { Logo } from "@/components/brand/logo";
 import { AppHeader } from "./app-header";
-import { menuJumpPages, menuPagesOf, type Menu } from "./menu-map";
+import { menuJumpPages } from "./menu-map";
 import { loadMenus } from "./workspace-menus";
 import { PinsEditor } from "./pins-editor";
 import { RecentPageTracker } from "./recent-page-tracker";
@@ -32,6 +31,7 @@ import { getPreference } from "@/core/workspace-prefs";
 import type { PhoneCustomiseLabels } from "@/app/app/[orgSlug]/_dashboard/phone-customise";
 import { showsRegulatory } from "@/core/regulatory-badge";
 import { PhoneContext, PhoneHeader } from "./phone-header";
+import { phoneLines } from "./phone-look";
 import { PHONE_MENU_PANEL } from "./shell-values";
 import { PhoneTabBar } from "./phone-bar";
 import type { MenuSheetProps } from "./phone-menu-sheet";
@@ -288,7 +288,11 @@ export async function AppShell({
                     newMenu: <NewMenu items={newItems} labels={newLabels} compact />,
                   })}
             />
-            {isStaff ? <PhoneContext home={base}>{propertyPicker()}</PhoneContext> : null}
+            {isStaff ? (
+              <PhoneContext home={base} label={t("propertySelect")}>
+                {propertyPicker()}
+              </PhoneContext>
+            ) : null}
             <RecentPageTracker
               orgSlug={workspace.organisation.slug}
               hrefs={navJumpItems.map((i) => i.href)}
@@ -373,21 +377,4 @@ export async function AppShell({
       </NeedsProvider>
     </ShellCountsProvider>
   );
-}
-
-/** The line under each page's name in the phone's lists, only for pages the person has. */
-function phoneLines(
-  menus: Menu[],
-  settings: NavItem[],
-  raw: (key: string) => unknown,
-): Record<string, string> {
-  const pages = raw("lines") as Record<string, string>;
-  const own = raw("settingsLines") as Record<string, string>;
-  const last = (href: string) => href.slice(href.lastIndexOf("/") + 1);
-  return Object.fromEntries([
-    ...menus
-      .flatMap(menuPagesOf)
-      .flatMap((p) => (p.page && pages[p.page] ? [[p.page, pages[p.page]]] : [])),
-    ...settings.flatMap((s) => (own[last(s.href)] ? [[s.href, own[last(s.href)]]] : [])),
-  ]);
 }

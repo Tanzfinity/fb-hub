@@ -175,14 +175,24 @@ export function PhoneHeader({
 }
 
 /** The light strip under the phone header with the property picker; not on the first page, whose header has it. */
-export function PhoneContext({ home, children }: { home: string; children: React.ReactNode }) {
+export function PhoneContext({
+  home,
+  label,
+  children,
+}: {
+  home: string;
+  /** The landmark's name. */
+  label: string;
+  children: React.ReactNode;
+}) {
   if (usePathname() === home) return null;
   return (
-    <div
+    <section
+      aria-label={label}
       data-phone-context
       className="bg-surface border-border flex min-w-0 items-center border-b px-4 py-2 md:hidden print:hidden"
     >
       {children}
-    </div>
+    </section>
   );
 }

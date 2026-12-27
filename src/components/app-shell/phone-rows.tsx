@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
@@ -50,7 +52,7 @@ export function PhoneRows({
   className,
   children,
 }: {
-  heading?: string | null;
+  heading?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {

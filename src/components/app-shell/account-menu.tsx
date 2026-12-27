@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { LogOut, Plus, Scale, ShieldCheck } from "lucide-react";
 import { SignOutForm } from "@/components/push/sign-out-form";
 import { cn } from "@/lib/utils";
+import { useAboveBar } from "./use-above-bar";
 import { HEADER_WORD } from "./header-classes";
 import { TopPanelLink, type NavItem } from "./nav-link";
 import { ThemeSwitch } from "./theme-switch";
@@ -76,24 +77,7 @@ export function AccountMenu({
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
-  // Keep the open panel clear of the bar, also as the page scrolls or the window resizes.
-  useLayoutEffect(() => {
-    const el = panel.current;
-    if (!open || !above || !el) return;
-    const fit = () => {
-      const bar = document.querySelector(above)?.getBoundingClientRect();
-      const limit = bar && bar.height > 0 ? bar.top : window.innerHeight;
-      el.style.maxHeight = `${Math.max(120, limit - el.getBoundingClientRect().top - 8)}px`;
-    };
-    fit();
-    window.addEventListener("scroll", fit, { passive: true });
-    window.addEventListener("resize", fit);
-    return () => {
-      window.removeEventListener("scroll", fit);
-      window.removeEventListener("resize", fit);
-      el.style.maxHeight = "";
-    };
-  }, [open, above]);
+  useAboveBar(open, above, panel);
 
   useEffect(() => {
     if (!open) return;

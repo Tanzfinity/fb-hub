@@ -7,7 +7,7 @@ import { OWNER_MENUS, OWNER_SETTINGS } from "./test-menus";
 
 vi.mock("@/app/(auth)/actions", () => ({ signOut: async () => {} }));
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/app/x" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/app/x", useSearchParams: () => null }));
 
 const props: MenuSheetProps = {
   menus: OWNER_MENUS,

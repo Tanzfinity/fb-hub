@@ -10,7 +10,12 @@ import { ExternalNote, type NavItem } from "./nav-link";
 import { externalProps } from "./shell-values";
 import { BackButton, PhoneTitle, SearchButton, type HeaderLink } from "./phone-header";
 import { pageIcon, settingsIcon } from "./phone-icon-map";
-import { backInPhoneMenu, closePhoneMenu, type MenuView } from "./phone-menu-state";
+import {
+  backInPhoneMenu,
+  closeForThisPage,
+  closePhoneMenu,
+  type MenuView,
+} from "./phone-menu-state";
 import { PhoneRow, PhoneRows } from "./phone-rows";
 import { PhoneTiles } from "./phone-tiles";
 import type { Tile } from "./phone-tiles-shape";
@@ -173,8 +178,11 @@ export function MenuSheet({
     <section
       ref={panel}
       id={id}
+      // While it is open it is the page: the one behind it is out of reach.
+      role="main"
       hidden={!open}
       aria-labelledby={titleId}
+      onClickCapture={closeForThisPage}
       className="bg-background text-foreground fixed inset-x-0 top-0 bottom-0 z-40 scroll-pb-[calc(6.5rem+env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain pb-[calc(7rem+env(safe-area-inset-bottom))] md:hidden print:hidden"
     >
       <div className="bg-background sticky top-0 z-10 flex h-(--app-header-h) items-center gap-2 px-4 min-[401px]:px-6 sm:px-8">

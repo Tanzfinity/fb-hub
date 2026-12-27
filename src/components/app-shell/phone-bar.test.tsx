@@ -4,7 +4,10 @@ import { PhoneTabBar } from "./phone-bar";
 import type { NavItem } from "./nav-link";
 
 const path = vi.hoisted(() => ({ current: "/app/x/approvals" }));
-vi.mock("next/navigation", () => ({ usePathname: () => path.current }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => path.current,
+  useSearchParams: () => null,
+}));
 vi.mock("@/app/(auth)/actions", () => ({ signOut: async () => {} }));
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 

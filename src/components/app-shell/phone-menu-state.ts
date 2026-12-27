@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
 import type { MenuKey } from "./menu-map";
 
 /**
@@ -46,6 +47,8 @@ function subscribe(l: () => void) {
 
 /** The open part of the menu, or null. Closed on the server and until JavaScript runs. */
 export function usePhoneMenu(): MenuView | null {
+  // A link to the same page with another question ("?…") changes the address without an event.
+  useSearchParams();
   return viewOf(
     useSyncExternalStore(
       subscribe,
@@ -55,32 +58,56 @@ export function usePhoneMenu(): MenuView | null {
   );
 }
 
-const steps = (): number => Number(window.history.state?.phoneMenu) || 0;
 const here = () => window.location.pathname + window.location.search;
 
+/** The steps as this page counted them: a change of property replaces `history.state`. */
+let counted = 0;
+const steps = (): number =>
+  viewOf(window.location.hash) ? Number(window.history.state?.phoneMenu) || counted : 0;
+
+/** The browser goes back a moment after it is asked; until then a second closing tap would go further. */
+let going = false;
+function goBack(n: number) {
+  going = true;
+  const arrived = () => {
+    going = false;
+    counted = Number(window.history.state?.phoneMenu) || 0;
+    clearTimeout(giveUp);
+    window.removeEventListener("popstate", arrived);
+  };
+  const giveUp = setTimeout(arrived, 1000);
+  window.addEventListener("popstate", arrived);
+  window.history.go(-n);
+}
+
 export function openPhoneMenu(view: MenuView): void {
-  window.history.pushState({ phoneMenu: steps() + 1 }, "", here() + hashOf(view));
+  if (going) return;
+  counted = steps() + 1;
+  window.history.pushState({ phoneMenu: counted }, "", here() + hashOf(view));
   tell();
 }
 
 /** One step back: from a list to the tiles or the page it was opened from. */
 export function backInPhoneMenu(): void {
-  if (steps()) window.history.back();
+  if (going) return;
+  if (steps()) goBack(1);
   else closeHere();
 }
 
 /** Closes the menu wherever it is, and leaves the page as it was. */
 export function closePhoneMenu(): void {
+  if (going) return;
   const n = steps();
-  if (n) window.history.go(-n);
+  if (n) goBack(n);
   else closeHere();
 }
 
 /** The Menu tab: the tiles, or closed when the tiles are already open. */
 export function toggleMenuTab(view: MenuView | null): void {
+  if (going) return;
   if (view === null) openPhoneMenu("tiles");
   else if (view === "tiles") closePhoneMenu();
-  else if (steps() > 1) window.history.back();
+  else if (steps() > 1) goBack(1);
   else {
     // Opened from a tile on Home: the tiles take the list's place.
     window.history.replaceState({ phoneMenu: steps() }, "", here() + hashOf("tiles"));
@@ -90,6 +117,43 @@ export function toggleMenuTab(view: MenuView | null): void {
 
 /** The address was opened with the menu in it (a reload, a saved link): there is nothing to go back to. */
 function closeHere() {
+  counted = 0;
   window.history.replaceState(null, "", here());
   tell();
+}
+
+/** Whether a link leads to the page the menu covers: then the menu only has to close. */
+export function leadsHere(link: { href: string; target: string }): boolean {
+  const to = new URL(link.href);
+  return !link.target && to.origin === window.location.origin && to.pathname + to.search === here();
+}
+
+type Tap = { timeStamp: number; clientX: number; clientY: number; detail: number };
+let lastTap = { at: -Infinity, x: 0, y: 0, hash: "" };
+/**
+ * The second half of a double tap, when the first half opened or closed a part of the menu: it
+ * would choose whatever has come to lie under the finger. Ask once for every tap, before it acts.
+ */
+export function isSecondTap(e: Tap): boolean {
+  const last = lastTap;
+  const hash = window.location.hash;
+  lastTap = { at: e.timeStamp, x: e.clientX, y: e.clientY, hash };
+  return (
+    e.detail > 0 &&
+    e.timeStamp - last.at < 400 &&
+    Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30 &&
+    last.hash !== hash
+  );
+}
+
+/** Held keys that open a link elsewhere (a new tab or window). */
+export const opensElsewhere = (e: React.MouseEvent): boolean =>
+  e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+
+/** On what holds the menu's links and tabs: a link to this very page closes the menu. */
+export function closeForThisPage(e: React.MouseEvent): void {
+  const link = (e.target as Element).closest("a");
+  if (!link || link.closest("[data-opens-menu]") || opensElsewhere(e) || !leadsHere(link)) return;
+  e.preventDefault();
+  closePhoneMenu();
 }
