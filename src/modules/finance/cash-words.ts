@@ -31,6 +31,14 @@ export const weeksOf = (f: CashFlow, moves: CashMove[] = f.moves): CashWeek[] =>
 /** Money that can be spent is never rounded up. */
 const down = (pence: number) => pounds(Math.floor(pence / 100) * 100);
 
+/** Events or Spa is off while money is held in it: what the amounts held for others leave out, as in Money held. */
+export function notHeld(t: Say, f: Pick<CashFlow, "gaps">): string | null {
+  const off = missingForAnswer(f.gaps).filter((k) => k === "events_off" || k === "spa_off");
+  return off.length
+    ? t("held.figures.without", { kind: off.map((k) => t(`cash.needs.${k}`)).join(", ") })
+    : null;
+}
+
 /** The answer and its figures. Without a balance there is no forecast, so nothing here. */
 export function cashStory(t: Say, f: CashFlow, weeks: CashWeek[]): Story {
   const low = lowestWeek(weeks);
@@ -81,7 +89,9 @@ export function cashStory(t: Say, f: CashFlow, weeks: CashWeek[]): Story {
       key: "guests",
       label: t("cash.figures.guests"),
       value: pounds(low.lowDay.held),
-      note: t(f.settings.tips_owed_pence ? "cash.figures.guestsTips" : "cash.figures.guestsNote"),
+      note:
+        notHeld(t, f) ??
+        t(f.settings.tips_owed_pence ? "cash.figures.guestsTips" : "cash.figures.guestsNote"),
     },
     missing.length
       ? {

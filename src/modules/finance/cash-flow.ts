@@ -246,8 +246,10 @@ export function whatIf(
 }
 
 export type CashGap = { gap: string; detail: string | null; n: number };
-/** Without these the forecast leaves out money that goes out or comes in, so nobody is told what they can still spend. */
+/** Without these the forecast leaves out money that goes out, comes in or is held for others, so nobody is told what they can still spend. */
 const NEEDED = [
+  "events_off",
+  "spa_off",
   "sales",
   "wages",
   "vat",

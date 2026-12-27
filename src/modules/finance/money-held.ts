@@ -50,6 +50,8 @@ export type MoneyHeld = {
   to_answer: { id: string; pence: number }[];
   /** Deposits of events that are cancelled, or over and never confirmed, until somebody says what happened. */
   no_sale: { count: number; pence: number };
+  /** A credit note says so and nobody has given it back. Only for today: the cash flow takes it as given back today. */
+  owed_back_pence: number;
   /** The daily close of the month, to compare. */
   days: { tips: number | null; vouchers_sold: number | null; deposits: number | null };
   /** Vouchers that are good at every property are only in the whole business. */
@@ -247,6 +249,13 @@ export function heldTrust(t: Say, h: MoneyHeld, same = false): HeldTrust[] {
       "no_sale",
       t("held.trust.noSale", { count: h.no_sale.count }),
       t("held.trust.noSaleMeta", { amount: exact(h.no_sale.pence) }),
+      "look",
+    );
+  if (h.owed_back_pence)
+    add(
+      "owed",
+      t("held.trust.owed"),
+      t("held.trust.owedMeta", { amount: exact(h.owed_back_pence) }),
       "look",
     );
   for (const r of missing(h))

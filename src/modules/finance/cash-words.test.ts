@@ -10,6 +10,7 @@ import {
   moveHref,
   moveMeta,
   moveName,
+  notHeld,
   scenarios,
   weeksOf,
 } from "./cash-words";
@@ -206,6 +207,27 @@ describe("the words and the record of each amount", () => {
 });
 
 describe("the money held for others in the cash flow", () => {
+  const off = (...gaps: string[]) =>
+    flow({ gaps: gaps.map((gap) => ({ gap, detail: null, n: 1 })) });
+  it("says that it isn't complete while Events or Spa is off, and gives nothing to spend", () => {
+    const s = story(off("spa_off"));
+    expect(s.answer).toBe("This forecast is not complete yet. Missing: spa vouchers.");
+    expect(spend(off("spa_off"))).toMatchObject({ value: messages.finance.cash.figures.unknown });
+    expect(spend(off("spa_off")).note).toContain("spa vouchers");
+    expect(s.figures.find((f) => f.key === "guests")!.note).toBe(
+      "Without spa vouchers: not connected",
+    );
+    expect(story(off("events_off", "spa_off")).answer).toBe(
+      "This forecast is not complete yet. Missing: deposits for events, spa vouchers.",
+    );
+    expect(gapWords(t, { gap: "events_off", detail: null, n: 1 })).toBe(
+      "Not connected, so not known: deposits for events. Events is off, and there is money held in it.",
+    );
+    expect(notHeld(t, off("events_off", "spa_off"))).toBe(
+      "Without deposits for events, spa vouchers: not connected",
+    );
+    expect(notHeld(t, flow())).toBeNull();
+  });
   it("says what of it is an estimate, and when it isn't complete", () => {
     expect(heldNotes(t, flow())).toEqual([]);
     expect(

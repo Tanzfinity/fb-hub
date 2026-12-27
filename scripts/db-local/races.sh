@@ -20,6 +20,7 @@
 #       month and its wage totals hold one moment. Session 1 also holds a table that is read after the wages.
 #   R17 the price of a voucher is recorded while it is used, and R18 used while its price is recorded: both hold
 #   R19 two people record different prices         R20 a deposit is given back as another says it is kept
+#   R21 a credit note is issued as another says the deposit is kept, and R22 the other way round: never both
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -255,8 +256,29 @@ race "R20 a deposit is given back as another says it is kept" \
   "$o2" "select public.ev_record_payment('$org', '$inv', 50000, current_date, 'bank', null, true, false, 50000)" \
   "select (select coalesce(sum(amount_pence), 0) from private.ev_kept where invoice_id = '$inv') || ' ' || (select count(*) from public.ev_invoice_payments where invoice_id = '$inv' and refund)" "50000 0"
 
+q "insert into public.ev_invoice_settings (location_id, organisation_id, legal_name, address, phone, email, prefix, first_number) values ('$loc', '$org', 'Race Limited', '1 High Street', '020 7946 0100', 'race@example.test', 'RC', 100) on conflict do nothing" >/dev/null
+credited() { # event invoice : a draft credit note of £400 is ready; prints the press
+  q "$(as "$o1") select public.ev_save_invoice_draft('$org', '$1', 'credit', jsonb_build_object('client_name', 'Race', 'client_company', '', 'client_address', '1 Low Road', 'reference', '', 'supply_on', null, 'due_on', null, 'notes', 'Agreed', 'credits', '$2'::uuid,
+    'lines', jsonb_build_array(jsonb_build_object('name', 'Deposit', 'note', '', 'quantity', 1, 'price_pence', 40000, 'vat_bp', null))), null)" >/dev/null
+  echo "select public.ev_issue_invoice('$org', '$1', 'credit', '$(q "$(as "$o1") select public.ev_preview_invoice('$org', '$1', 'credit') ->> 'check'" | tail -1)')"
+}
+n=1
+for order in keep credit; do
+  n=$((n + 1))
+  off="$(event "$room" "Party $order" "$day + interval '$((n + 9)) days'")"
+  inv="$(q "update public.ev_events set status = 'cancelled', cancelled_at = now() where id = '$off';
+    insert into public.ev_invoices (organisation_id, location_id, event_id, kind, seq, number, content, total_pence, issued_on, due_on)
+    values ('$org', '$loc', '$off', 'deposit', $n, 'R-$n', '{\"vat\": {\"net_pence\": 50000}, \"rates\": [{\"vat_bp\": null, \"net_pence\": 50000, \"vat_pence\": 0, \"gross_pence\": 50000}]}', 50000, current_date - 9, current_date) returning id")"
+  q "insert into public.ev_invoice_payments (organisation_id, invoice_id, amount_pence, paid_on, method) values ('$org', '$inv', 50000, current_date - 8, 'card')" >/dev/null
+  keep="select public.ev_keep_deposit('$org', '$inv', 50000, current_date, 50000)"
+  note="$(credited "$off" "$inv")"
+  got="select (select coalesce(sum(amount_pence), 0) from private.ev_kept where invoice_id = '$inv') || ' ' || (select coalesce(sum(total_pence), 0) from public.ev_invoices where credits_id = '$inv')"
+  if [[ $order == keep ]]; then race "R21 a credit note is issued as another says the deposit is kept" "$o1" "$keep" "$o2" "$note" "$got" "50000 0"
+  else race "R22 a deposit is kept as another issues a credit note" "$o1" "$note" "$o2" "$keep" "$got" "0 40000"; fi
+done
+
 if ((fails > 0)); then
-  echo "$fails of 20 checks failed" >&2
+  echo "$fails of 22 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (20/20)"
+echo "RACE CHECKS PASSED (22/22)"

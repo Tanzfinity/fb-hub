@@ -4,6 +4,7 @@ import type { Workspace } from "@/core/tenancy";
 import { addDays, formatDate } from "@/core/time";
 import type { ReportFile } from "@/lib/report-file/model";
 import { cashSections } from "@/modules/finance/cash-file";
+import { notHeld } from "@/modules/finance/cash-words";
 import type { CashWeek } from "@/modules/finance/cash-flow";
 import type { CashFlow } from "@/modules/finance/cash-setup";
 import { pounds } from "@/modules/finance/dash-words";
@@ -18,6 +19,7 @@ export async function cashFlowReport(
   generatedAt: Date,
 ): Promise<ReportFile> {
   const t = (await getTranslations("finance")) as unknown as Say;
+  const without = notHeld(t, flow);
   const company = flow.companies.find((c) => c.id === flow.company_id)?.name ?? "";
   const base = await reportBase(
     {
@@ -49,6 +51,7 @@ export async function cashFlowReport(
           ? t("cash.file.noMinimum")
           : pounds(flow.settings.lowest_pence),
       ],
+      ...(without ? [[t("cash.file.held"), without] as [string, string]] : []),
     ],
     sections: cashSections(t, flow, weeks, formatDate),
     footnote: t("cash.foot"),

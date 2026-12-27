@@ -46,6 +46,7 @@ const held = (kinds: HeldRow[], x: Partial<MoneyHeld> = {}): MoneyHeld => ({
   kept: [],
   to_answer: [],
   no_sale: { count: 0, pence: 0 },
+  owed_back_pence: 0,
   days: { tips: null, vouchers_sold: null, deposits: null },
   elsewhere: false,
   typed: {},
@@ -303,6 +304,19 @@ describe("money held for others", () => {
     expect(heldTrust(t, h)[0]).toMatchObject({ key: "company", word: "Estimate" });
   });
 
+  it("says why the cash flow holds less while a credit note says that money is owed back", () => {
+    const h = held([row("event_deposits", { end_pence: 200_000 })], { owed_back_pence: 200_000 });
+    expect(heldTrust(t, h, true)).toEqual([
+      {
+        key: "owed",
+        title: "Money to give back",
+        meta: "£2,000 is owed back by a credit note. It is held until you give it back. The cash flow counts it as given back today, so it holds £2,000 less",
+        word: "Look at it",
+        good: false,
+      },
+    ]);
+    expect(JSON.stringify(heldSections(t, h, true))).toContain("so it holds £2,000 less");
+  });
   it("compares with the cash flow only for one company, as a whole, today", () => {
     const one = { companies: [{ archived: false }, { archived: true }] };
     const h = held([row("tips")]);
