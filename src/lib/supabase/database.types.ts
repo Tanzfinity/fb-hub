@@ -3406,6 +3406,18 @@ export type Database = {
         Args: { p_org: string; p_company: string; p: Json };
         Returns: string;
       };
+      fin_close_setup: {
+        Args: { p_org: string; p_location: string };
+        Returns: Json;
+      };
+      fin_save_close_setup: {
+        Args: { p_org: string; p_location: string; p_payload: Json };
+        Returns: undefined;
+      };
+      fin_save_till: {
+        Args: { p_org: string; p_location: string; p_id: string | null; p_name: string; p_float_pence: number; p_archived: boolean };
+        Returns: string;
+      };
       fin_save_cash_settings: {
         Args: { p_org: string; p_company: string; p: Json };
         Returns: undefined;

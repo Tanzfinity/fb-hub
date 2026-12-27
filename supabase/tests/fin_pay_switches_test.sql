@@ -234,6 +234,9 @@ begin
     'fin_save_cash_plan select public.fin_save_cash_plan(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, ''{"name": "Loan", "kind": "loan", "money_in": false, "amount_pence": 1, "first_on": "2026-06-02"}'')',
     'fin_end_cash_plan select public.fin_end_cash_plan(@org, (public.fin_cash_setup(@org) -> ''plans'' -> 0 ->> ''id'')::uuid)', 'fin_expect_invoice select public.fin_expect_invoice(@org, @bill, null)',
     'fin_tick_cash select public.fin_tick_cash(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, ''wages'', ''2026-06-02'', true)', 'fin_cash_flow select public.fin_cash_flow(@org) ->> ''today''',
+    -- the daily close: how a property counts its tills
+    'fin_save_close_setup select public.fin_save_close_setup(@org, @loc, ''{"from_day": "2026-07-01", "count_window_days": 3}'')',
+    'fin_save_till select public.fin_save_till(@org, @loc, null, ''Till '' || md5(random()::text), 100, false)',
     'fin_reverse_payment select public.fin_reverse_payment(@org, (select p.id from public.fin_bill_payments(@org, @bill) p where p.reversed_at is null limit 1), ''not paid'')',
     'fin_end_regular_cost select public.fin_end_regular_cost(@org, @cost, ''2026-05-01'')',
     'fin_save_sales select public.fin_save_sales(@org, @loc, ''sales_food_drink'', ''2026-06-01'', 500000)',

@@ -18777,7 +18777,8 @@
         "label": "Set-up pages",
         "setup": "Questions",
         "sales": "Sales",
-        "import": "Accounts"
+        "import": "Accounts",
+        "close": "Daily close"
       },
       "overview": {
         "tab": "First screens",
@@ -18924,7 +18925,11 @@
       "planRepeats": "Choose how often it repeats.",
       "planLast": "The last day can't be before the first.",
       "vatPeriod": "Choose the last month of the VAT period.",
-      "expectedOn": "Choose a day, or leave it empty."
+      "expectedOn": "Choose a day, or leave it empty.",
+      "closeFrom": "Choose the first day to close.",
+      "closeOver": "Type an amount of £0 or more, for example 5.00.",
+      "tillName": "Give the till a name of 2 to 60 letters.",
+      "tillFloat": "Type the float, for example 150.00, or leave it empty."
     },
     "fromAccounts": "{month} comes from the accounts for {places}. What you enter here is kept, but doesn't count in that month.",
     "import": {
@@ -21052,6 +21057,92 @@
         "lowestHeld": "Guest money on the lowest day"
       },
       "foot": "With VAT, unlike the rest of Finance. Estimates for managing the business. VAT and tax: check with your accountant."
+    },
+    "close": {
+      "payTypes": {
+        "bank": "Bank transfer",
+        "voucher": "Vouchers",
+        "guest_account": "Guest accounts",
+        "other": "Other"
+      },
+      "setup": {
+        "title": "Daily close set-up",
+        "description": "Choose how each property counts its tills and signs its day. Change it whenever you like.",
+        "box": "How {property} closes its day",
+        "save": "Save",
+        "yes": "Yes",
+        "no": "No",
+        "off": "Off",
+        "people": "Who can count a till, and who can sign a day, is set in Settings, Roles. Counting shows no sales.",
+        "use": {
+          "title": "Use daily close here?",
+          "meta": "What was sold, how it was paid and what is in the till, signed each day.",
+          "word": "From {day}",
+          "yes": "Yes",
+          "yesHint": "Each day is counted, checked and signed.",
+          "no": "No",
+          "noHint": "Finance works as it does now.",
+          "from": "First day to close",
+          "fromHint": "Earlier days stay as they are."
+        },
+        "tills": {
+          "title": "Which tills are counted?",
+          "meta": "Every place with its own cash: bar, reception, spa desk.",
+          "word": "{n, plural, =0 {None yet} one {# till} other {# tills}}",
+          "line": "{name}, float {amount}",
+          "another": "Add a till",
+          "name": "Name",
+          "nameHint": "For example Bar till.",
+          "float": "Float",
+          "floatHint": "The cash that stays in it. Leave it empty if there is none.",
+          "add": "Add this till",
+          "save": "Save the till",
+          "saved": "Till saved.",
+          "gone": "Till put away. Its earlier counts stay.",
+          "awayBody": "Not used any more? Its earlier counts stay.",
+          "away": "Put this till away",
+          "awayTitle": "{n, plural, one {# till put away} other {# tills put away}}",
+          "backBody": "It is not counted at the moment.",
+          "back": "Use this till again"
+        },
+        "second": {
+          "title": "Must a different person sign?",
+          "meta": "Somebody other than the person who counted.",
+          "yes": "Yes",
+          "yesHint": "Whoever counted a till can't sign that day.",
+          "no": "No",
+          "noHint": "The day then says “Closed by one person”."
+        },
+        "hide": {
+          "title": "Hide the till report while somebody counts?",
+          "meta": "So that the count is what is really there.",
+          "yes": "Yes",
+          "yesHint": "The person counts first. A manager compares later.",
+          "no": "No",
+          "noHint": "The amount expected shows beside the count."
+        },
+        "reason": {
+          "title": "When does a difference need a reason?",
+          "meta": "Between the cash counted and the till report.",
+          "any": "Any difference",
+          "word": "Over {amount}",
+          "over": "Only when it is more than",
+          "overHint": "Leave it empty to ask for every difference."
+        },
+        "types": {
+          "title": "How else do guests pay?",
+          "meta": "Besides cash and card.",
+          "word": "{n} of {total}",
+          "hint": "Tick what you take. The others don't show on the day."
+        },
+        "window": {
+          "title": "How near the month end must stock be counted?",
+          "meta": "Used for food and drink gross profit.",
+          "word": "{n, plural, =0 {On the last day} one {Within # day} other {Within # days}}",
+          "days": "A count is used when it was made",
+          "daysHint": "Deliveries and waste between the count and the month end are added or taken off."
+        }
+      }
     }
   }
 }
