@@ -3426,6 +3426,42 @@ export type Database = {
         Args: { p_org: string; p_till: string; p_day: string; p_client_id: string; p_payload: Json };
         Returns: string;
       };
+      fin_day: {
+        Args: { p_org: string; p_location: string; p_day: string };
+        Returns: Json;
+      };
+      fin_close_month: {
+        Args: { p_org: string; p_location: string; p_month: string };
+        Returns: Json;
+      };
+      fin_save_day: {
+        Args: { p_org: string; p_location: string; p_day: string; p_payload: Json; p_version: number };
+        Returns: number;
+      };
+      fin_hand_in_day: {
+        Args: { p_org: string; p_location: string; p_day: string; p_version: number };
+        Returns: number;
+      };
+      fin_send_back_day: {
+        Args: { p_org: string; p_location: string; p_day: string; p_reason: string; p_version: number };
+        Returns: number;
+      };
+      fin_close_day: {
+        Args: { p_org: string; p_location: string; p_day: string; p_version: number; p_seen: string };
+        Returns: number;
+      };
+      fin_reopen_day: {
+        Args: { p_org: string; p_location: string; p_day: string; p_reason: string; p_version: number };
+        Returns: number;
+      };
+      fin_save_banking: {
+        Args: { p_org: string; p_location: string; p_id: string | null; p_banked_on: string | null; p_pence: number | null; p_reference: string | null };
+        Returns: string;
+      };
+      fin_bill_paid_out: {
+        Args: { p_org: string; p_paid_out: string; p: Json };
+        Returns: string;
+      };
       fin_save_cash_settings: {
         Args: { p_org: string; p_company: string; p: Json };
         Returns: undefined;

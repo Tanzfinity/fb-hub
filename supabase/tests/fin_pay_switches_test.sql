@@ -236,7 +236,12 @@ begin
     'fin_tick_cash select public.fin_tick_cash(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, ''wages'', ''2026-06-02'', true)', 'fin_cash_flow select public.fin_cash_flow(@org) ->> ''today''',
     -- the daily close: how a property counts its tills
     'fin_save_close_setup select public.fin_save_close_setup(@org, @loc, ''{"from_day": "2026-07-01", "count_window_days": 3}'')',
-    'fin_hand_in_count select public.fin_hand_in_count(@org, t.id, ''2026-07-02'', gen_random_uuid(), ''{"notes": {"5000": 3}, "coins_pence": 100}'') from (select (x ->> ''id'')::uuid as id from jsonb_array_elements(public.fin_close_setup(@org, @loc) -> ''tills'') x limit 1) t',
+    'fin_hand_in_count select public.fin_hand_in_count(@org, t.id, ''2026-07-02'', gen_random_uuid(), ''{"notes": {"5000": 3}, "coins_pence": 100, "paid_out": [{"what": "Temp", "pence": 500}]}'') from (select (x ->> ''id'')::uuid as id from jsonb_array_elements(public.fin_close_setup(@org, @loc) -> ''tills'') x limit 1) t',
+    'fin_save_day select public.fin_save_day(@org, @loc, ''2026-07-02'', ''{"sales": {"food_drink": {"net_pence": 14900, "vat_pence": 0}}, "payments": [], "reasons": [{"reason": "Tested"}]}'', (public.fin_day(@org, @loc, ''2026-07-02'') ->> ''revision'')::int)',
+    'fin_hand_in_day select public.fin_hand_in_day(@org, @loc, ''2026-07-02'', (public.fin_day(@org, @loc, ''2026-07-02'') ->> ''revision'')::int)', 'fin_send_back_day select public.fin_send_back_day(@org, @loc, ''2026-07-02'', ''Look again'', (public.fin_day(@org, @loc, ''2026-07-02'') ->> ''revision'')::int)',
+    'fin_close_day select public.fin_close_day(@org, @loc, ''2026-07-02'', (public.fin_day(@org, @loc, ''2026-07-02'') ->> ''revision'')::int, public.fin_day(@org, @loc, ''2026-07-02'') ->> ''seen'')', 'fin_reopen_day select public.fin_reopen_day(@org, @loc, ''2026-07-02'', ''Look again'', (public.fin_day(@org, @loc, ''2026-07-02'') ->> ''revision'')::int)',
+    'fin_save_banking select public.fin_save_banking(@org, @loc, null, ''2026-07-02'', 100, null)',
+    'fin_bill_paid_out select public.fin_bill_paid_out(@org, (public.fin_day(@org, @loc, ''2026-07-02'') #>> ''{figures,tills,0,paid_out,0,id}'')::uuid, ''{"supplier_name": "Any Agency", "line": "agency", "area": "food_drink", "net_pence": 500}'')',
     'fin_save_till select public.fin_save_till(@org, @loc, null, ''Till '' || md5(random()::text), 100, false)',
     'fin_reverse_payment select public.fin_reverse_payment(@org, (select p.id from public.fin_bill_payments(@org, @bill) p where p.reversed_at is null limit 1), ''not paid'')',
     'fin_end_regular_cost select public.fin_end_regular_cost(@org, @cost, ''2026-05-01'')',

@@ -66,9 +66,10 @@ const ROWS = [
 
 function dbWith(scope: ToolScope, rows = ROWS) {
   const { db, calls } = fakeDb(scope);
-  const base = db.rpc.bind(db);
+  // Plain types: binding the client's own overload of 500 functions is too deep for the type checker.
+  const base = (db.rpc as unknown as (name: string, args: unknown) => unknown).bind(db);
   const rpc = async (name: string, args: Record<string, unknown>) => {
-    if (name !== "action_centre") return base(name as never, args as never);
+    if (name !== "action_centre") return base(name, args);
     calls.push({ kind: "rpc", name, args });
     return { data: rows, error: null };
   };
