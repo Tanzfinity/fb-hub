@@ -236,6 +236,7 @@ begin
     'fin_tick_cash select public.fin_tick_cash(@org, (public.fin_setup(@org) -> ''companies'' -> 0 ->> ''id'')::uuid, ''wages'', ''2026-06-02'', true)', 'fin_cash_flow select public.fin_cash_flow(@org) ->> ''today''',
     -- the daily close: how a property counts its tills
     'fin_save_close_setup select public.fin_save_close_setup(@org, @loc, ''{"from_day": "2026-07-01", "count_window_days": 3}'')',
+    'fin_hand_in_count select public.fin_hand_in_count(@org, t.id, ''2026-07-02'', gen_random_uuid(), ''{"notes": {"5000": 3}, "coins_pence": 100}'') from (select (x ->> ''id'')::uuid as id from jsonb_array_elements(public.fin_close_setup(@org, @loc) -> ''tills'') x limit 1) t',
     'fin_save_till select public.fin_save_till(@org, @loc, null, ''Till '' || md5(random()::text), 100, false)',
     'fin_reverse_payment select public.fin_reverse_payment(@org, (select p.id from public.fin_bill_payments(@org, @bill) p where p.reversed_at is null limit 1), ''not paid'')',
     'fin_end_regular_cost select public.fin_end_regular_cost(@org, @cost, ''2026-05-01'')',

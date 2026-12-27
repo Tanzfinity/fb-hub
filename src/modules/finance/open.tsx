@@ -56,9 +56,13 @@ export async function cashGate(ws: Workspace, page: { title: string; next: strin
   return null;
 }
 
+/** Counting a till needs no more than this one: its page shows no sales. */
+export const canCount = (ws: Workspace) => can(ws, "finance.count_till");
+
 /** Some page of Finance, for its layout. */
 export function requireSomeFinance(ws: Workspace) {
-  if (!canOpenBudgets(ws) && !canOpenCapex(ws)) requirePermission(ws, "finance.view");
+  if (!canOpenBudgets(ws) && !canOpenCapex(ws) && !canCount(ws))
+    requirePermission(ws, "finance.view");
 }
 
 async function twoStep(ws: Workspace, page: { title: string; next: string }) {

@@ -699,7 +699,8 @@
       "fiKey": "Key figures",
       "fiCosts": "Cash and bills",
       "fiSetup": "Set-up",
-      "fiCapex": "CAPEX"
+      "fiCapex": "CAPEX",
+      "fiCount": "Count a till"
     },
     "search": {
       "label": "Search",
@@ -1093,7 +1094,8 @@
         "performance": "Performance summary",
         "workforceReports": "Workforce reports",
         "takings": "Takings",
-        "financeCapex": "CAPEX"
+        "financeCapex": "CAPEX",
+        "financeCount": "Count a till"
       },
       "integrations": "Integrations"
     },
@@ -3012,7 +3014,8 @@
     "quickTitle": "Quick actions",
     "askTimeOff": "Ask for time off",
     "allergyCheck": "Allergy check",
-    "proceduresButton": "SOPs"
+    "proceduresButton": "SOPs",
+    "countTill": "Count a till"
   },
   "me": {
     "title": "Me",
@@ -21142,6 +21145,57 @@
           "days": "A count is used when it was made",
           "daysHint": "Deliveries and waste between the count and the month end are added or taken off."
         }
+      },
+      "count": {
+        "title": "Count a till",
+        "description": "Count the cash and hand it in. This page shows no sales.",
+        "countTitle": "Count {till}",
+        "where": "{property}, {day}",
+        "previousDay": "Previous day",
+        "nextDay": "Next day",
+        "none1": "No till to count here",
+        "none2": "Tills are added in Finance set-up, under Daily close. Ask whoever manages Finance.",
+        "closed": "This day is closed. Ask a manager to open it again if a count is wrong.",
+        "mine": "You counted {amount} at {time}",
+        "byOther": "Counted by somebody else",
+        "notYet": "Not counted yet",
+        "count": "Count",
+        "again": "Count again",
+        "drawer": "Cash in the drawer",
+        "withFloat": "With your {amount} float",
+        "notes": "£{amount} notes",
+        "boxes": {
+          "coins": "Coins",
+          "card": "Total on the slip",
+          "paidOut": "Paid out of the till"
+        },
+        "coinsHint": "The total amount, for example 46.50.",
+        "counted": "You counted",
+        "cardTitle": "Card machine",
+        "cardHint": "From the card machine's end of day slip.",
+        "paidOutHint": "Anything bought with cash from this till. Keep the receipt.",
+        "line": "Payment {n}",
+        "what": "What for",
+        "amount": "Amount",
+        "remove": "Remove",
+        "addLine": "Add something you paid for",
+        "note": "Anything a manager should know?",
+        "noteHint": "You can leave this empty.",
+        "wrong": {
+          "notes": "Type a whole number of notes, or 0.",
+          "amount": "Type an amount, for example 46.50.",
+          "paidOut": "Say what each payment was for, and type its amount."
+        },
+        "emptyTitle": "Left empty: {boxes}",
+        "emptyBody": "Is there nothing to count there?",
+        "emptyCard": "Is there nothing to count there? Without a slip, the card total is recorded as not known.",
+        "none": "That's right, hand it in",
+        "handIn": "Hand in my count",
+        "handInAgain": "Hand in this new count",
+        "handedIn": "Count handed in. Thank you.",
+        "kept": "No signal. Your count is kept on this phone and sent when you are back online.",
+        "waiting": "{n, plural, one {# count waits} other {# counts wait}} on this phone for a connection.",
+        "sent": "{n, plural, one {Your count was} other {# counts were}} sent."
       }
     }
   }

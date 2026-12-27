@@ -7,6 +7,7 @@ import {
   LogIn,
   CalendarDays,
   ChevronRight,
+  Coins,
   ClipboardCheck,
   Clock,
   Megaphone,
@@ -717,6 +718,9 @@ async function QuickCard({ ws }: Props) {
       : null,
     has("rota")
       ? { href: `${base}/requests?new=leave#leave`, icon: CalendarPlus, label: t("askTimeOff") }
+      : null,
+    has("finance") && can(ws, "finance.count_till")
+      ? { href: `${base}/finance/count`, icon: Coins, label: t("countTill") }
       : null,
     has("sop_library")
       ? { href: `${base}/sops`, icon: BookOpen, label: t("proceduresButton") }

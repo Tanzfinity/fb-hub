@@ -123,7 +123,7 @@ describe("the menus", () => {
       ],
       [
         "Finance",
-        ": Finance, Profit and loss, Budgets, Cash and bills, CAPEX, Key figures, Finance set-up",
+        ": Finance, Profit and loss, Budgets, Cash and bills, Count a till, CAPEX, Key figures, Finance set-up",
       ],
       [
         "Safety & Compliance",
@@ -187,6 +187,7 @@ describe("the menus", () => {
     ["/finance/capex", ["finance"], ["finance.view", "finance.capex", "finance.approve_capex"]],
     ["/finance/key-figures", ["finance"], ["finance.view"]],
     ["/finance/costs", ["finance"], ["finance.view"]],
+    ["/finance/count", ["finance"], ["finance.count_till"]],
   ];
   it.each(GATES)("%s shows only when its module and permission are both there", (p, mods, any) => {
     expect(paths({ modules: mods, perms: any })).toContain(p);
@@ -204,6 +205,7 @@ describe("the menus", () => {
       expect(at({ perms: [...others, one] })).toEqual(["/finance/budgets"]);
     for (const one of ["finance.capex", "finance.approve_capex"])
       expect(at({ perms: [...others, one] })).toEqual(["/finance/capex"]);
+    expect(at({ perms: [...others, "finance.count_till"] })).toEqual(["/finance/count"]);
     expect(at({ modules: EVERY_MODULE.filter((m) => m !== "finance") })).toEqual([]);
     expect(at({ modules: ["finance"], perms: ["finance.view", "finance.bills"] })).toEqual([
       "/finance",
@@ -218,9 +220,10 @@ describe("the menus", () => {
     const manager = at({ modules: ["finance"], perms: ["finance.view", "finance.manage"] });
     expect(manager).toHaveLength(7);
     expect(manager.at(-1)).toBe("/finance/setup");
-    // Someone limited to their departments: only the budget they may be asked to fill in.
+    // Someone limited to their departments: only the budget they may be asked to fill in, and a till to count.
     expect(at({ scope: menuPagesFor({ kinds: ["kitchen", "management"], spa: true }) })).toEqual([
       "/finance/budgets",
+      "/finance/count",
     ]);
   });
 

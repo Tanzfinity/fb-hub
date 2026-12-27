@@ -38,13 +38,18 @@ type Gate = {
 
 const ISSUE: Gate = { modules: ["incidents"], anyOf: ["incidents.report"] };
 
+const COUNT: Gate = { modules: ["finance"], anyOf: ["finance.count_till"] };
+
 const GATES: Record<StaffCardKey, Gate> = {
   // Today's shift (with the clock-in button when clocking is set up).
   today_shift: { modules: ["rota"] },
   // Checklists due and my open tasks.
   to_do: { modules: [], someOf: [{ modules: ["daily_operations"] }, { modules: ["tasks"] }] },
   // Report an issue, Ask for time off, Procedures.
-  quick: { modules: [], someOf: [ISSUE, { modules: ["rota"] }, { modules: ["sop_library"] }] },
+  quick: {
+    modules: [],
+    someOf: [ISSUE, { modules: ["rota"] }, { modules: ["sop_library"] }, COUNT],
+  },
   report_issue: ISSUE,
   clock: { modules: ["time_attendance"], anyOf: ["time.clock"] },
   next_shifts: { modules: ["rota"] },

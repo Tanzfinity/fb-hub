@@ -48,7 +48,7 @@ create table private.fin_tills (
   location_id uuid not null,
   name text not null check (name = btrim(name) and char_length(name) between 2 and 60),
   float_pence bigint not null default 0 check (float_pence between 0 and 10000000),
-  created_at timestamptz not null default now(),
+  created_at timestamptz not null default clock_timestamp(),
   archived_at timestamptz,
   unique (id, location_id),
   foreign key (location_id, organisation_id) references public.locations (id, organisation_id) on delete cascade

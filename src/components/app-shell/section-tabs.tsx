@@ -141,7 +141,10 @@ export async function FinanceTabs({ ws }: { ws: Workspace }) {
     const some = [
       ...(can(ws, "finance.budget") || can(ws, "finance.approve_budget") ? [budgets] : []),
       ...(can(ws, "finance.capex") || can(ws, "finance.approve_capex") ? [capex] : []),
+      ...(can(ws, "finance.count_till") ? [{ href: `${base}/count`, label: t("fiCount") }] : []),
     ];
+    // One page of its own needs no tabs.
+    if (some.length === 1 && some[0].href.endsWith("/count")) return null;
     return <SectionTabList tabs={some.length ? some : [budgets]} label={t("financeLabel")} />;
   }
   const tabs: SectionTab[] = [
@@ -150,8 +153,8 @@ export async function FinanceTabs({ ws }: { ws: Workspace }) {
     budgets,
     // The cash flow for those who may open it (its page sends the others on), the bills for everybody else.
     can(ws, "finance.cash")
-      ? { href: `${base}/cash-flow`, label: t("fiCosts"), also: [`${base}/costs`] }
-      : { href: `${base}/costs`, label: t("fiCosts") },
+      ? { href: `${base}/cash-flow`, label: t("fiCosts"), also: [`${base}/costs`, `${base}/count`] }
+      : { href: `${base}/costs`, label: t("fiCosts"), also: [`${base}/count`] },
     capex,
     { href: `${base}/key-figures`, label: t("fiKey") },
     {

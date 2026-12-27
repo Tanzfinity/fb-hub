@@ -36,7 +36,7 @@ export const tick = z
   .transform((v) => v === "on" || v === "1");
 const id = optional(z.uuid());
 
-const isDay = (v: string) => {
+export const isDay = (v: string) => {
   const at = new Date(`${v}T00:00:00Z`);
   return (
     /^20\d{2}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(v)

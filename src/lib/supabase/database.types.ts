@@ -3418,6 +3418,14 @@ export type Database = {
         Args: { p_org: string; p_location: string; p_id: string | null; p_name: string; p_float_pence: number; p_archived: boolean };
         Returns: string;
       };
+      fin_my_tills: {
+        Args: { p_org: string; p_day?: string | null };
+        Returns: Json;
+      };
+      fin_hand_in_count: {
+        Args: { p_org: string; p_till: string; p_day: string; p_client_id: string; p_payload: Json };
+        Returns: string;
+      };
       fin_save_cash_settings: {
         Args: { p_org: string; p_company: string; p: Json };
         Returns: undefined;

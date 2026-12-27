@@ -11,8 +11,8 @@ export function ViewSwitch({
 }) {
   if (views.length < 2) return null;
   return (
-    <nav aria-label={label}>
-      <ul className="border-input bg-surface flex rounded-full border p-0.5">
+    <nav aria-label={label} className="max-w-full overflow-x-auto">
+      <ul className="border-input bg-surface flex w-max rounded-full border p-0.5">
         {views.map((v) => (
           <li key={v.href}>
             <Link

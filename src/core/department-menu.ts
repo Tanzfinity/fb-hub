@@ -43,6 +43,8 @@ export const SHARED_PAGES: readonly string[] = [
   "/reports",
   // For whoever was asked to fill in their department's part.
   "/finance/budgets",
+  // A bar or restaurant team that counts its own till.
+  "/finance/count",
 ];
 
 const KIND_PAGES: Readonly<Record<string, readonly string[]>> = {

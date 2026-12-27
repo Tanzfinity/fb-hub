@@ -43,6 +43,8 @@ describe("staff home cards", () => {
     expect(keys(["incidents"], ["incidents.report"])).toContain("quick");
     expect(keys(["sop_library"])).toContain("quick");
     expect(keys(["rota"])).toContain("quick");
+    expect(keys(["finance"])).not.toContain("quick");
+    expect(keys(["finance"], ["finance.count_till"])).toContain("quick");
   });
 
   it("clocking and reporting an issue also need their permission", () => {
