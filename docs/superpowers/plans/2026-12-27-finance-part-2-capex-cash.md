@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** approved by the owner on 27/12/2026, with deeper research first. That research (`docs/research/2026-12-27-finance-dashboards.md`) adds Stage 2A and the corrections marked **[R]**; these wait for the owner's approval. Nothing is built.
+**Status:** approved by the owner on 27/12/2026, with deeper research first. That research (`docs/research/2026-12-27-finance-dashboards.md`) adds Stage 2A and the corrections marked **[R]**, approved by the owner on 27/12/2026 with the dashboards and the seven-entry menu.
 
 **Goal:** A business can follow a big purchase from request to payback, record which bills are paid, and see 13 weeks of money coming in and going out.
 

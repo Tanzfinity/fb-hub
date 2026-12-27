@@ -1,6 +1,6 @@
 # The finance dashboard each manager needs
 
-Date: 27/12/2026. **Status:** research finished; the design below waits for the owner's approval. Nothing is built.
+Date: 27/12/2026. **Status:** research finished; dashboards approved by the owner on 27/12/2026.
 
 ## In short
 
