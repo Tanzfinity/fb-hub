@@ -20,6 +20,7 @@ export function TileLink({
   return (
     <Link
       href={href}
+      data-lift=""
       className="border-border bg-surface hover:bg-surface-muted flex h-full min-h-11 items-center gap-4 rounded-(--radius-box) border p-5"
     >
       <span
@@ -37,7 +38,7 @@ export function TileLink({
         <span className="block font-semibold">{title}</span>
         <span className="text-muted-foreground text-sm">{detail}</span>
       </span>
-      <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+      <ChevronRight className="text-muted-foreground size-4" data-go aria-hidden />
     </Link>
   );
 }

@@ -60,7 +60,10 @@ export async function WorkList({
   const shown = only ? [only] : WORK_GROUPS.filter((g) => work.groups[g].length > 0);
   if (shown.length === 0)
     return (
-      <p className="border-border bg-surface rounded-(--radius-box) border px-5 py-5">
+      <p
+        data-raised="plain"
+        className="border-border bg-surface rounded-(--radius-box) border px-5 py-5"
+      >
         {t("nothing")}
       </p>
     );

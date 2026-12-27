@@ -95,7 +95,10 @@ export default async function BriefingPage({
       {published ? <Alert tone="success">{t("published")}</Alert> : null}
       {b.archived_at ? <Alert tone="info">{t("archivedNotice")}</Alert> : null}
 
-      <section className="border-border bg-surface rounded-(--radius-box) border">
+      <section
+        data-raised="plain"
+        className="border-border bg-surface rounded-(--radius-box) border"
+      >
         {/* Reading view: 16px text, lines no longer than 70 characters. */}
         <div className="max-w-[70ch] px-5 py-4 text-base leading-7">
           <RichText text={b.body} />

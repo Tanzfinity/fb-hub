@@ -141,7 +141,7 @@ export function NeedsYou({
   ];
   if (!rows.length)
     return (
-      <TintBox heading="h2" tone="peach" title={t("dash.needs.title")} raised>
+      <TintBox heading="h2" tone="peach" title={t("dash.needs.title")}>
         <BoxBody>
           <p>{t("dash.needs.none", { month: formatMonth(month) })}</p>
         </BoxBody>
@@ -153,7 +153,6 @@ export function NeedsYou({
         title={t("dash.needs.title")}
         count={list.length > 1 ? t("dash.needs.count", { count: rows.length }) : rows.length}
         tone="peach"
-        raised
       >
         {rows.map((n) => (
           <ListRow

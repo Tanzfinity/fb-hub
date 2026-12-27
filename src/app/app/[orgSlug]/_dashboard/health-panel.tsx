@@ -40,7 +40,7 @@ const TONE: Record<HealthStatus, { stroke: string; fill: string; pill: string }>
 /** Circumference of the ring (r = 41). */
 const RING = 2 * Math.PI * 41;
 
-/** The ring card. No link: there is no health page. */
+/** The ring card, on the health page and Home. */
 export async function HealthPanel({ health }: { health: Loaded<HealthArea[]> }) {
   const t = await getTranslations("app.dashboard.health");
   const overall = health.data ? overallHealth(health.data) : null;

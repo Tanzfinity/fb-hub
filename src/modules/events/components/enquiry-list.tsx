@@ -85,7 +85,10 @@ export async function EnquiryList({
   };
 
   return (
-    <div className="border-border bg-surface overflow-hidden rounded-(--radius-box) border">
+    <div
+      data-raised="plain"
+      className="border-border bg-surface overflow-hidden rounded-(--radius-box) border"
+    >
       <div aria-hidden className={cn("bg-box-peach hidden px-5 py-3 font-bold", COLUMNS)}>
         <span>{t("columns.enquiry")}</span>
         <span>{t("columns.date")}</span>

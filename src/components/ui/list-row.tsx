@@ -132,7 +132,7 @@ export function ListRows({
   tone?: BoxTone;
   description?: React.ReactNode;
   action?: React.ReactNode;
-  /** As on `TintBox`; needs a title. */
+  /** As on `TintBox`. */
   raised?: boolean;
   className?: string;
   children: React.ReactNode;
@@ -142,6 +142,7 @@ export function ListRows({
       as="ul"
       aria-label={label ?? title}
       id={title ? undefined : id}
+      data-raised={title || raised === false ? undefined : "plain"}
       className={
         title
           ? "divide-border border-border divide-y overflow-hidden rounded-b-[13px] border-t"

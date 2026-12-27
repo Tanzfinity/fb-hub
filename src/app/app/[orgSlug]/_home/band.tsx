@@ -10,6 +10,7 @@ import { PageHelp } from "@/components/help/page-help";
 import { Skeleton } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { CustomiseButton } from "@/components/workspace/customise-board";
+import { loadMenuScope } from "@/core/home";
 import { nowMs } from "@/core/time";
 import { timeZone } from "@/i18n/request";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ import { healthAreas } from "../_dashboard/health-panel";
 import { checksDone } from "../_dashboard/phone-today-shape";
 import type { DashCtx } from "../_dashboard/registry";
 import { coversByDay, shiftCounts } from "../_dashboard/shape";
+import { figureHref } from "./band-links";
 import type { Band } from "./cards";
 
 export function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
@@ -59,6 +61,8 @@ export const FIGURES: {
   short: "onShiftShort" | "checksShort" | "coversShort" | "health";
   /** The page behind the figure, under the workspace: one that everybody who sees it may open. */
   to: string;
+  /** That page shows one property at a time. */
+  oneProperty?: true;
   visible: (ctx: DashCtx) => boolean;
   read: Read;
 }[] = [
@@ -66,6 +70,7 @@ export const FIGURES: {
     key: "onShift",
     short: "onShiftShort",
     to: "/rota?view=day",
+    oneProperty: true,
     visible: ({ ws }) => gates.shifts(ws),
     read: async ({ ws, scope, today }) =>
       over(await loadShiftsToday(ws, scope, today), (d) => {
@@ -77,6 +82,7 @@ export const FIGURES: {
     key: "checks",
     short: "checksShort",
     to: "/checklists",
+    oneProperty: true,
     visible: ({ ws }) => gates.checksToday(ws),
     read: async ({ ws, scope }) =>
       over(await loadChecksToday(ws, scope), (rows) => {
@@ -87,7 +93,8 @@ export const FIGURES: {
   {
     key: "covers",
     short: "coversShort",
-    to: "/rota/planning",
+    to: "/rota/week-plan",
+    oneProperty: true,
     visible: ({ ws }) => gates.covers(ws),
     read: async ({ ws, scope, today }) =>
       over(await loadForecasts(ws, scope, today), (rows) => {
@@ -142,10 +149,11 @@ async function FigureValue({ ctx, read }: { ctx: DashCtx; read: Read }) {
  */
 export async function HomeBand({ ctx, band }: { ctx: DashCtx; band: Band }) {
   const { ws } = ctx;
-  const [t, tp, th, picture] = await Promise.all([
+  const [t, tp, th, menuScope, picture] = await Promise.all([
     getTranslations("app.home"),
     getTranslations("app.dashboard"),
     getTranslations("app.dashboard.health"),
+    ctx.scope.mode === "all" ? loadMenuScope(ws) : null,
     band === "picture"
       ? cookies().then((c) => loadHeaderBackground(ws, c.get(HEADER_BACKGROUND_COOKIE)?.value))
       : null,
@@ -192,13 +200,14 @@ export async function HomeBand({ ctx, band }: { ctx: DashCtx; band: Band }) {
             <div
               key={f.key}
               data-figure={f.key}
+              data-lift=""
               data-tone={TONES[i % TONES.length]}
               className="group border-border bg-surface text-foreground relative flex min-w-0 flex-col-reverse justify-end rounded-(--radius-box) border px-4 pt-2.5 pb-3.5 lg:px-5"
             >
               <dt className="flex items-center justify-between gap-2 leading-[1.45]">
                 {/* The link covers the card. */}
                 <Link
-                  href={`/app/${ws.organisation.slug}${f.to}`}
+                  href={`/app/${ws.organisation.slug}${figureHref(f, ctx.scope.mode === "all", menuScope === null)}`}
                   className="after:absolute after:inset-0 after:rounded-(--radius-box) focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-(--ring)"
                 >
                   {t(`figures.${f.key}`)}

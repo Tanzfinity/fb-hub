@@ -151,6 +151,7 @@ export default async function ReportsHubPage({
           {groups.map((g, i) => (
             <TintBox
               key={g.key}
+              raised={false}
               data-reports={g.key}
               data-tone={TONES[i % TONES.length]}
               title={t(`groups.${g.key}`)}

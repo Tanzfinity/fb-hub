@@ -19,7 +19,7 @@ export function TintBox({
   heading: Heading = "h3",
   description,
   action,
-  raised = false,
+  raised = true,
   className,
   children,
   ...rest
@@ -34,7 +34,7 @@ export function TintBox({
   description?: React.ReactNode;
   /** One link or button on the right of the strip. */
   action?: React.ReactNode;
-  /** Soft 3D from 768 px (`raised.css`): only the two to four boxes a page is about. */
+  /** Soft 3D from 768 px (`raised.css`), like every box (owner, 27/12/2026). */
   raised?: boolean;
 } & Omit<React.ComponentProps<"section">, "title">) {
   const counted =

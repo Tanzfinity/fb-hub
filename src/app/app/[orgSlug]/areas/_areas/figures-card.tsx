@@ -25,6 +25,9 @@ import {
   type FigureSource,
 } from "./figures";
 
+/** The strip colours in turn, as on Home. */
+const TONES = ["peach", "mauve", "cream"] as const;
+
 /** The same gate each loader checks before it queries. */
 const OPEN: Record<FigureSource, (ws: Workspace) => boolean> = {
   checks: gates.checksToday,
@@ -104,12 +107,19 @@ export async function FiguresCard({ ctx, area }: { ctx: DashCtx; area: NavGroupK
   const tc = await getTranslations("common");
 
   return (
-    <TintBox heading="h2" title={t("title")} tone="mauve" description={t("hint")}>
+    <TintBox
+      heading="h2"
+      title={t("title")}
+      tone="mauve"
+      description={t("hint")}
+      raised={false}
+      data-lift-box=""
+    >
       {figures.length === 0 ? (
         <p className="border-border text-muted-foreground border-t px-5 py-2.5">{t("none")}</p>
       ) : (
         <ul aria-label={t("title")} className="divide-border border-border divide-y border-t">
-          {figures.map((f) => {
+          {figures.map((f, i) => {
             const said = note(f);
             const value = show(f);
             const line = (
@@ -129,7 +139,7 @@ export async function FiguresCard({ ctx, area }: { ctx: DashCtx; area: NavGroupK
             );
             const row = "flex min-h-11 items-center justify-between gap-3 px-5 py-2.5";
             return (
-              <li key={f.key}>
+              <li key={f.key} data-lift="" data-tone={TONES[i % TONES.length]}>
                 {f.href ? (
                   <Link href={f.href} className={cn(row, "hover:bg-surface-muted")}>
                     {line}

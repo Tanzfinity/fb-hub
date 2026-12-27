@@ -485,7 +485,7 @@ export default async function SpaDiaryPage({
       <DiaryKey />
 
       {needsYou.length ? (
-        <ListRows raised title={t("needsYou")} count={needsRead ? needsYou.length : undefined}>
+        <ListRows title={t("needsYou")} count={needsRead ? needsYou.length : undefined}>
           {needsYou.map(({ appointment: a, problems }) => (
             <ListRow
               key={a.id}

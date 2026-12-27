@@ -83,12 +83,10 @@ export async function PerformanceBlock({
   links,
   headingId,
   tone,
-  raised,
 }: {
   title: string;
   tone: BoxTone;
   /** The page's main block. */
-  raised?: boolean;
   current: SiteFigures;
   previous: SiteFigures | null;
   lastYear: SiteFigures | null | undefined;
@@ -147,7 +145,7 @@ export async function PerformanceBlock({
   );
 
   return (
-    <TintBox id={headingId} heading="h2" title={title} tone={tone} raised={raised}>
+    <TintBox id={headingId} heading="h2" title={title} tone={tone}>
       {/* Wider screens: one table */}
       <div className="hidden md:block">
         <TableScroll

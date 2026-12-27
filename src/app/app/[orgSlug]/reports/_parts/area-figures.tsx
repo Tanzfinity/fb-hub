@@ -38,7 +38,7 @@ type Box = ReturnType<typeof figureBoxes>[number];
 export async function FigureBoxWaiting({ box }: { box: Box }) {
   const t = await getTranslations("app.menus.names");
   return (
-    <TintBox title={t(box.menu as "operations")} tone={box.tone} raised>
+    <TintBox title={t(box.menu as "operations")} tone={box.tone}>
       {[0, 1, 2].map((i) => (
         <div key={i} aria-hidden className={ROW}>
           <Skeleton className="h-4 w-full max-w-40" />
@@ -77,7 +77,7 @@ export async function FigureBox({
   ]);
   const { show, note } = figureWords(t);
   return (
-    <TintBox data-figures={box.menu} title={tm(box.menu as "operations")} tone={box.tone} raised>
+    <TintBox data-figures={box.menu} title={tm(box.menu as "operations")} tone={box.tone}>
       <ul>
         {lists.flat().map((f) => {
           const more = note(f);

@@ -117,7 +117,6 @@ function Changes({
         className="order-3 lg:order-none"
         heading="h2"
         tone="mauve"
-        raised
         title={t("dash.changes.title")}
       >
         <BoxBody>
@@ -138,7 +137,6 @@ function Changes({
       className="order-3 lg:order-none"
       heading="h2"
       tone="mauve"
-      raised
       title={t("dash.changes.title")}
       count={t(open ? "dash.changes.soFar" : "dash.changes.month")}
     >

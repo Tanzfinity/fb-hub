@@ -107,7 +107,10 @@ export async function EventCalendar({ choice, events, spaces, today, base, canBo
 
   return (
     <>
-      <div className="border-border bg-surface hidden overflow-hidden rounded-(--radius-box) border lg:block">
+      <div
+        data-raised="plain"
+        className="border-border bg-surface hidden overflow-hidden rounded-(--radius-box) border lg:block"
+      >
         {choice.view === "month" ? (
           <table className="w-full table-fixed border-separate border-spacing-0">
             <caption className="sr-only">{t("monthCaption")}</caption>
@@ -213,7 +216,10 @@ export async function EventCalendar({ choice, events, spaces, today, base, canBo
         )}
       </div>
 
-      <div className="border-border bg-surface rounded-(--radius-box) border lg:hidden">
+      <div
+        data-raised="plain"
+        className="border-border bg-surface rounded-(--radius-box) border lg:hidden"
+      >
         {listed.length === 0 ? (
           <p className="text-muted-foreground px-5 py-4">{t("nothing")}</p>
         ) : (

@@ -153,7 +153,6 @@ export default async function PerformanceSummaryPage({
             <PerformanceBlock
               title={t("business")}
               tone="peach"
-              raised
               headingId="perf-total"
               current={data.current.total}
               previous={data.previous.total}

@@ -170,13 +170,13 @@ async function Waiting({ ws, base }: { ws: Workspace; base: string }) {
   if (rows === null) return <Alert tone="warning">{t("loadFailed")}</Alert>;
   if (rows.length === 0)
     return (
-      <div className={cn(BOX, "px-5 py-5")}>
+      <div data-raised="plain" className={cn(BOX, "px-5 py-5")}>
         <p className="font-bold">{t("waitingEmpty")}</p>
         <p className="text-muted-foreground">{t("waitingEmptyHint")}</p>
       </div>
     );
   return (
-    <ul aria-label={t("tabs.waiting")} className={BOX}>
+    <ul aria-label={t("tabs.waiting")} data-raised="plain" className={BOX}>
       {rows.map((row) => {
         const from = row.startsOn ? formatDate(row.startsOn) : null;
         const to = row.endsOn && row.endsOn !== row.startsOn ? formatDate(row.endsOn) : null;
@@ -211,9 +211,11 @@ async function Updates({ ws, base }: { ws: Workspace; base: string }) {
   return (
     <>
       {items.length === 0 ? (
-        <p className={cn(BOX, "px-5 py-5")}>{tn("empty")}</p>
+        <p data-raised="plain" className={cn(BOX, "px-5 py-5")}>
+          {tn("empty")}
+        </p>
       ) : (
-        <ul aria-label={t("tabs.updates")} className={BOX}>
+        <ul aria-label={t("tabs.updates")} data-raised="plain" className={BOX}>
           {items.map((n) => (
             <BoxRow
               key={n.id}

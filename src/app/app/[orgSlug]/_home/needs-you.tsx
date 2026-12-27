@@ -83,7 +83,7 @@ async function Boxes({ ctx }: { ctx: DashCtx }) {
   const base = `/app/${ctx.ws.organisation.slug}`;
   if (!items)
     return (
-      <div className="border-border bg-surface rounded-(--radius-box) border">
+      <div data-raised="plain" className="border-border bg-surface rounded-(--radius-box) border">
         <LoadFailed words={t("failed")} retry={tf("retry")} href={base} />
       </div>
     );
@@ -103,7 +103,6 @@ async function Boxes({ ctx }: { ctx: DashCtx }) {
           <div key={group} className="flex min-w-0 flex-[1_1_300px]">
             <TintBox
               data-needs={group}
-              raised
               title={name}
               count={all.length}
               tone={TONE[group]}
@@ -181,13 +180,7 @@ async function Waiting() {
   return (
     <div className="flex flex-wrap items-stretch gap-4">
       {WORK_GROUPS.map((group) => (
-        <TintBox
-          key={group}
-          title={t(group)}
-          tone={TONE[group]}
-          raised
-          className="flex-[1_1_300px]"
-        >
+        <TintBox key={group} title={t(group)} tone={TONE[group]} className="flex-[1_1_300px]">
           {[0, 1, 2].map((i) => (
             <div
               key={i}

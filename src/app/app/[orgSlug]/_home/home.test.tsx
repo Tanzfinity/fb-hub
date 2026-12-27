@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MODULE_SETUP_STEPS } from "@/core/setup-steps";
 import messages from "@/messages/en-GB.json";
 import { drawn } from "@/test/drawn";
+import { figureHref } from "./band-links";
 
 /**
  * The real new Home (design 2026-12-23, section 5) with every read answered by the test. The Action
@@ -299,8 +300,22 @@ describe("the new Home", () => {
       ].map((m) => m[1]);
     expect(links("onShift", "checks")).toEqual(["/app/x/rota?view=day"]);
     expect(links("checks", "covers")).toEqual(["/app/x/checklists"]);
-    expect(links("covers", "health")).toEqual(["/app/x/rota/planning"]);
+    expect(links("covers", "health")).toEqual(["/app/x/rota/week-plan"]);
     expect(links("health")).toEqual(["/app/x/health"]);
+  });
+
+  it("with all properties, a figure opens the page that adds them up too", async () => {
+    const { FIGURES } = await import("./band");
+    const to = (all: boolean, whole: boolean) => FIGURES.map((f) => figureHref(f, all, whole));
+    expect(to(true, true)).toEqual([
+      "/reports#reports-figures",
+      "/reports#reports-figures",
+      "/reports#reports-figures",
+      "/health",
+    ]);
+    // Reports leaves those figures out for someone limited to their departments.
+    expect(to(true, false)).toEqual(FIGURES.map((f) => f.to));
+    expect(to(false, true)).toEqual(FIGURES.map((f) => f.to));
   });
 
   it("shows three things at most in each box, its total, and all of them in My work", async () => {

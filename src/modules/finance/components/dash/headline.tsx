@@ -13,6 +13,8 @@ export type Headline = {
   against?: { words: string; tone: "good" | "bad" | "quiet" };
   note?: string;
 };
+/** The strip colours in turn, as on Home. */
+const TONES = ["peach", "mauve", "cream"] as const;
 const TONE = {
   good: "text-success font-semibold",
   bad: "text-(--danger-text) font-semibold",
@@ -39,6 +41,7 @@ export function Answer({
         </div>
       ) : null}
       <dl
+        data-lifts
         className={cn(
           "grid grid-cols-2 gap-y-5",
           figures.length === 5
@@ -48,10 +51,12 @@ export function Answer({
               : "lg:grid-cols-4",
         )}
       >
-        {figures.map((f) => (
+        {figures.map((f, i) => (
           <div
             key={f.key}
             data-figure={f.key}
+            data-lift=""
+            data-tone={TONES[i % TONES.length]}
             className="border-input flex min-w-0 flex-col px-4 max-lg:odd:pl-0 max-lg:even:border-l lg:border-l lg:px-6 lg:first:border-l-0 lg:first:pl-0"
           >
             <dt className="order-2 font-medium">

@@ -48,6 +48,22 @@ const parts = (value: string) => {
 };
 
 describe("the raised layer", () => {
+  it("lifts only cards that open something, and keeps the pointer on them", () => {
+    const lifted = rules.filter(
+      (r) => /data-lift\]/.test(r.selector) && /:(hover|active)(?!.*::after)/.test(r.selector),
+    );
+    const live = lifted.filter((r) => !r.at.some((a) => /prefers-contrast: more/.test(a)));
+    expect(live.length).toBeGreaterThan(3);
+    for (const r of live) expect(r.selector).toContain(":is(a, :has(a))");
+    expect(css).not.toContain("[data-figure]");
+  });
+
+  it("never raises a box inside a raised box or a window", () => {
+    expect(rules.some((r) => r.selector.includes(":is([data-raised], dialog) [data-raised]"))).toBe(
+      true,
+    );
+  });
+
   it("is only for screens from 768 px, so phones and print keep their look", () => {
     expect(rules.length).toBeGreaterThan(5);
     for (const r of rules) expect(r.at[0], r.selector).toBe("@media screen and (min-width: 48rem)");
@@ -87,8 +103,11 @@ describe("the raised layer", () => {
     expect(plain.length).toBeGreaterThan(0);
     for (const r of plain) expect(r.at.some((a) => /forced-colors: active/.test(a))).toBe(true);
     const off = plain.map((r) => r.selector).join(" ");
-    for (const hook of ["[data-raised]", "[data-bar3d]", "[data-reports]", "[data-figure]"])
+    for (const hook of ["[data-raised]", "[data-bar3d]", "[data-reports]", "[data-lift]"])
       expect(off).toContain(hook);
+    // Under the pointer and pressed as well: those rules are stronger than the plain hook.
+    for (const state of [":hover", ":active"])
+      expect(off).toContain(`[data-lift]:is(a, :has(a))${state}`);
   });
 });
 
@@ -108,11 +127,11 @@ const block = (start: string) => {
 describe.each([
   ["light", ':root:has([data-look="sunrise"]) {'],
   ["dark", ':root[data-theme="dark"]:has([data-look="sunrise"]) {'],
-])("words on a report card (%s)", (_n, start) => {
+])("words on a report card and a figure card (%s)", (_n, start) => {
   const t = block(start);
   it.each(["peach", "mauve", "cream"])("%s: 4.5:1 or more", (tone) => {
     for (const bg of [t.get(`--box-${tone}`)!, t.get("--surface")!])
-      for (const ink of ["--foreground", "--muted-foreground", "--danger-text"])
+      for (const ink of ["--foreground", "--muted-foreground", "--danger-text", "--success"])
         expect(contrastRatio(t.get(ink)!, bg), ink).toBeGreaterThanOrEqual(4.5);
     expect(mixOver(t.get(`--box-${tone}`)!, t.get("--surface")!, 0.35)).toMatch(/^#/);
   });
