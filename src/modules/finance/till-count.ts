@@ -1,4 +1,4 @@
-import { parsePounds } from "./money";
+import { parsePounds, parseRefund } from "./money";
 
 /** Counting a till: the sums, and reading what was typed. An empty box is not zero: the form asks. */
 
@@ -20,6 +20,8 @@ export type CountPayload = {
   card_pence: number | null;
   reason: string | null;
   paid_out: { what: string; pence: number }[];
+  /** How many payments from this till the page said are a bill already. */
+  billed?: number;
 };
 export type Box = Note | "coins" | "card" | "paidOut";
 
@@ -60,7 +62,7 @@ export function readCount(typed: TypedCount, emptyIsNone = false): ReadCount {
   const coins = parsePounds(typed.coins);
   if (!coins.ok) return { ok: false, wrong: "coins" };
   if (coins.pence === null) empty.push("coins");
-  const card = parsePounds(typed.card);
+  const card = parseRefund(typed.card);
   if (!card.ok) return { ok: false, wrong: "card" };
   if (card.pence === null) empty.push("card");
   const paid: CountPayload["paid_out"] = [];
@@ -104,6 +106,8 @@ export type MyTill = {
   expected_pence?: number;
   /** By anybody. */
   counted: boolean;
+  /** How many payments from this till are a bill already, by whoever counted: they are not listed again. */
+  billed: number;
   mine: MyCount | null;
 };
 export type MyTills = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -11,6 +11,7 @@ import {
   cardDifferenceOf,
   cashDifferenceOf,
   dayTotals,
+  leftOut,
   OTHER_KINDS,
   type DayRecord,
   type DaySale,
@@ -24,11 +25,7 @@ import { DayFields, type DayAt } from "./day-sign";
 
 type Props = { at: DayAt; record: DayRecord };
 
-/** With a minus where more was refunded than sold. */
-const typed = (pence: number | null | undefined) =>
-  pence === null || pence === undefined
-    ? ""
-    : `${pence < 0 ? "-" : ""}${penceToInput(Math.abs(pence))}`;
+const typed = (pence: number | null | undefined) => penceToInput(pence ?? null);
 
 function Part({ at, what, children }: { at: DayAt; what: string; children: React.ReactNode }) {
   const t = useTranslations("finance.close.day.fill");
@@ -55,9 +52,13 @@ function SaleFields({ sale }: { sale: DaySale }) {
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         {sale.from_system ? null : (
-          <Field id={`net-${k}`} label={t("net", { stream })}>
-            <PoundsInput name={`net_${k}`} defaultValue={typed(sale.net_pence)} />
-          </Field>
+          // A new box when the amount changed elsewhere, so that what it showed and what it holds are the same.
+          <Fragment key={sale.net_pence}>
+            <input type="hidden" name={`was_${k}`} value={sale.net_pence ?? ""} />
+            <Field id={`net-${k}`} label={t("net", { stream })}>
+              <PoundsInput name={`net_${k}`} defaultValue={typed(sale.net_pence)} />
+            </Field>
+          </Fragment>
         )}
         <Field id={`vat-${k}`} label={t("vat", { stream })}>
           <PoundsInput name={`vat_${k}`} defaultValue={typed(sale.vat_pence)} />
@@ -163,7 +164,8 @@ export function OtherForm({ at, record }: Props) {
 export function ReportsForm({ at, record }: Props) {
   const t = useTranslations("finance.close.day.fill");
   const tp = useTranslations("finance.close.day.payNames");
-  const { tills, payments } = record.figures;
+  const { payments } = record.figures;
+  const tills = record.figures.tills.filter((x) => !x.not_used);
   return (
     <Part at={at} what="reports">
       {tills.map((x) => (
@@ -246,6 +248,30 @@ export function ReasonsForm({ at, record }: Props) {
           <Input name="reason_day" maxLength={300} autoComplete="off" defaultValue={reason ?? ""} />
         </Field>
       ) : null}
+    </Part>
+  );
+}
+
+/** A till that was put away was counted on this day, or somebody says why it was not used. */
+export function UnusedForm({ at, record }: Props) {
+  const t = useTranslations("finance.close.day.fill");
+  return (
+    <Part at={at} what="unused">
+      {leftOut(record.figures).map((x) => (
+        <Field
+          key={x.id}
+          id={`unused-${x.id}`}
+          label={t("unusedWhy", { till: x.name })}
+          hint={t("unusedHint")}
+        >
+          <Input
+            name={`unused_${x.id}`}
+            maxLength={300}
+            autoComplete="off"
+            defaultValue={x.not_used ?? ""}
+          />
+        </Field>
+      ))}
     </Part>
   );
 }

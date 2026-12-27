@@ -3,6 +3,7 @@ import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { ActionRow, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
+import { formatDateTime } from "@/core/time";
 import {
   cardDifferenceOf,
   cashDifferenceOf,
@@ -11,6 +12,7 @@ import {
   type DaySale,
   type DayTill,
   type DayTotals,
+  type HandIn,
 } from "../day-close";
 import { differenceWords, exact, stopWords } from "../day-words";
 import type { Say } from "../pl-words";
@@ -19,6 +21,10 @@ import { PaidOutBillForm } from "./day-forms";
 import { FigureTable, type FigureCell, type FigureRow } from "./figure-table";
 
 const say = async () => (await getTranslations("finance.close.day")) as unknown as Say;
+const handInWords = (t: Say, list: HandIn[]) =>
+  list
+    .map((h) => t("handIn", { name: h.by ?? t("somebody"), when: formatDateTime(h.at) }))
+    .join("; ");
 const gross = (s: DaySale) =>
   s.net_pence === null || s.vat_pence === null ? null : s.net_pence + s.vat_pence;
 
@@ -152,6 +158,7 @@ export async function TillsBox({ record, count }: { record: DayRecord; count?: s
   const t = await say();
   const { tills, reason } = record.figures;
   const about = (x: DayTill) => {
+    if (x.not_used) return t("tills.notUsed", { reason: x.not_used });
     if (!x.counted) return x.used ? undefined : t("tills.added");
     const name = x.counted_by ?? t("somebody");
     if (x.cash_reported === null)
@@ -299,7 +306,46 @@ export async function ChecksBox({ record, sign }: { record: DayRecord; sign: boo
             alert={record.my_part !== null && record.second_person}
           />
         ) : null}
+        {record.hand_ins.length ? (
+          <ActionRow title={t("checks.earlier")} meta={handInWords(t, record.hand_ins)} />
+        ) : null}
       </OpenRows>
+    </TintBox>
+  );
+}
+
+/** Each copy that was signed, with who had handed the day in before it. */
+export async function CopiesBox({ versions }: { versions: DayRecord["versions"] }) {
+  const t = await say();
+  if (!versions.length) return null;
+  return (
+    <TintBox heading="h2" tone="mauve" title={t("versions.title")}>
+      <ul className="divide-border border-border divide-y border-t">
+        {versions.map((v) => (
+          <li key={v.version} className="px-5 py-3">
+            <p className="font-semibold">
+              {t("versions.line", {
+                n: v.version,
+                name: v.signed_by ?? t("somebody"),
+                when: formatDateTime(v.signed_at),
+              })}
+            </p>
+            {v.hand_ins.length ? (
+              <p className="text-muted-foreground text-sm">
+                {t("versions.handedIn", { names: handInWords(t, v.hand_ins) })}
+              </p>
+            ) : null}
+            {v.reopened_reason ? (
+              <p className="text-muted-foreground text-sm">
+                {t("versions.reopened", {
+                  name: v.reopened_by ?? t("somebody"),
+                  reason: v.reopened_reason,
+                })}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
     </TintBox>
   );
 }

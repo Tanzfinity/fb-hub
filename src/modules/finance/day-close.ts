@@ -56,6 +56,10 @@ export type DayTill = {
   reason: string | null;
   /** Said by whoever counted. */
   said: string | null;
+  /** Put away since: it is still asked for the days before. */
+  put_away: boolean;
+  /** Why a till that was put away was not used on this day. */
+  not_used: string | null;
 };
 export type DayStop = { code: string; name?: string; stream?: Stream; kind?: PayType };
 export type DayFigures = {
@@ -116,6 +120,9 @@ export function dayTotals(
     (s) => s.at_till && s.status !== null && s.status !== "not_connected",
   );
   const tills = day.tills.filter((t) => t.used);
+  // Somebody said that the only till was not used: then there is no cash, and that is known.
+  const unused = !tills.length && day.tills.some((t) => t.not_used);
+  const ofTills = (parts: (number | null)[]) => (unused ? 0 : sum(parts));
   const none = day.shut && sales.length === 0;
   const net = none ? 0 : sum(sales.map((s) => s.net_pence));
   const vat = none ? 0 : sum(sales.map((s) => s.vat_pence));
@@ -124,19 +131,19 @@ export function dayTotals(
     gross,
     day.other.reduce((a, o) => a + o.pence, 0),
   );
-  const cashReported = sum(tills.map((t) => t.cash_reported));
-  const cardReported = sum(tills.map((t) => cardPart(t, "card_reported")));
+  const cashReported = ofTills(tills.map((t) => t.cash_reported));
+  const cardReported = ofTills(tills.map((t) => cardPart(t, "card_reported")));
   const reported = plus(
     plus(cashReported, cardReported),
     day.payments.length ? sum(day.payments.map((p) => p.pence)) : 0,
   );
-  const toBank = sum(tills.map((t) => less(t.counted_pence, t.float_pence)));
+  const toBank = ofTills(tills.map((t) => less(t.counted_pence, t.float_pence)));
   const paidOut = day.tills.reduce((a, t) => a + paidOutOf(t), 0);
   const cashCounted = plus(
     toBank,
     tills.reduce((a, t) => a + paidOutOf(t), 0),
   );
-  const cardCounted = sum(tills.map((t) => cardPart(t, "card_pence")));
+  const cardCounted = ofTills(tills.map((t) => cardPart(t, "card_pence")));
   const unknown: Unknown[] = [];
   if (toAccountFor === null) unknown.push("sales");
   if (reported === null) unknown.push("payments");
@@ -160,8 +167,13 @@ export function dayTotals(
   };
 }
 
+/** Tills that were put away since, and that nobody counted on this day. */
+export const leftOut = (day: Pick<DayFigures, "tills">) =>
+  day.tills.filter((x) => x.put_away && !x.counted && !x.cash_reported && !x.card_reported);
+
 export type DayStatus = "not_started" | "draft" | "handed_in" | "closed" | "reopened";
 export type MyPart = "counted" | "handed_in" | null;
+export type HandIn = { by: string | null; at: string };
 type By = { by: string | null; at: string; reason: string | null };
 /** What public.fin_day() returns. */
 export type DayRecord = {
@@ -184,6 +196,10 @@ export type DayRecord = {
   one_person: boolean | null;
   sent_back: By | null;
   reopened: By | null;
+  /** Who handed it in before the hand-in that is there now. They never sign it either. */
+  hand_ins: HandIn[];
+  /** Handed in, and everybody who may sign counted a till or handed it in. */
+  nobody_signs: boolean | null;
   second_person: boolean;
   my_part: MyPart;
   pay_types: PayType[];
@@ -196,6 +212,7 @@ export type DayRecord = {
     one_person: boolean;
     reopened_by: string | null;
     reopened_reason: string | null;
+    hand_ins: HandIn[];
   }[];
   /** Event payments of that day that no day counts yet. */
   offers: { id: string; invoice: string; method: string; pence: number }[];

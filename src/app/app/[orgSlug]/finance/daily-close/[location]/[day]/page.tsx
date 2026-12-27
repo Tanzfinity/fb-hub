@@ -19,10 +19,12 @@ import {
   ReasonsForm,
   ReportsForm,
   SalesForm,
+  UnusedForm,
 } from "@/modules/finance/components/day-forms";
 import {
   ChangedAlert,
   ChecksBox,
+  CopiesBox,
   DueTable,
   PaidOutBox,
   PaidTable,
@@ -37,6 +39,7 @@ import {
   cashDifferenceOf,
   checksOf,
   dayTotals,
+  leftOut,
   nextStep,
   summaryOf,
 } from "@/modules/finance/day-close";
@@ -186,7 +189,7 @@ export default async function DayPage({
     },
   ];
   /** A part that still stops the day is open; the parts that are done are closed. */
-  const part = (key: "sales" | "reports" | "other" | "reasons", todo: boolean) => ({
+  const part = (key: "sales" | "reports" | "other" | "reasons" | "unused", todo: boolean) => ({
     id: `fill-${key}`,
     title: t(`fill.${key}`),
     meta: t(`fill.${key}Meta`),
@@ -198,6 +201,7 @@ export default async function DayPage({
   const form = { at, record };
   // Counting alone does not need typing here, so the reports are to do until each amount is in.
   const reportsTodo = stops.reports.some((s) => s.code !== "card_slip");
+  const unused = leftOut(figures);
   const askReasons =
     stops.reasons.length > 0 ||
     figures.reason !== null ||
@@ -222,6 +226,16 @@ export default async function DayPage({
         <OpenRow {...part("other", false)}>
           <OtherForm {...form} />
         </OpenRow>
+        {unused.length ? (
+          <OpenRow
+            {...part(
+              "unused",
+              unused.some((x) => !x.not_used),
+            )}
+          >
+            <UnusedForm {...form} />
+          </OpenRow>
+        ) : null}
         {figures.tills.length || figures.payments.length ? (
           <OpenRow {...part("reports", reportsTodo)}>
             <ReportsForm {...form} />
@@ -272,6 +286,9 @@ export default async function DayPage({
           })}
         </Alert>
       ) : null}
+      {record.nobody_signs && inUse && !record.month_locked ? (
+        <Alert tone="warning">{t("nobodySigns")}</Alert>
+      ) : null}
       <ChangedAlert record={record} reopen={me.reopen} />
       <div className="grid gap-5 lg:grid-cols-[1.55fr_1fr] lg:items-start">
         <div className="flex min-w-0 flex-col gap-5">
@@ -308,31 +325,7 @@ export default async function DayPage({
             month={monthOf(day)}
             href={`${base}?month=${day.slice(0, 7)}&property=${location}`}
           />
-          {record.versions.length ? (
-            <TintBox heading="h2" tone="mauve" title={t("versions.title")}>
-              <ul className="divide-border border-border divide-y border-t">
-                {record.versions.map((v) => (
-                  <li key={v.version} className="px-5 py-3">
-                    <p className="font-semibold">
-                      {t("versions.line", {
-                        n: v.version,
-                        name: v.signed_by ?? t("somebody"),
-                        when: formatDateTime(v.signed_at),
-                      })}
-                    </p>
-                    {v.reopened_reason ? (
-                      <p className="text-muted-foreground text-sm">
-                        {t("versions.reopened", {
-                          name: v.reopened_by ?? t("somebody"),
-                          reason: v.reopened_reason,
-                        })}
-                      </p>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </TintBox>
-          ) : null}
+          <CopiesBox versions={record.versions} />
         </div>
       </div>
       <FootNote />

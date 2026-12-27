@@ -21201,7 +21201,21 @@
         "kept": "No signal. Your count is kept on this phone and sent when you are back online.",
         "waiting": "{n, plural, one {# count waits} other {# counts wait}} on this phone for a connection.",
         "sent": "{n, plural, one {Your count was} other {# counts were}} sent.",
-        "expected": "The till report says {amount} in cash should be in the drawer, with the float and before anything paid out."
+        "expected": "The till report says {amount} in cash should be in the drawer, with the float and before anything paid out.",
+        "billed": "{n, plural, one {One payment from this till is} other {# payments from this till are}} a bill already and still counts for the day. Don’t list {n, plural, one {it} other {them}} again.",
+        "cardBelow": "More was refunded than sold, so the total is below zero",
+        "refused": "{till}, {day}: this count was not handed in",
+        "refusedKept": "Your count is still on this phone:",
+        "refusedCash": "{amount} in cash: {list}",
+        "refusedNotes": "{n} × £{note}",
+        "refusedCoins": "{amount} in coins",
+        "refusedCard": "Card machine: {amount}",
+        "refusedPaid": "Paid out for {what}: {amount}",
+        "tryAgain": "Try again",
+        "takeOff": "Take it off this phone",
+        "takeOffAsk": "The amounts will be gone from this phone. Has somebody written them down, or did you count again?",
+        "takeOffYes": "Yes, take it off",
+        "keep": "Keep it"
       },
       "switch": {
         "label": "Cash and bills",
@@ -21338,7 +21352,8 @@
           "added": "Added after this day",
           "count": "Count a till",
           "none": "There is no till yet. Somebody who manages Finance adds one in the set-up.",
-          "reports": "The till reports: {reason}"
+          "reports": "The till reports: {reason}",
+          "notUsed": "Not used that day: “{reason}”"
         },
         "out": {
           "title": "Paid out of the till",
@@ -21367,7 +21382,8 @@
           "no": "No",
           "counted": "You counted a till, so somebody else signs.",
           "handed_in": "You handed it in, so somebody else signs.",
-          "allowed": "This business lets one person do both."
+          "allowed": "This business lets one person do both.",
+          "earlier": "Handed in earlier"
         },
         "stops": {
           "sale": "Sales of {stream} are missing",
@@ -21432,7 +21448,11 @@
           "reasonFor": "{till}: {difference}",
           "reasonDay": "The till reports: {difference}",
           "reasonNone": "Nothing needs a reason.",
-          "reasonHint": "For example: wrong change given, about 21:00."
+          "reasonHint": "For example: wrong change given, about 21:00.",
+          "unused": "A till that was put away",
+          "unusedMeta": "Count it for this day, or say why it was not used.",
+          "unusedWhy": "Why was {till} not used that day?",
+          "unusedHint": "Leave it empty if it was used, and count it under Count a till."
         },
         "act": {
           "fill": "Fill in what is missing",
@@ -21467,7 +21487,8 @@
         "versions": {
           "title": "Signed copies",
           "line": "Copy {n}, signed by {name} on {when}",
-          "reopened": "Opened again by {name}: “{reason}”"
+          "reopened": "Opened again by {name}: “{reason}”",
+          "handedIn": "Handed in by {names}"
         },
         "monthBox": {
           "closed": "Days closed",
@@ -21476,7 +21497,9 @@
           "cash": "Cash differences",
           "none": "None closed yet",
           "open": "See every day"
-        }
+        },
+        "handIn": "{name}, {when}",
+        "nobodySigns": "Nobody is left who may sign this day: each of them counted a till or handed it in. Somebody who manages Finance can let another person sign, or let one person close a day in Finance set-up."
       },
       "month": {
         "title": "Daily close",

@@ -128,7 +128,7 @@ begin
   v := '';
   foreach k in array array['{"notes": {}, "coins_pence": 0, "paid_out": [{"what": " ", "pence": 100}]}', '{"notes": {}, "coins_pence": 0, "paid_out": [{"what": "Milk", "pence": 0}]}', '{"notes": {}, "coins_pence": 0, "paid_out": [{"what": "Milk"}]}',
       '{"notes": {"5000": -1}, "coins_pence": 0}', '{"notes": {"5000": 1.5}, "coins_pence": 0}', '{"notes": {"5000": "x"}, "coins_pence": 0}', '{"notes": {"10000": 1}, "coins_pence": 0}', '{"notes": {}}', '{"coins_pence": 0}', '{"notes": {}, "coins_pence": -1}',
-      '{"notes": {}, "coins_pence": 0, "card_pence": -1}', '{"notes": {}, "coins_pence": 0, "other": 1}', '{"notes": {}, "coins_pence": 0, "counted_at": "2099-01-01T00:00:00Z"}', '[]', 'null'] loop
+      '{"notes": {}, "coins_pence": 0, "card_pence": 0.5}', '{"notes": {}, "coins_pence": 0, "other": 1}', '{"notes": {}, "coins_pence": 0, "counted_at": "yesterday evening"}', '{"notes": {}, "coins_pence": 0, "billed": "1"}', '[]', 'null'] loop
     r := pg_temp.hand(uc, org, till2, today, k::jsonb); if r not like 'ERR:22023%' then v := v || ' ' || k || ' ' || r; end if;
   end loop;
   if exists (select 1 from private.fin_till_counts c where c.till_id = till2) then v := v || ' something was saved'; end if;
@@ -138,7 +138,7 @@ begin
   v := '';
   j := pg_temp.as_user(uc, format('select public.fin_my_tills(%L)', org), 'aal1')::jsonb;
   select string_agg(distinct x, ' ' order by x) into r from (select jsonb_object_keys(j #> '{properties,0}') x union all select jsonb_object_keys(j #> '{properties,0,tills,0}') union all select jsonb_object_keys(j #> '{properties,0,tills,1}') union all select jsonb_object_keys(j)) q;
-  if r is distinct from 'closed counted day float_pence id mine name properties tills today' then v := v || ' keys ' || coalesce(r, 'none'); end if;
+  if r is distinct from 'billed closed counted day float_pence id mine name properties tills today' then v := v || ' keys ' || coalesce(r, 'none'); end if;
   foreach k in array array['fin_till_counts', 'fin_paid_out'] loop
     r := pg_temp.as_user(uo, format('select count(*) from private.%I', k)); if r not like 'ERR:42501%' then v := v || ' reads ' || k; end if;
   end loop;

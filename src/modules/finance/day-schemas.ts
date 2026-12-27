@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { PAY_TYPES } from "./close";
 import { OTHER_KINDS, STREAMS } from "./day-close";
-import { parsePounds } from "./money";
+import { parsePounds, parseRefund } from "./money";
 import { blank, day, optional, pounds } from "./schemas";
 
 /** The forms of one day. Each failure carries the name of a message under `finance.errors`. The database checks everything again. */
@@ -16,15 +16,13 @@ const reason = z.preprocess(blank, z.string("dayReason").min(2, "dayReason").max
  * show it. The names of the boxes say what they are: net_rooms, cash_<till>, event_<payment>.
  */
 export const daySchema = z
-  .looseObject({ ...at, what: z.enum(["sales", "other", "reports", "reasons"]) })
+  .looseObject({ ...at, what: z.enum(["sales", "other", "reports", "reasons", "unused"]) })
   .transform((v, ctx) => {
     const fields = v as Record<string, unknown>;
     const amount = (name: string, refunds = false) => {
-      const typed = typeof fields[name] === "string" ? (fields[name] as string).trim() : "";
-      const minus = refunds && /^[-\u2212]/.test(typed);
-      const read = parsePounds(minus ? typed.slice(1) : typed);
-      if (read.ok && !(minus && read.pence === null))
-        return minus && read.pence ? -read.pence : read.pence;
+      const typed = typeof fields[name] === "string" ? (fields[name] as string) : "";
+      const read = refunds ? parseRefund(typed) : parsePounds(typed);
+      if (read.ok) return read.pence;
       ctx.addIssue({ code: "custom", message: "dayAmount" });
       return null;
     };
@@ -47,7 +45,15 @@ export const daySchema = z
                 const boxes = (["net", "vat", "food", "drink"] as const)
                   .filter((b) => `${b}_${stream}` in fields)
                   .map((b) => [`${b}_pence`, amount(`${b}_${stream}`)] as const);
-                return boxes.length ? [[stream, Object.fromEntries(boxes)] as const] : [];
+                // What the page showed, in pence: an amount that changed since then is not put back.
+                const was = fields[`was_${stream}`];
+                const shown =
+                  typeof was === "string" && /^\d{0,12}$/.test(was)
+                    ? [["was_pence", was === "" ? null : Number(was)] as const]
+                    : [];
+                return boxes.length
+                  ? [[stream, Object.fromEntries([...boxes, ...shown])] as const]
+                  : [];
               }),
             ),
           };
@@ -72,6 +78,10 @@ export const daySchema = z
               return pence ? [{ kind, pence, ...(what ? { what } : {}) }] : [];
             }),
             events: ids("event"),
+          };
+        case "unused":
+          return {
+            not_used: ids("unused").map((id) => ({ till_id: id, reason: words(`unused_${id}`) })),
           };
         case "reasons":
           return {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
@@ -11,8 +11,11 @@ import { Field, Input, Label } from "@/components/ui/form-controls";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
+import { formatDate } from "@/core/time";
 import { handInCount } from "../count-actions";
+import type { Kept } from "@/lib/outbox";
 import { countOutbox, type CountEntry } from "../count-outbox";
+import { exact } from "../day-words";
 import { parsePounds, penceToInput } from "../money";
 import {
   countTotal,
@@ -38,6 +41,13 @@ const start = (till: MyTill): TypedCount => {
     reason: m?.reason ?? "",
   };
 };
+
+/** The phone's clock goes with it, so that a wrong one does not matter: see handInCount(). */
+const send = (entry: CountEntry) => handInCount(entry, new Date().toISOString());
+
+/** Said when what is kept on this phone changed, so that the form and the list of kept counts agree. */
+const CHANGED = "fbhub:till-counts";
+const tell = () => window.dispatchEvent(new Event(CHANGED));
 
 /** One till, counted on a phone. Nothing here says what was sold: only what this person has typed. */
 export function TillCountForm({
@@ -66,6 +76,16 @@ export function TillCountForm({
   const form = useRef<HTMLFormElement>(null);
   // One number for this count, however often it is sent.
   const [clientId, setClientId] = useState(() => crypto.randomUUID());
+  // Refused once it was sent: the form is back, as it was typed.
+  useEffect(() => {
+    if (!kept) return;
+    const look = () => {
+      const mine = countOutbox.read(userId).find((e) => e.clientId === clientId);
+      if (mine?.refused !== undefined) setKept(false);
+    };
+    window.addEventListener(CHANGED, look);
+    return () => window.removeEventListener(CHANGED, look);
+  }, [kept, userId, clientId]);
   const change = (next: Partial<TypedCount>) => {
     setTyped((v) => ({ ...v, ...next }));
     setEmpty([]);
@@ -106,7 +126,7 @@ export function TillCountForm({
       tillName: till.name,
       day,
       countedAt: new Date().toISOString(),
-      payload: read.payload,
+      payload: { ...read.payload, billed: till.billed },
     };
     const keep = () => {
       countOutbox.add(userId, entry);
@@ -116,9 +136,11 @@ export function TillCountForm({
     if (!navigator.onLine) return keep();
     startTransition(async () => {
       try {
-        const result = await handInCount(entry);
+        const result = await send(entry);
         if (result.status === "error" && result.retry) return keep();
         if (result.status === "error") return setError(result.message ?? null);
+        countOutbox.remove(userId, entry.clientId);
+        tell();
         notice?.(result.message ?? t("handedIn"));
         router.push(back);
       } catch {
@@ -245,12 +267,28 @@ export function TillCountForm({
               onChange={(e) => change({ card: e.target.value })}
             />
           </Field>
+          {/* The number pad of a phone has no minus. */}
+          <label className="flex min-h-11 items-center gap-3">
+            <input
+              type="checkbox"
+              className="accent-primary size-5 shrink-0"
+              checked={/^\s*[-\u2212]/.test(typed.card)}
+              data-controlled={/^\s*[-\u2212]/.test(typed.card)}
+              onChange={(e) =>
+                change({
+                  card: (e.target.checked ? "-" : "") + typed.card.replace(/^\s*[-\u2212]/, ""),
+                })
+              }
+            />
+            {t("cardBelow")}
+          </label>
         </BoxBody>
       </TintBox>
 
       <TintBox heading="h2" tone="cream" title={t("boxes.paidOut")}>
         <BoxBody>
           <p>{t("paidOutHint")}</p>
+          {till.billed ? <Alert tone="info">{t("billed", { n: till.billed })}</Alert> : null}
           {typed.paidOut.map((line, i) => {
             const set = (next: Partial<typeof line>) =>
               change({ paidOut: typed.paidOut.map((x, j) => (j === i ? { ...x, ...next } : x)) });
@@ -329,7 +367,71 @@ export function TillCountForm({
   );
 }
 
-/** Counts that wait on this phone: sent when the connection is back. */
+/** A count that was refused, with everything that was counted, until the person sends it again or takes it off the phone. */
+function RefusedCount({
+  entry,
+  onRetry,
+  onRemove,
+}: {
+  entry: Kept<CountEntry>;
+  onRetry: () => void;
+  onRemove: () => void;
+}) {
+  const t = useTranslations("finance.close.count");
+  const [asking, setAsking] = useState(false);
+  const { payload: p } = entry;
+  const cash = countTotal({ notes: p.notes, coins: p.coins_pence, float: 0 }).counted ?? 0;
+  const drawer = [
+    ...NOTES.filter((n) => p.notes[n]).map((n) =>
+      t("refusedNotes", { n: p.notes[n], note: Number(n) / 100 }),
+    ),
+    t("refusedCoins", { amount: formatPence(p.coins_pence) }),
+  ];
+  return (
+    <Alert tone="danger" title={t("refused", { till: entry.tillName, day: formatDate(entry.day) })}>
+      <div className="flex flex-col items-start gap-3">
+        <p>{entry.refused}</p>
+        <div>
+          <p>{t("refusedKept")}</p>
+          <ul className="list-disc pl-5">
+            <li>{t("refusedCash", { amount: formatPence(cash), list: drawer.join(", ") })}</li>
+            {p.card_pence === null ? null : (
+              <li>{t("refusedCard", { amount: exact(p.card_pence) })}</li>
+            )}
+            {p.paid_out.map((x, i) => (
+              <li key={i}>{t("refusedPaid", { what: x.what, amount: formatPence(x.pence) })}</li>
+            ))}
+            {p.reason ? <li>{p.reason}</li> : null}
+          </ul>
+        </div>
+        {asking ? <p className="font-semibold">{t("takeOffAsk")}</p> : null}
+        <div className="flex flex-wrap gap-2">
+          {asking ? (
+            <>
+              <Button type="button" variant="secondary" onClick={onRemove}>
+                {t("takeOffYes")}
+              </Button>
+              <Button type="button" autoFocus onClick={() => setAsking(false)}>
+                {t("keep")}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button type="button" onClick={onRetry}>
+                {t("tryAgain")}
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setAsking(true)}>
+                {t("takeOff")}
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </Alert>
+  );
+}
+
+/** Counts that wait on this phone: sent when the connection is back. One that is refused stays, with its amounts. */
 export function WaitingCounts({
   userId,
   back,
@@ -341,48 +443,61 @@ export function WaitingCounts({
   const t = useTranslations("finance.close.count");
   const router = useRouter();
   const notice = useNotice();
-  const [waiting, setWaiting] = useState(0);
-  const [refused, setRefused] = useState<{ name: string; why: string }[]>([]);
+  const [kept, setKept] = useState<Kept<CountEntry>[]>([]);
+  const waiting = kept.filter((e) => e.refused === undefined).length;
+
+  const here = useRef(true);
+  const flush = useCallback(async () => {
+    const show = () => setKept(countOutbox.read(userId));
+    show();
+    if (!navigator.onLine || !countOutbox.read(userId).length) return;
+    const result = await countOutbox.flush(userId, async (entry) => {
+      const r = await send(entry);
+      return { ok: r.status !== "error", error: r.message, retry: r.retry };
+    });
+    show();
+    tell();
+    if (result.sent && here.current) {
+      notice?.(t("sent", { n: result.sent }));
+      if (back) router.push(back);
+      router.refresh();
+    }
+  }, [userId, back, notice, router, t]);
 
   useEffect(() => {
-    let gone = false;
-    const send = async () => {
-      const show = () => !gone && setWaiting(countOutbox.read(userId).length);
-      show();
-      if (!navigator.onLine || !countOutbox.read(userId).length) return;
-      const result = await countOutbox.flush(userId, async (entry) => {
-        const r = await handInCount(entry);
-        return { ok: r.status !== "error", error: r.message, retry: r.retry };
-      });
-      show();
-      if (gone) return;
-      if (result.rejected.length)
-        setRefused((x) => [
-          ...x,
-          ...result.rejected.map(({ entry, error }) => ({ name: entry.tillName, why: error })),
-        ]);
-      if (result.sent) {
-        notice?.(t("sent", { n: result.sent }));
-        if (back) router.push(back);
-        router.refresh();
-      }
-    };
-    void send();
-    window.addEventListener("online", send);
+    // After the page is drawn: what is on this phone is only known here.
+    here.current = true;
+    const first = setTimeout(flush);
+    const look = () => setKept(countOutbox.read(userId));
+    window.addEventListener("online", flush);
+    window.addEventListener(CHANGED, look);
     return () => {
-      gone = true;
-      window.removeEventListener("online", send);
+      here.current = false;
+      clearTimeout(first);
+      window.removeEventListener("online", flush);
+      window.removeEventListener(CHANGED, look);
     };
-  }, [userId, back, notice, router, t]);
+  }, [flush, userId]);
 
   return (
     <div className="flex flex-col gap-3 empty:hidden" aria-live="polite">
       {waiting ? <Alert tone="info">{t("waiting", { n: waiting })}</Alert> : null}
-      {refused.map((r, i) => (
-        <Alert key={i} tone="danger" title={r.name}>
-          {r.why}
-        </Alert>
-      ))}
+      {kept
+        .filter((e) => e.refused !== undefined)
+        .map((e) => (
+          <RefusedCount
+            key={e.clientId}
+            entry={e}
+            onRetry={() => {
+              countOutbox.retry(userId, e.clientId);
+              void flush();
+            }}
+            onRemove={() => {
+              countOutbox.remove(userId, e.clientId);
+              setKept(countOutbox.read(userId));
+            }}
+          />
+        ))}
     </div>
   );
 }

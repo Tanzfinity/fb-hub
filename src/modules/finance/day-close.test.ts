@@ -37,6 +37,8 @@ const till = (over: Partial<DayTill>): DayTill => ({
   paid_out: [],
   reason: null,
   said: null,
+  put_away: false,
+  not_used: null,
   ...over,
 });
 
@@ -190,6 +192,16 @@ describe("dayTotals", () => {
       expect(day.cashDifference).toBe(short === 0 ? 0 : -short);
       expect(day.toBank! + paid + short).toBe(cash);
     }
+  });
+});
+
+describe("a day on which its only till was not used", () => {
+  it("has no cash, and that is known", () => {
+    const x = till({ counted: false, used: false, put_away: true, not_used: "The bar was shut" });
+    const totals = dayTotals({ ...friday, payments: [], tills: [x] });
+    expect(totals).toMatchObject({ toBank: 0, cashDifference: 0, reported: 0 });
+    // A till added later says nothing about that day.
+    expect(dayTotals({ ...friday, tills: [{ ...x, not_used: null }] }).toBank).toBeNull();
   });
 });
 

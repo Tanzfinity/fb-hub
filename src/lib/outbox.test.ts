@@ -111,6 +111,31 @@ describe("device outbox", () => {
     expect(one.sent + two.sent).toBe(1);
   });
 
+  it("keeps a refused record on the device until the person acts, where that was asked", async () => {
+    const counts = createOutbox<{ clientId: string; pence: number }>("fbhub.kept.v1.", {
+      keepRefused: true,
+    });
+    counts.add("u1", { clientId: "a", pence: 105150 });
+    counts.add("u1", { clientId: "b", pence: 5 });
+    const sent: string[] = [];
+    const send = async (e: { clientId: string }) => {
+      sent.push(e.clientId);
+      return e.clientId === "a" ? { ok: false, error: "That day is closed." } : { ok: true };
+    };
+    expect(await counts.flush("u1", send)).toMatchObject({ sent: 1, remaining: 0 });
+    expect(counts.read("u1")).toEqual([
+      { clientId: "a", pence: 105150, refused: "That day is closed." },
+    ]);
+    // It is not sent again by itself: only when the person says so.
+    await counts.flush("u1", send);
+    expect(sent).toEqual(["a", "b"]);
+    counts.retry("u1", "a");
+    await counts.flush("u1", send);
+    expect(sent).toEqual(["a", "b", "a"]);
+    counts.remove("u1", "a");
+    expect(counts.read("u1")).toEqual([]);
+  });
+
   it("survives unreadable storage", () => {
     storage.setItem("fbhub.fs-outbox.v1.u1", "{not json");
     expect(foodSafetyOutbox.read("u1")).toEqual([]);

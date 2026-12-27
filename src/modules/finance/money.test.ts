@@ -56,6 +56,7 @@ describe("penceToInput", () => {
       expect(parsePounds(penceToInput(pence))).toEqual({ ok: true, pence });
     expect(penceToInput(124_050)).toBe("1240.50");
     expect(penceToInput(null)).toBe("");
+    expect(penceToInput(-1_250)).toBe("-12.50");
   });
 });
 

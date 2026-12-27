@@ -17,10 +17,20 @@ export function parsePounds(typed: string | null | undefined): Parsed {
   return pence <= MAX_PENCE ? { ok: true, pence } : { ok: false };
 }
 
-/** The value of an amount box: "1240.50", empty when nothing is entered. */
+/** An amount that may be below zero: "-12.50" where more was refunded than sold. A minus alone is no amount. */
+export function parseRefund(typed: string | null | undefined): Parsed {
+  const text = (typed ?? "").trim();
+  if (!/^[-\u2212]/.test(text)) return parsePounds(text);
+  const read = parsePounds(text.slice(1));
+  if (!read.ok || read.pence === null) return { ok: false };
+  return { ok: true, pence: read.pence ? -read.pence : 0 };
+}
+
+/** The value of an amount box: "1240.50", "-12.50", empty when nothing is entered. */
 export function penceToInput(pence: number | null): string {
   if (pence === null) return "";
-  return `${Math.floor(pence / 100)}.${String(pence % 100).padStart(2, "0")}`;
+  const whole = Math.abs(pence);
+  return `${pence < 0 ? "-" : ""}${Math.floor(whole / 100)}.${String(whole % 100).padStart(2, "0")}`;
 }
 
 /** A per cent that a person typed ("4", "2.5", "71.25%") in hundredths; empty is null. */

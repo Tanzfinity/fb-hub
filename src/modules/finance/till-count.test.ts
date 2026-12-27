@@ -47,6 +47,12 @@ describe("readCount", () => {
     const sent = readCount(some, true);
     expect(sent.ok && sent.payload).toMatchObject({ notes: { "5000": 0 }, card_pence: null });
   });
+  it("reads a slip below zero, when more was refunded than sold", () => {
+    const r = readCount(typed({ card: "-12.50" }));
+    expect(r.ok && r.payload?.card_pence).toBe(-1250);
+    expect(readCount(typed({ card: "-" }))).toEqual({ ok: false, wrong: "card" });
+    expect(readCount(typed({ coins: "-1" }))).toEqual({ ok: false, wrong: "coins" });
+  });
   it("names the box to correct", () => {
     expect(
       readCount(typed({ notes: { "5000": "1.5", "2000": "", "1000": "", "500": "" } })),

@@ -44,6 +44,27 @@ describe("daySchema", () => {
     });
   });
 
+  it("says what the page showed, so that an amount changed since is not put back", () => {
+    const sales = { what: "sales", net_rooms: "4,600", was_rooms: "400000", net_other: "" };
+    expect(read({ ...sales, was_other: "" }).data?.payload).toEqual({
+      sales: {
+        rooms: { net_pence: 460_000, was_pence: 400_000 },
+        other: { net_pence: null, was_pence: null },
+      },
+    });
+  });
+
+  it("says why a till that was put away was not used, and takes it back when it is emptied", () => {
+    const unused = { what: "unused", [`unused_${till}`]: " The bar was shut " };
+    expect(read(unused).data?.payload).toEqual({
+      not_used: [{ till_id: till, reason: "The bar was shut" }],
+    });
+    expect(read({ ...unused, [`unused_${till}`]: "" }).data?.payload).toEqual({
+      not_used: [{ till_id: till, reason: null }],
+    });
+    expect(words(read({ ...unused, [`unused_${till}`]: "x" }))).toEqual(["dayReason"]);
+  });
+
   it("reads the till reports, where refunds can be more than sales", () => {
     const reports = {
       what: "reports",
