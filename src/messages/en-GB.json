@@ -9772,12 +9772,20 @@
           },
           "monthly": {
             "title": "Add a cost that repeats",
-            "body": "Open the <b>Monthly costs</b> tab <m>1</m> and select <b>Add a monthly cost</b> <m>2</m>. Type the amount for one month. It counts every month until you end it. When the amount changes, open the cost and choose the month the change starts, so earlier months keep the old amount. After that, change the newest amount, not the old one.",
+            "body": "Open the <b>Monthly costs</b> tab <m>1</m> and select <b>Add a monthly cost</b> <m>2</m>. Type the amount for one month. It counts every month until you end it. When the amount changes, open the cost and choose the month the change starts, so earlier months keep the old amount. After that, change the newest amount, not the old one. The VAT, the day and how often it is paid don’t change the profit.",
             "alt": "Monthly costs, with the tab and Add a monthly cost highlighted."
           },
           "pay": {
             "title": "Enter wages, if you can see pay",
             "body": "Without Taventra Hub's own hours and pay, somebody who can see pay can enter wages here, as a bill or a monthly cost. Fill in <b>How many people is this for?</b> and count only the people this amount pays. It decides whether people who see wage totals, but not pay, see the total once the month is closed. If you can't see pay, leave wages out and don't put them under another cost, or others would see them. Agency staff are not entered here yet."
+          },
+          "paid": {
+            "title": "Record what is paid",
+            "body": "First choose in <b>Set-up</b>, <b>Paying bills</b>, from which month you record payments. Then open <b>Bills</b> and the <b>To pay</b> tab: late bills come first. Tick what you have paid. To record a part payment, change the amount. Then choose the day and how it was paid. Taventra Hub only records payments; it never sends money."
+          },
+          "undo": {
+            "title": "Undo a payment or use a credit note",
+            "body": "Open a bill to see its payments. Open a payment to undo it, with a reason; it stays on the list as undone. A paid bill can’t be voided, and its amount can’t change, until its payment is undone. When the supplier has sent a credit note, add it first, then open the bill and choose <b>Use a credit note</b>."
           }
         }
       },
@@ -9824,7 +9832,7 @@
         "steps": {
           "month": {
             "title": "Choose a screen and a month",
-            "body": "Open <b>Finance</b>. At the top choose <b>Month</b>, <b>Week</b> or <b>Properties</b>; you only see the ones you can use. Each role can open a different one first, and everybody can switch. Use <b>Previous</b> and <b>Next</b> for the month <m>1</m>, and choose the property <m>2</m>.",
+            "body": "Open <b>Finance</b>. At the top choose <b>Month</b>, <b>Week</b>, <b>Properties</b> or <b>To do</b>; you only see the ones you can use. Each role can open a different one first, and everybody can switch. Use <b>Previous</b> and <b>Next</b> for the month <m>1</m>, and choose the property <m>2</m>.",
             "alt": "The overview of Finance for one month, with the month button and the property highlighted."
           },
           "profit": {
@@ -9837,7 +9845,7 @@
           },
           "needs": {
             "title": "See what needs you",
-            "body": "<b>Needs you</b> lists what is worse than budget, profit and costs, the largest first and five at most. Under that come days without sales, budgets that wait for your approval and a month that can be closed. The smallest difference that is listed is set in the set-up. “Next 14 days” has rooms, covers, events and bills that are due. Taventra Hub doesn’t know which bills are paid. Further down, <b>Still needed</b> names each missing cost. Add it, or choose <b>Nothing was spent</b> if it was £0."
+            "body": "<b>Needs you</b> lists what is worse than budget, profit and costs, the largest first and five at most. Under that come days without sales, budgets that wait for your approval and a month that can be closed. The smallest difference that is listed is set in the set-up. “Next 14 days” has rooms, covers, events and bills that are due. If you record payments, bills that are paid are left out. Further down, <b>Still needed</b> names each missing cost. Add it, or choose <b>Nothing was spent</b> if it was £0."
           },
           "key": {
             "title": "Open the key figures",
@@ -9851,6 +9859,10 @@
           "week": {
             "title": "Look at the week",
             "body": "<b>Week</b> is for running the days ahead: rooms, covers and expected sales beside the cost of the rota and its budget, yesterday’s sales and hours, hours over contract and food waste. It uses what is in the Rota, Takings and Stock, so a part that your business doesn’t use, or that you can’t open, is left out. The weekly budget is spread equally over the days. The cost of the rota is pay by the hour, without employer costs."
+          },
+          "work": {
+            "title": "Work through what is left to do",
+            "body": "<b>To do</b> is for whoever enters the bills: what is missing for the month, the bills still to be paid, event invoices that are late or due, and ended months that can be closed. It shows up to three months that aren’t closed. Event invoices are there only if you can work with them in Events."
           }
         }
       },
@@ -18293,6 +18305,7 @@
       "tabs": {
         "label": "Kinds of cost",
         "bills": "Bills",
+        "owed": "To pay",
         "monthly": "Monthly costs"
       },
       "addBill": "Add a bill",
@@ -18343,7 +18356,10 @@
         "months": "Counts in",
         "oneOff": "One-off",
         "note": "Note",
-        "voided": "Voided because"
+        "voided": "Voided because",
+        "paid": "Payment",
+        "left": "Left to pay",
+        "paidOn": "Paid"
       },
       "none": "None",
       "noPeople": "Not filled in",
@@ -18405,7 +18421,27 @@
         "changeFrom": "The change starts in",
         "changeHint": "Months before this keep the old amount.",
         "to": "Last month",
-        "noEnd": "No end"
+        "noEnd": "No end",
+        "vat": "VAT each month",
+        "vatHint": "Leave empty if there is none.",
+        "payDay": "Day of the month it is paid",
+        "payDayHint": "Leave empty if you don’t know. 31 means the last day of the month.",
+        "payEvery": "How often it is paid",
+        "every": {
+          "1": "Every month",
+          "3": "Every 3 months",
+          "6": "Every 6 months",
+          "12": "Once a year"
+        },
+        "payMonth": "One of the months it is paid in",
+        "choose": "Choose…",
+        "paidWords": {
+          "1": "Every month, day {day}",
+          "3": "Every 3 months, day {day}, for example in {month}",
+          "6": "Every 6 months, day {day}, for example in {month}",
+          "12": "Once a year, day {day} of {month}"
+        },
+        "notSaid": "Not filled in"
       },
       "change": "Change the amount or details",
       "end": {
@@ -18419,7 +18455,110 @@
       "replaced": "This amount was changed later, so it can't be changed here any more. Change the newest amount instead.",
       "openNewest": "Open the newer amount",
       "replacedEnded": "This amount was changed later, and the newer one has ended or never counted. If the cost goes on, add it again.",
-      "replacedElsewhere": "This amount was changed later. The newer one belongs to a place you can't see, so ask someone who covers the whole business."
+      "replacedElsewhere": "This amount was changed later. The newer one belongs to a place you can't see, so ask someone who covers the whole business.",
+      "payState": {
+        "paid": "Paid",
+        "part_paid": "Part paid",
+        "unpaid": "To pay",
+        "late": "Late",
+        "before": "Settled earlier"
+      },
+      "creditState": {
+        "paid": "Used",
+        "part_paid": "Part used",
+        "unpaid": "Not used yet",
+        "late": "Not used yet",
+        "before": "Settled earlier"
+      },
+      "owed": {
+        "groups": {
+          "late": "Late",
+          "week": "In the next 7 days",
+          "month": "In 8 to 30 days",
+          "later": "Later",
+          "undated": "No due date"
+        },
+        "groupCount": "{count, plural, one {# bill} other {# bills}}, {amount}",
+        "all": "Tick all of these",
+        "tick": "Tick the bill from {supplier}",
+        "due": "due {day}",
+        "left": "{amount} left",
+        "noneTitle": "Nothing to pay",
+        "none": "There is nothing left to pay in this list.",
+        "startTitle": "Keep track of what is paid",
+        "start": "Say from which month you record payments, and every bill that is still to be paid is listed here, late ones first.",
+        "startAsk": "This business doesn’t record payments yet. Someone who manages Finance for the whole business can start it in the set-up.",
+        "startAction": "Choose the month",
+        "oldTitle": "This bill is still to be paid",
+        "oldBody": "It was due before {month}, when payments started to be recorded, so it counts as settled. Say so if it isn’t.",
+        "oldOwed": "This bill was settled after all",
+        "oldOwedBody": "It was due before {month}, when payments started to be recorded, and somebody marked it as still to be paid.",
+        "markOwed": "Mark as still to be paid",
+        "markPaid": "Mark as settled",
+        "savedOwed": "Saved: it is on the list again",
+        "savedPaid": "Saved: it counts as settled",
+        "markUnused": "Mark as still to be used"
+      },
+      "pay": {
+        "title": "Mark as paid",
+        "titleOne": "Mark as paid",
+        "titleBack": "The supplier paid it back",
+        "on": "Day it was paid",
+        "method": "How it was paid",
+        "reference": "Reference",
+        "methods": {
+          "bank": "Bank transfer",
+          "card": "Card",
+          "direct_debit": "Direct Debit",
+          "cash": "Cash",
+          "other": "Another way"
+        },
+        "amount": "Amount",
+        "amountFor": "Amount paid to {supplier}",
+        "upTo": "Type an amount up to {amount}.",
+        "never": "This only records a payment that you made. Taventra Hub never sends money.",
+        "action": "{count, plural, one {Mark # bill as paid} other {Mark # bills as paid}}",
+        "actionOne": "Save the payment",
+        "actionBack": "Save the refund",
+        "none": "Tick the bills that are paid.",
+        "saved": "{count, plural, one {The payment is} other {# payments are}} saved",
+        "list": "Payments",
+        "by": "recorded by {name}",
+        "recorded": "{amount}, recorded on {when}.",
+        "neverBack": "This only records money that the supplier paid back. Taventra Hub never moves money.",
+        "savedBack": "The refund is saved"
+      },
+      "credit": {
+        "list": "Credit notes not used yet",
+        "count": "{count, plural, one {# credit note} other {# credit notes}}",
+        "hint": "Open one to use it on a bill of the same supplier.",
+        "useHere": "Use it on a bill",
+        "useOne": "Use a credit note",
+        "bill": "Bill",
+        "note": "Credit note",
+        "amount": "Amount to use",
+        "most": "Up to {amount}.",
+        "action": "Use the credit note",
+        "saved": "The credit note is used",
+        "uses": "Used on",
+        "onBill": "on bill {reference}",
+        "fromNote": "credit note {reference}",
+        "noNumber": "without a number",
+        "onHidden": "on a bill you can’t open",
+        "fromHidden": "a credit note you can’t open",
+        "oldTitle": "This credit note is still to be used",
+        "oldBody": "It is from before {month}, when payments started to be recorded, so it counts as settled. Say so if you can still use it.",
+        "oldOwed": "This credit note was settled after all",
+        "oldOwedBody": "It is from before {month}, when payments started to be recorded, and somebody marked it as still to be used."
+      },
+      "undo": {
+        "hint": "The payment stays on the list as undone, and the bill is to be paid again.",
+        "reason": "Reason",
+        "action": "Undo the payment",
+        "saved": "The payment is undone",
+        "done": "Undone",
+        "why": "undone: {reason}"
+      }
     },
     "setup": {
       "title": "Finance set-up",
@@ -18575,6 +18714,14 @@
         "views": "The first screen for each role",
         "viewsHint": "This changes only what opens first. What each person may see stays the same, and everybody can switch.",
         "usual": "Usual screen"
+      },
+      "payments": {
+        "tab": "Paying bills",
+        "title": "Do you want to record which bills are paid?",
+        "hint": "Then Finance lists the bills still to be paid and shows which are late. Bills due before the month you choose count as settled.",
+        "from": "Record payments from",
+        "fromHint": "It can’t change once a payment is recorded.",
+        "notRecorded": "Not recorded"
       }
     },
     "errors": {
@@ -18622,7 +18769,19 @@
       "riseFrom": "Choose the month the rise starts in.",
       "purchaseName": "Say what will be bought, in 2 to 120 letters.",
       "budgetPerson": "Choose a person.",
-      "needsFrom": "Enter an amount from £0 to £1,000,000."
+      "needsFrom": "Enter an amount from £0 to £1,000,000.",
+      "paidOn": "Choose the day it was paid.",
+      "payMethod": "Choose how it was paid.",
+      "payReference": "The reference is too long. Use up to 80 characters.",
+      "payItems": "Tick at least one bill, and check the amounts.",
+      "payMany": "Tick up to 200 bills at a time.",
+      "payAmount": "Type the amount, more than £0.",
+      "creditPick": "Choose a credit note and a bill.",
+      "undoReason": "Say why the payment is undone, in 2 to 300 characters.",
+      "paymentsFrom": "Choose a month.",
+      "payDay": "Type a day from 1 to 31.",
+      "payEvery": "Choose how often it is paid.",
+      "payMonth": "Choose a month it is paid in."
     },
     "fromAccounts": "{month} comes from the accounts for {places}. What you enter here is kept, but doesn't count in that month.",
     "import": {
@@ -19483,7 +19642,8 @@
         "label": "Which screen",
         "month": "Month",
         "week": "Week",
-        "business": "Properties"
+        "business": "Properties",
+        "work": "To do"
       },
       "answer": {
         "expected": {
@@ -19744,10 +19904,54 @@
         "bills": "Bills due",
         "billsMeta": "{count, plural, one {# bill} other {# bills}}, with VAT. Taventra Hub doesn’t know yet which are paid",
         "failed": "Did not load",
-        "none": "Nothing is booked or due in these days."
+        "none": "Nothing is booked or due in these days.",
+        "billsLeft": "{count, plural, one {# bill} other {# bills}} left to pay, with VAT"
       },
       "closedThen": "This property wasn’t open in {month}. Choose another month or property.",
-      "shut": "Wages and profit are hidden from you."
+      "shut": "Wages and profit are hidden from you.",
+      "work": {
+        "answer": {
+          "missing": "{month} is not complete yet: {count, plural, one {# thing is} other {# things are}} missing.",
+          "complete": "Every figure for {month} is in.",
+          "closed": "{month} is closed.",
+          "unknown": "{month} is still being worked out."
+        },
+        "figure": {
+          "missing": "Things missing",
+          "bills": "Late bills",
+          "events": "Late event money",
+          "close": "Months ready to close"
+        },
+        "notRecorded": "Not recorded",
+        "failed": "Not loaded",
+        "bills": "{count, plural, one {# bill} other {# bills}}",
+        "invoices": "{count, plural, one {# invoice} other {# invoices}}",
+        "things": "{count, plural, one {# thing} other {# things}} missing",
+        "toPay": "Bills to pay",
+        "withVat": "With VAT,",
+        "markPaid": "Mark bills as paid",
+        "nothingToPay": "There is nothing left to pay in this list.",
+        "startPayments": "Say from which month you record payments, and the bills still to be paid are listed here.",
+        "askPayments": "This business doesn’t record payments yet. Someone who manages Finance can start it in the set-up.",
+        "openSetup": "Choose the month",
+        "owedToUs": "Owed to the business",
+        "eventInvoices": "Event invoices",
+        "due": {
+          "late": "Late",
+          "soon": "In the next 30 days",
+          "later": "Later"
+        },
+        "eventsFailed": "The event invoices did not load. Open this page again in a moment.",
+        "toClose": "Months to close",
+        "everyFigure": "Every figure is in",
+        "workingOut": "Being worked out. Open this page again in a moment.",
+        "ready": "Ready",
+        "notYet": "Not known yet",
+        "someUnknown": "Some months are being worked out",
+        "billsFailed": "The bills did not load. Open this page again in a moment.",
+        "closeBusy": "The months are being worked out. Open this page again in a moment.",
+        "moreMonths": "And {count, plural, one {# later month} other {# later months}}."
+      }
     }
   }
 }

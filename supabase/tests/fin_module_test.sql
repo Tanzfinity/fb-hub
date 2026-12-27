@@ -97,9 +97,9 @@ begin
   select string_agg(role_key || ':' || p, ' ' order by role_key) into v
   from (select role_key, string_agg(replace(permission_key, 'finance.', ''), ',' order by permission_key) as p
         from public.role_template_permissions where permission_key like 'finance.%' group by role_key) x;
-  if v = 'admin:approve_budget,bills,budget,manage,view general_manager:bills,budget,view owner:approve_budget,bills,budget,manage,view,wage_totals'
+  if v = 'admin:approve_budget,approve_capex,bills,budget,capex,cash,manage,view general_manager:bills,budget,capex,view owner:approve_budget,approve_capex,bills,budget,capex,cash,manage,view,wage_totals'
      and (select count(*) from public.role_permissions rp join public.roles r on r.id = rp.role_id
-          where r.organisation_id = org and rp.permission_key like 'finance.%') = 14
+          where r.organisation_id = org and rp.permission_key like 'finance.%') = 21
   then passed := passed + 1; else fails := fails || ('M3 ' || coalesce(v, 'none')); end if;
 
   -- M4 properties: the owner has both, the general manager one, a department manager none even with the permission

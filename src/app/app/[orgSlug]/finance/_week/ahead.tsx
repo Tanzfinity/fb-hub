@@ -5,6 +5,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import type { Workspace } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { pounds } from "@/modules/finance/dash-words";
+import { toPay } from "@/modules/finance/payments";
 import { loadAhead } from "./data";
 
 /** What is booked and due in the days ahead at one property. A part that the person can't open is left out. */
@@ -13,12 +14,15 @@ export async function Ahead({
   place,
   today,
   elsewhere,
+  recorded,
 }: {
   ws: Workspace;
   place: string;
   today: string;
   /** The name of the property when another one is chosen at the top of the page. */
   elsewhere: string | null;
+  /** The business records which bills are paid. */
+  recorded: boolean;
 }) {
   const t = await getTranslations("finance.dash.ahead");
   const a = await loadAhead(ws, place, today);
@@ -72,12 +76,12 @@ export async function Ahead({
       : [
           {
             key: "bills",
-            href: `${base}/finance/costs?property=${place}`,
+            href: `${base}/finance/costs?${recorded ? "tab=owed&" : ""}property=${place}`,
             title: t("bills"),
-            meta: a.bills.data?.length ? t("billsMeta", { count: a.bills.data.length }) : undefined,
-            value: a.bills.data
-              ? pounds(a.bills.data.reduce((n, b) => n + b.net_pence + b.vat_pence, 0))
-              : failed,
+            meta: a.bills.data?.length
+              ? t(recorded ? "billsLeft" : "billsMeta", { count: a.bills.data.length })
+              : undefined,
+            value: a.bills.data ? pounds(a.bills.data.reduce((n, b) => n + toPay(b), 0)) : failed,
           },
         ]),
   ];

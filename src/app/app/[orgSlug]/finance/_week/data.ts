@@ -4,9 +4,8 @@ import { can, type Workspace } from "@/core/tenancy";
 import { addDays, isoToLondonLocal, londonLocalToIso } from "@/core/time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
-import { loadBills, loadSoFar } from "@/modules/finance/data";
-import { dueSoon } from "@/modules/finance/overview";
-import { addMonths, monthOf } from "@/modules/finance/months";
+import { loadDue, loadSoFar } from "@/modules/finance/data";
+import { monthOf } from "@/modules/finance/months";
 import { loadBoard } from "@/modules/housekeeping/data";
 import { getFigures } from "@/modules/pms/queries";
 import { loadDailyCovers } from "@/modules/rota/calendar";
@@ -319,7 +318,7 @@ export async function loadAhead(ws: Workspace, place: string, today: string) {
     ),
     events(ws, place, today, to),
     read("bills", can(ws, "finance.view"), async () =>
-      dueSoon(await loadBills(ws, place, addMonths(monthOf(today), -3), monthOf(to)), today, to),
+      (await loadDue(ws, place, today, to)).filter((b) => !b.is_credit),
     ),
   ]);
   return {

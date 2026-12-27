@@ -331,6 +331,43 @@ export async function loadBills(
   return must("The bills", result);
 }
 
+/** Every bill with something left to pay, whatever its months: the first due first. Nothing while payments are not recorded. */
+export const loadOwed = cache(async (ws: Workspace, location: string | null) =>
+  loadToPay(ws, location, null, null, "owed"),
+);
+/** Bills whose last day to pay is one of these days, without those already paid. */
+export const loadDue = (ws: Workspace, location: string | null, from: string, to: string) =>
+  loadToPay(ws, location, from, to, "due");
+
+async function loadToPay(
+  ws: Workspace,
+  p_location: string | null,
+  p_from: string | null,
+  p_to: string | null,
+  p_list: "owed" | "due",
+) {
+  const supabase = await createClient();
+  const result = await fetchAll<Bill>((from, to) =>
+    supabase
+      .rpc("fin_bills", { p_org: ws.organisation.id, p_location, p_from, p_to, p_list })
+      .order("due_date", { nullsFirst: false })
+      .order("id")
+      .range(from, to),
+  );
+  return must("The bills to pay", result);
+}
+
+export type Payment = Database["public"]["Functions"]["fin_bill_payments"]["Returns"][number];
+/** The payments of a bill, or where a credit note was used, also those undone: the newest first. */
+export async function loadPayments(ws: Workspace, bill: string): Promise<Payment[]> {
+  const supabase = await createClient();
+  const result = await supabase.rpc("fin_bill_payments", {
+    p_org: ws.organisation.id,
+    p_bill: bill,
+  });
+  return must("The payments", result);
+}
+
 export async function loadRegularCosts(ws: Workspace, location: string | null) {
   const supabase = await createClient();
   const result = await fetchAll<RegularCost>((from, to) =>

@@ -13,6 +13,7 @@ import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
 import { AddProperty } from "@/modules/finance/components/add-property";
 import { OverviewForm } from "@/modules/finance/components/overview-form";
+import { PaymentsFromForm } from "@/modules/finance/components/payments-from-form";
 import { MonthBar } from "@/modules/finance/components/month-bar";
 import {
   LineForm,
@@ -80,7 +81,10 @@ export default async function FinanceSetupPage({
   ];
   const place = places.find((p) => p.value === sp.property)?.value ?? places[0]?.value;
   const location = properties.find((l) => l.id === place);
-  const screens = setup.whole_business && sp.step === "overview";
+  /** Choices that no figure waits for, beside the questions. */
+  const extra = setup.whole_business
+    ? (["payments", "overview"] as const).find((k) => k === sp.step)
+    : undefined;
   // A property manager's answers save one by one; only the whole business has questions to tick off.
   const form = setup.whole_business ? (
     <StepForm
@@ -107,15 +111,30 @@ export default async function FinanceSetupPage({
           ...steps.map((s) => ({
             href: `${base}?step=${s}${list && location ? `&property=${location.id}` : ""}`,
             label: t(`steps.${s}`),
-            active: s === step && !screens,
+            active: s === step && !extra,
           })),
           ...(setup.whole_business
-            ? [{ href: `${base}?step=overview`, label: t("overview.tab"), active: screens }]
+            ? (["payments", "overview"] as const).map((k) => ({
+                href: `${base}?step=${k}`,
+                label: t(`${k}.tab`),
+                active: extra === k,
+              }))
             : []),
         ]}
       />
-      {screens ? (
+      {extra === "overview" ? (
         <Screens ws={ws} setup={setup} />
+      ) : extra === "payments" ? (
+        <TintBox heading="h2" tone="mauve" title={t("payments.title")}>
+          <BoxBody>
+            <p className="max-w-3xl">{t("payments.hint")}</p>
+            <PaymentsFromForm
+              orgSlug={slug}
+              from={setup.settings.payments_from}
+              months={monthOptions(londonToday(), 24, 0)}
+            />
+          </BoxBody>
+        </TintBox>
       ) : (
         <>
           <TintBox

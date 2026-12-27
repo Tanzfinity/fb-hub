@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -10,6 +11,57 @@ import { penceToInput } from "../money";
 import { addMonths, formatMonth } from "../months";
 import { WHOLE_BUSINESS } from "../schemas";
 import { CostPlaceFields, MonthSelect, PoundsInput, type CostChoices } from "./cost-fields";
+
+const EVERY = [1, 3, 6, 12] as const;
+const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
+
+/** When the money leaves: for the cash flow only. The profit counts the cost in its months. */
+function PaidWhen({ cost }: { cost?: RegularCost }) {
+  const t = useTranslations("finance.costs.costForm");
+  const [every, setEvery] = useState(String(cost?.pay_every ?? 1));
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Field id="regular-vat" label={t("vat")} hint={t("vatHint")}>
+        <PoundsInput
+          name="vat"
+          defaultValue={cost?.vat_pence ? penceToInput(cost.vat_pence) : ""}
+        />
+      </Field>
+      <Field id="regular-day" label={t("payDay")} hint={t("payDayHint")}>
+        <Input
+          type="number"
+          name="payDay"
+          inputMode="numeric"
+          min={1}
+          max={31}
+          defaultValue={cost?.pay_day ?? ""}
+        />
+      </Field>
+      <Field id="regular-every" label={t("payEvery")}>
+        <Select name="payEvery" value={every} onChange={(e) => setEvery(e.target.value)}>
+          {EVERY.map((n) => (
+            <option key={n} value={n}>
+              {t(`every.${n}`)}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      {every === "1" ? null : (
+        <Field id="regular-month" label={t("payMonth")}>
+          <Select name="payMonth" required defaultValue={cost?.pay_month ?? ""}>
+            <option value="">{t("choose")}</option>
+            {MONTHS.map((m) => (
+              <option key={m} value={m}>
+                {monthName.format(new Date(Date.UTC(2026, m - 1, 1)))}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
+    </div>
+  );
+}
 
 /** A new monthly cost, or a change to one from a month on: the months before keep the old amount. */
 export function RegularCostForm({
@@ -80,6 +132,7 @@ export function RegularCostForm({
           />
         </Field>
       </div>
+      <PaidWhen cost={cost} />
       <div className="flex flex-wrap gap-3">
         <SubmitButton>{t("form.saveCost")}</SubmitButton>
         {cancel}

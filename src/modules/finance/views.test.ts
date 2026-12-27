@@ -24,7 +24,7 @@ describe("the first screen", () => {
     expect(firstView(access({ ...reader, week: "some" }), null)).toBe("month");
     expect(firstView(access({ ...reader, week: null }), "week")).toBe("month");
     expect(firstView(access({ ...reader, week: "some" }), "week")).toBe("week");
-    expect(viewsFor(access({ week: null }))).toEqual(["month"]);
+    expect(viewsFor(access({ bills: false, week: null }))).toEqual(["month"]);
   });
   it("more than one property: the business; the whole business with one property: the month", () => {
     expect(firstView(access({ properties: 3 }), null)).toBe("business");
@@ -33,6 +33,14 @@ describe("the first screen", () => {
     );
     expect(firstView(access({ whole: true, approveBudget: true }), null)).toBe("month");
   });
+  it("somebody who keeps the books of the whole business: what has to be done", () => {
+    const books = { whole: true, properties: 3 };
+    expect(firstView(access(books), null)).toBe("work");
+    expect(firstView(access({ ...books, properties: 1 }), null)).toBe("work");
+    expect(firstView(access({ ...books, approveBudget: true }), null)).toBe("business");
+    expect(firstView(access({ ...books, bills: false }), null)).toBe("business");
+    expect(firstView(access({ bills: false }), "work")).toBe("month");
+  });
   it("what the business chose for the role, when that screen has something for the person", () => {
     expect(firstView(access(), "week")).toBe("week");
     expect(firstView(access(), "business")).toBe("month");
@@ -40,7 +48,7 @@ describe("the first screen", () => {
     expect(firstView(access(), "nonsense")).toBe("month");
   });
   it("offers only screens with something in them", () => {
-    expect(viewsFor(access())).toEqual(["month", "week"]);
-    expect(viewsFor(access({ properties: 2 }))).toEqual(["month", "week", "business"]);
+    expect(viewsFor(access({ bills: false }))).toEqual(["month", "week"]);
+    expect(viewsFor(access({ properties: 2 }))).toEqual(["month", "week", "business", "work"]);
   });
 });

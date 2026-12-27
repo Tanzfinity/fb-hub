@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 2: which bills are paid, and a screen for the finance team (27/12/2026, not live yet)
+
+Two database changes, `20270112100010_fin_p2_setup.sql` and `20270112100020_fin_payments.sql`, run only on a local copy so far.
+
+- **Each business chooses** in Set-up, "Paying bills", from which month it records payments, or not at all. Bills due before that month count as settled, unless somebody says that one is still to be paid. The month can't change once a payment is recorded.
+- **Bills has a "To pay" tab**: everything with something left to pay, late ones first. Tick the bills, change an amount for a part payment, and record them in one go with the day, how and a reference. Taventra Hub only records payments. It never sends money.
+- **A payment can be undone** with a reason and stays on the list. A paid bill can't be voided, and its amount, supplier and company can't change, until its payment is undone.
+- **Credit notes** can be used on a bill of the same supplier and company, in full or in part, also one from before payments were recorded.
+- **Monthly costs** say how much VAT they have, on which day they are paid and how often. A day that nobody filled in is shown as "Not filled in". That is for the cash flow that comes later; the profit does not change.
+- **A fourth first screen, "To do"**, for whoever keeps the books: what is missing, bills to pay, event invoices that are owed, and ended months that can be closed.
+- "Next 14 days" lists every bill due in those days that isn't paid, whichever month it counts in.
+- Three new permissions, for purchases and cash flow, are prepared and used by nothing yet.
+
 ## Finance Part 2: new first screens and a shorter menu (27/12/2026, not live yet)
 
 Owner approved 27/12/2026. One database change, `20270112100005_fin_views.sql`, run only on a local copy so far.

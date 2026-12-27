@@ -12,12 +12,17 @@ import {
   lineSchema,
   nothingSpentSchema,
   openDaySchema,
+  owedSchema,
+  payBillsSchema,
+  paymentsFromSchema,
   regularCostSchema,
   releaseSchema,
   reopenSchema,
   salesSchema,
   sourceSchema,
   stepSchema,
+  undoPaymentSchema,
+  useCreditSchema,
   voidSchema,
 } from "./schemas";
 import { penceToInput } from "./money";
@@ -49,6 +54,79 @@ export async function voidBill(_: ActionResult, fd: FormData): Promise<ActionRes
     });
     if (error) return refuse(error, t);
     return { message: t("costs.voided") };
+  });
+}
+
+/** Records payments that somebody made, all of them or none. Taventra never sends money. */
+export async function payBills(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
+    const { paidOn, method, reference, items } = await read(fd, payBillsSchema, t);
+    const { data, error } = await supabase.rpc("fin_pay_bills", {
+      p_org: ws.organisation.id,
+      p_paid_on: paidOn,
+      p_method: method,
+      p_reference: reference,
+      p_items: items,
+    });
+    if (error) return refuse(error, t);
+    return {
+      message: fd.get("back") ? t("costs.pay.savedBack") : t("costs.pay.saved", { count: data }),
+    };
+  });
+}
+
+export async function useCredit(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
+    const { credit, bill, amount, creditSeen, billSeen } = await read(fd, useCreditSchema, t);
+    const { error } = await supabase.rpc("fin_use_credit", {
+      p_org: ws.organisation.id,
+      p_credit: credit,
+      p_bill: bill,
+      p_amount: amount!,
+      p_credit_seen: creditSeen,
+      p_bill_seen: billSeen,
+    });
+    if (error) return refuse(error, t);
+    return { message: t("costs.credit.saved") };
+  });
+}
+
+export async function undoPayment(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
+    const { id, reason } = await read(fd, undoPaymentSchema, t);
+    const { error } = await supabase.rpc("fin_reverse_payment", {
+      p_org: ws.organisation.id,
+      p_id: id,
+      p_reason: reason,
+    });
+    if (error) return refuse(error, t);
+    return { message: t("costs.undo.saved") };
+  });
+}
+
+/** A bill from before payments were recorded counts as paid, unless somebody says otherwise. */
+export async function setOwed(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
+    const { id, owed } = await read(fd, owedSchema, t);
+    const { error } = await supabase.rpc("fin_mark_unpaid", {
+      p_org: ws.organisation.id,
+      p_bill: id,
+      p_owed: owed,
+    });
+    if (error) return refuse(error, t);
+    return { message: t(owed ? "costs.owed.savedOwed" : "costs.owed.savedPaid") };
+  });
+}
+
+export async function savePaymentsFrom(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, "finance.manage", async ({ ws, supabase, t }) => {
+    const { paymentsFrom } = await read(fd, paymentsFromSchema, t);
+    const { error } = await supabase.rpc("fin_save_settings", {
+      p_org: ws.organisation.id,
+      p: { payments_from: paymentsFrom },
+    });
+    if (error) return refuse(error, t);
+    return { message: t("setup.saved") };
   });
 }
 

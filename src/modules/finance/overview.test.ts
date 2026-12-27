@@ -4,7 +4,7 @@ import messages from "@/messages/en-GB.json";
 import sheet from "../../../scripts/local-app/finance-example.json";
 import { foodMargin, KEY_FIGURES, WHYS, type KeyKey } from "./key-figures";
 import { keySections, leftOut, planWord, whyWords } from "./key-words";
-import { againstOf, dueSoon, groupOf, OVERVIEW_ROWS, hiddenReasons } from "./overview";
+import { againstOf, groupOf, OVERVIEW_ROWS, hiddenReasons } from "./overview";
 import type { Say } from "./pl-words";
 import { buildView, type PlView } from "./profit-loss";
 import { LINE_KEYS, lineSection, type Area, type FinRow, type LineKey } from "./statement";
@@ -111,26 +111,6 @@ it("food margin beside the budget", () => {
   expect(
     foodMargin(view(HOUSE.filter((r) => r.line !== "sales_food_drink")), null).now.why?.key,
   ).toBe("no_sales");
-});
-
-it("bills due soon, the first one first, without credit notes and bills that were taken back", () => {
-  const bill = (id: string, due_date: string | null, over = {}) => ({
-    id,
-    due_date,
-    voided_at: null,
-    is_credit: false,
-    ...over,
-  });
-  const list = [
-    bill("late", "2026-12-25"),
-    bill("b", "2027-01-25"),
-    bill("a", "2026-12-26"),
-    bill("far", "2027-01-26"),
-    bill("none", null),
-    bill("credit", "2027-01-01", { is_credit: true }),
-    bill("void", "2027-01-01", { voided_at: "2026-12-01" }),
-  ];
-  expect(dueSoon(list, "2026-12-26", "2027-01-25").map((b) => b.id)).toEqual(["a", "b"]);
 });
 
 describe("the words of the key figures", () => {

@@ -92,6 +92,8 @@ export type FinanceSetup = {
     site_profit_leaves_out: (typeof SITE_PROFIT)[number][];
     /** The first screen of a role, by the id of the role: a layout, never access (views.ts). */
     first_views: Record<string, string>;
+    /** From this month the business records which bills are paid; null: it doesn't. */
+    payments_from: string | null;
     set_up_at: string | null;
     steps_done: string[];
   };

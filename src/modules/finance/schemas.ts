@@ -3,6 +3,7 @@ import { LEFT_OUT, MATCH_LINES } from "./import/match";
 import { ACCOUNTS_MAX_ROWS } from "./import/parse";
 import { addMonths, monthOf } from "./months";
 import { parsePercent, parsePounds } from "./money";
+import { PAY_METHODS, PAY_MOST } from "./payments";
 import {
   ACCOUNTS_IN,
   DATA_IN,
@@ -63,6 +64,9 @@ const pounds = (message: string, { min }: { min: number }) =>
       return read.pence;
     });
 const cost = pounds("amount", { min: 1 }).refine((v) => v !== null, "amount");
+
+const whole = (message: string, min: number, max: number) =>
+  optional(z.coerce.number(message).int(message).min(min, message).max(max, message));
 
 const line = z
   .enum(LINE_KEYS as [string, ...string[]], "line")
@@ -153,9 +157,15 @@ export const regularCostSchema = z
     from: month("firstMonth"),
     to: optional(month("months")),
     people,
+    vat: pounds("vat", { min: 0 }),
+    payDay: whole("payDay", 1, 31),
+    payEvery: optional(z.enum(["1", "3", "6", "12"], "payEvery")),
+    payMonth: whole("payMonth", 1, 12),
   })
   .transform((v, ctx) => {
     if (v.to && v.to < v.from) ctx.addIssue({ code: "custom", message: "months" });
+    const every = Number(v.payEvery ?? 1);
+    if (every > 1 && v.payMonth === null) ctx.addIssue({ code: "custom", message: "payMonth" });
     return {
       id: v.id,
       company_id: v.companyId,
@@ -167,10 +177,54 @@ export const regularCostSchema = z
       from_month: v.from,
       to_month: v.to,
       people: isTypedPay(v.line) ? v.people : null,
+      vat_pence: v.vat ?? 0,
+      pay_day: v.payDay,
+      pay_every: every,
+      pay_month: every > 1 ? v.payMonth : null,
     };
   });
 
 export const endCostSchema = z.object({ id: z.uuid(), lastMonth: month("lastMonth") });
+
+// Payments of bills ----------------------------------------------------------------------
+
+const payItem = z.object({
+  bill_id: z.uuid(),
+  amount_pence: z.number().int().min(1),
+  /** The version of the bill that the person saw. */
+  seen: z.string().max(40),
+});
+export const payBillsSchema = z.object({
+  paidOn: day("paidOn"),
+  method: z.enum(PAY_METHODS, "payMethod"),
+  reference: optional(z.string().max(80, "payReference")),
+  items: z.string("payItems").transform((v, ctx) => {
+    let sent: unknown;
+    try {
+      sent = JSON.parse(v);
+    } catch {}
+    const many = Array.isArray(sent) && sent.length > PAY_MOST;
+    const items = z.array(payItem).min(1).max(PAY_MOST).safeParse(sent);
+    if (items.success) return items.data;
+    ctx.addIssue({ code: "custom", message: many ? "payMany" : "payItems" });
+    return z.NEVER;
+  }),
+});
+export const useCreditSchema = z.object({
+  credit: z.uuid("creditPick"),
+  bill: z.uuid("creditPick"),
+  /** The versions of both that the person saw. */
+  creditSeen: z.string().min(1).max(40),
+  billSeen: z.string().min(1).max(40),
+  amount: pounds("payAmount", { min: 1 }).refine((v) => v !== null, "payAmount"),
+});
+export const undoPaymentSchema = z.object({
+  id: z.uuid(),
+  reason: z.preprocess(blank, z.string("undoReason").min(2, "undoReason").max(300, "undoReason")),
+});
+export const owedSchema = z.object({ id: z.uuid(), owed: tick });
+/** Empty: which bills are paid is not recorded. */
+export const paymentsFromSchema = z.object({ paymentsFrom: optional(month("paymentsFrom")) });
 
 // Sales of a month -----------------------------------------------------------------------
 

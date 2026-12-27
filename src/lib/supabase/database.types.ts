@@ -3282,7 +3282,13 @@ export type Database = {
       fin_save_bill: { Args: { p_org: string; p: Json }; Returns: string };
       fin_void_bill: { Args: { p_org: string; p_id: string; p_reason: string }; Returns: undefined };
       fin_bills: {
-        Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
+        Args: {
+          p_org: string;
+          p_location: string | null;
+          p_from: string | null;
+          p_to: string | null;
+          p_list?: string;
+        };
         Returns: {
           id: string;
           location_id: string | null;
@@ -3308,6 +3314,50 @@ export type Database = {
           void_reason: string | null;
           seen: string;
           people: number | null;
+          paid_pence: number | null;
+          left_pence: number | null;
+          pay_state: string | null;
+        }[];
+      };
+      fin_pay_bills: {
+        Args: {
+          p_org: string;
+          p_paid_on: string;
+          p_method: string;
+          p_reference: string | null;
+          p_items: Json;
+        };
+        Returns: number;
+      };
+      fin_use_credit: {
+        Args: { p_org: string; p_credit: string; p_bill: string; p_amount: number; p_credit_seen: string; p_bill_seen: string };
+        Returns: string;
+      };
+      fin_reverse_payment: {
+        Args: { p_org: string; p_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      fin_mark_unpaid: {
+        Args: { p_org: string; p_bill: string; p_owed?: boolean };
+        Returns: undefined;
+      };
+      fin_bill_payments: {
+        Args: { p_org: string; p_bill: string };
+        Returns: {
+          id: string;
+          bill_id: string | null;
+          paid_on: string;
+          amount_pence: number;
+          method: string;
+          reference: string | null;
+          credit_bill_id: string | null;
+          other_reference: string | null;
+          recorded_by: string | null;
+          recorded_at: string;
+          reversed_at: string | null;
+          reversed_by: string | null;
+          reversed_reason: string | null;
+          hidden: boolean;
         }[];
       };
       fin_save_regular_cost: { Args: { p_org: string; p: Json }; Returns: string };
@@ -3329,6 +3379,10 @@ export type Database = {
           to_month: string | null;
           replaced_by: string | null;
           people: number | null;
+          vat_pence: number | null;
+          pay_day: number | null;
+          pay_every: number;
+          pay_month: number | null;
         }[];
       };
       fin_save_sales: {

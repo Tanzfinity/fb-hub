@@ -202,6 +202,11 @@ begin
     'fin_save_regular_cost select public.fin_save_regular_cost(@org, jsonb_build_object(''location_id'', @loc, ''name'', ''Temps'', ''line'', ''agency'', ''area'', ''spa'', ''net_pence'', 1073741824, ''from_month'', ''2026-06-01''))',
     'fin_save_regular_cost select public.fin_save_regular_cost(@org, jsonb_build_object(''name'', ''Temps'', ''line'', ''agency'', ''area'', ''shared'', ''net_pence'', 1073741824, ''from_month'', ''2026-06-01''))',
     'fin_void_bill select public.fin_void_bill(@org, @bill, ''not ours'')',
+    -- what is paid never moves a figure
+    'fin_save_settings select public.fin_save_settings(@org, ''{"payments_from": "2026-05-01"}'')',
+    'fin_pay_bills select public.fin_pay_bills(@org, ''2026-06-02'', ''bank'', null, (select jsonb_agg(jsonb_build_object(''bill_id'', b.id, ''amount_pence'', 1000, ''seen'', b.seen)) from (select * from public.fin_bills(@org, null, null, null, ''owed'') order by random() limit 1) b))',
+    'fin_use_credit select public.fin_use_credit(@org, @bill, @bill, 1000, ''x'', ''x'')', 'fin_mark_unpaid select public.fin_mark_unpaid(@org, @bill)',
+    'fin_reverse_payment select public.fin_reverse_payment(@org, (select p.id from public.fin_bill_payments(@org, @bill) p where p.reversed_at is null limit 1), ''not paid'')',
     'fin_end_regular_cost select public.fin_end_regular_cost(@org, @cost, ''2026-05-01'')',
     'fin_save_sales select public.fin_save_sales(@org, @loc, ''sales_food_drink'', ''2026-06-01'', 500000)',
     'fin_set_nothing_spent select public.fin_set_nothing_spent(@org, @loc, ''laundry'', ''2026-06-01'')', 'fin_set_nothing_spent select public.fin_set_nothing_spent(@org, @loc, ''agency'', ''2026-06-01'')',

@@ -89,6 +89,9 @@ export const PERMISSIONS = [
   "finance.budget",
   "finance.approve_budget",
   "finance.manage",
+  "finance.capex",
+  "finance.approve_capex",
+  "finance.cash",
   "finance.wage_totals",
 ] as const;
 

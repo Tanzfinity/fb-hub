@@ -26,6 +26,7 @@ import { gates } from "../_dashboard/gates";
 import { Ahead } from "./_week/ahead";
 import { ViewSwitch } from "@/modules/finance/components/dash/view-switch";
 import { WeekHead, WeekView } from "./_week/week-view";
+import { WorkHead, WorkView } from "./_work/work-view";
 import { loadMonth, loadSetup } from "@/modules/finance/data";
 import {
   BESIDE_ACCOUNTS,
@@ -104,7 +105,7 @@ export default async function FinancePage({
   const own = (here.find((l) => l.id === current?.id) ?? here[0])?.id;
   const asked = placeFrom(setup, sp.property, current?.id);
   const place: string | null | undefined =
-    view === "business"
+    view === "business" || view === "work"
       ? null
       : view === "week"
         ? (here.find((l) => l.id === sp.property)?.id ?? own)
@@ -134,6 +135,19 @@ export default async function FinancePage({
   const key = `${view} ${month} ${place} ${monday}`;
   const shown = !nothing && place !== undefined;
   const steady = <Skeleton className="h-44 rounded-(--radius-box)" />;
+  const stillNeeded = (
+    <section aria-labelledby="missing" className="flex flex-col gap-4">
+      <h2 id="missing" className="scroll-mt-24 text-xl font-bold">
+        {t("missingTitle", { month: formatMonth(month) })}
+      </h2>
+      <Suspense
+        key={`${month} ${place}`}
+        fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}
+      >
+        <Missing ws={ws} setup={setup} place={place ?? null} month={month} now={now} />
+      </Suspense>
+    </section>
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -147,8 +161,8 @@ export default async function FinancePage({
                 label={tf("dash.views.label")}
                 views={views.map((v) => ({
                   href:
-                    v === "business"
-                      ? `${base}?view=business&month=${ym}`
+                    v === "business" || v === "work"
+                      ? `${base}?view=${v}&month=${ym}`
                       : `${base}?view=${v}${v === "month" ? `&month=${ym}` : ""}${place && here.length > 1 ? `&property=${place}` : ""}`,
                   label: tf(`dash.views.${v}`),
                   active: v === view,
@@ -192,6 +206,8 @@ export default async function FinancePage({
                   <Suspense key={key} fallback={steady}>
                     {view === "week" ? (
                       <WeekHead {...{ ws, monday, today, elsewhere }} place={place!} />
+                    ) : view === "work" ? (
+                      <WorkHead {...{ ws, setup, month, now, base }} />
                     ) : (
                       <MonthHead {...{ ws, setup, place, month, now, base }} />
                     )}
@@ -212,6 +228,7 @@ export default async function FinancePage({
         )
       ) : (
         <>
+          {view === "work" ? stillNeeded : null}
           {shown ? (
             <Suspense
               key={key}
@@ -223,6 +240,8 @@ export default async function FinancePage({
                   place={place!}
                   from={setup.settings.needs_you_from_pence}
                 />
+              ) : view === "work" ? (
+                <WorkView {...{ ws, setup, month, now, base }} />
               ) : view === "business" ? (
                 <BusinessView {...{ ws, setup, place: null, month, now, base }} />
               ) : (
@@ -231,7 +250,11 @@ export default async function FinancePage({
                   ahead={
                     at && month === now ? (
                       <Suspense fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}>
-                        <Ahead {...{ ws, today, elsewhere }} place={at} />
+                        <Ahead
+                          {...{ ws, today, elsewhere }}
+                          place={at}
+                          recorded={setup.settings.payments_from !== null}
+                        />
                       </Suspense>
                     ) : undefined
                   }
@@ -241,19 +264,7 @@ export default async function FinancePage({
           ) : (
             <Alert tone="info">{tf("dash.closedThen", { month: formatMonth(month) })}</Alert>
           )}
-          {view === "week" ? null : (
-            <section aria-labelledby="missing" className="flex flex-col gap-4">
-              <h2 id="missing" className="scroll-mt-24 text-xl font-bold">
-                {t("missingTitle", { month: formatMonth(month) })}
-              </h2>
-              <Suspense
-                key={`${month} ${place}`}
-                fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}
-              >
-                <Missing ws={ws} setup={setup} place={place ?? null} month={month} now={now} />
-              </Suspense>
-            </section>
-          )}
+          {view === "week" || view === "work" ? null : stillNeeded}
         </>
       )}
       <FootNote />

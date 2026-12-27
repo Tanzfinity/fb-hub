@@ -44,15 +44,3 @@ export function hiddenReasons(views: (PlView | null | undefined)[]): string[] {
   );
   return HIDDEN_REASONS.filter((r) => found.has(r));
 }
-
-/** Bills whose last day to pay comes soon, the first one first. Credit notes are not to be paid. */
-export function dueSoon<
-  B extends { due_date: string | null; voided_at: string | null; is_credit: boolean },
->(bills: B[], today: string, until: string): B[] {
-  return bills
-    .filter(
-      (b) =>
-        !b.voided_at && !b.is_credit && b.due_date && b.due_date >= today && b.due_date <= until,
-    )
-    .sort((a, b) => a.due_date!.localeCompare(b.due_date!));
-}
