@@ -210,6 +210,7 @@ export default async function StockPage({
                 href={`${base}/items/${item.id}`}
                 title={item.name}
                 fullTitle
+                phoneFit
                 meta={[
                   t(`categories.${item.category}`),
                   item.storage_area,

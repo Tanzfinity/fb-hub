@@ -2,7 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Finance: a month's wage totals are shown once (26/12/2026, not live yet)
+## Finance Part 1 goes live (27/12/2026)
+
+- **Finance is ready to switch on for a business:** set-up, monthly sales, bills and monthly costs, accounts from a spreadsheet, profit and loss, budgets, overview and key figures. It stays off until a business is given it and switches it on. The sections below say what is in it.
+- Ten database changes: `20270110100010_fin_module.sql` to `20270110100100_fin_key_figures.sql`.
+- The owner accepted on 27/12/2026 that somebody with "See wage totals" could work out one person's pay by comparing months. The page where it is given warns of it.
+- CAPEX, cash flow and the later parts are not in it.
+
+## Finance: a month's wage totals are shown once (26/12/2026)
 
 Owner approved 26/12/2026: wage totals show to people without pay access only after somebody with pay access has closed the month. This replaces the earlier choice of showing them straight away.
 
@@ -21,11 +28,11 @@ Owner approved 26/12/2026: wage totals show to people without pay access only af
 - **Beside agency staff**, a month that can't be closed says that other people belong to the property, and what to do.
 - **The employer pension percentage** is on the set-up page under "Wage totals". Only somebody who can see pay can change it; others see it with the reason.
 - **Before wages go to the Rota**, the page warns that everybody who plans the rota sees them, so they should be planned figures.
-- **The warning beside "See wage totals"** says that comparing months can show what one person is paid, and which other changes make it easiest. Whether more is needed awaits the owner's decision.
+- **The warning beside "See wage totals"** says that comparing months can show what one person is paid, and which other changes make it easiest. The owner accepted the rest of this risk on 27/12/2026.
 - **"On budget" needs a budget**: a line that neither the records nor the budget have says "Not compared".
-- The fingerprints of each person's pay and the ids kept with a closed month are gone. `20270110100020` to `060`, `090` and `100`, not live, were changed.
+- The fingerprints of each person's pay and the ids kept with a closed month are gone. `20270110100020` to `060`, `090` and `100` were changed before release.
 
-## Finance: wage totals come with the closed month (26/12/2026, not live yet)
+## Finance: wage totals come with the closed month (26/12/2026)
 
 - **People with "See wage totals" who can't see pay read a fixed copy.** When somebody who can see pay closes a month, its wages are stored as totals of enough people. These readers see that copy and nothing else: no change to settings, modules, properties, departments, bills or hours moves it. Before, the totals were worked out again each time, and a change followed by a second look could give one person's pay away.
 - **An open month says so**: "Wage totals show once somebody who can see pay has closed the month." The profit, prime cost, hours and every other figure with wages in follow the same rule.
@@ -33,16 +40,16 @@ Owner approved 26/12/2026: wage totals show to people without pay access only af
 - **Reopening** a month whose totals were shown, and closing it again, need pay access.
 - **Only people whose pay is in a total count** towards its smallest group.
 - **With one property chosen**, "Still needed" on the overview lists that property only.
-- `20270110100020`, `040`, `050`, `060`, `090` and `100`, not live, were changed for it. The live hiding, its tables and its triggers are gone.
+- `20270110100020`, `040`, `050`, `060`, `090` and `100` were changed before release for it. The live hiding, its tables and its triggers are gone.
 
-## Finance: three corrections (26/12/2026, not live yet)
+## Finance: three corrections (26/12/2026)
 
 - **Rooms to sell**: saving an earlier start date no longer removes the later ones. Under Settings, Integrations, each saved date is listed, to change or remove.
 - **A closed month asks for nothing**, also when its records are deleted or a budget gets a new line. The overview says instead that records changed since, and that reopening the month takes them in.
 - **"Cost of a room sold" and prime cost** say that nothing is entered for wages when that is the reason, not that wages are "in one sum for several parts".
-- `20270110100100`, not live, was changed for it.
+- `20270110100100` was changed before release for it.
 
-## Finance: a cost nobody entered is never good news (26/12/2026, not live yet)
+## Finance: a cost nobody entered is never good news (26/12/2026)
 
 - **A cost that the budget has and nobody entered** says "None entered", or "Nothing entered in" with the months. That line, and every total with it in, has no difference and no better or worse: on the overview, in the profit and loss, in the status of a property and in downloads. It is listed under "Still needed".
 - **"Nothing was spent"**: one button beside a missing cost says that it was £0 this month, and can be undone while the month is open.
@@ -52,31 +59,31 @@ Owner approved 26/12/2026: wage totals show to people without pay access only af
 - **"Wages over budget"** is only for wages over budget. A higher share because sales fell has its own words.
 - **TRevPAR and GOPPAR of the whole business** name a property without rooms, whose sales and costs are in them.
 - Rooms sold are rounded once.
-- `20270110100030`, `040`, `060`, `090` and `100`, not live, were changed for it.
+- `20270110100030`, `040`, `060`, `090` and `100` were changed before release for it.
 
-## Finance: one person's pay can't be worked out by a change (26/12/2026, not live yet)
+## Finance: one person's pay can't be worked out by a change (26/12/2026)
 
 - **Nothing that somebody without pay access can do in Finance gives a small group's pay away.** An agency's bill of 1p, or another source for agency staff, used to take the clocked agency workers out of the wage total; with one worker, the difference was their pay. The total now shows only with enough agency workers, or none.
 - **Only somebody who can see pay chooses where wages and agency staff come from.** A change of what a department is, outside Finance, no longer moves its pay to another part, unless the person can see pay.
 - **Hours worked** are given only for a property whose wage total the person is shown.
 - **The properties on the overview add up**: what the business itself pays has a row of its own.
 - **On a phone, the open tab stays on screen** when the phone is turned too, in every row of tabs.
-- `20270110100020`, `060`, `090` and `100`, not live, were changed for it. A new suite, `fin_pay_switches_test.sql`, tries every action.
+- `20270110100020`, `060`, `090` and `100` were changed before release for it. A new suite, `fin_pay_switches_test.sql`, tries every action.
 
-## Finance: overview and key figures (26/12/2026, not live yet)
+## Finance: overview and key figures (26/12/2026)
 
 - **Finance opens with an overview**: sales, EBITDA with its margin, wages and the food and drink margin for a month, the way from sales to EBITDA beside the budget, each property with its status, what needs you, and bills due in the next 30 days. What a month still needs is further down.
 - **Key figures**: room rate, RevPAR, spend per head, prime cost, sales for each hour, EBITDA and its margin, break-even and more, each with its formula and the budget. A figure without all its records is left out, with the reason. Excel, CSV and PDF downloads.
 - **Pay stays hidden** in every one of these figures, and so do the hours worked.
 - **Budget and records in different parts of the business** say "Can't be compared" with the reason, instead of better or worse, also when only one property has the cost elsewhere.
 - **Budgets, after the second check of the sums**: every budgeted line shows in the profit and loss, so the lines always add up to the totals; a cost that the properties and the business each pay is counted once, and the page says what the properties have and what to type; rises are never lost in a chain of copies; an old page can't mark a part ready after a line was removed.
-- One database change, **not live yet**: `20270110100100_fin_key_figures`. `040`, `050`, `080` and `090`, also not live, were changed for it.
+- One database change: `20270110100100_fin_key_figures`. `040`, `050`, `080` and `090` were changed before release for it.
 - For testing: a complete example business (`scripts/local-app/seed-finance.sh`). Its month is worked out by hand in `docs/FINANCE_EXAMPLE_MONTH.md` and the same to the penny in the database, from the sales down and from the net profit up.
 - New guide in the Help Centre: Read the Finance overview and key figures.
 
-## Finance: budgets (26/12/2026, not live yet)
+## Finance: budgets (26/12/2026)
 
-- One database change, **not live yet**: `20270110100090_fin_budgets` (yearly budgets with drafts, department parts, sending and approving, and an offer of the wages to the Rota). `20270110100080`, also not live, learned the download of a budget.
+- One database change: `20270110100090_fin_budgets` (yearly budgets with drafts, department parts, sending and approving, and an offer of the wages to the Rota). `20270110100080` learned the download of a budget.
 - **Finance → Budgets**: start from the year before, another budget, a spreadsheet or nothing; work sales out from rooms sold and room rate, covers, events or treatments; add price and pay rises; ask departments for their part; send, approve or return; compare two versions; download and upload.
 - **An approved budget can't be changed**: a new version says why. Nobody approves their own budget unless nobody else can, and then the record says so.
 - **The profit and loss shows the approved budget and the difference**, on the screen and in files.
@@ -86,15 +93,15 @@ Owner approved 26/12/2026: wage totals show to people without pay access only af
 - **After the security review**: a copy keeps everybody who made its figures, so they can't approve it themselves; an old page can't approve, return, send or delete other figures; the number of people isn't carried to another place; mixed wages aren't offered to the Rota; and the business's own pay stays hidden while anybody has a pay rate.
 - **After the check of the sums**: a business budget made from its properties keeps what they budgeted and asks, on lines of its own, only for what the business pays itself; when the year of a business changes, each month uses one approved budget, the one approved last, and the page says which; a copy for a later year starts after the rises of the old one; a property's copy leaves out company tax and says so; the page names the months that came from an earlier year. In the profit and loss, a budgeted line with nothing entered has its whole budget as the difference, so the rows add up to the totals; every difference says better or worse; and a line without a budget says "Not in the budget". A budgeted cost that nothing was spent on is always in the profit and loss, on screen and in files, so the lines add up. A part of the business whose wages are budgeted in another part says "Can't be compared".
 
-## Finance: five corrections (26/12/2026, not live yet)
+## Finance: five corrections (26/12/2026)
 
 - **The wages of the business itself stay hidden for good** in a month where a property ever had pay, for people who can't see pay. Moving start dates or shifts away no longer opens them.
 - **A share of sales is rounded once**, on the screen and in files: £14,899.67 of £17,000.00 is 87.6%, not 87.7%.
 - **The Finance report under Reports** covers whole months, 12 at most. Its file name and its record of the download now say those months and that place, not the days asked for. While the figures are being worked out it says so, instead of an error page.
 - Messages say "closed" for a month, never "locked".
-- No new database change: `20270110100030` to `20270110100080`, **not live yet**, were changed (`private.fin_pay_months` is new in `040`).
+- No new database change: `20270110100030` to `20270110100080` were changed before release (`private.fin_pay_months` is new in `040`).
 
-## Finance: the profit and loss (26/12/2026, not live yet)
+## Finance: the profit and loss (26/12/2026)
 
 - **A page for the profit and loss**, for one month or the year so far, one property or the whole business, and one part of the business (rooms, food and drink, events, spa, other). Every line has its amount, its share of sales, and the same months a year before. EBITDA always shows its amount and its margin; gross profit, GOP, profit before tax and net profit do too.
 - **Never a blank or £0 for something unknown.** The page says Missing, Not connected, Choose a source, Paid by the business, Not matched, Not complete, Estimate or Hidden, with the reason. A profit names the lines it still needs. Without sales the margin is "n/a".
@@ -104,9 +111,9 @@ Owner approved 26/12/2026: wage totals show to people without pay access only af
 - **Days you were closed** can be marked with a reason, so nobody asks for their takings. This replaces typing £0.
 - **Downloads** as Excel, CSV and PDF, from the page and under Reports (a new group, Finance). They are made from the same rows as the page, for the person who downloads them, so they hide the same. Each one is recorded, without amounts.
 - **The year before comes after the rest**, so a slow answer never holds the page back; if it fails, the page says so.
-- A help guide with pictures. One database change, **not live yet**: `20270110100080_fin_report_export` (`log_export()` knows the profit and loss).
+- A help guide with pictures. One database change: `20270110100080_fin_report_export` (`log_export()` knows the profit and loss).
 
-## Finance: "See wage totals" (26/12/2026, not live yet)
+## Finance: "See wage totals" (26/12/2026)
 
 - **A new permission, "See wage totals"** (`finance.wage_totals`). Only the Owner role has it to start with. Only somebody with full owner access can add it to a role, or invite or move somebody into a role that has it. The database checks this. Somebody who manages roles and has it can take it off. The warning beside it says that it also reaches people already invited to the role. A new role that starts from another one does not take it along.
 - **The page of a role warns** that by comparing wage totals over time, somebody could work out what one person is paid.
@@ -118,9 +125,9 @@ Owner approved 26/12/2026: wage totals show to people without pay access only af
 - **Locking a month no longer keeps what each person cost.** Locking itself works as before. Two-step sign-in and property limits have not changed.
 - **Uploading accounts:** the tick "for that month only" now holds only for the file, the place and the months it named. If any of them changes before you save, you are asked to check the file again. A file with several months shows each account month by month, so an amount cut at its comma can be seen.
 - **On a phone, the words at the end of a row** go under its text when there is no room beside it, and amounts stay in one piece. This is for Finance only; other pages look as before.
-- No new database change: `20270110100010` to `20270110100060`, **not live yet**, were changed.
+- No new database change: `20270110100010` to `20270110100060` were changed before release.
 
-## Finance: accounts from a spreadsheet (26/12/2026, not live yet)
+## Finance: accounts from a spreadsheet (26/12/2026)
 
 - **Upload a profit and loss from any accounting software** as Excel or CSV: one month, or a column for each month, for one property or the whole business. Brackets, minus signs, Cr and Dr, and separate debit and credit columns are read. Text files may use commas, semicolons or tabs, and a comma or a point before the pence, but never both ways in one file. A row with more cells than headings is refused by name, because an amount may be cut at its comma. Percentages are never read as money. The first sheet that can be seen is read, up to 5,000 rows, 24 months and 700 KB. The file is not kept.
 - **Checked before anything is saved.** Each month is compared with the file's own profit, and a difference has to be confirmed. Totals, results, blank rows and unused columns are never counted, and are listed with the reason.
@@ -132,9 +139,9 @@ Owner approved 26/12/2026: wage totals show to people without pay access only af
 - **One source for a month:** the accounts replace Taventra Hub's own records for that place and month, and are never added to them. The pages for sales and bills say so. Taking the accounts away brings the records back.
 - **A new file for a month replaces the earlier one**, which stays on the list. The same file twice changes nothing, a locked month is refused, and two people uploading at once cannot overwrite each other.
 - **Pay:** accounts hold wages, so only someone who manages Finance and can see pay can upload or match them. Others in Finance see that something is hidden, not the pay, the unmatched accounts or the profit.
-- A help guide with pictures. One database change, **not live yet**: `20270110100070_fin_import.sql`. `…020` to `…060`, also not live, were changed to make room for it.
+- A help guide with pictures. One database change: `20270110100070_fin_import.sql`. `…020` to `…060` were changed before release to make room for it.
 
-## Finance: the first screens (26/12/2026, not live yet)
+## Finance: the first screens (26/12/2026)
 
 - **A Finance menu**, seen only with permission to see finance and where the module is on. It is off for every business. Its pages ask for two-step sign-in.
 - **The start of Finance** shows how far the set-up is and what is missing at each property in a month. Each line opens the page where it is entered. It shows no wages and no profit.
@@ -154,7 +161,7 @@ Owner approved 26/12/2026: wage totals show to people without pay access only af
 - Three help guides with pictures.
 - The main menu is slightly tighter between 1024 and 1280 px, so that ten menus fit.
 
-## Finance: the database side of Part 1 (26/12/2026, not live yet)
+## Finance: the database side of Part 1 (26/12/2026)
 
 - **A monthly profit and loss for each property and for the whole business**, worked out from what Taventra already holds (sales, events, spa, stock, repairs, clocked hours and pay rates) plus the bills and regular costs a business types in.
 - **It works for a business with Finance and nothing else:** costs are typed as bills or monthly costs, and sales as one amount without VAT for each property, type of sales and month. Typed sales are one more source: they are never added to takings, events or treatments, and when a month has both the business chooses. Sales by day still need the Rota module. Anything not recorded says it is missing or not connected. It never counts as £0, and the month cannot be locked until it is entered, connected or marked as not used.
@@ -168,7 +175,15 @@ Owner approved 26/12/2026: wage totals show to people without pay access only af
 - **A month can be locked.** It keeps its figures, says when its records changed afterwards, and needs a reason to reopen. Days without takings must be confirmed first, and are kept with the lock.
 - **Net profit waits for depreciation, interest and tax**: entered, or marked as "none". Until then it says what is missing.
 - **Past events and treatments that nobody marked as completed** are pointed out beside the sales figure.
-- Six database changes, **not live yet**: `20270110100010_fin_module.sql` to `20270110100060_fin_periods.sql`.
+- Six database changes: `20270110100010_fin_module.sql` to `20270110100060_fin_periods.sql`.
+
+## Squeezed text on phones: more pages (26/12/2026)
+
+- **Event prices, Stock and event enquiries read properly on a phone.** A long price or stock level goes under the item's name, where it used to push the name into a thin column and break words in the middle. Short ones stay beside it.
+- On an enquiry, an email address, a name or a phone number that does not fit beside its label goes under it, on one line when it fits the full width.
+- **An audit's result, a task, an issue, a piece of equipment and a maintenance job do too.** A property, supplier, person or score that does not fit beside its name goes under it. Names were cut into pieces such as "Oak / mere / Hous / e", and a long section name on an audit pushed the page sideways.
+- On an audit, "Not answered" goes under its question where there is no room beside it. A long web address in the notes of an audit, a piece of equipment or a job no longer makes the page scroll sideways.
+- Nothing changes from 768 px up, and no words, colours or functions change. No database change.
 
 ## Crystal-clear phone buttons (26/12/2026)
 
