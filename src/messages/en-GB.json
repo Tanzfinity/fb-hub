@@ -1180,7 +1180,11 @@
         "performance": "Week, month and year compared",
         "workforceReports": "Hours, absence and staffing",
         "takings": "Sales by day, typed or from a till",
-        "financeCapex": "Big purchases used for over a year"
+        "financeCapex": "Big purchases used for over a year",
+        "financeCount": "Notes, coins and the card total",
+        "financeDays": "Check and sign each day's money",
+        "financeGross": "What is left after food and drink",
+        "financeHeld": "Deposits, vouchers and tips"
       },
       "close": "Close menu",
       "tiles": "Areas",
@@ -20801,6 +20805,8 @@
         "lowestWhen": "The lowest day is {day}, when {part}."
       },
       "needs": {
+        "events_off": "deposits for events",
+        "spa_off": "spa vouchers",
         "sales": "sales",
         "wages": "wages",
         "vat": "VAT",
@@ -20979,6 +20985,8 @@
         "balance": "The bank balance of every account.",
         "balance_old": "Your balance is of {detail}, {n} days ago. A new one makes the forecast better.",
         "lowest": "The least you want to keep in the bank.",
+        "events_off": "Not connected, so not known: deposits for events. Events is off, and there is money held in it.",
+        "spa_off": "Not connected, so not known: spa vouchers. Spa is off, and there is money held in it.",
         "sales": "Sales. There is no budget and no sales to go by.",
         "no_last_year": "Last year's sales are not here, so it uses your last 8 weeks. It doesn't know your quiet season.",
         "sales_old": "{detail} has no sales for the last {n} days. They count as £0 and make the forecast lower.",
@@ -22014,6 +22022,8 @@
         "unpricedMeta": "Price not recorded, value left used: {amount}. Record what was paid in Spa",
         "noSale": "Deposits of {count, plural, one {# event} other {# events}} without a sale",
         "noSaleMeta": "{amount}. Cancelled, or over and never confirmed. It stays held until somebody records in Events that it was given back or kept",
+        "owed": "Money to give back",
+        "owedMeta": "{amount} is owed back by a credit note. It is held until you give it back. The cash flow counts it as given back today, so it holds {amount} less",
         "missing": "Nobody has written it down. Type £0 if you hold none",
         "partly": "Some properties have written nothing down",
         "elsewhere": "Spa vouchers for every property",
