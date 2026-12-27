@@ -9944,6 +9944,37 @@
             "body": "The <b>Profit and loss</b> shows the approved budget and the difference beside each amount, in words, such as “£120.00 over”. A cost that nobody entered isn't compared. The wages can also become the weekly labour budgets in the Rota, when somebody who can see pay accepts the offer on the budget's page. Everybody who plans the rota sees those, so a budget that started from last year's records never offers it: type a labour budget in the Rota instead."
           }
         }
+      },
+      "ask-for-and-follow-a-big-purchase": {
+        "title": "Ask for and follow a big purchase",
+        "summary": "CAPEX: ask for something the business will use for more than a year, get it approved, follow what it really costs, and keep the list of what the business owns.",
+        "steps": {
+          "list": {
+            "title": "See the year",
+            "body": "Open <b>Finance</b>, then <b>CAPEX</b>. The figures at the top <m>1</m> compare the approved budget with what the purchases are expected to cost. <b>Waiting for approval</b> <m>2</m> shows what needs a decision. Select a purchase to open it.",
+            "alt": "The CAPEX page, with the figures of the year and Waiting for approval highlighted."
+          },
+          "ask": {
+            "title": "Ask for a purchase",
+            "body": "Select <b>Ask for a purchase</b>. If it is in the approved budget, select it under <b>In the budget, not asked for yet</b> instead, so its name, month and amount are filled in. Say why it is needed, add the prices from suppliers and answer the questions about a repair. Then select <b>Save</b>, and <b>Send for approval</b> on the next page. The people who approve big purchases get a notice, without the amount."
+          },
+          "approve": {
+            "title": "Approve or refuse",
+            "body": "The page shows the year’s budget, what is already approved, this request, the other requests, and what would be left. You can’t approve your own request while somebody else can. If nobody else can, you are asked first and the history says so."
+          },
+          "follow": {
+            "title": "Follow the cost",
+            "body": "Add the orders and link the bills. The expected final cost is the bills, plus what is on order, plus what is still needed. An order that goes over the approved amount is refused: choose <b>Ask for more money</b>. A linked bill is kept out of the running costs."
+          },
+          "use": {
+            "title": "Put it to use and look back",
+            "body": "When it arrives, choose <b>It is in use</b> and the day. After 6 and 12 months, write down what it really brought in. When every bill is in, choose <b>Close it</b>."
+          },
+          "own": {
+            "title": "Keep a list of what the business owns",
+            "body": "In <b>Set-up</b>, <b>What you own</b>, choose the month the list starts. Then, in <b>CAPEX</b>, open <b>See everything</b> and add each item with its cost and the years it will be used. From that month, depreciation in the profit and loss comes from the list. When something is sold or scrapped, open it and say so. Your accountant decides the tax treatment."
+          }
+        }
       }
     }
   },
@@ -20008,6 +20039,8 @@
         "budget": "Budget for {year}",
         "budgetNone": "No budget",
         "budgetNoneNote": "None is approved for this year",
+        "budgetWhole": "It is for the whole business",
+        "budgetWithout": "Approved. {count, plural, one {# property has} other {# properties have}} no budget",
         "budgetNote": "Approved",
         "expected": "Expected final cost",
         "expectedNote": "Approved, ordered and in use",
@@ -20122,7 +20155,7 @@
         "today": "The same figure today",
         "todayHint": "A year, before it is bought. Somebody looks back at it later.",
         "lookBackBy": "Who looks back at it",
-        "lookBackHint": "6 and 12 months after it is in use.",
+        "lookBackHint": "6 and 12 months after it is in use. Choose somebody who can open CAPEX.",
         "nobody": "Nobody yet",
         "supplier": "Supplier",
         "amount": "Amount without VAT",
@@ -20238,6 +20271,7 @@
         "left": "Left if you approve it",
         "short": "Over the budget if you approve it",
         "noBudget": "There is no budget for this",
+        "budgetWhole": "The budget for {year} is for the whole business, so this property has none of its own.",
         "noBudgetYear": "No budget is approved for {year}, so there is nothing to compare with.",
         "today": "The figure today",
         "how": "How the benefit was worked out",

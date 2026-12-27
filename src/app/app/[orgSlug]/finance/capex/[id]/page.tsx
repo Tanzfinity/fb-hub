@@ -441,8 +441,11 @@ async function Decide({
   on: On;
   place: string;
 }) {
-  const year = await loadPurchaseYear(ws, p.location_id, p.planned_month);
-  const rows = await loadPurchases(ws, p.location_id, year.year);
+  const own = await loadPurchaseYear(ws, p.location_id, p.planned_month);
+  // The budget is for the whole business: somebody who covers it sees the request beside all of it.
+  const all = own.total === null && own.whole_budget && own.whole;
+  const year = all ? await loadPurchaseYear(ws, null, p.planned_month) : own;
+  const rows = await loadPurchases(ws, all ? null : p.location_id, year.year);
   const asks = p.stage === "asked";
   // The most it can cost: what is approved holds the money for surprises.
   const amount = asks ? p.cost_pence + p.contingency_pence : p.more_pence!;
@@ -455,7 +458,7 @@ async function Decide({
       heading="h2"
       tone="peach"
       title={asks ? t("decide.title") : t("more.waiting", { amount: formatPence(amount) })}
-      count={place}
+      count={all ? t("everyProperty") : place}
     >
       {!asks ? (
         <BoxBody>
@@ -469,7 +472,9 @@ async function Decide({
       ) : null}
       {year.total === null ? (
         <BoxBody>
-          <p className="font-semibold">{t("decide.noBudgetYear", { year: name })}</p>
+          <p className="font-semibold">
+            {t(year.whole_budget ? "decide.budgetWhole" : "decide.noBudgetYear", { year: name })}
+          </p>
         </BoxBody>
       ) : null}
       <FactRows
@@ -661,6 +666,14 @@ function Worth({ t, say, p, on }: { t: T; say: Say; p: PurchaseDetail; on: On })
                 : t("worth.lookBackWhen"),
             },
             { label: t("decide.lookBack"), value: p.look_back_name ?? t("decide.nobody") },
+            // What the look back is compared with; the box for the decision holds them before that.
+            p.stage !== "asked" &&
+              p.today_pence !== null && {
+                label: t("decide.today"),
+                value: formatPence(p.today_pence),
+              },
+            p.stage !== "asked" &&
+              !!p.benefit_how && { label: t("decide.how"), value: p.benefit_how },
             ...p.reviews.map((r) => ({
               label: t("review.months", { months: r.months }),
               value: formatPence(r.benefit_pence),

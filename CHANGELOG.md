@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 2: CAPEX, from the request to what the business owns (27/12/2026, not live yet)
+
+Three database changes, `20270112100030_fin_purchases.sql`, `20270112100040_fin_assets.sql` and `20270112100045_fin_capex_export.sql`, run only on a local copy so far.
+
+- **A CAPEX page in the Finance menu**, for one property or all: the budget for the year, the expected final cost, what is paid, what is over or under the budget, and what waits for approval. Purchases of earlier years that aren't finished are listed apart.
+- **Ask for a purchase**, from nothing or from a line of the approved budget: what it costs, why it is needed, prices from suppliers, what it brings in and how that was worked out, and questions that help to tell a repair from CAPEX.
+- **Approval**: the approver sees what would be left of the year's budget, or that there is no budget for it. Nobody approves their own request while somebody else can. More money than was approved needs a new approval.
+- **Orders and bills** make up the cost so far. A linked bill is never counted as a running cost as well.
+- **Time to pay back**, also when it brings in 30% less, and a look back after 6 and 12 months. Safety and upkeep are not judged that way.
+- **What the business owns**: cost, value today and years left of each item. Each business chooses in Set-up, "What you own", from which month depreciation comes from this list instead of being typed. Sold or scrapped items give a profit or loss on their own line below EBITDA.
+- **Compare the list with the accounts** of a year for each company, and download both lists in Excel, CSV or PDF. Every download is recorded.
+- People who only ask for purchases or approve them see CAPEX and nothing else of Finance.
+
 ## Finance Part 2: which bills are paid, and a screen for the finance team (27/12/2026, not live yet)
 
 Two database changes, `20270112100010_fin_p2_setup.sql` and `20270112100020_fin_payments.sql`, run only on a local copy so far.
@@ -13,7 +26,7 @@ Two database changes, `20270112100010_fin_p2_setup.sql` and `20270112100020_fin_
 - **Monthly costs** say how much VAT they have, on which day they are paid and how often. A day that nobody filled in is shown as "Not filled in". That is for the cash flow that comes later; the profit does not change.
 - **A fourth first screen, "To do"**, for whoever keeps the books: what is missing, bills to pay, event invoices that are owed, and ended months that can be closed.
 - "Next 14 days" lists every bill due in those days that isn't paid, whichever month it counts in.
-- Three new permissions, for purchases and cash flow, are prepared and used by nothing yet.
+- Three new permissions, for purchases and cash flow, are prepared.
 
 ## Finance Part 2: new first screens and a shorter menu (27/12/2026, not live yet)
 

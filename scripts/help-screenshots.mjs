@@ -976,7 +976,7 @@ async function signIn(browser, { device, as, signedOut, twoStep, property }) {
     addEventListener("DOMContentLoaded", () => {
       const style = document.createElement("style");
       style.textContent =
-        "[data-demo-banner]{display:none!important} footer.text-xs{visibility:hidden}";
+        "[data-demo-banner],nextjs-portal{display:none!important} footer.text-xs{visibility:hidden}";
       document.head.append(style);
     });
   });
@@ -1074,7 +1074,9 @@ async function main() {
         if (!wanted) continue;
 
         // The guide shows the product as a customer sees it, without the demo banner.
-        await page.addStyleTag({ content: "[data-demo-banner]{display:none!important}" });
+        await page.addStyleTag({
+          content: "[data-demo-banner],nextjs-portal{display:none!important}",
+        });
         await page.waitForTimeout(150);
         await hideLocalAddress(page);
         const { width, height } = DEVICES[shot.device].viewport;

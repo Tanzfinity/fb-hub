@@ -27,7 +27,12 @@ import { loadSetup } from "@/modules/finance/data";
 import { addMonths, formatMonth, monthOf } from "@/modules/finance/months";
 import { capexGate } from "@/modules/finance/open";
 import type { Say } from "@/modules/finance/pl-words";
-import { loadCapexCheck, loadOwned, loadPurchases } from "@/modules/finance/purchase-load";
+import {
+  loadCapexCheck,
+  loadOwned,
+  loadPurchase,
+  loadPurchases,
+} from "@/modules/finance/purchase-load";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -81,20 +86,31 @@ export default async function OwnedItemsPage({
       </div>
     );
 
-  const [items, bought] = await Promise.all([
+  const add = typeof sp.add === "string" ? sp.add : null;
+  const [items, bought, everything, one] = await Promise.all([
     loadOwned(ws, place),
     mayAsk ? loadPurchases(ws, null, year.year) : [],
+    mayAsk && place ? loadOwned(ws, null) : null,
+    // Of an earlier year perhaps, so not in the list.
+    mayAsk && add ? loadPurchase(ws, add) : null,
   ]);
-  const listed = new Set(items.map((i) => i.purchase_id));
-  const purchases = bought
-    .filter((p) => p.stage === "in_use" && p.in_use_from && !listed.has(p.id))
+  const listed = new Set((everything ?? items).map((i) => i.purchase_id));
+  const purchases = [
+    ...bought,
+    ...(one && !bought.some((b) => b.id === one.id)
+      ? [{ ...one, expected_pence: one.cost.expected }]
+      : []),
+  ]
+    .filter(
+      (p) => (p.stage === "in_use" || p.stage === "closed") && p.in_use_from && !listed.has(p.id),
+    )
     .map((p) => ({
       id: p.id,
       name: p.name,
       place: p.location_id ?? WHOLE_BUSINESS,
       area: p.area,
       in_use_from: p.in_use_from!,
-      cost_pence: p.billed_pence > 0 ? p.billed_pence : p.expected_pence || p.cost_pence,
+      cost_pence: p.expected_pence || p.cost_pence,
     }));
   const buying = buyingPlaces(places, year.whole, say("wholeBusiness"));
   const have = items.filter((i) => i.gone_on === null);
@@ -158,7 +174,8 @@ export default async function OwnedItemsPage({
                 orgSlug={slug}
                 places={buying}
                 purchases={purchases}
-                start={typeof sp.add === "string" ? sp.add : undefined}
+                listFrom={year.assets_from}
+                start={add ?? undefined}
               />
             </OpenRow>
           ) : null}
@@ -208,6 +225,7 @@ export default async function OwnedItemsPage({
                             places={buying}
                             purchases={[]}
                             item={i}
+                            listFrom={year.assets_from!}
                           />
                         </section>
                         <section className="flex flex-col gap-3">

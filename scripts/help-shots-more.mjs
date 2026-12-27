@@ -1098,6 +1098,13 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         { ...two, wide: true, property: undefined },
       ),
       shot(
+        // Also needs a budget with purchases and some requests at Fernhill.
+        "finance-capex",
+        "/finance/capex?property=all",
+        [css("dl"), heading("Waiting for approval")],
+        { ...two, wide: true, property: undefined },
+      ),
+      shot(
         "finance-key-figures",
         "/finance/key-figures?month=2026-11",
         [css("tr[data-figure=roomRate] th"), css("summary:has-text('Download')")],

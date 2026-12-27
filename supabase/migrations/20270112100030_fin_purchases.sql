@@ -166,6 +166,9 @@ begin
      or not exists (select 1 from private.fin_purchases p where p.id = new.purchase_id and p.organisation_id = new.organisation_id and p.location_id is not distinct from new.location_id)) then
     raise exception 'This bill belongs to a big purchase, so it stays CAPEX and at the same property. Take it off the purchase first.' using errcode = '22023';
   end if;
+  if private.fin_line_figure(new.line) is not distinct from 'wages' or exists (select 1 from private.fin_lines l where l.key = new.line and l.section = 'below') then
+    raise exception 'Wages, depreciation, interest and tax are not part of a purchase. Take the bill off the purchase first.' using errcode = '22023';
+  end if;
   return new;
 end;
 $$;
@@ -242,7 +245,7 @@ language sql stable security definer set search_path = '' as $$
   ),
   t as (
     select coalesce((select sum(b.net) from bills b), 0)::bigint as billed,
-      coalesce((select sum(greatest(0, o.net_pence - coalesce((select sum(b.net) from bills b where b.order_id = o.id), 0)))
+      coalesce((select sum(greatest(0, o.net_pence - coalesce((select sum(b.net) from bills b where b.order_id = o.id and b.net > 0), 0)))   -- a credit note puts nothing back on order
                 from private.fin_purchase_orders o where o.purchase_id = p.id and o.ended_at is null), 0)::bigint as on_order,
       case when s.pay_from is not null then coalesce((select sum(b.paid) from bills b), 0)::bigint end as paid
     from s
@@ -390,11 +393,13 @@ begin
   if p.stage not in ('approved', 'ordered', 'in_use') then raise exception 'More money can be asked for once the purchase is approved.' using errcode = '22023'; end if;
   if p.more_pence is not null then raise exception 'More money was asked for and nobody has decided yet. That comes first.' using errcode = '22023'; end if;
   if p_pence is null or p_pence not between 1 and 100000000000 then raise exception 'Enter an amount above £0.' using errcode = '22023'; end if;
+  if greatest(p.approved_pence, p.cost_pence) + p_pence > 100000000000 then raise exception 'That is more than a purchase can cost here.' using errcode = '22023'; end if;
   if coalesce(char_length(btrim(p_reason)), 0) not between 2 and 500 then raise exception 'Say why.' using errcode = '22023'; end if;
   update private.fin_purchases x set more_pence = p_pence, more_reason = btrim(p_reason), more_by = (select auth.uid()), revision = x.revision + 1 where x.id = p_id;
   perform private.fin_purchase_step(p_id, 'more_asked', p_reason, p_pence);
   perform private.notify(p_org, a, 'finance.purchase_asked', 'More money for a purchase is waiting for approval', p.name, '/finance/capex/' || p_id)
-  from private.fin_purchase_approvers(p, array[(select auth.uid())]) a;
+  from private.fin_purchase_approvers(p, case when exists (select 1 from private.fin_purchase_approvers(p, p.authors || p.asked_by || (select auth.uid()))) then p.authors || p.asked_by || (select auth.uid())
+                                              else array[(select auth.uid())] end) a;
   perform private.fin_audit(p_org, 'update', 'fin_purchases', p_id, array['more_asked']);
 end;
 $$;
@@ -409,9 +414,10 @@ begin
   if p.more_pence is null then raise exception 'Nobody is asking for more money for this purchase.' using errcode = '22023'; end if;
   if p_yes is null then raise exception 'Choose yes or no.' using errcode = '22023'; end if;
   if p_yes then
-    v_alone := (select auth.uid()) is not distinct from p.more_by;
-    if v_alone and exists (select 1 from private.fin_purchase_approvers(p, array[p.more_by])) then
-      raise exception 'You asked for this money, so somebody else decides.' using errcode = '22023';
+    -- the purchase is still that of the people who asked for it, whoever asks for more
+    v_alone := coalesce((select auth.uid()) = any (array_remove(p.authors || p.asked_by || p.more_by, null)), false);
+    if v_alone and exists (select 1 from private.fin_purchase_approvers(p, p.authors || p.asked_by || p.more_by)) then
+      raise exception 'You asked for this money or for this purchase, so somebody else decides.' using errcode = '22023';
     end if;
     if v_alone and not coalesce(p_confirm, false) then raise exception 'Confirm how this purchase is approved.' using errcode = '22023', detail = 'alone'; end if;
   elsif coalesce(char_length(btrim(p_reason)), 0) not between 2 and 500 then
@@ -582,7 +588,7 @@ begin
     c.billed, c.on_order, c.still_needed, c.expected, c.paid, p.asked_at, p.in_use_from, p.planned_month < p_year
   from private.fin_purchases p cross join lateral private.fin_purchase_cost(p) c left join private.fin_budget_capital i on i.id = p.budget_item_id
   where p.organisation_id = p_org and p.planned_month < p_year + interval '1 year'
-    and (p.planned_month >= p_year or p.stage in ('asked', 'approved', 'ordered'))
+    and (p.planned_month >= p_year or p.stage in ('draft', 'asked', 'approved', 'ordered') or p.more_pence is not null)
     and case when p.location_id is null then v_whole else p.location_id = any (v_mine) end
     and (p_location is null or p.location_id = p_location)
   order by p.planned_month, p.name, p.id;
@@ -599,9 +605,11 @@ declare
   v_ids uuid[];
   s private.fin_settings;
   v_year date;
+  v_mine uuid[];
 begin
   perform private.require_purchase_reader(p_org);
   perform private.fin_check_day(p_year);
+  v_mine := array(select private.fin_locations(p_org));
   s := private.fin_settings_of(p_org);
   v_year := coalesce(p_year, private.org_today(p_org));
   v_year := (date_trunc('month', v_year) - make_interval(months => (extract(month from v_year)::integer - s.year_start_month + 12) % 12))::date;
@@ -611,13 +619,18 @@ begin
     v_ids := coalesce(v_ids, '{}') || array(select b from private.fin_locations(p_org) l cross join lateral private.fin_budget_of(p_org, l, v_year) b where b is not null and (p_location is null or l = p_location));
   end if;
   return jsonb_build_object(
-    'year', v_year, 'whole', private.fin_whole_business(p_org), 'assets_from', s.assets_from, 'payments_from', s.payments_from, 'capex_min_pence', s.capex_min_pence,
+    'year', v_year, 'whole', private.fin_whole_business(p_org), 'assets_from', s.assets_from, 'payments_from', s.payments_from, 'capex_min_pence', s.capex_min_pence, 'locations', to_jsonb(v_mine),
+    -- for one property: the year has a budget, but of the whole business. For all of them: how many properties have none
+    'whole_budget', p_location is not null and private.fin_budget_of(p_org, null, v_year) is not null and private.fin_budget_of(p_org, p_location, v_year) is null,
+    'without', case when p_location is null and not (private.fin_whole_business(p_org) and private.fin_budget_of(p_org, null, v_year) is not null)
+                 then (select count(*) from unnest(v_mine) l join public.locations q on q.id = l and q.archived_at is null where private.fin_budget_of(p_org, l, v_year) is null) else 0 end,
     'total', case when cardinality(v_ids) > 0 then (select coalesce(sum(c.amount_pence), 0) from private.fin_budget_capital c where c.budget_id = any (v_ids)) end,
     'items', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'month', c.month, 'area', c.area, 'amount_pence', c.amount_pence, 'location_id', b.location_id,
                 -- a budget that was replaced has the same line under another id
-                'purchase_id', (select p.id from private.fin_purchases p join private.fin_budget_capital k on k.id = p.budget_item_id
-                                where p.organisation_id = p_org and p.stage not in ('refused', 'cancelled') and (k.id = c.id or (lower(k.name), k.area, k.month) = (lower(c.name), c.area, c.month))
-                                  and private.fin_purchase_can(p, 'finance.view') order by (k.id = c.id) desc, p.created_at limit 1)) order by c.month, c.name, c.id), '[]')
+                'purchase_id', (select p.id from private.fin_purchases p join private.fin_budget_capital k on k.id = p.budget_item_id join private.fin_budgets kb on kb.id = k.budget_id
+                                where p.organisation_id = p_org and p.stage not in ('refused', 'cancelled') and (k.id = c.id or (lower(k.name), k.area, k.month) = (lower(c.name), c.area, c.month)
+                                    and kb.year_start = b.year_start and (kb.location_id = b.location_id or kb.location_id is null or b.location_id is null))
+                                  and (private.fin_purchase_can(p, 'finance.view') or private.fin_purchase_can(p, 'finance.capex') or private.fin_purchase_can(p, 'finance.approve_capex')) order by (k.id = c.id) desc, p.created_at limit 1)) order by c.month, c.name, c.id), '[]')
               from private.fin_budget_capital c join private.fin_budgets b on b.id = c.budget_id where c.budget_id = any (v_ids)));
 end;
 $$;
@@ -646,15 +659,15 @@ begin
     'can_change', private.fin_purchase_can(p, 'finance.capex'),
     -- yes: decide. alone: nobody else can. no: somebody else has to
     'can_approve', case when not v_approve then 'none' when not v_own then 'yes' when exists (select 1 from private.fin_purchase_approvers(p, p.authors || p.asked_by)) then 'own' else 'alone' end,
-    'can_approve_more', case when not v_approve or p.more_pence is null then 'none' when (select auth.uid()) is distinct from p.more_by then 'yes'
-                             when exists (select 1 from private.fin_purchase_approvers(p, array[p.more_by])) then 'own' else 'alone' end,
+    'can_approve_more', case when not v_approve or p.more_pence is null then 'none' when not coalesce((select auth.uid()) = any (array_remove(p.authors || p.asked_by || p.more_by, null)), false) then 'yes'
+                             when exists (select 1 from private.fin_purchase_approvers(p, p.authors || p.asked_by || p.more_by)) then 'own' else 'alone' end,
     'quotes', (select coalesce(jsonb_agg(jsonb_build_object('supplier_name', q.supplier_name, 'net_pence', q.net_pence, 'note', q.note, 'chosen', q.chosen) order by q.position), '[]') from private.fin_purchase_quotes q where q.purchase_id = p_id),
     'orders', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'supplier_name', o.supplier_name, 'net_pence', o.net_pence, 'vat_pence', o.vat_pence, 'ordered_on', o.ordered_on, 'pay_on', o.pay_on, 'ended_how', o.ended_how,
                  'billed_pence', (select coalesce(sum(case when b.is_credit then -b.net_pence else b.net_pence end), 0) from private.fin_bills b where b.order_id = o.id and b.voided_at is null)) order by o.ordered_on, o.created_at, o.id), '[]')
                from private.fin_purchase_orders o where o.purchase_id = p_id),
     'bills', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'supplier_name', b.supplier_name, 'reference', b.reference, 'bill_date', b.bill_date, 'due_date', b.due_date, 'net_pence', b.net_pence, 'is_credit', b.is_credit,
                 'order_id', b.order_id, 'pay_state', s.state) order by b.bill_date, b.created_at, b.id), '[]')
-              from private.fin_bills b cross join lateral private.fin_bill_state(b, (private.fin_settings_of(p_org)).payments_from, private.org_today(p_org)) s where b.purchase_id = p_id and b.voided_at is null),
+              from private.fin_bills b cross join lateral private.fin_bill_state(b, (private.fin_settings_of(p_org)).payments_from, private.org_today(p_org)) s where b.purchase_id = p_id and b.voided_at is null and private.fin_sees_bill(b)),
     'steps', (select coalesce(jsonb_agg(jsonb_build_object('step', s.step, 'at', s.at, 'by', (select f.full_name from public.profiles f where f.id = s.by_person), 'reason', s.reason, 'amount_pence', s.amount_pence) order by s.at desc, s.id), '[]')
               from private.fin_purchase_steps s where s.purchase_id = p_id),
     'reviews', (select coalesce(jsonb_agg(jsonb_build_object('months', r.months, 'benefit_pence', r.benefit_pence, 'note', r.note, 'at', r.at, 'by', (select f.full_name from public.profiles f where f.id = r.by_person)) order by r.months), '[]')

@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance Part 2, 5/9: what the business owns, and its depreciation.
 -- Plan: docs/superpowers/plans/2026-12-27-finance-part-2-capex-cash.md, task 4.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE ASSETS TESTS PASSED (11/11)". Local database only.
+-- Self-rolling-back. success → "FINANCE ASSETS TESTS PASSED (13/13)". Local database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -115,8 +115,8 @@ begin
   r := pg_temp.pl(uo, org, loc, af, 'depreciation'); if r <> '11250 assets' then v := v || ' property ' || r; end if;
   r := pg_temp.pl(uo, org, null, af, 'depreciation'); if r <> '2778 assets' then v := v || ' business ' || r; end if;
   r := pg_temp.pl(uo, org, loc, pg_temp.mth(af, -1), 'depreciation'); if r <> '777 regular' then v := v || ' before ' || r; end if;
-  -- a property without items: the business itself answers for all, so nothing is missing
-  r := pg_temp.pl(uo, org, loc2, af, 'depreciation'); if r <> '' then v := v || ' empty ' || r; end if;
+  -- a property without items has none: £0, nothing is missing
+  r := pg_temp.pl(uo, org, loc2, af, 'depreciation'); if r <> '0 assets' then v := v || ' empty ' || r; end if;
   foreach r in array array[
     pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org, jsonb_build_object('location_id', loc, 'name', 'More', 'line', 'depreciation', 'area', 'shared', 'net_pence', 5, 'from_month', pg_temp.mth(af, 1)))),
     pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, jsonb_build_object('location_id', loc, 'supplier_name', 'Acme', 'line', 'amortisation', 'area', 'shared', 'net_pence', 5, 'bill_date', today))),
@@ -191,6 +191,8 @@ begin
   r := pg_temp.own(ug, org, jsonb_build_object('location_id', loc, 'name', 'Beds', 'in_use_from', af, 'purchase_id', p, 'intangible', true)); if r like 'ERR%' then v := v || ' save ' || r; end if;
   r := pg_temp.pl(uo, org, loc, af, 'amortisation'); if r <> '11250 assets' then v := v || ' software ' || r; end if;
   r := pg_temp.own(uo, org, jsonb_build_object('location_id', loc2, 'name', 'Beds', 'in_use_from', af, 'purchase_id', p)); if r not like 'ERR:22023%' then v := v || ' other property ' || r; end if;
+  r := pg_temp.own(uo, org, jsonb_build_object('location_id', loc, 'name', 'Beds again', 'in_use_from', af, 'purchase_id', p)); if r not like 'ERR:22023:%already%' then v := v || ' twice ' || r; end if;
+  delete from private.fin_assets q where q.purchase_id = p;
   update private.fin_purchases q set stage = 'ordered' where q.id = p;
   r := pg_temp.own(uo, org, jsonb_build_object('location_id', loc, 'name', 'Beds', 'in_use_from', af, 'purchase_id', p)); if r not like 'ERR:22023%' then v := v || ' not in use yet ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('D8' || v); end if;
@@ -213,8 +215,39 @@ begin
   perform private.fin_mark_stale(org, true, null, af, null);
   r := pg_temp.pl(uo, org, loc, pg_temp.mth(af, 2), 'asset_sales'); if r <> '-30000 accounts' then v := v || ' result ' || r; end if;
   r := pg_temp.pl(uo, org, loc, pg_temp.mth(af, 2), 'depreciation'); if r <> '900 accounts' then v := v || ' depreciation ' || r; end if;
+  -- one property's accounts have depreciation: the list of another, and a business that has none itself, are not asked which one counts
+  delete from private.fin_assets q where q.organisation_id = org and q.location_id is null;
+  perform private.fin_mark_stale(org, true, null, af, null);
+  r := pg_temp.pl(uo, org, null, pg_temp.mth(af, 2), 'depreciation'); if r <> '' then v := v || ' clash that is none ' || r; end if;
+  r := pg_temp.pl(uo, org, loc2, pg_temp.mth(af, 2), 'depreciation'); if r <> '0 assets' then v := v || ' other property ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('D10' || v); end if;
 
+  -- D11 closed months that came from the accounts had their depreciation there: the list does not charge them again
+  v := '';
+  delete from private.fin_imports q where q.organisation_id = org; delete from private.fin_months q where q.organisation_id = org;
+  insert into private.fin_imports (organisation_id, location_id, month, file_name) select org, loc2, pg_temp.mth(af, i), 'a.csv' from generate_series(0, 1) i;
+  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, missing_days, closed_by, reason)
+  select org, loc2, pg_temp.mth(af, i), 1, 'locked', '[]', '{}', uo, 'Done' from generate_series(0, 2) i;
+  w := pg_temp.own(uo, org, jsonb_build_object('location_id', loc2, 'name', 'Late two', 'in_use_from', af))::uuid;
+  -- of the three closed months, only the third was not in the accounts
+  if pg_temp.a(w::text, pg_temp.mth(af, 3)) <> 22500 or pg_temp.a(w::text, pg_temp.mth(af, 4)) <> 11250 or pg_temp.left_at(w::text, pg_temp.mth(af, 3)) <> 1200000 - 45000 then v := v || format(' catch-up %s, left %s', pg_temp.a(w::text, pg_temp.mth(af, 3)), pg_temp.left_at(w::text, pg_temp.mth(af, 3))); end if;
+  delete from private.fin_months q where q.organisation_id = org;
+  if v = '' then passed := passed + 1; else fails := fails || ('D11' || v); end if;
+
+  -- D12 nothing counts at a property after it closed, so nothing is sold there later; and a company of another business is refused
+  v := '';
+  w := pg_temp.own(uo, org, jsonb_build_object('location_id', loc2, 'name', 'Range two', 'in_use_from', af))::uuid;
+  update public.locations q set archived_at = pg_temp.mth(af, 2) + 10 where q.id = loc2;
+  r := pg_temp.gone(uo, org, w::text, pg_temp.mth(af, 3) + 1, 100000, 'sold'); if r not like 'ERR:22023%closed in%' then v := v || ' sold after it closed ' || r; end if;
+  r := pg_temp.gone(uo, org, w::text, pg_temp.mth(af, 2) + 1, 100000, 'sold'); if r <> '' then v := v || ' sold before ' || r; end if;
+  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, missing_days, closed_by, reason)
+  select org, loc2, pg_temp.mth(af, i), 1, 'locked', '[]', '{}', uo, 'Done' from generate_series(0, 2) i;
+  r := pg_temp.own(uo, org, jsonb_build_object('location_id', loc2, 'name', 'Too late', 'in_use_from', af)); if r not like 'ERR:22023%closed in%' then v := v || ' never charged ' || r; end if;
+  select q.id into c from private.fin_companies q where q.organisation_id = org;
+  r := pg_temp.as_user(ub, format('select public.fin_save_capex_check(%L, %L, %L, 1, 1, 1, 1)', org_b, c, af)); if r not like 'ERR:22023%' then v := v || ' other company ' || r; end if;
+  begin delete from public.organisations q where q.id = org; exception when others then v := v || ' delete the business ' || sqlerrm; end;
+  if v = '' then passed := passed + 1; else fails := fails || ('D12' || v); end if;
+
   if array_length(fails, 1) > 0 then raise exception E'FINANCE ASSETS TESTS: % passed, % failed\n%', passed, array_length(fails, 1), array_to_string(fails, E'\n'); end if;
-  raise exception 'FINANCE ASSETS TESTS PASSED (%/11)', passed;
+  raise exception 'FINANCE ASSETS TESTS PASSED (%/13)', passed;
 end $t$;

@@ -10,7 +10,7 @@
 --  * counts_from: the first month that this item is in the profit. Later than starts only when months were closed before it was entered: what was due then
 --    is in counts_from. No closed month ever changes. Both are fixed when the item is saved.
 --  * When it goes, money received less the value left is on its own line, asset_sales, below EBITDA: a gain adds, a loss takes away.
---  * Once there is an item, the business itself answers for depreciation (a £0 row): a property without items has none, it isn't missing.
+--  * Once there is an item, every property and the business itself have an answer for depreciation (a £0 row): without items there is none, it isn't missing.
 -- An estimate for managing the business: the accountant decides lives, values and tax.
 -- Tests: supabase/tests/fin_assets_test.sql, src/modules/finance/assets.test.ts.
 
@@ -34,6 +34,7 @@ create table private.fin_assets (
   intangible boolean not null default false,                                      -- software: amortisation
   starts date not null check (extract(day from starts) = 1),
   counts_from date not null check (extract(day from counts_from) = 1),
+  by_accounts_pence bigint not null default 0 check (by_accounts_pence >= 0),     -- of the months before counts_from, what the accounts of those months had already
   gone_on date,
   gone_reason text check (gone_reason in ('sold', 'scrapped', 'lost')),
   sold_pence bigint check (sold_pence between 0 and 100000000000),
@@ -49,7 +50,7 @@ create table private.fin_assets (
 create index fin_assets_org_idx on private.fin_assets (organisation_id, location_id);
 create index fin_assets_location_idx on private.fin_assets (location_id, organisation_id);
 create index fin_assets_company_idx on private.fin_assets (company_id, organisation_id);
-create index fin_assets_purchase_idx on private.fin_assets (purchase_id);
+create unique index fin_assets_purchase_idx on private.fin_assets (purchase_id);
 create index fin_assets_equipment_idx on private.fin_assets (equipment_id);
 create index fin_assets_created_by_idx on private.fin_assets (created_by);
 
@@ -100,7 +101,7 @@ $$;
 create function private.fin_asset_month(a private.fin_assets, p_month date)
 returns bigint
 language sql immutable set search_path = '' as $$
-  select case when p_month < a.counts_from then 0 when p_month = a.counts_from then private.fin_asset_written(a, p_month)
+  select case when p_month < a.counts_from then 0 when p_month = a.counts_from then private.fin_asset_written(a, p_month) - a.by_accounts_pence
               else private.fin_asset_written(a, p_month) - private.fin_asset_written(a, (p_month - interval '1 month')::date) end;
 $$;
 
@@ -127,7 +128,12 @@ language sql stable security definer set search_path = '' as $$
   union all
   select 'asset_sales', private.fin_asset_result(a.x) from a where a.place is not distinct from p_location and date_trunc('month', (a.x).gone_on)::date = p_month
   union all
-  select 'depreciation', 0 where p_location is null and p_month >= (private.fin_settings_of(p_org)).assets_from and exists (select 1 from a);
+  -- a property without items has none. The business itself says so too, but not beside accounts of a property with depreciation: that would ask which one counts.
+  select 'depreciation', 0 where p_month >= (private.fin_settings_of(p_org)).assets_from and exists (select 1 from a)
+    and (p_location is not null or not exists (
+      select 1 from private.fin_imports i join private.fin_import_rows r on r.import_id = i.id
+      join private.fin_account_map m on m.organisation_id = i.organisation_id and m.location_id is not distinct from i.location_id and m.account_key = r.account_key
+      where i.organisation_id = p_org and i.location_id is not null and i.month = p_month and i.ended_at is null and m.line = 'depreciation' and not coalesce(m.left_out, false)));
 $$;
 
 -- As before (3/7), with the list of what the business owns, and without what was typed on its lines once the list has started.
@@ -268,18 +274,21 @@ begin
   if o.gone_on is not null then raise exception 'This item has gone. Undo that first.' using errcode = '22023'; end if;
   n := jsonb_populate_record(null::private.fin_assets, p - 'id' - 'seen');
   perform private.require_finance(p_org, 'finance.capex', n.location_id);
+  perform private.fin_lock(p_org);
   v_from := (private.fin_settings_of(p_org)).assets_from;
   if v_from is null then raise exception 'Choose first, in Finance set-up, the month from which you keep a list of what the business owns.' using errcode = '22023'; end if;
   perform private.fin_check_day(d) from unnest(array[n.bought_on, n.in_use_from]) d;
   if n.in_use_from > private.org_today(p_org) then raise exception 'Add an item once it is in use.' using errcode = '22023'; end if;
   perform private.fin_check_closed(p_org, n.location_id, date_trunc('month', n.in_use_from)::date);
-  perform private.fin_lock(p_org);
   perform private.fin_ensure_company(p_org);
   n.company_id := coalesce(n.company_id, private.fin_company_of(p_org, n.location_id));
   n.end_value_pence := coalesce(n.end_value_pence, 0);
   if n.purchase_id is not null and n.purchase_id is distinct from o.purchase_id and not exists (
        select 1 from private.fin_purchases q where q.id = n.purchase_id and q.organisation_id = p_org and q.location_id is not distinct from n.location_id and q.stage in ('in_use', 'closed')) then
     raise exception 'Choose a purchase of this property that is in use.' using errcode = '22023';
+  end if;
+  if exists (select 1 from private.fin_assets a where a.purchase_id = n.purchase_id and a.id is distinct from o.id) then
+    raise exception 'This purchase is already in the list. Add the rest as an item without a purchase.' using errcode = '22023';
   end if;
   if n.equipment_id is not null and not exists (select 1 from public.fs_equipment e where e.id = n.equipment_id and e.organisation_id = p_org and (n.location_id is null or e.location_id = n.location_id)) then
     raise exception 'That equipment was not found at this property.' using errcode = '22023';
@@ -295,12 +304,20 @@ begin
   -- after the last closed month
   select greatest(n.starts, coalesce(max(m.month) + interval '1 month', n.starts)::date) into n.counts_from
   from private.fin_latest_months(p_org) m where m.location_id is not distinct from n.location_id and m.status = 'locked' and m.month >= n.starts;
+  perform private.fin_check_closed(p_org, n.location_id, n.counts_from);
+  -- months whose figures came from the accounts had their depreciation there: only the others are caught up
+  if n.life_months between 1 and 600 then
+    select coalesce(sum(private.fin_asset_written(n, q.m::date) - private.fin_asset_written(n, (q.m - interval '1 month')::date)), 0) into n.by_accounts_pence
+    from generate_series(n.starts, n.counts_from - interval '1 month', interval '1 month') q(m)
+    where private.fin_has_accounts(p_org, n.location_id, q.m::date);
+  end if;
+  n.by_accounts_pence := greatest(0, coalesce(n.by_accounts_pence, 0));   -- the check of the row answers for amounts that make no sense
 
   if o.id is null then
     insert into private.fin_assets (organisation_id, location_id, company_id, purchase_id, equipment_id, name, area, bought_on, in_use_from, cost_pence, end_value_pence, life_months, written_down_pence, intangible,
-      starts, counts_from, created_by)
+      starts, counts_from, by_accounts_pence, created_by)
     values (p_org, n.location_id, n.company_id, n.purchase_id, n.equipment_id, btrim(n.name), coalesce(n.area, 'shared'), n.bought_on, n.in_use_from, n.cost_pence, n.end_value_pence, n.life_months,
-      n.written_down_pence, coalesce(n.intangible, false), n.starts, n.counts_from, (select auth.uid()))
+      n.written_down_pence, coalesce(n.intangible, false), n.starts, n.counts_from, n.by_accounts_pence, (select auth.uid()))
     returning id into n.id;
   else
     n.id := o.id;
@@ -310,10 +327,11 @@ begin
         raise exception 'A closed month already counted this item, so its amounts and dates stay. You can change its name, or record that it has gone.' using errcode = '22023';
       end if;
       n.counts_from := o.counts_from;
+      n.by_accounts_pence := o.by_accounts_pence;
     end if;
     update private.fin_assets x set location_id = n.location_id, company_id = n.company_id, purchase_id = n.purchase_id, equipment_id = n.equipment_id, name = btrim(n.name), area = coalesce(n.area, 'shared'),
       bought_on = n.bought_on, in_use_from = n.in_use_from, cost_pence = n.cost_pence, end_value_pence = n.end_value_pence, life_months = n.life_months, written_down_pence = n.written_down_pence,
-      intangible = coalesce(n.intangible, false), starts = n.starts, counts_from = n.counts_from, updated_at = clock_timestamp()
+      intangible = coalesce(n.intangible, false), starts = n.starts, counts_from = n.counts_from, by_accounts_pence = n.by_accounts_pence, updated_at = clock_timestamp()
     where x.id = o.id;
   end if;
   perform private.fin_mark_stale(p_org, true, null, least(n.counts_from, o.counts_from), null);
@@ -345,6 +363,7 @@ begin
   if p_on is null or p_on > private.org_today(p_org) or p_on < a.in_use_from then raise exception 'Choose the day it went: after it was put to use, and not after today.' using errcode = '22023'; end if;
   if p_reason = 'sold' and p_sold_pence is null then raise exception 'Enter what was received for it.' using errcode = '22023'; end if;
   if p_sold_pence is not null and p_sold_pence not between 0 and 100000000000 then raise exception 'Enter £0 or more.' using errcode = '22023'; end if;
+  perform private.fin_check_closed(p_org, a.location_id, date_trunc('month', p_on)::date);
   perform private.fin_check_open(p_org, a.location_id, date_trunc('month', p_on)::date, date_trunc('month', p_on)::date);
   -- closed months after it went counted it, or it is not in the profit yet
   if date_trunc('month', p_on)::date < a.counts_from or private.fin_month_locked(p_org, a.location_id, p_on, date '9999-12-01') then
@@ -409,6 +428,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform private.require_finance(p_org, 'finance.manage', null);
   perform private.fin_check_day(p_year);
+  if not exists (select 1 from private.fin_companies c where c.id = p_company and c.organisation_id = p_org) then raise exception 'That company was not found.' using errcode = '22023'; end if;
   insert into private.fin_capex_checks (organisation_id, company_id, year_start, opening_pence, closing_pence, depreciation_pence, gone_pence, saved_by)
   values (p_org, p_company, p_year, p_opening, p_closing, p_depreciation, p_gone, (select auth.uid()))
   on conflict (company_id, year_start) do update set opening_pence = excluded.opening_pence, closing_pence = excluded.closing_pence, depreciation_pence = excluded.depreciation_pence, gone_pence = excluded.gone_pence,

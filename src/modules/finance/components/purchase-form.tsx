@@ -122,7 +122,13 @@ export function PurchaseForm({
               <Select
                 key={place}
                 name="budgetItem"
-                defaultValue={items.find((i) => i.id === from.budget_item_id)?.id ?? ""}
+                defaultValue={
+                  (
+                    items.find((i) => i.id === from.budget_item_id) ??
+                    // A budget that was replaced has the same line under another id.
+                    items.find((i) => saved && i.purchase_id === saved.id)
+                  )?.id ?? ""
+                }
               >
                 <option value="">{t("notInBudget")}</option>
                 {items.map((i) => (

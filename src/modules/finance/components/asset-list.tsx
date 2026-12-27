@@ -35,6 +35,7 @@ export function AssetForm({
   places,
   purchases,
   item,
+  listFrom,
   start,
 }: {
   orgSlug: string;
@@ -42,6 +43,8 @@ export function AssetForm({
   /** In use and not in the list yet. */
   purchases: FromPurchase[];
   item?: OwnedItem;
+  /** The month from which the list counts. */
+  listFrom: string;
   /** The purchase to begin with. */
   start?: string;
 }) {
@@ -50,6 +53,13 @@ export function AssetForm({
   const key = item?.id ?? "new";
   const [picked, setPicked] = useState(purchases.find((p) => p.id === start)?.id ?? "");
   const from = purchases.find((p) => p.id === picked);
+  // Worked out from the cost, the day and the years, so a change to one of them works it out again. Nothing for an item put to use after the list started.
+  const [again, setAgain] = useState(false);
+  const written =
+    again || !item || item.in_use_from.slice(0, 7) >= listFrom.slice(0, 7)
+      ? null
+      : item.written_down_pence;
+  const workOut = () => setAgain(true);
   // A closed month counted it: only its name and the part of the business can change.
   const fixed = item?.fixed ?? false;
   const locked = { readOnly: fixed, "aria-readonly": fixed || undefined };
@@ -118,6 +128,7 @@ export function AssetForm({
             name="cost"
             required
             {...locked}
+            onChange={workOut}
             defaultValue={penceToInput(item?.cost_pence ?? from?.cost_pence ?? null)}
           />
         </Field>
@@ -135,6 +146,7 @@ export function AssetForm({
             name="inUseFrom"
             required
             {...locked}
+            onChange={workOut}
             defaultValue={item?.in_use_from ?? from?.in_use_from ?? ""}
           />
         </Field>
@@ -146,6 +158,7 @@ export function AssetForm({
             maxLength={5}
             required
             {...locked}
+            onChange={workOut}
             defaultValue={item ? String(Number((item.life_months / 12).toFixed(2))) : ""}
           />
         </Field>
@@ -153,14 +166,16 @@ export function AssetForm({
           <PoundsInput
             name="endValue"
             {...locked}
+            onChange={workOut}
             defaultValue={penceToInput(item?.end_value_pence ?? 0)}
           />
         </Field>
         <Field id={`item-written-${key}`} label={t("writtenDown")} hint={t("writtenDownHint")}>
           <PoundsInput
+            key={String(again)}
             name="writtenDown"
             {...locked}
-            defaultValue={penceToInput(item?.written_down_pence ?? null)}
+            defaultValue={penceToInput(written)}
           />
         </Field>
       </div>

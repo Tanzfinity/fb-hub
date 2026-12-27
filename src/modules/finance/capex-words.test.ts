@@ -16,6 +16,7 @@ const row = (budget_pence: number | null, expected_pence: number): PurchaseRow =
   cost_pence: 0,
   budget_pence,
   more_pence: null,
+  billed_pence: 0,
   expected_pence,
   paid_pence: 0,
   earlier: false,

@@ -23,7 +23,7 @@ import { addMonths, formatMonth, monthOf } from "@/modules/finance/months";
 import { capexGate } from "@/modules/finance/open";
 import type { Say } from "@/modules/finance/pl-words";
 import { loadOwned, loadPurchases, type PurchaseItem } from "@/modules/finance/purchase-load";
-import { isAgreed, mostOver, restOfBudget, yearOfPurchases } from "@/modules/finance/purchases";
+import { isGoing, mostOver, restOfBudget, yearOfPurchases } from "@/modules/finance/purchases";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("finance.capex");
@@ -71,13 +71,11 @@ export default async function CapexPage({
   const sum = yearOfPurchases(rows, year.total);
   const most = mostOver(rows);
   const rest = restOfBudget(rows, year.total);
-  const going = rows.filter(
-    (r) => isAgreed(r.stage) && !(r.stage === "cancelled" && !r.billed_pence),
-  );
+  const going = rows.filter(isGoing);
   const waiting = rows.filter((r) => r.stage === "asked" || r.more_pence !== null);
   const drafts = rows.filter((r) => r.stage === "draft");
   const stopped = rows.filter(
-    (r) => r.stage === "refused" || (r.stage === "cancelled" && !r.billed_pence),
+    (r) => r.stage === "refused" || (r.stage === "cancelled" && !isGoing(r)),
   );
   const planned = year.items.filter((i) => !i.purchase_id);
 
@@ -87,13 +85,15 @@ export default async function CapexPage({
           key: "budget",
           label: t("figures.budget", { year: name }),
           value: t("figures.budgetNone"),
-          note: t("figures.budgetNoneNote"),
+          note: t(year.whole_budget ? "figures.budgetWhole" : "figures.budgetNoneNote"),
         }
       : {
           key: "budget",
           label: t("figures.budget", { year: name }),
           value: pounds(year.total),
-          note: t("figures.budgetNote"),
+          note: year.without
+            ? t("figures.budgetWithout", { count: year.without })
+            : t("figures.budgetNote"),
         },
     {
       key: "expected",
@@ -217,7 +217,9 @@ export default async function CapexPage({
             />
             {mayAsk ? (
               <Button asChild>
-                <Link href={`${base}/new${place ? `?property=${place}` : ""}`}>{t("ask")}</Link>
+                <Link href={`${base}/new?year=${year.year}${place ? `&property=${place}` : ""}`}>
+                  {t("ask")}
+                </Link>
               </Button>
             ) : null}
           </>

@@ -686,6 +686,23 @@ export const helpGuides: HelpGuide[] = [
     related: ["read-the-profit-and-loss", "set-up-finance", "turn-on-two-step-sign-in"],
   },
   {
+    slug: "ask-for-and-follow-a-big-purchase",
+    routes: ["finance/capex", "finance/capex/[id]"],
+    section: "modules",
+    audience: "managers",
+    device: "desktop",
+    minutes: 6,
+    steps: [
+      { key: "list", shot: "finance-capex" },
+      { key: "ask" },
+      { key: "approve" },
+      { key: "follow" },
+      { key: "use" },
+      { key: "own" },
+    ],
+    related: ["plan-a-budget", "add-bills-and-monthly-costs", "read-the-profit-and-loss"],
+  },
+  {
     slug: "upload-accounts-from-a-spreadsheet",
     routes: ["finance/import"],
     section: "modules",

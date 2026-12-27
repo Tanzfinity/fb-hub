@@ -64,6 +64,7 @@ const row = (p: Partial<PurchaseRow>): PurchaseRow => ({
   cost_pence: 100,
   budget_pence: null,
   more_pence: null,
+  billed_pence: 0,
   expected_pence: 100,
   paid_pence: 0,
   earlier: false,
@@ -98,6 +99,7 @@ describe("yearOfPurchases", () => {
       [
         row({
           stage: "cancelled",
+          billed_pence: 200000,
           cost_pence: 1000000,
           expected_pence: 200000,
           paid_pence: 200000,
@@ -109,6 +111,16 @@ describe("yearOfPurchases", () => {
   });
   it("says that what is paid is not known, never £0", () => {
     expect(yearOfPurchases([row({ paid_pence: null })], 100).paid).toBeNull();
+  });
+  it("counts what waits from an earlier year, which is decided now", () => {
+    const y = yearOfPurchases(
+      [
+        row({ stage: "asked", cost_pence: 620000, earlier: true }),
+        row({ stage: "in_use", more_pence: 5000, earlier: true }),
+      ],
+      100,
+    );
+    expect(y).toMatchObject({ waiting: 625000, waitingCount: 2, agreed: 0 });
   });
   it("counts more money that is asked for as waiting", () => {
     const y = yearOfPurchases([row({ more_pence: 50 })], 100);
@@ -166,6 +178,7 @@ describe("purchases beside the budget", () => {
     cost_pence: 0,
     budget_pence: null,
     more_pence: null,
+    billed_pence: 0,
     expected_pence: 0,
     paid_pence: 0,
     earlier: false,
@@ -184,6 +197,13 @@ describe("purchases beside the budget", () => {
     ];
     expect(restOfBudget(rows, 20_000_00)).toBe(6_000_00);
     expect(restOfBudget(rows, null)).toBeNull();
+  });
+  it("leaves out a cancelled purchase that cost nothing, as the list does", () => {
+    const rows = [
+      row({ stage: "approved", budget_pence: 26_500_00 }),
+      row({ stage: "cancelled", budget_pence: 14_000_00, expected_pence: 0 }),
+    ];
+    expect(restOfBudget(rows, 51_300_00)).toBe(24_800_00);
   });
   it("names the purchase that is most over, also one that was not in the budget", () => {
     const oven = row({ id: "oven", budget_pence: 14_000_00, expected_pence: 14_500_00 });

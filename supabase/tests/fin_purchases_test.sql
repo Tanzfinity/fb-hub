@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance Part 2, 4/9: big purchases (CAPEX), from the request to the last bill.
 -- Plan: docs/superpowers/plans/2026-12-27-finance-part-2-capex-cash.md, task 3.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE PURCHASES TESTS PASSED (13/13)". Local database only.
+-- Self-rolling-back. success → "FINANCE PURCHASES TESTS PASSED (14/14)". Local database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -254,13 +254,32 @@ begin
   x := pg_temp.want(ug, org, jsonb_build_object('location_id', loc, 'budget_item_id', item, 'name', 'New beds'))::uuid;
   j := pg_temp.as_user(ug, format('select public.fin_purchase_budget(%L, null, %L)', org, date_trunc('year', today)::date))::jsonb;
   if (j ->> 'total')::bigint is distinct from 1580000 or jsonb_array_length(j -> 'items') <> 2 or not exists (select 1 from jsonb_array_elements(j -> 'items') q where q ->> 'name' = 'Beds' and (q ->> 'purchase_id')::uuid = x) then v := v || ' plan ' || j::text; end if;
+  -- somebody who only asks for purchases reads the same: the line is asked for already
+  delete from public.role_permissions q using public.roles z where z.id = q.role_id and z.organisation_id = org and z.key = 'general_manager' and q.permission_key = 'finance.view';
+  j := pg_temp.as_user(ug, format('select public.fin_purchase_budget(%L, %L, null)', org, loc))::jsonb;
+  if not exists (select 1 from jsonb_array_elements(j -> 'items') q where q ->> 'name' = 'Beds' and (q ->> 'purchase_id')::uuid = x) then v := v || ' only asks ' || j::text; end if;
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, z.id, 'finance.view' from public.roles z where z.organisation_id = org and z.key = 'general_manager';
+  -- the same line at another property is its own
+  insert into private.fin_budgets (organisation_id, location_id, year_start, name, version, status, started_from, approved_at)
+  values (org, loc2, date_trunc('year', today)::date, 'Two', 1, 'approved', 'empty', now()) returning id into w;
+  insert into private.fin_budget_capital (budget_id, name, month, area, amount_pence) values (w, 'Beds', date_trunc('month', today)::date, 'rooms', 900000);
+  j := pg_temp.as_user(uo, format('select public.fin_purchase_budget(%L, %L, null)', org, loc2))::jsonb;
+  if j -> 'items' -> 0 ->> 'purchase_id' is not null then v := v || ' the other property''s purchase ' || j::text; end if;
+  if (j ->> 'without')::int <> 0 or (j ->> 'whole_budget')::boolean then v := v || ' has its own budget ' || j::text; end if;
+  delete from private.fin_budgets q where q.id = w;
+  -- one of the two properties has no budget; and which properties the person covers
+  j := pg_temp.as_user(uo, format('select public.fin_purchase_budget(%L, null, null)', org))::jsonb;
+  if (j ->> 'without')::int is distinct from 1 or jsonb_array_length(j -> 'locations') <> 2 then v := v || ' without ' || j::text; end if;
+  j := pg_temp.as_user(ug, format('select public.fin_purchase_budget(%L, null, null)', org))::jsonb;
+  if j -> 'locations' is distinct from jsonb_build_array(loc) then v := v || ' covers ' || j::text; end if;
   if pg_temp.look(ug, org, x) ->> 'budget_pence' is distinct from '1080000' then v := v || ' item amount'; end if;
   -- a budget of the whole business that plans no purchases does not hide those that the properties planned; one that plans some does
   insert into private.fin_budgets (organisation_id, location_id, year_start, name, version, status, started_from, approved_at)
   values (org, null, date_trunc('year', today)::date, 'All', 1, 'approved', 'properties', now()) returning id into w;
   j := pg_temp.as_user(uo, format('select public.fin_purchase_budget(%L, null, null)', org))::jsonb; if (j ->> 'total')::bigint is distinct from 1580000 then v := v || ' whole budget without purchases ' || (j ->> 'total'); end if;
   insert into private.fin_budget_capital (budget_id, name, month, area, amount_pence) values (w, 'Everything', date_trunc('month', today)::date, 'shared', 700000);
-  j := pg_temp.as_user(uo, format('select public.fin_purchase_budget(%L, null, null)', org))::jsonb; if (j ->> 'total')::bigint is distinct from 700000 then v := v || ' whole budget ' || (j ->> 'total'); end if;
+  j := pg_temp.as_user(uo, format('select public.fin_purchase_budget(%L, null, null)', org))::jsonb; if (j ->> 'total')::bigint is distinct from 700000 or (j ->> 'without')::int <> 0 then v := v || ' whole budget ' || (j ->> 'total'); end if;
+  j := pg_temp.as_user(uo, format('select public.fin_purchase_budget(%L, %L, null)', org, loc2))::jsonb; if j ->> 'total' is not null or not (j ->> 'whole_budget')::boolean then v := v || ' says that the budget is for the whole business ' || j::text; end if;
   delete from private.fin_budgets q where q.id = w;
   -- the year is the business's own: any day finds it, and none is today's
   update private.fin_settings set year_start_month = 4 where organisation_id = org;
@@ -269,6 +288,11 @@ begin
   update private.fin_settings set year_start_month = 1 where organisation_id = org;
   j := pg_temp.as_user(uo, format('select public.fin_purchase_budget(%L, null, null)', org))::jsonb; if (j ->> 'year')::date <> date_trunc('year', today)::date then v := v || ' this year ' || (j ->> 'year'); end if;
   j := pg_temp.as_user(uo, format('select public.fin_purchase_budget(%L, %L, %L)', org, loc2, date_trunc('year', today)::date))::jsonb; if j ->> 'total' is not null then v := v || ' no budget is not £0 ' || j::text; end if;
+  -- from an earlier year and not finished: a draft, and more money that somebody waits for
+  update private.fin_purchases q set planned_month = date_trunc('year', today)::date - 31 where q.id = x;
+  r := pg_temp.as_user(ug, format('select count(*) from public.fin_purchases(%L, null, %L) q where q.id = %L and q.earlier', org, date_trunc('year', today)::date, x)); if r <> '1' then v := v || ' old draft ' || r; end if;
+  update private.fin_purchases q set stage = 'in_use', more_pence = 5, more_reason = 'Bigger', approved_pence = 5 where q.id = x;
+  r := pg_temp.as_user(ug, format('select count(*) from public.fin_purchases(%L, null, %L) q where q.id = %L and q.earlier', org, date_trunc('year', today)::date, x)); if r <> '1' then v := v || ' old one that needs more ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('C10' || v); end if;
 
   -- C11 another business sees and changes nothing; no amounts in the audit or in the messages
@@ -296,6 +320,30 @@ begin
   r := pg_temp.as_user(ug, format('select public.fin_save_review(%L, %L, 7, 150000, %L)', org, p, 'Seven')); if r not like 'ERR:22023%' then v := v || ' seven ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('C12' || v); end if;
 
+  -- C14 a bill on a purchase stays a cost that anybody who sees the purchase may see; and money added by somebody else is still the author's purchase
+  v := '';
+  p := pg_temp.okd(uo, uc, org, jsonb_build_object('location_id', loc));
+  b := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'net_pence', 20000, 'bill_date', today));
+  r := pg_temp.link(uo, org, b, p); if r <> '' then v := v || ' link ' || r; end if;
+  foreach k in array array['wages', 'interest_paid', 'tax'] loop
+    begin
+      update private.fin_bills q set line = k, area = 'shared', people = case when k = 'wages' then 1 end where q.id = b; v := v || ' became ' || k;
+      if pg_temp.look(ug, org, p) -> 'bills' <> '[]' then v := v || ' and was shown'; end if;
+    exception when others then if sqlstate <> '22023' then v := v || format(' %s %s', k, sqlerrm); end if; end;
+  end loop;
+  r := pg_temp.as_user(ug, format('select public.fin_ask_more(%L, %L, 9900000, %L, %L)', org, p, 'Bigger', pg_temp.rev(p))); if r <> '' then v := v || ' ask more ' || r; end if;
+  if pg_temp.look(uo, org, p) ->> 'can_approve_more' <> 'own' then v := v || ' offered to the author'; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_decide_more(%L, %L, true, null, %L, true)', org, p, pg_temp.rev(p))); if r not like 'ERR:22023%' then v := v || ' the author approved more ' || r; end if;
+  r := pg_temp.as_user(uc, format('select public.fin_decide_more(%L, %L, true, null, %L)', org, p, pg_temp.rev(p))); if r <> '' then v := v || ' approve more ' || r; end if;
+  -- more than any purchase can cost is refused when it is asked for, not when it is approved
+  r := pg_temp.as_user(ug, format('select public.fin_ask_more(%L, %L, 100000000000, %L, %L)', org, p, 'Bigger', pg_temp.rev(p))); if r not like 'ERR:22023%' then v := v || ' too much ' || r; end if;
+  -- a credit note after the bill puts nothing back on order
+  o1 := pg_temp.ord(uo, org, p, 100000)::uuid;
+  perform pg_temp.link(uo, org, pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'net_pence', 100000, 'bill_date', today)), p, o1);
+  r := pg_temp.link(uo, org, pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'net_pence', 20000, 'is_credit', true, 'bill_date', today)), p, o1); if r <> '' then v := v || ' credit ' || r; end if;
+  j := pg_temp.look(uo, org, p) -> 'cost'; if (j ->> 'on_order')::bigint <> 0 or (j ->> 'billed')::bigint <> 100000 then v := v || ' credited order ' || j::text; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('C14' || v); end if;
+
   -- C13 a business with purchases, orders and linked bills can still be deleted
   v := '';
   begin delete from public.organisations q where q.id = org; exception when others then v := v || ' ' || sqlerrm; end;
@@ -303,5 +351,5 @@ begin
   if v = '' then passed := passed + 1; else fails := fails || ('C13' || v); end if;
 
   if array_length(fails, 1) > 0 then raise exception E'FINANCE PURCHASES TESTS: % passed, % failed\n%', passed, array_length(fails, 1), array_to_string(fails, E'\n'); end if;
-  raise exception 'FINANCE PURCHASES TESTS PASSED (%/13)', passed;
+  raise exception 'FINANCE PURCHASES TESTS PASSED (%/14)', passed;
 end $t$;

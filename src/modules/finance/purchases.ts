@@ -41,6 +41,7 @@ export type PurchaseRow = {
   cost_pence: number;
   budget_pence: number | null;
   more_pence: number | null;
+  billed_pence: number;
   expected_pence: number;
   /** null: payments are not recorded. */
   paid_pence: number | null;
@@ -52,13 +53,18 @@ export type PurchaseRow = {
 export const isAgreed = (stage: string) =>
   ["approved", "ordered", "in_use", "closed", "cancelled"].includes(stage);
 
+/** In the sums and the list of its year. Cancelled before anything was billed: it no longer uses the budget. */
+export const isGoing = (r: Pick<PurchaseRow, "stage" | "billed_pence">) =>
+  isAgreed(r.stage) && !(r.stage === "cancelled" && !r.billed_pence);
+
 const sum = (list: number[]) => list.reduce((n, x) => n + x, 0);
 
 export function yearOfPurchases(all: PurchaseRow[], budget: number | null) {
   const rows = all.filter((r) => !r.earlier);
-  const agreed = rows.filter((r) => isAgreed(r.stage));
-  const asked = rows.filter((r) => r.stage === "asked");
-  const more = rows.filter((r) => r.more_pence !== null);
+  const agreed = rows.filter(isGoing);
+  // Whatever year it was planned for, it is decided now.
+  const asked = all.filter((r) => r.stage === "asked");
+  const more = all.filter((r) => r.more_pence !== null);
   const expected = sum(agreed.map((r) => r.expected_pence));
   return {
     budget,
@@ -78,7 +84,7 @@ export function yearOfPurchases(all: PurchaseRow[], budget: number | null) {
 export const besideBudget = (r: PurchaseRow) =>
   r.budget_pence === null ? null : r.expected_pence - r.budget_pence;
 
-const agreedOf = (all: PurchaseRow[]) => all.filter((r) => !r.earlier && isAgreed(r.stage));
+const agreedOf = (all: PurchaseRow[]) => all.filter((r) => !r.earlier && isGoing(r));
 
 /** The part of the year's budget that no agreed purchase belongs to, so the rows add up to the total. */
 export const restOfBudget = (rows: PurchaseRow[], budget: number | null) =>

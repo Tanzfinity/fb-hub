@@ -36,6 +36,12 @@ export type PurchaseYear = {
   capex_min_pence: number;
   /** null: no budget is approved for this year. */
   total: number | null;
+  /** The approved budget is for the whole business, and was not read here. */
+  whole_budget: boolean;
+  /** For all properties: how many have no approved budget. */
+  without: number;
+  /** The properties that this person covers, not only a department of them. */
+  locations: string[];
   items: BudgetedPurchase[];
 };
 

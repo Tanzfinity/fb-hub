@@ -28,7 +28,14 @@ export default async function NewPurchasePage({
   const t = await getTranslations("finance.capex");
   const tf = await getTranslations("finance");
   const base = `/app/${ws.organisation.slug}/finance/capex`;
-  const gate = await capexGate(ws, { title: t("form.newTitle"), next: `${base}/new` });
+  // Two-step sign-in comes back to the same line of the budget.
+  const start = new URLSearchParams(
+    ["item", "year", "property"].flatMap((k) => (typeof sp[k] === "string" ? [[k, sp[k]]] : [])),
+  ).toString();
+  const gate = await capexGate(ws, {
+    title: t("form.newTitle"),
+    next: `${base}/new${start ? `?${start}` : ""}`,
+  });
   if (gate) return gate;
   requirePermission(ws, "finance.capex");
 
