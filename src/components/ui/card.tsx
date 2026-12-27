@@ -7,11 +7,18 @@ import { cn } from "@/lib/utils";
  * Padding comes from `--card-pad` (16px, 24px from 640px) so one class such as `p-0` or `pb-2`
  * on a header or content block overrides it at every width.
  */
-export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export function Card({
+  className,
+  raised = true,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & {
+  /** False for a card that stays flat on the computer app (`raised.css`). */
+  raised?: boolean;
+}) {
   return (
     <div
       data-slot="card"
-      data-raised="plain"
+      data-raised={raised ? "plain" : undefined}
       className={cn(
         "bg-surface shadow-card rounded-(--radius-box) border border-(--card-edge) [--card-pad:1rem] sm:[--card-pad:1.5rem] [.brand-navy_&]:rounded-lg",
         className,

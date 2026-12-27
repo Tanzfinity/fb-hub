@@ -399,7 +399,15 @@ export function RotaBoard(props: RotaBoardProps) {
   } | null>(null);
   const beginRef = useRef<((copy: boolean) => void) | null>(null);
   const justDragged = useRef(false);
-  const dragRef = useRef<{ id: string; label: string; copy: boolean } | null>(null);
+  /** The shift being dragged; `left` and `top` are its box from the pointer that took it. */
+  const dragRef = useRef<{
+    id: string;
+    label: string;
+    copy: boolean;
+    left: number;
+    top: number;
+  } | null>(null);
+  const liftRef = useRef<HTMLDivElement>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
   const overRef = useRef<HTMLElement | null>(null);
   const sourceRef = useRef<HTMLElement | null>(null);
@@ -413,6 +421,11 @@ export function RotaBoard(props: RotaBoardProps) {
     if (!editable) return;
     const cellAt = (x: number, y: number) =>
       document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-cell]") ?? null;
+    // The old place is dashed for a move; a copy leaves the shift where it is.
+    const markSource = () => {
+      const d = dragRef.current;
+      if (d && sourceRef.current) sourceRef.current.dataset.dragging = d.copy ? "copy" : "move";
+    };
     const paint = (x: number, y: number) => {
       const d = dragRef.current;
       const ghost = ghostRef.current;
@@ -420,6 +433,9 @@ export function RotaBoard(props: RotaBoardProps) {
       ghost.style.transform = `translate(${x + 12}px, ${y + 12}px)`;
       ghost.textContent = `${d.label} · ${d.copy ? ghostText.current.copy : ghostText.current.move}`;
       ghost.dataset.copy = d.copy ? "true" : "false";
+      if (liftRef.current)
+        liftRef.current.style.transform = `translate(${x + d.left}px, ${y + d.top}px)`;
+      markSource();
       const over = cellAt(x, y);
       if (over !== overRef.current) {
         overRef.current?.removeAttribute("data-drop");
@@ -433,6 +449,7 @@ export function RotaBoard(props: RotaBoardProps) {
       sourceRef.current?.removeAttribute("data-dragging");
       sourceRef.current = null;
       if (ghostRef.current) ghostRef.current.hidden = true;
+      liftRef.current?.replaceChildren();
       document.body.style.removeProperty("cursor");
       dragRef.current = null;
     };
@@ -441,9 +458,25 @@ export function RotaBoard(props: RotaBoardProps) {
       if (!p) return false;
       const s = draftShiftsRef.current.find((x) => x.id === p.id);
       if (!s) return false;
-      dragRef.current = { id: p.id, label: `${hhmm(s.startsAt)}–${hhmm(s.endsAt)}`, copy };
       sourceRef.current = document.querySelector<HTMLElement>(`[data-shift="${p.id}"]`);
-      sourceRef.current?.setAttribute("data-dragging", "");
+      const block = sourceRef.current?.querySelector<HTMLElement>("button");
+      const box = block?.getBoundingClientRect();
+      dragRef.current = {
+        id: p.id,
+        label: `${hhmm(s.startsAt)}–${hhmm(s.endsAt)}`,
+        copy,
+        left: (box?.left ?? 0) - p.x,
+        top: (box?.top ?? 0) - p.y,
+      };
+      markSource();
+      // A picture of the block, lifted, goes with the pointer.
+      if (block && box) {
+        const lifted = block.cloneNode(true) as HTMLElement;
+        lifted.removeAttribute("id");
+        lifted.classList.add("block-3d-lifted");
+        lifted.style.width = `${box.width}px`;
+        liftRef.current?.replaceChildren(lifted);
+      }
       if (ghostRef.current) ghostRef.current.hidden = false;
       document.body.style.cursor = "grabbing";
       window.getSelection()?.removeAllRanges();
@@ -539,6 +572,7 @@ export function RotaBoard(props: RotaBoardProps) {
         if (g) {
           g.textContent = `${d.label} · ${d.copy ? ghostText.current.copy : ghostText.current.move}`;
           g.dataset.copy = d.copy ? "true" : "false";
+          markSource();
         }
       }
       if (e.key === "Escape") {
@@ -2139,6 +2173,13 @@ export function RotaBoard(props: RotaBoardProps) {
         </aside>
       ) : null}
 
+      {/* The lifted block while dragging (filled in directly). Not for less movement or phones. */}
+      <div
+        ref={liftRef}
+        aria-hidden
+        inert
+        className="rota-shape pointer-events-none fixed top-0 left-0 z-50 hidden md:motion-safe:block print:hidden"
+      />
       {/* The floating "Move shift" / "Copy shift" label while dragging (filled in directly). */}
       <div
         ref={ghostRef}

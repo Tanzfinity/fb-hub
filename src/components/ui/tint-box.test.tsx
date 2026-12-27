@@ -44,5 +44,6 @@ describe("a raised box", () => {
     );
     expect(renderToStaticMarkup(list).match(/data-raised="plain"/g)).toHaveLength(1);
     expect(renderToStaticMarkup(<Card>x</Card>)).toContain('data-raised="plain"');
+    expect(renderToStaticMarkup(<Card raised={false}>x</Card>)).not.toContain("raised");
   });
 });

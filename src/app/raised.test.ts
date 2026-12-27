@@ -207,10 +207,19 @@ describe.each([
 describe("the rota's blocks", () => {
   it("rings never hide the keyboard focus", () => {
     const ringed = rules.filter(
-      (r) => /\.block-3d/.test(r.selector) && /\boutline\s*:/.test(r.body),
+      (r) =>
+        /\.block-3d/.test(r.selector) &&
+        !/data-dragging/.test(r.selector) &&
+        /\boutline\s*:/.test(r.body),
     );
     expect(ringed.length).toBeGreaterThan(0);
-    for (const r of ringed) expect(r.selector).toContain(":not(:focus-visible)");
+    for (const r of ringed) expect(r.selector).toContain(":focus-visible");
+  });
+
+  it("show the keyboard focus themselves: their shadow covers the button's own ring", () => {
+    const focus = rules.filter((r) => r.selector === ":root .block-3d:focus-visible");
+    expect(focus).toHaveLength(1);
+    expect(focus[0].body).toMatch(/outline: 3px solid var\(--ring\)/);
   });
 
   it("lose their light and shade for more contrast and forced colours", () => {

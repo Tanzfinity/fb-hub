@@ -558,6 +558,10 @@
       0 9px 8px -3px var(--raise-shade);
     color: var(--block-ink);
   }
+  :root .block-3d:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
   /* In a small cell and in the key: the same block, its edge inside. */
   :root .block-3d-small {
     border-radius: 5px;
@@ -619,12 +623,39 @@
     box-shadow: 0 0 0 3px #ffffff;
     color: var(--block-warning);
   }
+  /* On a day bar the words run up to the mark. */
+  :root [data-day-track] .block-mark {
+    margin-left: 7px;
+  }
   :root .block-mark + .block-mark {
     margin-left: 0;
   }
   :root .block-mark-info {
     color: var(--block-info);
   }
+  /* Being moved: the block lifts, and a dashed line keeps its old place. */
+  :root .block-3d.block-3d-lifted {
+    box-shadow:
+      0 4px 0 var(--block-edge),
+      0 20px 18px -6px var(--raise-shade);
+  }
+  .rota-chip[data-dragging] {
+    opacity: 1;
+  }
+  :root .rota-chip[data-dragging="move"] .block-3d,
+  .block-place {
+    border-color: transparent;
+    border-radius: 9px;
+    outline: 2px dashed var(--rota-mark);
+    outline-offset: -2px;
+    background: color-mix(in srgb, var(--rota-mark) 14%, var(--surface));
+    box-shadow: none;
+    color: transparent;
+  }
+  :root .rota-chip[data-dragging="move"] .block-mark {
+    visibility: hidden;
+  }
+
   /* Narrow columns: the whole time stays on its block, and marks move to the corner. */
   @media (max-width: 84rem) {
     .block-cell {
@@ -647,7 +678,7 @@
       padding-inline: 1px;
       border-left-width: 1px;
       font-size: 12px;
-      line-height: calc(13px * 10 / 7); /* the line it has at 13px, so the block keeps its height */
+      line-height: 18.565px; /* the line it has at 13px, so the block keeps its height */
       letter-spacing: -0.03em;
     }
     .block-cell > :first-child {
@@ -764,6 +795,7 @@
     }
     /* Blocks: plain words in a solid line; the department keeps its colour at the left. */
     :root .block-3d,
+    :root .block-3d.block-3d-lifted,
     :root :is(.block-3d-changed, .block-3d-unsaved, .block-3d-lit),
     :root .block-3d-draft:is(.block-3d-unsaved, .block-3d-lit) {
       border-color: var(--foreground);
