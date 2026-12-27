@@ -13,6 +13,7 @@ import {
 import type { CashFlow } from "./cash-setup";
 import type { Headline } from "./components/dash/headline";
 import { pounds, shortPounds } from "./dash-words";
+import { exact } from "./day-words";
 import { formatMonth } from "./months";
 import type { Say } from "./pl-words";
 import type { Story } from "./story";
@@ -278,3 +279,19 @@ export const GAP_STEP: Record<string, string> = {
   vat_other: "vat",
   vat_back: "vat",
 };
+
+/** What about the money held for others is an estimate, or isn't complete. */
+export const heldNotes = (t: Say, f: CashFlow): string[] => [
+  ...(f.vouchers_unpriced.count
+    ? [
+        t("cash.unpriced", {
+          count: f.vouchers_unpriced.count,
+          amount: exact(f.vouchers_unpriced.pence),
+        }),
+      ]
+    : []),
+  ...(f.tips_use && f.tips_note.company_pence > 0
+    ? [t("cash.tipsCompany", { amount: exact(f.tips_note.company_pence) })]
+    : []),
+  ...(f.tips_note.missing ? [t("cash.tipsMissing", { count: f.tips_note.missing })] : []),
+];

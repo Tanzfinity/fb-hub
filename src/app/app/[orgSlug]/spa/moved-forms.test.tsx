@@ -254,6 +254,7 @@ describe("lists with their add form behind a button", () => {
         "orgSlug=x code",
         "orgSlug=x kind locationId value treatmentId expiresOn purpose buyerName paid price paidOn paidBy",
         "orgSlug=x voucherId=00000000-0000-4000-8000-000000000053 reason",
+        "orgSlug=x voucherId=00000000-0000-4000-8000-000000000053 was={&quot;paid_pence&quot;:null,&quot;paid_on&quot;:null,&quot;paid_by&quot;:null} paid price paidOn paidBy",
       ]
     `);
   });

@@ -39,7 +39,7 @@ export async function GET(
     ws,
     "money_held",
     { from: month, to: addDays(addMonths(month, 1), -1), locationId: place },
-    await moneyHeldFile(ws, { place, name, month, generatedAt: new Date() }),
+    await moneyHeldFile(ws, setup, { place, name, month, generatedAt: new Date() }),
     format,
     `money-held-${name}-${month.slice(0, 7)}`.replace(/[^a-z0-9]+/gi, "-").toLowerCase(),
   );

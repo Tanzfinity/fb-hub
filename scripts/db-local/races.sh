@@ -18,6 +18,8 @@
 #   R13 two people upload the same accounts        R14 two people upload different accounts
 #   R15 a pay rise, and R16 a move to another property, saved while the month is being closed: the closed
 #       month and its wage totals hold one moment. Session 1 also holds a table that is read after the wages.
+#   R17 the price of a voucher is recorded while it is used, and R18 used while its price is recorded: both hold
+#   R19 two people record different prices         R20 a deposit is given back as another says it is kept
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -232,8 +234,29 @@ race "R8 the last own workplace ends while another property adds the person" "$g
 q "insert into public.employee_assignments (organisation_id, membership_id, location_id, is_primary) values ('$org', '$mp', '$loc', true)" >/dev/null
 race "R9 another property adds the person while the last own workplace ends" "$g2" "$adds" "$g1" "$ends" "$state" 0/1
 
+q "insert into public.organisation_modules (organisation_id, module_key) values ('$org', 'spa') on conflict do nothing" >/dev/null
+# as the app before the price was asked did it: no price
+voucher() { q "$(as "$o1") select public.spa_issue_voucher('$org', '{\"kind\":\"value\",\"value_pence\":10000,\"expires_on\":\"2099-12-31\",\"location_id\":\"$loc\"}') ->> 'code'" | tail -1; }
+booking() { q "insert into public.spa_bookings (organisation_id, location_id, ref, guest_name, payment, total_pence) values ('$org', '$loc', 'SPA-' || upper(translate(substr(md5(random()::text), 1, 5), '01', 'xy')), 'Race', 'desk', 4000) returning id"; }
+use() { echo "reset role; select private.spa_redeem_voucher('$org', '$loc', '$(booking)', '$1', false)"; }
+price() { echo "select public.spa_set_voucher_price('$org', (select id from public.spa_vouchers where organisation_id = '$org' and code = '$1'), jsonb_build_object('paid_pence', $2, 'paid_on', current_date, 'paid_by', 'card'))"; }
+said() { echo "select balance_pence || ' ' || paid_pence from public.spa_vouchers where organisation_id = '$org' and code = '$1'"; }
+v1="$(voucher)" v2="$(voucher)" v3="$(voucher)"
+race "R17 the price of a voucher is recorded while it is used" "$o1" "$(use "$v1")" "$o2" "$(price "$v1" 8000)" "$(said "$v1")" "6000 8000"
+race "R18 a voucher is used while its price is recorded" "$o1" "$(price "$v2" 8000)" "$o2" "$(use "$v2")" "$(said "$v2")" "6000 8000"
+race "R19 two people record different prices" "$o1" "$(price "$v3" 8000)" "$o2" "$(price "$v3" 7000)" "$(said "$v3")" "10000 8000"
+off="$(event "$room" 'Party off' "$day + interval '9 days'")"
+inv="$(q "update public.ev_events set status = 'cancelled', cancelled_at = now() where id = '$off';
+  insert into public.ev_invoices (organisation_id, location_id, event_id, kind, seq, number, content, total_pence, issued_on, due_on)
+  values ('$org', '$loc', '$off', 'deposit', 1, 'R-1', '{}', 50000, current_date - 9, current_date) returning id")"
+q "insert into public.ev_invoice_payments (organisation_id, invoice_id, amount_pence, paid_on, method) values ('$org', '$inv', 50000, current_date - 8, 'card')" >/dev/null
+race "R20 a deposit is given back as another says it is kept" \
+  "$o1" "select public.ev_keep_deposit('$org', '$inv', 50000, current_date, 50000)" \
+  "$o2" "select public.ev_record_payment('$org', '$inv', 50000, current_date, 'bank', null, true, false, 50000)" \
+  "select (select coalesce(sum(amount_pence), 0) from private.ev_kept where invoice_id = '$inv') || ' ' || (select count(*) from public.ev_invoice_payments where invoice_id = '$inv' and refund)" "50000 0"
+
 if ((fails > 0)); then
-  echo "$fails of 16 checks failed" >&2
+  echo "$fails of 20 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (16/16)"
+echo "RACE CHECKS PASSED (20/20)"

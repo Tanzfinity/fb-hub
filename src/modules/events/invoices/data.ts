@@ -163,6 +163,27 @@ export async function loadPayments(supabase: Supabase, org: string, invoice: str
   return { payments: (data ?? []) as Payment[], failed: Boolean(error) };
 }
 
+/** What was said of a deposit without a sale. left_pence null: the booking is on, so nothing is asked. */
+export type DepositAnswers = {
+  left_pence: number | null;
+  kept_pence: number;
+  kept: {
+    id: string;
+    pence: number;
+    day: string;
+    by: string | null;
+    taken_back_at: string | null;
+    taken_back_by: string | null;
+  }[];
+};
+export async function loadDepositAnswers(supabase: Supabase, org: string, invoice: string) {
+  const { data, error } = await supabase.rpc("ev_deposit_answers", {
+    p_org: org,
+    p_invoice: invoice,
+  });
+  return { answers: data as unknown as DepositAnswers | null, failed: Boolean(error) };
+}
+
 export type ListedInvoice = {
   invoice_id: string;
   event_id: string;

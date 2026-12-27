@@ -19,10 +19,12 @@ import { eventsWorkspace } from "@/modules/events/access";
 import { EventsLimitPage } from "@/modules/events/components/events-limit";
 import { PrintButton } from "@/modules/events/components/print-button";
 import { InvoiceView } from "@/modules/events/invoices/components/invoice-view";
+import { KeptBox } from "@/modules/events/invoices/components/kept-box";
 import { PaymentsBox } from "@/modules/events/invoices/components/payments-box";
 import {
   loadBookingInvoices,
   loadCredits,
+  loadDepositAnswers,
   loadInvoice,
   loadPayments,
 } from "@/modules/events/invoices/data";
@@ -68,14 +70,15 @@ export default async function InvoicePage({ params, searchParams }: Props) {
       return <EventsLimitPage title={t("title")} back={events} failed={cover.failed} />;
     notFound();
   }
-  const [booking, credits, payments, people] = await Promise.all([
+  const [booking, credits, payments, answers, people] = await Promise.all([
     loadBookingInvoices(supabase, org, invoice.event_id),
     loadCredits(supabase, org, invoice.id),
     loadPayments(supabase, org, invoice.id),
+    loadDepositAnswers(supabase, org, invoice.id),
     listPeople(ws),
   ]);
   const now = booking.invoices.find((i) => i.invoice_id === invoice.id);
-  const failed = booking.failed || credits.failed || payments.failed || !now;
+  const failed = booking.failed || credits.failed || payments.failed || answers.failed || !now;
   const credit = invoice.kind === "credit";
   const balance = now?.balance_pence ?? 0;
   const credited = credits.credits.reduce((s, c) => s + c.total_pence, 0);
@@ -146,6 +149,18 @@ export default async function InvoicePage({ params, searchParams }: Props) {
               today={londonToday()}
             />
           </div>
+          {answers.answers ? (
+            <div className="print:hidden">
+              <KeptBox
+                key={JSON.stringify(answers.answers)}
+                orgSlug={ws.organisation.slug}
+                invoiceId={invoice.id}
+                answers={answers.answers}
+                people={people}
+                today={londonToday()}
+              />
+            </div>
+          ) : null}
           <div className="print:hidden">
             <ListRows
               tone="cream"

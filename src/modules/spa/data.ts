@@ -747,6 +747,20 @@ export async function loadVouchers(ws: Workspace, supabase: Supabase, locationId
   return { failed: Boolean(error), vouchers: (data ?? []) as SpaVoucher[] };
 }
 
+/** Vouchers with value left and no recorded price, of every property the reader sees: the first 200, and how many there are. */
+export async function loadUnpriced(ws: Workspace, supabase: Supabase) {
+  const { data, count, error } = await supabase
+    .from("spa_vouchers")
+    .select("*", { count: "exact" })
+    .eq("organisation_id", ws.organisation.id)
+    .is("paid_pence", null)
+    .eq("status", "active")
+    .order("issued_at", { ascending: false })
+    .order("id")
+    .limit(200);
+  return { failed: Boolean(error), vouchers: (data ?? []) as SpaVoucher[], count: count ?? 0 };
+}
+
 /** Packages at a property with their treatments in order (for the booking panel). */
 export async function loadPackages(ws: Workspace, supabase: Supabase, locationId: string) {
   const org = ws.organisation.id;

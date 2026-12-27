@@ -18,7 +18,7 @@ import {
 } from "./booking";
 import { seenRows } from "./diary-schemas";
 import { toImportRows } from "./import";
-import { voucherPrice } from "./voucher-price";
+import { priceWasSchema, voucherPrice } from "./voucher-price";
 import {
   bookingSettingsSchema,
   capacitySchema,
@@ -856,6 +856,26 @@ export async function issueVoucherAction(_: ActionResult, fd: FormData) {
     if (error) return spaDbError(error);
     const code = String((data as { code?: string } | null)?.code ?? "");
     return { message: t("vouchers.issued", { code }), value: code };
+  });
+}
+
+/** Records what was paid for a voucher that was issued without it, or puts it right. Only asked with Finance. */
+export async function setVoucherPriceAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase, t }) => {
+    if (!ws.enabledModules.has("finance")) return invalidInput();
+    const id = z.uuid().safeParse(fd.get("voucherId"));
+    const was = priceWasSchema.safeParse(fd.get("was"));
+    if (!id.success || !was.success) return invalidInput();
+    const price = voucherPrice(Object.fromEntries(fd), true);
+    if (!price) throw new ActionError(t("vouchers.paid.needed"));
+    const { error } = await supabase.rpc("spa_set_voucher_price", {
+      p_org: ws.organisation.id,
+      p_id: id.data,
+      p_price: price as unknown as Json,
+      p_was: was.data as unknown as Json,
+    });
+    if (error) return spaDbError(error);
+    return { message: t("vouchers.paid.recorded") };
   });
 }
 

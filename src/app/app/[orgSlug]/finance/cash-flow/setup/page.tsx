@@ -220,16 +220,16 @@ export default async function CashSetupPage({
               <OpenRow
                 {...row(
                   "tips",
-                  cash.tips_held
+                  cash.tips_use === "all"
                     ? t("tips.word")
                     : s.tips_owed_pence === null
                       ? null
                       : pounds(s.tips_owed_pence),
                 )}
               >
-                {cash.tips_held ? (
+                {cash.tips_use ? (
                   <p>
-                    {t("tips.held")}{" "}
+                    {t(`tips.held.${cash.tips_use}`)}{" "}
                     <Link
                       href={`/app/${slug}/finance/money-held`}
                       className="text-accent-text inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
@@ -237,9 +237,8 @@ export default async function CashSetupPage({
                       {t("tips.open")}
                     </Link>
                   </p>
-                ) : (
-                  <TipsForm {...at} settings={s} today={today} />
-                )}
+                ) : null}
+                {cash.tips_use === "all" ? null : <TipsForm {...at} settings={s} today={today} />}
               </OpenRow>
             </OpenRows>
           </TintBox>

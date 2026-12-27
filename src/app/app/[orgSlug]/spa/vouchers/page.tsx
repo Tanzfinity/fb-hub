@@ -13,9 +13,13 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
-import { IssueVoucherForm, VoidVoucherForm } from "@/modules/spa/components/booking-forms";
+import {
+  IssueVoucherForm,
+  VoidVoucherForm,
+  VoucherPriceForm,
+} from "@/modules/spa/components/booking-forms";
 import { VoucherLookup } from "@/modules/spa/components/voucher-lookup";
-import { loadSetupLists, loadVouchers } from "@/modules/spa/data";
+import { loadSetupLists, loadUnpriced, loadVouchers } from "@/modules/spa/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("spa.vouchers");
@@ -38,7 +42,8 @@ export default async function SpaVouchersPage({
   const canManage = can(ws, "spa.manage");
   const canSee = canManage || can(ws, "spa.book");
 
-  const { current } = await getCurrentProperty(ws);
+  const { current, properties } = await getCurrentProperty(ws);
+  const placeName = new Map(properties.map((p) => [p.id, p.name]));
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
@@ -57,12 +62,17 @@ export default async function SpaVouchersPage({
     );
   }
   const supabase = await createClient();
-  const [list, setup] = await Promise.all([
+  const hasFinance = ws.enabledModules.has("finance");
+  const pricing = canManage && hasFinance;
+  const missing = pricing && sp.price === "missing";
+  const [here, setup, unpriced] = await Promise.all([
     loadVouchers(ws, supabase, current.id),
     loadSetupLists(ws, supabase, current.id),
+    pricing ? loadUnpriced(ws, supabase) : { failed: false, vouchers: [], count: 0 },
   ]);
+  const list = missing ? unpriced : here;
   const treatmentName = new Map(setup.treatments.map((tr) => [tr.id, tr.name]));
-  const failed = list.failed || setup.failed;
+  const failed = here.failed || setup.failed || unpriced.failed;
   const describe = (v: { kind: string; treatment_id: string | null; balance_pence: number }) =>
     v.kind === "treatment"
       ? t("treatmentVoucher", {
@@ -71,7 +81,6 @@ export default async function SpaVouchersPage({
         })
       : t("valueVoucher", { balance: formatPence(v.balance_pence) });
   const base = `/app/${ws.organisation.slug}/spa/vouchers`;
-  const hasFinance = ws.enabledModules.has("finance");
   const paid = (pence: number | null) =>
     pence === null
       ? t("paid.notRecorded")
@@ -123,7 +132,20 @@ export default async function SpaVouchersPage({
       {failed ? (
         <Alert tone="danger">{ts("loadFailed")}</Alert>
       ) : (
-        <ListRows title={t("listTitle")} count={list.vouchers.length}>
+        <ListRows
+          title={t(missing ? "paid.missingTitle" : "listTitle")}
+          count={missing ? unpriced.count : list.vouchers.length}
+          description={unpriced.count ? t("paid.missing", { count: unpriced.count }) : undefined}
+          action={
+            missing || unpriced.count ? (
+              <Button asChild size="sm" variant="secondary">
+                <Link href={missing ? base : `${base}?price=missing`}>
+                  {missing ? t("paid.showAll") : t("paid.showMissing", { count: unpriced.count })}
+                </Link>
+              </Button>
+            ) : undefined
+          }
+        >
           {list.vouchers.length ? (
             list.vouchers.map((v) => {
               const row = {
@@ -132,7 +154,11 @@ export default async function SpaVouchersPage({
                   describe(v),
                   hasFinance ? paid(v.paid_pence) : null,
                   t("expiresOn", { date: formatDate(v.expires_on) }),
-                  v.location_id ? null : t("allProperties"),
+                  v.location_id === current.id
+                    ? null
+                    : v.location_id
+                      ? placeName.get(v.location_id)
+                      : t("allProperties"),
                   v.buyer_name ? t("boughtBy", { name: v.buyer_name }) : null,
                   v.voided_reason ? t("voidedBecause", { reason: v.voided_reason }) : null,
                 ]
@@ -144,11 +170,26 @@ export default async function SpaVouchersPage({
                     : t(`statuses.${v.status}`),
                 alert: v.status === "void",
               };
-              return canManage && v.status !== "void" ? (
+              return pricing || (canManage && v.status !== "void") ? (
                 <OpenRow key={v.id} {...row}>
-                  <div className="flex flex-col gap-3">
-                    <h3 className="font-bold">{t("voidTitle", { code: v.code })}</h3>
-                    <VoidVoucherForm orgSlug={ws.organisation.slug} voucherId={v.id} />
+                  <div className="flex flex-col gap-6">
+                    {pricing ? (
+                      <div className="flex flex-col gap-3">
+                        <h3 className="font-bold">{t("paid.recordTitle", { code: v.code })}</h3>
+                        <VoucherPriceForm
+                          key={`${v.paid_pence} ${v.paid_on} ${v.paid_by}`}
+                          orgSlug={ws.organisation.slug}
+                          voucher={v}
+                          today={today}
+                        />
+                      </div>
+                    ) : null}
+                    {v.status !== "void" ? (
+                      <div className="flex flex-col gap-3">
+                        <h3 className="font-bold">{t("voidTitle", { code: v.code })}</h3>
+                        <VoidVoucherForm orgSlug={ws.organisation.slug} voucherId={v.id} />
+                      </div>
+                    ) : null}
                   </div>
                 </OpenRow>
               ) : (
@@ -156,7 +197,10 @@ export default async function SpaVouchersPage({
               );
             })
           ) : (
-            <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
+            <EmptyState
+              title={t(missing ? "paid.missingNone" : "emptyTitle")}
+              body={missing ? undefined : t("emptyBody")}
+            />
           )}
         </ListRows>
       )}

@@ -3462,6 +3462,22 @@ export type Database = {
         };
         Returns: undefined;
       };
+      spa_set_voucher_price: {
+        Args: { p_org: string; p_id: string; p_price: Json; p_was?: Json };
+        Returns: undefined;
+      };
+      ev_deposit_answers: { Args: { p_org: string; p_invoice: string }; Returns: Json };
+      ev_keep_deposit: {
+        Args: {
+          p_org: string;
+          p_invoice: string;
+          p_amount: number;
+          p_on: string;
+          p_seen: number;
+        };
+        Returns: string;
+      };
+      ev_take_back_kept: { Args: { p_org: string; p_id: string }; Returns: undefined };
       fin_money_held: {
         Args: { p_org: string; p_location: string | null; p_month: string };
         Returns: Json;

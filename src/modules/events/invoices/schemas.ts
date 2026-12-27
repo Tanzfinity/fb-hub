@@ -73,6 +73,14 @@ export const SETTINGS_FIELDS = [
   "bank",
 ] as const;
 
+export const keepSchema = z.object({
+  invoiceId: z.uuid(),
+  amount: typed(20),
+  keptOn: z.iso.date(),
+  /** What was left to answer for on the page when it was opened. */
+  seen: z.coerce.number().int(),
+});
+
 export const paymentSchema = z.object({
   invoiceId: z.uuid(),
   amount: typed(20),

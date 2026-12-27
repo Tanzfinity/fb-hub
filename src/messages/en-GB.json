@@ -9836,7 +9836,7 @@
           },
           "held": {
             "title": "See what you hold for others",
-            "body": "Choose <b>Money held</b>. It shows deposits, vouchers and tips at the start and the end of a month, and what was received, used, given back or ran out. Deposits for events come from <b>Events</b> and vouchers from <b>Spa</b>. Type the rest under <b>Write down what you hold</b>; £0 means none. A voucher sold before the price was asked shows its value and <b>Price paid not recorded</b>, and is in no total. Vouchers that ran out are listed and never counted as a sale: your accountant decides how they, and the VAT on them, are treated. The cash flow holds back the same total."
+            "body": "Choose <b>Money held</b>. It shows deposits, vouchers and tips at the start and the end of a month, and what was received, used, given back, ran out or was kept. Deposits for events come from <b>Events</b> and vouchers from <b>Spa</b>. Type the rest under <b>Write down what you hold</b>; £0 means none. A voucher sold before the price was asked counts with the value that is left, an estimate, until somebody records the price under <b>Spa vouchers</b>. When a booking is cancelled, its deposit stays held until somebody records on the invoice that it was given back or kept. Vouchers that ran out, deposits you kept and treatments the guest didn’t come to are listed and never counted as a sale: your accountant decides how they, and the VAT on them, are treated. The cash flow holds back the same money today."
           },
           "careful": {
             "title": "It is a forecast, not a promise",
@@ -12201,6 +12201,25 @@
         "title": "Not needed?",
         "meta": "It has no number yet, so nothing is missed. This cannot be undone.",
         "button": "Discard this draft"
+      },
+      "kept": {
+        "title": "What happened to this deposit?",
+        "waiting": "{amount} is still held for the customer. The booking is cancelled, or over and never confirmed. Record a refund if you gave it back, or say here that you keep it.",
+        "none": "Everything has an answer.",
+        "keep": "We keep it",
+        "keepMeta": "It is no longer held for the customer. It is listed for your accountant, not counted as a sale.",
+        "amount": "Amount kept (£)",
+        "on": "Date decided",
+        "save": "Save",
+        "saved": "Saved as kept.",
+        "row": "{amount} kept",
+        "takeBack": "Take back",
+        "takeBackMeta": "The money is held for the customer again. This answer stays on the list.",
+        "takeBackButton": "Take this answer back",
+        "takenBack": "Answer taken back.",
+        "takenBackMeta": "Taken back {date} by {name}",
+        "takenBackWord": "Taken back",
+        "off": "The booking is on again, so this doesn’t count now."
       }
     }
   },
@@ -17501,7 +17520,16 @@
         },
         "was": "paid {amount}",
         "wasFree": "free",
-        "notRecorded": "price paid not recorded"
+        "notRecorded": "price paid not recorded",
+        "recordTitle": "What was paid for {code}",
+        "record": "Save what was paid",
+        "recorded": "What was paid is saved.",
+        "missing": "{count, plural, one {# voucher with value left has} other {# vouchers with value left have}} no recorded price. Finance uses the value left until you record it.",
+        "showMissing": "Show {count, plural, one {it} other {them}}",
+        "showAll": "Show all vouchers",
+        "missingTitle": "Vouchers without a recorded price",
+        "missingNone": "Every voucher with value left has a price.",
+        "past": "This also changes the money held of past months in Finance. The profit and loss of a closed month stays as it is."
       }
     },
     "waitlist": {
@@ -21086,11 +21114,15 @@
         },
         "tips": {
           "title": "Tips you owe to staff",
-          "meta": "Tips in your bank are not yours to spend.",
+          "meta": "Tips in your bank are not counted as your money.",
           "label": "Tips not paid out yet",
           "hint": "Leave it empty if there are none.",
           "on": "Counted on",
-          "held": "Money held counts the tips now, so this amount is no longer used.",
+          "held": {
+            "some": "Some properties have written down their own tips in Money held. The amount here is for the whole company: theirs is taken out of it, and the rest counts for the other properties.",
+            "all": "Every property has written down its own tips in Money held. Those count, and the amount typed here is not used.",
+            "newest": "Tips are also written down in Money held. The newest of the two amounts counts."
+          },
           "open": "Open Money held",
           "word": "In Money held"
         }
@@ -21122,7 +21154,9 @@
         "lowestHeld": "Guest money on the lowest day"
       },
       "foot": "With VAT, unlike the rest of Finance. Estimates for managing the business. VAT and tax: check with your accountant.",
-      "unpriced": "{count, plural, one {# spa voucher has} other {# spa vouchers have}} no recorded price. {amount} of value is left and isn’t in the money held for guests."
+      "unpriced": "{count, plural, one {# spa voucher has} other {# spa vouchers have}} no recorded price. The value left, {amount}, is held back for guests: an estimate.",
+      "tipsCompany": "{amount} of the tips is the amount typed for the whole company. It counts for the properties that haven’t written down their own.",
+      "tipsMissing": "{count, plural, one {# property hasn’t written down its} other {# properties haven’t written down their}} tips, so the money held for others may be too low."
     },
     "close": {
       "payTypes": {
@@ -21820,6 +21854,7 @@
       "notConnected": "Not connected",
       "how": "What you hold, and how it changed",
       "withVat": "With VAT, as it was paid",
+      "moves": "Past months are worked out again each time: they change when an event moves or is cancelled, or when a price is recorded later.",
       "name": "Money held",
       "total": "Together",
       "columns": {
@@ -21828,11 +21863,13 @@
         "used": "Used or paid out",
         "givenBack": "Given back",
         "ranOut": "Ran out",
+        "kept": "Kept",
         "end": "At the end"
       },
       "kinds": {
         "event_deposits": "Deposits for events",
         "spa_vouchers": "Spa vouchers",
+        "spa_unpriced": "Spa vouchers, price not recorded",
         "room_deposits": "Deposits for rooms",
         "vouchers_other": "Other vouchers",
         "tips": "Tips for the team",
@@ -21841,6 +21878,7 @@
       "words": {
         "event_deposits": "deposits for events",
         "spa_vouchers": "spa vouchers",
+        "spa_unpriced": "spa vouchers without a price",
         "room_deposits": "deposits for rooms",
         "vouchers_other": "other vouchers",
         "tips": "tips for the team",
@@ -21849,41 +21887,60 @@
       "from": {
         "event_deposits": "From Events, on {day}",
         "spa_vouchers": "From Spa, on {day}",
+        "spa_unpriced": "From Spa, on {day}. Price not recorded, value left used",
         "typed": "Written down on {day}",
         "tips": "Written down on {day}, with the tips of the daily close since then",
         "first": "{amount} was there the first time",
+        "company": "{amount} of it is the amount typed for the whole company in the cash flow",
+        "noShow": "{amount} kept for treatments the guest didn’t come to",
         "partly": "Not every property has written it down"
       },
       "answer": {
-        "total": "You hold {amount} for others on {day}. It isn’t yours to spend.",
+        "total": "You hold {amount} for others on {day}. Not counted as your money yet.",
+        "part": "{amount} is recorded as held for others on {day}. The total isn’t complete.",
         "nothing": "Nothing says yet what you hold for others.",
+        "off": "Not connected, so not known: {list}.",
         "without": "Not in this total: {list}.",
-        "kind": "{kind}",
         "some": "{kind} of some properties",
-        "unpriced": "{count, plural, one {# spa voucher} other {# spa vouchers}} without a price"
+        "unpriced": "{count, plural, one {# spa voucher has} other {# spa vouchers have}} no recorded price: the value left, {amount}, is used."
       },
       "figures": {
         "total": "Held for others",
         "deposits": "Deposits",
         "vouchers": "Vouchers",
         "tips": "Tips",
-        "on": "On {day}"
+        "on": "On {day}",
+        "part": "On {day}, not complete",
+        "without": "Without {kind}: not connected"
       },
       "trust": {
         "title": "Can I trust this figure?",
         "unpriced": "{count, plural, one {# spa voucher} other {# spa vouchers}}",
-        "unpricedMeta": "Price paid not recorded. {amount} of value is left",
+        "unpricedMeta": "Price not recorded, value left used: {amount}. Record what was paid in Spa",
         "noSale": "Deposits of {count, plural, one {# event} other {# events}} without a sale",
-        "noSaleMeta": "{amount}. Cancelled, or over and never confirmed. It stays held until it is given back in Events",
+        "noSaleMeta": "{amount}. Cancelled, or over and never confirmed. It stays held until somebody records in Events that it was given back or kept",
         "missing": "Nobody has written it down. Type £0 if you hold none",
         "partly": "Some properties have written nothing down",
         "elsewhere": "Spa vouchers for every property",
         "elsewhereMeta": "Only in the whole business, because they belong to no single property",
         "all": "Everything is recorded",
-        "allMeta": "The cash flow holds back the same total",
+        "allMeta": "The cash flow holds back the same total today",
+        "allShort": "No amount is missing on this day",
         "left": "Not in the total",
         "look": "Look at it",
-        "some": "Partly in the total"
+        "some": "Partly in the total",
+        "company": "Tips typed for the whole company",
+        "companyMeta": "{amount} in the total is for the properties that haven’t written down their own",
+        "off": {
+          "event_deposits": "Events isn’t connected. Deposits for events aren’t here",
+          "spa_vouchers": "Spa isn’t connected. Spa vouchers aren’t here"
+        },
+        "open": {
+          "no_sale": "Invoice, {amount} left",
+          "unpriced": "Record the prices"
+        },
+        "estimate": "Estimate",
+        "notConnected": "Not connected"
       },
       "ranOut": {
         "title": "Vouchers that ran out",
@@ -21917,6 +21974,15 @@
       "choose": "Choose one property to write down what it holds.",
       "file": {
         "about": "Money held for others in one month: deposits, vouchers and tips. An amount that isn’t known says so and is never shown as £0."
+      },
+      "kept": {
+        "title": "Kept, and not a sale",
+        "about": "Deposits you kept after a cancellation, and treatments paid with a voucher that the guest didn’t come to. They leave the money held and are not counted as a sale. Your accountant decides how they, and the VAT on them, are treated.",
+        "none": "None in {month}.",
+        "what": "What",
+        "amount": "Amount",
+        "deposit": "Deposit kept on {day}",
+        "no_show": "Guest didn’t come on {day}"
       }
     }
   }

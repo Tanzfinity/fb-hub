@@ -6,6 +6,7 @@ import type { CashFlow } from "./cash-setup";
 import {
   cashStory,
   gapWords,
+  heldNotes,
   moveHref,
   moveMeta,
   moveName,
@@ -58,7 +59,8 @@ const flow = (over: Partial<CashFlow> = {}): CashFlow => ({
   balance: { on_day: "2026-12-24", pence: 8_400_000, has_day: true, overdraft: 0 },
   plans: [],
   today: "2026-12-28",
-  tips_held: false,
+  tips_use: null,
+  tips_note: { company_pence: 0, missing: 0 },
   vouchers_unpriced: { count: 0, pence: 0 },
   moves: [move({ pence: -1_800_000 })],
   gaps: [],
@@ -200,5 +202,25 @@ describe("the words and the record of each amount", () => {
       "Your balance is of 10/12/2026, 18 days ago. A new one makes the forecast better.",
     );
     expect(gapWords(t, { gap: "vat_back", detail: "2026-12-01", n: 120_000 })).toContain("£1,200");
+  });
+});
+
+describe("the money held for others in the cash flow", () => {
+  it("says what of it is an estimate, and when it isn't complete", () => {
+    expect(heldNotes(t, flow())).toEqual([]);
+    expect(
+      heldNotes(
+        t,
+        flow({
+          vouchers_unpriced: { count: 20, pence: 200_000 },
+          tips_use: "some",
+          tips_note: { company_pence: 23_000, missing: 1 },
+        }),
+      ),
+    ).toEqual([
+      "20 spa vouchers have no recorded price. The value left, £2,000, is held back for guests: an estimate.",
+      "£230 of the tips is the amount typed for the whole company. It counts for the properties that haven’t written down their own.",
+      "1 property hasn’t written down its tips, so the money held for others may be too low.",
+    ]);
   });
 });

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { Badge, EmptyState, Skeleton } from "@/components/ui/feedback";
 import { ActionRow, BoxBody, OpenRows } from "@/components/ui/open-row";
+import Link from "@/components/ui/link";
 import { TintBox } from "@/components/ui/tint-box";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, type Workspace } from "@/core/tenancy";
@@ -16,6 +17,7 @@ import { FigureTable } from "@/modules/finance/components/figure-table";
 import { HeldForm } from "@/modules/finance/components/held-form";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { loadSetup } from "@/modules/finance/data";
+import { exact } from "@/modules/finance/day-words";
 import { loadHeld } from "@/modules/finance/held-load";
 import {
   dayRows,
@@ -24,7 +26,9 @@ import {
   heldFigures,
   heldRows,
   heldTrust,
+  keptRows,
   ranOutRows,
+  sameAsCash,
 } from "@/modules/finance/money-held";
 import { formatMonth, monthOf, parseMonth } from "@/modules/finance/months";
 import { financeGate } from "@/modules/finance/open";
@@ -119,6 +123,7 @@ async function Held({ ws, setup, t, place, month }: View) {
   const held = await loadHeld(ws, place, month);
   const columns = heldColumns(t);
   const ran = ranOutRows(t, held);
+  const kept = keptRows(t, held);
   const days = dayRows(t, held);
   // Who holds it: the property on show, or the only one there is.
   const own =
@@ -126,12 +131,25 @@ async function Held({ ws, setup, t, place, month }: View) {
     (place === null && setup.locations.length === 1 ? setup.locations[0] : undefined);
   const typed = own && (place ? held : await loadHeld(ws, own.id, month)).typed;
   const mayType = can(ws, "finance.bills");
+  // Where somebody can say what happened: a deposit in Events, a price in Spa.
+  const doors: Record<string, { to: string; name: string }[]> = {
+    ...(can(ws, "events.invoices") && {
+      no_sale: held.to_answer.map((i) => ({
+        to: `events/invoices/${i.id}`,
+        name: t("held.trust.open.no_sale", { amount: exact(i.pence) }),
+      })),
+    }),
+    ...(can(ws, "spa.manage") && {
+      unpriced: [{ to: "spa/vouchers?price=missing", name: t("held.trust.open.unpriced") }],
+    }),
+  };
   return (
     <>
       <TintBox heading="h2" tone="peach" title={t("held.how")} count={t("held.withVat")}>
         <FigureTable
           label={t("held.how")}
           level
+          more
           columns={[t("held.name"), ...columns]}
           rows={heldRows(t, held).map((r) => ({
             key: r.key,
@@ -145,6 +163,9 @@ async function Held({ ws, setup, t, place, month }: View) {
             })),
           }))}
         />
+        <p className="text-muted-foreground border-border border-t px-5 py-3 text-sm">
+          {t("held.moves")}
+        </p>
       </TintBox>
       <div className="grid gap-5 lg:grid-cols-[1.55fr_1fr] lg:items-start">
         <div className="flex min-w-0 flex-col gap-5">
@@ -179,18 +200,41 @@ async function Held({ ws, setup, t, place, month }: View) {
               </OpenRows>
             ) : null}
           </TintBox>
+          <TintBox heading="h2" tone="cream" title={t("held.kept.title")}>
+            <BoxBody>
+              <p className="max-w-3xl">{t("held.kept.about")}</p>
+              {kept.length ? null : <p>{t("held.kept.none", { month: formatMonth(month) })}</p>}
+            </BoxBody>
+            {kept.length ? (
+              <OpenRows>
+                {kept.map((r) => (
+                  <ActionRow key={r.key} title={r.title} word={r.word} phoneFit />
+                ))}
+              </OpenRows>
+            ) : null}
+          </TintBox>
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <TintBox heading="h2" tone="mauve" title={t("held.trust.title")}>
             <OpenRows>
-              {heldTrust(t, held).map((r) => (
+              {heldTrust(t, held, sameAsCash(setup, place, held)).map((r) => (
                 <ActionRow
                   key={r.key}
                   title={r.title}
                   meta={r.meta}
                   word={<Badge tone={r.good ? "success" : "accent"}>{r.word}</Badge>}
                   phoneFit
-                />
+                >
+                  {(doors[r.key] ?? []).map((d) => (
+                    <Link
+                      key={d.to}
+                      href={`/app/${ws.organisation.slug}/${d.to}`}
+                      className="text-accent-text inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                    >
+                      {d.name}
+                    </Link>
+                  ))}
+                </ActionRow>
               ))}
             </OpenRows>
           </TintBox>

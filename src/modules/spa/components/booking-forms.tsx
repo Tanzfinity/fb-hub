@@ -1,6 +1,7 @@
 // Spa booking forms: booking status, posting, voucher restore, guest-data erase, waitlist and
 // vouchers. Each action checks the permission on the server and the database function checks
 // it again; hiding a form is never the control.
+import { isoToLondonLocal } from "@/core/time";
 import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -13,10 +14,11 @@ import {
   restoreVoucherAction,
   saveWaitlistAction,
   setBookingStatusAction,
+  setVoucherPriceAction,
   setWaitlistStatusAction,
   voidVoucherAction,
 } from "../actions";
-import { PAID_BY } from "../voucher-price";
+import { PAID_BY, priceNow, type PriceNow } from "../voucher-price";
 import type { SpaBooking, SpaPackage, SpaTreatment, SpaWaitlistEntry } from "../data";
 
 function Hidden({ values }: { values: Record<string, string> }) {
@@ -255,6 +257,86 @@ export async function WaitlistStatusButtons({
   );
 }
 
+/** What was paid for a voucher, the day and how: when it is issued, or later on. */
+async function PriceFields({
+  id,
+  today,
+  now,
+  paidOn = today,
+}: {
+  id: string;
+  today: string;
+  now?: PriceNow;
+  /** The day that is suggested. */
+  paidOn?: string;
+}) {
+  const t = await getTranslations("spa.vouchers");
+  const paid = now?.paid_pence ?? null;
+  return (
+    <>
+      <Field id={`${id}-paid`} label={t("paid.title")}>
+        <Select name="paid" defaultValue={paid === null ? "" : paid ? "paid" : "free"} required>
+          <option value="">{t("choose")}</option>
+          <option value="paid">{t("paid.paid")}</option>
+          <option value="free">{t("paid.free")}</option>
+        </Select>
+      </Field>
+      <Field id={`${id}-price`} label={t("paid.price")} hint={t("paid.priceHint")}>
+        <Input
+          name="price"
+          inputMode="decimal"
+          maxLength={12}
+          autoComplete="off"
+          defaultValue={paid ? (paid / 100).toFixed(2) : ""}
+        />
+      </Field>
+      <Field id={`${id}-paid-on`} label={t("paid.on")}>
+        <Input name="paidOn" type="date" max={today} defaultValue={now?.paid_on ?? paidOn} />
+      </Field>
+      <Field id={`${id}-paid-by`} label={t("paid.by")}>
+        <Select name="paidBy" defaultValue={now?.paid_by ?? ""}>
+          <option value="">{t("choose")}</option>
+          {PAID_BY.map((by) => (
+            <option key={by} value={by}>
+              {t(`paid.methods.${by}`)}
+            </option>
+          ))}
+        </Select>
+      </Field>
+    </>
+  );
+}
+
+/** Record or correct what was paid for a voucher (spa.manage). */
+export async function VoucherPriceForm({
+  orgSlug,
+  voucher,
+  today,
+}: {
+  orgSlug: string;
+  voucher: PriceNow & { id: string; issued_at: string };
+  today: string;
+}) {
+  const t = await getTranslations("spa.vouchers.paid");
+  return (
+    <ActionForm action={setVoucherPriceAction}>
+      <Hidden values={{ orgSlug, voucherId: voucher.id, was: priceNow(voucher) }} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <PriceFields
+          id={`spa-price-${voucher.id}`}
+          today={today}
+          now={voucher}
+          paidOn={isoToLondonLocal(voucher.issued_at).slice(0, 10)}
+        />
+      </div>
+      <p className="text-muted-foreground text-sm">{t("past")}</p>
+      <SubmitButton size="md" className="self-start">
+        {t("record")}
+      </SubmitButton>
+    </ActionForm>
+  );
+}
+
 /** Issue a gift voucher sold in person (spa.manage). Buyer name only; no contact details. */
 export async function IssueVoucherForm({
   orgSlug,
@@ -320,33 +402,7 @@ export async function IssueVoucherForm({
         >
           <Input name="buyerName" maxLength={80} autoComplete="off" />
         </Field>
-        {askPrice ? (
-          <>
-            <Field id="spa-v-paid" label={t("paid.title")}>
-              <Select name="paid" defaultValue="" required>
-                <option value="">{t("choose")}</option>
-                <option value="paid">{t("paid.paid")}</option>
-                <option value="free">{t("paid.free")}</option>
-              </Select>
-            </Field>
-            <Field id="spa-v-price" label={t("paid.price")} hint={t("paid.priceHint")}>
-              <Input name="price" inputMode="decimal" maxLength={12} autoComplete="off" />
-            </Field>
-            <Field id="spa-v-paid-on" label={t("paid.on")}>
-              <Input name="paidOn" type="date" max={minExpiry} defaultValue={minExpiry} />
-            </Field>
-            <Field id="spa-v-paid-by" label={t("paid.by")}>
-              <Select name="paidBy" defaultValue="">
-                <option value="">{t("choose")}</option>
-                {PAID_BY.map((by) => (
-                  <option key={by} value={by}>
-                    {t(`paid.methods.${by}`)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </>
-        ) : null}
+        {askPrice ? <PriceFields id="spa-v" today={minExpiry} /> : null}
       </div>
       <SubmitButton size="md" className="self-start">
         {t("issue")}

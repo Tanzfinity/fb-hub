@@ -10,6 +10,7 @@ import {
   invoiceDraftSchema,
   invoiceKindSchema,
   invoiceSettingsSchema,
+  keepSchema,
   paymentSchema,
   SETTINGS_FIELDS,
 } from "./schemas";
@@ -137,5 +138,35 @@ export async function reversePayment(_: ActionResult, fd: FormData) {
     });
     await check(error);
     return { message: t("payments.reversed") };
+  });
+}
+
+/** The deposit of a booking that didn't happen stays with the business. Not a sale; the accountant decides the rest. */
+export async function keepDeposit(_: ActionResult, fd: FormData) {
+  return runAction(fd, INVOICES, async ({ ws, supabase, t }) => {
+    const d = await read(keepSchema, fields(fd, Object.keys(keepSchema.shape)));
+    const amount = poundsToPence(d.amount);
+    if (amount === null) throw new ActionError(t("payments.badAmount"));
+    if (amount > 100_000_000) throw new ActionError(t("payments.tooMuch"));
+    const { error } = await supabase.rpc("ev_keep_deposit", {
+      p_org: ws.organisation.id,
+      p_invoice: d.invoiceId,
+      p_amount: amount,
+      p_on: d.keptOn,
+      p_seen: d.seen,
+    });
+    await check(error);
+    return { message: t("kept.saved") };
+  });
+}
+
+export async function takeBackKept(_: ActionResult, fd: FormData) {
+  return runAction(fd, INVOICES, async ({ ws, supabase, t }) => {
+    const { error } = await supabase.rpc("ev_take_back_kept", {
+      p_org: ws.organisation.id,
+      p_id: await read(z.uuid(), fd.get("keptId")),
+    });
+    await check(error);
+    return { message: t("kept.takenBack") };
   });
 }

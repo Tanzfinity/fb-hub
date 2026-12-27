@@ -180,6 +180,8 @@ begin
     ('spa_issue_voucher', format('%L', '{"kind":"value","value_pence":100,"expires_on":"2040-01-01"}')),
     ('spa_issue_voucher', format('%L', jsonb_build_object('kind', 'value', 'value_pence', 100, 'expires_on', '2040-01-01',
        'location_id', loc))),
+    ('spa_set_voucher_price', format('%L, %L', vo, '{"paid_pence":0}')),
+    ('spa_set_voucher_price', format('%L, %L', vo_loc, '{"paid_pence":0}')),
     ('spa_void_voucher', format('%L, %L', vo, 'x')),
     ('spa_void_voucher', format('%L, %L', vo_loc, 'x')),
     ('spa_restore_voucher', format('%L', bk)),
