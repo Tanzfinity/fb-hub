@@ -11,6 +11,8 @@ export type SectionTab = {
   href: string;
   label: string;
   exact?: boolean;
+  /** Other addresses that this tab stands for. */
+  also?: string[];
   /** Set by callers with their own rule for the current tab (the area tabs). */
   active?: boolean;
   /** Open items for this section (area tabs); 0 or none shows nothing. */
@@ -48,7 +50,9 @@ export function SectionTabList({
             tab.active ??
             (tab.exact
               ? pathname === tab.href
-              : pathname === tab.href || pathname.startsWith(`${tab.href}/`));
+              : [tab.href, ...(tab.also ?? [])].some(
+                  (href) => pathname === href || pathname.startsWith(`${href}/`),
+                ));
           return (
             <li key={tab.href}>
               <Link

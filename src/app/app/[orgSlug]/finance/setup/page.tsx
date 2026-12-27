@@ -8,9 +8,11 @@ import Link from "@/components/ui/link";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
+import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
 import { AddProperty } from "@/modules/finance/components/add-property";
+import { OverviewForm } from "@/modules/finance/components/overview-form";
 import { MonthBar } from "@/modules/finance/components/month-bar";
 import {
   LineForm,
@@ -20,6 +22,7 @@ import {
 } from "@/modules/finance/components/setup-forms";
 import { loadSetup } from "@/modules/finance/data";
 import { monthOf, monthOptions } from "@/modules/finance/months";
+import { SetupSwitch } from "@/modules/finance/components/setup-switch";
 import { financeGate } from "@/modules/finance/open";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
 import {
@@ -77,6 +80,7 @@ export default async function FinanceSetupPage({
   ];
   const place = places.find((p) => p.value === sp.property)?.value ?? places[0]?.value;
   const location = properties.find((l) => l.id === place);
+  const screens = setup.whole_business && sp.step === "overview";
   // A property manager's answers save one by one; only the whole business has questions to tick off.
   const form = setup.whole_business ? (
     <StepForm
@@ -91,58 +95,98 @@ export default async function FinanceSetupPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={<SetupSwitch ws={ws} at="setup" />}
+      />
       <FinanceTabs ws={ws} />
       <LinkTabs
         label={t("stepsLabel")}
-        tabs={steps.map((s) => ({
-          href: `${base}?step=${s}${list && location ? `&property=${location.id}` : ""}`,
-          label: t(`steps.${s}`),
-          active: s === step,
-        }))}
+        tabs={[
+          ...steps.map((s) => ({
+            href: `${base}?step=${s}${list && location ? `&property=${location.id}` : ""}`,
+            label: t(`steps.${s}`),
+            active: s === step && !screens,
+          })),
+          ...(setup.whole_business
+            ? [{ href: `${base}?step=overview`, label: t("overview.tab"), active: screens }]
+            : []),
+        ]}
       />
-      <TintBox
-        heading="h2"
-        tone="mauve"
-        title={t(`ask.${step}`)}
-        count={
-          finished || !setup.whole_business
-            ? undefined
-            : t("stepOf", { n: steps.indexOf(step) + 1, total: steps.length })
-        }
-      >
-        <BoxBody>
-          <p className="max-w-3xl">{t(`hint.${step}`)}</p>
-          {step === "people" && can(ws, "roles.manage") ? (
-            <Link
-              href={`/app/${slug}/settings/roles`}
-              className="inline-flex min-h-11 items-center self-start font-semibold underline underline-offset-4"
-            >
-              {t("roles")}
-            </Link>
-          ) : null}
-          {list ? null : form}
-        </BoxBody>
-      </TintBox>
-      {list && properties.length === 0 ? (
-        setup.whole_business ? (
-          <AddProperty ws={ws} />
-        ) : (
-          <EmptyState title={tf("noProperty")} />
-        )
-      ) : null}
-      {list && place ? (
+      {screens ? (
+        <Screens ws={ws} setup={setup} />
+      ) : (
         <>
-          <MonthBar href={() => base} properties={places} property={place} hidden={{ step }} />
-          {step === "sources" && location ? (
-            <Sources ws={ws} setup={setup} location={location} orgSlug={slug} />
+          <TintBox
+            heading="h2"
+            tone="mauve"
+            title={t(`ask.${step}`)}
+            count={
+              finished || !setup.whole_business
+                ? undefined
+                : t("stepOf", { n: steps.indexOf(step) + 1, total: steps.length })
+            }
+          >
+            <BoxBody>
+              <p className="max-w-3xl">{t(`hint.${step}`)}</p>
+              {step === "people" && can(ws, "roles.manage") ? (
+                <Link
+                  href={`/app/${slug}/settings/roles`}
+                  className="inline-flex min-h-11 items-center self-start font-semibold underline underline-offset-4"
+                >
+                  {t("roles")}
+                </Link>
+              ) : null}
+              {list ? null : form}
+            </BoxBody>
+          </TintBox>
+          {list && properties.length === 0 ? (
+            setup.whole_business ? (
+              <AddProperty ws={ws} />
+            ) : (
+              <EmptyState title={tf("noProperty")} />
+            )
           ) : null}
-          {step === "costs" ? <Costs setup={setup} location={location} orgSlug={slug} /> : null}
-          {/* Without a property there is nothing to say "done" to. */}
-          {properties.length ? form : null}
+          {list && place ? (
+            <>
+              <MonthBar href={() => base} properties={places} property={place} hidden={{ step }} />
+              {step === "sources" && location ? (
+                <Sources ws={ws} setup={setup} location={location} orgSlug={slug} />
+              ) : null}
+              {step === "costs" ? <Costs setup={setup} location={location} orgSlug={slug} /> : null}
+              {/* Without a property there is nothing to say "done" to. */}
+              {properties.length ? form : null}
+            </>
+          ) : null}
         </>
-      ) : null}
+      )}
     </div>
+  );
+}
+
+async function Screens({ ws, setup }: { ws: Workspace; setup: FinanceSetup }) {
+  const t = await getTranslations("finance.setup.overview");
+  const supabase = await createClient();
+  const { data: roles, error } = await supabase
+    .from("roles")
+    .select("id, name, role_permissions!inner(permission_key)")
+    .eq("organisation_id", ws.organisation.id)
+    .eq("role_permissions.permission_key", "finance.view")
+    .is("archived_at", null)
+    .order("name");
+  if (error) throw new Error(`The roles did not load (${error.code})`);
+  return (
+    <TintBox heading="h2" tone="mauve" title={t("title")}>
+      <BoxBody>
+        <p className="max-w-3xl">{t("hint")}</p>
+        <OverviewForm
+          orgSlug={ws.organisation.slug}
+          settings={setup.settings}
+          roles={roles.map(({ id, name }) => ({ id, name }))}
+        />
+      </BoxBody>
+    </TintBox>
   );
 }
 

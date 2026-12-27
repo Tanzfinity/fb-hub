@@ -6,7 +6,7 @@ import { keyFigures, type KeyCounts, type KeyInput, type KeyKey } from "./key-fi
 import { keySections } from "./key-words";
 import { canBeNothing } from "./missing";
 import { gapsOf, monthGaps } from "./month-gaps";
-import { againstOf, businessOwn, groupOf, overviewRows, placeStatus } from "./overview";
+import { againstOf, groupOf, OVERVIEW_ROWS } from "./overview";
 import { amountWords, differenceOf, monthList, rowNotes, type Say } from "./pl-words";
 import { buildView, findRow, periodOf, unenteredOf, unenteredRows } from "./profit-loss";
 import { profitLossFindings, profitLossSections } from "./profit-loss-file";
@@ -85,25 +85,25 @@ describe("a budgeted cost that nobody entered", () => {
     };
     for (const key of [...NONE, "grossProfit", "gop", "ebitda", "food_drink"]) {
       expect(of(key).pence, key).toBeNull();
-      expect(`${of(key).words} ${of(key).verdict}`, key).not.toMatch(/£|Better|Worse|On budget/);
+      expect(`${of(key).words} ${of(key).verdict}`, key).not.toMatch(
+        /£|above|below|over|under|On budget/,
+      );
     }
     // What has nothing to do with it is still judged.
     expect(of("rent")).toMatchObject({ pence: 0, verdict: "On budget" });
     expect(of("sales")).toMatchObject({ pence: 0, verdict: "On budget" });
   });
 
-  it("the overview, its status and the file say the same", () => {
-    const rows = overviewRows(now, plan, false);
-    for (const r of rows)
-      expect(r.against!.verdict, r.key).toBe(
-        ["sales", "wages", "property"].includes(r.key) ? "same" : null,
+  it("the first screens and the file say the same", () => {
+    for (const key of OVERVIEW_ROWS)
+      expect(againstOf(key, groupOf(now, key), groupOf(plan, key)).verdict, key).toBe(
+        ["sales", "wages", "property"].includes(key) ? "same" : null,
       );
-    expect(placeStatus(now, plan, false)).toBe("incomplete");
     const input = { view: now, before: null, plan, several: false };
     const [s] = profitLossSections(t, input);
     const line = (name: string) => s.rows.find((r) => r[0] === name)!;
     expect(line("Marketing")[1]).toBe("None entered");
-    expect(line("EBITDA").slice(5, 7).join(" ")).not.toMatch(/\d|Better/);
+    expect(line("EBITDA").slice(5, 7).join(" ")).not.toMatch(/\d|above|under/);
     expect(profitLossFindings(t, [input])).toContainEqual({
       text: "Nothing entered for Drinks bought, Card fees, Marketing. The budget has them, so nothing with them in is compared.",
       problem: true,
@@ -202,17 +202,17 @@ describe("a budgeted cost that nobody entered", () => {
       expect(amountWords(t, r.cell)).toBe("£0.00");
       expect(differenceOf(t, v, r.cell, plan, r)).toMatchObject({
         pence: -31_000,
-        verdict: "Better than budget",
+        verdict: "£310.00 under",
       });
     }
     // Not used: no row at all, and nobody is asked for it.
     const v = view(KITCHEN.filter((r) => r.line !== "marketing"));
     const [s] = profitLossSections(t, { view: v, before: null, plan, several: false });
     const line = s.rows.find((r) => r[0] === "Marketing")!;
-    expect([line[1], line[5], line[6]]).toEqual(["None", -31_000, "Better than budget"]);
+    expect([line[1], line[5], line[6]]).toEqual(["None", -31_000, "£310.00 under"]);
   });
 
-  it("the whole business: what no property has belongs to none of them, and is not the business's own", () => {
+  it("the whole business: what no property has belongs to none of them", () => {
     const rows = [
       ...ALL,
       ...unenteredRows([
@@ -220,7 +220,6 @@ describe("a budgeted cost that nobody entered", () => {
       ]),
     ];
     expect(findRow(view(rows, { place: null }), "ebitda")!.cell.unentered).toEqual(["training"]);
-    expect(groupOf(businessOwn(rows, true)!, "ebitda").unentered).toEqual([]);
   });
 
   it("hidden pay stays hidden, and the lines that are not entered say nothing about it", () => {
@@ -233,7 +232,6 @@ describe("a budgeted cost that nobody entered", () => {
     const c = findRow(v, "ebitda")!.cell;
     expect([c.word, c.pence]).toEqual(["hidden", null]);
     expect(againstOf("ebitda", c, groupOf(plan, "ebitda")).pence).toBeNull();
-    expect(placeStatus(v, plan, false)).toBe("hidden");
     expect(amountWords(t, findRow(v, "marketing")!.cell)).toBe("None entered");
   });
 
@@ -366,17 +364,6 @@ describe("a month that is not over", () => {
       to: "2026-12-01",
     });
     expect(periodOf("2026-12-01", "month", 4, "2026-12-01").to).toBe("2026-12-01");
-  });
-});
-
-describe("wages against the budget", () => {
-  const planned = view(KITCHEN);
-  const change = (line: string, by: number) =>
-    view(KITCHEN.map((r) => (r.line === line ? { ...r, amountPence: r.amountPence! + by } : r)));
-  it("over budget only when the amount is; a higher share because sales fell has its own word", () => {
-    expect(placeStatus(change("wages", 400_000), planned, false)).toBe("wages_high");
-    expect(placeStatus(change("sales_food_drink", -1_000_000), planned, false)).toBe("wages_share");
-    expect(placeStatus(change("wages", 1), planned, false)).not.toMatch(/wages/);
   });
 });
 

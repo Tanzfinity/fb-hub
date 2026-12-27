@@ -17,7 +17,15 @@ import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
 import { AddProperty } from "@/modules/finance/components/add-property";
 import { NothingSpentForm } from "@/modules/finance/components/nothing-spent-form";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
-import { Overview } from "@/modules/finance/components/overview";
+import { BusinessView } from "@/modules/finance/components/dash/business-view";
+import { MonthHead } from "@/modules/finance/components/dash/head";
+import { MonthView } from "@/modules/finance/components/dash/month-view";
+import { firstView, viewsFor, type ViewAccess } from "@/modules/finance/views";
+import { mondayOf } from "../_dashboard/data";
+import { gates } from "../_dashboard/gates";
+import { Ahead } from "./_week/ahead";
+import { ViewSwitch } from "@/modules/finance/components/dash/view-switch";
+import { WeekHead, WeekView } from "./_week/week-view";
 import { loadMonth, loadSetup } from "@/modules/finance/data";
 import {
   BESIDE_ACCOUNTS,
@@ -46,7 +54,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-/** The overview of Finance: how far the set-up is, the month at a glance, what it still needs, and where to go. */
+const isDay = (v: string) => {
+  if (!/^20\d\d-/.test(v)) return false;
+  const at = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === v;
+};
+
+/** The first screen of Finance: the month of a property, its week, or all properties, each with one answer at the top. */
 export default async function FinancePage({
   params,
   searchParams,
@@ -64,79 +78,184 @@ export default async function FinancePage({
 
   const [setup, { current }] = await Promise.all([loadSetup(ws), getCurrentProperty(ws)]);
   const manage = can(ws, "finance.manage");
+  const here = locationsIn(setup, month);
+  const access: ViewAccess = {
+    whole: setup.whole_business,
+    properties: setup.locations.length,
+    bills: can(ws, "finance.bills"),
+    budget: can(ws, "finance.budget"),
+    approveBudget: can(ws, "finance.approve_budget"),
+    manage,
+    week: gates.labour(ws)
+      ? "answer"
+      : (["rota", "pms", "housekeeping", "stock", "events"] as const).some((m) =>
+            ws.enabledModules.has(m),
+          )
+        ? "some"
+        : null,
+  };
+  const views = viewsFor(access);
+  const view =
+    views.find((v) => v === sp.view) ??
+    // An address with a property is about that property, as before.
+    (typeof sp.property === "string"
+      ? "month"
+      : firstView(access, setup.settings.first_views[ws.role.id]));
+  const own = (here.find((l) => l.id === current?.id) ?? here[0])?.id;
   const asked = placeFrom(setup, sp.property, current?.id);
-  // A closed property is only in the months that it was open.
-  const place = asked && !locationsIn(setup, month).some((l) => l.id === asked) ? undefined : asked;
+  const place: string | null | undefined =
+    view === "business"
+      ? null
+      : view === "week"
+        ? (here.find((l) => l.id === sp.property)?.id ?? own)
+        : sp.property === undefined && here.length > 1
+          ? own
+          : // A closed property is only in the months that it was open.
+            asked && !here.some((l) => l.id === asked)
+            ? undefined
+            : asked;
   const properties = [
-    ...(setup.whole_business ? [{ value: "all", label: tf("allProperties") }] : []),
-    ...locationsIn(setup, month).map((l) => ({ value: l.id, label: l.name })),
+    ...(setup.whole_business && view === "month"
+      ? [{ value: "all", label: tf("allProperties") }]
+      : []),
+    ...here.map((l) => ({ value: l.id, label: l.name })),
   ];
-  const choose = properties.length > (setup.whole_business ? 2 : 1);
-  const links = [
-    { href: `${base}/profit-and-loss`, title: "profitTitle", meta: "goProfit" },
-    { href: `${base}/budgets`, title: "budgetsTitle", meta: "goBudgets" },
-    { href: `${base}/key-figures`, title: "keyTitle", meta: "goKey" },
-    { href: `${base}/sales`, title: "salesTitle", meta: "goSales" },
-    { href: `${base}/costs`, title: "costsTitle", meta: "goCosts" },
-    { href: `${base}/import`, title: "accountsTitle", meta: "goAccounts" },
-    ...(manage ? [{ href: `${base}/setup`, title: "setUpTitle", meta: "goSetup" }] : []),
-  ] as const;
+  // With one property the whole business is that property and what the business itself pays.
+  const at = place ?? (here.length === 1 ? own : undefined);
+  // The pages of the other parts of Taventra open at the property chosen at the top, so from here they would show that one.
+  const elsewhere =
+    at && current && current.id !== at ? (here.find((l) => l.id === at)?.name ?? null) : null;
+  const now = monthOf(today);
+  const ym = month.slice(0, 7);
+  // The week that can still be changed: the next one, or from Monday to Wednesday this one too, by its buttons.
+  const nextMonday = addDays(mondayOf(today), 7);
+  const monday = typeof sp.week === "string" && isDay(sp.week) ? mondayOf(sp.week) : nextMonday;
+  const nothing = setup.locations.length + setup.closed_locations.length === 0;
+  const key = `${view} ${month} ${place} ${monday}`;
+  const shown = !nothing && place !== undefined;
+  const steady = <Skeleton className="h-44 rounded-(--radius-box)" />;
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      {/* The answer stands on the colour of the header, from edge to edge. */}
+      <div className="bg-header -mx-4 -mt-4 px-4 pt-4 pb-6 sm:-mx-8 sm:px-8 md:-mt-[26px] md:pt-[26px]">
+        <PageHeader
+          title={t("title")}
+          actions={
+            nothing ? undefined : (
+              <ViewSwitch
+                label={tf("dash.views.label")}
+                views={views.map((v) => ({
+                  href:
+                    v === "business"
+                      ? `${base}?view=business&month=${ym}`
+                      : `${base}?view=${v}${v === "month" ? `&month=${ym}` : ""}${place && here.length > 1 ? `&property=${place}` : ""}`,
+                  label: tf(`dash.views.${v}`),
+                  active: v === view,
+                }))}
+              />
+            )
+          }
+          visual={
+            nothing ? undefined : (
+              <div className="flex flex-col gap-4">
+                {view === "week" ? (
+                  <MonthBar
+                    title={tf("dash.week.title", { day: formatDate(monday) })}
+                    steps={{
+                      previous: {
+                        href: `${base}?view=week&week=${addDays(monday, -7)}&property=${place}`,
+                        label: tf("dash.week.previous"),
+                      },
+                      next: {
+                        href: `${base}?view=week&week=${addDays(monday, 7)}&property=${place}`,
+                        label: tf("dash.week.next"),
+                      },
+                    }}
+                    properties={properties}
+                    property={place ?? undefined}
+                    hidden={{ view, week: monday }}
+                  />
+                ) : (
+                  <MonthBar
+                    month={month}
+                    last={now}
+                    href={(m) =>
+                      `${base}?view=${view}&month=${m.slice(0, 7)}${view === "month" ? `&property=${place ?? "all"}` : ""}`
+                    }
+                    properties={view === "month" && here.length > 1 ? properties : undefined}
+                    property={place ?? "all"}
+                    hidden={{ view, month: ym }}
+                  />
+                )}
+                {shown ? (
+                  <Suspense key={key} fallback={steady}>
+                    {view === "week" ? (
+                      <WeekHead {...{ ws, monday, today, elsewhere }} place={place!} />
+                    ) : (
+                      <MonthHead {...{ ws, setup, place, month, now, base }} />
+                    )}
+                  </Suspense>
+                ) : null}
+              </div>
+            )
+          }
+        />
+      </div>
       <FinanceTabs ws={ws} />
       {setup.settings.set_up_at ? null : <SetupBox setup={setup} manage={manage} base={base} />}
-      {setup.locations.length + setup.closed_locations.length === 0 ? (
+      {nothing ? (
         setup.whole_business ? (
           <AddProperty ws={ws} />
         ) : (
-          <EmptyState title={(await getTranslations("finance"))("noProperty")} />
+          <EmptyState title={tf("noProperty")} />
         )
       ) : (
         <>
-          <MonthBar
-            month={month}
-            last={monthOf(today)}
-            href={(m) =>
-              `${base}?month=${m.slice(0, 7)}${choose ? `&property=${place ?? "all"}` : ""}`
-            }
-            properties={choose ? properties : undefined}
-            property={place ?? "all"}
-            hidden={{ month: month.slice(0, 7) }}
-          />
-          {place === undefined ? null : (
+          {shown ? (
             <Suspense
-              key={`${month} ${place}`}
+              key={key}
               fallback={<Skeleton className="h-[560px] rounded-(--radius-box)" />}
             >
-              <Overview {...{ ws, setup, place, month, today }} now={monthOf(today)} />
+              {view === "week" ? (
+                <WeekView
+                  {...{ ws, monday, today, elsewhere }}
+                  place={place!}
+                  from={setup.settings.needs_you_from_pence}
+                />
+              ) : view === "business" ? (
+                <BusinessView {...{ ws, setup, place: null, month, now, base }} />
+              ) : (
+                <MonthView
+                  {...{ ws, setup, place, month, now, base }}
+                  ahead={
+                    at && month === now ? (
+                      <Suspense fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}>
+                        <Ahead {...{ ws, today, elsewhere }} place={at} />
+                      </Suspense>
+                    ) : undefined
+                  }
+                />
+              )}
             </Suspense>
+          ) : (
+            <Alert tone="info">{tf("dash.closedThen", { month: formatMonth(month) })}</Alert>
           )}
-          <section aria-labelledby="missing" className="flex flex-col gap-4">
-            <h2 id="missing" className="scroll-mt-24 text-xl font-bold">
-              {t("missingTitle", { month: formatMonth(month) })}
-            </h2>
-            <Suspense
-              key={`${month} ${place}`}
-              fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}
-            >
-              <Missing
-                ws={ws}
-                setup={setup}
-                place={place ?? null}
-                month={month}
-                now={monthOf(today)}
-              />
-            </Suspense>
-          </section>
+          {view === "week" ? null : (
+            <section aria-labelledby="missing" className="flex flex-col gap-4">
+              <h2 id="missing" className="scroll-mt-24 text-xl font-bold">
+                {t("missingTitle", { month: formatMonth(month) })}
+              </h2>
+              <Suspense
+                key={`${month} ${place}`}
+                fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}
+              >
+                <Missing ws={ws} setup={setup} place={place ?? null} month={month} now={now} />
+              </Suspense>
+            </section>
+          )}
         </>
       )}
-      <ListRows title={t("goTitle")} tone="cream">
-        {links.map((l) => (
-          <ListRow key={l.href} href={l.href} title={t(l.title)} meta={t(l.meta)} fullTitle />
-        ))}
-      </ListRows>
       <FootNote />
     </div>
   );

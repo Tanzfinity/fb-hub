@@ -130,7 +130,7 @@ export async function SpaTabs({ ws }: { ws: Workspace }) {
   return <SectionTabList tabs={tabs} label={t("spaLabel")} />;
 }
 
-/** Tabs for "Finance": start, profit and loss, budgets, monthly sales, bills and monthly costs, accounts, and (finance.manage) set-up. */
+/** Tabs for "Finance". Set-up holds the questions (finance.manage), monthly sales and accounts: see SetupSwitch. */
 export async function FinanceTabs({ ws }: { ws: Workspace }) {
   const t = await getTranslations("app.sectionTabs");
   const base = `/app/${ws.organisation.slug}/finance`;
@@ -142,12 +142,14 @@ export async function FinanceTabs({ ws }: { ws: Workspace }) {
     { href: base, label: t("fiStart"), exact: true },
     { href: `${base}/profit-and-loss`, label: t("fiProfit") },
     budgets,
-    { href: `${base}/key-figures`, label: t("fiKey") },
-    { href: `${base}/sales`, label: t("fiSales") },
     { href: `${base}/costs`, label: t("fiCosts") },
-    { href: `${base}/import`, label: t("fiImport") },
+    { href: `${base}/key-figures`, label: t("fiKey") },
+    {
+      href: can(ws, "finance.manage") ? `${base}/setup` : `${base}/sales`,
+      label: t("fiSetup"),
+      also: [`${base}/sales`, `${base}/import`],
+    },
   ];
-  if (can(ws, "finance.manage")) tabs.push({ href: `${base}/setup`, label: t("fiSetup") });
   return <SectionTabList tabs={tabs} label={t("financeLabel")} />;
 }
 

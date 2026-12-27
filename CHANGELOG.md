@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 2: new first screens and a shorter menu (27/12/2026, not live yet)
+
+Owner approved 27/12/2026. One database change, `20270112100005_fin_views.sql`, run only on a local copy so far.
+
+- **Three first screens from one set of figures:** Month (general manager), Week (operations) and Properties (owner or area manager). What a person may see decides which open; a business can choose the first one for each role, and everybody can switch.
+- **The answer comes first:** one sentence, four figures, "Needs you" with the largest difference first, and what changed the profit. Every difference has one wording, such as "£3,200 below".
+- **A month that is not over** is compared fairly: what happened so far, with the budget of the days that are left. A missing amount is named and never counts as £0.
+- **Somebody who can't see pay** gets sales, the food and drink margin, stock and shared costs, instead of a screen of "Hidden".
+- **The menu has six entries**: Overview, Profit and loss, Budgets, Bills, Key figures and Set-up. Monthly sales and Accounts are inside Set-up; old addresses still work. CAPEX joins later.
+- **Set-up has "First screens"**: the smallest difference to list, the costs a property's manager doesn't control, and the first screen for each role.
+- Stock beside sales typed for the whole month is no longer called over budget because of the days that are left.
+
 ## Finance Part 1 goes live (27/12/2026)
 
 - **Finance is ready to switch on for a business:** set-up, monthly sales, bills and monthly costs, accounts from a spreadsheet, profit and loss, budgets, overview and key figures. It stays off until a business is given it and switches it on. The sections below say what is in it.

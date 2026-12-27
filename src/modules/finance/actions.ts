@@ -139,7 +139,7 @@ export async function saveSetupStep(_: ActionResult, fd: FormData): Promise<Acti
     const { data, error: unread } = await supabase.rpc("fin_setup", { p_org });
     if (unread) return refuse(unread, t);
     const setup = data as unknown as FinanceSetup;
-    if (setup.settings?.set_up_at) return { message: t("setup.saved") };
+    if (setup.settings?.set_up_at || !("step_done" in answer)) return { message: t("setup.saved") };
     const steps = setupSteps(setup);
     const done = new Set(setup.settings?.steps_done);
     const step =

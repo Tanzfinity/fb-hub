@@ -207,7 +207,7 @@ export type FinanceRows = {
 };
 
 /**
- * The rows of up to 12 months as this person may see them: the database decides what is hidden, and nothing here
+ * The rows of up to 13 months as this person may see them: the database decides what is hidden, and nothing here
  * tells more. `place` null: the whole business. Null while another request holds the months.
  */
 export async function loadRows(
@@ -215,11 +215,13 @@ export async function loadRows(
   place: string | null,
   from: string,
   to: string,
+  /** False: as the months were last worked out, for a chart of a whole year. A month that never was is still worked out. */
+  refresh = true,
 ): Promise<FinanceRows | null> {
   const supabase = await createClient();
   const p_org = ws.organisation.id;
-  const current = await refreshOnce(p_org, [place], monthsBetween(from, to));
-  const [result, unentered] = await Promise.all([
+  const current = !refresh || (await refreshOnce(p_org, [place], monthsBetween(from, to)));
+  const read = () =>
     fetchAll((first, last) =>
       supabase
         .rpc("fin_profit_and_loss", { p_org, p_location: place, p_from: from, p_to: to })
@@ -229,9 +231,13 @@ export async function loadRows(
         .order("area")
         .order("status")
         .range(first, last),
-    ),
-    loadUnentered(ws, place, from, to),
-  ]);
+    );
+  const gaps = () => loadUnentered(ws, place, from, to);
+  // Without a refresh, reading the figures is what works out a month that never was. What is missing from it is
+  // known only after that, so it is read second.
+  const [result, unentered] = refresh
+    ? await Promise.all([read(), gaps()])
+    : await read().then(async (r) => [r, await gaps()] as const);
   if (result.error?.code === "55P03") return null;
   const all = must("The profit and loss", result);
   const months = new Map<string, PlaceMonth>();

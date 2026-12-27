@@ -250,6 +250,30 @@ describe("the other forms", () => {
       capex_min_pence: null,
     });
     expect(stepSchema.parse({ step: "people" })).toEqual({ step_done: "people" });
+    // The first screens: choices that have an answer already, so no question is ticked off.
+    expect(
+      stepSchema.parse({
+        step: "overview",
+        needsFrom: "500",
+        shared: "on",
+        [`view:${ID}`]: "week",
+        "view:x": "week",
+      }),
+    ).toEqual({
+      needs_you_from_pence: 50_000,
+      site_profit_leaves_out: ["shared"],
+      first_views: { [ID]: "week" },
+    });
+    expect(stepSchema.parse({ step: "overview", needsFrom: "0", [`view:${ID}`]: "" })).toEqual({
+      needs_you_from_pence: 0,
+      site_profit_leaves_out: [],
+      first_views: {},
+    });
+    for (const needsFrom of ["", "-1", "1000001"])
+      expect(why(stepSchema, { step: "overview", needsFrom })).toBe("needsFrom");
+    expect(
+      stepSchema.safeParse({ step: "overview", needsFrom: "1", [`view:${ID}`]: "all" }).success,
+    ).toBe(false);
     expect(why(stepSchema, { step: "accounts", accountsIn: "" })).toBe("accountsIn");
     expect(why(stepSchema, { step: "year", yearStart: "13" })).toBe("yearStart");
     expect(why(stepSchema, { step: "day", dayEnds: "25:00" })).toBe("dayEnds");

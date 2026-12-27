@@ -4,18 +4,9 @@ import messages from "@/messages/en-GB.json";
 import sheet from "../../../scripts/local-app/finance-example.json";
 import { foodMargin, KEY_FIGURES, WHYS, type KeyKey } from "./key-figures";
 import { keySections, leftOut, planWord, whyWords } from "./key-words";
-import {
-  againstOf,
-  businessOwn,
-  dueSoon,
-  groupOf,
-  OVERVIEW_ROWS,
-  hiddenReasons,
-  overviewRows,
-  placeStatus,
-} from "./overview";
+import { againstOf, dueSoon, groupOf, OVERVIEW_ROWS, hiddenReasons } from "./overview";
 import type { Say } from "./pl-words";
-import { buildView } from "./profit-loss";
+import { buildView, type PlView } from "./profit-loss";
 import { LINE_KEYS, lineSection, type Area, type FinRow, type LineKey } from "./statement";
 
 const NOV = "2026-11-01";
@@ -32,6 +23,12 @@ const row = (line: string, amountPence: number | null, over: Partial<FinRow> = {
   }) as FinRow;
 const view = (rows: FinRow[], place: string | null = "house", seesPay = true) =>
   buildView(rows, { place, seesPay, inUse: () => ["house"] });
+/** Every group beside its budget, as the first screens read them. */
+const overviewRows = (now: PlView, plan: PlView) =>
+  OVERVIEW_ROWS.map((key) => {
+    const [a, b] = [groupOf(now, key), groupOf(plan, key)];
+    return { key, now: a, plan: b, against: againstOf(key, a, b) };
+  });
 const HOUSE = sheet.rows
   .filter((r) => r[0] === "house")
   .map(([, area, line, pence]) => row(line as string, pence as number, { area: area as Area }));
@@ -48,7 +45,7 @@ describe("profit this month", () => {
     );
     for (let i = 0; i < 200; i++) {
       const some = () => lines.filter(() => random(3) > 0).map((k) => row(k, random(5_000_000)));
-      const rows = overviewRows(view(some()), view(some()), false);
+      const rows = overviewRows(view(some()), view(some()));
       for (const of of ["now", "plan"] as const) {
         const [sales, ...costs] = rows.map((r) => r[of]!.pence!);
         const ebitda = costs.pop()!;
@@ -60,25 +57,6 @@ describe("profit this month", () => {
     }
   });
 
-  it("the properties and the business itself add up to the EBITDA of the business", () => {
-    const own = [row("professional_fees", 240_000, { locationId: null })];
-    const rows = [...HOUSE, ...HOUSE.map((r) => ({ ...r, locationId: "kitchen" })), ...own];
-    const all = buildView(rows, { place: null, seesPay: true, inUse: () => ["house", "kitchen"] });
-    const ebitda = (v: ReturnType<typeof view>) => groupOf(v, "ebitda").pence!;
-    const alone = businessOwn(rows, true)!;
-    expect(ebitda(alone)).toBe(-240_000);
-    expect(2 * ebitda(view(HOUSE)) + ebitda(alone)).toBe(ebitda(all));
-    // Nothing of its own, or only depreciation: no row.
-    expect(businessOwn(HOUSE, true)).toBeNull();
-    expect(businessOwn([row("depreciation", 5, { locationId: null })], true)).toBeNull();
-    // A month without a release says so for every place, whether it has pay or not.
-    const kept = { locationId: null, status: "hidden", source: "not_released" } as const;
-    expect(businessOwn([...HOUSE, row("wages", null, { ...kept, area: "all" })], false)).toBeNull();
-    // Its own pay is as hidden as everywhere else.
-    const pay = row("wages", null, { locationId: null, status: "hidden", source: "few_people" });
-    expect(groupOf(businessOwn([...rows, pay], false)!, "ebitda").word).toBe("hidden");
-  });
-
   it("more sales are better, more costs are worse", () => {
     const cell = (pence: number) => groupOf(view([row("sales_other", pence)]), "sales");
     expect(againstOf("sales", cell(110), cell(100))).toEqual({ pence: 10, verdict: "better" });
@@ -87,14 +65,10 @@ describe("profit this month", () => {
     expect(againstOf("ebitda", cell(100), cell(100))).toEqual({ pence: 0, verdict: "same" });
   });
 
-  it("a month that is not over is not judged, and a missing amount leaves its group and EBITDA open", () => {
-    expect(overviewRows(view(HOUSE), view(HOUSE), true).every((r) => r.against === null)).toBe(
-      true,
-    );
+  it("a missing amount leaves its group and EBITDA open", () => {
     const rows = overviewRows(
       view(swap("rent", { amountPence: null, status: "missing" })),
       view(HOUSE),
-      false,
     );
     const by = Object.fromEntries(rows.map((r) => [r.key, r.against!.pence]));
     expect(by).toMatchObject({ sales: 0, wages: 0, property: null, ebitda: null });
@@ -102,29 +76,7 @@ describe("profit this month", () => {
   });
 });
 
-describe("one word for a property", () => {
-  const plan = (over: number) => view(swap("sales_rooms", { amountPence: over }));
-  it("from its EBITDA and its share of wages", () => {
-    expect(placeStatus(view(HOUSE), null, false)).toBe("no_budget");
-    expect(placeStatus(view(HOUSE), view(HOUSE), false)).toBe("on_budget");
-    expect(placeStatus(view(HOUSE), view(HOUSE), true)).toBe("not_over");
-    expect(placeStatus(view(HOUSE), plan(8_900_000), false)).toBe("below");
-    // 35.3% of sales is a whole point above 34.3%
-    expect(
-      placeStatus(
-        view(HOUSE),
-        view(
-          HOUSE.map((r) =>
-            r.line === "wages" ? { ...r, amountPence: r.amountPence! - 50_000 } : r,
-          ),
-        ),
-        false,
-      ),
-    ).toBe("wages_high");
-    expect(
-      placeStatus(view(swap("rent", { amountPence: null, status: "missing" })), view(HOUSE), false),
-    ).toBe("incomplete");
-  });
+describe("hidden pay", () => {
   it("nothing about hidden pay, on either side", () => {
     const hidden = (pence: number) =>
       view(
@@ -137,12 +89,9 @@ describe("one word for a property", () => {
         false,
       );
     for (const pence of [1, 9_000_000]) {
-      expect(placeStatus(hidden(pence), view(HOUSE), false)).toBe("hidden");
-      // its own figures show beside this word, so it is not "hidden"
-      expect(placeStatus(view(HOUSE), hidden(pence), false)).toBe("budget_hidden");
       expect(hiddenReasons([hidden(pence), view(HOUSE), null])).toEqual(["few_people"]);
       expect(hiddenReasons([view(HOUSE)])).toEqual([]);
-      const rows = overviewRows(hidden(pence), view(HOUSE), false);
+      const rows = overviewRows(hidden(pence), view(HOUSE));
       for (const key of ["wages", "ebitda"]) {
         const r = rows.find((x) => x.key === key)!;
         expect(r.now.pence).toBeNull();

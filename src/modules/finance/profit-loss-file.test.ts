@@ -184,29 +184,29 @@ describe("the budget beside the amounts", () => {
   it("has no columns without an approved budget", () => {
     expect(table(BASE, null).labels).not.toContain("Budget");
   });
-  it("is the amount less the budget, with better or worse in words; a cost that isn't used counts as nothing spent, as in the profit", () => {
+  it("is the amount less the budget, with above, below, over or under in words; a cost that isn't used counts as nothing spent, as in the profit", () => {
     const x = table(BASE, BUDGET);
     expect(x.of(messages.finance.lines.sales_rooms)).toEqual([
       5_000_000,
       55.6,
       1_000_000,
-      "Better than budget",
+      "£10,000.00 above",
     ]);
     expect(x.of(messages.finance.lines.energy)).toEqual([
       300_000,
       3.3,
       -300_000,
-      "Better than budget",
+      "£3,000.00 under",
     ]);
     expect(x.of(messages.finance.lines.rent)).toEqual([
       "Not in the budget",
       "Not in the budget",
       800_000,
-      "Worse than budget",
+      "£8,000.00 over",
     ]);
     expect(x.of(messages.finance.lines.sales_food_drink).slice(2)).toEqual([0, "On budget"]);
     // 90,000 - 12,000 - 3,000
-    expect(x.of("EBITDA")).toEqual([7_500_000, 83.3, 700_000, "Better than budget"]);
+    expect(x.of("EBITDA")).toEqual([7_500_000, 83.3, 700_000, "£7,000.00 above"]);
   });
   it("the differences of the lines add up to that of EBITDA; a missing amount leaves both unknown", () => {
     const lines = ["sales_rooms", "sales_food_drink", "stock_food", "energy", "rent"] as const;
@@ -276,7 +276,7 @@ describe("every line is there, so the rows add up to the figures", () => {
       200_000,
       20,
       -200_000,
-      "Better than budget",
+      "£2,000.00 under",
     ]);
     // Above the figure that it is in.
     expect(at).toBeLessThan(names.indexOf("Operating profit (GOP)"));
@@ -408,16 +408,16 @@ describe("a part of the business whose costs the budget has elsewhere", () => {
       several: false,
     });
     const wages = whole.rows.find((r) => r[0] === "Wages")!;
-    expect(wages.slice(5, 7)).toEqual([50_000, "Worse than budget"]);
+    expect(wages.slice(5, 7)).toEqual([50_000, "£500.00 over"]);
   });
   it("is compared when both have the cost in the same part, or when only one of them has it at all", () => {
     const same = [...plan.slice(0, 3), row("rooms", "wages", 20_000)];
     // Rooms like for like. Food and drink have wages that nobody budgeted, in no other part either.
     expect(parts(now, same)).toEqual({
-      Rooms: [100_000, "Better than budget"],
-      "Food and drink": [-2_250_000, "Worse than budget"],
+      Rooms: [100_000, "£1,000.00 above"],
+      "Food and drink": [-2_250_000, "£22,500.00 below"],
     });
-    expect(parts(now, plan.slice(0, 3)).Rooms).toEqual([-1_900_000, "Worse than budget"]);
+    expect(parts(now, plan.slice(0, 3)).Rooms).toEqual([-1_900_000, "£19,000.00 below"]);
   });
   it("a cost that is partly shared in only one of them isn't like for like either", () => {
     const partly = [

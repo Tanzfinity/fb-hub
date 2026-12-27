@@ -658,6 +658,7 @@ export const helpGuides: HelpGuide[] = [
       { key: "profit", guide: "read-the-profit-and-loss" },
       { key: "status" },
       { key: "needs" },
+      { key: "week" },
       { key: "key", shot: "finance-key-figures" },
       { key: "left", guide: "set-up-finance" },
     ],

@@ -134,8 +134,9 @@ export type Difference = {
   /** The amount less the budget; null when it is not known or hidden. */
   pence: number | null;
   words: string;
-  /** Better or worse than the budget; why the two can't be compared; otherwise the same words when there is no amount. */
+  /** "£1,200.00 over", as on the first screens; why the two can't be compared; otherwise the same words when there is no amount. */
   verdict: string;
+  tone?: "good" | "bad";
 };
 /**
  * One row against the budget. It counts as the profit counts it, so the rows add up to the totals: a cost that isn't used, or that
@@ -177,11 +178,15 @@ export function differenceOf(
   const cost = row.kind === "line" && (row.key === "pay" || !addsToProfit(row.key as LineKey));
   const neutral =
     row.kind === "line" && row.key !== "pay" && lineSection(row.key as LineKey) === "unmatched";
-  const key = pence === 0 ? "same" : pence > 0 === !cost ? "better" : "worse";
+  const key =
+    pence === 0 ? "same" : cost ? (pence > 0 ? "over" : "less") : pence > 0 ? "above" : "under";
   return {
     pence,
     words: signedPence(pence),
-    verdict: neutral ? t("pl.budget.unknown") : t(`pl.budget.verdict.${key}`),
+    verdict: neutral
+      ? t("pl.budget.unknown")
+      : t(`overview.against.${key}`, { amount: formatPence(Math.abs(pence)) }),
+    ...(neutral || pence === 0 ? {} : { tone: pence > 0 === !cost ? "good" : "bad" }),
   };
 }
 

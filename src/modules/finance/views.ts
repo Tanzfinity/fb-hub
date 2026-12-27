@@ -17,11 +17,15 @@ export type ViewAccess = {
   budget: boolean;
   approveBudget: boolean;
   manage: boolean;
+  /** What the week has: its answer (the cost of the rota), only something else, or nothing. */
+  week: "answer" | "some" | null;
 };
 
 /** The screens that have something in them for this person. */
 export const viewsFor = (a: ViewAccess): View[] =>
-  VIEWS.filter((v) => v !== "business" || a.properties > 1);
+  VIEWS.filter((v) =>
+    v === "business" ? a.properties > 1 : v === "week" ? a.week !== null : true,
+  );
 
 /** `chosen`: what the business set for the person's role. */
 export function firstView(a: ViewAccess, chosen: string | null | undefined): View {
@@ -30,5 +34,7 @@ export function firstView(a: ViewAccess, chosen: string | null | undefined): Vie
   if (set) return set;
   if (a.properties > 1) return "business";
   // Somebody who follows the figures and neither enters bills nor plans runs the days.
-  return a.bills || a.budget || a.approveBudget || a.manage ? "month" : "week";
+  return a.bills || a.budget || a.approveBudget || a.manage || a.week !== "answer"
+    ? "month"
+    : "week";
 }

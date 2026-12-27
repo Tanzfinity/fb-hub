@@ -127,6 +127,8 @@ export type NavItem = {
   liveBadge?: LiveBadge;
   /** Other path prefixes that belong to this entry (e.g. its section tabs). */
   match?: string[];
+  /** Pages reached from this one, for the search box. */
+  inside?: NavItem[];
   /** Path prefixes that belong to a different entry. */
   exclude?: string[];
   /** Opens outside the workspace, in a new tab (Help). */

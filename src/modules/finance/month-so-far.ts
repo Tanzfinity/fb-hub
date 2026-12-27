@@ -7,6 +7,7 @@ import { LINE_KEYS, lineSection, type Area, type FinRow, type LineKey } from "./
  * what happened so far, with the budget of the days that are left; so its difference to the budget is the difference so far. Pure.
  *
  *  - Sales, stock and clocked pay run with the days. The budget is spread over them by the business's own week, or equally.
+ *    Where sales are typed for the whole month, stock counts as any other cost.
  *  - Any other cost counts at its budget until more than that was entered: a first small bill does not mean that no other will come.
  *    A cost that is the same every month, or that somebody said was nothing, is known.
  *  - A cost that nobody entered counts at its budget and is named. Sales that did not arrive are unknown: never £0, never the budget.
@@ -161,14 +162,16 @@ export type ExpectedMonth = {
  */
 export function expectedMonth(rows: FinRow[], budget: FinRow[] | null, at: SoFar): ExpectedMonth {
   const by = new Map(at.places.map((p) => [p.locationId, p]));
-  const started = at.overTo >= at.month;
+  // A property that was closed until now has sold nothing, as on the first day.
+  const begun = (p: SoFarPlace) =>
+    daysOf(at.month).some((d) => d.day <= at.overTo && !p.closed.includes(d.day));
   const stream = (r: FinRow) => by.get(r.locationId)?.streams.find((s) => s.line === r.line);
   const soFar: FinRow[] = [
     ...rows.flatMap((r) => {
       const place = by.get(r.locationId);
       if (clocked(r) && place?.wages) return [];
       const s = stream(r);
-      if (!s || s.pence === null || (started && s.days.length === 0)) return [r];
+      if (!s || s.pence === null || (begun(place!) && s.days.length === 0)) return [r];
       return [{ ...r, amountPence: s.pence, status: "ok" as const }];
     }),
     ...at.places.flatMap((p) =>
@@ -188,6 +191,8 @@ export function expectedMonth(rows: FinRow[], budget: FinRow[] | null, at: SoFar
   const expected: FinRow[] = [];
   const atBudget = new Set<LineKey>();
   let spreadBy: BudgetShare["by"] = "weekdays";
+  // Stock runs with the days where sales do. Beside sales typed for the whole month it would look over budget by the days that are left.
+  const daily = at.places.some((p) => p.streams.some((x) => x.days.length > 0));
   const plans = budget.filter(aboveEbitda);
   const now = soFar.filter(aboveEbitda);
   const left = (area: FinRow["area"], key: LineKey, amountPence: number, place: string | null) => ({
@@ -217,13 +222,16 @@ export function expectedMonth(rows: FinRow[], budget: FinRow[] | null, at: SoFar
       continue;
     }
     const entered = own.filter((r) => !absent(r));
-    if (own.length === 0 || entered.length < own.length) atBudget.add(key);
+    const section = lineSection(key);
+    // Sales without a row are events or treatments of which none is finished yet: nothing is sold so far, and nobody has to enter it.
+    if ((own.length === 0 && section !== "sales") || entered.length < own.length) atBudget.add(key);
     expected.push(...entered);
     const total = plan.reduce((n, r) => n + r.amountPence!, 0);
     const spent = entered.reduce((n, r) => n + (r.amountPence ?? 0), 0);
-    const section = lineSection(key);
     const byDay =
-      section === "sales" || section === "stock" || (isPayLine(key) && entered.some(clocked));
+      section === "sales" ||
+      (section === "stock" && daily) ||
+      (isPayLine(key) && entered.some(clocked));
     let rest: number;
     if (byDay) {
       const has = new Set(entered.map((r) => r.locationId));
@@ -239,7 +247,7 @@ export function expectedMonth(rows: FinRow[], budget: FinRow[] | null, at: SoFar
             .map((r) => r.locationId),
         ),
       });
-      rest = own.length === 0 ? total : share.left;
+      rest = own.length === 0 && section !== "sales" ? total : share.left;
       if (section === "sales" && share.by === "days") spreadBy = "days";
       // Every part of the business gets its own share of what is left.
       let given = 0;
@@ -255,7 +263,15 @@ export function expectedMonth(rows: FinRow[], budget: FinRow[] | null, at: SoFar
       });
       continue;
     }
-    rest = entered.length > 0 && entered.every(known) ? 0 : Math.max(0, total - spent);
+    // The rent of one property says nothing about that of another. What the business pays itself is for all of them.
+    const has = new Set(entered.map((r) => r.locationId));
+    const settled =
+      entered.length > 0 &&
+      entered.length === own.length &&
+      entered.every(known) &&
+      (entered.every((r) => r.locationId === null) ||
+        at.places.every((p) => p.locationId === null || has.has(p.locationId)));
+    rest = settled ? 0 : Math.max(0, total - spent);
     // First where the most of the budget is left.
     const open = plan
       .map((r) => ({

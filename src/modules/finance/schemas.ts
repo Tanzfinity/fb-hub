@@ -12,9 +12,11 @@ import {
   LINE_STATES,
   OWNERS,
   SALES_FIGURES,
+  SITE_PROFIT,
   type Figure,
 } from "./setup";
 import { AREAS, LINE_KEYS } from "./statement";
+import { VIEWS, type View } from "./views";
 
 /**
  * The Finance forms. Each failure carries the name of a message under `finance.errors`, so the person is told
@@ -281,9 +283,40 @@ export const stepSchema = z
       pension: percent.optional(),
     }),
     z.object({ step: step("people") }),
+    // Not a question of the set-up: what the first screens do until somebody chooses otherwise. "view:<role>" for each role.
+    z
+      .looseObject({
+        step: step("overview"),
+        needsFrom: pounds("needsFrom", { min: 0 }).refine(
+          (v) => v !== null && v <= 100_000_000,
+          "needsFrom",
+        ),
+        shared: tick,
+        property: tick,
+      })
+      .transform((v, ctx) => {
+        const firstViews: Record<string, View> = {};
+        for (const [key, value] of Object.entries(v)) {
+          const role = z.uuid().safeParse(key.replace(/^view:/, ""));
+          if (!key.startsWith("view:") || !role.success || value === "") continue;
+          const view = z.enum(VIEWS).safeParse(value);
+          if (!view.success) {
+            ctx.addIssue({ code: "custom", message: "invalid view" });
+            return z.NEVER;
+          }
+          firstViews[role.data] = view.data;
+        }
+        return { ...v, firstViews };
+      }),
   ])
   .transform((v) => ({
-    step_done: v.step,
+    ...(v.step === "overview"
+      ? {
+          needs_you_from_pence: v.needsFrom,
+          site_profit_leaves_out: SITE_PROFIT.filter((k) => v[k]),
+          first_views: v.firstViews,
+        }
+      : { step_done: v.step }),
     ...(v.step === "accounts" ? { accounts_in: v.accountsIn } : {}),
     ...(v.step === "figures" ? { data_in: v.dataIn } : {}),
     ...(v.step === "year" ? { year_start_month: v.yearStart } : {}),

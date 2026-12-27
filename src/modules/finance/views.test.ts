@@ -8,6 +8,7 @@ const access = (over: Partial<ViewAccess> = {}): ViewAccess => ({
   approveBudget: false,
   bills: true,
   manage: false,
+  week: "answer",
   ...over,
 });
 
@@ -17,6 +18,13 @@ describe("the first screen", () => {
   });
   it("neither bills nor budgets, only the figures: the week", () => {
     expect(firstView(access({ bills: false, budget: false }), null)).toBe("week");
+  });
+  it("the week only opens first when its answer can be told, and is only there with something in it", () => {
+    const reader = { bills: false, budget: false };
+    expect(firstView(access({ ...reader, week: "some" }), null)).toBe("month");
+    expect(firstView(access({ ...reader, week: null }), "week")).toBe("month");
+    expect(firstView(access({ ...reader, week: "some" }), "week")).toBe("week");
+    expect(viewsFor(access({ week: null }))).toEqual(["month"]);
   });
   it("more than one property: the business; the whole business with one property: the month", () => {
     expect(firstView(access({ properties: 3 }), null)).toBe("business");

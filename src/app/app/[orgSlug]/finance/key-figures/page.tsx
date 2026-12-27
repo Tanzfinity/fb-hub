@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState, Skeleton } from "@/components/ui/feedback";
 import { BoxBody } from "@/components/ui/open-row";
-import { TintBox, type BoxTone } from "@/components/ui/tint-box";
+import { TintBox } from "@/components/ui/tint-box";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, type Workspace } from "@/core/tenancy";
 import { formatDateTime, londonToday } from "@/core/time";
@@ -14,7 +14,6 @@ import { FigureTable } from "@/modules/finance/components/figure-table";
 import { HiddenWhy } from "@/modules/finance/components/hidden-why";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { loadSetup } from "@/modules/finance/data";
-import type { KeyGroup } from "@/modules/finance/key-figures";
 import { loadKeyFigures } from "@/modules/finance/key-load";
 import {
   besideWords,
@@ -34,8 +33,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("finance.key");
   return { title: t("title") };
 }
-
-const TONE: Record<KeyGroup, BoxTone> = { rooms: "peach", food_drink: "cream", business: "mauve" };
 
 /** What a manager works out from a month (picture 7), each figure with its formula, or the reason why it is left out. */
 export default async function KeyFiguresPage({
@@ -124,6 +121,23 @@ async function Figures({
   const left = boxes.flatMap((b) =>
     leftOut(t, b.rows, nameOf).map((x) => ({ ...x, box: boxTitle(t, b.group, place) })),
   );
+  const shown = boxes.flatMap((b) =>
+    b.rows
+      .filter((r) => r.now.value !== null)
+      .map((r, i) => ({
+        key: `${b.group}-${r.key}`,
+        group: i === 0 ? boxTitle(t, b.group, place) : undefined,
+        name: t(`key.names.${r.key}`),
+        note: [
+          t(`key.formula.${r.key}`) + (besideWords(t, r, nameOf).length ? "." : ""),
+          ...besideWords(t, r, nameOf),
+        ].join(" "),
+        cells: [
+          { value: unitWords(r.unit, r.now.value!) },
+          ...(plan ? [{ value: r.plan ? planWord(t, r.unit, r.plan) : "\u2013" }] : []),
+        ],
+      })),
+  );
 
   return (
     <>
@@ -140,42 +154,19 @@ async function Figures({
             .join(" ")}
         </p>
       </div>
-      <div className="grid gap-5 xl:grid-cols-3 xl:items-start">
-        {boxes.map((b) => {
-          const title = boxTitle(t, b.group, place);
-          const rows = b.rows.filter((r) => r.now.value !== null);
-          return (
-            <TintBox key={b.group} heading="h2" tone={TONE[b.group]} title={title}>
-              {rows.length ? (
-                <FigureTable
-                  label={title}
-                  columns={[
-                    t("key.figure"),
-                    t("key.actual"),
-                    ...(plan ? [t("pl.budget.column")] : []),
-                  ]}
-                  rows={rows.map((r) => ({
-                    key: r.key,
-                    name: t(`key.names.${r.key}`),
-                    note: [
-                      t(`key.formula.${r.key}`) + (besideWords(t, r, nameOf).length ? "." : ""),
-                      ...besideWords(t, r, nameOf),
-                    ].join(" "),
-                    cells: [
-                      { value: unitWords(r.unit, r.now.value!) },
-                      ...(r.plan ? [{ value: planWord(t, r.unit, r.plan) }] : []),
-                    ],
-                  }))}
-                />
-              ) : (
-                <BoxBody>
-                  <p>{t("key.noneShown")}</p>
-                </BoxBody>
-              )}
-            </TintBox>
-          );
-        })}
-      </div>
+      <TintBox heading="h2" tone="mauve" title={t("key.tableTitle", { month: formatMonth(month) })}>
+        {shown.length ? (
+          <FigureTable
+            label={t("key.tableTitle", { month: formatMonth(month) })}
+            columns={[t("key.figure"), t("key.actual"), ...(plan ? [t("pl.budget.column")] : [])]}
+            rows={shown}
+          />
+        ) : (
+          <BoxBody>
+            <p>{t("key.noneShown")}</p>
+          </BoxBody>
+        )}
+      </TintBox>
       {left.length ? (
         <TintBox heading="h2" tone="cream" title={t("key.leftTitle")}>
           <BoxBody>

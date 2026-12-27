@@ -7,6 +7,8 @@ import messages from "@/messages/en-GB.json";
 import {
   buildMenus,
   menuFor,
+  menuJumpPages,
+  menuPagesOf,
   MENU_ADDRESSES,
   openMenuKey,
   settingsLinks,
@@ -84,7 +86,7 @@ const paths = (p?: Person) =>
   );
 
 describe("the menus", () => {
-  it("lists the menus, columns and pages of spec section 4 (and Finance, 26/12/2026) in order, for an owner with every module", () => {
+  it("lists the menus, columns and pages of spec section 4 (and Finance, 27/12/2026) in order, for an owner with every module", () => {
     const text = build().menus.map((m) => [
       m.label,
       ...m.columns.map((c) => `${c.label ?? ""}: ${c.pages.map((p) => p.label).join(", ")}`),
@@ -119,10 +121,7 @@ describe("the menus", () => {
         "Team: Staff, New starters, Skills matrix, Qualifications",
         "Payroll: Pay & payroll, Sickness cost, HR access log",
       ],
-      [
-        "Finance",
-        ": Finance, Profit and loss, Budgets, Key figures, Monthly sales, Bills and monthly costs, Accounts from a spreadsheet, Finance set-up",
-      ],
+      ["Finance", ": Finance, Profit and loss, Budgets, Bills, Key figures, Finance set-up"],
       [
         "Safety & Compliance",
         "Food safety: Food safety, Cleaning, Delivery checks, HACCP plan, Inspection records",
@@ -183,9 +182,7 @@ describe("the menus", () => {
     ["/finance/profit-and-loss", ["finance"], ["finance.view"]],
     ["/finance/budgets", ["finance"], ["finance.view", "finance.budget", "finance.approve_budget"]],
     ["/finance/key-figures", ["finance"], ["finance.view"]],
-    ["/finance/sales", ["finance"], ["finance.view"]],
     ["/finance/costs", ["finance"], ["finance.view"]],
-    ["/finance/import", ["finance"], ["finance.view"]],
   ];
   it.each(GATES)("%s shows only when its module and permission are both there", (p, mods, any) => {
     expect(paths({ modules: mods, perms: any })).toContain(p);
@@ -206,18 +203,38 @@ describe("the menus", () => {
       "/finance",
       "/finance/profit-and-loss",
       "/finance/budgets",
-      "/finance/key-figures",
-      "/finance/sales",
       "/finance/costs",
-      "/finance/import",
+      "/finance/key-figures",
+      // Set-up, for somebody who may only type sales and read the accounts.
+      "/finance/sales",
     ]);
-    expect(at({ modules: ["finance"], perms: ["finance.view", "finance.manage"] })).toContain(
-      "/finance/setup",
-    );
+    const manager = at({ modules: ["finance"], perms: ["finance.view", "finance.manage"] });
+    expect(manager).toHaveLength(6);
+    expect(manager.at(-1)).toBe("/finance/setup");
     // Someone limited to their departments: only the budget they may be asked to fill in.
     expect(at({ scope: menuPagesFor({ kinds: ["kitchen", "management"], spa: true }) })).toEqual([
       "/finance/budgets",
     ]);
+  });
+
+  it("a page inside Set-up is found by the search box and belongs to Set-up", () => {
+    for (const perms of [
+      ["finance.view"],
+      ["finance.view", "finance.manage"],
+    ] as PermissionKey[][]) {
+      const { menus, settings } = build({ modules: ["finance"], perms });
+      const pages = menus.flatMap(menuPagesOf).flatMap((p) => [p, ...(p.inside ?? [])]);
+      const found = menuJumpPages({ menus, settings, pages, settingsLabel: "Settings" });
+      for (const path of ["/finance/sales", "/finance/import"]) {
+        const hits = found.filter((p) => p.href.endsWith(path));
+        expect(
+          hits.map((h) => h.group),
+          path,
+        ).toContain("Finance");
+        const at = menuFor(menus, hits[0].href);
+        expect(at?.page.label, path).toBe("Finance set-up");
+      }
+    }
   });
 
   it("Workforce reports shows only with a workforce report to open", () => {

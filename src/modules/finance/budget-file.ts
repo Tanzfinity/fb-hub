@@ -104,7 +104,7 @@ export function readBudgetSheet(
     const words = plain(r[lineAt]);
     const part = partAt < 0 ? "" : plain(r[partAt]);
     const name = [part, words].filter(Boolean).join(", ") || "?";
-    const line = LINE_KEYS.find((k) => same(t(`lines.${k}`), words));
+    const line = LINE_KEYS.find((k) => !k.startsWith("memo_") && same(t(`lines.${k}`), words));
     const section = line && lineSection(line);
     const area: BudgetArea | undefined =
       section === "sales"

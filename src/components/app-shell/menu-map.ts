@@ -36,8 +36,8 @@ type Page = {
   path: string | string[];
   /** Pages that are not in `NavModel`: the same check the page makes. */
   show?: (g: MenuGate) => boolean;
-  /** Other addresses that belong to this page. */
-  match?: string[];
+  /** Pages reached from this one and not in the menu: the search box finds them, and they belong to it. */
+  inside?: { key: string; path: string }[];
 };
 type Column = { key: string; heading?: false; pages: Page[] };
 
@@ -48,6 +48,11 @@ const spa = (g: MenuGate) =>
 const finance = (g: MenuGate) => g.modules.has("finance") && g.can("finance.view");
 const budgets = (g: MenuGate) =>
   g.modules.has("finance") && any(g, "finance.view", "finance.budget", "finance.approve_budget");
+/** Set-up holds them (owner, 27/12/2026). */
+const FINANCE_SETUP = [
+  { key: "financeSales", path: "/finance/sales" },
+  { key: "financeImport", path: "/finance/import" },
+];
 const planner = (g: MenuGate) => g.modules.has("rota") && g.can("rota.manage");
 
 const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
@@ -292,14 +297,19 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
           { key: "finance", path: "/finance" },
           { key: "financeProfit", path: "/finance/profit-and-loss", show: finance },
           { key: "financeBudgets", path: "/finance/budgets", show: budgets },
-          { key: "financeKey", path: "/finance/key-figures", show: finance },
-          { key: "financeSales", path: "/finance/sales", show: finance },
           { key: "financeCosts", path: "/finance/costs", show: finance },
-          { key: "financeImport", path: "/finance/import", show: finance },
+          { key: "financeKey", path: "/finance/key-figures", show: finance },
           {
             key: "financeSetup",
             path: "/finance/setup",
             show: (g) => finance(g) && g.can("finance.manage"),
+            inside: FINANCE_SETUP,
+          },
+          {
+            key: "financeSetup",
+            path: "/finance/sales",
+            show: (g) => finance(g) && !g.can("finance.manage"),
+            inside: FINANCE_SETUP,
           },
         ],
       },
@@ -398,7 +408,9 @@ const ICON: Record<MenuKey, string> = {
 
 /** Every address the menus can offer, under the workspace. */
 export const MENU_ADDRESSES: readonly string[] = MAP.flatMap((m) =>
-  m.columns.flatMap((c) => c.pages.flatMap((p) => p.path)),
+  m.columns.flatMap((c) =>
+    c.pages.flatMap((p) => [p.path, ...(p.inside ?? []).map((i) => i.path)].flat()),
+  ),
 );
 
 /** The person's menus in order. Menus and columns with nothing in them are left out. */
@@ -425,7 +437,19 @@ export function buildMenus(input: {
           if (page.show) {
             const path = page.path as string;
             if (!page.show(gate) || (scope && !scope.has(path))) return [];
-            return [{ href: base + path, label, icon: ICON[menu.key] }];
+            const inside = page.inside?.map((i) => ({
+              href: base + i.path,
+              label: t(`pages.${i.key}`),
+              icon: ICON[menu.key],
+            }));
+            return [
+              {
+                href: base + path,
+                label,
+                icon: ICON[menu.key],
+                ...(inside ? { inside, match: inside.map((i) => i.href) } : {}),
+              },
+            ];
           }
           const found = [page.path]
             .flat()
@@ -514,7 +538,8 @@ export function menuJumpPages(input: {
 }): JumpItem[] {
   const group = new Map<string, string>();
   for (const menu of input.menus)
-    for (const page of menuPagesOf(menu)) group.set(page.href, menu.label);
+    for (const page of menuPagesOf(menu))
+      for (const p of [page, ...(page.inside ?? [])]) group.set(p.href, menu.label);
   for (const page of input.settings) group.set(page.href, input.settingsLabel);
   return input.pages.map((p) => ({ label: p.label, href: p.href, group: group.get(p.href) }));
 }

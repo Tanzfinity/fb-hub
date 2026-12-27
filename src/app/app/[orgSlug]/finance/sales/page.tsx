@@ -15,6 +15,7 @@ import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { RemoveSalesForm, SalesForm } from "@/modules/finance/components/sales-form";
 import { loadSales, loadSetup } from "@/modules/finance/data";
 import { addMonths, formatMonth, monthOf, parseMonth } from "@/modules/finance/months";
+import { SetupSwitch } from "@/modules/finance/components/setup-switch";
 import { financeGate } from "@/modules/finance/open";
 import { locationsFor, SALES_FIGURES, sourceAt } from "@/modules/finance/setup";
 
@@ -50,7 +51,11 @@ export default async function FinanceSalesPage({
   const month = parseMonth(sp.month, last);
   const header = (
     <>
-      <PageHeader title={t("sales.title")} description={t("sales.description")} />
+      <PageHeader
+        title={t("sales.title")}
+        description={t("sales.description")}
+        actions={<SetupSwitch ws={ws} at="sales" />}
+      />
       <FinanceTabs ws={ws} />
     </>
   );

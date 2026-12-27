@@ -267,8 +267,20 @@ function PlanCells({
           className={cn(NUMBER, "font-normal max-md:basis-full max-md:text-left max-md:text-sm")}
         >
           <span className="md:hidden">{t("pl.budget.difference")}: </span>
-          <span className="whitespace-nowrap">{less.words}</span>
-          {less.verdict === less.words ? null : (
+          {less.tone || less.pence === 0 ? (
+            <span
+              className={cn(
+                "whitespace-nowrap",
+                less.tone === "good" && "text-success font-semibold",
+                less.tone === "bad" && "font-semibold text-(--danger-text)",
+              )}
+            >
+              {less.verdict}
+            </span>
+          ) : (
+            <span className="whitespace-nowrap">{less.words}</span>
+          )}
+          {less.tone || less.pence === 0 || less.verdict === less.words ? null : (
             <span
               className={cn(
                 "text-muted-foreground text-sm md:block",

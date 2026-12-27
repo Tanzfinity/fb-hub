@@ -697,9 +697,7 @@
       "fiProfit": "Profit and loss",
       "fiBudgets": "Budgets",
       "fiKey": "Key figures",
-      "fiSales": "Monthly sales",
-      "fiCosts": "Bills and monthly costs",
-      "fiImport": "Accounts",
+      "fiCosts": "Bills",
       "fiSetup": "Set-up"
     },
     "search": {
@@ -1076,7 +1074,7 @@
         "financeBudgets": "Budgets",
         "financeKey": "Key figures",
         "financeSales": "Monthly sales",
-        "financeCosts": "Bills and monthly costs",
+        "financeCosts": "Bills",
         "financeImport": "Accounts from a spreadsheet",
         "financeSetup": "Finance set-up",
         "foodSafety": "Food safety",
@@ -9719,7 +9717,7 @@
           },
           "costs": {
             "title": "Say which costs you don't have",
-            "body": "Under <b>Costs you use</b>, open a cost and choose <b>Not used</b>, or <b>Paid by the whole business</b> when head office pays it for the property <m>1</m>. Finance stops asking for that cost at that property. Choose <b>Paid by both</b> when each pays its own part.",
+            "body": "Under <b>Costs you use</b>, open a cost and choose <b>Not used</b>, or <b>Paid by the whole business</b> when head office pays it for the property <m>1</m>. Finance stops asking for that cost at that property. Choose <b>Paid by both</b> when each pays its own part. Later, <b>First screens</b> in the same row sets which screen each role opens first, from what amount a difference is listed under <b>Needs you</b>, and which costs are outside <b>Profit the manager controls</b>.",
             "alt": "One cost, with its three choices highlighted."
           },
           "pay": {
@@ -9728,7 +9726,7 @@
           },
           "missing": {
             "title": "See what a month still needs",
-            "body": "The overview of <b>Finance</b> ends with what is missing at each property <m>1</m>. Use <b>Previous</b> at the top to look at an earlier month, and select a line to go to the page where you enter it. Days without takings are listed too: mark a day you were closed under <b>Profit and loss</b>. The note under the list says when it was worked out. A missing amount is never shown as £0. Where only agency staff work, somebody who can see pay can choose <b>Nothing was spent</b> for wages.",
+            "body": "The overview of <b>Finance</b> ends with what is missing at each property, on the <b>Month</b> screen <m>1</m>. Use <b>Previous</b> at the top to look at an earlier month, and select a line to go to the page where you enter it. Days without takings are listed too: mark a day you were closed under <b>Profit and loss</b>. The note under the list says when it was worked out. A missing amount is never shown as £0. Where only agency staff work, somebody who can see pay can choose <b>Nothing was spent</b> for wages.",
             "alt": "What a month still needs, with one property's list highlighted."
           }
         }
@@ -9739,7 +9737,7 @@
         "steps": {
           "open": {
             "title": "Choose the month",
-            "body": "Open <b>Finance</b>, then <b>Monthly sales</b>. Choose the property, and use <b>Previous</b> to go back to an earlier month <m>1</m>.",
+            "body": "Open <b>Finance</b>, then <b>Set-up</b> and <b>Sales</b>. Choose the property, and use <b>Previous</b> to go back to an earlier month <m>1</m>.",
             "alt": "Monthly sales, with the month buttons highlighted."
           },
           "type": {
@@ -9759,7 +9757,7 @@
         "steps": {
           "bill": {
             "title": "Add a bill",
-            "body": "Open <b>Finance</b>, then <b>Bills and monthly costs</b>, and select <b>Add a bill</b>. Type the supplier <m>1</m>, the date on the bill <m>2</m> and the amount without VAT <m>3</m>.",
+            "body": "Open <b>Finance</b>, then <b>Bills</b>, and select <b>Add a bill</b>. Type the supplier <m>1</m>, the date on the bill <m>2</m> and the amount without VAT <m>3</m>.",
             "alt": "The form for a new bill, with the supplier, the date and the amount highlighted."
           },
           "place": {
@@ -9822,24 +9820,24 @@
       },
       "read-the-finance-overview-and-key-figures": {
         "title": "Read the Finance overview and key figures",
-        "summary": "See how a month is going, what needs you, and figures such as room rate, prime cost and break-even, each with its formula.",
+        "summary": "See how the month or the week is going, what needs you, and figures such as room rate, prime cost and break-even, each with its formula.",
         "steps": {
           "month": {
-            "title": "Choose the month",
-            "body": "Open <b>Finance</b>. Use <b>Previous</b> and <b>Next</b> for the month <m>1</m>, and choose one property or all of them <m>2</m>. While a month isn't over, its budget is for the whole month, so nothing is called better or worse yet.",
+            "title": "Choose a screen and a month",
+            "body": "Open <b>Finance</b>. At the top choose <b>Month</b>, <b>Week</b> or <b>Properties</b>; you only see the ones you can use. Each role can open a different one first, and everybody can switch. Use <b>Previous</b> and <b>Next</b> for the month <m>1</m>, and choose the property <m>2</m>.",
             "alt": "The overview of Finance for one month, with the month button and the property highlighted."
           },
           "profit": {
-            "title": "Compare it with the budget",
-            "body": "The top shows sales, EBITDA with its share of sales, wages and the food and drink margin. The table under it goes from sales to EBITDA. <b>Against budget</b> says how far each line is above or below the approved budget. <b>Open profit and loss</b> shows every line."
+            "title": "Read the answer first",
+            "body": "One sentence says how far the month is above or below its budget, and what is behind it. Four figures follow, each with its difference. While a month isn’t over, <b>Expected EBITDA</b> is what happened so far with the budget of the days that are left; a cost without a bill yet counts at its budget. <b>What changed the profit</b> shows how much each group moved it. Without an approved budget nothing is compared."
           },
           "status": {
-            "title": "Look at each property",
-            "body": "<b>Wages over budget</b>: wages are more than planned, and take at least one percentage point more of the sales. <b>Wages share up</b>: wages are not over budget, but sales are lower than planned. <b>Below budget</b>: EBITDA is lower than the budget. <b>Not complete</b>: an amount is missing, or a cost in the budget isn't entered."
+            "title": "Compare the properties",
+            "body": "<b>Properties</b> puts the one furthest below its budget first. <b>Profit the manager controls</b> leaves out the costs that your business chose in the set-up, such as rent. <b>Central costs</b> belong to no property. Open a property to see its month. If you can’t see pay, sales and the food and drink margin are shown instead of the profit."
           },
           "needs": {
             "title": "See what needs you",
-            "body": "<b>Needs you</b> has missing figures, wages over budget, budgets that wait for your approval and a month that can be closed. Further down, <b>Still needed</b> names each missing cost. Add it, or choose <b>Nothing was spent</b> if it was £0 this month. You can undo that there. <b>Coming up</b> has bills due in the next 30 days. Taventra Hub doesn't know which bills are paid."
+            "body": "<b>Needs you</b> lists what is worse than budget, profit and costs, the largest first and five at most. Under that come days without sales, budgets that wait for your approval and a month that can be closed. The smallest difference that is listed is set in the set-up. “Next 14 days” has rooms, covers, events and bills that are due. Taventra Hub doesn’t know which bills are paid. Further down, <b>Still needed</b> names each missing cost. Add it, or choose <b>Nothing was spent</b> if it was £0."
           },
           "key": {
             "title": "Open the key figures",
@@ -9849,6 +9847,10 @@
           "left": {
             "title": "When a figure is left out",
             "body": "<b>Left out, and why</b> names the figures that can't be worked out, with the reason: a night without a hotel figure, a day without covers, or a missing cost. A figure without a budgeted cost says which one under its formula. TRevPAR and GOPPAR name a property without rooms, because its sales and costs are in them. A figure is never worked out from a part of the month. Figures that hold wages are hidden from anyone who can't see pay. With <b>See wage totals</b> they show once the month is closed, until somebody reopens it. Budget figures that hold wages stay hidden."
+          },
+          "week": {
+            "title": "Look at the week",
+            "body": "<b>Week</b> is for running the days ahead: rooms, covers and expected sales beside the cost of the rota and its budget, yesterday’s sales and hours, hours over contract and food waste. It uses what is in the Rota, Takings and Stock, so a part that your business doesn’t use, or that you can’t open, is left out. The weekly budget is spread equally over the days. The cost of the rota is pay by the hour, without employer costs."
           }
         }
       },
@@ -9862,7 +9864,7 @@
           },
           "upload": {
             "title": "Choose the place and the file",
-            "body": "Open <b>Finance</b>, then <b>Accounts</b>. Choose the property, or the whole business <m>1</m>, and the file <m>2</m>. Choose the month <m>3</m> only when the file has one month and doesn't name it. Select <b>Check the file</b> <m>4</m>. Nothing is saved yet.",
+            "body": "Open <b>Finance</b>, then <b>Set-up</b> and <b>Accounts</b>. Choose the property, or the whole business <m>1</m>, and the file <m>2</m>. Choose the month <m>3</m> only when the file has one month and doesn't name it. Select <b>Check the file</b> <m>4</m>. Nothing is saved yet.",
             "alt": "The upload form, with the property, the file, the month and Check the file highlighted."
           },
           "check": {
@@ -9925,7 +9927,7 @@
           },
           "compare": {
             "title": "Compare it with what happens",
-            "body": "The <b>Profit and loss</b> shows the approved budget and the difference beside each amount, with <b>Better than budget</b> or <b>Worse than budget</b> under it. A cost that nobody entered isn't compared. The wages can also become the weekly labour budgets in the Rota, when somebody who can see pay accepts the offer on the budget's page. Everybody who plans the rota sees those, so a budget that started from last year's records never offers it: type a labour budget in the Rota instead."
+            "body": "The <b>Profit and loss</b> shows the approved budget and the difference beside each amount, in words, such as “£120.00 over”. A cost that nobody entered isn't compared. The wages can also become the weekly labour budgets in the Rota, when somebody who can see pay accepts the offer on the budget's page. Everybody who plans the rota sees those, so a budget that started from last year's records never offers it: type a labour budget in the Rota instead."
           }
         }
       }
@@ -18181,7 +18183,6 @@
     },
     "start": {
       "title": "Finance",
-      "description": "How the month is going, and what needs you. Amounts are without VAT.",
       "setUpTitle": "Finance set-up",
       "setUpCount": "{done} of {total} answered",
       "setUpBody": "A few short questions. You can stop and carry on later, on any device.",
@@ -18242,13 +18243,6 @@
         "budgetedAsk": "It is in the budget and nothing is entered. Someone who can add bills in Finance can enter it.",
         "budgetedAnywhere": "It is in the budget of the whole business and no property has entered it. Add it where it was spent, or say that nothing was spent."
       },
-      "goTitle": "Where to go",
-      "salesTitle": "Monthly sales",
-      "costsTitle": "Bills and monthly costs",
-      "profitTitle": "Profit and loss",
-      "goSales": "Type sales for businesses with no till link",
-      "goCosts": "What the business spends, bill by bill and every month",
-      "goSetup": "Change any answer you gave",
       "completeBodyProperty": "Every figure up to EBITDA is in for {month}. Depreciation, interest and tax are entered for the whole business.",
       "noneMissing": "Nothing was missing when this was worked out.",
       "asOf": "Worked out on {when}. Hours and pay changed after that can take 15 minutes to show.",
@@ -18261,14 +18255,7 @@
       "daysEnter": "Enter them. If you were closed, say so under Profit and loss.",
       "daysClosed": "This property has closed, so Takings can't be opened for it any more. Someone who manages Finance can choose to type its sales by month instead.",
       "choosePlace": "The page opens at {current}: choose {name} at the top of it.",
-      "accountsTitle": "Accounts from a spreadsheet",
-      "goAccounts": "Upload a month's accounts from any accounting software",
       "wholeAccounts": "The accounts of the whole business are in for {month}, so they are the only source for it. The properties' own figures aren't added.",
-      "keyTitle": "Key figures",
-      "goKey": "Room rate, spend per head, margins and break-even, each with its formula",
-      "budgetsTitle": "Budgets",
-      "goBudgets": "Plan a year, have it approved and compare it with what happens",
-      "goProfit": "Sales, costs and profit by month and for the year so far. Close a month here.",
       "nothingSpent": "Nothing was spent",
       "nothingSaved": "Saved: nothing was spent on {line} in {month}.",
       "nothingUndone": "{line} is open again for {month}.",
@@ -18566,7 +18553,29 @@
         "ask": "Finance keeps figures for each property, so the set-up can't be finished without one. Ask someone who can add properties."
       },
       "costsPay": "Pay",
-      "costsPayHint": "Only needed when the accounts of this property and the whole business both have pay. Where pay comes from is under \"Where each figure comes from\"."
+      "costsPayHint": "Only needed when the accounts of this property and the whole business both have pay. Where pay comes from is under \"Where each figure comes from\".",
+      "pages": {
+        "label": "Set-up pages",
+        "setup": "Questions",
+        "sales": "Sales",
+        "import": "Accounts"
+      },
+      "overview": {
+        "tab": "First screens",
+        "title": "What the first screens show",
+        "hint": "These start with a choice that suits most businesses. Change them whenever you want.",
+        "needsFrom": "List a difference under “Needs you” from",
+        "needsFromHint": "A smaller difference to the budget isn’t listed. 0 lists every one.",
+        "leavesOut": "What the property’s manager doesn’t control",
+        "leavesOutHint": "These costs are left out of “Profit the manager controls”.",
+        "shared": "Shared costs",
+        "sharedHint": "Such as energy, marketing and card fees.",
+        "property": "Property costs",
+        "propertyHint": "Rent, business rates, insurance and management fees.",
+        "views": "The first screen for each role",
+        "viewsHint": "This changes only what opens first. What each person may see stays the same, and everybody can switch.",
+        "usual": "Usual screen"
+      }
     },
     "errors": {
       "twoStep": "Finance needs two-step sign-in. Sign in again with your code, then save.",
@@ -18612,7 +18621,8 @@
       "percent": "Type a per cent from 0 to 100, for example 4 or 2.5.",
       "riseFrom": "Choose the month the rise starts in.",
       "purchaseName": "Say what will be bought, in 2 to 120 letters.",
-      "budgetPerson": "Choose a person."
+      "budgetPerson": "Choose a person.",
+      "needsFrom": "Enter an amount from £0 to £1,000,000."
     },
     "fromAccounts": "{month} comes from the accounts for {places}. What you enter here is kept, but doesn't count in that month.",
     "import": {
@@ -19029,11 +19039,6 @@
         "notAlike": "Can't be compared",
         "notAlikeWhy": "The budget and the records have {lines} in different parts of the business, so this part can't be compared.",
         "against": "Against budget",
-        "verdict": {
-          "better": "Better than budget",
-          "worse": "Worse than budget",
-          "same": "On budget"
-        },
         "notCompared": "Not compared",
         "open": "Month not over",
         "notOver": "The month isn't over. The budget is for the whole of it, so there is no difference, and nothing is called better or worse yet.",
@@ -19043,20 +19048,10 @@
       "yearTo": "The year so far goes up to {month}. {open} isn't over yet, so it is left out."
     },
     "overview": {
-      "profitTitle": "Profit in {month}",
-      "estimate": "Estimate",
-      "actual": "Actual",
-      "openProfit": "Open profit and loss",
-      "above": "{amount} above budget",
-      "under": "{amount} below budget",
-      "onBudget": "On budget",
       "budget": "Budget {amount}",
-      "budgetMonth": "Budget for the whole month: {amount}",
       "ofSales": "{share} of sales",
       "tiles": {
-        "sales": "Sales",
-        "ebitda": "EBITDA",
-        "wages": "Wages, as a share of sales",
+        "wages": "Wages, share of sales",
         "food": "Food and drink margin"
       },
       "against": {
@@ -19068,50 +19063,15 @@
         "unknown": "Not known",
         "unentered": "Not compared"
       },
-      "noBudget": "There is no approved budget for this month, so there is nothing to compare with.",
-      "open": "This month isn't over. The budget is for the whole of it, so nothing is called better or worse yet.",
-      "propertiesTitle": "Properties",
-      "own": "The business itself",
-      "ownWord": "Not a property",
-      "property": "Property",
-      "sales": "Sales",
-      "wages": "Wages",
-      "ebitda": "EBITDA",
-      "statusLabel": "Status",
-      "none": "None entered",
       "propertiesAccounts": "The accounts of the whole business are used for this month, and they don't say which property an amount belongs to.",
-      "status": {
-        "not_over": "Not over",
-        "hidden": "Hidden",
-        "incomplete": "Not complete",
-        "no_budget": "No budget",
-        "wages_high": "Wages over budget",
-        "below": "Below budget",
-        "on_budget": "On budget",
-        "wages_share": "Wages share up",
-        "budget_hidden": "Not compared"
-      },
-      "needsTitle": "Needs you",
-      "needsNone": "Nothing needs you for {month}.",
       "missing": "Figures missing",
-      "missingMeta": "{place}",
       "missingCount": "{count} missing",
-      "wagesOver": "Wages over budget",
-      "wagesOverMeta": "{place}, {month}",
       "approve": "Budget to approve",
       "approveMeta": "{name}, {place}",
       "approveWord": "To approve",
       "close": "Month to close",
       "closeMeta": "Every figure of {month} is in",
-      "closeWord": "To close",
-      "comingTitle": "Coming up",
-      "comingNone": "No bill is due in the next 30 days.",
-      "due": "Due {date}. {place}",
-      "comingMore": "And {count, plural, one {# more bill} other {# more bills}}.",
-      "comingNote": "Bills by their due date, with VAT. Taventra Hub doesn't know yet which are paid.",
-      "wagesShare": "Wages are a higher share of sales",
-      "wagesShareMeta": "{place}, {month}. The wages are within the budget and the sales are below it.",
-      "wagesShareWord": "{share} of sales, budget {budget}"
+      "closeWord": "To close"
     },
     "key": {
       "title": "Key figures",
@@ -19210,7 +19170,8 @@
         "not_split_at": "At {places} the records have this in one sum for several parts of the business: {lines}.",
         "none_entered": "Nothing is entered for {lines} at {places}."
       },
-      "noRooms": "{count, plural, one {{places} has no rooms, and its} other {{places} have no rooms, and their}} sales and costs are in this figure too."
+      "noRooms": "{count, plural, one {{places} has no rooms, and its} other {{places} have no rooms, and their}} sales and costs are in this figure too.",
+      "tableTitle": "Figures of {month}"
     },
     "budgets": {
       "title": "Budgets",
@@ -19516,6 +19477,277 @@
         "version": "Version"
       },
       "back": "Budgets"
+    },
+    "dash": {
+      "views": {
+        "label": "Which screen",
+        "month": "Month",
+        "week": "Week",
+        "business": "Properties"
+      },
+      "answer": {
+        "expected": {
+          "above": "{month} is expected to end {amount} above budget.",
+          "below": "{month} is expected to end {amount} below budget.",
+          "same": "{month} is expected to end on budget."
+        },
+        "ended": {
+          "above": "{month} ended {amount} above budget.",
+          "below": "{month} ended {amount} below budget.",
+          "same": "{month} ended on budget."
+        },
+        "none": "{month} has no approved budget to compare with.",
+        "unknown": "The profit of {month} isn’t known yet.",
+        "budgetHidden": "{month} can’t be compared, because its budget holds wages that are hidden from you.",
+        "sales": "Sales of {month} are {words} budget.",
+        "salesUnknown": "The sales of {month} can’t be compared with the budget yet."
+      },
+      "missing": "Still missing: {lines}.",
+      "rest": "The rest of the month is counted at budget.",
+      "is": {
+        "sales": "Sales are {words}.",
+        "stock": "Stock bought is {words}.",
+        "wages": "Wages are {words}.",
+        "direct": "Other department costs are {words}.",
+        "shared": "Shared costs are {words}.",
+        "property": "Property costs are {words}."
+      },
+      "groups": {
+        "sales": "Sales",
+        "stock": "Stock bought",
+        "wages": "Wages",
+        "direct": "Other department costs",
+        "shared": "Shared costs",
+        "property": "Property costs"
+      },
+      "figure": {
+        "ebitda": {
+          "expected": "Expected EBITDA",
+          "so_far": "EBITDA so far",
+          "actual": "EBITDA"
+        },
+        "sales": {
+          "so_far": "Sales so far",
+          "actual": "Sales"
+        },
+        "gop": {
+          "expected": "Expected operating profit (GOP)",
+          "so_far": "Operating profit (GOP) so far",
+          "actual": "Operating profit (GOP)"
+        }
+      },
+      "points": {
+        "above": "{points} points above",
+        "below": "{points} points below",
+        "same": "On budget"
+      },
+      "sales": {
+        "upTo": "Sales are in up to {day}.",
+        "upToSome": "Sales are in up to {day} at {there} of {of} properties.",
+        "notYet": "No day of this month is over yet.",
+        "missing": "{count, plural, one {# day of sales is} other {# days of sales are}} missing."
+      },
+      "changes": {
+        "title": "What changed the profit",
+        "soFar": "Against the budget so far",
+        "month": "Against the budget",
+        "group": "Group",
+        "change": "Change in profit",
+        "budget": "Budget {amount}, {words}",
+        "none": "Nothing can be compared without an approved budget.",
+        "addBudget": "Open budgets",
+        "open": "Open profit and loss",
+        "byWeekdays": "The budget is spread over the days by what you usually sell on each weekday.",
+        "byDays": "The budget is spread equally over the days, because there aren’t four weeks of sales to go by.",
+        "atBudget": "Not entered yet, so counted at budget: {lines}.",
+        "dates": "A cost without a bill yet counts at its budget."
+      },
+      "trend": {
+        "title": {
+          "ebitda": "EBITDA, last 13 months",
+          "sales": "Sales, last 13 months"
+        },
+        "period": "{from} to {to}",
+        "actual": "Actual",
+        "expected": "Expected",
+        "budget": "Budget",
+        "month": "Month",
+        "known": "{month}: {amount}. {budget}",
+        "budgetIs": "Budget {amount}.",
+        "budgetNone": "No budget.",
+        "missing": "Not complete",
+        "hidden": "Hidden",
+        "noBudget": "No budget",
+        "toggle": "Show as a table",
+        "gap": "A month without a bar isn’t complete yet.",
+        "failed": "The months before are being worked out. Open this page again in a moment."
+      },
+      "departments": {
+        "title": "Departments",
+        "soFar": "So far this month",
+        "department": "Department",
+        "sales": "Sales",
+        "against": "Against budget",
+        "wages": "Wages, share of sales",
+        "profit": "Department profit",
+        "total": "Total",
+        "note": "The total for wages includes staff shared by all departments.",
+        "unlike": "Not compared"
+      },
+      "needs": {
+        "title": "Needs you",
+        "count": "{count}, largest first",
+        "none": "Nothing needs you for {month}.",
+        "ebitda": "Profit is below budget",
+        "wages": "Wages are above budget",
+        "stock": "Stock bought is above budget",
+        "direct": "Other department costs are above budget",
+        "shared": "Shared costs are above budget",
+        "property": "Property costs are above budget",
+        "at": "{place}: {what}",
+        "line": "{line}: {amount} over",
+        "ebitdaIs": "EBITDA {amount}, budget {budget}",
+        "ebitdaExpected": "Expected EBITDA {amount}, budget {budget}",
+        "more": "And {count} more. Open each property to see them.",
+        "from": "Only differences of {amount} or more are listed.",
+        "moreHere": "And {count} more. They are all in Profit and loss."
+      },
+      "business": {
+        "title": "Properties",
+        "order": "Furthest below budget first",
+        "property": "Property",
+        "site": "Profit the manager controls",
+        "expected": "Expected EBITDA",
+        "against": "Against budget",
+        "central": "Central costs",
+        "centralNote": "Not part of any property",
+        "notIncluded": "Not included",
+        "whole": "Whole business",
+        "yours": "Your properties",
+        "leavesOut": {
+          "none": "Profit the manager controls is the same as EBITDA.",
+          "property": "Profit the manager controls is before property costs: rent, rates, insurance and management fees.",
+          "shared": "Profit the manager controls is before shared costs.",
+          "property_shared": "Profit the manager controls is before shared costs and property costs."
+        },
+        "noBudget": "No budget",
+        "days": "{count, plural, one {# day of sales} other {# days of sales}} missing"
+      },
+      "week": {
+        "title": "Week of {day}",
+        "previous": "Previous week",
+        "next": "Next week",
+        "answer": {
+          "over": "The rota is {amount} above its budget.",
+          "under": "The rota is {amount} below its budget.",
+          "same": "The rota is on its budget.",
+          "empty": "No shifts are planned for this week yet.",
+          "noBudget": "This week’s rota has no budget to compare with.",
+          "unknown": "The rota can’t be compared with its budget yet.",
+          "hidden": "The cost of the rota is hidden from you.",
+          "notUsed": "This business does not use the Rota, so there is no week ahead to show.",
+          "noPay": "This business does not use HR & Pay, so the cost of the rota is not known.",
+          "failed": "The cost of the rota did not load. Open this page again in a moment."
+        },
+        "most": "Most of it is on {days}.",
+        "dayOver": "{day} ({amount})",
+        "state": {
+          "draft": "Not published yet",
+          "changed": "Changes not published",
+          "published": "Published",
+          "empty": "No shifts yet"
+        },
+        "uncosted": "{count, plural, one {# shift has} other {# shifts have}} no pay rate, so {count, plural, one {its} other {their}} cost isn’t counted.",
+        "figure": {
+          "yesterday": "Sales yesterday",
+          "perHour": "Sales for each hour worked",
+          "share": "Rota, share of expected sales",
+          "cost": "Rota cost"
+        },
+        "notIn": "Not in yet",
+        "notKnown": "Not known",
+        "lastWeek": "Last {day} {amount}",
+        "budget": "Budget {amount}",
+        "perHourNote": "Yesterday, all departments",
+        "day": "Day",
+        "rooms": "Rooms",
+        "covers": "Expected covers",
+        "sales": "Expected sales",
+        "cost": "Rota cost",
+        "against": "Against budget",
+        "week": "Week",
+        "notes": {
+          "equal": "The weekly budget is spread equally over the days.",
+          "covers": "Covers and sales are the forecast typed in the Rota.",
+          "blank": "A dash means that it isn’t known.",
+          "practice": "Rooms are practice figures, not from a real hotel system.",
+          "employer": "The cost of the rota is pay by the hour. Employer costs are not in it."
+        },
+        "open": "Open the rota",
+        "failed": "Some of this week did not load. Open this page again in a moment.",
+        "none": {
+          "title": "The days ahead",
+          "body": "Nothing here can be shown to you for this week. The month and the profit and loss are in the other screens."
+        },
+        "yesterday": {
+          "sales": "Sales yesterday",
+          "salesNone": "The sales of {day} are not in yet.",
+          "hours": "Hours yesterday",
+          "department": "Department",
+          "worked": "Hours worked",
+          "planned": "On the rota",
+          "off": "Difference",
+          "none": "No department",
+          "total": "Total",
+          "more": "{hours} more",
+          "fewer": "{hours} fewer",
+          "same": "As planned",
+          "empty": "Nobody clocked in, and nobody was on the rota.",
+          "open": "{count, plural, one {# person hasn’t} other {# people haven’t}} clocked out, so their hours are not in yet.",
+          "notByDay": "Sales are entered by the month here, so there is no amount for one day."
+        },
+        "needs": {
+          "title": "Needs you",
+          "rota": "The rota is above its budget",
+          "over": "{amount} over",
+          "outOfUse": "Rooms out of use",
+          "outOfUseMeta": "They can’t be sold until they are back",
+          "overtime": "Hours over contract this week",
+          "overtimeMeta": "{count, plural, one {# person} other {# people}}",
+          "hours": "{hours} hours",
+          "timesheets": "Timesheets to approve",
+          "timesheetsMeta": "Up to yesterday",
+          "none": "Nothing needs you today."
+        },
+        "losses": {
+          "title": "Food waste this week",
+          "value": "Recorded this week",
+          "meta": "The whole of last week {amount}"
+        },
+        "unit": {
+          "rooms": "rooms",
+          "covers": "covers"
+        },
+        "notByDay": "Not by day",
+        "elsewhere": "These are the figures of {name}. To open their pages, first choose {name} at the top."
+      },
+      "ahead": {
+        "title": "Next {days} days",
+        "period": "{from} to {to}",
+        "rooms": "Rooms booked",
+        "roomsMeta": "Average of the days that are in",
+        "practice": "Practice figures, not from a real hotel system",
+        "covers": "Expected covers",
+        "coversMeta": "{count, plural, one {Typed for # day} other {Typed for # days}}",
+        "events": "Confirmed events",
+        "eventsNext": "Next: {title}, {day}",
+        "bills": "Bills due",
+        "billsMeta": "{count, plural, one {# bill} other {# bills}}, with VAT. Taventra Hub doesn’t know yet which are paid",
+        "failed": "Did not load",
+        "none": "Nothing is booked or due in these days."
+      },
+      "closedThen": "This property wasn’t open in {month}. Choose another month or property.",
+      "shut": "Wages and profit are hidden from you."
     }
   }
 }

@@ -29,6 +29,7 @@ import {
 } from "@/modules/finance/data";
 import { LEFT_OUT, matchOf, type MatchLine } from "@/modules/finance/import/match";
 import { formatMonth, monthOf, monthOptions } from "@/modules/finance/months";
+import { SetupSwitch } from "@/modules/finance/components/setup-switch";
 import { financeGate } from "@/modules/finance/open";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
 import { accountLines, isTypedPay, locationsFor, type FinanceSetup } from "@/modules/finance/setup";
@@ -67,7 +68,11 @@ export default async function FinanceImportPage({
     places[0];
   const header = (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={<SetupSwitch ws={ws} at="import" />}
+      />
       <FinanceTabs ws={ws} />
     </>
   );

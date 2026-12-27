@@ -13,6 +13,7 @@ export async function MonthBar({
   title,
   month,
   href,
+  steps,
   last,
   properties,
   property,
@@ -23,7 +24,9 @@ export async function MonthBar({
   title?: string;
   /** Left out for lists that do not go by month. */
   month?: string;
-  href: (month: string) => string;
+  href?: (month: string) => string;
+  /** Previous and Next of something else than a month, with its `title`. */
+  steps?: React.ComponentProps<typeof PreviousNext>;
   /** The latest month that can be opened. */
   last?: string;
   /** The choices of the property list; none with fewer than two. */
@@ -38,16 +41,17 @@ export async function MonthBar({
   const t = await getTranslations("finance");
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
-      {month ? (
+      {steps || (month && href) ? (
         <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
-          <h2 className="text-xl font-bold">{title ?? formatMonth(month)}</h2>
+          <h2 className="text-xl font-bold">{title ?? formatMonth(month!)}</h2>
           <PreviousNext
-            previous={{ href: href(addMonths(month, -1)), label: t("previousMonth") }}
-            next={
-              last && month >= last
-                ? null
-                : { href: href(addMonths(month, 1)), label: t("nextMonth") }
-            }
+            {...(steps ?? {
+              previous: { href: href!(addMonths(month!, -1)), label: t("previousMonth") },
+              next:
+                last && month! >= last
+                  ? null
+                  : { href: href!(addMonths(month!, 1)), label: t("nextMonth") },
+            })}
           />
         </div>
       ) : null}

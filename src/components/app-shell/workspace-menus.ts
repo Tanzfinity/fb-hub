@@ -44,7 +44,8 @@ export const loadMenus = cache(async (ws: Workspace) => {
   const pages = [
     home,
     ...flattenNav(nav).filter((p) => p.href !== home.href),
-    ...menus.flatMap(menuPagesOf),
+    // The page inside Set-up has its own name; the menu's entry may open the same address.
+    ...menus.flatMap(menuPagesOf).flatMap((p) => [...(p.inside ?? []), p]),
     ...settings.filter((p) => !p.external),
   ].filter((p, i, all) => all.findIndex((q) => q.href === p.href) === i);
   return { base, nav, scope, menus, settings, home, pages };

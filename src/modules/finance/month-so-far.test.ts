@@ -223,6 +223,19 @@ describe("what a month is expected to end at", () => {
     expect(sum(typed.expected, "sales_spa")).toBe(280_000);
   });
 
+  it("stock runs with the days only where sales do: beside sales typed for the month it is the month's", () => {
+    const budget = [plan("sales_food_drink", 310_000), plan("stock_food", 93_000)];
+    const typed = [row("sales_food_drink", 310_000, { source: "typed" })];
+    const stock = (pence: number, sales: FinRow[], at: SoFar) =>
+      sum(expectedMonth([...sales, row("stock_food", pence)], budget, at).expected, "stock_food");
+    // All of the month is sold and all of its stock is bought: nothing is over.
+    expect(stock(93_000, typed, soFar([place()]))).toBe(93_000);
+    expect(stock(40_000, typed, soFar([place()]))).toBe(93_000);
+    expect(stock(95_000, typed, soFar([place()]))).toBe(95_000);
+    const daily = soFar([place({ streams: [till(100_000, { line: "sales_food_drink" })] })]);
+    expect(stock(40_000, [row("sales_food_drink", 1, { source: "takings" })], daily)).toBe(103_000);
+  });
+
   it("clocked pay is taken up to the last day with sales, employer costs too", () => {
     const e = expectedMonth(
       [
@@ -340,6 +353,55 @@ describe("what a month is expected to end at", () => {
     );
     expect(sum(e.expected, "wages")).toBe(300_000 + 310_000);
     expect(e.atBudget).toEqual(["wages"]);
+  });
+});
+
+describe("what the review of 27/12/2026 found", () => {
+  const events = { area: "events" as const };
+  it("events or treatments with nothing finished yet have sold nothing so far, not their whole budget", () => {
+    const { expected, atBudget } = expectedMonth(
+      [],
+      [plan("sales_events", 3_100_000, events)],
+      soFar([place({ lastDay: "2026-12-28" })], "2026-12-28"),
+    );
+    expect(sum(expected, "sales_events")).toBe(300_000);
+    expect(atBudget).toEqual([]);
+  });
+
+  it("before the first day is over nothing is taken off", () => {
+    const { expected } = expectedMonth(
+      [],
+      [plan("sales_events", 3_100_000, events)],
+      soFar([place({ lastDay: "2026-11-30" })], "2026-11-30"),
+    );
+    expect(sum(expected, "sales_events")).toBe(3_100_000);
+  });
+
+  it("the rent of one property says nothing about that of another", () => {
+    const whole = [plan("rent", 1_000_000, { locationId: null })];
+    const at = soFar([place(), place({ locationId: "boat" })]);
+    const house = row("rent", 600_000, { source: "regular" });
+    const boat = { locationId: "boat", source: "regular" };
+    const end = (rows: FinRow[]) => sum(expectedMonth(rows, whole, at).expected, "rent");
+    expect(end([house])).toBe(1_000_000);
+    expect(end([house, row("rent", null, { ...boat, source: "not_entered" })])).toBe(1_000_000);
+    expect(end([house, row("rent", 300_000, boat)])).toBe(900_000);
+    // what the business pays itself is for all of them
+    expect(end([row("rent", 900_000, { source: "regular", locationId: null })])).toBe(900_000);
+  });
+
+  it("a property closed since the month began has sold nothing yet: its sales are not unknown", () => {
+    const shut = place({
+      lastDay: "2026-12-03",
+      closed: ["2026-12-01", "2026-12-02", "2026-12-03"],
+      streams: [till(0, { days: [] })],
+    });
+    const { expected } = expectedMonth(
+      [row("sales_rooms", null, { area: "rooms", source: "takings" })],
+      [plan("sales_rooms", 2_800_000, { area: "rooms" })],
+      soFar([shut], "2026-12-03"),
+    );
+    expect(sum(expected, "sales_rooms")).toBe(2_800_000);
   });
 });
 

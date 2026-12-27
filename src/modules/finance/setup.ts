@@ -46,6 +46,9 @@ export const ACCOUNTS_IN = [
 ] as const;
 export const DATA_IN = ["typed", "spreadsheet"] as const;
 
+/** The groups that a business can leave out of the profit that a property's manager controls. */
+export const SITE_PROFIT = ["shared", "property"] as const;
+
 /** A choice "from the beginning" is stored with this day. */
 export const FROM_THE_BEGINNING = "2000-01-01";
 
@@ -86,7 +89,7 @@ export type FinanceSetup = {
     /** From how much a difference to the budget is listed under "Needs you". */
     needs_you_from_pence: number;
     /** The groups that are not in the profit that a property's manager controls. */
-    site_profit_leaves_out: ("shared" | "property")[];
+    site_profit_leaves_out: (typeof SITE_PROFIT)[number][];
     /** The first screen of a role, by the id of the role: a layout, never access (views.ts). */
     first_views: Record<string, string>;
     set_up_at: string | null;

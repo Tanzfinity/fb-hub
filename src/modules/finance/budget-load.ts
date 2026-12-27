@@ -81,6 +81,24 @@ export async function loadPlan(
   };
 }
 
+/** The approved budget of each of up to 13 months that has one, as rows. */
+export async function loadPlanMonths(
+  ws: Workspace,
+  place: string | null,
+  { from, to }: { from: string; to: string },
+): Promise<Map<string, FinRow[]>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_budget_rows", {
+    p_org: ws.organisation.id,
+    p_location: place,
+    p_from: from,
+    p_to: to,
+  });
+  if (error) throw new Error(`The approved budgets did not load (${error.code})`);
+  const { rows } = data as unknown as { rows: Parameters<typeof budgetRows>[0] };
+  return Map.groupBy(budgetRows(rows, place), (r) => r.month);
+}
+
 export type RotaOffer = {
   /** The database's own words when it can't be passed on; null when it can. */
   refused: string | null;
