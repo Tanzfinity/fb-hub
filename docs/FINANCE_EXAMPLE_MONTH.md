@@ -85,3 +85,30 @@ October 2026 at Fernhill Kitchen, with sales, food, wages, energy, rent, rates a
 - They have no difference from the budget. Neither has gross profit, GOP or EBITDA, because all three hold one of them. Each names what is not entered.
 - Sales, food, wages, energy and rent are complete, and are compared.
 - "Nothing was spent" makes one of them a true £0.00, which is compared again.
+
+## The week of 04/01/2027 in the bank
+
+`scripts/local-app/seed-finance-2.sql` adds the budgets of 2027 (those of 2026 and 3% more), big purchases, what the business owns, a loan and the cash set-up. Then it checks this week as if today were Monday 04/01/2027: £84,000.00 was in the bank at the end of 03/01/2027, and wages, HMRC and the monthly costs that were due before are in that balance already. Amounts here are with VAT, because the bank sees them so.
+
+**Money in.** Card money comes two days after the sale, and on the next working day if that is a weekend. So Monday brings the sales of 31/12/2026, 01/01/2027 and 02/01/2027.
+
+| | One day in December | One day in January | Monday | Tuesday to Friday |
+|---|---:|---:|---:|---:|
+| Food and drink | (1,450 + 2,000) × 30.50 × 1.20 ÷ 31 = 4,073.23 | 1.03 times: 4,195.42 | 4,073.23 + 2 × 4,195.42 = **12,464.07** | **16,781.70** |
+| Rooms | 40 × 68% × 104.00 × 1.20 = 3,394.56 | 1.03 times: 3,496.40 | 3,394.56 + 2 × 3,496.40, shared out to the penny over the month = **10,387.35** | **13,985.57** |
+
+Together £53,618.69.
+
+**Money out.**
+
+| Day | What | £ |
+|---|---|---:|
+| Monday | Late bills, expected at once: Dale Foods 6,240.35, Room Supplies 1,260.00, Boiler repair 1,315.40 | 8,815.75 |
+| Monday | North Cellars, due that day | 3,105.90 |
+| Monday | Fire doors, approved and not paid: 6,200.00 and 20% VAT | 7,440.00 |
+| Tuesday | The loan | 2,400.00 |
+| Friday | Dale Foods 14,850.00 and North Cellars 4,455.00 of Fernhill Kitchen | 19,305.00 |
+
+Together £41,066.65.
+
+**In the bank.** Monday 87,489.77, Tuesday 92,781.59, Wednesday 100,473.41, Thursday 108,165.23, Friday **96,552.04**: 84,000.00 + 53,618.69 − 41,066.65. The lowest day of the week is Monday, although the week ends higher than it began.

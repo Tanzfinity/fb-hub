@@ -2430,7 +2430,7 @@
     ]
   },
   "finance-capex": {
-    "src": "/help/finance-capex.c43381a4.webp",
+    "src": "/help/finance-capex.2a63a593.webp",
     "width": 2880,
     "height": 1680,
     "device": "desktop",
@@ -2448,6 +2448,50 @@
         "y": 83.3,
         "w": 11.4,
         "h": 2.43
+      }
+    ]
+  },
+  "finance-cash-flow": {
+    "src": "/help/finance-cash-flow.bfb8eee0.webp",
+    "width": 2880,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 2.22,
+        "y": 36.39,
+        "w": 95.56,
+        "h": 9.52
+      },
+      {
+        "n": 2,
+        "x": 73.89,
+        "y": 48.77,
+        "w": 23.89,
+        "h": 14.85
+      }
+    ]
+  },
+  "finance-cash-setup": {
+    "src": "/help/finance-cash-setup.4f057792.webp",
+    "width": 2880,
+    "height": 1360,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 3.68,
+        "y": 20.58,
+        "w": 18.62,
+        "h": 3
+      },
+      {
+        "n": 2,
+        "x": 3.68,
+        "y": 76.4,
+        "w": 12.03,
+        "h": 3
       }
     ]
   },
@@ -2489,24 +2533,24 @@
     ]
   },
   "finance-key-figures": {
-    "src": "/help/finance-key-figures.65d7cc7d.webp",
+    "src": "/help/finance-key-figures.ff975889.webp",
     "width": 2880,
-    "height": 1480,
+    "height": 1568,
     "device": "desktop",
     "markers": [
       {
         "n": 1,
         "x": 2.29,
-        "y": 72.42,
-        "w": 18.54,
-        "h": 8.67
+        "y": 73.99,
+        "w": 75.04,
+        "h": 8.19
       },
       {
         "n": 2,
         "x": 86.22,
-        "y": 18.97,
+        "y": 17.91,
         "w": 7.94,
-        "h": 5.95
+        "h": 5.61
       }
     ]
   },
@@ -2548,7 +2592,7 @@
     ]
   },
   "finance-overview": {
-    "src": "/help/finance-overview.6dd19e70.webp",
+    "src": "/help/finance-overview.57922a30.webp",
     "width": 2880,
     "height": 1120,
     "device": "desktop",
@@ -2556,21 +2600,21 @@
       {
         "n": 1,
         "x": 13.85,
-        "y": 46.39,
+        "y": 36.96,
         "w": 7.2,
         "h": 7.14
       },
       {
         "n": 2,
         "x": 81.11,
-        "y": 46.04,
+        "y": 36.61,
         "w": 16.67,
         "h": 7.86
       }
     ]
   },
   "finance-profit": {
-    "src": "/help/finance-profit.c78fb9cb.webp",
+    "src": "/help/finance-profit.8ff10cff.webp",
     "width": 2880,
     "height": 1120,
     "device": "desktop",

@@ -1093,7 +1093,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       // HELP_USERS_FILE=<run dir>/finance-users.json.
       shot(
         "finance-overview",
-        "/finance?month=2026-11",
+        "/finance?view=month&month=2026-11",
         [link("Previous"), css("#finance-property")],
         { ...two, wide: true, property: undefined },
       ),
@@ -1104,17 +1104,30 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         [css("dl"), heading("Waiting for approval")],
         { ...two, wide: true, property: undefined },
       ),
+      // The cash set-up of Fernhill has to be filled in first (seed-finance.sql).
+      shot(
+        "finance-cash-setup",
+        "/finance/cash-flow/setup",
+        [heading("Five questions for a first forecast"), heading("Make this more exact")],
+        { ...two, wide: true, property: undefined },
+      ),
+      shot(
+        "finance-cash-flow",
+        "/finance/cash-flow",
+        [css("[data-answer]"), css("dl > div:has-text('You can spend')")],
+        { ...two, wide: true, property: undefined, view: "first" },
+      ),
       shot(
         "finance-key-figures",
         "/finance/key-figures?month=2026-11",
-        [css("tr[data-figure=roomRate] th"), css("summary:has-text('Download')")],
+        [css("tr[data-figure=rooms-roomRate] th"), css("summary:has-text('Download')")],
         { ...two, wide: true, property: undefined },
       ),
       shot(
         "finance-profit",
         "/finance/profit-and-loss?month=2026-11",
         [css("a[href*='view=year']"), css("form:has(#finance-part)")],
-        { ...two, wide: true, view: "first" },
+        { ...two, wide: true, property: undefined, view: "first" },
       ),
       shot(
         "finance-budgets",

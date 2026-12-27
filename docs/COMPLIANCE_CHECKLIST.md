@@ -429,3 +429,15 @@ Built on the local harness only; the migrations are not yet on the live database
 - [ ] Account names are free text from the customer's own books, and can hold a person's name (a director's loan, a self-employed worker). Say so in the privacy notice and the record of processing, and tell customers to export the profit and loss, not the list of transactions. [A]
 - [ ] Decide how long replaced and removed accounts are kept. Today they stay until the business is deleted. Add this to the retention list (1.9). [A]
 - [ ] The figures are for management and are not statutory accounts; the pages say so (`finance.footNote`). Keep that note on every page and export that shows them. [V]
+
+### Payments, big purchases and cash flow (27/12/2026, not live yet)
+
+- [x] Taventra Hub records payments and never sends money. It holds no sort code, account or card number: a bank account has a name only, and numbers are refused. Evidence: `fin_cash_setup_test.sql` 9/9, `cash-schemas.test.ts`. [V]
+- [x] Bank balances and the forecast open only for people with "See cash flow", the whole business, pay access and two-step sign-in. Evidence: `fin_cash_setup_test.sql`, `fin_cash_flow_test.sql`. [V]
+- [x] VAT dates: return and payment one calendar month and 7 days after the period; Direct Debit is collected 3 working days after that. [V, GOV.UK: vat-returns/deadlines, pay-vat; read 27/12/2026]
+- [x] PAYE dates: the 22nd of the next tax month, and quarterly if a business usually pays under £1,500 a month. [V, GOV.UK: pay-paye-tax, running-payroll/paying-hmrc; read 27/12/2026]
+- [ ] VAT and PAYE amounts in the cash flow are estimates and not a VAT return or a payroll. The page says so; keep that wording. Businesses with special VAT schemes choose "Other" and type their own payments. An accountant should read this part before the first real business uses it. [A]
+- [ ] Repair or CAPEX is the business's own decision. The questions help and are not tax advice; keep that note. [A]
+- [ ] Decide how long balances, plans, ticks, purchases, owned items and payments are kept. Today they stay until the business is deleted. Add this to the retention list (1.9). [A]
+- [ ] A bank account, a purchase or a supplier can carry a person's name (a sole trader). Say so in the privacy notice and the record of processing. [A]
+- [ ] **Until `20270112100090` is live:** somebody whose access was stopped can still get notifications on a phone where they had allowed them, with their titles. Apply it before the first real business, and look at whether it has to be mentioned in the DPIA. [V]

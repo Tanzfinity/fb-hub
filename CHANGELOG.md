@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 2: cash flow for 13 weeks (27/12/2026, not live yet)
+
+Six database changes, `20270112100050_fin_cash_setup.sql` to `20270112100090_push_active_members.sql` (`…080` is the step for the example demo), run only on a local copy so far.
+
+- **Cash flow in the Finance menu**: what is in the bank, what should come in and go out in each of the next 13 weeks, and how much could be spent while staying above the business's own minimum. It is judged by the lowest day, not by the end of a week.
+- **Only for people with the permission "See cash flow", who work across the whole business and can see pay**, always with two-step sign-in.
+- **Careful on purpose**: event money that is late isn't counted until somebody says when it will come, quotes are never counted, and wages use the higher of what was typed and the budget. Missing parts are named, never shown as £0.
+- **Guest money apart**: event deposits and vouchers are shown as part of the balance that still has to be earned.
+- **Balances are typed**, each account by name. Account numbers are refused. Taventra Hub is not connected to a bank and never moves money.
+- **Set-up in short questions** for each company: balances, sales, pay days, HMRC, VAT, payment times, minimum, planned money in and out. VAT and PAYE amounts are estimates, and the page says so.
+- **"Has this left the bank?"** settles what was due around the day of the balance, so nothing is counted twice.
+- **A notification** when the forecast goes below the minimum. Its title says only "Look at your cash flow".
+- **Download** in Excel, CSV or PDF, recorded like every other one.
+
+Fixed after an independent check of Part 2: 12 findings about amounts and 10 about access, each with a test. Orders and purchases can't ask for more VAT than 20%, orders that are finished but not billed still count towards the approval, and only people who still work at a place are told about its purchases.
+
+**An older fault, fixed in the same release:** somebody whose access was stopped could still get notifications on a phone where they had allowed them, and read the title there. This could happen in every module. Notifications now go only to people who are active in the business.
+
 ## Finance Part 2: CAPEX, from the request to what the business owns (27/12/2026, not live yet)
 
 Three database changes, `20270112100030_fin_purchases.sql`, `20270112100040_fin_assets.sql` and `20270112100045_fin_capex_export.sql`, run only on a local copy so far.
