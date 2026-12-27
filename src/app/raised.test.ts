@@ -230,4 +230,9 @@ describe("the rota's blocks", () => {
     for (const hook of [".block-3d", ".block-3d-changed", ".dept-tab", ".rota-off", ".rota-raised"])
       expect(off).toContain(hook);
   });
+
+  it("keeps the table's square cells inside the rounded card", () => {
+    expect(css).toMatch(/\.rota-raised > :first-child \{[^}]*border-top-left-radius: inherit/);
+    expect(css).toMatch(/\.rota-raised > :last-child \{[^}]*border-bottom-left-radius: inherit/);
+  });
 });

@@ -774,6 +774,15 @@
       0 7px 0 0 var(--raise-edge),
       0 18px 20px -8px var(--raise-shade);
   }
+  /* The head's cells are square: without this they show past the card's round corners. */
+  :root .rota-raised > :first-child {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+  }
+  :root .rota-raised > :last-child {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
+  }
 
   @media (prefers-contrast: more), (forced-colors: active) {
     [data-lift],
