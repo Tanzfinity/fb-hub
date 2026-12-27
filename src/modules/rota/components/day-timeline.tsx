@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { isoToLondonLocal } from "@/core/time";
 import { cn } from "@/lib/utils";
 import type { RotaShift } from "../data";
-import { moveShift, snap, toUpdateOp } from "../day-drag";
+import { moveShift, rowUnder, snap, toUpdateOp } from "../day-drag";
 import { ReviewDialog } from "./review-dialog";
 
 /**
@@ -231,10 +231,10 @@ export function DragBar({
           if (!drag.current || !ctx) return;
           if (moved.current) {
             const dx = e.clientX - drag.current.x;
-            const target = document
-              .elementsFromPoint(e.clientX, e.clientY)
-              .map((el) => (el as HTMLElement).closest<HTMLElement>("[data-day-track]"))
-              .find(Boolean);
+            const target = rowUnder(
+              document.elementsFromPoint(e.clientX, e.clientY),
+              e.currentTarget,
+            );
             // Dropped on a person's row gives them the shift; an open-shift row or outside keeps it.
             const to = target?.dataset.member || member;
             ctx.setMove(shift, { delta: minutes(dx, drag.current.width), member: to });

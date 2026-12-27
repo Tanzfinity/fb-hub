@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Soft 3D on the computer app (27/12/2026, not live yet)
+## Soft 3D on the computer app (27/12/2026)
 
 The look the owner approved from pictures. From 768 px on screen only: phones (except the spa diary's "booked" colour) and printed pages keep their look; on a printed Home the four figures have a box around them. No database change.
 
@@ -22,9 +22,10 @@ Fixed on the way:
 
 - The number beside a group on Reports now counts all its reports: Operations said 12 above 13.
 - Home's optional card "Last week": the change of one figure was printed over the next one.
+- Rota day view: a shift dropped on another person's row is given to them. The dragged block was found under the pointer before the row, so the person never changed.
 - 26 help pictures of Home, Reports, the rota and the spa diary were taken again.
 
-## Payroll report: checks in words (27/12/2026, not live yet)
+## Payroll report: checks in words (27/12/2026)
 
 - The Payroll report under Reports showed codes such as "hr.payroll.checks.no_rate" in place of its checks. They read as on the Pay page again.
 

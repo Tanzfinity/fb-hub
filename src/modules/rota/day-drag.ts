@@ -52,6 +52,18 @@ export function toUpdateOp(
   };
 }
 
+/**
+ * The row a dragged bar is dropped on, from everything under the pointer (topmost first). The bar
+ * itself is on top and still sits in the row it came from, so it and its words are passed over.
+ */
+export function rowUnder(stack: readonly Element[], bar: Element): HTMLElement | null {
+  for (const el of stack) {
+    const row = bar.contains(el) ? null : el.closest<HTMLElement>("[data-day-track]");
+    if (row) return row;
+  }
+  return null;
+}
+
 /** Only a manager's own departments, never a locked week or a cancelled shift. */
 export function canDrag(
   shift: Pick<RotaShift, "department_id" | "status">,
