@@ -31,6 +31,7 @@ const row = (kind: HeldKind, x: Partial<HeldRow> = {}): HeldRow => ({
   kept_pence: 0,
   no_show_pence: 0,
   company_pence: 0,
+  hidden: false,
   end_pence: 0,
   written_on: null,
   ...x,
@@ -326,5 +327,54 @@ describe("money held for others", () => {
     expect(sameAsCash({ companies: [...one.companies, { archived: false }] }, null, h)).toBe(false);
     expect(heldTrust(t, h, true)[0].meta).toBe("The cash flow holds back the same total today");
     expect(heldTrust(t, h)[0].meta).toBe("No amount is missing on this day");
+  });
+});
+
+describe("tips typed for the whole company, for somebody who may not see the cash flow", () => {
+  const only = held([
+    row("event_deposits", { end_pence: 5_000 }),
+    row("tips", { state: "not_recorded", hidden: true, ...unknown }),
+  ]);
+  const older = held([
+    row("tips", {
+      state: "partly",
+      hidden: true,
+      start_pence: 4_000,
+      end_pence: 4_000,
+      written_on: "2026-11-20",
+    }),
+  ]);
+  it("says that an amount is there, in the table, the figures, the answer and the checks", () => {
+    const cells = heldRows(t, only)[1].cells;
+    expect(cells[6]).toEqual({ value: "Typed for the whole company", quiet: true });
+    expect(cells.some((c) => c.pence !== undefined)).toBe(false);
+    expect(heldFigures(t, only)[3]).toMatchObject({
+      value: "Not shown",
+      note: "Typed for the whole company",
+    });
+    expect(heldAnswer(t, only)).toEqual({
+      answer: "£50 is recorded as held for others on 27/12/2026. The total isn’t complete.",
+      why: "Not in this total: tips for the team, typed for the whole company.",
+    });
+    const trust = heldTrust(t, only);
+    expect(trust).toHaveLength(1);
+    expect(trust[0]).toMatchObject({ key: "tips", word: "Not in the total", good: false });
+    expect(trust[0].meta).toContain("typed for the whole company");
+    expect(JSON.stringify(heldSections(t, only))).toContain("Typed for the whole company");
+  });
+  it("keeps an older amount of the property and says that the newer one isn't in it", () => {
+    expect(heldRows(t, older)[0].note).toContain("typed for the whole company");
+    expect(heldRows(t, older)[0].note).not.toContain("Not every property");
+    expect(heldFigures(t, older)[3]).toMatchObject({
+      value: "£40",
+      note: "Without what is typed for the whole company",
+    });
+    expect(heldAnswer(t, older).answer).toContain("isn’t complete");
+  });
+  it("says it when nothing else is known", () => {
+    const h = held([row("tips", { state: "not_recorded", hidden: true, ...unknown })]);
+    expect(heldAnswer(t, h).why).toBe(
+      "Not in this total: tips for the team, typed for the whole company.",
+    );
   });
 });

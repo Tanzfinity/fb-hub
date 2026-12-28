@@ -31,6 +31,8 @@ export type HeldRow = {
   no_show_pence: number;
   /** Tips: the part of the end that is the company's own amount, for properties that have none. */
   company_pence: number;
+  /** Tips: somebody typed an amount in the cash flow that counts, and this person may not see the cash flow. */
+  hidden: boolean;
   end_pence: number | null;
   /** The oldest of the last days that somebody wrote down. */
   written_on: string | null;
@@ -113,8 +115,14 @@ export function heldRows(t: Say, h: MoneyHeld): HeldTableRow[] {
     .map((r): HeldTableRow => {
       const name = t(`held.kinds.${r.kind}`);
       if (r.end_pence === null) {
-        const word = quiet(r.state === "not_connected" ? "notConnected" : "notRecorded");
-        return { key: r.kind, name, cells: [word, none, none, none, none, none, word] };
+        const word = quiet(
+          r.hidden ? "forCompany" : r.state === "not_connected" ? "notConnected" : "notRecorded",
+        );
+        return {
+          key: r.kind,
+          name,
+          cells: [r.hidden ? none : word, none, none, none, none, none, word],
+        };
       }
       const typed = isTyped(r.kind);
       const note = [
@@ -126,7 +134,7 @@ export function heldRows(t: Say, h: MoneyHeld): HeldTableRow[] {
         r.opened_pence !== 0 && t("held.from.first", { amount: exact(r.opened_pence) }),
         r.company_pence > 0 && t("held.from.company", { amount: exact(r.company_pence) }),
         r.no_show_pence > 0 && t("held.from.noShow", { amount: exact(r.no_show_pence) }),
-        r.state === "partly" && t("held.from.partly"),
+        r.state === "partly" && t(r.hidden ? "held.from.hidden" : "held.from.partly"),
       ];
       return {
         key: r.kind,
@@ -165,11 +173,17 @@ export function heldAnswer(t: Say, h: MoneyHeld): { answer: string; why?: string
   const without = off(h);
   const words = (r: HeldRow) => t(`held.words.${r.kind}`);
   const out = missing(h).map((r) =>
-    r.state === "partly" ? t("held.answer.some", { kind: words(r) }) : words(r),
+    r.hidden
+      ? t("held.answer.forCompany", { kind: words(r) })
+      : r.state === "partly"
+        ? t("held.answer.some", { kind: words(r) })
+        : words(r),
   );
   const why = [
     without.length && t("held.answer.off", { list: without.map(words).join(", ") }),
-    end !== null && out.length && t("held.answer.without", { list: out.join(", ") }),
+    (end !== null || h.kinds.some((r) => r.hidden)) &&
+      out.length &&
+      t("held.answer.without", { list: out.join(", ") }),
     end !== null &&
       h.unpriced.count &&
       t("held.answer.unpriced", { count: h.unpriced.count, amount: exact(h.unpriced.pence) }),
@@ -194,14 +208,16 @@ export function heldFigures(t: Say, h: MoneyHeld): Headline[] {
   const of = (key: string, kinds: HeldKind[]): Headline => {
     const rows = known(h).filter((r) => kinds.includes(r.kind));
     const without = gone.filter((r) => kinds.includes(r.kind));
+    const hidden = h.kinds.some((r) => r.hidden && kinds.includes(r.kind));
     return {
       key,
       label: t(`held.figures.${key}`),
       value: rows.length
         ? pounds(sum(rows, (r) => r.end_pence))
-        : t(without.length ? "held.notConnected" : "held.notRecorded"),
-      note:
-        rows.length && without.length
+        : t(hidden ? "held.notShown" : without.length ? "held.notConnected" : "held.notRecorded"),
+      note: hidden
+        ? t(rows.length ? "held.figures.withoutCompany" : "held.forCompany")
+        : rows.length && without.length
           ? t("held.figures.without", { kind: t(`held.words.${without[0].kind}`) })
           : undefined,
     };
@@ -262,7 +278,13 @@ export function heldTrust(t: Say, h: MoneyHeld, same = false): HeldTrust[] {
     add(
       r.kind,
       t(`held.kinds.${r.kind}`),
-      t(r.state === "partly" ? "held.trust.partly" : "held.trust.missing"),
+      t(
+        r.hidden
+          ? "held.trust.hidden"
+          : r.state === "partly"
+            ? "held.trust.partly"
+            : "held.trust.missing",
+      ),
       r.state === "partly" ? "some" : "left",
     );
   const ofCompany = sum(h.kinds, (r) => r.company_pence);

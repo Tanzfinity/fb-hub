@@ -184,7 +184,7 @@ begin
     if pg_temp.k(j, x.kind) is distinct from x.says then v := v || ' ' || x.kind || ' ' || coalesce(pg_temp.k(j, x.kind), 'nothing'); end if;
   end loop;
   select format('%s %s', sum((q ->> 'start_pence')::bigint), sum((q ->> 'end_pence')::bigint)) into r from jsonb_array_elements(j -> 'kinds') q; if r <> '651500 458650' then v := v || ' together ' || r; end if;
-  if j -> 'days' is distinct from '{"tips": 38800, "vouchers_sold": 25000, "deposits": null}'::jsonb or j -> 'ran_out' is distinct from '[{"day": "2026-11-15", "paid_pence": 4500, "unpriced_count": 0, "unpriced_pence": 0}]'::jsonb then v := v || ' beside it ' || (j ->> 'days') || (j ->> 'ran_out'); end if;
+  if j -> 'days' is distinct from '{"tips": 38800, "vouchers_sold": 25000, "deposits": 120000}'::jsonb or j -> 'ran_out' is distinct from '[{"day": "2026-11-15", "paid_pence": 4500, "unpriced_count": 0, "unpriced_pence": 0}]'::jsonb then v := v || ' beside it ' || (j ->> 'days') || (j ->> 'ran_out'); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('E5' || v); end if;
 
   -- E6 none of it changed the days: they still say what was signed

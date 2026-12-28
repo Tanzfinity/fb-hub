@@ -51,7 +51,14 @@ export type DayTill = {
   card_pence: number | null;
   cash_reported: number | null;
   card_reported: number | null;
-  paid_out: { id: string; what: string; pence: number; bill_id: string | null }[];
+  /** pay: it became a bill for wages, so what the counter wrote is only for people who may see pay. */
+  paid_out: {
+    id: string;
+    what: string | null;
+    pence: number;
+    bill_id: string | null;
+    pay?: boolean;
+  }[];
   /** Said on the day. */
   reason: string | null;
   /** Said by whoever counted. */

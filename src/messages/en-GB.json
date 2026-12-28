@@ -21130,6 +21130,7 @@
         "lowest": "The least you want to keep in the bank.",
         "events_off": "Not connected, so not known: deposits for events. Events is off, and there is money held in it.",
         "spa_off": "Not connected, so not known: spa vouchers. Spa is off, and there is money held in it.",
+        "vouchers_everywhere": "Which company holds spa vouchers that are good at every property. {amount} is held back in the cash flow of each company.",
         "sales": "Sales. There is no budget and no sales to go by.",
         "no_last_year": "Last year's sales are not here, so it uses your last 8 weeks. It doesn't know your quiet season.",
         "sales_old": "{detail} has no sales for the last {n} days. They count as £0 and make the forecast lower.",
@@ -21465,7 +21466,7 @@
           "yes": "Yes",
           "yesHint": "The person counts first. A manager compares later.",
           "no": "No",
-          "noHint": "The amount expected shows beside the count."
+          "noHint": "Whoever counts then sees how much cash the till report expects."
         },
         "reason": {
           "title": "When does a difference need a reason?",
@@ -21700,6 +21701,8 @@
           "bill": "Make it a bill, paid in cash",
           "billShort": "Make a bill",
           "isBill": "A bill",
+          "pay": "Pay",
+          "payNote": "What it was for is shown to people who can see pay",
           "supplier": "Who was paid?",
           "line": "What it was for",
           "area": "Part of the business",
@@ -22098,6 +22101,8 @@
       "description": "Money that you hold for others: deposits, vouchers and tips. It isn’t a sale yet, and tips never are.",
       "notRecorded": "Not recorded",
       "notConnected": "Not connected",
+      "notShown": "Not shown",
+      "forCompany": "Typed for the whole company",
       "how": "What you hold, and how it changed",
       "withVat": "With VAT, as it was paid",
       "moves": "Past months are worked out again each time: they change when an event moves or is cancelled, or when a price is recorded later.",
@@ -22139,7 +22144,8 @@
         "first": "{amount} was there the first time",
         "company": "{amount} of it is the amount typed for the whole company in the cash flow",
         "noShow": "{amount} kept for treatments the guest didn’t come to",
-        "partly": "Not every property has written it down"
+        "partly": "Not every property has written it down",
+        "hidden": "A newer amount is typed for the whole company. Only people who can see the cash flow see it"
       },
       "answer": {
         "total": "You hold {amount} for others on {day}. Not counted as your money yet.",
@@ -22148,6 +22154,7 @@
         "off": "Not connected, so not known: {list}.",
         "without": "Not in this total: {list}.",
         "some": "{kind} of some properties",
+        "forCompany": "{kind}, typed for the whole company",
         "unpriced": "{count, plural, one {# spa voucher has} other {# spa vouchers have}} no recorded price: the value left, {amount}, is used."
       },
       "figures": {
@@ -22157,7 +22164,8 @@
         "tips": "Tips",
         "on": "On {day}",
         "part": "On {day}, not complete",
-        "without": "Without {kind}: not connected"
+        "without": "Without {kind}: not connected",
+        "withoutCompany": "Without what is typed for the whole company"
       },
       "trust": {
         "title": "Can I trust this figure?",
@@ -22169,6 +22177,7 @@
         "owedMeta": "{amount} is owed back by a credit note. It is held until you give it back. The cash flow counts it as given back today, so it holds {amount} less",
         "missing": "Nobody has written it down. Type £0 if you hold none",
         "partly": "Some properties have written nothing down",
+        "hidden": "An amount is typed for the whole company in the cash flow. Only people who can see the cash flow see how much, so it isn’t in the total",
         "elsewhere": "Spa vouchers for every property",
         "elsewhereMeta": "Only in the whole business, because they belong to no single property",
         "all": "Everything is recorded",

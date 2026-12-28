@@ -267,7 +267,7 @@ export function gapWords(t: Say, g: { gap: string; detail: string | null; n: num
   const day = g.detail && /^\d{4}-\d{2}-\d{2}/.test(g.detail) ? g.detail : null;
   return t(`cash.gaps.${g.gap}`, {
     n: g.n,
-    amount: pounds(g.n),
+    amount: g.gap === "vouchers_everywhere" ? exact(g.n) : pounds(g.n),
     detail: day
       ? g.gap === "balance_old"
         ? formatDate(day)

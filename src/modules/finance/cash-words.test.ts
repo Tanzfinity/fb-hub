@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import messages from "@/messages/en-GB.json";
-import { CASH_PARTS, type CashMove } from "./cash-flow";
+import { CASH_PARTS, missingForAnswer, type CashMove } from "./cash-flow";
 import type { CashFlow } from "./cash-setup";
 import {
   cashStory,
@@ -227,6 +227,13 @@ describe("the money held for others in the cash flow", () => {
       "Without deposits for events, spa vouchers: not connected",
     );
     expect(notHeld(t, flow())).toBeNull();
+  });
+  it("says that vouchers for every property are held back in each company, to the penny", () => {
+    expect(gapWords(t, { gap: "vouchers_everywhere", detail: null, n: 5_050 })).toBe(
+      "Which company holds spa vouchers that are good at every property. £50.50 is held back in the cash flow of each company.",
+    );
+    // it is held back, so what is left to spend is still an answer
+    expect(missingForAnswer([{ gap: "vouchers_everywhere", detail: null, n: 5_050 }])).toEqual([]);
   });
   it("says what of it is an estimate, and when it isn't complete", () => {
     expect(heldNotes(t, flow())).toEqual([]);

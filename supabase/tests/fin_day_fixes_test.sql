@@ -1,6 +1,6 @@
--- Taventra Hub · Finance Part 3: what a review of the daily close found (migration 20270113100050).
+-- Taventra Hub · Finance Part 3: what a review of the daily close found (migrations 20270113100050 and 20270113100170).
 -- Friday 13/11/2026 is the day of fin_days_test. Priya enters the day, Gita signs, Jack and a second person count.
--- Self-rolling-back. success → "FINANCE DAY FIXES TESTS PASSED (14/14)". Local database only.
+-- Self-rolling-back. success → "FINANCE DAY FIXES TESTS PASSED (20/20)". Local database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -290,6 +290,87 @@ begin
   r := pg_temp.as_user(uo, 'select count(*) from private.fin_day_hand_ins'); if r not like 'ERR:42501%' then v := v || ' reads hand-ins'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('F14' || v); end if;
 
-  if cardinality(fails) = 0 and passed = 14 then raise exception 'FINANCE DAY FIXES TESTS PASSED (14/14)';
-  else raise exception 'FINANCE DAY FIXES TESTS FAILED (%/14): %', passed, array_to_string(fails, E'\n | '); end if;
+  -- F15 a refusal gives no sales to somebody who enters the day and may not see the figures
+  v := ''; d := '2026-11-30'; insert into public.roles (organisation_id, key, name) values (org, 'fin_enter_' || sfx, 'Enters only') returning id into bill;
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org, bill, x from unnest(array['finance.bills', 'locations.access_all']) x;
+  update public.memberships m set role_id = bill where m.organisation_id = org and m.user_id = uc2;
+  r := pg_temp.act(ubills, org, loc, d, 'save', '{"sales": {"food_drink": {"net_pence": 625000, "vat_pence": 125000}}}'); if r like 'ERR%' then v := v || ' sales ' || r; end if;
+  r := pg_temp.as_user(uc2, format('select public.fin_save_day(%L, %L, %L, %L, %L)', org, loc, d, '{"sales": {"food_drink": {"vat_pence": 125000, "food_pence": 1, "drink_pence": 1}}}', (select y.revision from private.fin_days y where y.location_id = loc and y.day = d)));
+  if r not like 'ERR:22023:Food and drink%' or r ~ '6,250|625000|£' then v := v || ' the amount ' || r; end if;
+  r := pg_temp.act(ubills, org, loc, d, 'save', '{"sales": {"food_drink": {"net_pence": 625000, "was_pence": 625000, "vat_pence": 125000, "food_pence": 1, "drink_pence": 1}}}'); if r not like 'ERR:22023:%£6,250.00%' then v := v || ' the others ' || r; end if;
+  update public.memberships m set role_id = r_count where m.organisation_id = org and m.user_id = uc2;
+  if v = '' then passed := passed + 1; else fails := fails || ('F15' || v); end if;
+
+  -- F16 people's pay is not billed from the till, and what the counter wrote about pay is only for people who may see pay
+  v := ''; d := '2026-11-30'; r := pg_temp.hand(uc, org, till2, d, '{"notes": {"5000": 1}, "coins_pence": 0, "paid_out": [{"what": "Ana, kitchen shift", "pence": 6000}, {"what": "Temp agency", "pence": 7000}]}'); if r like 'ERR%' then v := v || r; end if;
+  select o.id into out_id from private.fin_paid_out o where o.organisation_id = org and o.what like 'Ana%';
+  foreach k in array array['wages', 'employer_costs'] loop
+    r := pg_temp.as_user(uo, format('select public.fin_bill_paid_out(%L, %L, %L)', org, out_id, jsonb_build_object('supplier_name', 'Ana', 'line', k, 'area', 'food_drink', 'net_pence', 6000, 'people', 1))); if r not like 'ERR:22023:%pay%' then v := v || ' ' || k || ' ' || r; end if;
+  end loop;
+  update private.fin_paid_out o set bill_id = null where o.id = out_id;
+  r := pg_temp.as_user(uo, format('select public.fin_bill_paid_out(%L, %L, %L)', org, out_id, '{"supplier_name": "Ana", "line": "stock_food", "area": "food_drink", "net_pence": 6000}'));
+  if r like 'ERR%' then v := v || ' an ordinary bill ' || r; else update private.fin_bills b set line = 'wages', people = 1 where b.id = r::uuid; end if;   -- as when somebody changes the bill later on
+  j := pg_temp.day(ubills, org, loc, d) #> '{figures,tills}'; if j::text ~ 'Ana' or j::text !~ 'Temp agency' or not j @> '[{"paid_out": [{"what": null, "pence": 6000, "pay": true}]}]' then v := v || ' words of pay ' || (j #>> '{1,paid_out}'); end if;
+  if pg_temp.day(uo, org, loc, d)::text !~ 'Ana, kitchen shift' then v := v || ' the owner'; end if;
+  delete from private.fin_paid_out o where o.organisation_id = org and o.what in ('Ana, kitchen shift', 'Temp agency');
+  if v = '' then passed := passed + 1; else fails := fails || ('F16' || v); end if;
+
+  -- F17 the settings that decide who checks whom: the audit has what they were and are, for those that changed
+  v := ''; perform pg_temp.as_user(uo, format('select public.fin_save_close_setup(%L, %L, %L)', org, loc, '{"second_person": true, "hide_report": true, "reason_over_pence": 500, "count_window_days": 2}'));
+  delete from public.audit_logs a where a.organisation_id = org and a.entity_type = 'fin_close_settings';
+  r := pg_temp.as_user(uo, format('select public.fin_save_close_setup(%L, %L, %L)', org, loc, '{"second_person": false, "hide_report": true, "reason_over_pence": 900, "count_window_days": 3}')); if r <> '' then v := v || r; end if;
+  select a.changes into j from public.audit_logs a where a.organisation_id = org and a.entity_type = 'fin_close_settings';
+  if j is distinct from '{"fields": ["count_window_days", "hide_report", "reason_over_pence", "second_person"], "second_person": {"old": true, "new": false}, "reason_over_pence": {"old": 500, "new": 900}}' then v := v || ' ' || coalesce(j::text, 'none'); end if;
+  perform pg_temp.as_user(uo, format('select public.fin_save_close_setup(%L, %L, %L)', org, loc, '{"second_person": true, "hide_report": false}'));
+  if not exists (select 1 from public.audit_logs a where a.organisation_id = org and a.changes @> '{"second_person": {"old": false, "new": true}, "hide_report": {"old": true, "new": false}}') then v := v || ' the second'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F17' || v); end if;
+
+  -- F18 a day that is handed in or signed, or a day of a closed month, can't be said to be shut, nor open again
+  v := '';
+  foreach d in array array['2026-11-16', '2026-11-23']::date[] loop
+    k := (select y.status from private.fin_days y where y.location_id = loc and y.day = d); if k is distinct from (case when d = '2026-11-16' then 'closed' else 'handed_in' end) then v := v || ' ' || d || ' is ' || coalesce(k, 'none'); end if;
+    r := pg_temp.as_user(uo, format('select public.fin_set_closed_day(%L, %L, %L, %L)', org, loc, d, 'Stocktake')); if r not like 'ERR:22023:%' or exists (select 1 from private.fin_closed_days x where x.location_id = loc and x.day = d) then v := v || ' ' || d || ' ' || r; end if;
+  end loop;
+  r := pg_temp.as_user(uo, format('select public.fin_set_closed_day(%L, %L, %L, %L)', org, loc, '2026-11-05', 'Stocktake')); if r <> '' then v := v || ' an ordinary day ' || r; end if;
+  if not exists (select 1 from public.audit_logs a where a.organisation_id = org and a.entity_type = 'fin_closed_days' and a.changes ->> 'day' = '2026-11-05') then v := v || ' audit'; end if;
+  insert into private.fin_months (organisation_id, location_id, month, version, status, rows, closed_by) values (org, loc, '2026-11-01', 1, 'locked', '[]', uo);
+  foreach k in array array['Flood', null] loop
+    r := pg_temp.as_user(uo, format('select public.fin_set_closed_day(%L, %L, %L, %L)', org, loc, '2026-11-05', k)); if r not like 'ERR:22023:%Reopen the month first%' then v := v || ' closed month ' || r; end if;
+  end loop;
+  if (select x.reason from private.fin_closed_days x where x.location_id = loc and x.day = '2026-11-05') is distinct from 'Stocktake' then v := v || ' it changed'; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_set_closed_day(%L, %L, %L, %L)', org, loc, '2026-12-05', 'Stocktake')); if r <> '' then v := v || ' the next month ' || r; end if;
+  delete from private.fin_months m where m.organisation_id = org;
+  r := pg_temp.as_user(uo, format('select public.fin_set_closed_day(%L, %L, %L, null)', org, loc, '2026-11-05')); if r <> '' then v := v || ' open again ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F18' || v); end if;
+
+  -- F19 who can sign follows the same rule as opening Finance: somebody whose departments have it off is not counted (Finance is not switched by department today)
+  v := ''; insert into public.departments (organisation_id, location_id, name, colour) values (org, loc2, 'Bar', 'blue') returning id into inv;
+  insert into public.department_modules (organisation_id, department_id, module_key) values (org, inv, 'events');
+  insert into public.role_permissions (organisation_id, role_id, permission_key) values (org, r_manage, 'finance.close_day');
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id) select org, m.id, loc2, inv from public.memberships m where m.organisation_id = org and m.user_id = um;
+  if um not in (select private.fin_sign_people(org, loc)) then v := v || ' not at first'; end if;
+  update public.modules x set department_scoped = true where x.key = 'finance'; update public.locations l set archived_at = now() where l.id = loc;
+  if private.person_module_ok(org, um, 'finance') then v := v || ' it is on'; end if;
+  if um in (select private.fin_sign_people(org, loc)) then v := v || ' counted with Finance off'; end if;
+  if uo not in (select private.fin_sign_people(org, loc)) then v := v || ' the owner'; end if;
+  update public.modules x set department_scoped = false where x.key = 'finance'; update public.locations l set archived_at = null where l.id = loc;
+  if v = '' then passed := passed + 1; else fails := fails || ('F19' || v); end if;
+
+  -- F20 what the daily close took in a month: event deposits that a day counts are in it, and a property that is not used any more keeps its past
+  v := ''; insert into public.ev_invoice_payments (organisation_id, invoice_id, amount_pence, paid_on, method) select org, i.id, 5000, '2026-11-26', 'card' from public.ev_invoices i where i.organisation_id = org returning id into cn;
+  r := pg_temp.act(ubills, org, loc, '2026-11-26', 'save', jsonb_build_object('other', '[{"kind": "tips", "pence": 700}, {"kind": "deposits", "pence": 300}]'::jsonb, 'events', jsonb_build_array(cn))::text); if r like 'ERR%' then v := v || ' save ' || r; end if;
+  k := format('select public.fin_money_held(%L, null, %L) -> %L', org, '2026-11-01', 'days'); full_day := pg_temp.as_user(uo, k)::jsonb;
+  if (full_day ->> 'deposits')::int is distinct from 5300 or (full_day ->> 'tips')::int is null then v := v || ' deposits ' || coalesce(full_day::text, 'null'); end if;
+  r := format('select public.fin_money_held(%L, %L, %L) -> %L', org, loc, '2026-11-01', 'days'); if pg_temp.as_user(uo, r)::jsonb is distinct from full_day then v := v || ' the property'; end if;
+  update public.locations l set archived_at = now() where l.id = loc;
+  if pg_temp.as_user(uo, k)::jsonb is distinct from full_day then v := v || ' the business after archiving'; end if;
+  foreach inv in array array[uo, ug] loop if pg_temp.as_user(inv, r)::jsonb is distinct from full_day then v := v || ' the property after archiving'; end if; end loop;
+  update public.locations l set archived_at = null where l.id = loc;
+  -- taken back in Events: it is not there any more
+  update public.ev_invoice_payments x set reversed_at = now(), reversed_reason = 'Typed twice' where x.id = cn;
+  if (pg_temp.as_user(uo, k)::jsonb ->> 'deposits')::int is distinct from 300 then v := v || ' taken back'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F20' || v); end if;
+
+  if cardinality(fails) = 0 and passed = 20 then raise exception 'FINANCE DAY FIXES TESTS PASSED (20/20)';
+  else raise exception 'FINANCE DAY FIXES TESTS FAILED (%/20): %', passed, array_to_string(fails, E'\n | '); end if;
 end $t$;

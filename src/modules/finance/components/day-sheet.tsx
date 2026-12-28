@@ -236,12 +236,15 @@ export async function PaidOutBox({
     <TintBox heading="h2" tone="peach" title={t("out.title")}>
       <OpenRows>
         {out.map((p) =>
-          p.bill_id || !lines ? (
+          p.bill_id || p.what === null || !lines ? (
             <ActionRow
               key={p.id}
               phoneFit
-              title={p.what}
-              meta={[t("out.from", { till: p.till }), p.bill_id && t("out.isBill")]
+              title={p.what ?? t("out.pay")}
+              meta={[
+                t("out.from", { till: p.till }),
+                p.pay ? t("out.payNote") : p.bill_id && t("out.isBill"),
+              ]
                 .filter(Boolean)
                 .join(". ")}
               word={exact(p.pence)}

@@ -205,4 +205,4 @@ Stock is counted on 01/11 at 07:00, before the first sale, and on 01/12 at 08:30
 - Vouchers at the start: one sold for 150.00 in September, and one worth 50.00 that was sold for 45.00 in May. 60.00 of the first is used on 14/11. The second could be used until 15/11, so it is held for the last time on that day.
 - Tips: 120.00 was written down on 31/10 and 96.50 on 30/11. The days brought 388.00, so 120.00 + 388.00 − 96.50 = 411.50 was paid out.
 
-The deposit of 1,200.00 and the voucher of 250.00 are also in the daily close. They are counted once: the deposit on the day is the payment in Events itself, and the voucher and the tips of the days are shown beside the money held only to compare.
+The deposit of 1,200.00 and the voucher of 250.00 are also in the daily close. They are counted once: the deposit on the day is the payment in Events itself. What the days say (tips 388.00, vouchers 250.00, deposits 1,200.00) is shown beside the money held only to compare.
