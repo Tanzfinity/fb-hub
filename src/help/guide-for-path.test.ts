@@ -71,6 +71,14 @@ describe("guideForPath (Phase A5: help on every page)", () => {
   it("opens the guide for the job on the page, not a neighbour's", () => {
     const expected: Record<string, string> = {
       "/allergens": "check-allergens-for-a-guest",
+      "/finance/count": "count-a-till",
+      "/finance/daily-close": "close-the-day",
+      "/finance/daily-close/abc/2026-11-06": "close-the-day",
+      "/finance/setup/daily-close": "close-the-day",
+      "/finance/setup": "set-up-finance",
+      "/finance/gross-profit": "read-your-gross-profit",
+      "/finance/money-held": "money-you-hold-for-guests",
+      "/finance/cash-flow": "read-your-cash-flow",
       "/allergens/check": "check-allergens-for-a-guest",
       "/allergens/dishes/abc": "approve-allergen-information",
       "/approvals": "my-work-and-search",

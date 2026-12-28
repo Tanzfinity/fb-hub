@@ -9942,6 +9942,149 @@
           }
         }
       },
+      "count-a-till": {
+        "title": "Count a till",
+        "summary": "Count the cash in a drawer on your phone, add the card total and hand it in.",
+        "steps": {
+          "open": {
+            "title": "Choose your till",
+            "body": "Open <b>Finance</b>, then <b>Count a till</b>. Find your till and press <b>Count</b> <m>1</m>. It opens on today; <b>Previous</b> <m>2</m> is there for a shift that ended after midnight. The page shows no sales, so that everybody counts what is really there.",
+            "alt": "Count a till on a phone, with Count and Previous highlighted."
+          },
+          "count": {
+            "title": "Count the drawer, with the float",
+            "body": "Type how many notes of each kind there are <m>1</m> and the total amount of the coins <m>2</m>. Leave the float in: Taventra takes it off for you. The amount you counted adds itself up as you type.",
+            "alt": "The count, with the boxes for notes and coins highlighted."
+          },
+          "card": {
+            "title": "Add the card slip and what was paid out",
+            "body": "Type the total of the card machine’s end of day slip <m>1</m>. Did somebody buy something with cash from this till? Press <b>Add something you paid for</b> <m>2</m>, say what for and how much, and keep the receipt. Then press <b>Hand in my count</b>. If a box is empty, Taventra asks first: an empty box is not the same as £0.",
+            "alt": "The card total and Add something you paid for highlighted."
+          },
+          "signal": {
+            "title": "Without a signal",
+            "body": "Your count is kept on your phone and sent when you are back online. The page says when a count still waits. Don’t sign out or clear the browser before it is sent."
+          },
+          "again": {
+            "title": "Made a mistake?",
+            "body": "Press <b>Count again</b> and hand in a new count. The earlier one is kept, and the new one counts. After the day is closed, ask a manager to open it again."
+          }
+        }
+      },
+      "close-the-day": {
+        "title": "Close the day",
+        "summary": "Put a day’s sales beside the cash and card you took, explain what differs, and sign it.",
+        "steps": {
+          "setup": {
+            "title": "Set it up once for each property",
+            "body": "Somebody who manages Finance opens <b>Daily close set-up</b>. Choose the first day to close <m>1</m>, add every till with its float <m>2</m>, and say whether a different person must sign. That is the best choice: nobody then checks their own count. If your team is too small for it, one person can do both, and the day says so.",
+            "alt": "Daily close set-up, with the first day and the tills highlighted."
+          },
+          "month": {
+            "title": "See which days are left",
+            "body": "Open <b>Finance</b>, then <b>Daily close</b>. The top of the page shows the days closed, those that wait for a signature, the cash differences and what is not banked. The button <m>1</m> goes to the next day that needs you. Every day is in the list <m>2</m>.",
+            "alt": "The daily close of a month, with the next day to sign and the list of days highlighted."
+          },
+          "fill": {
+            "title": "Fill in the day",
+            "body": "Press <b>Fill in what is missing</b>. Type the sales without VAT and the VAT from your till report <m>1</m>; with a connected till they are there already. <b>Tips, vouchers and deposits</b> is for money you took that isn’t a sale of the day. <b>Till reports</b> <m>2</m> is what each till says was paid in cash and by card. An empty box means not known; type 0 for nothing. Then press <b>Hand in the day</b>.",
+            "alt": "Fill in the day, with Sales and Till reports highlighted."
+          },
+          "check": {
+            "title": "Read the day",
+            "body": "The first table is what the day should add up to <m>1</m>, and the second is how it was paid <m>2</m>. Both come to the same total when nothing is missing. <b>Difference</b> is the cash and cards counted beside the till report. <b>Paid out of the till</b> lists what was bought with cash: make it a bill there, so that it becomes a cost.",
+            "alt": "A day, with what it should add up to and how it was paid highlighted."
+          },
+          "difference": {
+            "title": "When something doesn’t add up",
+            "body": "Look for the simple reasons first: a sale rung up as cash and paid by card, wrong change, something paid out without a note, or a float that changed. Then write down the reason, or that you didn’t find it. A difference says that something doesn’t agree, not who is at fault. Taventra Hub never suggests taking money from anybody’s pay. The law limits what an employer may take from wages, also for a till shortage: read “Deductions from your pay” on GOV.UK and get advice before you decide anything."
+          },
+          "sign": {
+            "title": "Sign the day",
+            "body": "The list <b>Before you sign</b> <m>1</m> shows whether everything is in. Press <b>Sign and close the day</b> <m>2</m>, or <b>Send back</b> with what to look at. The signed copy is kept as it was, with who counted, handed in and signed.",
+            "alt": "Before you sign, and Sign and close the day, highlighted."
+          },
+          "bank": {
+            "title": "Write down what went to the bank",
+            "body": "Under <b>Banked</b>, press <b>Add what went to the bank</b> <m>1</m>. <b>Not banked</b> is the cash of the closed days that hasn’t gone to the bank yet, without the floats.",
+            "alt": "Banked, with Add what went to the bank highlighted."
+          },
+          "reopen": {
+            "title": "When a day changes later",
+            "body": "A sale that arrives later doesn’t change a signed day. The day says <b>Changed after closing</b>, and somebody who manages Finance can choose <b>Open the day again</b> and say why. It is then handed in and signed again. Every signed copy is kept."
+          }
+        }
+      },
+      "read-your-gross-profit": {
+        "title": "Read your gross profit",
+        "summary": "See what is left of food and drink sales after the food and drink that was used, and whether you can trust the figure.",
+        "steps": {
+          "read": {
+            "title": "Read the answer first",
+            "body": "Open <b>Finance</b>, then <b>Gross profit</b>. Choose the property and the month. The top shows the gross profit <m>1</m> and a margin for food and for drink <m>2</m>. The margin is what is left of each £100 of sales, without VAT.",
+            "alt": "Gross profit, with the amount and the food margin highlighted."
+          },
+          "work": {
+            "title": "See how it is worked out",
+            "body": "Stock used is the stock at the start, and what was bought, less what was sent back to suppliers and the stock at the end. The gross profit is sales less stock used. Waste, staff meals and free items are inside the stock used already, so they are shown beside it and not taken off again."
+          },
+          "trust": {
+            "title": "Check whether you can trust it",
+            "body": "<b>Can I trust this figure?</b> <m>1</m> answers it line by line. <b>Counted</b> means that the stock was counted, or its value typed, at the start and the end of the month. <b>Estimate</b> means that one of them is missing, so it goes by what was bought. A big delivery on the last day then looks like a bad month.",
+            "alt": "Can I trust this figure? highlighted."
+          },
+          "count": {
+            "title": "Count your stock at the month end",
+            "body": "Count everything in food and drink near the last day of the month and have it signed off. One count is the end of one month and the start of the next. Finance set-up says how many days before or after still count; deliveries and waste in between are added or taken off."
+          },
+          "type": {
+            "title": "If you count on paper",
+            "body": "Choose one property. Under <b>What was your stock worth?</b> <m>1</m> type the value of food and of drink without VAT on both days. With <b>Stock & ordering</b> switched on as the source, count there instead.",
+            "alt": "What was your stock worth? highlighted."
+          },
+          "split": {
+            "title": "Say how much of the sales was food",
+            "body": "Without it, food and drink have one margin together. The daily close adds it up when every day has it. Otherwise choose one property and type it under <b>How much of the sales was food?</b>"
+          }
+        }
+      },
+      "money-you-hold-for-guests": {
+        "title": "Money you hold for guests",
+        "summary": "See the deposits, vouchers and tips that are in your bank but aren’t yours to spend yet.",
+        "steps": {
+          "read": {
+            "title": "Read the answer first",
+            "body": "Open <b>Finance</b>, then <b>Money held</b>. The sentence at the top <m>1</m> says how much you hold for others. It isn’t a sale: a deposit becomes one on the day of the event, and a voucher when it is used. If a part of it isn’t known, the page says which, and never shows it as £0.",
+            "alt": "Money held, with the answer at the top highlighted."
+          },
+          "moves": {
+            "title": "See how it changed",
+            "body": "The table <m>1</m> shows each kind at the start and the end of the month, and what was received, used, given back, ran out or was kept. Deposits for events come from <b>Events</b> and vouchers from <b>Spa</b>. If one of them is switched off, the page says so.",
+            "alt": "What you hold, and how it changed, highlighted."
+          },
+          "type": {
+            "title": "Write down the rest",
+            "body": "Choose one property. Deposits for rooms, other vouchers and tips are typed under <b>Write down what you hold</b> <m>1</m>: what you held at the end of a day, not what came in. £0 means none.",
+            "alt": "Write down what you hold highlighted."
+          },
+          "cancelled": {
+            "title": "When a booking is cancelled",
+            "body": "Its deposit stays held until somebody records on the invoice in Events that it was given back or kept. <b>Money to give back</b> shows what a credit note says you owe. Whether you may keep a deposit depends on your terms and on the law: get advice when you aren’t sure."
+          },
+          "ranout": {
+            "title": "When a voucher runs out",
+            "body": "It leaves the money held on its last day and is listed under <b>Vouchers that ran out</b>. It is never counted as a sale. Your accountant decides how it, and the VAT on it, are treated."
+          },
+          "tips": {
+            "title": "Tips are for the team",
+            "body": "Tips are never a sale here. In Great Britain, tips that an employer receives or controls are passed on to workers without deductions, apart from a few such as tax, and by the end of the month after the guest paid them. GOV.UK has the code of practice on tips; its new version starts to apply from 01/01/2027. This page shows only the total that you hold. It isn’t the record of who received what, which you have to keep yourself."
+          },
+          "cash": {
+            "title": "The cash flow holds it back",
+            "body": "<b>You can spend</b> in the cash flow leaves this money out, so that a full bank account doesn’t look like money to spend."
+          }
+        }
+      },
       "read-the-profit-and-loss": {
         "title": "Read the profit and loss, and close a month",
         "summary": "See sales, costs, EBITDA and net profit for a month or the year so far, find what is missing, and lock a month when it is right.",
@@ -21439,7 +21582,7 @@
         "figures": {
           "sales": "Sales without VAT",
           "report": "Till report difference",
-          "cash": "Cash counted",
+          "cash": "Cash difference",
           "bank": "To bank",
           "explained": "Everything is explained",
           "reason": "The reason is below",

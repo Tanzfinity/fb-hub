@@ -1155,6 +1155,104 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
           run: (page) => css("summary:has-text('Oakmere House')")(page).click(),
         },
       ),
+      // Taken after the trading day has changed (05:00), so that today is a day without a count.
+      // The daily close, the gross profit and the money held, of the demo's Brasserie and House.
+      ...[
+        ["till-open", [css("ul a:has-text('Restaurant')"), link("Previous day")]],
+        ["till-count", [field("£20 notes"), field("Coins")]],
+        ["till-card", [field("Total on the slip"), button("Add something you paid for")]],
+      ].map(([id, marks], n) =>
+        shot(id, "/finance/count", marks, {
+          ...phone,
+          ...brasserie,
+          run: async (page) => {
+            if (n === 0) return;
+            await press(page, css("ul a:has-text('Restaurant')"));
+            await field("£20 notes")(page).fill("14");
+            await field("£10 notes")(page).fill("9");
+            await field("£5 notes")(page).fill("6");
+            await field("Coins")(page).fill("46.50");
+            if (n === 2) await field("Total on the slip")(page).fill("1284.60");
+          },
+        }),
+      ),
+      shot(
+        "close-setup",
+        "/finance/setup/daily-close",
+        [text("Use daily close here?"), text("Which tills are counted?")],
+        { ...two, ...brasserie, wide: true },
+      ),
+      shot("close-month", "/finance/daily-close", [link(/^Sign /), heading("Days")], {
+        ...two,
+        ...brasserie,
+        wide: true,
+        view: "first",
+      }),
+      shot(
+        "close-fill",
+        "/finance/daily-close",
+        [row("Without VAT, with the VAT beside it."), row("Till reports")],
+        {
+          ...two,
+          ...brasserie,
+          wide: true,
+          run: async (page) => {
+            await press(page, link(/^Sign /));
+            await page.waitForURL(/daily-close\/[^/]+\/\d{4}-/);
+            await press(page, link(/Next day/));
+            await press(page, link("Fill in what is missing"));
+          },
+        },
+      ),
+      shot(
+        "close-day",
+        "/finance/daily-close",
+        [heading("What the day should add up to"), heading("How it was paid")],
+        { ...two, ...brasserie, wide: true, run: (page) => press(page, link(/^Sign /)) },
+      ),
+      shot(
+        "close-sign",
+        "/finance/daily-close",
+        [heading("Before you sign"), button("Sign and close the day")],
+        { ...two, ...brasserie, wide: true, run: (page) => press(page, link(/^Sign /)) },
+      ),
+      shot("close-bank", "/finance/daily-close", [text("Add what went to the bank")], {
+        ...two,
+        ...brasserie,
+        wide: true,
+        view: "first",
+      }),
+      ...[
+        ["gross-page", [css("[data-figure=profit]"), css("[data-figure]:has-text('Food margin')")]],
+        ["gross-trust", [heading("Can I trust this figure?")]],
+        ["gross-type", [heading("What was your stock worth?")]],
+      ].map(([id, marks]) =>
+        shot(id, "/finance/gross-profit", marks, {
+          ...two,
+          ...brasserie,
+          wide: true,
+          run: async (page) => {
+            await field("Property")(page).selectOption({ label: "Oakmere Brasserie" });
+            await heading("What was your stock worth?")(page).waitFor();
+          },
+          ...(id === "gross-page" ? {} : { view: "first" }),
+        }),
+      ),
+      shot("held-page", "/finance/money-held", [css("[data-answer]")], { ...two, wide: true }),
+      shot("held-moves", "/finance/money-held", [heading("What you hold, and how it changed")], {
+        ...two,
+        wide: true,
+        view: "first",
+      }),
+      shot("held-type", "/finance/money-held", [heading("Write down what you hold")], {
+        ...two,
+        wide: true,
+        run: async (page) => {
+          await field("Property")(page).selectOption({ label: "Oakmere House" });
+          await heading("Write down what you hold")(page).waitFor();
+        },
+        view: "first",
+      }),
       shot("finance-sales-month", "/finance/sales", [link("Previous")], two),
       shot(
         "finance-sales",
