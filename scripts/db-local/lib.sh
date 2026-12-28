@@ -86,9 +86,10 @@ as_server_user() {
 }
 
 # psql as a database role (default: postgres, the role migrations run as on Supabase).
+# DB_NAME: another database of the cluster (test.sh makes copies to run suites side by side).
 db_psql() {
   local role="${DB_ROLE:-postgres}"
-  "$PSQL" -X -h "$SOCKET_DIR" -p "$TAVENTRA_DB_PORT" -U "$role" -d postgres "$@"
+  "$PSQL" -X -h "$SOCKET_DIR" -p "$TAVENTRA_DB_PORT" -U "$role" -d "${DB_NAME:-postgres}" "$@"
 }
 
 db_is_running() {

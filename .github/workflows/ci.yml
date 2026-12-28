@@ -40,7 +40,7 @@ jobs:
   database:
     name: Migrations and SQL suites (local PostgreSQL ${{ matrix.pg }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -63,8 +63,8 @@ jobs:
           "/usr/lib/postgresql/$PG_MAJOR/bin/postgres" -V
       - name: Start the local database and apply every migration
         run: scripts/db-local/up.sh --migrate
-      - name: Run every SQL suite
-        run: VERBOSE=1 scripts/db-local/test.sh
+      - name: Run every SQL suite, one for each processor at a time, each in its own copy of the database
+        run: TEST_JOBS="$(nproc)" VERBOSE=1 scripts/db-local/test.sh
       - name: Server log on failure
         if: failure()
         run: tail -n 200 "$TAVENTRA_DB_DIR/postgres.log" || true

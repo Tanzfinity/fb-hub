@@ -8,7 +8,8 @@ A throwaway PostgreSQL that applies every migration in `supabase/migrations` and
 scripts/db-local/up.sh --migrate   # fresh cluster + Supabase stand-ins + all migrations (about 10 s)
 scripts/db-local/test.sh           # every suite; prints suite → PASS/FAIL with the raised message
 scripts/db-local/test.sh rls_core hr_pay push_test   # chosen suites (name, name_test or a path)
-scripts/db-local/races.sh          # two sessions at once: event rooms, the last owner, the demo, second workplaces and Finance (16 checks; not in CI)
+TEST_JOBS=4 scripts/db-local/test.sh   # four suites at once, each in its own copy of the database (every suite: under 2 minutes instead of 7)
+scripts/db-local/races.sh          # two sessions at once: event rooms, the last owner, the demo, second workplaces and Finance (22 checks; not in CI)
 scripts/db-local/migrate.sh        # apply migrations added since the last run (applied ones are skipped)
 scripts/db-local/down.sh           # stop and delete (down.sh --keep: stop only)
 ```
@@ -27,6 +28,9 @@ A new migration in your branch: run `migrate.sh` (or `up.sh --migrate` for a cle
 | `PG_BIN`              | `PG_MAJOR`'s, else newest `/usr/lib/postgresql/{17,16,15}/bin` | server binaries (any layout; wins over `PG_MAJOR`, which must then match) |
 | `TAVENTRA_DB_OS_USER` | `postgres`                                                 | OS user that runs the server when the scripts run as root |
 | `NO_SEED`             | unset                                                      | `test.sh` skips `seed.sql`                                |
+| `TEST_JOBS`           | `1`                                                        | `test.sh` runs this many suites at once. It copies the database for each, so nobody else may be connected when it starts; the copies are deleted at the end |
+
+A suite with a line `-- Parts: <n>` near its top can run as `n` parts beside each other (`test.part` is 1 to `n`); with `TEST_JOBS` above 1 `test.sh` does that. Without the setting the file runs everything, as it does through the Supabase MCP.
 
 Each worktree gets its own directory and port, so parallel checkouts never share or wipe each other's database. `up.sh` refuses to wipe a directory outside `/tmp` unless `TAVENTRA_DB_ALLOW_DIR=1`.
 
@@ -66,4 +70,4 @@ Results here are **local PostgreSQL** results (say which major: `test.sh` prints
 - **pg_net never sends.** `net.http_post` / `net.http_get` insert into `net.http_request_queue` and return an id; there is no worker and no `net._http_response` row.
 - **Ownership is simplified.** `postgres` is a member of `supabase_auth_admin` and `supabase_storage_admin` so migrations can add triggers, foreign keys and policies on `auth.users` and `storage.objects`. Supabase achieves this differently; a migration that changes the _structure_ of `auth` or `storage` tables could succeed here and fail live.
 - **No Supabase-only extensions or settings:** `supautils`, `pg_graphql`, `pgsodium`, `pg_stat_statements`, `pgaudit`, realtime publications and the platform's role and parameter restrictions are absent. The `statement_timeout` of `anon` (3 s) and `authenticated` (8 s) is set as on Supabase.
-- **Performance is not comparable.** fsync is off and the tables are tiny; timings say nothing about the live database (use `EXPLAIN` on the live project for that, with the owner's permission).
+- **Performance is not comparable.** The harness also switches off just-in-time compilation (`jit=off`): with a build that has it, one Finance import suite took 88 s instead of 3 s on 16. fsync is off and the tables are tiny; timings say nothing about the live database (use `EXPLAIN` on the live project for that, with the owner's permission).

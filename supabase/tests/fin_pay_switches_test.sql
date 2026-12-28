@@ -11,9 +11,13 @@
 --     be the pay of one to four people.
 --  S5 the budget: nobody without pay access reads its wages, at any status, however it was made, and the Rota takes no wages copied from the records.
 -- setseed() makes the random parts the same in every run; other seeds: select set_config('fin.seed', '0.3', false) first.
--- Self-rolling-back. success → "FINANCE PAY SWITCHES TESTS PASSED (5/5)". Development database only.
+-- Parts: 3
+-- Three parts can run beside each other, each in its own database: set test.part to 1 (S1, S2, S4 and S5), 2 or 3 (S3: every action is in one of the two).
+-- Without it everything runs. scripts/db-local/test.sh does this when it runs several suites at once.
+-- Self-rolling-back. success → "FINANCE PAY SWITCHES TESTS PASSED (5/5), … actions tried"; in parts 4/4, 1/1 and 1/1. Development database only.
 do $t$
 declare
+  part int := nullif(current_setting('test.part', true), '')::int; tried int := 0;
   sfx text := substr(md5(random()::text), 1, 8);
   ppl4 uuid[]; org uuid; v text; r text; k text; passed int := 0; fails text[] := '{}';
   uo uuid := gen_random_uuid(); u2 uuid := gen_random_uuid(); ug uuid := gen_random_uuid();
@@ -295,6 +299,7 @@ begin
     || array(select format('fin_set_not_used select public.fin_set_not_used(@org, @loc, %L, %L, null, true)', f, o) from unnest(array['wages', 'agency', 'employer_costs', 'laundry']) f, unnest(array['used', 'not_used', 'business_wide', 'both']) o)
     || array(select format('fin_set_department_area select public.fin_set_department_area(@org, @%s, %L)', d, o) from unnest(array['bar', 'desk']) d, unnest(array['rooms', 'spa', 'shared']) o)
     || array(select format('departments update public.departments set kind = %L where id = @%s returning id', o, d) from unnest(array['bar', 'desk']) d, unnest(array['housekeeping', 'events', 'other', 'kitchen']) o);
+  if coalesce(part, 1) = 1 then
   v := '';
   done := array(select distinct split_part(y, ' ', 1) from unnest(acts) y);
   select string_agg(p.proname, ', ' order by p.proname) into r from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^(fin|pms)_' and p.provolatile = 'v'
@@ -413,9 +418,12 @@ begin
   if r <> 'all wages few_people / hidden / all wages few_people / hidden / ' then v := v || ' half at each: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S2' || v); end if;
 
+  end if;
+
   -- S3 nothing the reader does changes what any month says about pay
   -- this one transaction made most of the people: with statistics from before it, private.rls_manageable_members() can take minutes
   analyze public.memberships, public.employee_assignments, public.time_entries;
+  if part is distinct from 1 then
   v := ''; org := (select organisation_id from public.locations where id = sites[1]);
   acts := acts || array(select y from unnest(acts) y cross join generate_series(1, 4) where y ~ '^(fin_void_bill|fin_end_regular_cost|pms_)');
   imp := gen_random_uuid(); places := sites || null::uuid; was := '{}';
@@ -427,8 +435,9 @@ begin
     'departments', 'locations', 'employee_assignments', 'staff_profiles', 'time_entries', 'organisation_modules', 'pms_save_connection', 'pms_set_rooms', 'pms_set_rooms_from'];
   -- everything once; then again what chance had refused each time
   for n in 1..30 loop
-    for a in select y from unnest(acts) y where n = 1 or split_part(y, ' ', 1) = any (must) and split_part(y, ' ', 1) <> all (allowed)
-        or split_part(y, ' ', 1) = 'fin_save_regular_cost' and 'fin_end_regular_cost' <> all (allowed) order by random() loop
+    for a in select y from unnest(acts) with ordinality q(y, i) where n = 1 and (part is null or i % 2 = part - 2) or n > 1 and split_part(y, ' ', 1) = any (must) and split_part(y, ' ', 1) <> all (allowed)
+        or n > 1 and split_part(y, ' ', 1) = 'fin_save_regular_cost' and 'fin_end_regular_cost' <> all (allowed)
+        or n > 1 and split_part(y, ' ', 1) = 'fin_save_bill' and 'fin_link_bill' <> all (allowed) order by random() loop
       exit when v <> '';
       sp := sites[1 + floor(random() * 3)::int]; k := split_part(a, ' ', 1); a := substr(a, length(k) + 2);
       select b.id, case when k = 'fin_void_bill' then b.location_id else sp end into bill, sp from (select 1) z left join private.fin_bills b on b.organisation_id = org and b.location_id is not null and b.voided_at is null order by random() limit 1;
@@ -439,7 +448,7 @@ begin
         a := replace(a, split_part(r, '=', 1), quote_literal(split_part(r, '=', 2)));
       end loop;
       if a is null then v := ' no action for ' || k; end if;
-      r := pg_temp.as_user(ug, a);
+      tried := tried + 1; r := pg_temp.as_user(ug, a);
       if r not like 'ERR%' and (r <> '' or k like 'fin%' or k like 'pms%') then allowed := allowed || k; end if;
       if r ~ '^ERR' and r !~ '^ERR:(42501|22023|22P02|23514|23505|P0001)' then v := v || ' ' || a || ': ' || left(r, 200); end if;
       foreach mo in array array[date '2026-05-01', '2026-06-01', '2026-07-01'] loop
@@ -464,7 +473,10 @@ begin
   if v = '' and r is not null then v := ' never allowed: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S3' || v); end if;
 
+  end if;
+
   -- S4 two properties, sixteen people (some at both, or in two parts, for the same time), without National Insurance and pension
+  if coalesce(part, 1) = 1 then
   v := '';
   bit_no := 0; update private.fin_employer_rates set ni_bp = 0;
   for n in 1..26 loop
@@ -554,7 +566,10 @@ begin
   r := pg_temp.as_user(ug, format(k, bud)); if r <> 'budget_wages' then v := v || ' typed, and approved: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('S5' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE PAY SWITCHES TESTS FAILED (%/5): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'FINANCE PAY SWITCHES TESTS PASSED (%/5)', passed;
+  end if;
+
+  n := case part when 1 then 4 when 2 then 1 when 3 then 1 else 5 end;
+  if cardinality(fails) > 0 or passed <> n then raise exception 'FINANCE PAY SWITCHES TESTS FAILED (%/%): %', passed, n, array_to_string(fails, ' | '); end if;
+  raise exception 'FINANCE PAY SWITCHES TESTS PASSED (%/%), % actions tried', passed, n, tried;
 end;
 $t$;
