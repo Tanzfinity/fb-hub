@@ -1,6 +1,6 @@
 -- Taventra Hub · Finance Part 3: what a review of the daily close found (migrations 20270113100050 and 20270113100170).
 -- Friday 13/11/2026 is the day of fin_days_test. Priya enters the day, Gita signs, Jack and a second person count.
--- Self-rolling-back. success → "FINANCE DAY FIXES TESTS PASSED (20/20)". Local database only.
+-- Self-rolling-back. success → "FINANCE DAY FIXES TESTS PASSED (21/21)". Local database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -312,8 +312,18 @@ begin
   if r like 'ERR%' then v := v || ' an ordinary bill ' || r; else update private.fin_bills b set line = 'wages', people = 1 where b.id = r::uuid; end if;   -- as when somebody changes the bill later on
   j := pg_temp.day(ubills, org, loc, d) #> '{figures,tills}'; if j::text ~ 'Ana' or j::text !~ 'Temp agency' or not j @> '[{"paid_out": [{"what": null, "pence": 6000, "pay": true}]}]' then v := v || ' words of pay ' || (j #>> '{1,paid_out}'); end if;
   if pg_temp.day(uo, org, loc, d)::text !~ 'Ana, kitchen shift' then v := v || ' the owner'; end if;
-  delete from private.fin_paid_out o where o.organisation_id = org and o.what in ('Ana, kitchen shift', 'Temp agency');
   if v = '' then passed := passed + 1; else fails := fails || ('F16' || v); end if;
+
+  -- F21 the wage bill is voided: it was still pay. Not when the till is counted again either, and a person who can't see pay makes no other bill of it to read the words
+  v := ''; delete from private.fin_bill_payments x where x.bill_id = (select o.bill_id from private.fin_paid_out o where o.id = out_id);
+  update private.fin_bills b set voided_at = now(), void_reason = 'Typed twice' where b.id = (select o.bill_id from private.fin_paid_out o where o.id = out_id);
+  j := pg_temp.day(ubills, org, loc, d) #> '{figures,tills}'; if j::text ~ 'Ana' or not j @> '[{"paid_out": [{"what": null, "bill_id": null, "pence": 6000, "pay": true}]}]' then v := v || ' words of pay ' || (j #>> '{1,paid_out}'); end if;
+  j := pg_temp.day(uo, org, loc, d) #> '{figures,tills}'; if not j @> '[{"paid_out": [{"what": "Ana, kitchen shift", "bill_id": null}]}]' then v := v || ' the owner ' || (j #>> '{1,paid_out}'); end if;
+  r := pg_temp.as_user(ubills, format('select public.fin_bill_paid_out(%L, %L, %L)', org, out_id, '{"supplier_name": "Something", "line": "stock_food", "area": "food_drink", "net_pence": 6000}')); if r not like 'ERR:22023:%pay%' or r ~ 'Ana' then v := v || ' another bill ' || r; end if;
+  r := pg_temp.hand(uc, org, till2, d, '{"notes": {"5000": 1}, "coins_pence": 0, "paid_out": [{"what": "ana, kitchen shift", "pence": 6500}, {"what": "Temp agency", "pence": 7000}]}'); if r like 'ERR%' then v := v || r; end if;
+  j := pg_temp.day(ubills, org, loc, d) #> '{figures,tills}'; if j::text ~* 'ana,' or j::text !~ 'Temp agency' or not j @> '[{"paid_out": [{"what": null, "pence": 6500, "pay": true}]}]' then v := v || ' counted again ' || (j #>> '{1,paid_out}'); end if;
+  delete from private.fin_paid_out o where o.organisation_id = org and (o.what ilike 'Ana, kitchen shift' or o.what = 'Temp agency');
+  if v = '' then passed := passed + 1; else fails := fails || ('F21' || v); end if;
 
   -- F17 the settings that decide who checks whom: the audit has what they were and are, for those that changed
   v := ''; perform pg_temp.as_user(uo, format('select public.fin_save_close_setup(%L, %L, %L)', org, loc, '{"second_person": true, "hide_report": true, "reason_over_pence": 500, "count_window_days": 2}'));
@@ -371,6 +381,6 @@ begin
   if (pg_temp.as_user(uo, k)::jsonb ->> 'deposits')::int is distinct from 300 then v := v || ' taken back'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('F20' || v); end if;
 
-  if cardinality(fails) = 0 and passed = 20 then raise exception 'FINANCE DAY FIXES TESTS PASSED (20/20)';
-  else raise exception 'FINANCE DAY FIXES TESTS FAILED (%/20): %', passed, array_to_string(fails, E'\n | '); end if;
+  if cardinality(fails) = 0 and passed = 21 then raise exception 'FINANCE DAY FIXES TESTS PASSED (21/21)';
+  else raise exception 'FINANCE DAY FIXES TESTS FAILED (%/21): %', passed, array_to_string(fails, E'\n | '); end if;
 end $t$;

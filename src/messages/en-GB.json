@@ -10064,7 +10064,7 @@
           },
           "type": {
             "title": "Write down the rest",
-            "body": "Choose one property. Deposits for rooms, other vouchers and tips are typed under <b>Write down what you hold</b> <m>1</m>: what you held at the end of a day, not what came in. £0 means none. Once a month is closed, reopen it before you change an amount in it or before it. Tips that were typed for the whole company show their amount only to people who can see the cash flow.",
+            "body": "Choose one property. Deposits for rooms, other vouchers and tips are typed under <b>Write down what you hold</b> <m>1</m>: what you held at the end of a day, not what came in. £0 means none. Once a month is closed, reopen it before you change an amount in it or before it. Tips that were typed for the whole company show their amount only to people who can see the cash flow. They are typed in the cash flow set-up, and each day keeps its own amount.",
             "alt": "Write down what you hold highlighted."
           },
           "cancelled": {
@@ -21363,8 +21363,9 @@
           "title": "Tips you owe to staff",
           "meta": "Tips in your bank are not counted as your money.",
           "label": "Tips not paid out yet",
-          "hint": "Leave it empty if there are none.",
+          "hint": "Type 0 if there are none. Leave it empty to take away the amount of this day.",
           "on": "Counted on",
+          "onHint": "Each day keeps its own amount. The newest one counts, and an earlier month keeps the one it had.",
           "held": {
             "some": "Some properties have written down their own tips in Money held. The amount here is for the whole company: theirs is taken out of it, and the rest counts for the other properties.",
             "all": "Every property has written down its own tips in Money held. Those count, and the amount typed here is not used.",

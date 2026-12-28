@@ -109,7 +109,7 @@ describe("cashSettingsSchema", () => {
     expect(problem(set({ part: "tips", owed: "500" }))).toBe("tipsDay");
     expect(set({ part: "tips", owed: "", on: "2027-01-01" }).data?.p).toEqual({
       tips_owed_pence: null,
-      tips_on: null,
+      tips_on: "2027-01-01",
     });
   });
 });

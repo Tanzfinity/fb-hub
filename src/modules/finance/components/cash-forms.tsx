@@ -390,7 +390,7 @@ export function TipsForm({
         <Field id="tips-owed" label={t("label")} hint={t("hint")}>
           <PoundsInput name="owed" defaultValue={penceToInput(s.tips_owed_pence)} />
         </Field>
-        <Field id="tips-on" label={t("on")}>
+        <Field id="tips-on" label={t("on")} hint={t("onHint")}>
           <Input type="date" name="on" max={today} defaultValue={s.tips_on ?? today} />
         </Field>
       </div>

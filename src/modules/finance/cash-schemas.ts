@@ -151,7 +151,8 @@ export const cashSettingsSchema = z
       }
       case "tips":
         if (v.owed !== null && v.on === null) return no("tipsDay");
-        return of({ tips_owed_pence: v.owed, tips_on: v.owed === null ? null : v.on });
+        // an empty amount takes away the one of that day
+        return of({ tips_owed_pence: v.owed, tips_on: v.on });
     }
   });
 

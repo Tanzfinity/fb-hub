@@ -21,6 +21,7 @@
 #   R17 the price of a voucher is recorded while it is used, and R18 used while its price is recorded: both hold
 #   R19 two people record different prices         R20 a deposit is given back as another says it is kept
 #   R21 a credit note is issued as another says the deposit is kept, and R22 the other way round: never both
+#   R23 two people type the tips of a company for two days: both stay; R24 for the same day: one amount, the last
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -277,8 +278,15 @@ for order in keep credit; do
   else race "R22 a deposit is kept as another issues a credit note" "$o1" "$note" "$o2" "$keep" "$got" "0 40000"; fi
 done
 
+q "insert into public.organisation_modules (organisation_id, module_key) values ('$org', 'finance') on conflict do nothing; select private.fin_ensure_company('$org')" >/dev/null
+co="$(q "select id from private.fin_companies where organisation_id = '$org' limit 1")"
+tips() { echo "select public.fin_save_cash_settings('$org', '$co', jsonb_build_object('tips_owed_pence', $1, 'tips_on', (now() at time zone 'Europe/London')::date - $2))"; }
+got="select string_agg(pence::text, ' ' order by on_day) from private.fin_company_tips where company_id = '$co'"
+race "R23 two people type the tips of a company for two days" "$o1" "$(tips 100 9)" "$o2" "$(tips 200 5)" "$got" "100 200"
+race "R24 two people type them for the same day" "$o1" "$(tips 300 5)" "$o2" "$(tips 400 5)" "$got" "100 400"
+
 if ((fails > 0)); then
-  echo "$fails of 22 checks failed" >&2
+  echo "$fails of 24 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (22/22)"
+echo "RACE CHECKS PASSED (24/24)"

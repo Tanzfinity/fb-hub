@@ -167,7 +167,7 @@ begin
   if v = '' then passed := passed + 1; else fails := fails || ('W5' || v); end if;
 
   -- W6 guests' money is not the business's: a deposit makes the week low until the event
-  v := ''; update private.fin_cash_settings q set lowest_pence = 900000, tips_owed_pence = null where q.company_id = co; delete from private.fin_cash_plans q where q.organisation_id = org;
+  v := ''; update private.fin_cash_settings q set lowest_pence = 900000 where q.company_id = co; delete from private.fin_company_tips q where q.company_id = co; delete from private.fin_cash_plans q where q.organisation_id = org;
   insert into public.subscription_entitlements (organisation_id, kind, module_key, source) values (org, 'module', 'events', 'manual'); insert into public.organisation_modules (organisation_id, module_key) values (org, 'events');
   insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests, confirmed_at) values (org, loc, 'Wedding', 'wedding', 'confirmed', '2027-01-15 14:00+00', '2027-01-15 23:00+00', 80, now()) returning id into ev;
   insert into public.ev_invoices (organisation_id, location_id, event_id, kind, seq, number, content, total_pence, issued_on, due_on) values (org, loc, ev, 'deposit', 1, 'T-1', '{}', 100001, '2026-12-01', '2026-12-15') returning id into inv;
@@ -183,7 +183,7 @@ begin
 
   -- W7 a day that has passed is not a warning: £10,000 on Monday, £9,000 out on Tuesday, £50,000 in on Wednesday
   v := ''; delete from private.fin_cash_plans q where q.organisation_id = org; delete from public.ev_invoice_payments q where q.organisation_id = org; delete from public.ev_invoices q where q.organisation_id = org; delete from public.ev_events q where q.organisation_id = org;
-  perform pg_temp.start(today, 1000000); update private.fin_cash_settings q set lowest_pence = 500000, tips_owed_pence = null where q.company_id = co;
+  perform pg_temp.start(today, 1000000); update private.fin_cash_settings q set lowest_pence = 500000 where q.company_id = co;
   r := pg_temp.plan(uo, org, co, '{"first_on": "2027-01-05", "repeats": "once", "amount_pence": 900000}'); r := pg_temp.plan(uo, org, co, '{"first_on": "2027-01-06", "kind": "new_money", "money_in": true, "repeats": "once", "amount_pence": 5000000}');
   perform set_config('test.today', '2027-01-05', true); if private.fin_cash_low_week(org, co) is distinct from '2027-01-04' then v := v || ' on Tuesday'; end if;
   perform set_config('test.today', '2027-01-08', true); if private.fin_cash_low_week(org, co) is not null then v := v || ' on Friday'; end if;

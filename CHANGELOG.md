@@ -4,7 +4,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## Finance: daily close, gross profit and money held (28/12/2026, not live yet)
 
-Part 3 of Finance. Nothing changes for a business until its property switches daily close on, counts its stock or writes something down. Migrations `20270113100010` to `…170`, which have to be applied before the code goes live. `…150` (the example demo) stands on its own and can go live before the others.
+Part 3 of Finance. Nothing changes for a business until its property switches daily close on, counts its stock or writes something down. Migrations `20270113100010` to `…180`, which have to be applied before the code goes live. `…150` (the example demo) stands on its own and can go live before the others.
 
 - **Count a till** (phone): notes, coins, the card slip and what was paid out of the till. The page shows no sales. A count is kept on the phone without a signal and sent later. Counting again keeps the first count.
 - **Daily close:** what the day should add up to beside how it was paid, the difference of each till, a reason where one is needed, and a second person who signs. The signed copy never changes; opening the day again needs a reason and makes a new version. What went to the bank, and what has not.
@@ -19,9 +19,10 @@ Fixed on the way:
 - **Rebuilding the example demo could delete a real business** if the demo sign-in had become a member of one, or if one had the demo's address. The builder now deletes only what is marked as a demo, and stops with a message before it deletes anything when it finds a real business there. The demo sign-in can't join or create a real business any more.
 - Tips that were typed in the cash flow set-up show in Money held only to people who may see the cash flow. Others read that an amount is typed for the whole company, and that the total isn't complete.
 - What was written down in Money held for a closed month, or before one, can't be changed until the month is opened again.
+- Tips that are typed for the whole company in the cash flow set-up keep an amount for each day. Before, the amount of December took away the one of November, also when November was closed. The newest amount counts in the cash flow, as before.
 - A spa voucher that is good at every property, in a business with two companies: its money is held back in the cash flow of each company, and the page says how much. Before, no cash flow had it.
 - People who only work with bills no longer read an amount of the sales when a day that a connected till filled in is refused.
-- A payment from the till can't be made into wages on the daily close. If somebody turns its bill into wages later, only people who can see pay read what it was for.
+- A payment from the till can't be made into wages on the daily close. If somebody turns its bill into wages later, only people who can see pay read what it was for, also after that bill is voided or the till is counted again.
 - A day can't be marked as closed for guests once it was handed in or signed, nor in a closed month. Changes to how a property closes its day are recorded with the old and the new value.
 - "What the daily close took" has the deposits of events, and past months keep their amounts when a property is archived.
 - An invoice of another property no longer shows under an event's deposits when the event has moved.

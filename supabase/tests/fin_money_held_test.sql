@@ -1,10 +1,10 @@
--- Taventra Hub · Finance Part 3: money held for others: deposits, vouchers and tips (migrations 20270113100110 to 20270113100160).
+-- Taventra Hub · Finance Part 3: money held for others: deposits, vouchers and tips (migrations 20270113100110 to 20270113100180).
 -- Plan: docs/superpowers/plans/2026-12-27-finance-part-3-daily-close-gross-profit.md, task 8. Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE MONEY HELD TESTS PASSED (32/32)". Local database only.
+-- Self-rolling-back. success → "FINANCE MONEY HELD TESTS PASSED (34/34)". Local database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
-  org uuid; org_b uuid; org_c uuid; co3 uuid; loc uuid; loc2 uuid; loc3 uuid; co uuid; co2 uuid; ev uuid; ev2 uuid; inv uuid; inv2 uuid; vo uuid; tr uuid; bk uuid; ap uuid; j jsonb; k text; v text; r text; d date; n bigint; d1 bigint;
+  org uuid; org_b uuid; org_c uuid; org_d uuid; loc4 uuid; co3 uuid; loc uuid; loc2 uuid; loc3 uuid; co uuid; co2 uuid; ev uuid; ev2 uuid; inv uuid; inv2 uuid; vo uuid; tr uuid; bk uuid; ap uuid; j jsonb; k text; v text; r text; d date; n bigint; d1 bigint;
   passed int := 0; fails text[] := '{}';
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
 begin
@@ -42,6 +42,10 @@ begin
         + greatest(0, coalesce((select sum((x ->> 'pence')::bigint) from jsonb_array_elements(j -> 'deposits') x where (x ->> 'event_day')::date > p_today), 0)
           + coalesce((select sum((m ->> 'pence')::bigint) from jsonb_array_elements(j -> 'moves') m where m ->> 'state' not in ('left', 'back', 'unsure') and m ->> 'part' = 'events' and (m ->> 'on_day')::date <= p_today and (m ->> 'event_day')::date > p_today), 0));
     end $b$;
+    -- the only amount that was typed for a company, or none
+    create function pg_temp.tips(p_org uuid, p_co uuid, p_pence bigint default null, p_on date default null) returns void language sql as $b$
+      delete from private.fin_company_tips x where x.company_id = p_co; insert into private.fin_company_tips (organisation_id, company_id, pence, on_day) select p_org, p_co, p_pence, p_on where p_pence is not null $b$;
+    create function pg_temp.set(p_uid uuid, p_org uuid, p_co uuid, p jsonb) returns text language sql as $b$ select pg_temp.as_user(p_uid, format('select public.fin_save_cash_settings(%L, %L, %L)', p_org, p_co, p)) $b$;
     create function pg_temp.today(p date) returns void language sql as $b$ select set_config('test.today', p::text, true) $b$;
     create function pg_temp.code() returns text language sql as $b$ select string_agg(substr('23456789ABCDEFGHJKMNPQRSTUVWXYZ', 1 + floor(random() * 31)::int, 1), '') from generate_series(1, 8) $b$;
     create function pg_temp.voucher(p_org uuid, p_loc uuid, p_value int, p_paid int, p_on date, p_expires date) returns uuid language sql as $b$
@@ -206,7 +210,7 @@ begin
   if v = '' then passed := passed + 1; else fails := fails || ('H7' || v); end if;
 
   -- T4 tips of the cash flow: a property that writes down its own takes its part out of the company's amount; the rest counts for the others, and never goes to £0 without a word
-  v := ''; insert into private.fin_cash_settings (organisation_id, company_id, tips_owed_pence, tips_on) values (org, co, 33000, '2026-12-01') on conflict (company_id) do update set tips_owed_pence = 33000, tips_on = '2026-12-01';
+  v := ''; perform pg_temp.tips(org, co, 33000, '2026-12-01');
   -- this property had 25000 of it on that day, so 8000 is left for the other one
   j := pg_temp.held(uo, org, null, '2026-12-01'); if pg_temp.k(j, 'tips') is distinct from '25000 first 8000 + 7000 - 0 - 0 - 0 = 40000' or pg_temp.x(j, 'tips', 'company_pence') <> '8000' then v := v || ' the rest ' || pg_temp.k(j, 'tips') || ' ' || pg_temp.x(j, 'tips', 'company_pence'); end if;
   if pg_temp.sum(j) <> pg_temp.flow(uo, org, co, '2026-12-15') then v := v || ' not the same'; end if;
@@ -221,10 +225,10 @@ begin
   j := pg_temp.held(uo, org, null, '2026-12-01'); if pg_temp.sum(j) <> pg_temp.flow(uo, org, co, '2026-12-15') or pg_temp.x(j, 'tips', 'company_pence') <> '0' or pg_temp.x(j, 'tips', 'written_on') <> '2026-12-05' then v := v || ' all: not the same'; end if;
   if pg_temp.as_user(uo, format('select public.fin_cash_setup(%L, %L) ->> ''tips_use''', org, co)) <> 'all' then v := v || ' setup'; end if;
   -- only one property wrote, and the company nothing: both pages can say that it isn't complete
-  r := pg_temp.save(uo, org, loc2, 'tips', '2026-12-08', null, 5000); update private.fin_cash_settings x set tips_owed_pence = null, tips_on = null where x.company_id = co;
+  r := pg_temp.save(uo, org, loc2, 'tips', '2026-12-08', null, 5000); perform pg_temp.tips(org, co);
   if pg_temp.k(pg_temp.held(uo, org, null, '2026-12-01'), 'tips') not like '% = 10000 partly' or pg_temp.as_user(uo, format('select public.fin_cash_flow(%L, %L) ->> ''tips_note''', org, co)) <> '{"missing": 1, "company_pence": 0}' then v := v || ' partly'; end if;
   -- a company with one property: the newer of the two
-  update public.locations x set archived_at = now() where x.id = loc2; update private.fin_cash_settings x set tips_owed_pence = 33000, tips_on = '2026-12-10' where x.company_id = co;
+  update public.locations x set archived_at = now() where x.id = loc2; perform pg_temp.tips(org, co, 33000, '2026-12-10');
   if pg_temp.k(pg_temp.held(uo, org, loc, '2026-12-01'), 'tips') not like '% = 33000' or pg_temp.as_user(uo, format('select public.fin_cash_setup(%L, %L) ->> ''tips_use''', org, co)) <> 'newest' then v := v || ' one property'; end if;
   update public.locations x set archived_at = null where x.id = loc2; r := pg_temp.save(uo, org, loc, 'tips', '2026-12-05', null, 10000);
   r := pg_temp.k(pg_temp.held(uo, org, null, '2026-12-01'), 'tips'); if r is distinct from '? first 33000 + 0 - 0 - 0 - 0 = 33000' or pg_temp.as_user(uo, format('select public.fin_cash_setup(%L, %L) ->> ''tips_use''', org, co)) <> '' then v := v || ' of the cash flow ' || coalesce(r, 'null'); end if;
@@ -451,7 +455,7 @@ begin
   insert into public.role_permissions (organisation_id, role_id, permission_key) select org_c, q.id, z.key from public.roles q cross join public.permissions z where q.organisation_id = org_c and (q.key = 'owner' or z.key in ('finance.view', 'finance.bills') or q.key = 'group' and z.key in ('locations.access_all', 'departments.access_all'));
   insert into public.memberships (organisation_id, user_id, role_id) select org_c, z.u, q.id from public.roles q join (values (uo, 'owner'), (ug, 'books'), (ub, 'group')) z(u, key) on z.key = q.key where q.organisation_id = org_c;
   insert into public.employee_assignments (organisation_id, membership_id, location_id) select org_c, x.id, loc3 from public.memberships x where x.organisation_id = org_c and x.user_id = ug;
-  insert into private.fin_cash_settings (organisation_id, company_id, tips_owed_pence, tips_on) values (org_c, co3, 777700, '2026-12-01');
+  perform pg_temp.tips(org_c, co3, 777700, '2026-12-01');
   if pg_temp.k(pg_temp.held(uo, org_c, loc3, '2026-12-01'), 'tips') <> '? first 777700 + 0 - 0 - 0 - 0 = 777700' or pg_temp.x(pg_temp.held(uo, org_c, loc3, '2026-12-01'), 'tips', 'hidden') <> 'false' then v := v || ' the owner ' || pg_temp.k(pg_temp.held(uo, org_c, loc3, '2026-12-01'), 'tips'); end if;
   foreach j in array array[pg_temp.held(ug, org_c, loc3, '2026-12-01'), pg_temp.held(ub, org_c, null, '2026-12-01')] loop
     if j::text ~ '7777' or pg_temp.k(j, 'tips') is distinct from '? + 0 - 0 - 0 - 0 = ? not_recorded' or pg_temp.x(j, 'tips', 'hidden') <> 'true' then v := v || ' seen ' || coalesce(pg_temp.k(j, 'tips'), left(j::text, 200)); end if;
@@ -483,7 +487,7 @@ begin
     || pg_temp.as_user(uo, format('select public.fin_save_cash_settings(%L, %L, %L)', org, co, '{"tips_owed_pence": 900, "tips_on": "2026-12-01"}')); if r <> '' then v := v || ' refused ' || r; end if;
   delete from private.fin_months x where x.organisation_id = org; r := pg_temp.save(uo, org, loc, 'other', '2026-11-05', 500); if r <> '' then v := v || ' reopened ' || r; end if;
   if (select count(*) from public.audit_logs a where a.organisation_id = org and a.entity_type = 'fin_held_typed' and a.changes = '{"day": "2026-11-05", "fields": ["other"]}') <> 2 then v := v || ' audit'; end if;
-  r := pg_temp.save(uo, org, loc, 'other', '2026-11-05', null, 500) || pg_temp.save(uo, org, loc, 'other', '2026-12-03', null, 500) || pg_temp.save(uo, org, loc2, 'other', '2026-11-05', null, 500); delete from private.fin_months x where x.organisation_id = org; update private.fin_cash_settings x set tips_owed_pence = null, tips_on = null where x.company_id = co;
+  r := pg_temp.save(uo, org, loc, 'other', '2026-11-05', null, 500) || pg_temp.save(uo, org, loc, 'other', '2026-12-03', null, 500) || pg_temp.save(uo, org, loc2, 'other', '2026-11-05', null, 500); delete from private.fin_months x where x.organisation_id = org; perform pg_temp.tips(org, co);
   if v = '' then passed := passed + 1; else fails := fails || ('F12' || v); end if;
 
   -- F13 a voucher that is good at every property, two companies: nobody knows whose it is, so each cash flow holds it back and says so, with the amount. One company: as before
@@ -544,6 +548,58 @@ begin
   if pg_temp.flow(uo, org, co, '2026-12-15') <> pg_temp.sum(pg_temp.held(uo, org, loc, '2026-12-01')) then v := v || ' flow'; end if;
   if pg_temp.k(j, 'spa_unpriced') is distinct from '? + 0 - 0 - 0 - 0 = ? not_connected' or j -> 'kept' <> '[]' then v := v || ' the new lines'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('H9' || v); end if;
+
+  -- F21 the tips of a company, typed each month: every day keeps its amount, a closed month stays as it was, and the newest is what counts today
+  v := ''; insert into public.organisations (name, slug) values ('Held Org D', 'held-d-' || sfx) returning id into org_d;
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source) values (org_d, 'module', 'finance', 'manual'); insert into public.organisation_modules (organisation_id, module_key) values (org_d, 'finance');
+  insert into public.locations (organisation_id, name) values (org_d, 'Only Site') returning id into loc3; perform private.fin_ensure_company(org_d); select q.id into co3 from private.fin_companies q where q.organisation_id = org_d;
+  insert into public.roles (organisation_id, key, name, is_system) values (org_d, 'owner', 'Owner', true), (org_d, 'group', 'Group', false);
+  insert into public.role_permissions (organisation_id, role_id, permission_key) select org_d, q.id, z.key from public.roles q cross join public.permissions z where q.organisation_id = org_d and (q.key = 'owner' or z.key in ('finance.view', 'finance.bills', 'locations.access_all', 'departments.access_all'));
+  insert into public.memberships (organisation_id, user_id, role_id) select org_d, z.u, q.id from public.roles q join (values (uo, 'owner'), (ub, 'group')) z(u, key) on z.key = q.key where q.organisation_id = org_d;
+  r := pg_temp.set(uo, org_d, co3, '{"tips_owed_pence": 50000, "tips_on": "2026-11-30"}'); if r <> '' then v := v || ' first ' || r; end if;
+  insert into private.fin_months (organisation_id, location_id, month, status, version, rows) values (org_d, loc3, '2026-11-01', 'locked', 1, '[]'); j := pg_temp.held(uo, org_d, loc3, '2026-11-01');
+  if pg_temp.k(j, 'tips') is distinct from '? first 50000 + 0 - 0 - 0 - 0 = 50000' then v := v || ' november ' || pg_temp.k(j, 'tips'); end if;
+  r := pg_temp.set(uo, org_d, co3, '{"tips_owed_pence": 60000, "tips_on": "2026-12-10"}'); if r <> '' then v := v || ' december ' || r; end if;
+  if pg_temp.held(uo, org_d, loc3, '2026-11-01') is distinct from j then v := v || ' the closed month changed: ' || pg_temp.k(pg_temp.held(uo, org_d, loc3, '2026-11-01'), 'tips'); end if;
+  if pg_temp.k(pg_temp.held(uo, org_d, loc3, '2026-12-01'), 'tips') is distinct from '50000 + 10000 - 0 - 0 - 0 = 60000' or pg_temp.x(pg_temp.held(uo, org_d, loc3, '2026-12-01'), 'tips', 'written_on') <> '2026-12-10' then v := v || ' december is ' || pg_temp.k(pg_temp.held(uo, org_d, loc3, '2026-12-01'), 'tips'); end if;
+  if pg_temp.flow(uo, org_d, co3, '2026-12-15') <> 60000 then v := v || ' flow'; end if;
+  -- the same day again corrects that day; the set-up has the newest
+  r := pg_temp.set(uo, org_d, co3, '{"tips_owed_pence": 61000}') || pg_temp.as_user(uo, format('select (public.fin_cash_setup(%L, %L) -> ''settings'' ->> ''tips_owed_pence'') || '' '' || (public.fin_cash_setup(%L, %L) -> ''settings'' ->> ''tips_on'')', org_d, co3, org_d, co3));
+  if r is distinct from '61000 2026-12-10' or (select count(*) from private.fin_company_tips x where x.company_id = co3) <> 2 then v := v || ' the same day ' || coalesce(r, 'null'); end if;
+  foreach k in array array['{"tips_owed_pence": 50001, "tips_on": "2026-11-30"}', '{"tips_owed_pence": null, "tips_on": "2026-11-30"}', '{"tips_owed_pence": 1, "tips_on": "2026-10-05"}'] loop
+    r := pg_temp.set(uo, org_d, co3, k::jsonb); if r not like 'ERR:22023:%Reopen the month first%' then v := v || ' let through ' || k || ' ' || r; end if;
+  end loop;
+  foreach k in array array['{"tips_owed_pence": 1, "tips_on": "2026-12-16"}', '{"tips_owed_pence": 1, "tips_on": null}', '{"tips_owed_pence": -1, "tips_on": "2026-12-11"}', '{"tips_owed_pence": null, "tips_on": "2026-12-11"}'] loop
+    r := pg_temp.set(uo, org_d, co3, k::jsonb); if r not like 'ERR:22023:%' then v := v || ' accepted ' || k || ' ' || r; end if;
+  end loop;
+  -- another part of the set-up leaves them alone, and a person without the cash flow gets no amount of either day
+  r := pg_temp.set(uo, org_d, co3, '{"card_days": 3}'); if r <> '' or (select sum(x.pence) from private.fin_company_tips x where x.company_id = co3) <> 111000 then v := v || ' another part ' || r; end if;
+  foreach d in array array['2026-11-01', '2026-12-01']::date[] loop
+    j := pg_temp.held(ub, org_d, loc3, d); if j::text ~ '50000|61000|11000|60000' or pg_temp.x(j, 'tips', 'hidden') <> 'true' then v := v || ' seen in ' || d || ' ' || coalesce(pg_temp.k(j, 'tips'), j::text); end if;
+  end loop;
+  if pg_temp.set(ub, org_d, co3, '{"tips_owed_pence": 1, "tips_on": "2026-12-11"}') not like 'ERR:42501%' or pg_temp.as_user(uo, 'select count(*) from private.fin_company_tips') not like 'ERR:42501%' then v := v || ' not refused'; end if;
+  -- no amount: that day goes, and the one before it counts again. That one is of the closed month
+  r := pg_temp.set(uo, org_d, co3, '{"tips_owed_pence": null, "tips_on": "2026-12-10"}'); if r <> '' or pg_temp.flow(uo, org_d, co3, '2026-12-15') <> 50000 then v := v || ' taken away ' || r; end if;
+  r := pg_temp.set(uo, org_d, co3, '{"tips_owed_pence": null, "tips_on": null}'); if r not like 'ERR:22023:%Reopen the month first%' then v := v || ' the last one ' || r; end if;
+  select string_agg(a.action || ' ' || a.changes::text, ', ' order by a.id) into r from public.audit_logs a where a.organisation_id = org_d and a.entity_type = 'fin_company_tips';
+  if (select count(*) from public.audit_logs a where a.organisation_id = org_d and a.entity_type = 'fin_company_tips' and a.changes ? 'day' and a.changes -> 'fields' = '["tips"]' and a.changes::text !~ '[0-9]{5}') <> 4 then v := v || ' audit ' || coalesce(r, 'none'); end if;
+  delete from private.fin_months x where x.organisation_id = org_d; r := pg_temp.set(uo, org_d, co3, '{"tips_owed_pence": null, "tips_on": null}') || pg_temp.set(uo, org_d, co3, '{"tips_owed_pence": null, "tips_on": "2026-12-15"}');
+  if r <> '' or exists (select 1 from private.fin_company_tips x where x.company_id = co3) then v := v || ' opened again ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F21' || v); end if;
+
+  -- F22 the same with two properties: each amount less what the properties wrote themselves, until the next amount
+  v := ''; insert into public.locations (organisation_id, name) values (org_d, 'Other Site') returning id into loc4;
+  r := pg_temp.set(uo, org_d, co3, '{"tips_owed_pence": 33000, "tips_on": "2026-11-01"}') || pg_temp.save(uo, org_d, loc3, 'tips', '2026-11-05', 10000) || pg_temp.set(uo, org_d, co3, '{"tips_owed_pence": 50000, "tips_on": "2026-12-01"}'); if r <> '' then v := v || r; end if;
+  r := pg_temp.k(pg_temp.held(uo, org_d, null, '2026-11-01'), 'tips') || ' | ' || pg_temp.k(pg_temp.held(uo, org_d, null, '2026-12-01'), 'tips');
+  if r is distinct from '? first 33000 + 0 - 0 - 0 - 0 = 33000 | 33000 + 17000 - 0 - 0 - 0 = 50000' or pg_temp.x(pg_temp.held(uo, org_d, null, '2026-12-01'), 'tips', 'company_pence') <> '40000' or pg_temp.flow(uo, org_d, co3, '2026-12-15') <> 50000 then v := v || ' two amounts ' || r; end if;
+  if pg_temp.x(pg_temp.held(ub, org_d, null, '2026-12-01'), 'tips', 'hidden') <> 'true' or pg_temp.held(ub, org_d, null, '2026-12-01')::text ~ '33000|23000|17000|40000|50000' then v := v || ' seen'; end if;
+  -- the other one writes its own later: nothing is left of the company's; and the same on the very day of the second amount
+  r := pg_temp.save(uo, org_d, loc4, 'tips', '2026-12-10', 6000) || pg_temp.k(pg_temp.held(uo, org_d, null, '2026-12-01'), 'tips'); if r is distinct from '33000 + 17000 - 34000 - 0 - 0 = 16000' or pg_temp.flow(uo, org_d, co3, '2026-12-15') <> 16000 then v := v || ' later ' || r; end if;
+  if pg_temp.x(pg_temp.held(uo, org_d, null, '2026-12-01'), 'tips', 'state') <> 'ok' or pg_temp.x(pg_temp.held(ub, org_d, null, '2026-12-01'), 'tips', 'hidden') <> 'false' then v := v || ' still counted'; end if;
+  r := pg_temp.save(uo, org_d, loc4, 'tips', '2026-12-10', null, 6000) || pg_temp.save(uo, org_d, loc4, 'tips', '2026-12-01', 6000) || pg_temp.k(pg_temp.held(uo, org_d, null, '2026-12-01'), 'tips');
+  if r is distinct from '33000 + 0 - 17000 - 0 - 0 = 16000' or pg_temp.flow(uo, org_d, co3, '2026-12-15') <> 16000 then v := v || ' the same day ' || r; end if;
+  if pg_temp.k(pg_temp.held(uo, org_d, null, '2026-11-01'), 'tips') is distinct from '? first 33000 + 0 - 0 - 0 - 0 = 33000' then v := v || ' november ' || pg_temp.k(pg_temp.held(uo, org_d, null, '2026-11-01'), 'tips'); end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('F22' || v); end if;
 
   if cardinality(fails) > 0 then raise exception 'FINANCE MONEY HELD TESTS % of %: %', passed, passed + cardinality(fails), array_to_string(fails, ' | '); end if;
   raise exception 'FINANCE MONEY HELD TESTS PASSED (%/%)', passed, passed;
