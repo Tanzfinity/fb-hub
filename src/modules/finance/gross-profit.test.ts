@@ -200,6 +200,24 @@ describe("the gross profit of food, drink and both together", () => {
     expect(col(month(p), "together").profit).toBe(13_010_000);
   });
 
+  it("what another part of the business used says nothing about food and drink", () => {
+    const spa = (over: Partial<WorkedRow>): WorkedRow => ({
+      line: "stock_other",
+      area: "spa",
+      amount_pence: 300_142,
+      status: "estimate",
+      source: "bills",
+      ...over,
+    });
+    for (const row of [spa({}), spa({ amount_pence: null, status: "not_known" })]) {
+      const m = month(place({ rows: [...place().rows, row] }));
+      expect(grossProfit(m)).toEqual(grossProfit(month(place())));
+    }
+    // Goods for several parts at once can hide food: that stays an estimate.
+    const m = month(place({ rows: [...place().rows, spa({ area: "shared" })] }));
+    expect(grossProfit(m).label).toBe("estimate");
+  });
+
   it("says who signed alone, how much stock is left and what is inside it", () => {
     const g = grossProfit(month(place({}, { ...food, end_alone: true })));
     expect(g.alone).toBe(true);

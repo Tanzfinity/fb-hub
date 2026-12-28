@@ -168,7 +168,10 @@ function labelOf(rows: WorkedRow[]): Pick<Column, "label" | "why"> {
 export function grossProfit(m: WorkedMonth): GrossProfit {
   const places = m.properties.map((p) => {
     const sold = p.rows.filter((r) => r.line === "sales_food_drink");
-    const stock = p.rows.filter((r) => r.line.startsWith("stock_"));
+    // The products of a spa, say, have a line of the profit and loss of their own, and no say here.
+    const stock = p.rows.filter(
+      (r) => r.line.startsWith("stock_") && ["food_drink", "shared"].includes(r.area),
+    );
     return { p, sales: add(sold.map((r) => r.amount_pence)), sold, stock };
   });
   const sells = places.filter((x) => x.sales !== 0);
