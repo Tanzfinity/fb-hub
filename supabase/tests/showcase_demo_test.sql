@@ -3,10 +3,12 @@
 -- unnoticed. Here every such warning is made an error (inside this rolled-back transaction).
 -- Not tied to the time of day: it checks which records exist, never "today's" ones.
 -- LOCAL HARNESS AND CI ONLY: it builds a whole business (about 9 s); never run it on live.
--- Self-rolling-back. success → "SHOWCASE DEMO TESTS PASSED (8/8)".
+-- Self-rolling-back. success → "SHOWCASE DEMO TESTS PASSED (12/12)".
 do $t$
 declare
   r record; v_def text; v_login uuid := gen_random_uuid(); v_org uuid; v text; v_stock text; n int; v_day date; v_b uuid; fails text[] := '{}'; npass int := 0;
+  -- S9 to S12: a real business beside the demo
+  v_other uuid := gen_random_uuid(); v_real uuid; v_role uuid; v_demo2 uuid; v_token text := repeat('a', 40); v_slug text; r2 record;
 begin
   if exists (select 1 from private.showcase_demo s join auth.users u on u.id = s.login_user_id where u.email not like '%.test') then
     raise exception 'SHOWCASE DEMO TESTS FAILED: this database has a real demo sign-in; run it on the local harness';
@@ -38,7 +40,7 @@ begin
     select organisation_id into v_org from private.showcase_demo;
   exception when others then
     get stacked diagnostics v = pg_exception_context;
-    raise exception E'SHOWCASE DEMO TESTS FAILED (%/8):\n  S2 a step failed: % [%]%', npass, sqlerrm, split_part(v, E'\n', 1),
+    raise exception E'SHOWCASE DEMO TESTS FAILED (%/12):\n  S2 a step failed: % [%]%', npass, sqlerrm, split_part(v, E'\n', 1),
       coalesce(E'\n  ' || nullif(array_to_string(fails, E'\n  '), ''), '');
   end;
   if v_org is not null and n > 0 then npass := npass + 1; else fails := fails || 'S2 no business, or no warnings to watch'::text; end if;
@@ -109,6 +111,110 @@ begin
   where s.nspname = 'private' and p.proname ~ '(^demo_|showcase_demo)' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'));
   if v is null then npass := npass + 1; else fails := fails || ('S8 can be run: ' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception E'SHOWCASE DEMO TESTS FAILED (%/8):\n  %', npass, array_to_string(fails, E'\n  '); end if;
-  raise exception 'SHOWCASE DEMO TESTS PASSED (%/8)', npass;
+  -- S9 to S12: a business that is not a demo is never deleted by a build, and the demo sign-in never joins one
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+  values (v_other, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'real-' || substr(v_other::text, 1, 8) || '@example.test', now(), now(), now());
+  insert into public.profiles (id) values (v_other) on conflict do nothing;
+  insert into public.organisations (name, slug) values ('The Real Inn', 'real-' || substr(v_other::text, 1, 8)) returning id, slug into v_real, v_slug;
+  insert into public.roles (organisation_id, key, name, is_system) values (v_real, 'owner', 'Owner', true) returning id into v_role;
+  insert into public.memberships (organisation_id, user_id, role_id) values (v_real, v_other, v_role);
+
+  insert into public.access_grants (email) select u.email from auth.users u where u.id = v_login;
+
+  -- S9 each way in is refused with words that say what to do; anybody else, and the demo itself, are not affected
+  v := '';
+  insert into public.invitations (organisation_id, email, role_id, token_hash, invited_by, expires_at)
+  select v_real, u.email, v_role, encode(sha256(convert_to(v_token, 'UTF8')), 'hex'), v_other, now() + interval '1 day' from auth.users u where u.id = v_login;
+  for r2 in select * from (values
+      ('direct', format('insert into public.memberships (organisation_id, user_id, role_id) values (%L, %L, %L)', v_real, v_login, v_role)),
+      ('suspended', format('insert into public.memberships (organisation_id, user_id, role_id, status) values (%L, %L, %L, ''suspended'')', v_real, v_login, v_role)),
+      ('moved', format('update public.memberships set user_id = %L where organisation_id = %L', v_login, v_real)),
+      ('invitation', format('select public.accept_invitation(%L)', v_token)),
+      ('new business', format('select public.create_organisation(''Another Inn'', ''another-%s'')', substr(v_other::text, 1, 8)))) x(way, cmd) loop
+    begin
+      if r2.way in ('invitation', 'new business') then perform set_config('request.jwt.claims', json_build_object('sub', v_login, 'role', 'authenticated')::text, true); end if;
+      execute r2.cmd;
+      raise exception 'let in';
+    exception when others then
+      if sqlerrm not like 'This is the sign-in of the example business%' then v := v || format(' %s: %s', r2.way, sqlerrm); end if;
+    end;
+    perform set_config('request.jwt.claims', '', true);
+  end loop;
+  if exists (select 1 from public.memberships m where m.user_id = v_login and m.organisation_id <> v_org) then v := v || ' a membership is there'; end if;
+  if v = '' then npass := npass + 1; else fails := fails || ('S9' || v); end if;
+
+  -- S10 a membership from before the rule: the build stops before it deletes anything, and says what to do. It can be ended, not started again
+  v := '';
+  update private.showcase_demo set login_user_id = v_other;
+  insert into public.memberships (organisation_id, user_id, role_id) values (v_real, v_login, v_role);
+  update private.showcase_demo set login_user_id = v_login;
+  begin
+    perform private.build_showcase_demo();
+    v := v || ' it was built';
+  exception when others then
+    if sqlerrm not like '%is a member of a business that is not a demo%' || v_slug || '%Take the demo sign-in out of it%' then v := v || ' ' || sqlerrm; end if;
+  end;
+  if (select count(*) from public.organisations g where g.id in (v_real, v_org)) <> 2 then v := v || ' something was deleted'; end if;
+  begin
+    update public.memberships set status = 'suspended' where organisation_id = v_real and user_id = v_login;
+    begin
+      update public.memberships set status = 'active' where organisation_id = v_real and user_id = v_login;
+      v := v || ' started again';
+    exception when others then
+      if sqlerrm not like 'This is the sign-in of the example business%' then v := v || ' ' || sqlerrm; end if;
+    end;
+    delete from public.memberships where organisation_id = v_real and user_id = v_login;
+  exception when others then v := v || ' cannot be ended: ' || sqlerrm;
+  end;
+  if v = '' then npass := npass + 1; else fails := fails || ('S10' || v); end if;
+
+  -- S11 the web address, or the business written down as the demo, is a real one: the same
+  v := '';
+  if exists (select 1 from public.organisations g where g.id = v_real) then
+    update private.showcase_demo set organisation_id = v_real;
+    begin
+      perform private.build_showcase_demo();
+      v := v || ' written down: it was built';
+    exception when others then
+      if sqlerrm not like '%' || v_slug || '%is not a demo%' then v := v || ' written down: ' || sqlerrm; end if;
+    end;
+    update private.showcase_demo set organisation_id = v_org;
+    begin
+      update public.organisations set slug = 'oakmere-old' where id = v_org;
+      update public.organisations set slug = 'oakmere-demo' where id = v_real;
+      begin
+        perform private.build_showcase_demo();
+        v := v || ' web address: it was built';
+      exception when others then
+        if sqlerrm not like '%oakmere-demo%is not a demo%' then v := v || ' web address: ' || sqlerrm; end if;
+      end;
+      if (select count(*) from public.organisations g where g.id in (v_real, v_org)) <> 2 then v := v || ' something was deleted'; end if;
+      update public.organisations set slug = v_slug where id = v_real;
+      update public.organisations set slug = 'oakmere-demo' where id = v_org;
+    exception when others then v := v || ' ' || sqlerrm;
+    end;
+  else v := ' the real business is gone';
+  end if;
+  if v = '' then npass := npass + 1; else fails := fails || ('S11' || v); end if;
+
+  -- S12 without any of that it is built again: the old demo and other demos of the sign-in go, the real business stays. The clean-up of visitors' demos leaves it alone too
+  v := '';
+  insert into public.organisations (name, slug) values ('A visitor''s demo', 'demo-' || substr(v_other::text, 1, 8)) returning id into v_demo2;
+  update public.organisations set is_demo = true, demo_expires_at = now() + interval '1 day' where id = v_demo2;
+  insert into public.roles (organisation_id, key, name, is_system) values (v_demo2, 'owner', 'Owner', true) returning id into v_role;
+  insert into public.memberships (organisation_id, user_id, role_id) values (v_demo2, v_login, v_role);
+  update public.organisations set demo_expires_at = now() - interval '1 hour' where id in (v_real, v_demo2);
+  drop table if exists pg_temp.demo_people; -- the first build of this transaction left them
+  begin
+    perform private.build_showcase_demo();
+    if exists (select 1 from public.organisations g where g.id in (v_org, v_demo2)) then v := v || ' an old demo is left'; end if;
+    if not exists (select 1 from public.organisations g join private.showcase_demo d on d.organisation_id = g.id where g.slug = 'oakmere-demo' and g.is_demo) then v := v || ' no new demo'; end if;
+    perform private.cleanup_demos();
+  exception when others then v := v || ' ' || sqlerrm;
+  end;
+  if not exists (select 1 from public.organisations g where g.id = v_real) or not exists (select 1 from public.memberships m where m.organisation_id = v_real and m.user_id = v_other) then v := v || ' the real business is gone'; end if;
+  if v = '' then npass := npass + 1; else fails := fails || ('S12' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception E'SHOWCASE DEMO TESTS FAILED (%/12):\n  %', npass, array_to_string(fails, E'\n  '); end if;
+  raise exception 'SHOWCASE DEMO TESTS PASSED (%/12)', npass;
 end $t$;
