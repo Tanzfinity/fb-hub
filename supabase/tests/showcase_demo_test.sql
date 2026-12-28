@@ -3,10 +3,10 @@
 -- unnoticed. Here every such warning is made an error (inside this rolled-back transaction).
 -- Not tied to the time of day: it checks which records exist, never "today's" ones.
 -- LOCAL HARNESS AND CI ONLY: it builds a whole business (about 9 s); never run it on live.
--- Self-rolling-back. success → "SHOWCASE DEMO TESTS PASSED (6/6)".
+-- Self-rolling-back. success → "SHOWCASE DEMO TESTS PASSED (8/8)".
 do $t$
 declare
-  r record; v_def text; v_login uuid := gen_random_uuid(); v_org uuid; v text; n int; fails text[] := '{}'; npass int := 0;
+  r record; v_def text; v_login uuid := gen_random_uuid(); v_org uuid; v text; v_stock text; n int; v_day date; v_b uuid; fails text[] := '{}'; npass int := 0;
 begin
   if exists (select 1 from private.showcase_demo s join auth.users u on u.id = s.login_user_id where u.email not like '%.test') then
     raise exception 'SHOWCASE DEMO TESTS FAILED: this database has a real demo sign-in; run it on the local harness';
@@ -38,7 +38,7 @@ begin
     select organisation_id into v_org from private.showcase_demo;
   exception when others then
     get stacked diagnostics v = pg_exception_context;
-    raise exception E'SHOWCASE DEMO TESTS FAILED (%/5):\n  S2 a step failed: % [%]%', npass, sqlerrm, split_part(v, E'\n', 1),
+    raise exception E'SHOWCASE DEMO TESTS FAILED (%/8):\n  S2 a step failed: % [%]%', npass, sqlerrm, split_part(v, E'\n', 1),
       coalesce(E'\n  ' || nullif(array_to_string(fails, E'\n  '), ''), '');
   end;
   if v_org is not null and n > 0 then npass := npass + 1; else fails := fails || 'S2 no business, or no warnings to watch'::text; end if;
@@ -86,6 +86,29 @@ begin
     then npass := npass + 1;
   else fails := fails || 'S6 events invoices'::text; end if;
 
-  if cardinality(fails) > 0 then raise exception E'SHOWCASE DEMO TESTS FAILED (%/6):\n  %', npass, array_to_string(fails, E'\n  '); end if;
-  raise exception 'SHOWCASE DEMO TESTS PASSED (%/6)', npass;
+  -- S7 Finance day by day: the Brasserie closes its days, yesterday waits for a signature, and the money and the stock are counted
+  v := ''; v_day := private.org_today(v_org); select l.id into v_b from public.locations l where l.organisation_id = v_org and l.name = 'Oakmere Brasserie';
+  if (select count(*) from private.fin_days d where d.organisation_id = v_org and d.status = 'closed') <> v_day - (date_trunc('month', v_day) - interval '1 month')::date - 1 then v := v || ' closed days'; end if;
+  if (select string_agg(d.day || ' ' || d.status, ', ') from private.fin_days d where d.organisation_id = v_org and d.status <> 'closed') is distinct from (v_day - 1) || ' handed_in' then v := v || ' yesterday'; end if;
+  if exists (select 1 from private.fin_days d where d.organisation_id = v_org and d.signed_by = d.submitted_by) or exists (select 1 from private.fin_day_closes z where z.organisation_id = v_org and z.one_person) then v := v || ' signed by the same person'; end if;
+  if not exists (select 1 from private.fin_day_closes z where z.organisation_id = v_org and (z.figures #>> '{totals,cash_difference}')::int <> 0) or not exists (select 1 from private.fin_paid_out x where x.organisation_id = v_org) then v := v || ' no difference, or nothing paid out'; end if;
+  if exists (select 1 from private.fin_days_changed(v_org, v_b, (date_trunc('month', v_day) - interval '1 month')::date, v_day)) then v := v || ' changed after closing'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_login, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  select string_agg(coalesce(x #>> '{lines,stock_food,start_state}', '?') || ' ' || coalesce(x #>> '{lines,stock_food,end_state}', '?') || ' ' || coalesce(x #>> '{lines,stock_drink,start_state}', '?') || ' ' || coalesce(x #>> '{lines,stock_drink,end_state}', '?')
+      || case when x #>> '{split,food_pence}' is null then ' no split' else '' end, ', ') into v_stock
+  from jsonb_array_elements(public.fin_gross_profit(v_org, null, (date_trunc('month', v_day) - interval '1 month')::date) -> 'properties') x where x ->> 'location_id' is not null;
+  if v_stock is distinct from 'typed typed typed typed, typed typed typed typed' then v := v || ' stock ' || coalesce(v_stock, 'nothing'); end if;
+  if exists (select 1 from jsonb_array_elements(public.fin_money_held(v_org, null, v_day) -> 'kinds') k where k ->> 'kind' in ('spa_vouchers', 'tips', 'room_deposits', 'event_deposits') and coalesce((k ->> 'end_pence')::bigint, 0) = 0) then v := v || ' money held ' || (public.fin_money_held(v_org, null, v_day) ->> 'kinds'); end if;
+  perform set_config('request.jwt.claims', '', true);
+  if exists (select 1 from public.spa_vouchers w where w.organisation_id = v_org and w.paid_pence is null) or (select count(*) from public.spa_vouchers w where w.organisation_id = v_org) < 4 then v := v || ' vouchers'; end if;
+  if (select string_agg(distinct d.colour, ',') from public.departments d where d.organisation_id = v_org and d.name = 'Spa') is distinct from 'pink' then v := v || ' the Spa''s colour'; end if;
+  if v = '' then npass := npass + 1; else fails := fails || ('S7' || v); end if;
+
+  -- S8 nobody who signs in can run any step of the builder
+  select string_agg(p.proname, ', ') into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+  where s.nspname = 'private' and p.proname ~ '(^demo_|showcase_demo)' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'));
+  if v is null then npass := npass + 1; else fails := fails || ('S8 can be run: ' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception E'SHOWCASE DEMO TESTS FAILED (%/8):\n  %', npass, array_to_string(fails, E'\n  '); end if;
+  raise exception 'SHOWCASE DEMO TESTS PASSED (%/8)', npass;
 end $t$;
