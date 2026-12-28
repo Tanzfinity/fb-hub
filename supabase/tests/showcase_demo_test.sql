@@ -205,6 +205,7 @@ begin
   insert into public.memberships (organisation_id, user_id, role_id) values (v_demo2, v_login, v_role);
   update public.organisations set demo_expires_at = now() - interval '1 hour' where id in (v_real, v_demo2);
   drop table if exists pg_temp.demo_people; -- the first build of this transaction left them
+  analyze; -- else the plans of the second build are made for the empty tables of before the first
   begin
     perform private.build_showcase_demo();
     if exists (select 1 from public.organisations g where g.id in (v_org, v_demo2)) then v := v || ' an old demo is left'; end if;

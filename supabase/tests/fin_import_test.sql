@@ -186,7 +186,7 @@ begin
   r := pg_temp.pl(ug, org, loc, m1);
   if r <> 'sales_rooms 600000, wages hidden, wages hidden, wages hidden, energy 30000, rent missing, accounts_not_matched hidden' then v := v || ' month ' || r; end if;
   r := pg_temp.as_user(ug, format('select string_agg(x::text, %L) from public.fin_profit_and_loss(%L, %L, %L, %L) x', ' ', org, loc, m1, m1));
-  if regexp_replace(r, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') ~ '(200000|4000|1234)' then v := v || ' amount in ' || r; end if;
+  if regexp_replace(r, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]+', '', 'g') ~ '(200000|4000|1234)' then v := v || ' amount in ' || r; end if;
   if r !~ 'no_wage_totals' or r !~ 'accounts_not_matched' then v := v || ' no reason;'; end if;
   r := pg_temp.as_user(ug, format('select string_agg(name || %L || amount_pence, %L order by name) from public.fin_import_accounts(%L, %L)', ' ', ', ', org, b1));
   if r <> 'power -30000, rooms 600000' then v := v || ' accounts ' || r; end if;
