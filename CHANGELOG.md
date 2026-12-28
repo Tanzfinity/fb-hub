@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance: daily close, gross profit and money held (28/12/2026, not live yet)
+
+Part 3 of Finance. Nothing changes for a business until its property switches daily close on, counts its stock or writes something down. Migrations `20270113100010` to `…140`, which have to be applied before the code goes live.
+
+- **Count a till** (phone): notes, coins, the card slip and what was paid out of the till. The page shows no sales. A count is kept on the phone without a signal and sent later. Counting again keeps the first count.
+- **Daily close:** what the day should add up to beside how it was paid, the difference of each till, a reason where one is needed, and a second person who signs. The signed copy never changes; opening the day again needs a reason and makes a new version. What went to the bank, and what has not.
+- **Close the month** names the days that nobody closed and stops for a day that changed after it was signed.
+- **Gross profit:** what is left of food and drink sales after the stock that was used, from counts in Stock or values that somebody typed. "Counted" and "Estimate" stand beside it everywhere, with the reason.
+- **Stock:** costs to a ten-thousandth of a penny, goods sent back to a supplier, staff meals and free items apart from waste.
+- **Money held:** deposits, vouchers and tips that are not the business's to spend, month by month. The cash flow holds back the same amount. Spa vouchers have a price, "Free", or a warning that nobody wrote it down. A deposit of a cancelled event can be given back or kept, and that is recorded.
+- **Four help guides** with pictures, an example month worked out by hand (`docs/FINANCE_EXAMPLE_MONTH.md`) that the figures match to the penny, and daily closes, counts and priced vouchers in the example demo.
+
+Fixed on the way:
+
+- With Events or Spa switched off, the cash flow no longer says how much can be spent while money is held there: it says what is not connected.
+- A credit note can no longer hide a deposit that is owed back behind an earlier "kept".
+- A spa's own products no longer turn the gross profit of food and drink into an estimate without a reason.
+- A day whose cash agreed said "£0, Cash counted". It says "Cash difference" now.
+- The cash flow of a business with 10,000 vouchers opens in 1.2 s in place of 3.4 s on the test copy.
+- CI: the database suites run side by side, each in its own copy of the database.
+
 ## Soft 3D on the computer app (27/12/2026)
 
 The look the owner approved from pictures. From 768 px on screen only: phones (except the spa diary's "booked" colour) and printed pages keep their look; on a printed Home the four figures have a box around them. No database change.
