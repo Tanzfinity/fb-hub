@@ -9934,7 +9934,7 @@
           },
           "held": {
             "title": "See what you hold for others",
-            "body": "Choose <b>Money held</b>. It shows deposits, vouchers and tips at the start and the end of a month, and what was received, used, given back, ran out or was kept. Deposits for events come from <b>Events</b> and vouchers from <b>Spa</b>. Type the rest under <b>Write down what you hold</b>; £0 means none. A voucher sold before the price was asked counts with the value that is left, an estimate, until somebody records the price under <b>Spa vouchers</b>. When a booking is cancelled, its deposit stays held until somebody records on the invoice that it was given back or kept. Vouchers that ran out, deposits you kept and treatments the guest didn’t come to are listed and never counted as a sale: your accountant decides how they, and the VAT on them, are treated. The cash flow holds back the same money today."
+            "body": "Choose <b>Money held</b>. It shows deposits, vouchers and tips at the start and the end of a month, and what was received, used, given back, ran out or was kept. Deposits for events come from <b>Events</b> and vouchers from <b>Spa</b>. Type the rest under <b>Write down what you hold</b>; £0 means none. A voucher sold before the price was asked counts with the value that is left, an estimate, until somebody records the price under <b>Spa vouchers</b>. When a booking is cancelled, its deposit stays held until somebody records on the invoice that it was given back or kept. Vouchers that ran out, deposits you kept and treatments the guest didn’t come to are listed and never counted as a sale: your accountant decides how they, and the VAT on them, are treated. The cash flow holds back the same money today. With more than one company, a voucher that is good at every property is held back in the cash flow of each."
           },
           "careful": {
             "title": "It is a forecast, not a promise",
@@ -9992,7 +9992,7 @@
           },
           "check": {
             "title": "Read the day",
-            "body": "The first table is what the day should add up to <m>1</m>, and the second is how it was paid <m>2</m>. Both come to the same total when nothing is missing. <b>Difference</b> is the cash and cards counted beside the till report. <b>Paid out of the till</b> lists what was bought with cash: make it a bill there, so that it becomes a cost.",
+            "body": "The first table is what the day should add up to <m>1</m>, and the second is how it was paid <m>2</m>. Both come to the same total when nothing is missing. <b>Difference</b> is the cash and cards counted beside the till report. <b>Paid out of the till</b> lists what was bought with cash: make it a bill there, so that it becomes a cost. People’s pay isn’t added there: add it under <b>Bills</b> as wages.",
             "alt": "A day, with what it should add up to and how it was paid highlighted."
           },
           "difference": {
@@ -10064,7 +10064,7 @@
           },
           "type": {
             "title": "Write down the rest",
-            "body": "Choose one property. Deposits for rooms, other vouchers and tips are typed under <b>Write down what you hold</b> <m>1</m>: what you held at the end of a day, not what came in. £0 means none.",
+            "body": "Choose one property. Deposits for rooms, other vouchers and tips are typed under <b>Write down what you hold</b> <m>1</m>: what you held at the end of a day, not what came in. £0 means none. Once a month is closed, reopen it before you change an amount in it or before it. Tips that were typed for the whole company show their amount only to people who can see the cash flow.",
             "alt": "Write down what you hold highlighted."
           },
           "cancelled": {
