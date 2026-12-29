@@ -405,7 +405,12 @@ export default async function SpaSetupPage({
                 log.data.map((row, i) => (
                   <ListRow
                     key={`${row.at}-${i}`}
-                    href={`/app/${slug}/spa/appointments/${row.appointment_id}`}
+                    // Some entries are about a whole booking, with no one appointment to open.
+                    href={
+                      row.appointment_id
+                        ? `/app/${slug}/spa/appointments/${row.appointment_id}`
+                        : undefined
+                    }
                     title={t(`logActions.${row.action}` as never)}
                     meta={[formatDateTime(row.at), row.actor_name ?? "—"].join(" · ")}
                   />
