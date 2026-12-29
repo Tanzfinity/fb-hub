@@ -150,31 +150,34 @@ export default async function PayPage({
                   </tr>
                 </TableHeader>
                 <ShowMoreRows as="tbody" columns={3}>
-                  {team.map((m) => {
-                    const r = rate.get(m.membershipId);
-                    return (
-                      <TableRow key={m.membershipId}>
-                        <TableCell>
-                          <Link
-                            href={`${base}/${m.membershipId}?tab=pay`}
-                            className="text-accent-text font-medium hover:underline"
-                          >
-                            {m.name}
-                          </Link>
-                        </TableCell>
-                        <TableCell>
-                          {r ? (
-                            t(r.pay_type === "salary" ? "pay.perYear" : "pay.perHour", {
-                              amount: formatPence(r.amount_pence),
-                            })
-                          ) : (
-                            <span className="text-muted-foreground">{t("payPage.noRate")}</span>
-                          )}
-                        </TableCell>
-                        <TableCell>{r ? formatDate(r.effective_from) : ""}</TableCell>
-                      </TableRow>
-                    );
-                  })}
+                  {/* Somebody lent from another property is paid there: left out, not "no rate". */}
+                  {team
+                    .filter((m) => m.inHrReach)
+                    .map((m) => {
+                      const r = rate.get(m.membershipId);
+                      return (
+                        <TableRow key={m.membershipId}>
+                          <TableCell>
+                            <Link
+                              href={`${base}/${m.membershipId}?tab=pay`}
+                              className="text-accent-text font-medium hover:underline"
+                            >
+                              {m.name}
+                            </Link>
+                          </TableCell>
+                          <TableCell>
+                            {r ? (
+                              t(r.pay_type === "salary" ? "pay.perYear" : "pay.perHour", {
+                                amount: formatPence(r.amount_pence),
+                              })
+                            ) : (
+                              <span className="text-muted-foreground">{t("payPage.noRate")}</span>
+                            )}
+                          </TableCell>
+                          <TableCell>{r ? formatDate(r.effective_from) : ""}</TableCell>
+                        </TableRow>
+                      );
+                    })}
                 </ShowMoreRows>
               </Table>
             </TableScroll>

@@ -4,6 +4,7 @@ import {
   canOpenDepartment,
   hasDepartmentPages,
   invitablePlaces,
+  hrCovers,
   reachesPerson,
   sharesPlace,
   type DepartmentAccessSubject,
@@ -122,6 +123,32 @@ describe("invitablePlaces (mirrors the invitation policies)", () => {
     const lead = who({ departmentIds: new Set(["d-bar"]) });
     expect(ids(invitablePlaces(lead, ["l1"], sites, depts))).toEqual([false, ["l1"], ["d-bar"]]);
     expect(ids(invitablePlaces(who(), [], sites, depts))).toEqual([false, [], []]);
+  });
+});
+
+describe("hrCovers (mirrors private.rls_hr_people)", () => {
+  const at = (location_id: string, department_id: string | null, added_from_elsewhere = false) => ({
+    location_id,
+    department_id,
+    added_from_elsewhere,
+  });
+
+  it("everyone at the property, whatever the department, and nobody at another", () => {
+    const hr = who({ departmentIds: new Set(["d-office"]) });
+    expect(hrCovers(hr, ["l1"], [at("l1", "d-kitchen")])).toBe(true);
+    expect(hrCovers(hr, ["l1"], [at("l2", "d-kitchen")])).toBe(false);
+    expect(hrCovers(hr, ["l1"], [])).toBe(false);
+  });
+
+  it("not somebody lent from another property", () => {
+    const lent = [at("l1", null), at("l2", "d-bar", true)];
+    expect(hrCovers(who(), ["l2"], lent)).toBe(false);
+    expect(hrCovers(who(), ["l1"], lent)).toBe(true);
+    expect(hrCovers(who(), ["l2"], [at("l2", null, true)])).toBe(true);
+  });
+
+  it("everyone for access to all properties", () => {
+    expect(hrCovers(who({ permissions: new Set(["locations.access_all"]) }), [], [])).toBe(true);
   });
 });
 
