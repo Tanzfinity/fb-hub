@@ -70,4 +70,6 @@ export const HR_LOG_ACTIONS = [
   "delete_applicant",
   "purge_applicants",
   "starter_paper",
+  "save_headcount",
+  "headcount_to_budget",
 ] as const;

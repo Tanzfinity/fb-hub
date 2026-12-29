@@ -113,6 +113,8 @@ declare
   by_listening text[] := '{hr_send_survey,hr_survey,hr_survey_answer,hr_surveys,hr_survey_results,hr_end_survey,hr_take_back_survey,hr_listening,hr_save_listening,
     hr_listening_mine,hr_send_thanks,hr_thanks,hr_change_thanks,hr_post_activity,hr_activities,hr_join_activity,hr_cancel_activity,hr_well_being,
     hr_ask,hr_my_questions,hr_questions,hr_question,hr_question_say,hr_delete_question}';
+  -- The HR plan (20270117070100, …0200): the people of hr.view or pay.manage, or the property (hr_plan_test T1, S2, H1, B1).
+  by_plan text[] := '{hr_plan,hr_plan_cost,hr_add_hr_goal,hr_headcount,hr_save_headcount,hr_headcount_to_budget}';
   -- About a payroll file, a property's tips, a band or a decision: their limits are in pay_runs_test (W8), pay_tips_test (T5, T11, T13),
   -- pay_bands_test (C2, C5, C8) and pay_requests_test (B6).
   elsewhere text[] := '{pay_make_run,pay_file_overlap,pay_runs,pay_run,pay_run_file,pay_take_back_run,pay_extras_waiting,pay_bands,pay_save_band,pay_remove_band,pay_save_market,pay_decide,pay_tips_start,pay_tips_period,pay_tips_save,pay_tips_reopen,pay_tips_drop,pay_tips_paid,pay_save_tip_points,pay_ask_tip_record,pay_write_tip_request}';
@@ -217,7 +219,7 @@ begin
   -- L1 Every hr_, pay_ and payroll function is checked below.
   select string_agg(distinct p.proname, ', ') into v from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname ~ '^(hr|pay|payroll)_' and not calls || lists || own || whole ? p.proname
-    and p.proname <> all (by_case || by_writer || by_place || by_vacancy || by_listening || elsewhere);
+    and p.proname <> all (by_case || by_writer || by_place || by_vacancy || by_listening || by_plan || elsewhere);
   if v is null then npass := npass + 1; else fails := fails || ('L1 not in this suite: ' || v); end if;
 
   -- L2-L7 One person's record, function by function.

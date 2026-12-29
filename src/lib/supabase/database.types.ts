@@ -4301,6 +4301,28 @@ export type Database = {
       hr_listening: { Args: { p_org: string }; Returns: Json };
       hr_save_listening: { Args: { p_org: string; p_parts: Json }; Returns: undefined };
       hr_listening_mine: { Args: { p_org: string }; Returns: Json };
+      hr_plan: { Args: { p_org: string }; Returns: Json };
+      hr_plan_cost: { Args: { p_org: string }; Returns: Json };
+      hr_add_hr_goal: { Args: { p_org: string; p_title: string; p_due: string | null }; Returns: string };
+      hr_headcount: { Args: { p_org: string; p_year?: string }; Returns: Json };
+      hr_save_headcount: {
+        Args: {
+          p_org: string;
+          p_location: string;
+          p_position: string;
+          p_month: string;
+          p_places: number | null;
+          p_hours: number | null;
+          p_pay_type: string | null;
+          p_department: string | null;
+          p_seen: string | null;
+        };
+        Returns: undefined;
+      };
+      hr_headcount_to_budget: {
+        Args: { p_org: string; p_budget: string; p_accept?: boolean; p_seen?: string | null };
+        Returns: Json;
+      };
       hr_send_thanks: {
         Args: { p_org: string; p_to: string; p_words: string; p_client_id: string };
         Returns: undefined;

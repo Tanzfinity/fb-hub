@@ -637,6 +637,7 @@
       "people": "People",
       "goals": "Goals and reviews",
       "surveys": "Surveys and activities",
+      "hrPlan": "HR plan",
       "skills": "Skills matrix",
       "onboarding": "Onboarding steps",
       "pay": "Pay & payroll",
@@ -1130,6 +1131,9 @@
         "goals": "Goals and reviews",
         "careerPaths": "Career paths",
         "surveys": "Surveys and activities",
+        "hrPlan": "HR plan",
+        "headcount": "Headcount",
+        "hrChanges": "Changes",
         "activities": "Activities",
         "hrQuestions": "Questions for HR",
         "successors": "Who could take over",
@@ -1242,6 +1246,9 @@
         "goals": "Goals, one-to-ones and next steps",
         "careerPaths": "Skills for a job, and the next one",
         "surveys": "Ask people how work is",
+        "hrPlan": "Goals, trends and places to fill",
+        "headcount": "Places planned and filled",
+        "hrChanges": "Plan a big change",
         "activities": "What is coming up for your teams",
         "hrQuestions": "What people have asked",
         "successors": "Who could step into a position",
@@ -6422,6 +6429,164 @@
     }
   },
   "hr": {
+    "plan": {
+      "gone": "This isn't here any more.",
+      "pagesLabel": "HR plan",
+      "tabs": {
+        "trends": "Trends",
+        "headcount": "Headcount",
+        "changes": "Changes"
+      },
+      "titles": {
+        "trends": "HR plan",
+        "headcount": "Headcount",
+        "changes": "Changes"
+      },
+      "descriptions": {
+        "trends": "Goals for the team, and how the last 13 months went.",
+        "headcount": "The places you plan, who is in post and what is open.",
+        "changes": "Plan a big change for people. Only the people you name can open it."
+      },
+      "covers": {
+        "whole": "These figures cover the whole business.",
+        "part": "These figures cover only the people at your properties."
+      },
+      "goals": {
+        "title": "HR goals",
+        "hint": "Everybody in the business can read these.",
+        "none": "No HR goals yet.",
+        "add": "Add an HR goal",
+        "addWord": "Add",
+        "added": "The goal is added.",
+        "goal": "Goal",
+        "noNames": "Don't name a person.",
+        "due": "Due (optional)"
+      },
+      "figures": {
+        "people": "People",
+        "today": "Today",
+        "lastYear": "{n, plural, one {# a year ago} other {# a year ago}}",
+        "turnover": "Staff turnover",
+        "tooFew": "Too few people",
+        "since": "Since {date}",
+        "leavers": "{n, plural, =0 {nobody left} one {# person left} other {# people left}}",
+        "daysToFill": "Days to fill a vacancy",
+        "year": "Last 12 months",
+        "filled": "{n, plural, =0 {no vacancy filled} one {# vacancy filled} other {# vacancies filled}}"
+      },
+      "months": {
+        "title": "Month by month",
+        "hint": "People are counted on the last day of the month.",
+        "month": "Month",
+        "soFar": "{month}, so far",
+        "people": "People",
+        "joined": "Joined",
+        "left": "Left",
+        "contracted": "Contract hours a week",
+        "worked": "Hours worked a week",
+        "sick": "Sick days",
+        "few": "Under 5 people",
+        "noHours": "{n, plural, one {# person has no contract hours, so they aren't counted in them.} other {# people have no contract hours, so they aren't counted in them.}}",
+        "notes": "Hours worked are clocked hours, spread over the days of the month. Sick days are working days of approved sick leave."
+      },
+      "reasons": {
+        "title": "Why people left, last 12 months",
+        "others": "Other reasons, fewer than 5 people each",
+        "tooFew": "Fewer than 5 people left, so the reasons aren't shown.",
+        "none": "Nobody left."
+      },
+      "cost": {
+        "title": "Wages",
+        "hint": "Clocked hours, salaries, paid leave and sick pay, to the nearest £100. Without employer costs and agency staff.",
+        "soFar": "{month}, so far",
+        "failed": "The wages didn't load. Load the page again.",
+        "why": {
+          "none": "No wages recorded",
+          "few": "Under 5 people",
+          "near": "Not shown"
+        },
+        "unknown": "* Somebody's pay isn't recorded, so it is left out."
+      },
+      "headcount": {
+        "year": "{from} to {to}",
+        "yearBefore": "Previous year",
+        "yearAfter": "Next year",
+        "positions": "Positions",
+        "positionsHint": "People, vacancies and the plan as they are today. Open a position for the whole year.",
+        "empty": "No positions yet.",
+        "noPlaces": "You have no property to plan for.",
+        "noPosition": "{n, plural, one {# person has no position yet, so they aren't in the list.} other {# people have no position yet, so they aren't in the list.}}",
+        "inPost": "{n} in post",
+        "coming": "{n} starting soon",
+        "open": "{n, plural, one {# open vacancy} other {# open vacancies}}",
+        "short": "{n, plural, one {# place has no vacancy} other {# places have no vacancy}}",
+        "over": "{n} more than planned",
+        "planned": "{n} planned",
+        "noPlan": "No plan",
+        "span": "{from} to {to}",
+        "spanPlan": "{places, plural, one {# place} other {# places}}, {hours} hours a week",
+        "cost": "Cost for the year",
+        "why": {
+          "none": "None planned",
+          "no_band": "No pay band",
+          "few": "Under 5 places, so not shown"
+        },
+        "change": "Change the plan",
+        "planThis": "Plan this position",
+        "fromMonth": "From {month}: {n}",
+        "remove": "Take out",
+        "removed": "That change is taken out.",
+        "saved": "The plan is saved.",
+        "new": "Plan another position",
+        "newPosition": "Add a position to the plan",
+        "newHint": "Say how many places you want, and from when.",
+        "position": "Position",
+        "choosePosition": "Choose a position",
+        "place": "Property",
+        "from": "From",
+        "places": "Places",
+        "placesHint": "How many people in all. 0 means none from then on.",
+        "hours": "Hours a week for each place",
+        "payType": "Paid by",
+        "hourly": "The hour",
+        "salary": "The year",
+        "department": "Department for the cost",
+        "departmentHint": "Where a budget puts it.",
+        "shared": "Shared costs",
+        "save": "Save",
+        "costTitle": "What the plan costs for this year",
+        "costNote": "The middle of each pay band, with National Insurance and pension from the employer. It is not what anybody is paid.",
+        "ratesUntil": "National Insurance rates are published up to {date}. Later months use the same ones.",
+        "toBudget": "To use it, open a draft budget in Finance.",
+        "toBands": "Open pay bands",
+        "totalWhy": {
+          "none": "Nothing is planned for this year.",
+          "no_band": "Some positions have no pay band, so there is no total yet.",
+          "few": "There is no total, because it would show the cost of fewer than 5 places."
+        }
+      },
+      "budget": {
+        "title": "Wages from the headcount plan",
+        "failed": "The headcount plan didn't load. Load the page again.",
+        "from": "Wages came from the headcount plan on {date} ({name}).",
+        "same": "The plan is still the same.",
+        "changed": "The plan has changed since. This budget keeps its numbers.",
+        "edited": "They have been changed here since.",
+        "body": "The headcount plan costs {total} for this year, employer costs included. It can fill the wages and employer costs of this budget. Agency staff stay as they are.",
+        "replaces": "It takes the place of the wages and employer costs that are here now.",
+        "rise": "This budget adds a pay rise on top. Check that the pay bands don't have it already.",
+        "ratesUntil": "National Insurance rates are published up to {date}. Later months use the same ones.",
+        "use": "Use the headcount plan",
+        "done": "The wages are in the budget.",
+        "open": "Open the headcount plan",
+        "why": {
+          "not_draft": "This budget is not a draft any more, so it stays as it is.",
+          "no_plan": "There is no headcount plan for this year.",
+          "no_band": "No pay band yet: {names}. Add one, then come back.",
+          "few": "The plan has fewer than 5 places, so its cost isn't shown."
+        }
+      }
+    },
     "listening": {
       "pagesLabel": "Surveys and activities",
       "off": "This is off.",
@@ -7538,6 +7703,8 @@
         "change_applicant": "Changed an applicant",
         "delete_applicant": "Deleted an applicant",
         "purge_applicants": "Applicants deleted after their keeping time",
+        "save_headcount": "Changed the headcount plan",
+        "headcount_to_budget": "Used the headcount plan in a budget",
         "starter_paper": "Opened or answered a new starter's paper"
       }
     },

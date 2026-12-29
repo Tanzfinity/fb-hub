@@ -71,6 +71,7 @@ import {
   type Area,
   type LineKey,
 } from "@/modules/finance/statement";
+import { HeadcountBudget } from "@/modules/hr/components/headcount-budget";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("finance.budgets");
@@ -179,6 +180,9 @@ export default async function BudgetPage({
               </BoxBody>
             </TintBox>
           ) : null}
+          <Suspense fallback={null}>
+            <HeadcountBudget ws={ws} id={b.id} />
+          </Suspense>
           <Suspense fallback={null}>
             <RotaOfferBox ws={ws} t={t} b={b} on={on} />
           </Suspense>
