@@ -83,14 +83,21 @@ export default async function IssuesPage({
         title={t("title")}
         description={manager ? t("descriptionManager") : t("descriptionStaff")}
         actions={
-          can(ws, "incidents.report") ? (
-            <Button asChild variant="accent">
-              <Link href={`${base}/new`}>
-                <Megaphone aria-hidden />
-                {t("report")}
-              </Link>
-            </Button>
-          ) : undefined
+          <>
+            {can(ws, "hr.view") && ws.enabledModules.has("hr_pay") ? (
+              <Button asChild variant="secondary">
+                <Link href={`${base}/accidents`}>{t("accidents")}</Link>
+              </Button>
+            ) : null}
+            {can(ws, "incidents.report") ? (
+              <Button asChild variant="accent">
+                <Link href={`${base}/new`}>
+                  <Megaphone aria-hidden />
+                  {t("report")}
+                </Link>
+              </Button>
+            ) : null}
+          </>
         }
       />
 

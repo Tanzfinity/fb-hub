@@ -154,6 +154,7 @@ export const PAGE_ICONS: Record<string, PhoneIconKey> = {
   hrLetters: "folder",
   unionStatement: "folder",
   hrSetup: "settings",
+  cases: "umbrella",
   skills: "medal",
   qualifications: "certificate",
   pay: "wallet",

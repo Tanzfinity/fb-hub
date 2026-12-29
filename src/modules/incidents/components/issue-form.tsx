@@ -27,6 +27,7 @@ export function IssueForm({
   departments,
   defaultLocationId,
   defaultKind,
+  accident,
 }: {
   orgSlug: string;
   orgId: string;
@@ -35,6 +36,8 @@ export function IssueForm({
   departments: { id: string; name: string; location_id: string | null }[];
   defaultLocationId: string | null;
   defaultKind?: IncidentKind;
+  /** The private accident record (HR), when the business keeps one: its questions and where they go. */
+  accident?: { fields: React.ReactNode; action: typeof reportIssue };
 }) {
   const t = useTranslations("incidents");
   const [kind, setKind] = useState<IncidentKind>(defaultKind ?? "maintenance");
@@ -63,12 +66,14 @@ export function IssueForm({
     }
   }
 
+  // Then the issue only says that an accident happened: no words or picture that could name somebody.
+  const record = kind === "accident" ? accident : undefined;
   const siteDepartments = departments.filter((d) => d.location_id === locationId);
 
   return (
-    <ActionForm action={reportIssue} className="gap-6">
+    <ActionForm action={record?.action ?? reportIssue} className="gap-6">
       <input type="hidden" name="orgSlug" value={orgSlug} />
-      <input type="hidden" name="photoPath" value={photo?.path ?? ""} />
+      <input type="hidden" name="photoPath" value={record ? "" : (photo?.path ?? "")} />
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 text-sm font-medium">{t("form.kind")}</legend>
@@ -114,32 +119,50 @@ export function IssueForm({
         </fieldset>
       ) : null}
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="issue-title">{t("form.title")}</Label>
-        <Input
-          id="issue-title"
-          name="title"
-          required
-          minLength={3}
-          maxLength={120}
-          placeholder={t("form.titlePlaceholder")}
-          aria-describedby={
-            kind === "guest" || kind === "guest_request" ? "issue-guest-hint" : undefined
-          }
-        />
-        {kind === "guest" || kind === "guest_request" ? (
-          <p id="issue-guest-hint" className="text-muted-foreground text-sm">
-            {t("guest.noNamesHint")}
-          </p>
-        ) : null}
-      </div>
+      {record ? (
+        <>
+          <p className="text-muted-foreground text-sm">{t("form.accidentPrivate")}</p>
+          {record.fields}
+        </>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="issue-title">{t("form.title")}</Label>
+          <Input
+            id="issue-title"
+            name="title"
+            required
+            minLength={3}
+            maxLength={120}
+            placeholder={t("form.titlePlaceholder")}
+            aria-describedby={
+              kind === "guest" || kind === "guest_request" ? "issue-guest-hint" : undefined
+            }
+          />
+          {kind === "guest" || kind === "guest_request" ? (
+            <p id="issue-guest-hint" className="text-muted-foreground text-sm">
+              {t("guest.noNamesHint")}
+            </p>
+          ) : null}
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="issue-description">
-          {t("form.description")}
+          {record ? t("form.makeSafe") : t("form.description")}
           <span className="text-muted-foreground ml-1 font-normal">({t("form.optional")})</span>
         </Label>
-        <Textarea id="issue-description" name="description" rows={4} maxLength={2000} />
+        <Textarea
+          id="issue-description"
+          name="description"
+          rows={4}
+          maxLength={2000}
+          aria-describedby={record ? "issue-safe-hint" : undefined}
+        />
+        {record ? (
+          <p id="issue-safe-hint" className="text-muted-foreground text-sm">
+            {t("form.makeSafeHint")}
+          </p>
+        ) : null}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -191,47 +214,49 @@ export function IssueForm({
         <p className="text-muted-foreground mt-2 text-sm">{t("form.severityHint")}</p>
       </fieldset>
 
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">
-          {t("form.photo")}
-          <span className="text-muted-foreground ml-1 font-normal">({t("form.optional")})</span>
-        </span>
-        {photo ? (
-          <div className="flex items-start gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the user's own photo */}
-            <img
-              src={photo.preview}
-              alt={t("form.photoPreview")}
-              className="border-border size-28 rounded-md border object-cover"
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-11"
-              onClick={() => setPhoto(null)}
-            >
-              {t("form.removePhoto")}
-            </Button>
-          </div>
-        ) : (
-          <label className="border-input bg-surface hover:bg-surface-muted has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-(--radius-button) border px-4 font-semibold has-focus-visible:outline-2">
-            {photoState === "uploading" ? (
-              <Loader2 className="size-5 animate-spin" aria-hidden />
-            ) : null}
-            {photoState === "uploading" ? t("form.photoUploading") : t("form.addPhoto")}
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="sr-only"
-              disabled={photoState === "uploading"}
-              onChange={(e) => void onPhoto(e.target.files?.[0])}
-            />
-          </label>
-        )}
-        {photoState === "error" ? <Alert tone="warning">{t("form.photoFailed")}</Alert> : null}
-      </div>
+      {record ? null : (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">
+            {t("form.photo")}
+            <span className="text-muted-foreground ml-1 font-normal">({t("form.optional")})</span>
+          </span>
+          {photo ? (
+            <div className="flex items-start gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the user's own photo */}
+              <img
+                src={photo.preview}
+                alt={t("form.photoPreview")}
+                className="border-border size-28 rounded-md border object-cover"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-11"
+                onClick={() => setPhoto(null)}
+              >
+                {t("form.removePhoto")}
+              </Button>
+            </div>
+          ) : (
+            <label className="border-input bg-surface hover:bg-surface-muted has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-(--radius-button) border px-4 font-semibold has-focus-visible:outline-2">
+              {photoState === "uploading" ? (
+                <Loader2 className="size-5 animate-spin" aria-hidden />
+              ) : null}
+              {photoState === "uploading" ? t("form.photoUploading") : t("form.addPhoto")}
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                disabled={photoState === "uploading"}
+                onChange={(e) => void onPhoto(e.target.files?.[0])}
+              />
+            </label>
+          )}
+          {photoState === "error" ? <Alert tone="warning">{t("form.photoFailed")}</Alert> : null}
+        </div>
+      )}
 
       <p className="text-muted-foreground text-sm">{t("form.emergency")}</p>
 

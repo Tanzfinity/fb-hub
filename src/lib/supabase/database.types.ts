@@ -4184,6 +4184,9 @@ export type Database = {
         Returns: Json;
       };
       hr_get_personal: { Args: { p_membership: string }; Returns: Json };
+      hr_accident: { Args: { p_id: string }; Returns: Json };
+      hr_accident_prompts: { Args: { p: Json }; Returns: string[] };
+      hr_accidents_list: { Args: { p_org: string }; Returns: Json };
       hr_add_document: {
         Args: {
           p_membership: string;
@@ -4254,10 +4257,36 @@ export type Database = {
         Args: { p_org: string; p_category: string; p_items: Json };
         Returns: number;
       };
+      hr_case: { Args: { p_case: string }; Returns: Json };
+      hr_case_add_file: { Args: { p_case: string; p_title: string; p_path: string }; Returns: string };
+      hr_case_add_handler: { Args: { p_case: string; p_user: string; p_does: string }; Returns: undefined };
+      hr_case_add_note: { Args: { p_case: string; p_text: string }; Returns: undefined };
+      hr_case_add_person: { Args: { p_case: string; p_payload: Json }; Returns: undefined };
+      hr_case_hold: { Args: { p_case: string; p_reason: string }; Returns: undefined };
+      hr_case_message: { Args: { p_case: string; p_text: string }; Returns: undefined };
+      hr_case_open: { Args: { p_org: string; p_payload: Json }; Returns: string };
+      hr_case_open_file: { Args: { p_file: string }; Returns: string };
+      hr_case_remove_file: { Args: { p_file: string }; Returns: undefined };
+      hr_case_remove_handler: { Args: { p_case: string; p_user: string }; Returns: undefined };
+      hr_case_remove_person: { Args: { p_case: string; p_person: string }; Returns: undefined };
+      hr_case_remove_step: { Args: { p_case: string; p_step: string }; Returns: undefined };
+      hr_case_save_step: { Args: { p_case: string; p_step: string | null; p_payload: Json }; Returns: string };
+      hr_case_update: { Args: { p_case: string; p_payload: Json }; Returns: undefined };
+      hr_cases_list: { Args: { p_org: string }; Returns: Json };
       hr_documents_list: { Args: { p_membership: string }; Returns: Json };
+      hr_my_accidents: { Args: { p_org: string }; Returns: Json };
+      hr_my_pages: { Args: { p_org: string }; Returns: Json };
+      hr_my_reports: { Args: { p_org: string }; Returns: Json };
       hr_open_document: { Args: { p_document: string }; Returns: string };
       hr_remove_document: { Args: { p_document: string }; Returns: string };
+      hr_report_accident: { Args: { p_org: string; p_issue: Json; p_payload: Json }; Returns: string };
+      hr_report_by_code: { Args: { p_org: string; p_code: string }; Returns: Json };
+      hr_report_choose_reader: { Args: { p_org: string; p_report: string | null; p_code: string | null; p_reader: string }; Returns: Json };
+      hr_report_reply: { Args: { p_org: string; p_report: string | null; p_code: string | null; p_text: string }; Returns: Json };
       hr_reveal_ni: { Args: { p_membership: string }; Returns: string | null };
+      hr_save_accident: { Args: { p_id: string; p_seen: number; p_payload: Json }; Returns: number };
+      hr_speak_up: { Args: { p_org: string; p_payload: Json; p_client_id: string }; Returns: Json };
+      hr_speak_up_readers: { Args: { p_org: string; p_about: string[] | null; p_location: string | null }; Returns: Json };
       hr_save_personal: {
         Args: { p_membership: string; p_details: Json; p_ni?: string | null };
         Returns: undefined;

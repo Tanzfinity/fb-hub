@@ -706,7 +706,8 @@
       "fiCapex": "CAPEX",
       "fiCount": "Count a till",
       "joinersLeavers": "Joiners and leavers",
-      "hrDocuments": "HR documents"
+      "hrDocuments": "HR documents",
+      "cases": "Cases"
     },
     "search": {
       "label": "Search",
@@ -1119,7 +1120,8 @@
         "hrDocuments": "HR documents",
         "hrLetters": "Letters and contracts",
         "unionStatement": "Trade union statement",
-        "hrSetup": "HR set-up"
+        "hrSetup": "HR set-up",
+        "cases": "Cases"
       },
       "integrations": "Integrations",
       "lines": {
@@ -1220,7 +1222,8 @@
         "hrDocuments": "What is missing or due a check",
         "hrLetters": "Write, send and see who has signed",
         "unionStatement": "Who has been given it, and when",
-        "hrSetup": "How long records are kept, and more"
+        "hrSetup": "How long records are kept, and more",
+        "cases": "The ones you handle"
       },
       "close": "Close menu",
       "tiles": "Areas",
@@ -3011,6 +3014,7 @@
     "title": "Issues",
     "descriptionManager": "Everything reported at your properties. Assign an owner, then resolve it with a note of what was done.",
     "descriptionStaff": "Issues you've reported or been asked to sort out.",
+    "accidents": "Accident record",
     "report": "Report an issue",
     "reportDescription": "Tell the team what's wrong. Managers at the property are notified straight away.",
     "viewsLabel": "Filter issues",
@@ -3078,6 +3082,9 @@
       "removePhoto": "Remove photo",
       "photoFailed": "The photo couldn't be uploaded. Check your connection and try again, or send the report without it.",
       "emergency": "In an emergency, call 999 first.",
+      "accidentPrivate": "Only HR and the person who was hurt can read these answers. You can't open them again after sending.",
+      "makeSafe": "What needs making safe?",
+      "makeSafeHint": "Managers read this. No names and nothing about the injury.",
       "submit": "Send report",
       "status": "Status",
       "resolutionNotes": "What was done?",
@@ -3155,7 +3162,8 @@
     },
     "notPeople": {
       "title": "Not for complaints about people",
-      "body": "Use this for problems with the building, equipment, food, safety or guests. A report is not private: the managers who deal with issues for that property or department can read it, and so can anyone it is given to. To complain about a colleague or a manager, speak to a manager you trust or to HR, or follow your employer's grievance procedure."
+      "body": "Use this for problems with the building, equipment, food, safety or guests. A report is not private: the managers who deal with issues for that property or department can read it, and so can anyone it is given to. To complain about a colleague or a manager, speak to a manager you trust or to HR, or follow your employer's grievance procedure.",
+      "bodySpeakUp": "Use this for problems with the building, equipment, food, safety or guests. A report is not private: the managers who deal with issues for that property or department can read it, and so can anyone it is given to. To complain about a colleague or a manager, use <a>Speak up</a>."
     }
   },
   "briefings": {
@@ -3281,6 +3289,9 @@
     "everything": "Everything else",
     "security": "Two-step sign-in",
     "securityHint": "Use an authenticator app to protect your account",
+    "speakUp": "Speak up",
+    "speakUpHint": "Harassment, bullying or anything that feels wrong",
+    "accident": "Your accident record",
     "birthday": {
       "title": "Birthday",
       "hint": "Optional. Share the day and month (not the year) so your team can see it on the overview. You can remove it at any time.",
@@ -6604,20 +6615,48 @@
       "failed": "This couldn't be loaded. Try again.",
       "readOnly": "You can look at this page. Changing it needs somebody who looks after the whole business.",
       "keep": "How long records are kept",
-      "keepHint": "Counted from the day somebody leaves. After that they are deleted automatically, at night.",
+      "keepHint": "Counted from the day somebody leaves, an accident is written down or a case closes. After that they are deleted automatically, at night.",
       "kinds": {
         "right_to_work": "Copies for right-to-work checks",
-        "contracts": "Contracts, letters and other files"
+        "contracts": "Contracts, letters and other files",
+        "accidents": "Accident records",
+        "cases": "Cases"
       },
       "time": {
         "months": "{n, plural, one {# month} other {# months}}",
         "years": "{n, plural, one {# year} other {# years}}"
       },
       "least": "At least {time}",
+      "leastAccidents": "At least {time}, as the accident reporting rules (RIDDOR) say",
       "leastLaw": "At least {time}, as the Home Office guide says",
       "shorter": "Older records than this are deleted tonight. They can't be brought back.",
       "understood": "I understand that older records are deleted",
       "save": "Save",
+      "safe": {
+        "title": "Speak up, cases and accidents",
+        "on": "Speak up is on: everybody finds it under Me.",
+        "off": "Speak up is off. It needs cases switched on and at least two people who read reports.",
+        "readers": "Who reads reports",
+        "readersHint": "At least two, so that somebody is left when a report is about one of them. They need two-step sign-in.",
+        "nobody": "Nobody may handle cases yet. Give at least two people the permission “Handle cases” first.",
+        "outsideName": "Somebody outside the business",
+        "outsideHint": "For reports nobody here can read. Ask them first.",
+        "outsidePhone": "Their phone number",
+        "nameless": "Reports without a name",
+        "namelessHint": "People can keep their name out of a report and read the answer with a code",
+        "dpia": {
+          "cases": "Our DPIA for cases was signed on",
+          "accidents": "Our DPIA for accidents was signed on"
+        },
+        "dpiaHint": "Your own data protection check. Without its date this part stays off.",
+        "parts": { "cases": "Cases", "accidents": "Accident record" },
+        "partsHint": {
+          "cases": "While this is off, nobody can send a report or open a new case",
+          "accidents": "While this is off, no new accidents are recorded here"
+        },
+        "save": "Save",
+        "saved": "Saved."
+      },
       "holds": "Kept for longer",
       "holdsHint": "Records of these people are not deleted, for example while a claim is open.",
       "person": "Person",
@@ -6835,6 +6874,9 @@
         "open_document": "Opened a document",
         "remove_document": "Removed a document",
         "purge_document": "Document deleted after the retention period",
+        "view_accidents": "Opened the accident records",
+        "view_accident": "Opened an accident record",
+        "change_accident": "Changed an accident record",
         "view_document_list": "Viewed the HR documents list",
         "save_letter": "Wrote or changed a letter",
         "send_letter": "Sent a letter",
@@ -6871,6 +6913,454 @@
       "min_wage_no_dob": "add a date of birth to check the minimum wage (rate below {minimum} an hour from {date})",
       "apprentice_year": "check the apprenticeship year: below {minimum} an hour from {date} unless in the first year",
       "notLegalAdvice": "This check uses the official minimum wage rates. It is not legal advice; your payroll provider remains responsible for paying correctly."
+    },
+    "speakUp": {
+      "title": "Speak up",
+      "description": "Only you can see this page. Tell somebody about harassment, bullying or anything that feels wrong.",
+      "back": "Me",
+      "leave": "Leave this page quickly",
+      "failed": "This page could not be loaded. Try again.",
+      "off": "Speak up is not set up yet",
+      "offHint": "Nothing can be sent here. Speak to somebody you trust, or call one of the numbers below.",
+      "sent": "Sent.",
+      "answerSent": "Your answer is sent.",
+      "gone": "This isn't here any more.",
+      "place": "Property",
+      "kinds": {
+        "harassment": "Harassment or bullying",
+        "grievance": "A complaint about work",
+        "whistleblowing": "Something unlawful or dangerous",
+        "other": "Something else"
+      },
+      "about": {
+        "title": "Who is it about?",
+        "promise": "They will not be told by the app and can never open it.",
+        "name": "Name",
+        "another": "Another name",
+        "hint": "Choose from the list if they work here. Leave it empty if you don't know.",
+        "add": "Add somebody else",
+        "remove": "Remove"
+      },
+      "reader": {
+        "title": "Who should read it?",
+        "outside": "Somebody outside",
+        "outsideHint": "{name}, {phone}. Call: not sent in the app",
+        "nobody": "Nobody here can read this one",
+        "nobodyHint": "Everybody who reads reports is named above. Nothing can be sent in the app. Call one of the numbers below instead.",
+        "outsideNext": "Nothing is sent in the app. Call the number below."
+      },
+      "text": {
+        "title": "What happened?",
+        "kind": "What is it?",
+        "label": "In your own words",
+        "readerNamed": "You wrote the name {name}. If this is about {name}, add the name at the top and choose somebody else to read it."
+      },
+      "nameless": {
+        "label": "Keep my name out of it",
+        "hint": "You get a code to read the answer. We can ask you less",
+        "truth": "With the report we keep the day, but not your name, your phone or the time. Your own words can still give you away: leave out what only you would know."
+      },
+      "send": "Send to {name}",
+      "sendNobody": "Choose who should read it",
+      "done": {
+        "title": "Sent to {name}",
+        "named": "{name} gets a notice that there is something to read. You find the answer on this page.",
+        "code": "Write this code down. With it you read the answer on this page.",
+        "codeOnce": "It is shown once. Nobody can give it to you again.",
+        "tomorrow": "{name} sees your report from tomorrow, so nobody can tell when you sent it.",
+        "written": "I have written it down",
+        "close": "Close"
+      },
+      "help": {
+        "title": "Talk to somebody now",
+        "danger": "In danger now? <a>Call 999</a>.",
+        "outside": "{name}, outside the business: <a>{phone}</a>.",
+        "acas": "Acas helpline, free and confidential: <a>{phone}</a>, Monday to Friday, 08:00 to 18:00."
+      },
+      "truth": {
+        "title": "What we can't promise",
+        "tell": "The person who reads it can tell somebody else.",
+        "ask": "The person it is about can ask your employer for the information held about them. Some of what you write may then be shown to them.",
+        "words": "Without your name, your words can still show who you are.",
+        "logs": "The companies that run the app's computers keep technical records for a time. They can show that your account or phone used this page, and when. Your employer doesn't see them in the app."
+      },
+      "mine": {
+        "title": "What you sent",
+        "sentOn": "Sent {date}",
+        "you": "you",
+        "somebody": "somebody who handles it",
+        "reply": "Your answer",
+        "send": "Send answer",
+        "nobody": "Nobody can read this any more",
+        "nobodyHint": "The person you chose no longer reads reports. Choose somebody else, or call one of the numbers on this page.",
+        "choose": "Choose a person",
+        "give": "Give it to this person",
+        "closedHint": "This is closed. If it isn't over for you, send a new one."
+      },
+      "states": {
+        "sent": "Sent to {name}",
+        "reading": "Being looked at",
+        "closed": "Closed",
+        "nobody": "Nobody reads it"
+      },
+      "code": {
+        "title": "Read an answer with your code",
+        "label": "Your code",
+        "open": "Open",
+        "close": "Close this report",
+        "wrong": "No report has this code. Check it and try again."
+      },
+      "errors": {
+        "details": "Please check the details and try again.",
+        "text": "Write what happened.",
+        "reader": "Choose who should read it."
+      },
+      "why": {
+        "off": "Reports can't be sent at the moment. Call one of the numbers on this page.",
+        "nameless": "Reports without a name are switched off. Nothing was sent.",
+        "reader": "This person can't read this report. Nothing was sent. Choose somebody else.",
+        "limit": "Too many were sent today. Nothing was sent. Try tomorrow, or call one of the numbers on this page.",
+        "not_found": "This isn't here any more.",
+        "closed": "This can't be changed any more."
+      }
+    },
+    "cases": {
+      "title": "Cases",
+      "description": "Only the cases you handle. Nobody else sees that they exist.",
+      "failed": "Your cases could not be loaded. Try again.",
+      "off": "New cases can't be opened: this is switched off in HR set-up. Your earlier cases stay here.",
+      "openTitle": "Open",
+      "closedTitle": "Closed",
+      "none": "No open cases",
+      "noneHint": "Reports sent to you and cases you are added to show here.",
+      "new": "New to read",
+      "openedOn": "Opened {date}",
+      "closedOn": "Closed {date}",
+      "nextOn": "Next step {date}",
+      "nameless": "Sent without a name",
+      "kind": "Kind of case",
+      "place": "Property",
+      "everywhere": "The whole business",
+      "save": "Save",
+      "changed": "Saved.",
+      "gone": "This isn't here any more.",
+      "kinds": {
+        "harassment": "Harassment",
+        "grievance": "Grievance",
+        "disciplinary": "Disciplinary",
+        "whistleblowing": "Whistleblowing",
+        "other": "Other"
+      },
+      "caseTitle": "Case: {kind}",
+      "isClosed": "Closed on {date}. Open it again to change it.",
+      "add": {
+        "title": "New case",
+        "row": "Open a case",
+        "hint": "You are the first person who handles it",
+        "about": "The person it is about can never open it, whatever their role. You can add more people afterwards.",
+        "submit": "Open the case"
+      },
+      "who": {
+        "person": "Who is it about?",
+        "notListed": "Not on the list",
+        "name": "Name",
+        "nameHint": "Choose from the list when they work here: only then can the app shut them out."
+      },
+      "steps": {
+        "title": "Steps",
+        "yours": "You choose the steps and dates",
+        "step": "Step",
+        "date": "Date",
+        "who": "Who",
+        "change": "Change",
+        "notSet": "Not set",
+        "isDone": "Done",
+        "sentInApp": "Sent in the app",
+        "somebodyNew": "Somebody new to it",
+        "same": "This person was already involved",
+        "another": "Add a step",
+        "name": "Step",
+        "nobody": "Not chosen",
+        "suggested": "New to this case: {name}",
+        "done": "Done",
+        "save": "Save step",
+        "add": "Add step",
+        "saved": "Step saved.",
+        "remove": "Remove this step",
+        "removeAsk": "Remove this step?",
+        "removed": "Step removed.",
+        "names": {
+          "received": "Report received",
+          "answered": "Answered the person",
+          "looked_into": "Looked into",
+          "meeting": "Meeting, may bring a companion",
+          "decision": "Decision in writing",
+          "appeal": "Chance to appeal"
+        }
+      },
+      "handlers": {
+        "title": "Who can open this",
+        "another": "Add somebody",
+        "alone": "Add a second person. If you leave, nobody could open this case.",
+        "notAble": "Can't open it at the moment: the role or property changed",
+        "person": "Person",
+        "choose": "Choose a person",
+        "does": "What they do",
+        "doing": {
+          "handles": "Handles it",
+          "looks_into": "Looks into it",
+          "meeting": "Holds the meeting",
+          "appeal": "Hears the appeal",
+          "helps": "Helps"
+        },
+        "hint": "They can read everything in this case.",
+        "nobody": "Nobody else may handle cases at this property. Give somebody the permission “Handle cases” first.",
+        "add": "Add",
+        "saved": "Saved.",
+        "remove": "Remove",
+        "removeAsk": "Remove {name}? They can no longer open this case.",
+        "removeMeAsk": "Remove yourself? You can no longer open this case.",
+        "removed": "Removed."
+      },
+      "people": {
+        "title": "Other people in this case",
+        "never": "Never shown to",
+        "named": "Named in the case. No role changes this",
+        "notHere": "Doesn't work here under this name",
+        "everybody": "Everybody else",
+        "noSign": "They see no sign that a case exists",
+        "another": "Add a person",
+        "role": "Their part",
+        "roles": {
+          "about": "It is about them",
+          "raised_by": "Raised it",
+          "witness": "Witness"
+        },
+        "hint": "Somebody it is about, or who raised it, can't handle it and loses access at once.",
+        "add": "Add",
+        "added": "Added.",
+        "remove": "Remove",
+        "removeAsk": "Remove {name} from this case?",
+        "removed": "Removed.",
+        "unknown": "The person who sent it",
+        "unknownHint": "Name not known",
+        "none": "Nobody else"
+      },
+      "notes": {
+        "title": "Notes and files",
+        "recorded": "Every opening is recorded",
+        "none": "Nothing yet",
+        "add": "Add a note",
+        "label": "Note",
+        "hint": "It can't be changed afterwards. The person may have the right to see it.",
+        "save": "Save note",
+        "added": "Note added."
+      },
+      "files": {
+        "another": "Add a file",
+        "name": "Name of the file",
+        "file": "File",
+        "hint": "PDF or picture, up to 10 MB",
+        "add": "Add file",
+        "added": "File added.",
+        "open": "Open",
+        "remove": "Remove",
+        "removeAsk": "Remove this file? It is deleted for good.",
+        "removed": "File removed.",
+        "none": "Choose a file.",
+        "type": "Choose a PDF, JPG, PNG or WebP file.",
+        "size": "The file is larger than 10 MB.",
+        "notSent": "The file could not be added. Try again.",
+        "noName": "Give the file a name.",
+        "notOpened": "The file could not be opened. Try again."
+      },
+      "messages": {
+        "title": "Messages with the person",
+        "label": "Message",
+        "hint": "The person who sent the report reads this, with your name.",
+        "send": "Send message",
+        "sent": "Message sent."
+      },
+      "more": "More",
+      "log": {
+        "title": "Who did what",
+        "hint": "Kept in this case only",
+        "what": {
+          "opened": "opened the case",
+          "case_added": "case opened",
+          "report_received": "report received",
+          "note_added": "note added",
+          "step_saved": "step saved",
+          "step_removed": "step removed",
+          "person_added": "person added",
+          "person_removed": "person removed",
+          "handler_added": "can open it",
+          "handler_removed": "can no longer open it",
+          "message_sent": "message sent",
+          "message_received": "message received",
+          "reader_chosen": "new reader chosen by the person who sent it",
+          "kind_changed": "kind changed",
+          "closed": "case closed",
+          "opened_again": "case opened again",
+          "hold_started": "kept for a claim",
+          "hold_ended": "no longer kept for a claim",
+          "file_added": "file added",
+          "file_opened": "file opened",
+          "file_removed": "file removed"
+        }
+      },
+      "sar": {
+        "title": "If somebody asks for their data",
+        "body": "Somebody named here can ask the business for the information held about them. Whoever answers such requests isn't told about this case, so it is for you to say whether something here belongs in the answer. Get legal advice first: other people are named too."
+      },
+      "hold": {
+        "title": "Keep for a claim",
+        "on": "Kept",
+        "off": "Deleted after the keeping time",
+        "body": "A case that is kept isn't deleted when its keeping time is over.",
+        "reason": "Why",
+        "start": "Keep it",
+        "end": "Stop keeping it"
+      },
+      "close": {
+        "close": "Close the case",
+        "open": "Open it again",
+        "hint": "A closed case can be read, not changed"
+      },
+      "note": "The steps follow the order in the Acas code. The app does not say whether a decision is lawful.",
+      "errors": {
+        "text": "Write something first.",
+        "person": "Choose a person or write a name."
+      }
+    },
+    "accidents": {
+      "title": "Accident record",
+      "one": "Accident",
+      "issues": "Issues",
+      "me": "Me",
+      "description": "Who was hurt, how, and what was decided about reporting it. Issues never show this.",
+      "failed": "The records could not be loaded. Try again.",
+      "off": "New accidents aren't recorded here: this is switched off in HR set-up. Earlier records stay.",
+      "waiting": "Decide about reporting",
+      "waitingHint": "What was written matches something that usually has to be reported to HSE.",
+      "all": "All records",
+      "none": "No accidents recorded",
+      "noneHint": "They start with “Report an issue”, Accident or injury.",
+      "late": "Was due {date}",
+      "by": "Decide by {date}",
+      "record": "Record",
+      "entered": "Entered",
+      "empty": "empty",
+      "yes": "Yes",
+      "no": "No",
+      "before": "Earlier words",
+      "saved": "Saved.",
+      "gone": "This isn't here any more.",
+      "note": "The app sends nothing to HSE and doesn't decide whether something must be reported.",
+      "ownNote": "This was written about you. If something is wrong, tell HR.",
+      "fields": {
+        "on": "Day",
+        "at": "Time",
+        "place": "Where exactly",
+        "placeHint": "For example “Cellar steps”",
+        "atWork": "Was the person at work?",
+        "atWorkAnswers": {
+          "yes": "Yes, works here or for us",
+          "no": "No, a guest or visitor"
+        },
+        "person": "Who was hurt?",
+        "notListed": "Not on the list",
+        "same": "{name} (no change)",
+        "name": "Name",
+        "newName": "Another name, only if it was wrong",
+        "job": "Job, or what they were here",
+        "jobHint": "For example “Porter” or “Guest”",
+        "what": "What happened",
+        "injury": "The injury",
+        "kinds": "Tick what applies",
+        "hospital": "Taken from here to hospital",
+        "firstAid": "First aid given",
+        "optional": "optional",
+        "short": {
+          "happened_on": "Day",
+          "happened_at": "Time",
+          "place": "Where",
+          "what_happened": "What happened",
+          "at_work": "At work",
+          "person_name": "Name",
+          "person_job": "Job",
+          "injury": "Injury",
+          "injury_kinds": "Kind of injury",
+          "to_hospital": "Taken to hospital",
+          "first_aid": "First aid",
+          "back_on": "Back at work",
+          "days_off": "Days off",
+          "report_choice": "Reporting",
+          "choice_reason": "Reason",
+          "reported_on": "Reported on",
+          "reported_how": "Reported how",
+          "reference": "Reference"
+        }
+      },
+      "kinds": {
+        "fracture": "Broken bone, not a finger, thumb or toe",
+        "amputation": "Lost an arm, hand, finger, thumb, leg, foot or toe",
+        "sight": "Sight lost or reduced, likely for good",
+        "crush": "Head or body crushed, brain or organs hurt",
+        "burn": "Serious burn or scald",
+        "scalping": "Skin torn from the head, hospital needed",
+        "unconscious": "Unconscious from a head injury or lack of air",
+        "enclosed_space": "Too cold, too hot or no air in an enclosed space",
+        "death": "The person died"
+      },
+      "days": {
+        "not_known": "Days off not known yet",
+        "none": "No days off",
+        "to_3": "Off for up to 3 days",
+        "over_3": "Off for more than 3 days",
+        "over_7": "Off for more than 7 days"
+      },
+      "choices": {
+        "open": "Not decided",
+        "reported": "Reported",
+        "not_reportable": "We decided it isn't reportable",
+        "advice": "Asking for advice"
+      },
+      "how": {
+        "online": "HSE website",
+        "phone": "By phone",
+        "other": "Another way"
+      },
+      "prompts": {
+        "death": "Somebody died: usually reported by phone at once, and in writing by {date}.",
+        "specified": "This kind of injury at work: usually reported at once, and in writing by {date}.",
+        "visitor_hospital": "A visitor was taken to hospital: usually reported at once, and in writing by {date}.",
+        "over_7": "Off for more than 7 days: usually reported by {date}, 15 days after the accident.",
+        "over_3": "Off for more than 3 days: usually recorded, not reported. This record is kept.",
+        "none": "Nothing written here matches what usually has to be reported. Check when the days off are known."
+      },
+      "decide": {
+        "title": "Days off and reporting",
+        "hse": "Check and report on <a>HSE's website</a>.",
+        "back": "First day back at work",
+        "backHint": "The day of the accident isn't counted as a day off.",
+        "days": "Days off so far",
+        "choice": "Reporting",
+        "on": "Reported on",
+        "how": "How",
+        "reference": "HSE reference",
+        "reason": "Why it isn't reportable",
+        "save": "Save"
+      },
+      "correct": {
+        "title": "Correct the record",
+        "hint": "The words as they were stay in the record.",
+        "save": "Save correction"
+      },
+      "errors": {
+        "atWork": "Say whether the person was at work.",
+        "details": "Please check the details and try again."
+      }
     },
     "documents": {
       "tabs": {

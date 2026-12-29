@@ -42,7 +42,9 @@ export function KeepForm({
               label={t(`kinds.${r.kind}`)}
               hint={
                 r.by_law
-                  ? t("leastLaw", { time: words(r.least) })
+                  ? t(r.kind === "accidents" ? "leastAccidents" : "leastLaw", {
+                      time: words(r.least),
+                    })
                   : t("least", { time: words(r.least) })
               }
             >
