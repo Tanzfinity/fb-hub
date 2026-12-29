@@ -15,6 +15,7 @@ import {
   removeStaffDocument,
 } from "@/modules/hr/documents/actions";
 import {
+  CHECK_METHODS,
   STAFF_DOCS_BUCKET,
   STAFF_DOC_EXTENSIONS,
   STAFF_DOC_KINDS,
@@ -30,16 +31,25 @@ export function StaffDocumentUpload({
   orgSlug,
   orgId,
   membershipId,
+  checkers,
+  me,
+  today,
 }: {
   orgSlug: string;
   orgId: string;
   membershipId: string;
+  /** Colleagues who may have made the right-to-work check. */
+  checkers: { id: string; name: string }[];
+  /** The reader's own membership: the usual checker. */
+  me: string;
+  today: string;
 }) {
   const t = useTranslations("hr.documents");
   const notice = useNotice();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [kind, setKind] = useState<string>("right_to_work");
   const [pending, startTransition] = useTransition();
 
   async function submit(fd: FormData) {
@@ -85,10 +95,10 @@ export function StaffDocumentUpload({
       <input type="hidden" name="membershipId" value={membershipId} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="staff-doc-kind" label={t("fields.kind")}>
-          <Select name="kind" defaultValue="right_to_work" required>
-            {STAFF_DOC_KINDS.map((kind) => (
-              <option key={kind} value={kind}>
-                {t(`kinds.${kind}`)}
+          <Select name="kind" value={kind} onChange={(e) => setKind(e.target.value)} required>
+            {STAFF_DOC_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {t(`kinds.${k}`)}
               </option>
             ))}
           </Select>
@@ -113,6 +123,38 @@ export function StaffDocumentUpload({
           />
         </Field>
       </div>
+      {kind === "right_to_work" ? (
+        <fieldset className="flex flex-col gap-4">
+          <legend className="float-left mb-1 w-full font-semibold">{t("check.groupTitle")}</legend>
+          <p className="text-muted-foreground text-sm">{t("check.groupHint")}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="staff-doc-checked-on" label={t("check.on")}>
+              <Input name="checkedOn" type="date" required max={today} />
+            </Field>
+            <Field id="staff-doc-checked-by" label={t("check.by")}>
+              <Select name="checkedBy" required defaultValue={me}>
+                {checkers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <div className="sm:col-span-full">
+              <Field id="staff-doc-method" label={t("check.method")} hint={t("check.methodHint")}>
+                <Select name="checkMethod" required defaultValue="">
+                  <option value="">{t("check.choose")}</option>
+                  {CHECK_METHODS.map((c) => (
+                    <option key={c} value={c}>
+                      {t(`check.methods.${c}`)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          </div>
+        </fieldset>
+      ) : null}
       <Button type="submit" className="self-start" disabled={pending}>
         {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />}
         {pending ? t("uploading") : t("add")}

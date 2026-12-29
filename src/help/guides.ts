@@ -391,7 +391,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "staff-profiles-and-onboarding",
-    routes: ["staff", "staff/onboarding", "staff/new-starters"],
+    routes: ["staff", "staff/onboarding", "staff/new-starters", "staff/joiners-leavers"],
     section: "people",
     audience: "managers",
     device: "desktop",
@@ -402,6 +402,7 @@ export const helpGuides: HelpGuide[] = [
       { key: "steps", shot: "onboarding-steps" },
       { key: "newStarters", shot: "new-starters" },
       { key: "checkIn", shot: "new-starter-checkin" },
+      { key: "leaving" },
     ],
     related: ["certificates-and-skills", "pay-and-personal-details", "invite-your-team"],
   },
@@ -422,7 +423,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "pay-and-personal-details",
-    routes: ["staff/pay", "staff/hr-log"],
+    routes: ["staff/pay", "staff/hr-log", "staff/documents"],
     section: "people",
     audience: "managers",
     device: "desktop",
@@ -431,6 +432,7 @@ export const helpGuides: HelpGuide[] = [
       { key: "before", guide: "turn-on-two-step-sign-in" },
       { key: "personal", shot: "hr-personal" },
       { key: "rate", shot: "hr-pay-rate" },
+      { key: "documents" },
       { key: "payroll", shot: "payroll-export" },
       { key: "log", shot: "hr-log" },
     ],

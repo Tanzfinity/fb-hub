@@ -3170,8 +3170,24 @@ export type Database = {
           p_starts_on: string | null;
           p_ends_on: string | null;
           p_end_now?: boolean;
+          p_reason?: string | null;
         };
         Returns: string;
+      };
+      member_dates_list: {
+        Args: { p_org: string };
+        Returns: {
+          membership_id: string;
+          full_name: string;
+          status: string;
+          starts_on: string | null;
+          ends_on: string | null;
+          reason: string | null;
+        }[];
+      };
+      staff_turnover: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: { headcount_start: number; headcount_end: number; leavers: number }[];
       };
       reactivate_member: {
         Args: { p_membership: string; p_starts_on?: string };
@@ -4139,9 +4155,13 @@ export type Database = {
           p_title: string;
           p_path: string;
           p_check_again_on: string | null;
+          p_checked_on?: string | null;
+          p_check_method?: string | null;
+          p_checked_by?: string | null;
         };
         Returns: string;
       };
+      hr_documents_overview: { Args: { p_org: string }; Returns: Json };
       hr_documents_list: { Args: { p_membership: string }; Returns: Json };
       hr_open_document: { Args: { p_document: string }; Returns: string };
       hr_remove_document: { Args: { p_document: string }; Returns: string };

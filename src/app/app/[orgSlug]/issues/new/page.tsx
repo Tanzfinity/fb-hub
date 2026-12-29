@@ -41,6 +41,9 @@ export default async function ReportIssuePage({
         title={t("report")}
         description={t("reportDescription")}
       />
+      <Alert tone="info" live={false} title={t("notPeople.title")}>
+        {t("notPeople.body")}
+      </Alert>
       {!properties.length ? (
         <Alert tone="info">{t("noLocations")}</Alert>
       ) : (

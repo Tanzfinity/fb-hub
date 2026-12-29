@@ -31,6 +31,7 @@ const ACTIONS = [
   "open_document",
   "remove_document",
   "purge_document",
+  "view_document_list",
 ] as const;
 
 /** Who looked at or changed personal details and pay, and when (audit.view, after two-step sign-in). */

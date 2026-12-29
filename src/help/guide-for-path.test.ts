@@ -112,6 +112,8 @@ describe("guideForPath (Phase A5: help on every page)", () => {
       "/settings/roles/abc": "roles-and-job-positions",
       "/sops/abc": "procedures-your-team-must-read",
       "/spa/setup/online": "take-spa-bookings-on-your-website",
+      "/staff/documents": "pay-and-personal-details",
+      "/staff/joiners-leavers": "staff-profiles-and-onboarding",
       "/staff/pay/sickness": "pay-and-personal-details",
       "/staff/skills": "certificates-and-skills",
       "/stock/waste": "order-receive-and-waste-stock",

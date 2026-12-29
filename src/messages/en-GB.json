@@ -703,7 +703,9 @@
       "fiCosts": "Cash and bills",
       "fiSetup": "Set-up",
       "fiCapex": "CAPEX",
-      "fiCount": "Count a till"
+      "fiCount": "Count a till",
+      "joinersLeavers": "Joiners and leavers",
+      "hrDocuments": "HR documents"
     },
     "search": {
       "label": "Search",
@@ -1013,7 +1015,7 @@
         "rota": "Rota",
         "time": "Time and leave",
         "team": "Team",
-        "payroll": "Payroll",
+        "payroll": "Pay and records",
         "food": "Food safety",
         "audits": "Audits",
         "law": "Law and licences"
@@ -1108,7 +1110,12 @@
         "stockOrder": "Order list",
         "eventSettings": "Event settings",
         "roomsSetup": "Rooms set-up",
-        "teamRequests": "Team requests"
+        "teamRequests": "Team requests",
+        "shiftNotice": "Shift notice",
+        "onboardingSteps": "Onboarding steps",
+        "joinersLeavers": "Joiners and leavers",
+        "contracts": "Contracts and hours",
+        "hrDocuments": "HR documents"
       },
       "integrations": "Integrations",
       "lines": {
@@ -1201,7 +1208,12 @@
         "stockOrder": "What to buy and from whom",
         "eventSettings": "Templates, prices and online form",
         "roomsSetup": "Rooms, types and cleaning rules",
-        "teamRequests": "Holiday and unavailability to decide"
+        "teamRequests": "Holiday and unavailability to decide",
+        "shiftNotice": "Rota changes made at short notice",
+        "onboardingSteps": "What every new starter goes through",
+        "joinersLeavers": "Start dates and last days",
+        "contracts": "Contracted hours, opt-outs and holiday",
+        "hrDocuments": "What is missing or due a check"
       },
       "close": "Close menu",
       "tiles": "Areas",
@@ -1687,7 +1699,22 @@
         "departments": "Departments",
         "leaving": "Leaving"
       },
-      "staffLink": "Training, documents and pay details are in <staff>Staff</staff>."
+      "staffLink": "Training, documents and pay details are in <staff>Staff</staff>.",
+      "reasonNeeded": "Choose a reason for leaving, or \"Prefer not to record\".",
+      "leavingReasons": {
+        "new_job": "Another job",
+        "pay_hours": "Pay, hours or shifts",
+        "moving_study": "Moving away or studying",
+        "contract_end": "End of contract or season",
+        "retirement": "Retirement",
+        "redundancy": "Redundancy",
+        "dismissal": "Dismissal",
+        "other": "Another reason",
+        "not_recorded": "Prefer not to record"
+      },
+      "reasonLabel": "Reason for leaving",
+      "reasonChoose": "Choose a reason",
+      "reasonHint": "Needed with an end date. Only people who can set this date see it. Never record health reasons: choose \"Prefer not to record\"."
     },
     "roles": {
       "createTitle": "Create a custom role",
@@ -2682,7 +2709,7 @@
       "undone": "Step marked as not done.",
       "stepsTitle": "Onboarding steps",
       "stepsDescription": "The steps every new starter goes through. Tick them off on each person's profile.",
-      "legalNote": "These are reminders for your own process. Taventra Hub doesn't store right-to-work documents or check that legal requirements are met.",
+      "legalNote": "These are reminders for your own process. Ticking a step does not check that a legal requirement is met.",
       "remove": "Remove step: {title}",
       "newStep": "New step",
       "newStepPlaceholder": "e.g. Issued locker key",
@@ -2699,7 +2726,8 @@
         "allergens": "Allergen awareness training",
         "procedures": "Key procedures read and acknowledged",
         "clockPin": "Clock-in PIN given in person (profile → Clock-in PIN)"
-      }
+      },
+      "documentsNote": "Keep right-to-work copies and contracts under HR documents on the person's profile (Pay and personal)."
     },
     "assigned": {
       "title": "Courses and qualifications to do",
@@ -2852,7 +2880,34 @@
       "pay": "Pay and personal"
     },
     "peopleLink": "Roles and sign-in are in <people>People</people>.",
-    "invite": "Invite someone"
+    "invite": "Invite someone",
+    "leaving": {
+      "title": "Joiners and leavers",
+      "description": "Who has just started, who is leaving and who has left. Set a start date or a last day here.",
+      "scope": "Only the people whose dates you may set are listed.",
+      "choose": "Person",
+      "choosePlaceholder": "Choose a person",
+      "open": "Open dates",
+      "chooseHint": "To set someone's start date or last day, choose them here.",
+      "joined": "Joined in the last 90 days or starting soon",
+      "leaving": "Leaving",
+      "left": "Left",
+      "noneJoined": "Nobody has joined lately.",
+      "noneLeaving": "Nobody is leaving.",
+      "noneLeft": "Nobody has left.",
+      "startedOn": "Started {date}",
+      "startsOn": "Starts {date}",
+      "lastDay": "Last day {date}",
+      "reason": "Reason: {reason}",
+      "reasonMissing": "Reason not recorded",
+      "datesFor": "Dates for {name}",
+      "close": "Close",
+      "settings": "Role, access and deleting",
+      "notInReach": "You can't set this person's dates. Ask someone with access to all properties.",
+      "failed": "The list couldn't be loaded. Try again.",
+      "profileLink": "Start date and last day",
+      "profileHint": "Their time with the business and, when they leave, the reason."
+    }
   },
   "access": {
     "request": {
@@ -3082,6 +3137,10 @@
         "not_happy": "No",
         "unknown": "Not known"
       }
+    },
+    "notPeople": {
+      "title": "Not for complaints about people",
+      "body": "Use this for problems with the building, equipment, food, safety or guests. A report is not private: the managers who deal with issues for that property or department can read it, and so can anyone it is given to. To complain about a colleague or a manager, speak to a manager you trust or to HR, or follow your employer's grievance procedure."
     }
   },
   "briefings": {
@@ -4046,10 +4105,10 @@
       "trainingHint": "Paid at the person's normal rate. Shown apart from labour cost and not counted as cover."
     },
     "people": {
-      "title": "Working Time settings",
+      "title": "Contracts and hours",
       "hint": "Record signed 48-hour opt-outs and contracted hours so the warnings are right.",
-      "open": "Open Working Time settings",
-      "description": "For each person at this property.",
+      "open": "Contracts and hours",
+      "description": "Contracted hours, the 48-hour opt-out, how holiday is worked out and regular shifts, for each person at this property.",
       "explainer": "Only tick the opt-out if the person has signed a written opt-out. They can cancel it at any time; untick it when they do.",
       "empty": "Nobody works at this property yet.",
       "optOut": "Signed 48-hour opt-out",
@@ -4205,7 +4264,7 @@
     },
     "tools": {
       "title": "Planning tools",
-      "hint": "Staffing levels, templates, Working Time settings and a CSV of this week.",
+      "hint": "Staffing levels, templates, contracted hours and a CSV of this week.",
       "planning": "Rota set-up",
       "csv": "Download this week (CSV)",
       "timesheets": "Timesheets",
@@ -6386,7 +6445,8 @@
         "add_document": "Added a document",
         "open_document": "Opened a document",
         "remove_document": "Removed a document",
-        "purge_document": "Document deleted after the retention period"
+        "purge_document": "Document deleted after the retention period",
+        "view_document_list": "Viewed the HR documents list"
       }
     },
     "checks": {
@@ -6450,7 +6510,48 @@
         "fileSize": "The file is bigger than 10 MB.",
         "offline": "You are offline. Try again when you are connected.",
         "upload": "The file could not be uploaded. Try again.",
-        "open": "The file could not be opened. Try again."
+        "open": "The file could not be opened. Try again.",
+        "check": "For a right-to-work document, record the date of the check, how it was done and who checked.",
+        "checkFuture": "The date of the check can't be in the future."
+      },
+      "check": {
+        "line": "Checked {date} · {method} · by {name}",
+        "notRecorded": "Check details: Not recorded",
+        "methods": {
+          "original": "Original document seen",
+          "online": "Online check with a share code",
+          "provider": "Identity service provider"
+        },
+        "groupTitle": "About the check",
+        "groupHint": "These record the check you made. They do not decide whether the person may work: follow the GOV.UK guidance.",
+        "on": "Date of the check",
+        "method": "How it was checked",
+        "methodHint": "See the original with the person there (in person or on a live video call while you hold it), use their share code on GOV.UK, or use a registered identity service provider.",
+        "by": "Checked by",
+        "choose": "Choose…"
+      },
+      "page": {
+        "title": "HR documents",
+        "description": "Who has a right-to-work check and a contract on file, what is missing and what to check again.",
+        "note": "This page shows what is on file. It does not say whether a person may work in the UK. Opening it is recorded in the HR access log.",
+        "attention": "Missing or due",
+        "attentionHint": "Open a person to add a document.",
+        "complete": "Nothing to do",
+        "noneAttention": "Nothing is missing or due.",
+        "empty": "Nobody works here yet.",
+        "failed": "The list couldn't be loaded. Try again.",
+        "missingRtw": "Right to work missing",
+        "missingContract": "Contract missing",
+        "missingBoth": "Both missing",
+        "due": "Check again by {date}",
+        "overdue": "Was due {date}",
+        "rtwChecked": "Right to work checked {date}",
+        "rtwNotRecorded": "Right-to-work check date: Not recorded",
+        "rtwNone": "No right-to-work document",
+        "contractAdded": "Contract added {date}",
+        "contractNone": "No contract",
+        "others": "{n, plural, one {# other document} other {# other documents}}",
+        "agency": "Agency worker: the agency usually holds these"
       }
     }
   },
@@ -6589,15 +6690,24 @@
     },
     "joiners": {
       "title": "Joiners and leavers",
-      "description": "People who joined (or started) and people removed from the organisation in this period.",
+      "description": "People who joined (or started) and people whose last day was in this period.",
       "joined": "Joined ({n})",
       "left": "Left ({n})",
       "started": "started {date}",
       "added": "added {date}",
-      "removed": "removed {date}",
+      "removed": "last day {date}",
       "noneJoined": "Nobody joined in this period.",
       "noneLeft": "Nobody left in this period.",
-      "leaversNeedAll": "Only people with access to every property can see leavers."
+      "leaversNeedAll": "Only people with access to every property can see leavers.",
+      "turnover": {
+        "title": "Staff turnover",
+        "rate": "{rate}%",
+        "leavers": "{n, plural, =0 {Nobody left} one {# person left} other {# people left}}",
+        "average": "Average of {average} people: {start} on {from}, {end} on {to}.",
+        "small": "No percentage is shown for fewer than 5 people.",
+        "definition": "People whose last day was in the period, divided by the average of the people employed on its first and its last day. It counts the people you manage, for this period only: it is not a yearly rate.",
+        "failed": "Staff turnover couldn't be worked out. Try again."
+      }
     },
     "training": {
       "title": "Training shifts",
@@ -8302,8 +8412,8 @@
           },
           "history": {
             "title": "Print it, or see what changed",
-            "body": "Select <b>Print</b> above the board to print the week. The other rota pages are under <b>Planning tools</b> <m>1</m>, below the board. <b>Edit history and publications</b> <m>3</m> lists every change, each time the rota was published, and who did it. <b>Takings</b> <m>2</m> and <b>Open Working Time settings</b> <m>4</m> are here too. To download the week as a spreadsheet, open <b>More</b>.",
-            "alt": "Planning tools open below the rota, with Takings, Edit history and publications, and Open Working Time settings highlighted."
+            "body": "Select <b>Print</b> above the board to print the week. The other rota pages are under <b>Planning tools</b> <m>1</m>, below the board. <b>Edit history and publications</b> <m>3</m> lists every change, each time the rota was published, and who did it. <b>Takings</b> <m>2</m> and <b>Contracts and hours</b> <m>4</m> are here too. To download the week as a spreadsheet, open <b>More</b>.",
+            "alt": "Planning tools open below the rota, with Takings, Edit history and publications, and Contracts and hours highlighted."
           }
         }
       },
@@ -8338,8 +8448,8 @@
           },
           "people": {
             "title": "Set each person's working time details",
-            "body": "On the rota, open <b>Planning tools</b>, then <b>Open Working Time settings</b>. Select <b>Edit</b> <m>1</m> beside a person to set their contracted hours and regular shifts. Only tick the 48-hour opt-out if they have signed one.",
-            "alt": "Working Time settings, with the Edit button beside a person highlighted.",
+            "body": "Open <b>HR & Payroll</b>, then <b>Contracts and hours</b>. Select <b>Edit</b> <m>1</m> beside a person to set their contracted hours, how holiday is worked out and regular shifts. Only tick the 48-hour opt-out if they have signed one.",
+            "alt": "Contracts and hours, with the Edit button beside a person highlighted.",
             "tip": "The checks help you plan. They are not legal advice."
           }
         }
@@ -8506,7 +8616,8 @@
           "what": {
             "title": "Choose the kind of issue",
             "body": "On a phone, tap <b>Issues</b> on Today, or <b>Menu</b>, <b>Operations</b>, <b>Issues</b> if you are a manager. Then tap <b>Report an issue</b>. On a computer, choose <b>Operations</b>, <b>Issues</b>, then <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
-            "alt": "The Report an issue form on a phone, with the Food safety option highlighted."
+            "alt": "The Report an issue form on a phone, with the Food safety option highlighted.",
+            "tip": "This is not for complaints about people, and it is not private: the managers who deal with issues can read it. Speak to a manager you trust or to HR instead."
           },
           "details": {
             "title": "Say what is wrong",
@@ -8575,7 +8686,7 @@
           },
           "notice": {
             "title": "Check how much notice people had",
-            "body": "On the rota, open <b>Planning tools</b> below the board, then <b>Shift notice</b>. <b>Short notice only</b> <m>1</m> lists changes made with less notice than your own window. <b>Everything</b> <m>2</m> lists them all. You set the window lower on the same page. It is your own planning setting, not the legal notice period.",
+            "body": "Open <b>HR & Payroll</b>, then <b>Shift notice</b>. <b>Short notice only</b> <m>1</m> lists changes made with less notice than your own window. <b>Everything</b> <m>2</m> lists them all. You set the window lower on the same page. It is your own planning setting, not the legal notice period.",
             "alt": "Shift notice, with Short notice only and Everything highlighted."
           }
         }
@@ -8614,7 +8725,7 @@
           },
           "steps": {
             "title": "Set your onboarding steps",
-            "body": "Under <b>Onboarding steps</b>, add the steps every new starter goes through <m>1</m> and press <b>Add step</b> <m>2</m>, or start from a suggested list <m>3</m>, such as contract signed, right to work checked and fire safety briefing.",
+            "body": "Open <b>HR & Payroll</b>, then <b>Onboarding steps</b>. Add the steps every new starter goes through <m>1</m> and press <b>Add step</b> <m>2</m>, or start from a suggested list <m>3</m>, such as contract signed, right to work checked and fire safety briefing.",
             "alt": "The Onboarding steps page, with the new step field, Add step and Add suggested steps highlighted."
           },
           "newStarters": {
@@ -8627,6 +8738,11 @@
             "body": "Choose a buddy <m>1</m> and select <b>Save buddy</b> <m>2</m>. On day 7, 30, 60 and 90, have a short talk, then open <b>Record check-in</b> <m>3</m>, say how it is going and add a note if you need to. The person sees their buddy and the dates, never your notes.",
             "alt": "A new starter's first 90 days, with the buddy, Save buddy and Record check-in highlighted.",
             "tip": "Keep notes about work. Do not write health or other personal details."
+          },
+          "leaving": {
+            "title": "When someone leaves",
+            "body": "Open <b>HR & Payroll</b>, then <b>Joiners and leavers</b>. Choose the person, set their last day, choose a reason and select <b>Save dates</b>. They keep access until the end of that day. If you would rather not say why, choose <b>Prefer not to record</b>.",
+            "tip": "Never record health reasons. Only people who can set the leaving date see the reason."
           }
         }
       },
@@ -8672,8 +8788,13 @@
           },
           "rate": {
             "title": "Set a pay rate",
-            "body": "On the same tab, choose the pay type <m>1</m>, type the amount <m>2</m> and the date it starts <m>3</m>, then select <b>Add pay rate</b> <m>4</m>. Old rates are kept, so past weeks do not change. You can add contracts and other documents lower down.",
+            "body": "On the same tab, choose the pay type <m>1</m>, type the amount <m>2</m> and the date it starts <m>3</m>, then select <b>Add pay rate</b> <m>4</m>. Old rates are kept, so past weeks do not change.",
             "alt": "The pay rate form, with pay type, amount, start date and Add pay rate highlighted."
+          },
+          "documents": {
+            "title": "Keep right-to-work checks and contracts",
+            "body": "Lower down on the same tab, add the document. For right to work, give the date of the check, how it was done and who checked. Open <b>HR & Payroll</b>, then <b>HR documents</b>, to see what is missing for the team and what to check again.",
+            "tip": "Taventra Hub keeps your record of the check. It does not decide whether a person may work."
           },
           "payroll": {
             "title": "Download the hours for payroll",
@@ -15921,7 +16042,9 @@
         "source_changed": "Source changed",
         "source_enabled": "Source switched on",
         "source_disabled": "Source switched off"
-      }
+      },
+      "replacedBy": "A newer document replaces this one.",
+      "replacedByLink": "Open the newer document"
     },
     "reader": {
       "contents": "Contents",

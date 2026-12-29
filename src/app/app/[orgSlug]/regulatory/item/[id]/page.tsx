@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionRow, BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
+import Link from "@/components/ui/link";
 import { TintBox } from "@/components/ui/tint-box";
 import { ForbiddenError } from "@/core/permissions";
 import { listMyProperties } from "@/core/properties";
@@ -95,6 +96,17 @@ export default async function RegulatoryItemPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={item.title} back={back} />
+      {item.superseded_by ? (
+        <Alert tone="warning" live={false}>
+          {t("item.replacedBy")}{" "}
+          <Link
+            href={`/app/${orgSlug}/regulatory/item/${item.superseded_by}`}
+            className="font-semibold underline underline-offset-4"
+          >
+            {t("item.replacedByLink")}
+          </Link>
+        </Alert>
+      ) : null}
       {item.simulated ? (
         <Alert tone="warning" live={false}>
           {t("item.simulated")}

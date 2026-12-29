@@ -19,13 +19,13 @@ import { formatDate } from "@/core/time";
 import {
   deleteMember,
   reactivateMember,
-  setMemberDates,
   setMemberStatus,
   updateMemberLocations,
   updateMemberPositions,
   updateMemberRole,
 } from "../../actions";
 import { Tick } from "../../_parts/tick";
+import { MemberDatesForm } from "../../_parts/member-dates-form";
 import { DepartmentPicker } from "../department-picker";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -137,6 +137,14 @@ export default async function MemberPage({
   ] as const;
   const { tab: tabParam } = await searchParams;
   const tab = tabs.find((x) => x === tabParam) ?? "details";
+  // The reason for leaving comes only from the function that checks who may set the date.
+  const { data: dates } =
+    tab === "leaving"
+      ? await supabase
+          .rpc("member_dates_list", { p_org: workspace.organisation.id })
+          .eq("membership_id", member.id)
+          .maybeSingle()
+      : { data: null };
 
   return (
     <div className="flex flex-col gap-6">
@@ -394,20 +402,16 @@ export default async function MemberPage({
             tone="peach"
           >
             <BoxBody>
-              <ActionForm action={setMemberDates}>
-                <input type="hidden" name="orgSlug" value={slug} />
-                <input type="hidden" name="membershipId" value={member.id} />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field id="member-starts-on" label={t("startDate")}>
-                    <Input type="date" name="startsOn" defaultValue={member.starts_on ?? ""} />
-                  </Field>
-                  <Field id="member-ends-on" label={t("endDate")} hint={t("endDateHint")}>
-                    <Input type="date" name="endsOn" defaultValue={member.ends_on ?? ""} />
-                  </Field>
-                </div>
-                {!left ? <Tick name="endNow" value="yes" label={t("endNow")} /> : null}
-                <SubmitButton className="self-start">{t("saveDates")}</SubmitButton>
-              </ActionForm>
+              <MemberDatesForm
+                orgSlug={slug}
+                person={{
+                  membership_id: member.id,
+                  starts_on: member.starts_on,
+                  ends_on: member.ends_on,
+                  reason: dates?.reason ?? null,
+                }}
+                left={left}
+              />
             </BoxBody>
           </TintBox>
           {left ? (
