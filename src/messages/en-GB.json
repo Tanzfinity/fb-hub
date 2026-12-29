@@ -3709,7 +3709,7 @@
   },
   "requests": {
     "decline": {
-      "ask": "Decline this request from {name}?",
+      "ask": "Decline this request?",
       "reason": "Reason (optional)",
       "hint": "They see this. Please do not include health or other private details.",
       "confirm": "Yes, decline",

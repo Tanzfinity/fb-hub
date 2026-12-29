@@ -61,7 +61,8 @@ export function DeclineRequest({
           className="border-border order-last flex basis-full flex-col gap-2 rounded-md border p-3 text-left"
         >
           <p id={`${id}-ask`} className="font-semibold">
-            {t("ask", { name })}
+            {t("ask")}
+            <span className="sr-only"> {name}</span>
           </p>
           <Label htmlFor={`${id}-reason`}>{t("reason")}</Label>
           <Textarea
