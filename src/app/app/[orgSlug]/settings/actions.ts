@@ -1,4 +1,5 @@
 "use server";
+import { logger } from "@/lib/log";
 import { siteOrigin } from "@/lib/site-origin";
 import { defaultColourForKind, isDepartmentColour } from "@/core/department-colours";
 
@@ -85,7 +86,7 @@ async function run(
     }
     // Let Next.js handle redirects and notFound().
     if (isNextControlFlow(error)) throw error;
-    console.error("[settings] unexpected error", { message: (error as Error)?.message });
+    logger.error("action.failed", { kind: "action", action: "settings", error });
     return { status: "error", message: t("errors.generic"), at: Date.now() };
   }
 }
@@ -104,7 +105,7 @@ function dbError(t: Translate, error: PostgrestError): never {
   if (error.code === "23505") throw new ActionError(t("errors.duplicate"));
   if (error.code === "42501") throw new ActionError(t("errors.forbidden"));
   if (error.code === "23514") throw new ActionError(t("errors.invalid"));
-  console.error("[settings] database error", { code: error.code });
+  logger.error("action.db_error", { kind: "action", action: "settings", code: error.code });
   throw new ActionError(t("errors.generic"));
 }
 

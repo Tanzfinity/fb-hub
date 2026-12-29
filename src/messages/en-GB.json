@@ -5857,7 +5857,24 @@
       "businesses": "Businesses",
       "access": "Access",
       "plans": "Plans",
-      "regulatory": "Regulatory"
+      "regulatory": "Regulatory",
+      "faults": "Faults"
+    },
+    "faults": {
+      "title": "Faults",
+      "description": "Pages and saves that broke on the server in the last 30 days.",
+      "listTitle": "Last 30 days",
+      "listDescription": "Newest first. No names, businesses or typed text are kept. If the whole site is down, nothing can be recorded here.",
+      "none": "No faults recorded.",
+      "seen": "{count, plural, one {once} other {# times}}",
+      "detail": "Code {digest} · release {release} · first {first} · last {last}",
+      "kinds": {
+        "page": "Page",
+        "route": "Address",
+        "action": "Save",
+        "proxy": "Every page",
+        "part": "Part of a page"
+      }
     },
     "overview": {
       "title": "Overview",
@@ -6159,6 +6176,11 @@
       "verify": "Enter a code",
       "setup": "Set up two-step sign-in"
     },
+    "backup": {
+      "title": "Add a backup device for sign-in",
+      "body": "Your codes come from one device only. If you lose it, you cannot open anything here, Finance and HR included, until Taventra Hub support has checked who you are.",
+      "add": "Add a backup device"
+    },
     "manage": {
       "title": "Two-step sign-in",
       "intro": "After your password, Taventra Hub asks for a 6-digit code from an authenticator app on your phone (for example Google Authenticator, Microsoft Authenticator or 1Password). It is required to see staff personal details and pay.",
@@ -6168,6 +6190,17 @@
       "isOff": "Off.",
       "on": "On",
       "start": "Set up an authenticator app",
+      "nameLabel": "Name of this device",
+      "nameHint": "So you can tell your devices apart, for example Work phone or Tablet at home.",
+      "nameFirst": "My phone",
+      "nameBackup": "Backup device",
+      "nameTaken": "You already have a device with that name. Choose another name.",
+      "addedOn": "Added {date}",
+      "addTitle": "Add a backup device",
+      "addBody": "Use a different phone, a tablet or a computer with an authenticator app. Its codes work just like the ones on your first device.",
+      "addStart": "Add backup device",
+      "oneDeviceTitle": "You have only one device",
+      "oneDeviceBody": "If you lose it, you cannot sign in until Taventra Hub support has checked who you are and removed it. Add a backup device now; it takes about a minute.",
       "startError": "Could not start the set-up. Please try again.",
       "passwordLabel": "Your password",
       "passwordHint": "To make sure it is you adding the app.",
@@ -6185,10 +6218,12 @@
       "wrongCode": "That code did not work. Check the time on your phone and try the newest code.",
       "remove": "Remove",
       "removeConfirm": "Remove this authenticator app? You will no longer be able to see personal details or pay until you set one up again.",
+      "removeOneConfirm": "Remove this device? Its codes will stop working. Your other device keeps working.",
+      "removeNamed": "Remove {name}",
       "removeError": "Could not remove it. Enter a code first, then try again.",
       "verifyToChange": "To change this, first confirm it is you.",
       "verifyNow": "Enter a code",
-      "lostPhone": "Lost your phone? Ask the owner of your business to contact Taventra Hub support; we will check it is you before removing the app.",
+      "lostPhone": "Lost your phone? Sign in with your backup device and remove the lost one here. No backup? Ask the owner of your business to contact Taventra Hub support (owners contact us themselves); we will check it is you before removing the app.",
       "back": "Back"
     },
     "verify": {
@@ -6200,7 +6235,7 @@
       "wrongCode": "That code did not work. Check the time on your phone and try the newest code.",
       "signOut": "Sign out",
       "loadFailed": "We could not check your authenticator app. Please wait a moment and reload this page.",
-      "lostPhone": "Lost your phone? Ask the owner of your business to contact Taventra Hub support."
+      "lostPhone": "Lost your phone? Use a code from your backup device. No backup? Ask the owner of your business to contact Taventra Hub support (owners contact us themselves)."
     }
   },
   "hr": {
@@ -8359,7 +8394,7 @@
         "steps": {
           "open": {
             "title": "Open two-step sign-in",
-            "body": "Open your account menu (your name at the top right on a computer, or your initials at the top left of <b>Home</b> or <b>Today</b> on a phone) and choose <b>Two-step sign-in</b>. Then type your password and press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
+            "body": "Open your account menu (your name at the top right on a computer, or your initials at the top left of <b>Home</b> or <b>Today</b> on a phone) and choose <b>Two-step sign-in</b>. Give the device a name you will recognise, type your password and press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
             "alt": "The two-step sign-in page, with the Set up an authenticator app button highlighted."
           },
           "scan": {
@@ -8367,9 +8402,13 @@
             "body": "In your authenticator app, add a new account and scan the QR code on the screen, or type the set-up key shown below it. Then type the 6-digit code the app shows and press <b>Turn on</b>. The code changes every 30 seconds, so use the newest one.",
             "tip": "If a code does not work, check that the time on your phone is set automatically."
           },
+          "backup": {
+            "title": "Add a backup device",
+            "body": "Do this straight away, above all if you own the business: with one device only, losing it locks you out. On the same page, under <b>Add a backup device</b>, type your password and press <b>Add backup device</b>. Scan the new code with an authenticator app on another phone, a tablet or a computer, and type the code it shows. From then on a code from either device works. If you lose one, sign in with the other and press <b>Remove</b> next to the lost one."
+          },
           "signIn": {
             "title": "Signing in from now on",
-            "body": "After your password, Taventra Hub asks for a code from the app, and nothing opens until you type it. Turning it on also sends you a notification: if you ever get one you did not expect, reset your password and tell your manager. Managers need the code to open personal details and pay. If you lose your phone, ask the owner of your business to contact Taventra Hub support. We check it is you before removing it."
+            "body": "After your password, Taventra Hub asks for a code from the app, and nothing opens until you type it. Turning it on also sends you a notification: if you ever get one you did not expect, reset your password and tell your manager. Managers need the code to open personal details and pay. If you lose your phone, use a code from your backup device. With no backup, ask the owner of your business to contact Taventra Hub support (owners contact us themselves). We check it is you before removing it."
           }
         }
       },

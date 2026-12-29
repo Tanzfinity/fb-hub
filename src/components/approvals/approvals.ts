@@ -1,4 +1,5 @@
 import "server-only";
+import { partFailed } from "@/lib/log";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
@@ -306,7 +307,7 @@ export const countApprovals = cache(async (ws: Workspace): Promise<number | null
     supabase.rpc("approvals_count", { p_org: ws.organisation.id }),
   );
   if (error) {
-    console.error("approvals_count failed", error.code, error.message);
+    partFailed("approvals count", error);
     return null;
   }
   return data ?? 0;

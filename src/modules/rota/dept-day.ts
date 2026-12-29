@@ -1,4 +1,5 @@
 import "server-only";
+import { partFailed } from "@/lib/log";
 import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
@@ -79,7 +80,7 @@ const SHIFT_COLUMNS =
   "id, location_id, department_id, membership_id, starts_at, ends_at, break_minutes, break_start, role_label, status, is_training, changed_since_publish, published_version, member:memberships!shifts_membership_id_organisation_id_fkey(profile:profiles!memberships_user_id_fkey(full_name, preferred_name))";
 
 function failed(what: string, error: { code?: string; message?: string } | null) {
-  console.error(`department rota ${what} failed`, error?.code ?? "", error?.message ?? "");
+  partFailed(`department rota ${what}`, error);
   return { data: null, error: "failed" } as const;
 }
 

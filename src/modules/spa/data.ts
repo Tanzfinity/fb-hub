@@ -1,4 +1,5 @@
 import "server-only";
+import { partFailed } from "@/lib/log";
 import { getTranslations } from "next-intl/server";
 import type { Supabase } from "@/core/server-action";
 import type { Workspace } from "@/core/tenancy";
@@ -230,7 +231,7 @@ export async function loadDiaryFrame(
     error: { code?: string; message?: string } | null;
   };
   if (error || !data) {
-    console.error("spa diary frame failed", error?.code ?? "", error?.message ?? "no property");
+    partFailed("spa diary frame", error);
     return null;
   }
   const closed = new Set(data.spa_closures.map((c) => c.on_date));

@@ -4032,6 +4032,15 @@ export type Database = {
         Returns: number;
       };
       admin_set_demo: { Args: { p_org: string; p_action: string }; Returns: undefined };
+      backup_device_missing: { Args: { p_org: string }; Returns: boolean };
+      health: { Args: Record<string, never>; Returns: boolean };
+      admin_faults: {
+        Args: Record<string, never>;
+        Returns: {
+          kind: "page" | "route" | "action" | "proxy" | "part"; route: string; digest: string; release: string;
+          seen: number; days: number; first_at: string; last_at: string;
+        }[];
+      };
       admin_activity: {
         Args: { p_limit: number };
         Returns: { action: string; organisation_name: string | null; detail: Json; admin_email: string | null; occurred_at: string }[];
