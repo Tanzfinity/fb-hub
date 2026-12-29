@@ -3,8 +3,8 @@
 -- payroll_checks blocks the export when an hourly rate on a paid day (approved time or paid
 -- leave) is below the National Minimum Wage / National Living Wage for the person's age that
 -- day, and warns when the date of birth or the apprenticeship year is unknown.
--- Fixed dates in March and April 2026 (rates from 01/04/2025 and 01/04/2026).
--- Self-rolling-back. success → "MINIMUM WAGE TESTS PASSED (13/13)". Development database only.
+-- Fixed dates in March and April 2026 (rates from 01/04/2025 and 01/04/2026), and the change on 01/04/2027.
+-- Self-rolling-back. success → "MINIMUM WAGE TESTS PASSED (14/14)". Development database only.
 do $t$
 declare
   ua uuid := gen_random_uuid(); ub uuid := gen_random_uuid(); ust uuid := gen_random_uuid();
@@ -239,6 +239,20 @@ begin
     raise exception 'MINIMUM WAGE TEST FAILED: M13 anon can ask'; end if;
   passed := passed + 1;
 
-  raise exception 'MINIMUM WAGE TESTS PASSED (%/13)', passed;
+  -- M14 The April 2027 rates start on 01/04/2027, not a day earlier
+  if exists (
+    select 1 from (values
+      ('adult', date '2000-01-01', false, date '2027-03-31', 1271), ('adult', date '2000-01-01', false, date '2027-04-01', 1321),
+      ('age_18_20', date '2008-01-01', false, date '2027-03-31', 1085), ('age_18_20', date '2008-01-01', false, date '2027-04-01', 1127),
+      ('under_18', date '2010-01-01', false, date '2027-03-31', 800), ('under_18', date '2010-01-01', false, date '2027-04-01', 831),
+      ('apprentice', date '2009-01-01', true, date '2027-03-31', 800), ('apprentice', date '2009-01-01', true, date '2027-04-01', 831)
+    ) x(band, dob, app, d, want)
+    left join lateral private.minimum_wage_on(x.dob, x.app, null, x.d) m on true
+    where m.min_pence is distinct from x.want) then
+    raise exception 'MINIMUM WAGE TEST FAILED: M14 April 2027 rates';
+  end if;
+  passed := passed + 1;
+
+  raise exception 'MINIMUM WAGE TESTS PASSED (%/14)', passed;
 end
 $t$;
