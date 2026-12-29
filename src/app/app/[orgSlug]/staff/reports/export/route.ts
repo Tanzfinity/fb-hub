@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { getWorkspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { deliverReport, formatOr400, reportLabels } from "@/core/report-download";
-import { workforceReportAccess } from "@/core/workforce-reports";
+import { attendanceAt, workforceReportAccess } from "@/core/workforce-reports";
 import { workforcePeriod, workforceSections } from "@/core/workforce-report-file";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +32,8 @@ export async function GET(
     londonToday(),
   );
   const { current } = await getCurrentProperty(ws);
-  const attendanceOn = access.attendance && !!current;
+  const attendanceOn = !!current && attendanceAt(ws, current.id);
+  if (!attendanceOn && !access.training) return new Response(null, { status: 403 });
   const supabase = await createClient();
   const none = Promise.resolve({ data: null, error: null });
   const [attendance, overtime, training, departments] = await Promise.all([

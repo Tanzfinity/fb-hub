@@ -270,6 +270,19 @@ describe("the dish list in the Kitchen", () => {
   });
 });
 
+describe("the inspection pack in the Kitchen", () => {
+  it("is not offered to staff who may record but not manage food safety", async () => {
+    state.not = ["food_safety.manage"];
+    try {
+      const html = await page("kitchen");
+      expect(html).toContain('href="/app/test/food-safety/haccp"');
+      expect(html).not.toContain('href="/app/test/food-safety/records"');
+    } finally {
+      state.not = [];
+    }
+  });
+});
+
 describe("the Restaurant and the Bar", () => {
   it("keep the allergen warning beside the allergen chart", async () => {
     for (const kind of ["restaurant", "bar"] as const) {

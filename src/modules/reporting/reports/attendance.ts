@@ -1,6 +1,6 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
-import { workforceReportAccess } from "@/core/workforce-reports";
+import { attendanceAt, workforceReportAccess } from "@/core/workforce-reports";
 import type { AttendanceRow, OvertimeRow, TrainingRow } from "@/core/workforce-report-file";
 import { formatDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
@@ -21,10 +21,12 @@ export async function buildAttendance(ctx: BuildContext): Promise<ReportFile> {
   const { ws, scope } = ctx;
   const access = workforceReportAccess(ws);
   const supabase = await createClient();
-  const attendanceOn = access.attendance && scope.locations.length > 0;
+  const mine = scope.locations.filter((l) => attendanceAt(ws, l.id));
+  const attendanceOn = mine.length > 0;
+  const notMine = access.attendance && mine.length < scope.locations.length;
   const perLocation = attendanceOn
     ? await Promise.all(
-        scope.locations.map(async (loc) => {
+        mine.map(async (loc) => {
           const [att, over] = await Promise.all([
             supabase.rpc("attendance_summary", {
               p_location: loc.id,
@@ -159,6 +161,7 @@ export async function buildAttendance(ctx: BuildContext): Promise<ReportFile> {
     });
 
   const findings: Finding[] = [];
+  if (notMine) findings.push({ text: t("wholeProperty") });
   if (attendanceOn) {
     findings.push({ text: t("findShifts", { count: shifts }) });
     if (late) findings.push({ text: t("findLate", { count: late }), problem: true });

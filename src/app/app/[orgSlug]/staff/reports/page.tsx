@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ShowMoreRows } from "@/components/ui/show-more";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { DepartmentLimitPage } from "@/components/department-limit";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +12,7 @@ import { Alert, Badge } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { workforceReportAccess } from "@/core/workforce-reports";
+import { attendanceAt, workforceReportAccess } from "@/core/workforce-reports";
 import { workforcePeriod } from "@/core/workforce-report-file";
 import { getCurrentProperty } from "@/core/properties";
 import { displayName, listPeople, listTeam } from "@/core/people";
@@ -60,11 +61,14 @@ export default async function WorkforceReportsPage({
   const today = londonToday();
   const { from, to, clamped } = workforcePeriod(sp, today);
   const org = ws.organisation.id;
+  const { current } = await getCurrentProperty(ws);
+  // Everybody's attendance belongs to whoever runs the whole property, not to a department.
+  const attendanceHere = current ? attendanceAt(ws, current.id) : access.attendance;
   // One report at a time; the list holds only those this person may open.
   const reports = (
     [
-      ["attendance", access.attendance],
-      ["overtime", access.attendance],
+      ["attendance", attendanceHere],
+      ["overtime", attendanceHere],
       ["training", access.training],
       ["cost", access.pay],
       ["payChanges", access.pay],
@@ -78,8 +82,8 @@ export default async function WorkforceReportsPage({
     .filter(([, allowed]) => allowed)
     .map(([key]) => key);
   const view = reports.find((r) => r === sp.report) ?? reports[0];
+  if (!view) return <DepartmentLimitPage title={t("title")} area="report" failed={false} />;
   const supabase = await createClient();
-  const { current } = await getCurrentProperty(ws);
   const verified = ws.user.aal === "aal2";
   const payOk = access.pay && verified;
   const soon = addDays(today, 30);

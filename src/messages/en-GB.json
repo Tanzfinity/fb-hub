@@ -14518,6 +14518,7 @@
       "secOvertime": "Weeks over contracted hours",
       "secTraining": "Training shifts",
       "noOvertime": "Nobody worked over their contracted hours.",
+      "wholeProperty": "Late arrivals, no-shows and hours over contract are only shown for a property you run as a whole.",
       "findShifts": "{count, plural, one {# shift was rostered.} other {# shifts were rostered.}}",
       "findLate": "{count, plural, one {# late arrival.} other {# late arrivals.}}",
       "findEarly": "{count, plural, one {# early finish.} other {# early finishes.}}",
