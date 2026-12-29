@@ -31,6 +31,7 @@ export const SHARED_PAGES: readonly string[] = [
   "/sops",
   "/rota",
   "/requests",
+  "/approvals/requests",
   "/rota/leave",
   "/clock",
   "/rota/timesheets",

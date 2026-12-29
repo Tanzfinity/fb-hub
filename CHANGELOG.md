@@ -8,6 +8,8 @@ No page, permission or record changes, and no migration.
 
 - **One name for each page.** A page has the same name in the menu, in the tabs and at the top. About 20 had two: "Labour & budgets" is now "Staffing levels and rota settings", which is what the page holds, and "Bills and monthly costs" is "Bills".
 - **Pages that were hard to find are in the menus:** Leave and absence, Refusals log, Order list, Event settings and Rooms set-up.
+- **Team requests,** where a manager decides holiday and unavailability, is in HR & Payroll too. It was reached only through Approvals.
+- **The order inside a menu:** Clock in and out first under Time and leave, Waste second under Stock, HR access log under Team.
 - **Two kinds of supplier, two names:** "Stock suppliers" under Food & Beverage and "Approved suppliers" under Safety & Compliance.
 - **Better places:** Departments under Every day, spa Vouchers under the spa's day. In All pages, Finance's inner pages are listed under Finance.
 - **Links about the budget or the forecast** (Home, Today, area pages) open the week plan, where those are typed.

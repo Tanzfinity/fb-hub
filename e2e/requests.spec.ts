@@ -108,9 +108,7 @@ test("Requests: holiday, unavailability, question and answer, review", async ({ 
 
   await test.step("the owner asks a question with an internal note from the review page", async () => {
     await page.goto(`/app/${slug}/approvals/requests`);
-    await expect(
-      page.getByRole("heading", { name: "Holiday and unavailability requests" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Team requests" })).toBeVisible();
     const item = page.getByRole("listitem").filter({ hasText: "09:00–13:00" });
     await item.locator("summary").filter({ hasText: "note" }).click();
     await item.getByLabel("Note for the person").fill("Could you do the afternoon instead?");

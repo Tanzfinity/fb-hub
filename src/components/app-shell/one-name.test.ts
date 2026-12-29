@@ -57,6 +57,7 @@ const PAGES: [string, string][] = [
   ["weekPlan", "rota.weekPlan.title"],
   ["labour", "rota.planning.title"],
   ["requests", "requests.title"],
+  ["teamRequests", "requests.review.title"],
   ["leave", "rota.leave.title"],
   ["clock", "time.clock.title"],
   ["timesheets", "time.sheets.title"],

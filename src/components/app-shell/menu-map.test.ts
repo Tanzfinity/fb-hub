@@ -102,7 +102,7 @@ describe("the menus", () => {
         "Food & Beverage",
         "Service: Restaurant, Kitchen, Bar & drinks, Prep list, 86 board, Refusals log",
         "Menus and allergens: Recipes & allergens, Allergy check, Staff menus, Recipe costing",
-        "Stock: Stock & ordering, Order list, Stock deliveries, Stocktakes, Waste, Stock suppliers",
+        "Stock: Stock & ordering, Waste, Order list, Stock deliveries, Stocktakes, Stock suppliers",
       ],
       [
         "Events",
@@ -117,9 +117,9 @@ describe("the menus", () => {
       [
         "HR & Payroll",
         "Rota: Rota, Week plan, Staffing levels and rota settings",
-        "Time and leave: My requests, Leave and absence, Clock in and out, Timesheets, Absence report",
-        "Team: Staff, New starters, Skills matrix, Qualifications",
-        "Payroll: Pay & payroll, Sickness cost, HR access log",
+        "Time and leave: Clock in and out, My requests, Timesheets, Team requests, Leave and absence, Absence report",
+        "Team: Staff, New starters, Skills matrix, Qualifications, HR access log",
+        "Payroll: Pay & payroll, Sickness cost",
       ],
       [
         "Finance",
@@ -152,6 +152,7 @@ describe("the menus", () => {
     ["/events/settings", ["events"], ["events.manage"]],
     ["/housekeeping/setup", ["housekeeping"], ["housekeeping.manage"]],
     ["/rota/leave", ["rota"], ["rota.manage"]],
+    ["/approvals/requests", ["rota"], ["rota.manage"]],
     ["/stock/costing", ["stock", "allergens"], ["stock.manage"]],
     ["/stock/deliveries", ["stock"], ["stock.count", "stock.manage"]],
     ["/stock/stocktakes", ["stock"], ["stock.count", "stock.manage"]],

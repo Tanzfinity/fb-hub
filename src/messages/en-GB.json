@@ -1107,7 +1107,8 @@
         "refusals": "Refusals log",
         "stockOrder": "Order list",
         "eventSettings": "Event settings",
-        "roomsSetup": "Rooms set-up"
+        "roomsSetup": "Rooms set-up",
+        "teamRequests": "Team requests"
       },
       "integrations": "Integrations",
       "lines": {
@@ -1199,7 +1200,8 @@
         "refusals": "Sales refused, with the reason",
         "stockOrder": "What to buy and from whom",
         "eventSettings": "Templates, prices and online form",
-        "roomsSetup": "Rooms, types and cleaning rules"
+        "roomsSetup": "Rooms, types and cleaning rules",
+        "teamRequests": "Holiday and unavailability to decide"
       },
       "close": "Close menu",
       "tiles": "Areas",
@@ -3818,7 +3820,7 @@
     },
     "declined": "Declined. They have been told.",
     "review": {
-      "title": "Holiday and unavailability requests",
+      "title": "Team requests",
       "description": "Requests from the people you manage, with who else is off, their shifts and busy days.",
       "back": "Approvals",
       "link": "Review with cover and filters",

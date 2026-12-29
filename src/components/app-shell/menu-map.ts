@@ -144,6 +144,7 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
         key: "stock",
         pages: [
           { key: "stock", path: "/stock" },
+          { key: "waste", path: "/stock/waste", show: stock },
           {
             key: "stockOrder",
             path: "/stock/order",
@@ -151,7 +152,6 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
           },
           { key: "deliveries", path: "/stock/deliveries", show: stock },
           { key: "stocktakes", path: "/stock/stocktakes", show: stock },
-          { key: "waste", path: "/stock/waste", show: stock },
           { key: "suppliers", path: "/stock/suppliers" },
         ],
       },
@@ -264,10 +264,12 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
       {
         key: "time",
         pages: [
-          { key: "requests", path: "/requests" },
-          { key: "leave", path: "/rota/leave", show: planner },
           { key: "clock", path: "/clock" },
+          { key: "requests", path: "/requests" },
           { key: "timesheets", path: "/rota/timesheets" },
+          // Where a manager decides what the team asked for; also reached from Approvals.
+          { key: "teamRequests", path: "/approvals/requests", show: planner },
+          { key: "leave", path: "/rota/leave", show: planner },
           { key: "absence", path: "/rota/absence", show: planner },
         ],
       },
@@ -286,6 +288,11 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             path: "/staff/competency",
             show: (g) => g.modules.has("staff") && g.can("staff.view"),
           },
+          {
+            key: "hrLog",
+            path: "/staff/hr-log",
+            show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("audit.view"),
+          },
         ],
       },
       {
@@ -300,11 +307,6 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
               g.modules.has("hr_pay") &&
               g.modules.has("rota") &&
               g.can("pay.manage"),
-          },
-          {
-            key: "hrLog",
-            path: "/staff/hr-log",
-            show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("audit.view"),
           },
         ],
       },

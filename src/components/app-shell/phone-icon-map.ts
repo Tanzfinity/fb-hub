@@ -139,6 +139,7 @@ export const PAGE_ICONS: Record<string, PhoneIconKey> = {
   weekPlan: "weekplan",
   labour: "budgets",
   requests: "requests",
+  teamRequests: "tasks",
   leave: "sun",
   clock: "clock",
   timesheets: "timesheet",
