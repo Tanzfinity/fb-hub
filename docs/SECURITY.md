@@ -365,7 +365,7 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 
 ## 1ao. Small fixes (23/12/2026; live 23/12/2026)
 
-- **Email addresses:** read colleagues' addresses only through `staff_emails()` (`private.can_see_staff_emails`: a management- or supervisor-grade key). Never use an address as a name; use `private.person_name()`. The column's SELECT grant goes in release 2; after that, any new `profiles` column needs its own column grant.
+- **Email addresses:** read colleagues' addresses only through `staff_emails()` (`private.can_see_staff_emails`: a management- or supervisor-grade key). Never use an address as a name; use `private.person_name()`. The column's SELECT grant is gone in release 2 (`20270115100010`, not live yet); any new `profiles` column needs its own column grant.
 - **Equipment departments:** `fs_equipment_departments()` is a signed-in definer function limited to equipment the caller may already read. A department changes who is told, not who can read.
 - **Spa blocks:** `spa_edit_block` needs `spa.block` where the block is, runs under the spa diary lock and requires `p_seen` (SP409 when stale). Refusals do not say whether a block exists.
 - Suites: `spa_department_access_test`, `department_rota_privacy_test`, `department_events_hk_test`, `department_action_centre_test`, `department_other_limits_test`, `checklist_departments_test`, `spa_diary_board_test`, `department_alerts_match_test`, `department_security_fixes_test`, `department_audits_food_safety_test`, `records_without_owner_test`.

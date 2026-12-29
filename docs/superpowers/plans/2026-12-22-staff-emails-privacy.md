@@ -63,7 +63,7 @@ Rollback: `docs/rollback/2026-12-23-staff-emails.sql`.
 
 ### Release 2: close it (proposed SQL, not a migration yet)
 
-6. [ ] Migration, no earlier than step 5 allows:
+6. [x] Written 29/12/2026 as `20270115100010` (not live yet; needs your go-ahead):
 
    ```sql
    -- A column cannot be taken out of a whole-table grant, so take the table's away and give the rest back.
@@ -73,7 +73,7 @@ Rollback: `docs/rollback/2026-12-23-staff-emails.sql`.
    ```
 
    `table_grants_test.sql` then records the new state. A column added to `profiles` later needs its own grant.
-7. [ ] Rollback file: `grant select (email) on public.profiles to authenticated;`.
+7. [x] Rollback file `docs/rollback/2026-12-29-staff-emails-release-2.sql`: `grant select (email) on public.profiles to authenticated;`.
 
 Tried on a local copy on 23/12/2026: the suites and the main pages for each kind of role work with this SQL applied.
 `staff_emails_test.sql` (E7) applies the same SQL inside its own rolled-back transaction, so CI keeps proving it.
