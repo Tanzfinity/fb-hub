@@ -118,7 +118,7 @@ begin
     execute format('select md5(coalesce(string_agg(x::text, chr(10) order by x::text), '''')) from %s x', k.t) into v;
     if v <> (select h from before_all where t = k.t) then raise exception 'HR SPEAK UP TEST FAILED: R3 % changed', k.t; end if;
   end loop;
-  select id into c from private.hr_cases where nameless;
+  select id into c from private.hr_cases where nameless and organisation_id = org_a;
   for k in select cl.oid::regclass::text t, cl.relname from pg_class cl where cl.relnamespace = 'private'::regnamespace and cl.relkind = 'r' and cl.relname ~ '^hr_case' and cl.relname <> 'hr_case_tries' loop
     execute format('select string_agg(x::text, chr(10)) from %s x where %s = %L', k.t, case when k.relname = 'hr_cases' then 'id' else 'case_id' end, c) into v;
     if v like '%' || us || '%' or v like '%Leah%' or v like '%' || ms || '%' or v like '%' || f || '%' or v like '%' || v2 || '%' or v like '%' || replace(v2, '-', '') || '%'
