@@ -47,7 +47,7 @@ export async function ListeningSetup({
       description={t("hint")}
       className="scroll-mt-24"
     >
-      <ActionForm action={saveListening} className={PART}>
+      <ActionForm key={JSON.stringify(parts)} action={saveListening} className={PART}>
         <input type="hidden" name="orgSlug" value={slug} />
         <fieldset disabled={!canEdit} className="grid min-w-0 gap-3 md:grid-cols-2">
           <legend className="sr-only">{t("switches")}</legend>
@@ -67,7 +67,18 @@ export async function ListeningSetup({
           <SubmitButton className="self-start max-md:w-full">{t("saveSwitches")}</SubmitButton>
         ) : null}
       </ActionForm>
-      <ActionForm action={saveListeningChoices} className={PART}>
+      <ActionForm
+        key={JSON.stringify([
+          s.dpia.surveys,
+          s.parts.surveys,
+          s.survey_min_answers,
+          s.survey_written,
+          s.thanks_seen_by,
+          s.help_lines,
+        ])}
+        action={saveListeningChoices}
+        className={PART}
+      >
         <input type="hidden" name="orgSlug" value={slug} />
         <input type="hidden" name="seen" value={version} />
         <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-4">

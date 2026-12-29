@@ -154,6 +154,8 @@ begin
   end loop;
   v := pg_temp.r(uk, format('select public.hr_hire(%L, %s, null, %L, %L, %L)', x, (select version from private.hr_applicants where id = x), r_staff, encode(extensions.gen_random_bytes(32), 'hex'), words));
   if v not like 'ERR 42501%' then raise exception 'HR HIRING REVIEW FAILED: V8 without people.manage %', v; end if;
+  v := pg_temp.r(ug, format('select public.hr_hire(%L, %s, null, %L, %L, %L)', x, (select version from private.hr_applicants where id = x), r_staff, encode(extensions.gen_random_bytes(32), 'hex'), words));
+  if v <> 'invited' then raise exception 'HR HIRING REVIEW FAILED: V8 a role they may give %', v; end if;
   passed := passed + 1;
   raise exception 'HR HIRING REVIEW TESTS PASSED (%/8)', passed;
 end;
