@@ -6852,7 +6852,7 @@
       "nameless": {
         "label": "Keep my name out of it",
         "hint": "You get a code to read the answer. We can ask you less",
-        "truth": "We keep the day, but not your name, your phone or the time. Your own words can still give you away: leave out what only you would know."
+        "truth": "With the report we keep the day, but not your name, your phone or the time. Your own words can still give you away: leave out what only you would know."
       },
       "send": "Send to {name}",
       "sendNobody": "Choose who should read it",
@@ -6876,7 +6876,7 @@
         "tell": "The person who reads it can tell somebody else.",
         "ask": "The person it is about can ask your employer for the information held about them. Some of what you write may then be shown to them.",
         "words": "Without your name, your words can still show who you are.",
-        "logs": "The companies that run the app's computers keep technical records for a time, for example that a phone used the app. Your employer doesn't see them in the app."
+        "logs": "The companies that run the app's computers keep technical records for a time. They can show that your account or phone used this page, and when. Your employer doesn't see them in the app."
       },
       "mine": {
         "title": "What you sent",

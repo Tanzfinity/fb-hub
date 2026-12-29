@@ -75,7 +75,7 @@ function RemoveForm({
       {Object.entries(fields).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
-      <SubmitButton variant="ghost" className="px-3">
+      <SubmitButton variant="ghost" className="self-start px-3 max-md:-ml-3">
         <span>
           {label}
           {name ? <span className="sr-only">, {name}</span> : null}
