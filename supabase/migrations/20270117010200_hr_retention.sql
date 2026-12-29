@@ -150,7 +150,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v_org uuid; v_id uuid;
 begin
   select m.organisation_id into v_org from public.memberships m where m.id = p_membership;
-  if v_org is null or not private.hr_can(v_org, 'hr.view') or not private.can_manage_member(p_membership, 'hr.view') then
+  if v_org is null or not private.hr_can_person(p_membership, 'hr.view') then
     raise exception 'You cannot do this for this person.' using errcode = '42501';
   end if;
   if char_length(btrim(coalesce(p_reason, ''))) not between 3 and 300 then
@@ -173,8 +173,7 @@ language plpgsql security definer set search_path = '' as $$
 declare h private.hr_holds;
 begin
   select * into h from private.hr_holds where id = p_id for update;
-  if h.id is null or h.kind is not null or not private.hr_can(h.organisation_id, 'hr.view')
-     or not private.can_manage_member(h.membership_id, 'hr.view') then
+  if h.id is null or h.kind is not null or not private.hr_can_person(h.membership_id, 'hr.view') then
     raise exception 'You cannot do this for this person.' using errcode = '42501';
   end if;
   if h.released_at is not null then return; end if;
@@ -198,7 +197,7 @@ begin
           left join public.profiles p on p.id = m.user_id
           left join public.profiles b on b.id = h.held_by
           where h.organisation_id = p_org and h.kind is null and h.released_at is null
-            and h.membership_id in (select private.rls_manageable_members('hr.view')));
+            and h.membership_id in (select private.rls_hr_people('hr.view')));
 end;
 $$;
 

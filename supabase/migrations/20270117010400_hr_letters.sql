@@ -144,7 +144,7 @@ language plpgsql stable security definer set search_path = '' as $$
 declare v_org uuid;
 begin
   select m.organisation_id into v_org from public.memberships m where m.id = p_membership;
-  if v_org is null or not private.hr_can(v_org, 'hr.view') or not private.can_manage_member(p_membership, 'hr.view') then
+  if v_org is null or not private.hr_can_person(p_membership, 'hr.view') then
     raise exception 'You cannot open letters of this person.' using errcode = '42501';
   end if;
   return v_org;
@@ -295,7 +295,7 @@ begin
   from private.hr_letters l
   join public.memberships m on m.id = l.membership_id
   left join public.profiles p on p.id = m.user_id
-  where l.organisation_id = p_org and l.membership_id in (select private.rls_manageable_members('hr.view'));
+  where l.organisation_id = p_org and l.membership_id in (select private.rls_hr_people('hr.view'));
   perform private.hr_log(p_org, null, 'view_letter_list', null);
   return v_out;
 end;
@@ -315,7 +315,7 @@ begin
           left join public.staff_profiles s on s.membership_id = m.id
           where m.organisation_id = p_org and m.deleted_at is null and (m.ends_on is null or m.ends_on >= private.org_today(p_org))
             and s.employment_type is distinct from 'agency'
-            and m.id in (select private.rls_manageable_members('hr.view'))
+            and m.id in (select private.rls_hr_people('hr.view'))
             and not exists (select 1 from private.hr_letters l where l.membership_id = m.id and l.kind = 'contract' and l.state = 'signed')
             and not exists (select 1 from private.staff_documents d where d.membership_id = m.id and d.kind = 'contract'));
 end;
