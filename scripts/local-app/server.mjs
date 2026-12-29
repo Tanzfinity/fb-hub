@@ -239,6 +239,54 @@ async function storageRequest(request, url, body, entry, timing) {
   }
 }
 
+/** The Edge Function applicant-file: its real code, with the service role's two functions and this stand-in's storage. */
+async function applicantFile(request, url, body, entry, timing) {
+  Object.assign(entry, { type: "function", name: "applicant-file" });
+  const { handleFile } = await import("../../supabase/functions/_shared/applicant-file/handler.ts");
+  const service = { role: "service_role" };
+  const as = (work) =>
+    restPool.transaction(
+      async (query) => {
+        await impersonate(query, schema, service, { method: "POST", path: "/", headers: {} });
+        return work(query);
+      },
+      { timing },
+    );
+  const answer = await handleFile(
+    new Request(url, {
+      method: request.method,
+      headers: Object.fromEntries(
+        Object.entries(request.headers).filter(([k]) => /^(x-|content-)/.test(k)),
+      ),
+      body: request.method === "POST" ? body : undefined,
+    }),
+    {
+      claim: async (ticket) =>
+        JSON.parse(
+          (await as((q) => q("select public.applicant_file_claim($1)", [ticket]))).rows[0][0] ??
+            "null",
+        ),
+      upload: (path, bytes) =>
+        as((q) =>
+          storage.handle(q, {
+            method: "POST",
+            path: `object/applicant-files/${path}`,
+            headers: { "content-type": "application/pdf" },
+            body: Buffer.from(bytes),
+            claims: service,
+          }),
+        ),
+      stored: (id) => as((q) => q("select public.applicant_file_stored($1)", [id])),
+      log: () => {},
+    },
+  );
+  return {
+    status: answer.status,
+    headers: { "content-type": "application/json" },
+    text: await answer.text(),
+  };
+}
+
 /** /__local/*: used by ctl.mjs and by preload.mjs in the app's server. */
 async function control(request, url, body) {
   const action = url.pathname.slice("/__local/".length);
@@ -299,7 +347,12 @@ const server = http.createServer(async (request, response) => {
       });
     }
 
-    const service = { "/rest/v1/": rest, "/auth/v1/": authRequest, "/storage/v1/": storageRequest };
+    const service = {
+      "/rest/v1/": rest,
+      "/auth/v1/": authRequest,
+      "/storage/v1/": storageRequest,
+      "/functions/v1/applicant-file": applicantFile,
+    };
     const handler = Object.entries(service).find(([prefix]) =>
       url.pathname.startsWith(prefix),
     )?.[1];

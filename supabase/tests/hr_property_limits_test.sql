@@ -302,7 +302,8 @@ begin
   if v = '' then npass := npass + 1; else fails := fails || ('L21 same answer:' || v); end if;
 
   -- L22 Hiring: with hr.hire, vacancies and applicants of the hotel but not of the inn; a new starter's papers follow the person.
-  update private.hr_settings set parts_on = array_append(parts_on, 'applicants'), dpia = dpia || jsonb_build_object('applicants', d) where organisation_id = org and not 'applicants' = any (parts_on);
+  insert into private.hr_settings as h (organisation_id, parts_on, dpia) values (org, '{applicants}', jsonb_build_object('applicants', jsonb_build_object('on', d)))
+  on conflict (organisation_id) do update set parts_on = array_append(h.parts_on, 'applicants'), dpia = h.dpia || excluded.dpia;
   insert into public.role_permissions (organisation_id, role_id, permission_key) values (org, r_hr, 'hr.hire') on conflict do nothing;
   v := '';
   for who in select * from (values (loc, 'okokok'), (loc2, 'ERR:P0002ERR:P0002ok')) x(l, expected) loop

@@ -185,7 +185,7 @@ create function private.hr_is_starter(p_membership uuid)
 returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.memberships m where m.id = p_membership and m.status = 'active' and m.deleted_at is null and m.ends_on is null
-    and m.starts_on >= private.org_today(m.organisation_id) - 90);
+    and m.starts_on >= private.org_today(m.organisation_id) - 90 and private.hr_part_on(m.organisation_id, 'applicants'));
 $$;
 create function private.hr_starter_steps(p_membership uuid)
 returns jsonb
@@ -207,6 +207,16 @@ begin
   r := private.hr_starter_steps(v_me);
   -- a draft is HR's own business until it is sent
   return r || jsonb_build_object('open', true, 'membership_id', v_me, 'contract', nullif(r ->> 'contract', 'draft'));
+end;
+$$;
+
+-- "Me" shows a line only for a page that has something for this person.
+do $$
+declare d text := pg_catalog.pg_get_functiondef('public.hr_my_pages(uuid)'::regprocedure); o constant text := '''accidents'', public.hr_my_accidents(p_org));';
+begin
+  if position(o in d) = 0 or position('hr_is_starter' in d) > 0 then raise exception 'hr_my_pages is not the expected version; nothing changed.'; end if;
+  execute replace(d, o, '''accidents'', public.hr_my_accidents(p_org),
+    ''interviews'', jsonb_array_length(public.hr_my_interviews(p_org)), ''starter'', private.hr_is_starter(private.my_membership(p_org)));');
 end;
 $$;
 

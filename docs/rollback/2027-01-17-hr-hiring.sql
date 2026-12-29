@@ -12,6 +12,10 @@ begin
   d := pg_catalog.pg_get_functiondef('public.accept_invitation(text)'::regprocedure); o := E'\n  perform private.hr_joined(v_inv.id, v_membership);';
   if position(o in d) = 0 then raise exception 'accept_invitation is not the expected version; nothing changed.'; end if;
   execute replace(d, o, '');
+  d := pg_catalog.pg_get_functiondef('public.hr_my_pages(uuid)'::regprocedure);
+  o := E',\n    ''interviews'', jsonb_array_length(public.hr_my_interviews(p_org)), ''starter'', private.hr_is_starter(private.my_membership(p_org))';
+  if position(o in d) = 0 then raise exception 'hr_my_pages is not the expected version; nothing changed.'; end if;
+  execute replace(d, o, '');
   delete from private.hr_starter_papers;                 -- queues the files
   d := pg_catalog.pg_get_functiondef('public.storage_purge_due(integer)'::regprocedure);
   o := E'\n    and not (q.bucket_id = ''staff-docs'' and exists (select 1 from private.hr_starter_papers s where s.path = q.path))';
