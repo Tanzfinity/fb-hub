@@ -9,6 +9,9 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) =>
     createTranslator({ locale: "en-GB", messages, namespace: namespace as "allergens" }),
 }));
+vi.mock("@/core/tenancy", () => ({
+  can: (ws: Workspace, permission: "allergens.manage") => ws.permissions.has(permission),
+}));
 vi.mock("../data", () => ({
   loadCheckDishes: async () => ({ dishes: [], failed: false }),
   loadMenus: async () => ({ menus: [], failed: false }),
@@ -19,7 +22,10 @@ import { EventDietaryCheck } from "./event-dietary-check";
 const page = async (permissions: string[]) =>
   renderToStaticMarkup(
     await EventDietaryCheck({
-      ws: { organisation: { slug: "test" }, permissions: new Set(permissions) } as Workspace,
+      ws: {
+        organisation: { slug: "test" },
+        permissions: new Set(permissions),
+      } as unknown as Workspace,
       lines: [{}] as never,
       action: "/sheet",
       menuId: undefined,
