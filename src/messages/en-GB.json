@@ -8383,7 +8383,7 @@
       "hiringOff": "Switch on applicants in HR set-up first.",
       "notYours": "You need another permission for this. Ask somebody who has it.",
       "sent": "What was sent",
-      "sentHint": "No names, pay or personal details are kept here. Only counts, times and results.",
+      "sentHint": "No copy of what was sent is kept here: only counts, times and results. A name shows only where a line was refused.",
       "sentNone": "Nothing was sent yet",
       "seeAll": "See all",
       "words": {
@@ -8421,7 +8421,7 @@
       "refusedTitle": "Refused",
       "noName": "Name not shown",
       "refusal": {
-        "no_payroll_number": "No payroll number. Open to correct",
+        "no_payroll_number": "No payroll number",
         "unknown_person": "They don't know this person",
         "missing_detail": "A detail is missing",
         "not_accepted": "They didn't accept it",
@@ -8466,7 +8466,7 @@
       "accept": "Accept",
       "turnDown": "Turn down",
       "layoutTitle": "File layout",
-      "layoutHint": "Show this to the company. The same columns in CSV and JSON, one row for each person or vacancy, up to {rows} rows.",
+      "layoutHint": "Show this to the company. The same columns in CSV and JSON, one row for each person or vacancy, up to {rows, number} rows.",
       "version": "Version {n}",
       "column": "Column",
       "detail": "What it is",

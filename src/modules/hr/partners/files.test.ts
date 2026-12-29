@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { HR_KINDS, HR_SHAPE } from "@/core/integrations/hr/shape";
+import { HR_KINDS, HR_SHAPE, SHAPE_VERSION } from "@/core/integrations/hr/shape";
 import { parseCsv } from "@/lib/spreadsheet-parse";
 import {
   exampleFile,
@@ -204,4 +205,14 @@ describe("the examples", () => {
       });
     }
   });
+});
+
+it("the published page has every column of every kind, in order, and this version", () => {
+  const page = readFileSync("docs/integrations/HR_PARTNER_FORMAT.md", "utf8");
+  expect(page).toContain(`version ${SHAPE_VERSION}\n`);
+  for (const kind of HR_KINDS) {
+    const part = page.split(`(\`${kind}\`)`)[1]!.split("\n## ")[0]!;
+    const columns = [...part.matchAll(/^\| `(\w+)`/gm)].map((m) => m[1]);
+    expect(columns).toEqual([...HR_SHAPE[kind].out, ...HR_SHAPE[kind].in].map((f) => f.key));
+  }
 });

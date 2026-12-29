@@ -30,6 +30,7 @@ _Created 08/12/2026 (agent A5, Integrations). Update it whenever an integration,
 | 13 | Monitoring (error tracking) | Not implemented (structured logs only) | Provider DSN or key | Provider plan | Sentry free tier listed, commercial terms unverified (BUDGET.md) |
 | 14 | Supabase compute and plan | Free plan in use; awaiting paid provider | Owner's Supabase account | Supabase Pro and a compute size | Pro ~US$25/month (BUDGET.md, indicative); compute size unknown |
 | 15 | Commercial hosting | Vercel Hobby (owner testing only); awaiting paid provider | Owner's Vercel account | Vercel Pro or a verified alternative | ~US$20/user/month (BUDGET.md, indicative) |
+| 17 | HR partners (payroll, pension, job adverts, applicants, health cover) | Framework, files and practice companies implemented, disabled; every real company awaiting partnership | Per company, in Vault | Unknown | Unknown, check before activation |
 
 ## The configuration switches
 
@@ -238,3 +239,19 @@ In that order: once the second step is done, reports without the value are dropp
 - **Explanations (R3, built 11/12/2026, migration 003900 applied to live 11/12/2026; budget £0, so live AI is off):** Console → Regulatory → Explanations, "Analyse waiting versions". Practice mode is free and needs nothing. Live AI needs, in order: owner approval of a monthly amount recorded in BUDGET.md; the AI Core live switches (§ AI Core: provider key, live flag, `AI_CORE_RUN_SECRET`, kill switch off); then `private.app_settings.reg_ai_monthly_budget_pence` set to that amount in pence. Each press explains up to 3 versions live; the database refuses a record that would go over the month's budget.
 - **Sources:** `docs/regulatory/sources.md` (what each is, why, test-fetch results); Library candidates in `docs/regulatory/library/`.
 
+## 17. HR partners: payroll, pension, job adverts, applicants, health cover
+
+- **What exists:** one common layout ([HR_PARTNER_FORMAT.md](integrations/HR_PARTNER_FORMAT.md)), files both ways, allowed details chosen one by one, a queue with retries, a box for what comes in, and five practice companies (`mock_*`) with made-up people. Page: Settings → Integrations → HR connections.
+- **State:** nothing real. No company was chosen, contacted or tested. Files work without any of the switches. Practice needs `integrations_enabled` and `integrations_allow_mocks`, and the practice provider switched on.
+- **Credentials / plan / cost:** unknown, check before activation.
+- **Before any real company, in this order:**
+  1. The owner approves the company and any cost (`docs/BUDGET.md`).
+  2. A signed data processing agreement, a place in the sub-processor list, a privacy notice that names the kind of company, and a DPIA for payroll, pension and health cover. A solicitor checks them.
+  3. A security review of the company and of its provider code.
+  4. A provider in `src/core/integrations/providers` that maps the common layout to the company's own names. It must send each line's key, and the company must treat a repeated key as the same line: after a time-out the line is sent again. If the company can't do that, a line can arrive twice, so don't connect it.
+  5. The provider puts the site address before `link`: the database keeps only the path.
+  6. A trial with made-up people on the company's own test system. For payroll, a payroll professional checks that a file loads and that the sums agree.
+  7. A row in `private.integration_providers` with `is_mock = false` and `enabled = false`, by a new migration. Then the owner switches it on.
+- **Verification:** suites `hr_partners_test`, `hr_partner_send_test`, `integrations_framework_test`, `integrations_sync_jobs_test`; then one business, one small batch, and compare the counts.
+- **Deactivation:** set the provider's `enabled` to false (all businesses), or Disconnect on the page (one business). Waiting lines are cancelled and the credential is deleted. What the company already holds is theirs to delete: the business must ask them.
+- **Fallback:** the same data as a file.
