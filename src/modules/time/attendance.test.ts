@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   breakMinutes,
   entryFlags,
+  noShowActions,
   noShows,
   paidMinutes,
   scheduledMinutes,
@@ -145,5 +146,39 @@ describe("no-shows", () => {
         (s) => s.id,
       ),
     ).toEqual(["s3"]);
+  });
+});
+
+describe("what a manager is offered for a shift nobody clocked in for", () => {
+  const who = {
+    nowIso: now,
+    me: "boss",
+    canAdd: new Set(["s1"]),
+    canRecordFor: new Set(["p1"]),
+  };
+
+  it("both actions once the shift is over and the person is theirs", () => {
+    expect(noShowActions(shift, who)).toEqual({ worked: true, absence: true });
+  });
+  it("nothing while the shift is still on", () => {
+    expect(noShowActions(shift, { ...who, nowIso: "2026-12-07T12:00:00Z" })).toEqual({
+      worked: false,
+      absence: false,
+    });
+  });
+  it("nothing for somebody they do not manage", () => {
+    expect(noShowActions(shift, { ...who, canAdd: new Set(), canRecordFor: new Set() })).toEqual({
+      worked: false,
+      absence: false,
+    });
+  });
+  it("only the time for a person lent to them, whose absence belongs to their own manager", () => {
+    expect(noShowActions(shift, { ...who, canRecordFor: new Set() })).toEqual({
+      worked: true,
+      absence: false,
+    });
+  });
+  it("nothing for their own shift", () => {
+    expect(noShowActions(shift, { ...who, me: "p1" })).toEqual({ worked: false, absence: false });
   });
 });

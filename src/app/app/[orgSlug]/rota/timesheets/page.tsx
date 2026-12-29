@@ -12,13 +12,14 @@ import { Input, Label, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { RowPanel } from "@/components/forms/row-panel";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { listTeam } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
 import { formatPence } from "@/core/money";
 import { createClient } from "@/lib/supabase/server";
 import { parseWeek, weekBounds } from "@/modules/rota/week";
-import { hm, missedClockOut, type Flag } from "@/modules/time/attendance";
+import { hm, missedClockOut, noShowActions, type Flag } from "@/modules/time/attendance";
 import {
   addEntry,
   addTimeForShift,
@@ -94,34 +95,36 @@ export default async function TimesheetsPage({
   // Taking back an approval needs pay access; the database asks for two-step sign-in as well.
   const mayReopen = can(ws, "pay.manage");
   const canReopen = mayReopen && ws.user.aal === "aal2";
-  const [data, rotaCost, clockedCost, fromRota, bandsRes, photos, exportsRes] = await Promise.all([
-    loadTimesheetWeek(ws, current.id, monday),
-    showCost ? supabase.rpc("labour_cost", costArgs) : null,
-    showCost ? supabase.rpc("labour_cost_actual", costArgs) : null,
-    // Finished published shifts and whether a timesheet would be created (preview only).
-    supabase.rpc("rota_timesheet_candidates", { p_location: current.id, p_week: monday }),
-    // Under-18 bands, for the break warning (rota managers only; never a date of birth).
-    can(ws, "rota.manage")
-      ? supabase.rpc("rota_young_workers", {
-          p_org: ws.organisation.id,
-          p_from: monday,
-          p_to: addDays(monday, 6),
-        })
-      : Promise.resolve({
-          data: [] as { membership_id: string; from_date: string; to_date: string }[],
-          error: null,
-        }),
-    // Tablet photos (or "No photo") for each clock event.
-    loadClockPhotos(ws.organisation.id, current.id, week.startIso, week.endIso),
-    // Approved time that is already in a payroll download, to say so before it is reopened.
-    canReopen
-      ? supabase.rpc("timesheet_exports", {
-          p_location: current.id,
-          p_from: monday,
-          p_to: addDays(monday, 6),
-        })
-      : null,
-  ]);
+  const [data, rotaCost, clockedCost, fromRota, bandsRes, photos, exportsRes, team] =
+    await Promise.all([
+      loadTimesheetWeek(ws, current.id, monday),
+      showCost ? supabase.rpc("labour_cost", costArgs) : null,
+      showCost ? supabase.rpc("labour_cost_actual", costArgs) : null,
+      // Finished published shifts and whether a timesheet would be created (preview only).
+      supabase.rpc("rota_timesheet_candidates", { p_location: current.id, p_week: monday }),
+      // Under-18 bands, for the break warning (rota managers only; never a date of birth).
+      can(ws, "rota.manage")
+        ? supabase.rpc("rota_young_workers", {
+            p_org: ws.organisation.id,
+            p_from: monday,
+            p_to: addDays(monday, 6),
+          })
+        : Promise.resolve({
+            data: [] as { membership_id: string; from_date: string; to_date: string }[],
+            error: null,
+          }),
+      // Tablet photos (or "No photo") for each clock event.
+      loadClockPhotos(ws.organisation.id, current.id, week.startIso, week.endIso),
+      // Approved time that is already in a payroll download, to say so before it is reopened.
+      canReopen
+        ? supabase.rpc("timesheet_exports", {
+            p_location: current.id,
+            p_from: monday,
+            p_to: addDays(monday, 6),
+          })
+        : null,
+      listTeam(ws),
+    ]);
   const exportedAt = new Map((exportsRes?.data ?? []).map((x) => [x.entry_id, x.exported_at]));
   const youngOn = (membershipId: string, day: string) =>
     (bandsRes.data ?? []).some(
@@ -132,6 +135,15 @@ export default async function TimesheetsPage({
   const fromRotaFailed = didFail(fromRota.error);
   const candidates = fromRota.error ? [] : (fromRota.data ?? []);
   const toCreate = candidates.filter((c) => c.state === "create");
+  // Offered for a missing clock-in: only what the database will accept from this person.
+  const mayRecordAbsence = ws.enabledModules.has("rota") && can(ws, "rota.manage");
+  const forNoShow = {
+    me: ws.membershipId,
+    canAdd: new Set(toCreate.map((c) => c.shift_id)),
+    canRecordFor: new Set(
+      mayRecordAbsence ? team.filter((m) => m.inReach).map((m) => m.membershipId) : [],
+    ),
+  };
   const alreadyDone = candidates.length - toCreate.length;
   const costFailed = didFail(rotaCost?.error ?? null) || didFail(clockedCost?.error ?? null);
   const costDays =
@@ -354,51 +366,52 @@ export default async function TimesheetsPage({
           tone="cream"
         >
           <ul className="border-border divide-border divide-y border-t">
-            {data.noShows.map((s) => (
-              <li key={s.id} className="px-5 py-2">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1 basis-60 font-semibold">
-                    {data.names.get(s.membershipId ?? "") ?? tr("someone")} ·{" "}
-                    {formatDate(local(s.startsAt).slice(0, 10))} {hhmm(s.startsAt)}–{hhmm(s.endsAt)}
-                  </span>
-                  {s.endsAt < nowIso && s.membershipId !== ws.membershipId ? (
-                    <ActionForm action={addTimeForShift}>
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="shiftId" value={s.id} />
-                      <SubmitButton variant="secondary">{t("workedIt")}</SubmitButton>
-                    </ActionForm>
-                  ) : null}
-                  {ws.enabledModules.has("rota") &&
-                  can(ws, "rota.manage") &&
-                  s.membershipId &&
-                  s.membershipId !== ws.membershipId ? (
-                    <>
-                      <ActionForm action={recordNoShow}>
+            {data.noShows.map((s) => {
+              const offer = noShowActions(s, { ...forNoShow, nowIso });
+              return (
+                <li key={s.id} className="px-5 py-2">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 flex-1 basis-60 font-semibold">
+                      {data.names.get(s.membershipId ?? "") ?? tr("someone")} ·{" "}
+                      {formatDate(local(s.startsAt).slice(0, 10))} {hhmm(s.startsAt)}–
+                      {hhmm(s.endsAt)}
+                    </span>
+                    {offer.worked ? (
+                      <ActionForm action={addTimeForShift}>
                         <input type="hidden" name="orgSlug" value={slug} />
-                        <input type="hidden" name="membershipId" value={s.membershipId} />
-                        <input type="hidden" name="date" value={local(s.startsAt).slice(0, 10)} />
-                        <SubmitButton
-                          size="md"
-                          variant="secondary"
-                          aria-label={t("recordNoShowFor", {
-                            name: data.names.get(s.membershipId) ?? tr("someone"),
-                            date: formatDate(local(s.startsAt).slice(0, 10)),
-                          })}
-                        >
-                          {t("recordNoShow")}
-                        </SubmitButton>
+                        <input type="hidden" name="shiftId" value={s.id} />
+                        <SubmitButton variant="secondary">{t("workedIt")}</SubmitButton>
                       </ActionForm>
-                      <Link
-                        href={`/app/${slug}/rota/leave`}
-                        className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
-                      >
-                        {t("recordAbsence")}
-                      </Link>
-                    </>
-                  ) : null}
-                </span>
-              </li>
-            ))}
+                    ) : null}
+                    {offer.absence && s.membershipId ? (
+                      <>
+                        <ActionForm action={recordNoShow}>
+                          <input type="hidden" name="orgSlug" value={slug} />
+                          <input type="hidden" name="membershipId" value={s.membershipId} />
+                          <input type="hidden" name="date" value={local(s.startsAt).slice(0, 10)} />
+                          <SubmitButton
+                            size="md"
+                            variant="secondary"
+                            aria-label={t("recordNoShowFor", {
+                              name: data.names.get(s.membershipId) ?? tr("someone"),
+                              date: formatDate(local(s.startsAt).slice(0, 10)),
+                            })}
+                          >
+                            {t("recordNoShow")}
+                          </SubmitButton>
+                        </ActionForm>
+                        <Link
+                          href={`/app/${slug}/rota/leave`}
+                          className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
+                        >
+                          {t("recordAbsence")}
+                        </Link>
+                      </>
+                    ) : null}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </TintBox>
       ) : null}

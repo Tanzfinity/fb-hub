@@ -145,6 +145,26 @@ export function noShows(
   );
 }
 
+/**
+ * What a manager is offered for a shift nobody clocked in for: only what the database will accept.
+ * Nothing while the shift is still on, for the manager's own shift, or for somebody they do not
+ * manage. `canAdd`: finished shifts whose time they may add (rota_timesheet_candidates);
+ * `canRecordFor`: people whose absence they may record.
+ */
+export function noShowActions(
+  s: Shift,
+  who: {
+    nowIso: string;
+    me: string;
+    canAdd: ReadonlySet<string>;
+    canRecordFor: ReadonlySet<string>;
+  },
+): { worked: boolean; absence: boolean } {
+  if (!s.membershipId || s.membershipId === who.me || ms(s.endsAt) > ms(who.nowIso))
+    return { worked: false, absence: false };
+  return { worked: who.canAdd.has(s.id), absence: who.canRecordFor.has(s.membershipId) };
+}
+
 /** Scheduled paid minutes for a shift. */
 export const scheduledMinutes = (s: Shift) =>
   Math.max(0, minutesBetween(s.startsAt, s.endsAt) - s.breakMinutes);
