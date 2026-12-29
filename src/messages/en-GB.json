@@ -337,6 +337,10 @@
         "maintenance": "Add your first piece of equipment",
         "audits": "Make your first audit template"
       },
+      "setupNote": {
+        "headChef": "Only a Head Chef can add dishes. Appoint one under People: invite them, or change someone’s role to Head Chef.",
+        "headChefElse": "Only a Head Chef can add dishes. An owner appoints one under People."
+      },
       "greetingLead": "Good {period},",
       "noDepartments": "No departments yet. Add them under Properties & Departments.",
       "openIssues": "{count, plural, one {# open issue} other {# open issues}}",
@@ -11185,6 +11189,12 @@
       "costUp": "Cost up {pct} since the price was set",
       "costDown": "Cost down {pct} since the price was set",
       "empty": "No dishes costed yet. Open a dish in Allergens and add what goes into it.",
+      "emptyTitle": "No dishes costed yet",
+      "emptyDishes": "Go to dishes",
+      "emptyNote": {
+        "headChef": "Only a Head Chef can add dishes and what goes into them. Appoint one under People: invite them, or change someone’s role to Head Chef.",
+        "headChefElse": "Only a Head Chef can add dishes and what goes into them. An owner appoints one under People."
+      },
       "openDish": "Open {name}",
       "section": {
         "title": "Costing",

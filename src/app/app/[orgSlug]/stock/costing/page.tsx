@@ -13,6 +13,7 @@ import { LinkTabs } from "@/components/ui/link-tabs";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty, listMyProperties } from "@/core/properties";
+import { dishNote } from "@/core/setup-steps";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
 import { costMoved, costStatus, formatPct } from "@/modules/stock/costing";
@@ -22,6 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
+const LINK =
+  "text-accent-text inline-flex min-h-11 items-center font-semibold underline underline-offset-4";
 const SORTS = ["gp", "cost", "price", "name"] as const;
 type Sort = (typeof SORTS)[number];
 
@@ -66,6 +69,7 @@ export default async function RecipeCostingPage({
     ? await supabase.rpc("rc_costing", { p_org: ws.organisation.id, p_location: site.id })
     : { data: [], error: null };
   const rows = data ?? [];
+  const note = dishNote((permission) => can(ws, permission));
 
   const order = (a: (typeof rows)[number], b: (typeof rows)[number]) => {
     const nullsLast = (x: number | null, y: number | null, dir: 1 | -1) =>
@@ -112,7 +116,30 @@ export default async function RecipeCostingPage({
         />
       ) : null}
 
-      {!error && rows.length === 0 ? <EmptyState title={t("empty")} /> : null}
+      {!error && rows.length === 0 ? (
+        note ? (
+          <EmptyState
+            title={t("emptyTitle")}
+            body={t(`emptyNote.${note}`)}
+            action={
+              note === "headChef" ? (
+                <Link href={`${appBase}/settings/people`} className={LINK}>
+                  {(await getTranslations("allergens"))("lookup.appointLink")}
+                </Link>
+              ) : undefined
+            }
+          />
+        ) : (
+          <EmptyState
+            title={t("empty")}
+            action={
+              <Link href={`${appBase}/allergens/dishes`} className={LINK}>
+                {t("emptyDishes")}
+              </Link>
+            }
+          />
+        )
+      ) : null}
 
       {[
         { key: "dishes", list: dishes },
