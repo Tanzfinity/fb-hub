@@ -195,7 +195,7 @@ begin
 end;
 $$;
 
--- People hired for a vacancy. The version with applicants comes with 20270117050500.
+-- People hired for a vacancy. The version with applicants comes with 20270117050400.
 create function private.hr_vacancy_hired(p_vacancy uuid)
 returns integer
 language sql stable security definer set search_path = '' as $$ select 0; $$;
