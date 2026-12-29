@@ -112,7 +112,8 @@ export function PayRequestRow({
           </ActionForm>
         ) : null}
         {r.can_change ? (
-          <>
+          <section className="border-border -mx-5 flex flex-col gap-4 border-t px-5 pt-4">
+            <h3 className="font-semibold">{t("changeTitle")}</h3>
             <ActionForm action={changePay} className="md:max-w-xl">
               {hidden}
               <Field id={`amount-${r.id}`} label={bonus ? t("amount") : t("newRate")}>
@@ -146,7 +147,7 @@ export function PayRequestRow({
                 {t("withdraw")}
               </SubmitButton>
             </ActionForm>
-          </>
+          </section>
         ) : null}
         {bonus ? null : (
           <a

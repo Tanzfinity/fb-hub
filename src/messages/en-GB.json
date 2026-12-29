@@ -6801,7 +6801,6 @@
       "rate": "Hourly rate",
       "gross": "Estimated gross",
       "unapproved": "Not yet approved",
-      "csv": "Download CSV",
       "empty": "No finished timesheets in this period.",
       "disclaimer": "An estimate to help prepare payroll. Paid leave uses the hours a day on the leave (or contracted hours ÷ normal working days) for each normal working day of it. Unpaid leave and unavailability are never paid. Agreed bonuses and confirmed tips go into the payroll file as their own columns. It does not include overtime rules, tax, National Insurance or pensions. Taventra Hub does not run payroll; your payroll provider calculates pay.",
       "csvPeriod": "Period",
@@ -7014,7 +7013,6 @@
     "payRun": {
       "title": "Payroll file",
       "kept": "Payroll files",
-      "keptHint": "Each file stays as it was on the day it was made.",
       "none": "No payroll file has been made yet.",
       "make": "Make the payroll file",
       "makeAgain": "Make it again",
@@ -7091,7 +7089,7 @@
     },
     "payBands": {
       "title": "Pay bands and bonuses",
-      "description": "Who is asked a bonus or a new rate for, and who agrees.",
+      "description": "Bonuses and new rates that wait for an answer, and what each position is paid.",
       "failed": "This couldn't be loaded. Try again.",
       "tabs": {
         "bonuses": "Bonuses",
@@ -7101,7 +7099,7 @@
       },
       "stats": {
         "bonuses": "Bonuses to decide",
-        "bonusesNote": "{n, plural, one {# person} other {# people}}, {yours} asked for by you",
+        "bonusesNote": "{n, plural, one {# request} other {# requests}}, {yours} asked for by you",
         "changes": "Pay changes to decide",
         "changesNote": "Open requests",
         "below": "Paid below their band",
@@ -7110,8 +7108,7 @@
         "tipsNote": "For {month}",
         "tipsNone": "Tips to pay",
         "tipsNoneNote": "Nothing is waiting",
-        "waitingFile": "Agreed, in no payroll file yet",
-        "waitingFileNote": "Bonuses and tips up to today"
+        "waitingFile": "Agreed, in no payroll file yet"
       },
       "askBonus": "Ask for a bonus",
       "askChange": "Ask for a pay change",
@@ -7163,6 +7160,7 @@
       "decision": "Your answer",
       "answer": "Send the answer",
       "change": "Change and ask again",
+      "changeTitle": "Change or withdraw it",
       "withdraw": "Withdraw",
       "withdrawn": "The request was withdrawn.",
       "decided": {
@@ -7287,7 +7285,6 @@
       "add": "Add somebody",
       "addPerson": "Somebody of the property",
       "addAgency": "Agency worker without a login",
-      "agencyName": "Name",
       "agencyHours": "Hours this month",
       "addButton": "Add",
       "remove": "Remove {name}",
@@ -7381,7 +7378,6 @@
       "lastMonth": "To",
       "writeButton": "Write it down",
       "choose": "Choose a person",
-      "chooseMonth": "Choose a month",
       "started": "Started.",
       "saved": "Saved. Nobody sees it until you confirm.",
       "confirmed": "Confirmed. Everybody can see their share.",

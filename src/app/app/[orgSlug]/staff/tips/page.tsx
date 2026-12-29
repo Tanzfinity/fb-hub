@@ -367,8 +367,10 @@ export default async function StaffTipsPage({ params }: PageProps<"/app/[orgSlug
                 {r.answered_at ? (
                   <Button asChild variant="secondary" size="sm">
                     <Link href={`${self}/record/${r.id}`} prefetch={false}>
-                      {t("openRecord")}
-                      <span className="sr-only">, {r.name}</span>
+                      <span>
+                        {t("openRecord")}
+                        <span className="sr-only">, {r.name}</span>
+                      </span>
                     </Link>
                   </Button>
                 ) : (

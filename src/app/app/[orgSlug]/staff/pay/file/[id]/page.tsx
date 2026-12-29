@@ -85,7 +85,14 @@ export default async function PayFilePage({
   const f = res.data as unknown as Kept;
   const layout = layoutRes.data as unknown as PayLayout;
   const rows = f.rows.map(payrollRow);
-  const columns = payrollColumns(rows);
+  const table = rows.map((r) => ({
+    id: r.membershipId,
+    cells: payrollCells(r, false, (b) => tp(`basis.${b}`)),
+  }));
+  // On the page only columns with something in them; a download has them all.
+  const columns = payrollColumns(rows).filter(
+    (c) => c.key === "name" || table.some((r) => r.cells[c.key]),
+  );
   const missing = layout ? columnsLeftOut(layout.columns, payrollTotals(rows)) : [];
   const missingWords = missing.map((k) => t(`missing.${k}`));
   const file = (query: string) => `${self}/export?file=${f.id}${query}`;
@@ -142,12 +149,11 @@ export default async function PayFilePage({
                 </tr>
               </TableHeader>
               <TableBody>
-                {rows.map((r) => {
-                  const cells = payrollCells(r, false, (b) => tp(`basis.${b}`));
+                {table.map(({ id: row, cells }) => {
                   return (
-                    <TableRow key={r.membershipId}>
+                    <TableRow key={row}>
                       {columns.map((c) => {
-                        const v = cells[c.key];
+                        const v = cells[c.key] ?? null;
                         return (
                           <TableCell key={c.key} className={c.key === "name" ? "font-medium" : ""}>
                             {v === null || v === ""

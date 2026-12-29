@@ -61,7 +61,12 @@ export default async function TipMonthPage({
   const month =
     p.part > 1 ? t("part", { month: monthName(p.month), n: p.part }) : monthName(p.month);
   const close = list.closes.find((c) => c.location_id === p.location_id && c.month === p.month);
+  // A month can have parts: the daily close is about all of them together.
+  const wholeMonth = list.periods
+    .filter((x) => x.location_id === p.location_id && x.month === p.month)
+    .reduce((a, x) => a + x.pence, 0);
   const nextMonth = `${addDays(`${p.month.slice(0, 7)}-28`, 4).slice(0, 7)}-01`;
+  const shares = [...p.shares].sort((a, b) => a.person.localeCompare(b.person, "en-GB"));
   const hidden = (
     <>
       <input type="hidden" name="orgSlug" value={slug} />
@@ -78,8 +83,8 @@ export default async function TipMonthPage({
         back={back}
       />
       {close ? (
-        <Alert tone={close.pence === p.pence ? "info" : "warning"} live={false}>
-          {close.pence === p.pence
+        <Alert tone={close.pence === wholeMonth ? "info" : "warning"} live={false}>
+          {close.pence === wholeMonth
             ? t("closeSame")
             : t("closeOther", { amount: formatPence(close.pence) })}
         </Alert>
@@ -121,7 +126,7 @@ export default async function TipMonthPage({
             }
           >
             <div className="divide-border border-border divide-y border-t">
-              {p.shares.map((s) => (
+              {shares.map((s) => (
                 <ActionRow
                   key={s.id}
                   phoneFit

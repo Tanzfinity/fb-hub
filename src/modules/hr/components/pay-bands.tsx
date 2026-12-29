@@ -67,6 +67,8 @@ export function PayBands({
       formatPence(b.max_pence),
       `${formatPence(b.min_pence)} – ${formatPence(b.max_pence)}`,
     );
+  // Positions with a band first; the rest keep their order.
+  const groups = [...data.groups].sort((a, b) => Number(!a.bands.length) - Number(!b.bands.length));
   const all = data.groups.flatMap((g) => g.bands.map((b) => ({ ...b, g })));
   const typeSelect = (
     <Select name="payType" defaultValue="hourly">
@@ -107,7 +109,7 @@ export function PayBands({
                   </tr>
                 </TableHeader>
                 <TableBody>
-                  {data.groups.map((g) => {
+                  {groups.map((g) => {
                     // The band in force is the newest that has started, for each place.
                     const now = g.bands.filter(
                       (b) =>

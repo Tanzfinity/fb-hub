@@ -128,6 +128,10 @@ export function TipsForm({
     );
   const set = (key: string, change: Partial<Row>) =>
     setRows((all) => all.map((r) => (r.key === key ? { ...r, ...change } : r)));
+  // Read by name; worked out in the fixed order of `rows`.
+  const byPerson = rows
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => a.r.person.localeCompare(b.r.person, "en-GB"));
   const others = (p.others ?? []).filter(
     (o) => !rows.some((r) => r.membershipId === o.membership_id),
   );
@@ -242,7 +246,7 @@ export function TipsForm({
           )}
         </BoxBody>
         <ul className="divide-border border-border divide-y border-t">
-          {rows.map((r, i) => (
+          {byPerson.map(({ r, i }) => (
             <li
               key={r.key}
               className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 md:flex-nowrap"
@@ -337,8 +341,10 @@ export function TipsForm({
                     setHours("");
                   }}
                 >
-                  {t("addButton")}
-                  <span className="sr-only">, {t("addPerson")}</span>
+                  <span>
+                    {t("addButton")}
+                    <span className="sr-only">, {t("addPerson")}</span>
+                  </span>
                 </Button>
               </div>
               <div className="flex flex-col gap-3 md:flex-row md:items-end">
@@ -393,8 +399,10 @@ export function TipsForm({
                     setPosition("");
                   }}
                 >
-                  {t("addButton")}
-                  <span className="sr-only">, {t("addAgency")}</span>
+                  <span>
+                    {t("addButton")}
+                    <span className="sr-only">, {t("addAgency")}</span>
+                  </span>
                 </Button>
               </div>
             </div>

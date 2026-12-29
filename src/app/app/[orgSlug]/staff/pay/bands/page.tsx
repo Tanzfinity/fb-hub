@@ -220,8 +220,12 @@ export default async function PayBandsPage({
               <FactRows
                 phoneFit
                 facts={[
-                  { label: t("tabs.bonuses"), value: formatPence(waiting.bonus_pence) },
-                  { label: t("tipsBox"), value: formatPence(waiting.tips_pence) },
+                  waiting.bonuses
+                    ? { label: t("tabs.bonuses"), value: formatPence(waiting.bonus_pence) }
+                    : null,
+                  waiting.tips
+                    ? { label: t("tipsBox"), value: formatPence(waiting.tips_pence) }
+                    : null,
                 ]}
               />
               <BoxBody>
