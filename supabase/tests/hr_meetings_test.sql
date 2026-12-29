@@ -1,5 +1,5 @@
 -- Taventra Hub · One-to-ones, feedback and improvement plans (plan "HR: the 7 pillars", task 8).
--- Every check runs; the message lists all that fail. Self-rolling-back. success → "HR MEETINGS TESTS PASSED (9/9)".
+-- Every check runs; the message lists all that fail. Self-rolling-back. success → "HR MEETINGS TESTS PASSED (10/10)".
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -138,6 +138,21 @@ begin
   delete from public.role_permissions where organisation_id = org and permission_key = 'hr.view' and role_id = (select role_id from public.memberships where id = mk);
   if q = 'trueERR:42501ERR:42501truetrueselfERR:P0001' then npass := npass + 1; else fails := fails || ('M6 manager and HR ' || q); end if;
 
+  -- M9 a one-to-one stays between the two who talked: no other manager opens, moves or adds to it, until the business shares them, and then only new ones
+  v := '';
+  foreach u2 in array array[us, uk, uk2, ug, ua] loop v := v || (pg_temp.as_user(u2, format('select public.hr_growing(%L)', ms)) ~ 'larder')::text; end loop;
+  q := pg_temp.try_as(uk2, format('select public.hr_meeting_say(%L, ''Hello'')', a)) || pg_temp.try_as(ug, format('select public.hr_move_meeting(%L, null)', a)) || pg_temp.try_as(ug, format('select public.hr_write_up(%L, %L, null, %L, ''Mine'')', ms, a, d))
+    || pg_temp.as_user(uk2, format('select public.hr_growing(%L) ->> ''others_talked''', ms)) || pg_temp.as_user(uk, format('select public.hr_growing(%L) ->> ''others_talked''', ms)) || pg_temp.as_user(us, format('select public.hr_growing(%L) ->> ''others_talked''', ms));
+  w := pg_temp.as_user(ua, format('select public.hr_save_setup(%L, (public.hr_setup(%L) ->> ''version'')::int, ''{"share_one_to_ones": true}'')', org, org));
+  c := pg_temp.as_user(uk, format('select public.hr_write_up(%L, null, ''one_to_one'', %L, ''Shared words about ordering'')', ms, d));
+  w := (pg_temp.as_user(uk2, format('select public.hr_growing(%L)', ms)) ~ 'Shared words')::text || (pg_temp.as_user(uk2, format('select public.hr_growing(%L)', ms)) ~ 'larder')::text
+    || (pg_temp.as_user(ub, format('select public.hr_growing(%L)', ms)) ~ 'Shared words')::text || (pg_temp.as_user(uh, format('select public.hr_growing(%L)', ms)) ~ 'Shared words')::text
+    || (pg_temp.as_user(us, format('select public.hr_growing(%L) -> ''meetings''', ms)) ~ '"shared": true')::text || pg_temp.as_user(us, format('select public.hr_growing(%L) ->> ''share_one_to_ones''', ms));
+  perform pg_temp.as_user(ua, format('select public.hr_save_setup(%L, (public.hr_setup(%L) ->> ''version'')::int, ''{"share_one_to_ones": false}'')', org, org));
+  w := w || (pg_temp.as_user(uk2, format('select public.hr_growing(%L)', ms)) ~ 'Shared words')::text
+    || pg_temp.try_as(ua, format('select public.hr_save_setup(%L, (public.hr_setup(%L) ->> ''version'')::int, ''{"share_one_to_ones": "yes"}'')', org, org));
+  if v = 'truetruefalsefalsefalse' and q = repeat('ERR:42501', 3) || 'truefalsefalse' and w = 'truefalsefalsefalsetruetruefalseERR:P0001' then npass := npass + 1; else fails := fails || ('M9 own talks ' || v || ' ' || q || ' ' || w); end if;
+
   -- M7 somebody leaves: managers no longer, HR of their property all of it, HR of another one nothing
   update public.memberships set starts_on = d - 4000, ends_on = d - 1 where id = ms;
   q := pg_temp.try_as(uk, format('select public.hr_growing(%L)', ms)) || pg_temp.try_as(ug, format('select public.hr_growing(%L)', ms)) || pg_temp.try_as(ul, format('select public.hr_growing(%L)', ms))
@@ -156,9 +171,9 @@ begin
   delete from private.hr_holds where organisation_id = org;
   q := (private.hr_purge(d) ->> 'contracts');
   v := v || (select count(*) from private.hr_meetings where membership_id = ms) || (select count(*) from private.hr_goals where membership_id = ms) || (select count(*) from private.hr_feedback where membership_id = ms) || (select count(*) from private.hr_feedback where membership_id = mt);
-  if v = '220001' and q::int >= 1 and exists (select 1 from private.hr_access_log where membership_id = ms and action = 'purge_growing') then npass := npass + 1; else fails := fails || ('M8 clean-up ' || v || coalesce(q, '-')); end if;
+  if v = '330001' and q::int >= 1 and exists (select 1 from private.hr_access_log where membership_id = ms and action = 'purge_growing') then npass := npass + 1; else fails := fails || ('M8 clean-up ' || v || coalesce(q, '-')); end if;
 
   if cardinality(fails) > 0 then raise exception 'HR MEETINGS TESTS FAILED (% passed): %', npass, array_to_string(fails, ' || '); end if;
-  raise exception 'HR MEETINGS TESTS PASSED (%/9)', npass;
+  raise exception 'HR MEETINGS TESTS PASSED (%/10)', npass;
 end
 $t$;

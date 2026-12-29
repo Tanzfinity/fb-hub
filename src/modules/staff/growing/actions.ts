@@ -329,6 +329,7 @@ export async function saveGrowingChoices(_: ActionResult, fd: FormData) {
       p_seen: d.seen,
       p_payload: {
         one_to_one_every_weeks: d.weeks || null,
+        share_one_to_ones: fd.get("share") === "on",
         service_reminder: fd.get("reminder") === "on",
         service_reminder_days: d.days,
         key_figures: d.figures,

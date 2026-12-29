@@ -47,6 +47,8 @@ export type Meeting = {
   help: string | null;
   ends_on: string | null;
   cancelled: boolean;
+  /** Begun while the business shares one-to-ones with the other managers of the person. */
+  shared: boolean;
   by_name: string;
   at: string;
   mine: boolean;
@@ -85,6 +87,9 @@ export type Growing = {
   position: string | null;
   place: string | null;
   one_to_one_every_weeks: number | null;
+  share_one_to_ones: boolean;
+  /** For a manager: somebody else has a talk with this person, which stays between those two. */
+  others_talked: boolean;
   keep_months: number;
   six_months_on: string | null;
   goals: Goal[];

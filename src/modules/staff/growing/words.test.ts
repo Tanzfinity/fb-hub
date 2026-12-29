@@ -21,6 +21,7 @@ const meeting = (m: Partial<Meeting>): Meeting => ({
   help: null,
   ends_on: null,
   cancelled: false,
+  shared: false,
   by_name: "Kim",
   at: "2027-01-01",
   mine: false,

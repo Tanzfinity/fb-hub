@@ -12,6 +12,7 @@ const WEEKS = [1, 2, 4, 6, 8, 12, 26];
 
 export type GrowingChoices = {
   one_to_one_every_weeks: number | null;
+  share_one_to_ones: boolean;
   service_reminder: boolean;
   service_reminder_days: number;
   key_figures: Record<string, Figure[]>;
@@ -61,6 +62,14 @@ export async function GrowingChoicesBox({
                 defaultValue={c.service_reminder_days}
               />
             </Field>
+            <CheckboxTile
+              name="share"
+              value="on"
+              label={t("setup.share")}
+              hint={t("setup.shareHint")}
+              defaultChecked={c.share_one_to_ones}
+              className="md:col-span-2 xl:col-span-3"
+            />
             <CheckboxTile
               name="reminder"
               value="on"
