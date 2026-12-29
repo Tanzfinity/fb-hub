@@ -112,7 +112,7 @@ begin
   set local role authenticated;
   ok := false;
   begin perform public.hr_add_document(ms, 'other', 'Cross business', p1, null);
-  exception when insufficient_privilege then ok := true; end;
+  exception when no_data_found then ok := true; end;
   reset role;
   if not ok then raise exception 'STAFF DOCUMENTS TEST FAILED: D2 other business added a document'; end if;
   passed := passed + 1;
@@ -143,7 +143,7 @@ begin
   if not ok then reset role; raise exception 'STAFF DOCUMENTS TEST FAILED: D3 one-letter title accepted'; end if;
   ok := false;
   begin perform public.hr_add_document(mb, 'other', 'Other business person', org_b || '/' || mb || '/' || gen_random_uuid() || '.pdf', null);
-  exception when insufficient_privilege then ok := true; end;
+  exception when no_data_found then ok := true; end;
   reset role;
   if not ok then raise exception 'STAFF DOCUMENTS TEST FAILED: D3 added for a person in another business'; end if;
   passed := passed + 1;
@@ -166,7 +166,7 @@ begin
     set local role authenticated;
     ok := false;
     begin perform public.hr_documents_list(ms);
-    exception when insufficient_privilege then ok := true; end;
+    exception when insufficient_privilege then ok := v <> c_b2; when no_data_found then ok := v = c_b2; end;
     reset role;
     if not ok then raise exception 'STAFF DOCUMENTS TEST FAILED: D4 list reachable by %', v::jsonb->>'sub'; end if;
   end loop;
@@ -191,7 +191,7 @@ begin
     set local role authenticated;
     ok := false;
     begin perform public.hr_open_document(doc);
-    exception when insufficient_privilege then ok := true; end;
+    exception when insufficient_privilege then ok := v <> c_b2; when no_data_found then ok := v = c_b2; end;
     reset role;
     if not ok then raise exception 'STAFF DOCUMENTS TEST FAILED: D5 open reachable by %', v::jsonb->>'sub'; end if;
   end loop;

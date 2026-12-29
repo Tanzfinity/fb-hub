@@ -131,7 +131,9 @@ begin
     for f in select c.key, c.value from jsonb_each_text(calls) c loop
       foreach m in array who.people loop
         q := pg_temp.try_as(who.u, 'select (' || format(f.value, m, (select id from private.staff_documents where membership_id = m), org) || ')::text', who.aal);
-        if q <> who.expected then v := v || ' ' || f.key || '=' || q; end if;
+        -- The four staff document functions tell another business the same as for nobody (same_answer_test).
+        if q <> (case when who.what like 'L7%' and f.key in ('hr_documents_list', 'hr_add_document', 'hr_open_document', 'hr_remove_document')
+                     then 'ERR:P0002' else who.expected end) then v := v || ' ' || f.key || '=' || q; end if;
       end loop;
     end loop;
     if v = '' then npass := npass + 1; else fails := fails || (who.what || ':' || v); end if;
