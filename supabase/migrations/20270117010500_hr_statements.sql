@@ -298,7 +298,7 @@ declare v_today date; v_on date;
 begin
   if p_org is null or not private.hr_can(p_org, 'hr.view') then raise exception 'You cannot give the union statement.' using errcode = '42501'; end if;
   if p_members is null or cardinality(p_members) not between 1 and 5000 then raise exception 'Choose who gets it.' using errcode = 'P0001'; end if;
-  if exists (select 1 from unnest(p_members) x where x is null or x not in (select private.rls_manageable_members('hr.view'))
+  if exists (select 1 from unnest(p_members) x where x is null or x not in (select private.rls_hr_people('hr.view'))
                or not exists (select 1 from public.memberships m where m.id = x and m.organisation_id = p_org)) then
     raise exception 'You cannot give the union statement to all of these people.' using errcode = '42501';
   end if;
@@ -342,7 +342,7 @@ begin
                   order by lower(private.person_name(p.preferred_name, p.full_name)), x.membership_id), '[]'::jsonb)
                from private.hr_statement_people(p_org, v_today) x
                join public.memberships m on m.id = x.membership_id left join public.profiles p on p.id = m.user_id
-               where x.membership_id in (select private.rls_manageable_members('hr.view')))) into v_out;
+               where x.membership_id in (select private.rls_hr_people('hr.view')))) into v_out;
   perform private.hr_log(p_org, null, 'view_union_list', null);
   return v_out;
 end;
