@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/list-row";
@@ -15,7 +14,7 @@ import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { can, getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { addIngredient } from "@/modules/allergens/actions";
 import { INGREDIENT_SOURCES } from "@/modules/allergens/constants";
@@ -34,7 +33,7 @@ export default async function AllergenIngredientsPage({
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "allergens");
   const canManage = can(ws, "allergens.manage");
-  if (!canManage && !can(ws, "allergens.approve")) notFound();
+  if (!canManage) requirePermission(ws, "allergens.approve");
   const [t, tc] = await Promise.all([getTranslations("allergens"), getTranslations("common")]);
   const base = `/app/${ws.organisation.slug}/allergens`;
 

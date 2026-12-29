@@ -6,6 +6,7 @@ import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { addDays } from "@/core/time";
 import { shiftTimes } from "./week";
+import { loaded } from "@/lib/supabase/loaded";
 
 const NS = "rota";
 const blank = (v: unknown) => (v === "" || v === null || v === undefined ? null : v);
@@ -251,12 +252,14 @@ export async function saveRotaPerson(_: ActionResult, fd: FormData) {
           ? [...new Set(d.workingDays)].sort((a, b) => a - b)
           : null,
       };
-      const { data: existing } = await supabase
-        .from("rota_people")
-        .select("membership_id")
-        .eq("membership_id", d.membershipId)
-        .eq("organisation_id", ws.organisation.id)
-        .maybeSingle();
+      const { data: existing } = await loaded(
+        supabase
+          .from("rota_people")
+          .select("membership_id")
+          .eq("membership_id", d.membershipId)
+          .eq("organisation_id", ws.organisation.id)
+          .maybeSingle(),
+      );
       const { error } = existing
         ? await supabase
             .from("rota_people")

@@ -9,6 +9,8 @@ import { TintBox } from "@/components/ui/tint-box";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
+import { LoadProblem } from "@/components/load-problem";
+import { loaded } from "@/lib/supabase/loaded";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime } from "@/core/time";
@@ -35,12 +37,14 @@ export default async function RunPage({
   const tc = await getTranslations("common");
 
   const supabase = await createClient();
-  const { data: run } = await supabase
-    .from("checklist_runs")
-    .select("*")
-    .eq("id", runId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: run } = await loaded(
+    supabase
+      .from("checklist_runs")
+      .select("*")
+      .eq("id", runId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!run) notFound();
 
   const [
@@ -50,25 +54,33 @@ export default async function RunPage({
     { data: responses },
     { data: verification },
   ] = await Promise.all([
-    supabase.from("checklist_templates").select("name").eq("id", run.template_id).maybeSingle(),
-    supabase.from("locations").select("name").eq("id", run.location_id).maybeSingle(),
-    supabase
-      .from("checklist_items")
-      .select("id, kind, label, required, min_value, max_value, unit, guidance")
-      .eq("version_id", run.version_id)
-      .order("position"),
-    supabase
-      .from("checklist_responses")
-      .select(
-        "item_id, value_bool, value_text, value_number, photo_path, is_out_of_range, responded_by, responded_at",
-      )
-      .eq("run_id", run.id)
-      .order("responded_at", { ascending: false }),
-    supabase
-      .from("checklist_verifications")
-      .select("note, verified_by, verified_at")
-      .eq("run_id", run.id)
-      .maybeSingle(),
+    loaded(
+      supabase.from("checklist_templates").select("name").eq("id", run.template_id).maybeSingle(),
+    ),
+    loaded(supabase.from("locations").select("name").eq("id", run.location_id).maybeSingle()),
+    loaded(
+      supabase
+        .from("checklist_items")
+        .select("id, kind, label, required, min_value, max_value, unit, guidance")
+        .eq("version_id", run.version_id)
+        .order("position"),
+    ),
+    loaded(
+      supabase
+        .from("checklist_responses")
+        .select(
+          "item_id, value_bool, value_text, value_number, photo_path, is_out_of_range, responded_by, responded_at",
+        )
+        .eq("run_id", run.id)
+        .order("responded_at", { ascending: false }),
+    ),
+    loaded(
+      supabase
+        .from("checklist_verifications")
+        .select("note, verified_by, verified_at")
+        .eq("run_id", run.id)
+        .maybeSingle(),
+    ),
   ]);
 
   // Latest answer per check wins.
@@ -109,10 +121,9 @@ export default async function RunPage({
   const people = [run.completed_by, verification?.verified_by].filter((id): id is string => !!id);
   const nameOf = new Map<string, string>();
   if (completed && people.length) {
-    const { data: ps } = await supabase
-      .from("profiles")
-      .select("id, full_name, preferred_name")
-      .in("id", people);
+    const { data: ps } = await loaded(
+      supabase.from("profiles").select("id, full_name, preferred_name").in("id", people),
+    );
     for (const p of ps ?? [])
       nameOf.set(p.id, p.preferred_name || p.full_name || tc("unnamedColleague"));
   }
@@ -128,6 +139,7 @@ export default async function RunPage({
         eyebrow={`${location?.name ?? ""} · ${formatDate(run.run_date)}`}
         title={template?.name ?? t("title")}
       />
+      {photoPaths.some((p) => !signed.has(p)) ? <LoadProblem part="photo" /> : null}
 
       {completed ? (
         <>

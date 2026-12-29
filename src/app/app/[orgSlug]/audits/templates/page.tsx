@@ -19,6 +19,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { TintBox } from "@/components/ui/tint-box";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { EXAMPLE_TEMPLATES, type ExampleKey } from "@/modules/audits/constants";
@@ -40,12 +41,14 @@ export default async function AuditTemplatesPage({
 
   const supabase = await createClient();
   const [{ data: templates }, { properties }] = await Promise.all([
-    supabase
-      .from("au_templates")
-      .select("id, name, category, frequency, location_id, pass_mark, archived_at")
-      .eq("organisation_id", ws.organisation.id)
-      .order("archived_at", { nullsFirst: true })
-      .order("name"),
+    loaded(
+      supabase
+        .from("au_templates")
+        .select("id, name, category, frequency, location_id, pass_mark, archived_at")
+        .eq("organisation_id", ws.organisation.id)
+        .order("archived_at", { nullsFirst: true })
+        .order("name"),
+    ),
     getCurrentProperty(ws),
   ]);
   const site = new Map(properties.map((p) => [p.id, p.name]));

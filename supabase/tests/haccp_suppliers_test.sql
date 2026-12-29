@@ -367,7 +367,7 @@ begin
   set local role authenticated;
   select count(*) into n from public.fs_haccp_steps where version_id = v1;
   ok := false;
-  begin perform public.fs_haccp_save_draft(org_a, v1, draft);
+  begin perform public.fs_haccp_save_draft(org_a, v1, draft, (select saved_at from public.fs_haccp_versions where id = v1));
   exception when insufficient_privilege then ok := true; end;
   reset role;
   if n <> 2 or not ok then raise exception 'HACCP SUPPLIERS TEST FAILED: H3 team member read % steps, refused %', n, ok; end if;
@@ -376,9 +376,9 @@ begin
   -- H4 A published version cannot be saved into
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
-  perform public.fs_haccp_publish(org_a, v1);
+  perform public.fs_haccp_publish(org_a, v1, null, (select saved_at from public.fs_haccp_versions where id = v1));
   msg := null;
-  begin perform public.fs_haccp_save_draft(org_a, v1, draft);
+  begin perform public.fs_haccp_save_draft(org_a, v1, draft, (select saved_at from public.fs_haccp_versions where id = v1));
   exception when sqlstate 'P0001' then msg := sqlerrm; end;
   reset role;
   if msg is distinct from 'version_not_draft' then raise exception 'HACCP SUPPLIERS TEST FAILED: H4 saved into a published version (%)', msg; end if;
@@ -388,7 +388,7 @@ begin
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
   msg := null;
-  begin perform public.fs_haccp_publish(org_a, v1);
+  begin perform public.fs_haccp_publish(org_a, v1, null, (select saved_at from public.fs_haccp_versions where id = v1));
   exception when sqlstate 'P0001' then msg := sqlerrm; end;
   reset role;
   if msg is distinct from 'version_not_draft' then raise exception 'HACCP SUPPLIERS TEST FAILED: H5 published twice (%)', msg; end if;
@@ -399,8 +399,8 @@ begin
   set local role authenticated;
   v2 := public.fs_haccp_new_draft(org_a, plan);
   draft := jsonb_set(draft, '{steps,1,name}', '"Cold storage"');
-  perform public.fs_haccp_save_draft(org_a, v2, draft);
-  perform public.fs_haccp_publish(org_a, v2, current_date + 180);
+  perform public.fs_haccp_save_draft(org_a, v2, draft, (select saved_at from public.fs_haccp_versions where id = v2));
+  perform public.fs_haccp_publish(org_a, v2, current_date + 180, (select saved_at from public.fs_haccp_versions where id = v2));
   reset role;
   select count(*) into n from public.fs_haccp_versions where id = v1 and status = 'superseded';
   if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: H6 v1 not superseded'; end if;

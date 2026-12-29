@@ -1310,6 +1310,13 @@
     "forbiddenHome": "Go to your home page",
     "retry": "Try again"
   },
+  "loadProblem": {
+    "photo": "There is a photo here, but it could not be loaded. Refresh the page to try again.",
+    "part": "Part of this page could not be loaded. Refresh the page to try again.",
+    "weekFigures": "Hotel figures, expected covers or the weather could not be loaded, so “No data” in the rota may be wrong. Refresh the page to try again.",
+    "handovers": "Handovers could not be loaded. This does not mean there are none. Refresh the page to try again.",
+    "departments": "Issues and tasks by department could not be loaded. Refresh the page to try again."
+  },
   "settings": {
     "title": "Settings",
     "save": "Save changes",
@@ -4442,6 +4449,7 @@
       "hint": "Annual leave: {entitlement} days for the leave year {from} – {to}. Ask your manager if this looks wrong."
     },
     "today": {
+      "loadFailed": "Today's rota or clock-ins could not be loaded, so this list may be missing people. This does not mean nobody is on. Refresh the page to try again.",
       "leaveFailed": "Who is away today couldn't be loaded, so someone away may be missing from this list. Refresh the page to try again.",
       "title": "Who's working today",
       "summary": "{now} on shift now · {total, plural, one {# shift} other {# shifts}} today",
@@ -5940,7 +5948,24 @@
       "businesses": "Businesses",
       "access": "Access",
       "plans": "Plans",
-      "regulatory": "Regulatory"
+      "regulatory": "Regulatory",
+      "faults": "Faults"
+    },
+    "faults": {
+      "title": "Faults",
+      "description": "Pages and saves that broke on the server in the last 30 days.",
+      "listTitle": "Last 30 days",
+      "listDescription": "Newest first. No names, businesses or typed text are kept. If the whole site is down, nothing can be recorded here.",
+      "none": "No faults recorded.",
+      "seen": "{count, plural, one {once} other {# times}}",
+      "detail": "Code {digest} · release {release} · first {first} · last {last}",
+      "kinds": {
+        "page": "Page",
+        "route": "Address",
+        "action": "Save",
+        "proxy": "Every page",
+        "part": "Part of a page"
+      }
     },
     "overview": {
       "title": "Overview",
@@ -6242,6 +6267,11 @@
       "verify": "Enter a code",
       "setup": "Set up two-step sign-in"
     },
+    "backup": {
+      "title": "Add a backup device for sign-in",
+      "body": "Your codes come from one device only. If you lose it, you cannot open anything here, Finance and HR included, until Taventra Hub support has checked who you are.",
+      "add": "Add a backup device"
+    },
     "manage": {
       "title": "Two-step sign-in",
       "intro": "After your password, Taventra Hub asks for a 6-digit code from an authenticator app on your phone (for example Google Authenticator, Microsoft Authenticator or 1Password). It is required to see staff personal details and pay.",
@@ -6251,6 +6281,17 @@
       "isOff": "Off.",
       "on": "On",
       "start": "Set up an authenticator app",
+      "nameLabel": "Name of this device",
+      "nameHint": "So you can tell your devices apart, for example Work phone or Tablet at home.",
+      "nameFirst": "My phone",
+      "nameBackup": "Backup device",
+      "nameTaken": "You already have a device with that name. Choose another name.",
+      "addedOn": "Added {date}",
+      "addTitle": "Add a backup device",
+      "addBody": "Use a different phone, a tablet or a computer with an authenticator app. Its codes work just like the ones on your first device.",
+      "addStart": "Add backup device",
+      "oneDeviceTitle": "You have only one device",
+      "oneDeviceBody": "If you lose it, you cannot sign in until Taventra Hub support has checked who you are and removed it. Add a backup device now; it takes about a minute.",
       "startError": "Could not start the set-up. Please try again.",
       "passwordLabel": "Your password",
       "passwordHint": "To make sure it is you adding the app.",
@@ -6268,10 +6309,12 @@
       "wrongCode": "That code did not work. Check the time on your phone and try the newest code.",
       "remove": "Remove",
       "removeConfirm": "Remove this authenticator app? You will no longer be able to see personal details or pay until you set one up again.",
+      "removeOneConfirm": "Remove this device? Its codes will stop working. Your other device keeps working.",
+      "removeNamed": "Remove {name}",
       "removeError": "Could not remove it. Enter a code first, then try again.",
       "verifyToChange": "To change this, first confirm it is you.",
       "verifyNow": "Enter a code",
-      "lostPhone": "Lost your phone? Ask the owner of your business to contact Taventra Hub support; we will check it is you before removing the app.",
+      "lostPhone": "Lost your phone? Sign in with your backup device and remove the lost one here. No backup? Ask the owner of your business to contact Taventra Hub support (owners contact us themselves); we will check it is you before removing the app.",
       "back": "Back"
     },
     "verify": {
@@ -6283,7 +6326,7 @@
       "wrongCode": "That code did not work. Check the time on your phone and try the newest code.",
       "signOut": "Sign out",
       "loadFailed": "We could not check your authenticator app. Please wait a moment and reload this page.",
-      "lostPhone": "Lost your phone? Ask the owner of your business to contact Taventra Hub support."
+      "lostPhone": "Lost your phone? Use a code from your backup device. No backup? Ask the owner of your business to contact Taventra Hub support (owners contact us themselves)."
     }
   },
   "hr": {
@@ -6292,7 +6335,8 @@
     "payWarnings": {
       "below_minimum": "This rate is saved, but it is below the minimum wage for this person's age ({minimum} an hour). Add a correct rate before you pay them.",
       "min_wage_no_dob": "This rate is saved, but it is below the minimum wage for people aged 21 and over ({minimum} an hour). Add their date of birth to check the rate for their age.",
-      "apprentice_year": "This rate is saved, but it is below the minimum wage for their age ({minimum} an hour). It is only allowed in the first year of an apprenticeship: add the start date to their profile."
+      "apprentice_year": "This rate is saved, but it is below the minimum wage for their age ({minimum} an hour). It is only allowed in the first year of an apprenticeship: add the start date to their profile.",
+      "not_checked": "This rate is saved, but it could not be checked against the minimum wage. Check it yourself, or save it again later, before you pay them."
     },
     "niNone": "No number stored",
     "errors": {
@@ -8494,7 +8538,7 @@
         "steps": {
           "open": {
             "title": "Open two-step sign-in",
-            "body": "Open your account menu (your name at the top right on a computer, or your initials at the top left of <b>Home</b> or <b>Today</b> on a phone) and choose <b>Two-step sign-in</b>. Then type your password and press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
+            "body": "Open your account menu (your name at the top right on a computer, or your initials at the top left of <b>Home</b> or <b>Today</b> on a phone) and choose <b>Two-step sign-in</b>. Give the device a name you will recognise, type your password and press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
             "alt": "The two-step sign-in page, with the Set up an authenticator app button highlighted."
           },
           "scan": {
@@ -8502,9 +8546,13 @@
             "body": "In your authenticator app, add a new account and scan the QR code on the screen, or type the set-up key shown below it. Then type the 6-digit code the app shows and press <b>Turn on</b>. The code changes every 30 seconds, so use the newest one.",
             "tip": "If a code does not work, check that the time on your phone is set automatically."
           },
+          "backup": {
+            "title": "Add a backup device",
+            "body": "Do this straight away, above all if you own the business: with one device only, losing it locks you out. On the same page, under <b>Add a backup device</b>, type your password and press <b>Add backup device</b>. Scan the new code with an authenticator app on another phone, a tablet or a computer, and type the code it shows. From then on a code from either device works. If you lose one, sign in with the other and press <b>Remove</b> next to the lost one."
+          },
           "signIn": {
             "title": "Signing in from now on",
-            "body": "After your password, Taventra Hub asks for a code from the app, and nothing opens until you type it. Turning it on also sends you a notification: if you ever get one you did not expect, reset your password and tell your manager. Managers need the code to open personal details and pay. If you lose your phone, ask the owner of your business to contact Taventra Hub support. We check it is you before removing it."
+            "body": "After your password, Taventra Hub asks for a code from the app, and nothing opens until you type it. Turning it on also sends you a notification: if you ever get one you did not expect, reset your password and tell your manager. Managers need the code to open personal details and pay. If you lose your phone, use a code from your backup device. With no backup, ask the owner of your business to contact Taventra Hub support (owners contact us themselves). We check it is you before removing it."
           }
         }
       },
@@ -9696,7 +9744,8 @@
           "setup": {
             "title": "Add rooms and equipment (managers)",
             "body": "Open <b>Spa</b>, <b>Spa settings</b>, then <b>Rooms and equipment</b> <m>1</m>. Select <b>Add a room</b> for each one. Open a room <m>2</m> to set how many guests it holds <m>3</m>: 2 for a couples room, more for a thermal suite. Lower down, add shared equipment and how many you have.",
-            "alt": "Spa settings, with Rooms and equipment, the Rose Suite and its number of guests highlighted."
+            "alt": "Spa settings, with Rooms and equipment, the Rose Suite and its number of guests highlighted.",
+            "tip": "<b>Treatments</b>, <b>Packages</b> and <b>Spa settings</b> open only for a role with the permission <b>Set up spa rooms, treatments, forms, the DPIA sign-off and retention</b>. The standard Department Manager role does not have it."
           },
           "hours": {
             "title": "Set opening hours (managers)",
@@ -16639,7 +16688,7 @@
         ]
       },
       "arrivals": {
-        "title": "Arrivals today",
+        "title": "Arrivals today · practice figures",
         "bars": [
           {
             "label": "Rooms occupied tonight · 41 of 48",
@@ -16774,12 +16823,12 @@
       "body": "Every team gets the tools for its own job, and the whole venue shares one picture of the day.",
       "front-desk": {
         "title": "Front desk and reception",
-        "lead": "Know how busy tonight is before you plan the shift.",
-        "body": "Occupancy and arrivals come in from your hotel system, so the rota follows the house, and nothing gets lost between shifts.",
+        "lead": "Desk checks and handovers in one place, so nothing gets lost between shifts.",
+        "body": "The next shift starts with what the last one left. Live links to hotel systems come one supplier at a time; until yours is ready, you can try occupancy and arrivals beside the rota with practice figures.",
         "points": [
-          "Occupancy and arrivals from your hotel system",
           "Desk opening and closing checks",
-          "Guest notes handed to the next shift"
+          "Guest notes handed to the next shift",
+          "Occupancy and arrivals to try with practice figures"
         ]
       },
       "kitchen": {
@@ -16839,7 +16888,7 @@
               "icon": "desk",
               "name": "Front desk and reception",
               "status": "live",
-              "body": "Occupancy and arrivals from your hotel system, so the rota follows how busy you are."
+              "body": "Desk checks and shift handovers. Links to hotel systems come one supplier at a time; until then, occupancy and arrivals are practice figures."
             },
             {
               "icon": "rooms",
@@ -16931,9 +16980,9 @@
             },
             {
               "icon": "finance",
-              "name": "Finance and commercial",
-              "status": "road",
-              "body": "Sales, costs and margins next to your labour figures."
+              "name": "Finance",
+              "status": "live",
+              "body": "Type or upload your sales and costs to see profit and loss, budgets, gross profit and cash flow beside your wages."
             }
           ]
         }
@@ -16954,7 +17003,7 @@
         "HACCP and suppliers",
         "Staff documents",
         "Clock-in tablet",
-        "Hotel system link"
+        "Hotel figures (practice)"
       ]
     },
     "phone": {

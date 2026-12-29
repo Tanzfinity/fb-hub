@@ -7,6 +7,7 @@ import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -33,9 +34,9 @@ export default async function NewStartersPage({
     await Promise.all([
       listTeam(ws),
       getCurrentProperty(ws),
-      supabase.rpc("ns_new_starters", { p_org: orgId }),
-      supabase.rpc("ns_signs", { p_org: orgId }),
-      supabase.rpc("ns_early_leavers", { p_org: orgId, p_months: 12 }),
+      loaded(supabase.rpc("ns_new_starters", { p_org: orgId })),
+      loaded(supabase.rpc("ns_signs", { p_org: orgId })),
+      loaded(supabase.rpc("ns_early_leavers", { p_org: orgId, p_months: 12 })),
     ]);
   const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
   const siteName = new Map(properties.map((p) => [p.id, p.name]));

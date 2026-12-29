@@ -10,6 +10,7 @@ import { getCurrentProperty, listMyProperties, type Property } from "@/core/prop
 import { can, type Workspace } from "@/core/tenancy";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import type { StockUnit } from "../constants";
 import { costMoved, costStatus, dishLoadError, formatPct, type CostStatus } from "../costing";
 import {
@@ -133,11 +134,13 @@ export async function loadDishCosting(ws: Workspace, recipeId: string): Promise<
       .map((l) => l.st_item_id)
       .filter((id): id is string => !!id && !itemList.some((i) => i.id === id));
     if (missing.length) {
-      const { data } = await supabase
-        .from("st_items")
-        .select("id, name, unit")
-        .eq("organisation_id", org)
-        .in("id", missing);
+      const { data } = await loaded(
+        supabase
+          .from("st_items")
+          .select("id, name, unit")
+          .eq("organisation_id", org)
+          .in("id", missing),
+      );
       for (const i of data ?? []) itemList.push({ id: i.id, name: i.name, unit: i.unit });
     }
 

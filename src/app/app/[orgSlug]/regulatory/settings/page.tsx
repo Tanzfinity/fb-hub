@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { ForbiddenError } from "@/core/permissions";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { savePrefs } from "@/modules/regulatory/actions";
 import { REG_CATEGORIES } from "@/modules/regulatory/categories";
 
@@ -26,11 +27,13 @@ export default async function RegulatorySettingsPage({
   if (!can(ws, "regulatory.view")) throw new ForbiddenError("regulatory.view");
   const t = await getTranslations("regulatory");
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("reg_notification_prefs")
-    .select("categories, digest, effective_reminders")
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data } = await loaded(
+    supabase
+      .from("reg_notification_prefs")
+      .select("categories, digest, effective_reminders")
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   const chosen = new Set(data?.categories ?? []);
 
   return (

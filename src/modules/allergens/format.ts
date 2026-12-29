@@ -95,6 +95,30 @@ export function readIngredientForm(fd: FormData) {
   }));
 }
 
+/**
+ * The 14 answers as the page showed them, for `p_seen` of allergen_save_ingredient(): the save is
+ * refused when a colleague changed one since. Compared as data in the database, so order is free.
+ */
+export function seenAllergens(
+  rows: readonly {
+    allergen_key: string;
+    status: string;
+    kinds: readonly string[];
+    note: string | null;
+  }[],
+): string {
+  return JSON.stringify(
+    Object.fromEntries(rows.map((r) => [r.allergen_key, [r.status, r.kinds, r.note]])),
+  );
+}
+
+/** Every cross-contact note as the page showed it, for allergen_write_cross_contact(). */
+export function seenCrossContact(
+  rows: readonly { allergen_key: string; kinds: readonly string[]; note: string }[],
+): string {
+  return JSON.stringify(Object.fromEntries(rows.map((r) => [r.allergen_key, [r.kinds, r.note]])));
+}
+
 /** Case- and accent-insensitive match on a dish name or category. */
 export function matchesSearch(query: string, ...fields: (string | null | undefined)[]) {
   const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

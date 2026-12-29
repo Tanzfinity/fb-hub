@@ -3,6 +3,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Tables } from "@/lib/supabase/database.types";
 import { REQUESTED_PATH_HEADER, workspacePathOr } from "@/lib/requested-path";
@@ -93,7 +94,9 @@ export const getWorkspace = cache(async (slug: string): Promise<Workspace> => {
   const ctx = data as WorkspaceContext | null;
   if (!ctx?.organisation || !ctx.role) {
     // A member of a suspended business gets an explanation instead of "Page not found".
-    const { data: suspended } = await supabase.rpc("my_suspended_workspace", { p_slug: slug });
+    const { data: suspended } = await loaded(
+      supabase.rpc("my_suspended_workspace", { p_slug: slug }),
+    );
     if (suspended) redirect(`/suspended/${encodeURIComponent(slug)}`);
     notFound();
   }
@@ -227,22 +230,26 @@ export function workspaceLevel(workspace: Workspace): WorkspaceLevel {
 export async function getAssignableRoles(workspace: Workspace) {
   const supabase = await createClient();
   const [{ data: roles }, { data: perms }] = await Promise.all([
-    supabase
-      .from("roles")
-      .select("id, key, name, is_system, archived_at, description")
-      .eq("organisation_id", workspace.organisation.id)
-      .order("is_system", { ascending: false })
-      .order("name"),
+    loaded(
+      supabase
+        .from("roles")
+        .select("id, key, name, is_system, archived_at, description")
+        .eq("organisation_id", workspace.organisation.id)
+        .order("is_system", { ascending: false })
+        .order("name"),
+    ),
     // Every row: a cut-off list would show permissions as unticked, and saving
     // the role editor would then remove them.
-    fetchAll((a, b) =>
-      supabase
-        .from("role_permissions")
-        .select("role_id, permission_key")
-        .eq("organisation_id", workspace.organisation.id)
-        .order("role_id")
-        .order("permission_key")
-        .range(a, b),
+    loaded(
+      fetchAll((a, b) =>
+        supabase
+          .from("role_permissions")
+          .select("role_id, permission_key")
+          .eq("organisation_id", workspace.organisation.id)
+          .order("role_id")
+          .order("permission_key")
+          .range(a, b),
+      ),
     ),
   ]);
   const byRole = new Map<string, string[]>();

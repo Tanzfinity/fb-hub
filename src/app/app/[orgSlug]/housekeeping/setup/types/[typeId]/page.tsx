@@ -10,6 +10,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { housekeepingAccess } from "@/modules/housekeeping/access";
 import { HousekeepingLimitPage } from "@/modules/housekeeping/components/housekeeping-limit";
 import { setRoomTypeArchived } from "@/modules/housekeeping/actions";
@@ -32,14 +33,16 @@ export default async function EditRoomTypePage({
   const t = await getTranslations("housekeeping.setup");
   const slug = ws.organisation.slug;
   const supabase = await createClient();
-  const { data: type } = await supabase
-    .from("hk_room_types")
-    .select(
-      "id, location_id, name, clean_template_id, inspect_template_id, standard_minutes, archived_at",
-    )
-    .eq("id", typeId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: type } = await loaded(
+    supabase
+      .from("hk_room_types")
+      .select(
+        "id, location_id, name, clean_template_id, inspect_template_id, standard_minutes, archived_at",
+      )
+      .eq("id", typeId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!type) notFound();
   const cover = await departmentCover(ws);
   if (housekeepingAccess(ws, cover, type.location_id).limited)

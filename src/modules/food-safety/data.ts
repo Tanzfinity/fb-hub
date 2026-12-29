@@ -1,6 +1,7 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import type { Supabase } from "@/core/server-action";
+import { loaded } from "@/lib/supabase/loaded";
 
 /** Display names for the given user ids (RLS: people in the caller's organisations). */
 export async function loadNames(supabase: Supabase, ids: (string | null | undefined)[]) {
@@ -28,7 +29,9 @@ export async function loadNamesResult(supabase: Supabase, ids: (string | null | 
 export async function signPhotos(supabase: Supabase, paths: (string | null | undefined)[]) {
   const unique = [...new Set(paths.filter((p): p is string => !!p))];
   if (!unique.length) return new Map<string, string>();
-  const { data } = await supabase.storage.from("food-safety-photos").createSignedUrls(unique, 600);
+  const { data } = await loaded(
+    supabase.storage.from("food-safety-photos").createSignedUrls(unique, 600),
+  );
   return new Map(
     (data ?? [])
       .filter((d) => d.path && d.signedUrl && !d.error)

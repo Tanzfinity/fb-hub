@@ -39,16 +39,19 @@ import {
 } from "./live";
 import { practiceCopilotAnswer, practiceSopAnswer } from "./practice";
 import { loadCopilotRecords } from "./records";
+import { loaded } from "@/lib/supabase/loaded";
 
 const NS = "assistant";
 const questionSchema = z.string().trim().min(2).max(MAX_QUESTION);
 
 async function settingsFor(ctx: ActionContext) {
-  const { data } = await ctx.supabase
-    .from("ai_settings")
-    .select("mode, automation_level, monthly_limit")
-    .eq("organisation_id", ctx.ws.organisation.id)
-    .maybeSingle();
+  const { data } = await loaded(
+    ctx.supabase
+      .from("ai_settings")
+      .select("mode, automation_level, monthly_limit")
+      .eq("organisation_id", ctx.ws.organisation.id)
+      .maybeSingle(),
+  );
   const s = data ?? DEFAULT_SETTINGS;
   return { automation: s.automation_level as AutomationLevel };
 }
@@ -344,14 +347,16 @@ async function createOwnTasks(
   suggestions: Suggestion[],
 ) {
   const { ws, supabase } = ctx;
-  const { data: existing } = await supabase
-    .from("tasks")
-    .select("title")
-    .eq("organisation_id", ws.organisation.id)
-    .eq("assignee_id", ws.user.id)
-    .eq("source_type", "assistant")
-    .eq("status", "open")
-    .limit(200);
+  const { data: existing } = await loaded(
+    supabase
+      .from("tasks")
+      .select("title")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("assignee_id", ws.user.id)
+      .eq("source_type", "assistant")
+      .eq("status", "open")
+      .limit(200),
+  );
   const have = new Set((existing ?? []).map((x) => x.title));
   const out: Suggestion[] = [];
   for (const s of suggestions) {

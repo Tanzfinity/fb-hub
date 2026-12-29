@@ -93,6 +93,7 @@ export default async function HaccpEditPage({
         orgSlug={slug}
         planId={plan.id}
         versionId={draft.id}
+        savedAt={draft.saved_at}
         initial={content.content.draft}
         equipment={targets.equipment}
         cleaningTasks={targets.cleaningTasks}

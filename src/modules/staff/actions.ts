@@ -7,6 +7,7 @@ import { uuidSchema } from "@/core/schemas";
 import { londonToday } from "@/core/time";
 import { certificateDatesProblem } from "./certificates";
 import type { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { EMPLOYMENT_TYPES, SKILL_LEVELS, SUGGESTED_ONBOARDING_STEPS } from "./constants";
 
 const NS = "staff";
@@ -90,13 +91,15 @@ async function lastOnboardingPosition(
   supabase: Awaited<ReturnType<typeof createClient>>,
   orgId: string,
 ): Promise<number> {
-  const { data } = await supabase
-    .from("onboarding_steps")
-    .select("position")
-    .eq("organisation_id", orgId)
-    .order("position", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const { data } = await loaded(
+    supabase
+      .from("onboarding_steps")
+      .select("position")
+      .eq("organisation_id", orgId)
+      .order("position", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  );
   return data?.position ?? 0;
 }
 
@@ -114,11 +117,13 @@ export async function addOnboardingStep(_: ActionResult, fd: FormData) {
 
 export async function addSuggestedOnboardingSteps(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
-    const { data: existing } = await supabase
-      .from("onboarding_steps")
-      .select("title")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null);
+    const { data: existing } = await loaded(
+      supabase
+        .from("onboarding_steps")
+        .select("title")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null),
+    );
     const have = new Set((existing ?? []).map((s) => s.title));
     const titles = SUGGESTED_ONBOARDING_STEPS.map((k) => t(`onboarding.suggested.${k}`)).filter(
       (title) => !have.has(title),

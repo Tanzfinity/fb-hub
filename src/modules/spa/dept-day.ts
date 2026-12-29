@@ -1,4 +1,5 @@
 import "server-only";
+import { partFailed } from "@/lib/log";
 import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
@@ -91,7 +92,7 @@ const nameIn = (m: Member, unnamed: string) =>
   m?.profile ? m.profile.preferred_name || m.profile.full_name || unnamed : null;
 
 function failed(what: string, error: { code?: string; message?: string } | null) {
-  console.error(`spa day ${what} failed`, error?.code ?? "", error?.message ?? "");
+  partFailed(`spa day ${what}`, error);
   return { data: null, error: "failed" } as const;
 }
 

@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { addDays } from "@/core/time";
 import { can, type Workspace } from "@/core/tenancy";
 import { suggestedHours } from "./forecast";
@@ -17,14 +18,16 @@ export async function loadBlackouts(
   from: string,
   to: string,
 ) {
-  const { data } = await supabase
-    .from("rota_events")
-    .select("name, starts_on, ends_on")
-    .eq("organisation_id", org)
-    .eq("location_id", locationId)
-    .eq("kind", "blackout")
-    .lte("starts_on", to)
-    .gte("ends_on", from);
+  const { data } = await loaded(
+    supabase
+      .from("rota_events")
+      .select("name, starts_on, ends_on")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .eq("kind", "blackout")
+      .lte("starts_on", to)
+      .gte("ends_on", from),
+  );
   return (data ?? []).map((b) => ({ name: b.name, startsOn: b.starts_on, endsOn: b.ends_on }));
 }
 
@@ -67,54 +70,70 @@ export async function loadWeekCalendar(ws: Workspace, locationId: string, monday
   const org = ws.organisation.id;
   const sunday = addDays(monday, 6);
   const [hours, bands, events, forecasts, comments, budget, lock, settings] = await Promise.all([
-    supabase
-      .from("rota_opening_hours")
-      .select("weekday, closed, opens_at, closes_at")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId),
-    supabase
-      .from("rota_time_bands")
-      .select("name, starts_at, ends_at")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId)
-      .order("starts_at"),
-    supabase
-      .from("rota_events")
-      .select("kind, name, starts_on, ends_on")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId)
-      .lte("starts_on", sunday)
-      .gte("ends_on", monday)
-      .order("starts_on"),
-    can(ws, "rota.manage")
-      ? loadDailyCovers(supabase, ws, locationId, monday, sunday)
-      : Promise.resolve({ data: [] as { day: string; covers: number | null }[] }),
-    supabase
-      .from("rota_comments")
-      .select("day")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId)
-      .gte("day", monday)
-      .lte("day", sunday),
-    supabase
-      .from("rota_budgets")
-      .select("hours_budget, cost_budget_pence")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId)
-      .eq("week_start", monday)
-      .maybeSingle(),
-    supabase
-      .from("rota_week_locks")
-      .select("locked_at")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId)
-      .eq("week_start", monday)
-      .maybeSingle(),
-    supabase
-      .from("rota_settings")
-      .select("covers_per_labour_hour")
-      .eq("organisation_id", org)
-      .maybeSingle(),
+    loaded(
+      supabase
+        .from("rota_opening_hours")
+        .select("weekday, closed, opens_at, closes_at")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId),
+    ),
+    loaded(
+      supabase
+        .from("rota_time_bands")
+        .select("name, starts_at, ends_at")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId)
+        .order("starts_at"),
+    ),
+    loaded(
+      supabase
+        .from("rota_events")
+        .select("kind, name, starts_on, ends_on")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId)
+        .lte("starts_on", sunday)
+        .gte("ends_on", monday)
+        .order("starts_on"),
+    ),
+    loaded(
+      can(ws, "rota.manage")
+        ? loadDailyCovers(supabase, ws, locationId, monday, sunday)
+        : Promise.resolve({ data: [] as { day: string; covers: number | null }[] }),
+    ),
+    loaded(
+      supabase
+        .from("rota_comments")
+        .select("day")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId)
+        .gte("day", monday)
+        .lte("day", sunday),
+    ),
+    loaded(
+      supabase
+        .from("rota_budgets")
+        .select("hours_budget, cost_budget_pence")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId)
+        .eq("week_start", monday)
+        .maybeSingle(),
+    ),
+    loaded(
+      supabase
+        .from("rota_week_locks")
+        .select("locked_at")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId)
+        .eq("week_start", monday)
+        .maybeSingle(),
+    ),
+    loaded(
+      supabase
+        .from("rota_settings")
+        .select("covers_per_labour_hour")
+        .eq("organisation_id", org)
+        .maybeSingle(),
+    ),
   ]);
   const ratio = settings.data?.covers_per_labour_hour ?? null;
   const byWeekday = new Map((hours.data ?? []).map((h) => [h.weekday, h]));
@@ -169,15 +188,15 @@ export type ForecastMeals = {
 };
 
 /**
- * Expected guests per meal by day (people who plan the whole property, by RLS). A failed read (for example a
- * database without the meal columns yet) returns nothing, so the rest of the page still loads.
+ * Expected guests per meal by day (people who plan the whole property, by RLS). A failed read gives null,
+ * so the page can say so and still show the rest.
  */
 export async function loadForecastMeals(
   org: string,
   locationId: string,
   from: string,
   to: string,
-): Promise<Map<string, ForecastMeals>> {
+): Promise<Map<string, ForecastMeals> | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("rota_forecasts")
@@ -186,6 +205,6 @@ export async function loadForecastMeals(
     .eq("location_id", locationId)
     .gte("day", from)
     .lte("day", to);
-  if (error || !data) return new Map();
+  if (error || !data) return null;
   return new Map(data.map(({ day, ...meals }) => [day, meals]));
 }

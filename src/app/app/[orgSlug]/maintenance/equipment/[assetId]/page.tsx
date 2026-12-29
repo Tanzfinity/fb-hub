@@ -14,6 +14,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { formatPence } from "@/core/money";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -43,26 +44,30 @@ export default async function EquipmentDetailPage({
 
   const supabase = await createClient();
   const [{ data: asset }, { data: jobs }] = await Promise.all([
-    supabase
-      .from("mt_assets")
-      .select("*")
-      .eq("id", assetId)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle(),
-    supabase
-      .from("mt_jobs")
-      .select("id, kind, title, priority, status, reported_at, fixed_at")
-      .eq("asset_id", assetId)
-      .eq("organisation_id", ws.organisation.id)
-      .order("reported_at", { ascending: false })
-      .limit(200),
+    loaded(
+      supabase
+        .from("mt_assets")
+        .select("*")
+        .eq("id", assetId)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    ),
+    loaded(
+      supabase
+        .from("mt_jobs")
+        .select("id, kind, title, priority, status, reported_at, fixed_at")
+        .eq("asset_id", assetId)
+        .eq("organisation_id", ws.organisation.id)
+        .order("reported_at", { ascending: false })
+        .limit(200),
+    ),
   ]);
   if (!asset) notFound();
   const limits = await propertyLimits(ws);
   const { ws: here, limited } = workspaceAt(ws, limits, asset.location_id);
   const manager = can(here, "maintenance.manage");
   const [{ data: location }, costs] = await Promise.all([
-    supabase.from("locations").select("name").eq("id", asset.location_id).maybeSingle(),
+    loaded(supabase.from("locations").select("name").eq("id", asset.location_id).maybeSingle()),
     // Costs are kept apart from the jobs: only the people who manage repairs here read them.
     manager && jobs?.length
       ? supabase

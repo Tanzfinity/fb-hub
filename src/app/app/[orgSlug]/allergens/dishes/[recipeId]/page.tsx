@@ -9,6 +9,7 @@ import { BoxBody, OpenRow } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
+import { SeenField } from "@/components/forms/seen-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
@@ -34,6 +35,7 @@ import {
   describeAllergens,
   parseApprovedAllergens,
   parseApprovedComponents,
+  seenCrossContact,
 } from "@/modules/allergens/format";
 import { ApprovedSummary } from "@/modules/allergens/components/approved-summary";
 import { TableScroll } from "@/components/ui/table-scroll";
@@ -501,6 +503,7 @@ export default async function AllergenDishPage({
                   <ActionForm action={removeCrossContact} className="gap-0">
                     {hidden}
                     <input type="hidden" name="allergenKey" value={c.allergen_key} />
+                    <SeenField value={seenCrossContact(cross ?? [])} />
                     <SubmitButton
                       variant="ghost"
                       size="sm"
@@ -518,6 +521,7 @@ export default async function AllergenDishPage({
               <OpenRow title={t("dish.addCross")}>
                 <ActionForm action={saveCrossContact} className="max-w-3xl">
                   {hidden}
+                  <SeenField value={seenCrossContact(cross ?? [])} />
                   <Field id="cross-allergen" label={t("dish.crossAllergen")}>
                     <Select name="allergenKey" required defaultValue="">
                       <option value="" disabled>
@@ -683,8 +687,15 @@ export default async function AllergenDishPage({
               description={t("dish.detailsDescription")}
             >
               <BoxBody>
-                <ActionForm action={updateRecipe} className="max-w-3xl">
+                <ActionForm action={updateRecipe} className="max-w-3xl" autoComplete="off">
                   {hidden}
+                  <SeenField
+                    value={JSON.stringify({
+                      name: recipe.name,
+                      category: recipe.category,
+                      description: recipe.description,
+                    })}
+                  />
                   <Field id="recipe-name" label={t("fields.name")}>
                     <Input
                       name="name"

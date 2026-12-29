@@ -1,3 +1,4 @@
+import { partFailed } from "@/lib/log";
 import { cache } from "react";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
@@ -34,7 +35,7 @@ async function readActionItems(ws: Workspace, retry: boolean): Promise<ActionIte
   const { data, error } = await (retry ? retryAfterTimeout(read) : read());
   // Never show "nothing needs attention" when the list could not be loaded.
   if (error) {
-    console.error("action_centre failed", error.code, error.message);
+    partFailed("action centre", error);
     return null;
   }
   return (data ?? []).map((i) => ({ ...i, link: itemLink(i) }));

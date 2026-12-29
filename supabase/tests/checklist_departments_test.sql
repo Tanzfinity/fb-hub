@@ -128,11 +128,12 @@ begin
   update public.checklist_templates set department_id = d_b where id = c_none;
   get diagnostics n = row_count;
   begin
-    perform public.save_checklist_template(org, c_none, loc, 'Ckd none', null, 'opening', 'daily', days, '00:00', checks, d_b);
+    perform public.save_checklist_template(org, c_none, loc, 'Ckd none', null, 'opening', 'daily', days, '00:00', checks, d_b,
+      (select updated_at from public.checklist_templates where id = c_none));
     msg := 'accepted';
   exception when others then msg := sqlerrm; end;
   reset role;
-  if n <> 0 or msg = 'accepted' or has_function_privilege('anon', 'public.save_checklist_template(uuid, uuid, uuid, text, text, text, text, smallint[], time, jsonb, uuid)', 'execute') then
+  if n <> 0 or msg = 'accepted' or has_function_privilege('anon', 'public.save_checklist_template(uuid, uuid, uuid, text, text, text, text, smallint[], time, jsonb, uuid, timestamptz)', 'execute') then
     raise exception 'CHECKLIST DEPARTMENTS TEST FAILED: C6 team member: % row(s), %', n, msg;
   end if;
   passed := passed + 1;

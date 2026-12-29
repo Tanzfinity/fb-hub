@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Label } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { getCurrentProperty } from "@/core/properties";
 import { formatPence } from "@/core/money";
 import { getWorkspace, requireModule } from "@/core/tenancy";
@@ -52,15 +53,17 @@ export default async function StockPage({
   const { current } = await getCurrentProperty(ws);
   const [{ manager, here, limit, items, failed }, { data: openTake }] = await Promise.all([
     loadStock(ws, supabase, { locationId: current?.id ?? null, archived: showArchived }),
-    current
-      ? supabase
-          .from("st_stocktakes")
-          .select("id, started_at")
-          .eq("organisation_id", ws.organisation.id)
-          .eq("location_id", current.id)
-          .eq("status", "in_progress")
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
+    loaded(
+      current
+        ? supabase
+            .from("st_stocktakes")
+            .select("id, started_at")
+            .eq("organisation_id", ws.organisation.id)
+            .eq("location_id", current.id)
+            .eq("status", "in_progress")
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
   ]);
 
   const shown = items

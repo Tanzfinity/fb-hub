@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/feedback";
 import { requireUser } from "@/core/auth";
 import { formatDateTime } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("suspended");
@@ -19,7 +20,7 @@ export default async function SuspendedPage({ params }: PageProps<"/suspended/[s
   await requireUser(`/suspended/${slug}`);
   const t = await getTranslations("suspended");
   const supabase = await createClient();
-  const { data } = await supabase.rpc("my_suspended_workspace", { p_slug: slug });
+  const { data } = await loaded(supabase.rpc("my_suspended_workspace", { p_slug: slug }));
   const info = data as { name: string; reason: string | null; since: string } | null;
   if (!info) notFound();
   return (

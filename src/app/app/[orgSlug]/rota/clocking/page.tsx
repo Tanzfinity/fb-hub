@@ -13,6 +13,7 @@ import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDateTime } from "@/core/time";
@@ -50,13 +51,15 @@ export default async function ClockingSetupPage({
   // Clocking is for every department: only people who run the whole property change it.
   const mayChange = coversWholeProperty(ws, current.id);
   const supabase = await createClient();
-  const { data: settings } = await supabase
-    .from("clock_settings")
-    .select(
-      "method, latitude, longitude, radius_m, qr_token, kiosk_created_at, auto_approve, auto_approve_minutes",
-    )
-    .eq("location_id", current.id)
-    .maybeSingle();
+  const { data: settings } = await loaded(
+    supabase
+      .from("clock_settings")
+      .select(
+        "method, latitude, longitude, radius_m, qr_token, kiosk_created_at, auto_approve, auto_approve_minutes",
+      )
+      .eq("location_id", current.id)
+      .maybeSingle(),
+  );
   const method = settings?.method ?? "qr";
   const qrUrl = settings ? `${await siteOrigin()}/clock/${settings.qr_token}` : null;
   const qrSvg =

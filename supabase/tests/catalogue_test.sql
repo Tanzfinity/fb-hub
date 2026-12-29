@@ -9,7 +9,7 @@ declare
   -- The only privileged functions anonymous visitors may call (public pages):
   -- invitation lookup, Request access, the clock-in tablet, and the integration webhook
   -- intake (signature checked inside; 20261209400200).
-  anon_ok text[] := array['get_invitation', 'request_access', 'access_challenge', 'kiosk_info', 'kiosk_clock', 'kiosk_identify',
+  anon_ok text[] := array['record_app_fault', 'get_invitation', 'request_access', 'access_challenge', 'kiosk_info', 'kiosk_clock', 'kiosk_identify',
                              'integration_webhook_intake',
                              -- spa online booking on a business's website (20261225100010 to 100030)
                              'spa_public_menu', 'spa_public_times', 'spa_public_frame', 'spa_public_challenge',

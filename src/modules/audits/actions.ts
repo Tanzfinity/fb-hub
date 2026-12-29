@@ -47,6 +47,8 @@ const questionSchema = z.object({
 
 const templateSchema = z.object({
   templateId: optionalUuid,
+  // Missing on a page opened before this check: the database says it is out of date.
+  seen: z.iso.datetime({ offset: true }).nullable().default(null),
   locationId: optionalUuid,
   name: z.string().trim().min(2).max(120),
   description: optionalText(1000),
@@ -76,6 +78,7 @@ export async function saveTemplate(input: { orgSlug: string } & z.input<typeof t
         p_pass_mark: d.passMark,
         p_frequency: d.frequency,
         p_questions: d.questions,
+        p_seen: d.seen,
       });
       if (error) await auditError(error, t);
       destination = `${base}/audits/templates/${data}?saved=1`;

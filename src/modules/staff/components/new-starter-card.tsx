@@ -5,6 +5,7 @@ import { Field, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { LoadProblem } from "@/components/load-problem";
 import type { Workspace } from "@/core/tenancy";
 import type { TeamMember } from "@/core/people";
 import { formatDate, londonToday } from "@/core/time";
@@ -30,7 +31,11 @@ export async function NewStarterCard({
   if (member.membershipId === ws.membershipId) return null;
   const supabase = await createClient();
   const orgId = ws.organisation.id;
-  const [{ data: starters }, { data: signRows }, { data: checkins }] = await Promise.all([
+  const [
+    { data: starters, error },
+    { data: signRows, error: signsError },
+    { data: checkins, error: checkinsError },
+  ] = await Promise.all([
     supabase.rpc("ns_new_starters", { p_org: orgId }).eq("membership_id", member.membershipId),
     supabase.rpc("ns_signs", { p_org: orgId }).eq("membership_id", member.membershipId),
     supabase
@@ -39,6 +44,7 @@ export async function NewStarterCard({
       .eq("membership_id", member.membershipId)
       .order("day"),
   ]);
+  if (error || signsError || checkinsError) return <LoadProblem part="part" />;
   const plan = starters?.[0];
   if (!plan) return null;
 

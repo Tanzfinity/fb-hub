@@ -17,6 +17,7 @@ import { uuidSchema } from "@/core/schemas";
 import { draftSaveErrors, draftSchema, validateDraft } from "./draft";
 import { NATIONS } from "./nation";
 import { cateringTemplate, translateDraft } from "./template";
+import { loaded } from "@/lib/supabase/loaded";
 
 const MANAGE = {
   namespace: "foodSafety",
@@ -62,12 +63,14 @@ export async function startPlan(_: ActionResult, fd: FormData) {
       p_draft: draft,
     });
     if (error) await dbError(error, t);
-    const { data: version } = await supabase
-      .from("fs_haccp_versions")
-      .select("plan_id")
-      .eq("organisation_id", ws.organisation.id)
-      .eq("id", versionId as string)
-      .maybeSingle();
+    const { data: version } = await loaded(
+      supabase
+        .from("fs_haccp_versions")
+        .select("plan_id")
+        .eq("organisation_id", ws.organisation.id)
+        .eq("id", versionId as string)
+        .maybeSingle(),
+    );
     if (version) destination = `${base}/food-safety/haccp/${version.plan_id}/edit`;
     return { message: t("haccp.started") };
   });
@@ -80,6 +83,8 @@ export async function startPlan(_: ActionResult, fd: FormData) {
 const draftInput = z.object({
   orgSlug: z.string().min(1).max(80),
   versionId: z.uuid(),
+  // Missing on a page opened before this check: the database says it is out of date.
+  seen: z.iso.datetime({ offset: true }).nullable().default(null),
   draft: draftSchema,
 });
 
@@ -87,24 +92,31 @@ async function writeDraft(
   ctx: Pick<ActionContext, "ws" | "supabase" | "t">,
   versionId: string,
   draft: z.infer<typeof draftSchema>,
-) {
+  seen: string | null,
+): Promise<string> {
   const errors = draftSaveErrors(draft);
   if (errors.length) throw new ActionError(ctx.t(errors[0].key));
-  const { error } = await ctx.supabase.rpc("fs_haccp_save_draft", {
+  const { data, error } = await ctx.supabase.rpc("fs_haccp_save_draft", {
     p_org: ctx.ws.organisation.id,
     p_version: versionId,
     p_draft: draft,
+    p_seen: seen,
   });
   if (error) await dbError(error, ctx.t);
+  return data as string;
 }
 
+/** `seen`: when the draft was saved, for the builder's next save. */
+type DraftResult = ActionResult & { seen?: string };
+
 /** Saves the builder's draft (an unfinished CCP can be saved; publishing checks it). */
-export async function saveDraft(input: z.input<typeof draftInput>): Promise<ActionResult> {
+export async function saveDraft(input: z.input<typeof draftInput>): Promise<DraftResult> {
   const parsed = draftInput.safeParse(input);
   return runAction({ orgSlug: input?.orgSlug ?? "" }, MANAGE, async (ctx) => {
     if (!parsed.success) return invalidInput();
-    await writeDraft(ctx, parsed.data.versionId, parsed.data.draft);
-    return { message: ctx.t("haccp.saved") };
+    const { versionId, draft, seen } = parsed.data;
+    const saved = await writeDraft(ctx, versionId, draft, seen);
+    return { message: ctx.t("haccp.saved"), seen: saved };
   });
 }
 
@@ -116,20 +128,26 @@ const publishInput = draftInput.extend({
  * Saves and publishes the draft as the new version, signed by the person publishing. The
  * previous version is kept, unchanged, as superseded.
  */
-export async function publishVersion(input: z.input<typeof publishInput>): Promise<ActionResult> {
+export async function publishVersion(input: z.input<typeof publishInput>): Promise<DraftResult> {
   const parsed = publishInput.safeParse(input);
   return runAction({ orgSlug: input?.orgSlug ?? "" }, MANAGE, async (ctx) => {
     if (!parsed.success) return invalidInput();
-    const { versionId, draft, reviewDueOn } = parsed.data;
+    const { versionId, draft, reviewDueOn, seen } = parsed.data;
     const check = validateDraft(draft);
     if (!check.ok) throw new ActionError(ctx.t(check.errors[0].key));
-    await writeDraft(ctx, versionId, draft);
+    const saved = await writeDraft(ctx, versionId, draft, seen);
     const { error } = await ctx.supabase.rpc("fs_haccp_publish", {
       p_org: ctx.ws.organisation.id,
       p_version: versionId,
       p_review_due_on: reviewDueOn,
+      p_seen: saved,
     });
-    if (error) await dbError(error, ctx.t);
+    if (error) {
+      // The draft was saved even so: the builder needs its new time to be able to try again.
+      const refused = await dbError(error, ctx.t).catch((e: Error) => e);
+      if (!(refused instanceof ActionError)) throw refused;
+      return { status: "error" as const, message: refused.message, seen: saved };
+    }
     return { message: ctx.t("haccp.published") };
   });
 }

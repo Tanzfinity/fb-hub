@@ -1,3 +1,4 @@
+import { partFailed } from "@/lib/log";
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
@@ -1010,7 +1011,7 @@ export async function orFailed(title: string, part: () => Promise<ReactNode>): P
     return await part();
   } catch (e) {
     if (isNextControlFlow(e)) throw e;
-    console.error("department home part failed", e instanceof Error ? e.message : "");
+    partFailed("department home", e);
     return <CardFailed title={title} />;
   }
 }

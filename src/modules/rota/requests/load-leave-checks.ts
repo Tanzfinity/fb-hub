@@ -2,6 +2,7 @@ import "server-only";
 import type { Workspace } from "@/core/tenancy";
 import { addDays, londonToday, nowMs } from "@/core/time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
 import { loadEntitlementFacts } from "@/modules/rota/entitlement-data";
 import { allowanceAfter, NO_SUCH_FUNCTION, type LeaveCheck } from "./leave-check";
@@ -16,11 +17,13 @@ export async function loadLeaveChecks(
   const supabase = await createClient();
   const org = ws.organisation.id;
   const today = londonToday();
-  const { data: rows } = await supabase
-    .from("leave_requests")
-    .select("id, membership_id, kind, starts_on, ends_on, start_time, end_time")
-    .eq("organisation_id", org)
-    .in("id", ids);
+  const { data: rows } = await loaded(
+    supabase
+      .from("leave_requests")
+      .select("id, membership_id, kind, starts_on, ends_on, start_time, end_time")
+      .eq("organisation_id", org)
+      .in("id", ids),
+  );
   if (!rows?.length) return new Map();
   const from = rows.reduce((m, r) => (r.starts_on < m ? r.starts_on : m), rows[0]!.starts_on);
   const to = rows.reduce((m, r) => (r.ends_on > m ? r.ends_on : m), rows[0]!.ends_on);

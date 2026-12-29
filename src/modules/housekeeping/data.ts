@@ -5,6 +5,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/lib/supabase/database.types";
 import { londonLocalToIso } from "@/core/time";
 import type { LostFilters } from "./lost";
+import { loaded } from "@/lib/supabase/loaded";
 
 export type BoardRow = Database["public"]["Functions"]["hk_board"]["Returns"][number];
 export type HkSettings = {
@@ -57,12 +58,14 @@ export async function loadSettings(ws: Workspace, supabase: Supabase, locationId
 
 /** How many days the property keeps lost property (90 when no settings are saved). */
 export async function loadLostKeepDays(ws: Workspace, supabase: Supabase, locationId: string) {
-  const { data } = await supabase
-    .from("hk_settings")
-    .select("lost_keep_days")
-    .eq("organisation_id", ws.organisation.id)
-    .eq("location_id", locationId)
-    .maybeSingle();
+  const { data } = await loaded(
+    supabase
+      .from("hk_settings")
+      .select("lost_keep_days")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", locationId)
+      .maybeSingle(),
+  );
   return data?.lost_keep_days ?? DEFAULT_LOST_KEEP_DAYS;
 }
 
@@ -73,30 +76,36 @@ export async function loadSetupOptions(ws: Workspace, supabase: Supabase, locati
   const org = ws.organisation.id;
   const checklistsOn = ws.enabledModules.has("daily_operations");
   const [{ data: types }, { data: departments }, { data: templates }] = await Promise.all([
-    supabase
-      .from("hk_room_types")
-      .select("id, name, clean_template_id, inspect_template_id, standard_minutes, archived_at")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId)
-      .order("name"),
-    supabase
-      .from("departments")
-      .select("id, name")
-      .eq("organisation_id", org)
-      .is("archived_at", null)
-      .or(`location_id.is.null,location_id.eq.${locationId}`)
-      .order("name"),
-    checklistsOn
-      ? supabase
-          .from("checklist_templates")
-          .select("id, name")
-          .eq("organisation_id", org)
-          .eq("frequency", "on_demand")
-          .is("archived_at", null)
-          .not("current_version_id", "is", null)
-          .or(`location_id.is.null,location_id.eq.${locationId}`)
-          .order("name")
-      : Promise.resolve({ data: null }),
+    loaded(
+      supabase
+        .from("hk_room_types")
+        .select("id, name, clean_template_id, inspect_template_id, standard_minutes, archived_at")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("departments")
+        .select("id, name")
+        .eq("organisation_id", org)
+        .is("archived_at", null)
+        .or(`location_id.is.null,location_id.eq.${locationId}`)
+        .order("name"),
+    ),
+    loaded(
+      checklistsOn
+        ? supabase
+            .from("checklist_templates")
+            .select("id, name")
+            .eq("organisation_id", org)
+            .eq("frequency", "on_demand")
+            .is("archived_at", null)
+            .not("current_version_id", "is", null)
+            .or(`location_id.is.null,location_id.eq.${locationId}`)
+            .order("name")
+        : Promise.resolve({ data: null }),
+    ),
   ]);
   return {
     types: types ?? [],
@@ -151,8 +160,8 @@ export async function loadLostItems(
 
 /** Rooms at a property for the lost property pickers (RLS decides which). */
 export async function loadRoomChoices(ws: Workspace, supabase: Supabase, locationId: string) {
-  const { data } = await fetchAll<{ id: string; number: string; archived_at: string | null }>(
-    (from, to) =>
+  const { data } = await loaded(
+    fetchAll<{ id: string; number: string; archived_at: string | null }>((from, to) =>
       supabase
         .from("hk_rooms")
         .select("id, number, archived_at")
@@ -161,6 +170,7 @@ export async function loadRoomChoices(ws: Workspace, supabase: Supabase, locatio
         .order("number")
         .order("id")
         .range(from, to),
+    ),
   );
   return data ?? [];
 }

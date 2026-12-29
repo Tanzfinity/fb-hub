@@ -3,8 +3,15 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
-import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import {
+  ActionError,
+  invalidInput,
+  runAction,
+  throwDbError,
+  type Supabase,
+} from "@/core/server-action";
 import { uuidSchema } from "@/core/schemas";
+import { readSeen } from "@/core/seen";
 import { ALLERGEN_KINDS, INGREDIENT_SOURCES, isAllergenKey } from "./constants";
 import { readIngredientForm } from "./format";
 
@@ -23,6 +30,23 @@ const optionalText = (max: number) =>
     .transform((v) => v || null);
 const optionalId = z.union([z.uuid(), z.literal("")]).transform((v) => v || null);
 const get = (fd: FormData, key: string) => fd.get(key) ?? "";
+
+/** A read that fails is an error to show, not a record that is missing. */
+async function isOurs(
+  supabase: Supabase,
+  table: "allergen_ingredients" | "allergen_recipes",
+  id: string,
+  org: string,
+) {
+  const { data, error } = await supabase
+    .from(table)
+    .select("id")
+    .eq("id", id)
+    .eq("organisation_id", org)
+    .maybeSingle();
+  if (error) await throwDbError(error);
+  return Boolean(data);
+}
 
 // Suppliers -------------------------------------------------------------------
 
@@ -113,17 +137,19 @@ export async function updateIngredient(_: ActionResult, fd: FormData) {
     if (!id.success) return invalidInput();
     if (!parsed.success) throw new ActionError(t("errors.ingredientName"));
     const d = parsed.data;
-    const { error } = await supabase
-      .from("allergen_ingredients")
-      .update({
+    if (!(await isOurs(supabase, "allergen_ingredients", id.data, ws.organisation.id)))
+      return invalidInput();
+    const { error } = await supabase.rpc("allergen_update_ingredient", {
+      p_ingredient: id.data,
+      p_details: {
         name: d.name,
         supplier_id: d.supplierId,
         product_code: d.productCode,
         source: d.source,
         ingredients_text: d.ingredientsText,
-      })
-      .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id);
+      },
+      p_seen: readSeen(fd),
+    });
     if (error) await throwDbError(error);
   });
 }
@@ -186,16 +212,12 @@ export async function saveIngredientAllergens(_: ActionResult, fd: FormData) {
         throw new ActionError(t("errors.mayContainReason", { allergen: t(`names.${item.key}`) }));
       if (item.note.length > 300) throw new ActionError(t("errors.noteLength"));
     }
-    const { data: owned } = await supabase
-      .from("allergen_ingredients")
-      .select("id")
-      .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
-    if (!owned) return invalidInput();
+    if (!(await isOurs(supabase, "allergen_ingredients", id.data, ws.organisation.id)))
+      return invalidInput();
     const { error } = await supabase.rpc("allergen_save_ingredient", {
       p_ingredient: id.data,
       p_items: items,
+      p_seen: readSeen(fd),
     });
     if (error) await throwDbError(error);
     return { message: t("ingredient.allergensSaved") };
@@ -262,11 +284,13 @@ export async function updateRecipe(_: ActionResult, fd: FormData) {
     });
     if (!id.success) return invalidInput();
     if (!parsed.success) throw new ActionError(t("errors.recipeName"));
-    const { error } = await supabase
-      .from("allergen_recipes")
-      .update(parsed.data)
-      .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id);
+    if (!(await isOurs(supabase, "allergen_recipes", id.data, ws.organisation.id)))
+      return invalidInput();
+    const { error } = await supabase.rpc("allergen_update_recipe", {
+      p_recipe: id.data,
+      p_details: parsed.data,
+      p_seen: readSeen(fd),
+    });
     if (error) await throwDbError(error);
   });
 }
@@ -336,27 +360,15 @@ export async function saveCrossContact(_: ActionResult, fd: FormData) {
       .getAll("kinds")
       .filter((v): v is string => typeof v === "string" && (ALLERGEN_KINDS[key] ?? []).includes(v));
     if (note.length < 3 || note.length > 300) throw new ActionError(t("errors.crossContactReason"));
-    const { data: existing } = await supabase
-      .from("allergen_recipe_cross_contact")
-      .select("allergen_key")
-      .eq("recipe_id", recipeId.data)
-      .eq("allergen_key", key)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
-    const { error } = existing
-      ? await supabase
-          .from("allergen_recipe_cross_contact")
-          .update({ kinds, note })
-          .eq("recipe_id", recipeId.data)
-          .eq("allergen_key", key)
-          .eq("organisation_id", ws.organisation.id)
-      : await supabase.from("allergen_recipe_cross_contact").insert({
-          organisation_id: ws.organisation.id,
-          recipe_id: recipeId.data,
-          allergen_key: key,
-          kinds,
-          note,
-        });
+    if (!(await isOurs(supabase, "allergen_recipes", recipeId.data, ws.organisation.id)))
+      return invalidInput();
+    const { error } = await supabase.rpc("allergen_write_cross_contact", {
+      p_recipe: recipeId.data,
+      p_allergen: key,
+      p_kinds: kinds,
+      p_note: note,
+      p_seen: readSeen(fd),
+    });
     if (error) await throwDbError(error);
     return { message: t("recipe.crossContactSaved") };
   });
@@ -367,12 +379,16 @@ export async function removeCrossContact(_: ActionResult, fd: FormData) {
     const recipeId = uuidSchema.safeParse(fd.get("recipeId"));
     const key = String(fd.get("allergenKey") ?? "");
     if (!recipeId.success || !isAllergenKey(key)) return invalidInput();
-    const { error } = await supabase
-      .from("allergen_recipe_cross_contact")
-      .delete()
-      .eq("recipe_id", recipeId.data)
-      .eq("allergen_key", key)
-      .eq("organisation_id", ws.organisation.id);
+    if (!(await isOurs(supabase, "allergen_recipes", recipeId.data, ws.organisation.id)))
+      return invalidInput();
+    const { error } = await supabase.rpc("allergen_write_cross_contact", {
+      p_recipe: recipeId.data,
+      p_allergen: key,
+      p_kinds: null,
+      p_note: null,
+      p_seen: readSeen(fd),
+      p_remove: true,
+    });
     if (error) await throwDbError(error);
     return { message: t("recipe.crossContactRemoved") };
   });
@@ -390,13 +406,8 @@ export async function approveDish(_: ActionResult, fd: FormData) {
       if (!id.success || !note.success) return invalidInput();
       // A person must confirm they checked it: approval is never automatic.
       if (fd.get("confirm") !== "on") throw new ActionError(t("errors.confirmApproval"));
-      const { data: owned } = await supabase
-        .from("allergen_recipes")
-        .select("id")
-        .eq("id", id.data)
-        .eq("organisation_id", ws.organisation.id)
-        .maybeSingle();
-      if (!owned) return invalidInput();
+      if (!(await isOurs(supabase, "allergen_recipes", id.data, ws.organisation.id)))
+        return invalidInput();
       const { data, error } = await supabase.rpc("allergen_approve", {
         p_recipe: id.data,
         p_note: note.data,
@@ -445,6 +456,7 @@ export async function saveMenu(_: ActionResult, fd: FormData) {
       p_menu: parsed.data.menuId,
       p_name: parsed.data.name,
       p_recipes: parsed.data.dishes,
+      p_seen: readSeen(fd),
     });
     if (error) await throwDbError(error);
     return { message: parsed.data.menuId ? t("menus.saved") : t("menus.added") };

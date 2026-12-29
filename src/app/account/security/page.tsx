@@ -24,7 +24,7 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
   );
   const t = await getTranslations("mfa.manage");
   const supabase = await createClient();
-  const { data } = await supabase.auth.mfa.listFactors();
+  const { data, error } = await supabase.auth.mfa.listFactors();
   const factors = (data?.totp ?? [])
     .filter((f) => f.status === "verified")
     .map((f) => ({ id: f.id, name: f.friendly_name ?? "", createdAt: f.created_at }));
@@ -41,6 +41,11 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
           {t("title")}
         </h1>
         <p className="text-muted-foreground">{t("intro")}</p>
+        {factors.length === 1 ? (
+          <Alert tone="warning" title={t("oneDeviceTitle")} live={false}>
+            {t("oneDeviceBody")}
+          </Alert>
+        ) : null}
         {factors.length && !verified ? (
           <Alert tone="info">
             {t("verifyToChange")}{" "}
@@ -55,15 +60,22 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
         <Card>
           <CardHeader>
             <CardTitle>{t("appTitle")}</CardTitle>
-            <CardDescription>{factors.length ? t("isOn") : t("isOff")}</CardDescription>
+            {error ? null : (
+              <CardDescription>{factors.length ? t("isOn") : t("isOff")}</CardDescription>
+            )}
           </CardHeader>
           <CardContent>
-            <MfaManager
-              factors={factors}
-              verifiedThisSession={verified}
-              next={next}
-              email={user.isAnonymous ? null : user.email}
-            />
+            {/* Never "Off" when the Auth server did not answer. */}
+            {error ? (
+              <Alert tone="danger">{(await getTranslations("mfa.verify"))("loadFailed")}</Alert>
+            ) : (
+              <MfaManager
+                factors={factors}
+                verifiedThisSession={verified}
+                next={next}
+                email={user.isAnonymous ? null : user.email}
+              />
+            )}
           </CardContent>
         </Card>
         <p className="text-muted-foreground text-sm">{t("lostPhone")}</p>
