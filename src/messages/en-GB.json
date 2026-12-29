@@ -236,9 +236,9 @@
       "kitchen": "Kitchen",
       "bar": "Bar & drinks",
       "suppliers": "Stock suppliers",
-      "labour": "Staffing levels and rota settings",
+      "labour": "Rota set-up",
       "pay": "Pay & payroll",
-      "finance": "Finance",
+      "finance": "Finance overview",
       "haccp": "HACCP plans",
       "soon": "Soon",
       "assistantCardTitle": "Manager Assistant AI",
@@ -1062,7 +1062,7 @@
         "spaSettings": "Spa settings",
         "rota": "Rota",
         "weekPlan": "Week plan",
-        "labour": "Staffing levels and rota settings",
+        "labour": "Rota set-up",
         "requests": "My requests",
         "clock": "Clock in and out",
         "timesheets": "Timesheets",
@@ -1074,7 +1074,7 @@
         "pay": "Pay & payroll",
         "sicknessCost": "Sickness cost",
         "hrLog": "HR access log",
-        "finance": "Finance",
+        "finance": "Finance overview",
         "financeProfit": "Profit and loss",
         "financeBudgets": "Budgets",
         "financeKey": "Key figures",
@@ -4137,7 +4137,7 @@
     "tools": {
       "title": "Planning tools",
       "hint": "Staffing levels, templates, Working Time settings and a CSV of this week.",
-      "planning": "Staffing levels and rota settings",
+      "planning": "Rota set-up",
       "csv": "Download this week (CSV)",
       "timesheets": "Timesheets",
       "leave": "Leave and absence",
@@ -4169,7 +4169,7 @@
       "free": "Free"
     },
     "planning": {
-      "title": "Staffing levels and rota settings",
+      "title": "Rota set-up",
       "description": "How many people you need, saved templates and how the rota works.",
       "remove": "Remove",
       "levels": {
@@ -5101,8 +5101,8 @@
       "salesFor": "Expected sales on {day}",
       "noteFor": "Note for {day}",
       "hours": "{n} h",
-      "ratioUsed": "Suggested hours use {n} covers per staff hour (Staffing levels and rota settings).",
-      "noRatio": "Set covers per staff hour under Staffing levels and rota settings to see suggested hours.",
+      "ratioUsed": "Suggested hours use {n} covers per staff hour (Rota set-up).",
+      "noRatio": "Set covers per staff hour under Rota set-up to see suggested hours.",
       "save": "Save week plan",
       "costBudgetNow": "Labour cost budget: {amount}. People who can see pay compare it with the estimated cost on the rota.",
       "commentsTitle": "Comments",
@@ -8223,7 +8223,7 @@
           },
           "publish": {
             "title": "Publish the week",
-            "body": "When the week is ready, select <b>Publish rota</b> <m>1</m>. The next window shows how many shifts are new, changed or removed. Once published, everyone gets a reminder before their shift; choose when (or turn reminders off) under <b>HR & Payroll</b>, <b>Staffing levels and rota settings</b>.",
+            "body": "When the week is ready, select <b>Publish rota</b> <m>1</m>. The next window shows how many shifts are new, changed or removed. Once published, everyone gets a reminder before their shift; choose when (or turn reminders off) under <b>HR & Payroll</b>, <b>Rota set-up</b>.",
             "alt": "The rota for a week with changes, with the Publish rota button highlighted."
           },
           "confirm": {
@@ -8244,7 +8244,7 @@
         "steps": {
           "levels": {
             "title": "Say how many people you need",
-            "body": "Open <b>HR & Payroll</b>, then <b>Staffing levels and rota settings</b>. On <b>Staffing levels</b>, select <b>Add staffing level</b> <m>1</m> and say how many people a department needs and when. The rota then shows gaps. Under <b>Forecast guide</b>, set the covers one hour of staff time serves <m>2</m>. Opening hours have their own tab <m>3</m>.",
+            "body": "Open <b>HR & Payroll</b>, then <b>Rota set-up</b>. On <b>Staffing levels</b>, select <b>Add staffing level</b> <m>1</m> and say how many people a department needs and when. The rota then shows gaps. Under <b>Forecast guide</b>, set the covers one hour of staff time serves <m>2</m>. Opening hours have their own tab <m>3</m>.",
             "alt": "Staffing levels, with Add staffing level, Covers per staff hour and the Opening hours tab highlighted."
           },
           "settings": {
@@ -18601,7 +18601,7 @@
       "open": "From {from}"
     },
     "start": {
-      "title": "Finance",
+      "title": "Finance overview",
       "setUpTitle": "Finance set-up",
       "setUpCount": "{done} of {total} answered",
       "setUpBody": "A few short questions. You can stop and carry on later, on any device.",

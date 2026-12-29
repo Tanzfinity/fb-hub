@@ -179,7 +179,7 @@ export const PAGE_ICONS: Record<string, PhoneIconKey> = {
   reports: "reports",
   performance: "key",
   workforceReports: "people",
-  takings: "till",
+  takings: "wallet",
 };
 
 /** The settings pages, by the end of their address. */

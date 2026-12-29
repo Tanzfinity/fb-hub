@@ -116,14 +116,14 @@ describe("the menus", () => {
       ],
       [
         "HR & Payroll",
-        "Rota: Rota, Week plan, Staffing levels and rota settings",
+        "Rota: Rota, Week plan, Rota set-up",
         "Time and leave: Clock in and out, My requests, Timesheets, Team requests, Leave and absence, Absence report",
         "Team: Staff, New starters, Skills matrix, Qualifications, HR access log",
         "Payroll: Pay & payroll, Sickness cost",
       ],
       [
         "Finance",
-        ": Finance, Profit and loss, Budgets, Cash and bills, Count a till, CAPEX, Key figures, Finance set-up",
+        ": Finance overview, Profit and loss, Budgets, Cash and bills, Takings, Count a till, CAPEX, Key figures, Finance set-up",
       ],
       [
         "Safety & Compliance",
@@ -131,7 +131,7 @@ describe("the menus", () => {
         "Audits: Audits, Audit actions",
         "Law and licences: Regulatory Intelligence, Your licences, Martyn's Law",
       ],
-      ["Reports", ": All reports, Performance summary, Workforce reports, Takings"],
+      ["Reports", ": All reports, Performance summary, Workforce reports"],
     ]);
   });
 
@@ -344,7 +344,7 @@ describe("the menus", () => {
     const { menus } = build();
     const at = (p: string) => menuFor(menus, base + p)?.menu.key ?? null;
     expect(at("/stock/waste/new")).toBe("fnb");
-    expect(at("/rota/takings")).toBe("reports");
+    expect(at("/rota/takings")).toBe("finance");
     expect(at("/rota/me")).toBe("people");
     expect(at("/rota/clocking")).toBe("people");
     expect(at("/spa/appointments/1")).toBe("spa");
@@ -371,6 +371,10 @@ describe("the menus", () => {
     // Labour and pay without the Finance module: those pages are in HR & Payroll.
     const without = build({ modules: EVERY_MODULE.filter((m) => m !== "finance") }).menus;
     expect(openMenuKey(without, `${base}/areas/finance`)).toBe("people");
+    // Takings alone is in the Finance menu too, but labour and pay are still in HR & Payroll.
+    expect(without.find((m) => m.key === "finance")?.columns[0].pages.map((p) => p.label)).toEqual([
+      "Takings",
+    ]);
     expect(at("/areas/unknown")).toBeNull();
     expect(at("/stock/waste/new")).toBe("fnb");
   });

@@ -6,9 +6,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 No page, permission or record changes, and no migration.
 
-- **One name for each page.** A page has the same name in the menu and at the top; a tab inside its own area may be shorter ("Rooms" for "Event rooms"). About 20 had two: "Labour & budgets" is now "Staffing levels and rota settings", which is what the page holds, and "Bills and monthly costs" is "Bills".
+- **One name for each page.** A page has the same name in the menu and at the top; a tab inside its own area may be shorter ("Rooms" for "Event rooms"). About 20 had two: "Labour & budgets" is now "Rota set-up", which is what the page holds, and "Bills and monthly costs" is "Bills".
 - **Pages that were hard to find are in the menus:** Leave and absence, Refusals log, Order list, Event settings and Rooms set-up.
 - **Team requests,** where a manager decides holiday and unavailability, is in HR & Payroll too. It was reached only through Approvals.
+- **Takings** is in Finance, not Reports, because daily sales are typed there. The first page of Finance is "Finance overview".
 - **The order inside a menu:** Clock in and out first under Time and leave, Waste second under Stock, HR access log under Team.
 - **Two kinds of supplier, two names:** "Stock suppliers" under Food & Beverage and "Approved suppliers" under Safety & Compliance.
 - **Better places:** Departments under Every day, spa Vouchers under the spa's day. In All pages, Finance's inner pages are listed under Finance.

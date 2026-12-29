@@ -347,6 +347,12 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
               { key: "financeHeld", path: "/finance/money-held" },
             ],
           },
+          // Daily sales are typed here; it needs the Rota module, not Finance.
+          {
+            key: "takings",
+            path: "/rota/takings",
+            show: (g) => g.modules.has("rota") && g.can("takings.manage"),
+          },
           {
             key: "financeCount",
             path: "/finance/count",
@@ -438,11 +444,6 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             key: "workforceReports",
             path: "/staff/reports",
             show: (g) => g.modules.has("staff") && g.workforceReports,
-          },
-          {
-            key: "takings",
-            path: "/rota/takings",
-            show: (g) => g.modules.has("rota") && g.can("takings.manage"),
           },
         ],
       },
@@ -554,8 +555,9 @@ export function openMenuKey(menus: Menu[], pathname: string): MenuKey | null {
   const area = (Object.keys(AREA_SLUGS) as (keyof typeof AREA_SLUGS)[]).find(
     (k) => AREA_SLUGS[k] === slug,
   );
-  // Without the Finance module that area holds labour and pay, which are in HR & Payroll.
-  if (area === "finance" && menus.some((m) => m.key === "finance")) return "finance";
+  // Without Finance's own pages that area holds labour and pay, which are in HR & Payroll.
+  if (area === "finance" && menus.flatMap(menuPagesOf).some((p) => p.page === "finance"))
+    return "finance";
   return (area && MENU_OF_AREA[area]) ?? null;
 }
 

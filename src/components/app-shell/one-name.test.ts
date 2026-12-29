@@ -85,6 +85,7 @@ const PAGES: [string, string][] = [
   ["performance", "performance.title"],
   ["workforceReports", "workforceReports.title"],
   ["takings", "takings.title"],
+  ["finance", "finance.start.title"],
 ];
 
 describe("one name for each page", () => {
@@ -98,6 +99,7 @@ describe("one name for each page", () => {
     ["allergens", "allergens"],
     ["approvedSuppliers", "approvedSuppliers"],
     ["haccp", "haccp"],
+    ["finance", "finance"],
     ["labour", "labour"],
     ["pay", "pay"],
     ["regulatory", "regulatory"],
