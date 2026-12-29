@@ -1,5 +1,5 @@
 -- Taventra Hub · What may leave to a company that HR works with (plan "HR: the 7 pillars", task 23; migrations 20270117080100 and 080200).
--- Self-rolling-back. success → "HR PARTNERS TESTS PASSED (12/11)". Development database only.
+-- Self-rolling-back. success → "HR PARTNERS TESTS PASSED (11/11)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8); fails text[] := '{}'; npass int := 0; q text; q2 text; n int; j jsonb; k record; b uuid; run uuid;

@@ -121,13 +121,14 @@ export async function makePartnerFile(_: ActionResult, fd: FormData) {
     if (error?.hint === "hr_partner_before")
       return { status: "error", message: error.message, data: { before: true } };
     if (error) return throwDbError(error);
-    const file = data as unknown as PartnerFile;
+    const file = data as unknown as PartnerFile & { left_out: number };
     // The database keeps the job page as an address inside the site; a company needs the whole one.
     const rows = file.rows.map((r) =>
       typeof r.link === "string" ? { ...r, link: `${publicEnv.NEXT_PUBLIC_SITE_URL}${r.link}` } : r,
     );
     return {
       message: t("done.fileMade", { n: rows.length }),
+      ...(file.left_out ? { warning: t("done.leftOut", { n: file.left_out }) } : {}),
       data: {
         name: `hr-${p.data.kind.replace("_", "-")}-${file.to ?? file.batch.slice(0, 8)}.${p.data.format}`,
         type: p.data.format === "csv" ? "text/csv;charset=utf-8" : "application/json",

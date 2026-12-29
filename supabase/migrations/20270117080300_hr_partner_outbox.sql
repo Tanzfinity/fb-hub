@@ -222,6 +222,14 @@ begin
 end;
 $$;
 
+-- Without a payroll number nobody can be paid: refused here, so that somebody corrects it.
+create function private.hr_partner_no_number(b private.hr_partner_batches, p_allowed text[])
+returns void
+language sql security definer set search_path = '' as $$
+  update private.hr_partner_outbox o set state = 'refused', answer_code = 'no_payroll_number', answered_at = now()
+  where b.kind = 'payroll' and o.batch_id = b.id and o.state in ('waiting', 'sent') and coalesce(btrim(private.hr_partner_line(b, o, p_allowed) ->> 'payroll_number'), '') = '';
+$$;
+
 -- What people do -------------------------------------------------------------------------------------------------------------
 -- Makes a batch with its lines, after asking whether the caller may send this source. Used by "Send" and by "Make a file".
 create function private.hr_partner_start(p_org uuid, p_kind text, c public.integration_connections, p_source uuid, p_again boolean)
@@ -382,7 +390,7 @@ $$;
 create function public.hr_partner_file(p_org uuid, p_kind text, p_source uuid, p_again boolean default false)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare b private.hr_partner_batches; c public.integration_connections; v_allowed text[]; v_rows jsonb;
+declare b private.hr_partner_batches; c public.integration_connections; v_allowed text[]; v_rows jsonb; n integer;
 begin
   perform private.require_hr_partner(p_org);
   if not private.hr_partner_kind_ok(p_kind) then raise exception 'Please check the details and try again.' using errcode = 'P0001'; end if;
@@ -396,11 +404,15 @@ begin
       raise exception 'This file has details that you cannot see. Somebody who can has to make it.' using errcode = '42501';
     end if;
   end if;
-  update private.hr_partner_outbox set state = 'sent', attempt = 1 where batch_id = b.id;
+  perform private.hr_partner_no_number(b, v_allowed);
+  update private.hr_partner_outbox set state = 'sent', attempt = 1 where batch_id = b.id and state = 'waiting';
+  get diagnostics n = row_count;
+  if n = 0 then raise exception 'Nobody in this payroll file has a payroll number. Add it on each person''s page first.' using errcode = 'P0001'; end if;
+  perform private.hr_partner_count(b.id);
   select coalesce(jsonb_agg(x.j order by lower(x.j ->> 'name'), x.id), '[]') into v_rows
-  from (select o.id, private.hr_partner_line(b, o, v_allowed) as j from private.hr_partner_outbox o where o.batch_id = b.id) x where x.j is not null;
+  from (select o.id, private.hr_partner_line(b, o, v_allowed) as j from private.hr_partner_outbox o where o.batch_id = b.id and o.state = 'sent') x where x.j is not null;
   perform private.hr_log(p_org, null, 'partner_file', jsonb_build_object('batch_id', b.id, 'kind', p_kind, 'people', b.people, 'fields', to_jsonb(v_allowed)));
-  return jsonb_build_object('batch', b.id, 'business', p_org, 'kind', p_kind, 'from', b.from_on, 'to', b.to_on, 'fields', to_jsonb(v_allowed), 'rows', v_rows);
+  return jsonb_build_object('batch', b.id, 'business', p_org, 'kind', p_kind, 'from', b.from_on, 'to', b.to_on, 'fields', to_jsonb(v_allowed), 'rows', v_rows, 'left_out', b.people - n);
 end;
 $$;
 
@@ -484,11 +496,7 @@ begin
   -- Gone since: the payroll file was replaced or taken back, the vacancy closed, the person taken off the list.
   update private.hr_partner_outbox o set state = 'cancelled', answer_code = 'gone', answered_at = now()
   where o.batch_id = b.id and o.state in ('waiting', 'sent') and private.hr_partner_line(b, o, v_allowed) is null;
-  -- Without a payroll number nobody can be paid: refused here, so that somebody corrects it.
-  if b.kind = 'payroll' then
-    update private.hr_partner_outbox o set state = 'refused', answer_code = 'no_payroll_number', answered_at = now()
-    where o.batch_id = b.id and o.state in ('waiting', 'sent') and coalesce(btrim(private.hr_partner_line(b, o, v_allowed) ->> 'payroll_number'), '') = '';
-  end if;
+  perform private.hr_partner_no_number(b, v_allowed);
   update private.hr_partner_outbox o set state = 'sent', attempt = o.attempt + 1 where o.batch_id = b.id and o.state in ('waiting', 'sent');
   select coalesce(jsonb_agg(jsonb_build_object('key', o.id, 'data', private.hr_partner_line(b, o, v_allowed)) order by o.id), '[]') into v_lines
   from private.hr_partner_outbox o where o.batch_id = b.id and o.state = 'sent';

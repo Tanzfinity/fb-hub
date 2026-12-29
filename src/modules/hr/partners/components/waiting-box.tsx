@@ -47,6 +47,7 @@ export async function WaitingBox({
               title={title}
               meta={[
                 says(w),
+                w.what === "pay_slip" && !w.practice ? t("tellThem") : "",
                 [w.email, w.phone].filter(Boolean).join(", "),
                 w.now
                   ? t("listSays", {

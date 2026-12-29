@@ -8276,8 +8276,7 @@
         "kinds": "Kinds of company",
         "kindsNote": "One common layout",
         "notSent": "Details not sent",
-        "notSentNote": "{name}: you decide",
-        "notSentNone": "Nothing is connected"
+        "notSentNote": "{name}: you decide"
       },
       "kinds": {
         "payroll": "Payroll",
@@ -8434,7 +8433,7 @@
       "waiting": "Waiting for you",
       "waitingHint": "This came in from a company or a file. Nothing changes until you accept it.",
       "came": {
-        "pay_slip": "Pay slip is ready from {on}. Accept to tell them",
+        "pay_slip": "Pay slip is ready from {on}",
         "pension": "{word} on {on}",
         "health": "{word} on {on}",
         "applicant": "Applied for {job}",
@@ -8459,6 +8458,7 @@
         "declined": "didn't want it"
       },
       "fromPractice": "Made-up, {date}. Accepting changes nothing",
+      "tellThem": "Accept to tell them",
       "fromFile": "From a file, {date}",
       "fromCompany": "From the company, {date}",
       "whichBenefit": "Which benefit",
@@ -8533,6 +8533,7 @@
         "sendingAgain": "{n, plural, one {# line waits} other {# lines wait}} to be sent again.",
         "disconnected": "Disconnected. Nothing more is sent.",
         "fileMade": "{n, plural, one {File made with # row.} other {File made with # rows.}} It isn't kept here.",
+        "leftOut": "{n, plural, one {# person has} other {# people have}} no payroll number, so not in the file. See What was sent.",
         "accepted": "{n, plural, one {Accepted.} other {# accepted.}}",
         "turnedDown": "{n, plural, one {Turned down.} other {# turned down.}}",
         "some": "{n, plural, one {# wasn't done:} other {# weren't done:}} {why}"

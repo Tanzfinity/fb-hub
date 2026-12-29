@@ -89,6 +89,8 @@ export default async function HrConnectionsPage({
   const waiting = (waitingRes?.data ?? []) as unknown as Waiting[];
 
   const real = d.connections.filter((c) => !c.practice).length;
+  // The figure is about one set of choices: the first connection, or else the payroll file.
+  const shown = d.connections[0] ?? { kind: "payroll" as const, choices: d.files.payroll.choices };
   const practice = d.connections.filter((c) => c.practice).length;
   const options = (kind: HrKind, location: string | null = null): SourceOption[] => {
     if (kind === "payroll" || kind === "pension")
@@ -183,12 +185,8 @@ export default async function HrConnectionsPage({
           <StatTile
             icon={EyeOff}
             label={t("tiles.notSent")}
-            value={d.connections.length ? notSent(d.connections[0].choices) : null}
-            footnote={
-              d.connections.length
-                ? t("tiles.notSentNote", { name: t(`kinds.${d.connections[0].kind}`) })
-                : t("tiles.notSentNone")
-            }
+            value={notSent(shown.choices)}
+            footnote={t("tiles.notSentNote", { name: t(`kinds.${shown.kind}`) })}
           />
         </StatTileRow>
       </Card>
@@ -240,7 +238,7 @@ export default async function HrConnectionsPage({
             <div className="flex min-w-0 flex-col gap-6">
               {d.connections.map((c, i) => {
                 const name = t(c.practice ? "practiceName" : "realName", {
-                  kind: t(`kinds.${c.kind}`),
+                  kind: c.practice ? t(`kinds.${c.kind}`).toLowerCase() : t(`kinds.${c.kind}`),
                 });
                 const canEdit = d.whole || c.location_id !== null;
                 const on = c.status === "active" || c.status === "error";

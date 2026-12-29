@@ -1,6 +1,6 @@
 -- Taventra Hub · Sending to companies that HR works with, trying again, and what comes back (plan "HR: the 7 pillars", task 24;
 -- migrations 20270117080300 and 080400). t_… companies stand in for real ones here; none exists in the app.
--- Self-rolling-back. success → "HR PARTNER SEND TESTS PASSED (24/24)". Development database only.
+-- Self-rolling-back. success → "HR PARTNER SEND TESTS PASSED (24/25)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8); fails text[] := '{}'; npass int := 0; q text; q2 text; n int; j jsonb; j2 jsonb; k record; b uuid; b2 uuid; run uuid; run2 uuid;
@@ -241,6 +241,10 @@ begin
   if n = 0 and not exists (select 1 from private.hr_partner_inbox where organisation_id = org and what in ('applicant', 'advert')) then npass := npass + 1; else fails := fails || format('O6 deletion %s', n); end if;
 
   -- A file coming in: for this business only, for a file made here, once; answers a line and nothing else.
+  -- Whoever has no payroll number is left out of the file and said, not sent as an empty line.
+  perform pg_temp.r(uh, format('select public.hr_partner_allow(%L, ''payroll'', null, null, null, true)', org));
+  j := pg_temp.r(uh, format('select public.hr_partner_file(%L, ''payroll'', %L, true)', org, run_all))::jsonb;
+  if jsonb_array_length(j -> 'rows') = 2 and j ->> 'left_out' = '1' and j::text not like '%Ben Two%' and (select state || answer_code from private.hr_partner_outbox where batch_id = (j ->> 'batch')::uuid and membership_id = m2) = 'refusedno_payroll_number' then npass := npass + 1; else fails := fails || ('file number ' || j::text); end if;
   update private.staff_personal set payroll_id = 'PAY-BEN-772' where membership_id = m2;
   perform pg_temp.r(uh, format('select public.hr_partner_allow(%L, ''payroll'', null, ''in'', ''pay_slip_on'', true)', org));
   j := pg_temp.r(uh, format('select public.hr_partner_file(%L, ''payroll'', %L, true)', org, run_all))::jsonb;
@@ -251,7 +255,7 @@ begin
     || pg_temp.r(uh, format('select public.hr_partner_bring_in(%L, ''payroll'', %L, %L, %L)', org, org, b, j2)) || pg_temp.r(uh, format('select public.hr_partner_bring_in(%L, ''payroll'', %L, null, ''[]'')', org, org)) || pg_temp.r(uz, format('select public.hr_partner_bring_in(%L, ''payroll'', %L, null, %L)', org, org, j2));
   if q like 'ERR P0001 This file is for another%ERR P0001 This file is for another%ERR P0002 Not found.ERR P0002 Not found.ERR P0001 This file has nothing%ERR 42501%' then npass := npass + 1; else fails := fails || ('file refused ' || q); end if;
 
-  if cardinality(fails) > 0 then raise exception 'HR PARTNER SEND TESTS FAILED (%/24): %', npass, array_to_string(fails, E'\n'); end if;
-  raise exception 'HR PARTNER SEND TESTS PASSED (%/24)', npass;
+  if cardinality(fails) > 0 then raise exception 'HR PARTNER SEND TESTS FAILED (%/25): %', npass, array_to_string(fails, E'\n'); end if;
+  raise exception 'HR PARTNER SEND TESTS PASSED (%/25)', npass;
 end;
 $t$;
