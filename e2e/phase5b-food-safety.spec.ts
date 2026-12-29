@@ -142,7 +142,7 @@ test("Phase 5b: temperatures, deliveries, cleaning, issues and inspection record
 
   await test.step("records for an inspection", async () => {
     await page.goto(`${base}/records`);
-    await expect(page.getByRole("heading", { name: "Records for an inspection" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Inspection records" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Print" })).toBeVisible();
     // One record at a time on screen; a print holds them all.
     const records = page.getByRole("navigation", { name: "Records", exact: true });

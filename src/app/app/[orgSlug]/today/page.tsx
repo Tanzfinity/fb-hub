@@ -472,7 +472,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
                 ) : null}
                 {forecast?.note ? <p className="text-muted-foreground">{forecast.note}</p> : null}
                 <Link
-                  href={`${base}/rota/planning`}
+                  href={`${base}/rota/week-plan`}
                   className="text-cta inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:underline"
                 >
                   {t("openPlanning")}

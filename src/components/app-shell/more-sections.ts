@@ -17,14 +17,21 @@ export function moreSections(input: {
   settingsLabel: string;
 }): MoreSection[] {
   const { menus, settings, pages, settingsLabel } = input;
-  const placed = new Set([...menus.flatMap(menuPagesOf), ...settings].map((p) => p.href));
+  // A page inside another one (Gross profit in Profit and loss) is listed after it, once.
+  const listed = (menu: Menu) => {
+    const own = menuPagesOf(menu);
+    return own
+      .flatMap((p) => [p, ...(p.inside ?? []).filter((i) => !own.some((o) => o.href === i.href))])
+      .filter((p, i, all) => all.findIndex((q) => q.href === p.href) === i);
+  };
+  const placed = new Set([...menus.flatMap(listed), ...settings].map((p) => p.href));
   return [
     {
       key: "first",
       // Home does the job of the old Today page; its address, pins and search still open it.
       items: pages.filter((p) => !placed.has(p.href) && !p.href.endsWith("/today")),
     },
-    ...menus.map((m) => ({ key: m.key, label: m.label, items: menuPagesOf(m) })),
+    ...menus.map((m) => ({ key: m.key, label: m.label, items: listed(m) })),
     { key: "settings", label: settingsLabel, items: settings },
   ].filter((s) => s.items.length > 0);
 }

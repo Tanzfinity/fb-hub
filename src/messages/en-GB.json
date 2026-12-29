@@ -229,16 +229,17 @@
       "housekeeping": "Housekeeping",
       "checklistsTab": "Checklists",
       "clockTab": "Clock",
-      "requests": "Requests",
+      "requestsTab": "Requests",
+      "requests": "My requests",
       "departments": "Departments",
       "restaurant": "Restaurant",
       "kitchen": "Kitchen",
       "bar": "Bar & drinks",
-      "suppliers": "Suppliers",
-      "labour": "Labour & budgets",
-      "pay": "Pay rates",
+      "suppliers": "Stock suppliers",
+      "labour": "Staffing levels and rota settings",
+      "pay": "Pay & payroll",
       "finance": "Finance",
-      "haccp": "HACCP plan",
+      "haccp": "HACCP plans",
       "soon": "Soon",
       "assistantCardTitle": "Manager Assistant AI",
       "assistantCardCta": "Open Assistant",
@@ -290,15 +291,17 @@
         "spaDiary": "Bookings by therapist or room",
         "spaMyDay": "Your treatments today",
         "spaTreatments": "The treatment menu",
-        "spaSetup": "Rooms, forms and consultations"
+        "spaSetup": "Rooms, forms and consultations",
+        "approvedSuppliers": "Approved suppliers and documents"
       },
       "lostProperty": "Lost property",
       "spaDashboard": "Spa dashboard",
       "spaDiary": "Diary",
       "spaMyDay": "My spa day",
       "spaTreatments": "Treatments",
-      "spaSetup": "Spa setup",
-      "regulatory": "Regulatory"
+      "spaSetup": "Spa settings",
+      "regulatory": "Regulatory Intelligence",
+      "approvedSuppliers": "Approved suppliers"
     },
     "allLocations": "All properties",
     "noLocations": "No properties yet",
@@ -643,9 +646,9 @@
       "foodSafetyLabel": "Food safety",
       "fsTemperatures": "Temperatures",
       "fsCleaning": "Cleaning",
-      "fsDeliveries": "Deliveries",
+      "fsDeliveries": "Delivery checks",
       "fsEquipment": "Equipment",
-      "fsRecords": "Records for an inspection",
+      "fsRecords": "Inspection records",
       "maintenanceLabel": "Maintenance",
       "mtJobs": "Maintenance jobs",
       "mtEquipment": "Equipment",
@@ -686,7 +689,7 @@
       "spaMyDay": "My spa day",
       "spaTreatments": "Treatments",
       "spaPackages": "Packages",
-      "spaSetup": "Set-up",
+      "spaSetup": "Settings",
       "spaLabel": "Spa sections",
       "newStarters": "New starters",
       "spaBookings": "Bookings",
@@ -1035,13 +1038,13 @@
         "staffMenus": "Staff menus",
         "costing": "Recipe costing",
         "stock": "Stock & ordering",
-        "deliveries": "Deliveries",
+        "deliveries": "Stock deliveries",
         "stocktakes": "Stocktakes",
         "waste": "Waste",
-        "suppliers": "Suppliers",
-        "events": "Events and function sheets",
+        "suppliers": "Stock suppliers",
+        "events": "Events",
         "eventCalendar": "Events calendar",
-        "eventEnquiries": "Event enquiries",
+        "eventEnquiries": "Website enquiries",
         "eventInvoices": "Event invoices",
         "eventTasks": "My event tasks",
         "eventRooms": "Event rooms",
@@ -1059,8 +1062,8 @@
         "spaSettings": "Spa settings",
         "rota": "Rota",
         "weekPlan": "Week plan",
-        "labour": "Labour & budgets",
-        "requests": "Requests",
+        "labour": "Staffing levels and rota settings",
+        "requests": "My requests",
         "clock": "Clock in and out",
         "timesheets": "Timesheets",
         "absence": "Absence report",
@@ -1083,12 +1086,12 @@
         "foodSafety": "Food safety",
         "cleaning": "Cleaning",
         "deliveryChecks": "Delivery checks",
-        "haccp": "HACCP plan",
+        "haccp": "HACCP plans",
         "records": "Inspection records",
         "audits": "Audits",
         "auditActions": "Audit actions",
-        "regulatory": "Regulatory",
-        "licences": "Licences",
+        "regulatory": "Regulatory Intelligence",
+        "licences": "Your licences",
         "martynsLaw": "Martyn's Law",
         "reports": "All reports",
         "performance": "Performance summary",
@@ -1098,7 +1101,13 @@
         "financeCount": "Count a till",
         "financeDays": "Daily close",
         "financeGross": "Gross profit",
-        "financeHeld": "Money held"
+        "financeHeld": "Money held",
+        "approvedSuppliers": "Approved suppliers",
+        "leave": "Leave and absence",
+        "refusals": "Refusals log",
+        "stockOrder": "Order list",
+        "eventSettings": "Event settings",
+        "roomsSetup": "Rooms set-up"
       },
       "integrations": "Integrations",
       "lines": {
@@ -1124,7 +1133,7 @@
         "deliveries": "Book stock in when it arrives",
         "stocktakes": "Count what you hold",
         "waste": "Record anything thrown away",
-        "suppliers": "Who you buy from, with documents",
+        "suppliers": "Who you order from",
         "events": "Every event and its details",
         "eventCalendar": "Events by month and by room",
         "eventEnquiries": "New requests from clients",
@@ -1144,9 +1153,9 @@
         "spaVouchers": "Gift vouchers sold and used",
         "spaSettings": "Opening times, rooms and rules",
         "rota": "Who works when",
-        "weekPlan": "The coming week on one page",
-        "labour": "Planned hours and cost",
-        "requests": "Time off and shift swaps",
+        "weekPlan": "Budget and forecast for the week",
+        "labour": "People needed, hours and rota rules",
+        "requests": "Your time off and shift swaps",
         "clock": "Start, break and finish times",
         "timesheets": "Hours worked, ready to approve",
         "absence": "Sickness and days missed",
@@ -1184,7 +1193,13 @@
         "financeCount": "Notes, coins and the card total",
         "financeDays": "Check and sign each day's money",
         "financeGross": "What is left after food and drink",
-        "financeHeld": "Deposits, vouchers and tips"
+        "financeHeld": "Deposits, vouchers and tips",
+        "approvedSuppliers": "Who is approved, with documents",
+        "leave": "Leave types, holidays and time off",
+        "refusals": "Sales refused, with the reason",
+        "stockOrder": "What to buy and from whom",
+        "eventSettings": "Templates, prices and online form",
+        "roomsSetup": "Rooms, types and cleaning rules"
       },
       "close": "Close menu",
       "tiles": "Areas",
@@ -1257,14 +1272,6 @@
     "found": "{count, plural, one {# page} other {# pages}}",
     "none": "No pages match “{q}”",
     "searchFor": "Search everything for “{q}”"
-  },
-  "moduleCategories": {
-    "operations": "Operations",
-    "people": "People",
-    "knowledge": "Knowledge",
-    "safety": "Safety",
-    "management": "Management",
-    "commercial": "Commercial"
   },
   "businessTypes": {
     "restaurant": "Restaurant",
@@ -1709,7 +1716,8 @@
       "tabDepartments": "Departments",
       "tabsLabel": "Modules pages",
       "onCount": "{on} of {all} on",
-      "planLine": "Your plan: {plan}"
+      "planLine": "Your plan: {plan}",
+      "everywhere": "Across the app"
     },
     "moduleDepartments": {
       "title": "Modules by department",
@@ -2388,7 +2396,7 @@
     "status": "Status"
   },
   "handovers": {
-    "title": "Shift handovers",
+    "title": "Handovers",
     "description": "What the next shift needs to know. Issues stay open until someone resolves them.",
     "write": "Write handover",
     "writeDescription": "Record what happened and what the next shift needs to know.",
@@ -2859,7 +2867,7 @@
     "newestKicker": "Latest reports",
     "newestTitle": "Newest",
     "newestNone": "No open issues right now.",
-    "title": "Issues and incidents",
+    "title": "Issues",
     "descriptionManager": "Everything reported at your properties. Assign an owner, then resolve it with a note of what was done.",
     "descriptionStaff": "Issues you've reported or been asked to sort out.",
     "report": "Report an issue",
@@ -3007,7 +3015,7 @@
   },
   "briefings": {
     "panelKicker": "To confirm",
-    "title": "Daily briefings",
+    "title": "Briefings",
     "descriptionManager": "Tell your team what matters for today's shift. See who has read it.",
     "descriptionStaff": "What your managers want you to know before your shift.",
     "publish": "Publish a briefing",
@@ -3290,7 +3298,7 @@
     "propertyWide": "Whole property"
   },
   "reportsHub": {
-    "title": "Reports",
+    "title": "All reports",
     "range": "{from} – {to}",
     "empty": "No reports are available to you yet. Your manager can give you access.",
     "open": "Open",
@@ -4127,7 +4135,7 @@
     "tools": {
       "title": "Planning tools",
       "hint": "Staffing levels, templates, Working Time settings and a CSV of this week.",
-      "planning": "Staffing levels and settings",
+      "planning": "Staffing levels and rota settings",
       "csv": "Download this week (CSV)",
       "timesheets": "Timesheets",
       "leave": "Leave and absence",
@@ -4159,7 +4167,7 @@
       "free": "Free"
     },
     "planning": {
-      "title": "Staffing levels and settings",
+      "title": "Staffing levels and rota settings",
       "description": "How many people you need, saved templates and how the rota works.",
       "remove": "Remove",
       "levels": {
@@ -5091,8 +5099,8 @@
       "salesFor": "Expected sales on {day}",
       "noteFor": "Note for {day}",
       "hours": "{n} h",
-      "ratioUsed": "Suggested hours use {n} covers per staff hour (Staffing levels and settings).",
-      "noRatio": "Set covers per staff hour under Staffing levels and settings to see suggested hours.",
+      "ratioUsed": "Suggested hours use {n} covers per staff hour (Staffing levels and rota settings).",
+      "noRatio": "Set covers per staff hour under Staffing levels and rota settings to see suggested hours.",
       "save": "Save week plan",
       "costBudgetNow": "Labour cost budget: {amount}. People who can see pay compare it with the estimated cost on the rota.",
       "commentsTitle": "Comments",
@@ -5454,7 +5462,7 @@
     "weekApproved": "{count, plural, =0 {Nothing to approve.} one {# entry approved.} other {# entries approved.}}",
     "entryAdded": "Time added.",
     "clock": {
-      "title": "Clock in & out",
+      "title": "Clock in and out",
       "notForYou": "Clocking isn't available for you here.",
       "notSetUp": "Clocking hasn't been set up at this property yet. Ask your manager.",
       "loadFailed": "Your clocking status could not be loaded, so you cannot clock here just now. Refresh the page to try again, or tell your manager.",
@@ -6534,7 +6542,7 @@
     "report": "Report"
   },
   "allergens": {
-    "title": "Allergens",
+    "title": "Recipes & allergens",
     "menus": {
       "title": "Staff menus",
       "description": "Name lists of dishes, such as Lunch or Room service, so staff can check one menu at a time. For staff only: never shown to customers.",
@@ -6988,7 +6996,7 @@
       "outcome": "Outcome"
     },
     "temperatures": {
-      "title": "Temperatures",
+      "title": "Food safety",
       "description": "Log fridge, freezer and hot-holding temperatures. A reading outside the limits opens a corrective action.",
       "readingFor": "Reading for {name} (°C)",
       "log": "Log",
@@ -7015,7 +7023,7 @@
       "outOfRangeWeek": "{count} out of range in the last 7 days"
     },
     "deliveries": {
-      "title": "Deliveries",
+      "title": "Delivery checks",
       "description": "Check deliveries as they arrive: temperature, packaging and dates. Rejecting or accepting with an issue opens a corrective action.",
       "addHeading": "Record a delivery",
       "addDescription": "At {property}.",
@@ -7148,7 +7156,7 @@
       "added": "Equipment added."
     },
     "records": {
-      "title": "Records for an inspection",
+      "title": "Inspection records",
       "description": "Temperatures, cleaning, deliveries, food safety issues and corrective actions for one property, ready to print.",
       "print": "Print",
       "from": "From",
@@ -7823,7 +7831,7 @@
     "forecastCovers": "{covers} covers expected",
     "noForecast": "No forecast for today.",
     "coversPerHour": "{value} covers per rota hour",
-    "openPlanning": "Open planning",
+    "openPlanning": "Open week plan",
     "issuesTitle": "Open issues",
     "noIssues": "No open issues here.",
     "openIssues": "All issues",
@@ -8212,7 +8220,7 @@
           },
           "publish": {
             "title": "Publish the week",
-            "body": "When the week is ready, select <b>Publish rota</b> <m>1</m>. The next window shows how many shifts are new, changed or removed. Once published, everyone gets a reminder before their shift; choose when (or turn reminders off) under <b>HR & Payroll</b>, <b>Labour & budgets</b>.",
+            "body": "When the week is ready, select <b>Publish rota</b> <m>1</m>. The next window shows how many shifts are new, changed or removed. Once published, everyone gets a reminder before their shift; choose when (or turn reminders off) under <b>HR & Payroll</b>, <b>Staffing levels and rota settings</b>.",
             "alt": "The rota for a week with changes, with the Publish rota button highlighted."
           },
           "confirm": {
@@ -8233,7 +8241,7 @@
         "steps": {
           "levels": {
             "title": "Say how many people you need",
-            "body": "Open <b>HR & Payroll</b>, then <b>Labour & budgets</b>. On <b>Staffing levels</b>, select <b>Add staffing level</b> <m>1</m> and say how many people a department needs and when. The rota then shows gaps. Under <b>Forecast guide</b>, set the covers one hour of staff time serves <m>2</m>. Opening hours have their own tab <m>3</m>.",
+            "body": "Open <b>HR & Payroll</b>, then <b>Staffing levels and rota settings</b>. On <b>Staffing levels</b>, select <b>Add staffing level</b> <m>1</m> and say how many people a department needs and when. The rota then shows gaps. Under <b>Forecast guide</b>, set the covers one hour of staff time serves <m>2</m>. Opening hours have their own tab <m>3</m>.",
             "alt": "Staffing levels, with Add staffing level, Covers per staff hour and the Opening hours tab highlighted."
           },
           "settings": {
@@ -8563,7 +8571,7 @@
           "gaps": {
             "title": "See who has a gap",
             "body": "Open <b>Qualifications</b>. Choose how far ahead to look <m>1</m>, tick <b>Only people with gaps</b> <m>2</m> and select <b>Show</b> <m>3</m>. Each person shows what is valid, expiring, expired or missing. To change what is needed, select <b>Set up requirements</b> <m>4</m>.",
-            "alt": "Qualification compliance, with Expiring within, Only people with gaps, Show and Set up requirements highlighted.",
+            "alt": "Qualifications, with Expiring within, Only people with gaps, Show and Set up requirements highlighted.",
             "tip": "This shows what you have recorded. It does not show that your business meets its legal duties."
           },
           "skills": {
@@ -8642,8 +8650,8 @@
         "steps": {
           "records": {
             "title": "Choose the dates and print",
-            "body": "Open <b>Food safety</b>, <b>Records for an inspection</b>. Choose the dates <m>1</m> and press <b>Show</b> <m>2</m>. The page starts with a summary <m>3</m>, then each kind of record. Press <b>Print</b> <m>4</m> to print it or save it as a PDF.",
-            "alt": "Records for an inspection, with the From date, Show, Print and the Summary heading highlighted."
+            "body": "Open <b>Food safety</b>, <b>Inspection records</b>. Choose the dates <m>1</m> and press <b>Show</b> <m>2</m>. The page starts with a summary <m>3</m>, then each kind of record. Press <b>Print</b> <m>4</m> to print it or save it as a PDF.",
+            "alt": "Inspection records, with the From date, Show, Print and the Summary heading highlighted."
           },
           "keep": {
             "title": "Decide how long records are kept",
@@ -8850,7 +8858,7 @@
         "steps": {
           "rooms": {
             "title": "Add your event rooms first",
-            "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Rooms</b>. Select <b>Add a room</b> <m>1</m> and type its name and how many people it holds for each layout. Select a room <m>2</m> to change it.",
+            "body": "Open <b>Events</b>, then <b>Event rooms</b>. Select <b>Add a room</b> <m>1</m> and type its name and how many people it holds for each layout. Select a room <m>2</m> to change it.",
             "alt": "Event rooms, with Add a room and the Terrace Room highlighted."
           },
           "list": {
@@ -8928,7 +8936,7 @@
         "steps": {
           "open": {
             "title": "Open the website form",
-            "body": "Choose the property at the top of the screen. Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Settings</b> <m>1</m>. Under <b>Selling events</b>, beside <b>Website form</b>, select <b>Open</b> <m>2</m>. Each property has its own form.",
+            "body": "Choose the property at the top of the screen. Open <b>Events</b>, then <b>Event settings</b> <m>1</m>. Under <b>Selling events</b>, beside <b>Website form</b>, select <b>Open</b> <m>2</m>. Each property has its own form.",
             "alt": "Event settings, with the Settings tab and the Open button beside Website form highlighted.",
             "tip": "Add your event rooms first, so you can see which are free when an enquiry comes in."
           },
@@ -8981,7 +8989,7 @@
           },
           "list": {
             "title": "Read a new enquiry",
-            "body": "Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Website enquiries</b> <m>1</m>. The number beside it shows how many are waiting. When a new enquiry arrives you get a notification under <b>My work</b>, <b>Updates</b>, but no email. To get it on your phone too, open Taventra Hub on the phone, tap <b>Menu</b>, <b>Settings</b>, <b>My details</b>, and select <b>Turn on notifications</b>. You see the date they want and which rooms are free that day <m>2</m>. Open <b>Contact and message</b> <m>4</m> for their name, phone, email and message. To take it further, select <b>Start a booking</b> <m>3</m>.",
+            "body": "Open <b>Events</b>, then <b>Website enquiries</b> <m>1</m>. The number beside it shows how many are waiting. When a new enquiry arrives you get a notification under <b>My work</b>, <b>Updates</b>, but no email. To get it on your phone too, open Taventra Hub on the phone, tap <b>Menu</b>, <b>Settings</b>, <b>My details</b>, and select <b>Turn on notifications</b>. You see the date they want and which rooms are free that day <m>2</m>. Open <b>Contact and message</b> <m>4</m> for their name, phone, email and message. To take it further, select <b>Start a booking</b> <m>3</m>.",
             "alt": "Website enquiries, with the rooms free that day, Start a booking and Contact and message highlighted."
           },
           "answer": {
@@ -9015,7 +9023,7 @@
         "steps": {
           "open": {
             "title": "Find the set-up pages",
-            "body": "Choose the property at the top of the screen. Open <b>Events</b>, <b>Events and function sheets</b>, then <b>Settings</b>. Under <b>Selling events</b>, open <b>Business details and contract terms</b> <m>1</m> first, then <b>Price list</b> <m>2</m>. Each property has its own.",
+            "body": "Choose the property at the top of the screen. Open <b>Events</b>, then <b>Event settings</b>. Under <b>Selling events</b>, open <b>Business details and contract terms</b> <m>1</m> first, then <b>Price list</b> <m>2</m>. Each property has its own.",
             "alt": "Event settings, with the Open buttons for the business details and the price list highlighted.",
             "tip": "Only people who can manage events at the property see any of this. Team members never see prices, proposals or contracts."
           },
@@ -9117,7 +9125,7 @@
           },
           "details": {
             "title": "Fill in your invoice details",
-            "body": "Choose the property at the top of the screen. Open <b>Events</b>, <b>Invoices</b>, then <b>Invoice details</b>. Type the <b>Legal name</b> <m>1</m>, address and phone. If you are VAT registered, add your <b>VAT number</b> <m>2</m>. A limited company must also show its company number. Each property has its own details.",
+            "body": "Choose the property at the top of the screen. Open <b>Events</b>, <b>Event invoices</b>, then <b>Invoice details</b>. Type the <b>Legal name</b> <m>1</m>, address and phone. If you are VAT registered, add your <b>VAT number</b> <m>2</m>. A limited company must also show its company number. Each property has its own details.",
             "alt": "Invoice details, with the legal name and VAT number highlighted.",
             "tip": "Without a VAT number, invoices do not mention VAT."
           },
@@ -9168,7 +9176,7 @@
           },
           "list": {
             "title": "See who still owes you",
-            "body": "Open <b>Events</b>, then <b>Invoices</b>. The list shows what is still to be paid, oldest first <m>1</m>. Choose <b>Overdue</b> or another word <m>2</m> to see only those. An overdue invoice also appears in <b>My work</b> for the people who work with invoices.",
+            "body": "Open <b>Events</b>, then <b>Event invoices</b>. The list shows what is still to be paid, oldest first <m>1</m>. Choose <b>Overdue</b> or another word <m>2</m> to see only those. An overdue invoice also appears in <b>My work</b> for the people who work with invoices.",
             "alt": "The list of invoices, with an invoice and the words above the list highlighted."
           },
           "files": {
@@ -9325,7 +9333,7 @@
         "steps": {
           "open": {
             "title": "Open it",
-            "body": "Open <b>Safety & Compliance</b>, then <b>Regulatory</b>. The <b>Feed</b> <m>1</m> shows what is new or changed. The <b>Library</b> <m>2</m> holds the documents in force. <b>Your licences</b> <m>3</m> holds your own licences. In <b>Your preferences</b> <m>4</m>, choose the areas you want to hear about. Set each property's nation under <b>Properties</b> in Settings, so you see the right rules. If the page says <b>Monitoring has not started yet.</b>, Taventra is still checking the official sources, and the lists fill in later.",
+            "body": "Open <b>Safety & Compliance</b>, then <b>Regulatory Intelligence</b>. The <b>Feed</b> <m>1</m> shows what is new or changed. The <b>Library</b> <m>2</m> holds the documents in force. <b>Your licences</b> <m>3</m> holds your own licences. In <b>Your preferences</b> <m>4</m>, choose the areas you want to hear about. Set each property's nation under <b>Properties</b> in Settings, so you see the right rules. If the page says <b>Monitoring has not started yet.</b>, Taventra is still checking the official sources, and the lists fill in later.",
             "alt": "Regulatory Intelligence, with the Feed, Library and Your licences tabs and Your preferences highlighted."
           },
           "library": {
@@ -9363,7 +9371,7 @@
           "capacity": {
             "title": "Record the expected capacity",
             "body": "Open <b>Safety & Compliance</b>, then <b>Martyn's Law</b>. Type the most people you reasonably expect at the site at the same time, staff included <m>1</m>. Choose how often to practise <m>2</m> and select <b>Save</b> <m>3</m>. The page shows which duty is likely to apply. It covers the standard duty only.",
-            "alt": "Martyn's Law readiness, with the expected capacity, how often to practise and Save highlighted."
+            "alt": "Martyn's Law, with the expected capacity, how often to practise and Save highlighted."
           },
           "procedures": {
             "title": "Create the procedures",
@@ -10717,7 +10725,7 @@
     "overdueCount": "{count} overdue"
   },
   "stock": {
-    "title": "Stock",
+    "title": "Stock & ordering",
     "descriptionManager": "What you hold at this property, what is running low, and what it is worth.",
     "descriptionStaff": "Record waste, book deliveries in and count stock.",
     "property": "Property",
@@ -11527,7 +11535,7 @@
       "forEvent": "{event}, {date}"
     },
     "rooms": {
-      "title": "Rooms",
+      "title": "Event rooms",
       "description": "The rooms and spaces you book for events at this property. Two provisional or confirmed events cannot overlap in the same room.",
       "noneTitle": "No rooms yet",
       "none": "Add the rooms you use for events.",
@@ -12068,7 +12076,7 @@
       }
     },
     "invoices": {
-      "title": "Invoices",
+      "title": "Event invoices",
       "description": "Event invoices and payments at {property}.",
       "loadError": "Some of this could not be loaded. Refresh the page to try again.",
       "kinds": {
@@ -13160,9 +13168,9 @@
     }
   },
   "competency": {
-    "title": "Qualification compliance",
+    "title": "Qualifications",
     "description": "Who holds the qualifications their role or department requires: valid, expiring soon, expired or missing.",
-    "tab": "Compliance",
+    "tab": "Qualifications",
     "setupLink": "Set up requirements",
     "filters": {
       "location": "Property",
@@ -13214,7 +13222,7 @@
     "setup": {
       "title": "Qualification requirements",
       "description": "The qualifications your business recognises and who needs them. Certificates recorded on each person's profile count towards these.",
-      "back": "Qualification compliance",
+      "back": "Qualifications",
       "typesTitle": "Qualification types",
       "typesDescription": "Qualifications and certifications people obtain elsewhere, such as Level 2 Food Hygiene, First Aid at Work or a Personal Licence.",
       "typeName": "Name",
@@ -15595,7 +15603,7 @@
       "licences": "Your licences"
     },
     "martynsLaw": {
-      "title": "Martyn's Law readiness",
+      "title": "Martyn's Law",
       "back": "Regulatory Intelligence",
       "description": "Get ready for the standard duty of the Terrorism (Protection of Premises) Act 2025: your expected capacity, four simple procedures your team knows, practice drills and a log of what you told the SIA.",
       "notInForce": "Not yet in force. Expected spring 2027 at the earliest; the date is not confirmed.",
@@ -17170,7 +17178,7 @@
       "record": "Record consent"
     },
     "setup": {
-      "title": "Spa set-up",
+      "title": "Spa settings",
       "description": "Rooms, forms and consultations for this property.",
       "roomName": "Room name",
       "roomKind": "Kind",
@@ -17515,7 +17523,7 @@
       "button": "Erase"
     },
     "bookings": {
-      "title": "Spa bookings",
+      "title": "Bookings",
       "pageTitle": "Spa booking",
       "description": "Every booking on a day, with its guests and treatments.",
       "booked": "Booked: {ref}.",
@@ -17678,7 +17686,7 @@
       "guestDataMeta": "Export or erase"
     },
     "vouchers": {
-      "title": "Spa vouchers",
+      "title": "Vouchers",
       "description": "Gift vouchers sold in person. Look one up before you book with it.",
       "noAccess": "Vouchers are for people who book or manage the spa.",
       "restored": "The voucher's value was given back.",
@@ -17775,7 +17783,7 @@
       }
     },
     "waitlist": {
-      "title": "Spa waitlist",
+      "title": "Waitlist",
       "description": "Guests waiting for a time. Contact them when one frees up; nothing is sent from here.",
       "saved": "Added to the waitlist.",
       "guestName": "Guest's name",
@@ -18481,7 +18489,7 @@
       "clocked_agency": "The cost of agency workers from their hours only shows inside the total.",
       "typed_pay": "Wages that were typed in only show as one total for the property.",
       "accounts_pay": "Wages from the accounts only show as one total.",
-      "people_not_typed": "Hidden because the wages typed for this month don't say how many people they are for. Somebody who can see pay can fill in \"How many people is this for?\" under Bills and monthly costs.",
+      "people_not_typed": "Hidden because the wages typed for this month don't say how many people they are for. Somebody who can see pay can fill in \"How many people is this for?\" under Bills.",
       "people_not_entered": "Hidden because the accounts don't say how many people their wages are for. Somebody who manages Finance and can see pay can open the month under Accounts and fill in \"How many people are the wages in these accounts for?\".",
       "accounts_agency": "Hidden because the accounts have agency staff but no wages, so there is no number of people to go by. Only people who can see pay see it.",
       "property_pay_recorded": "Hidden because the wages of a single property show in this month too. The difference could give somebody's pay away.",
@@ -18695,7 +18703,7 @@
       "newerNone": "Someone took the saved amount away while you were typing. If you save, yours counts."
     },
     "costs": {
-      "title": "Bills and monthly costs",
+      "title": "Bills",
       "description": "What the business spends, without counting anything twice.",
       "tabs": {
         "label": "Kinds of cost",

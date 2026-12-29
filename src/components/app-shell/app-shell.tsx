@@ -37,6 +37,7 @@ import { PhoneTabBar } from "./phone-bar";
 import type { MenuSheetProps } from "./phone-menu-sheet";
 import { MainColumn } from "./main-column";
 import { AreaTabs } from "./area-tabs";
+import { withServicePages } from "./nav-model";
 import { phoneTabs } from "./phone-tabs";
 import { managerTiles } from "./phone-tiles-shape";
 import { NeedsProvider } from "./needs-provider";
@@ -356,7 +357,11 @@ export async function AppShell({
               {isStaff ? (
                 <div className="md:hidden">
                   <AreaTabs
-                    model={nav}
+                    model={withServicePages(
+                      nav,
+                      menus.find((m) => m.key === "fnb")?.columns.find((c) => c.key === "service")
+                        ?.pages ?? [],
+                    )}
                     labels={{
                       overview: t.raw("nav.areaDashboard") as string,
                       // Keeps the {area} placeholder for the client to fill in.

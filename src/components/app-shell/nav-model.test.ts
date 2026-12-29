@@ -9,6 +9,7 @@ import {
   NAV_GROUPS,
   navItemsFor,
   shapeNav,
+  withServicePages,
   type NavGroupKey,
   type NavModel,
 } from "./nav-model";
@@ -379,16 +380,17 @@ describe("navigation model", () => {
       expect.arrayContaining([
         "/food-safety/haccp",
         "/food-safety/suppliers",
+        "/stock/suppliers",
         "/rota/planning",
         "/staff/pay",
       ]),
     );
-    expect(hrefs).not.toContain("/stock/suppliers");
     const finance = model.entries.find((e) => e.key === "finance");
     expect(finance?.kind === "group" && labels(finance.items)).toEqual(["labour", "pay"]);
     for (const path of [
       "/food-safety/haccp",
       "/food-safety/suppliers/abc",
+      "/stock/suppliers/abc",
       "/rota/planning",
       "/staff/pay",
       "/food-safety/equipment",
@@ -397,6 +399,33 @@ describe("navigation model", () => {
       const lit = flat.filter((i) => isNavItemActive(i, base + path));
       expect(lit.length, path).toBe(1);
     }
+  });
+
+  it("gives a staff phone one Food & Beverage row with every service page, one lit at a time", () => {
+    const model = shapeNav(
+      navItemsFor({
+        base,
+        modules: new Set(["daily_operations", "allergens"]),
+        can: () => false,
+        frontline: true,
+        approver: false,
+        seeSettings: false,
+        t: (k) => k,
+      }),
+      groupLabels,
+    );
+    const page = (path: string) => ({ href: base + path, label: path, icon: "fnb" });
+    const service = ["/restaurant", "/kitchen", "/bar", "/kitchen/prep", "/eighty-six"].map(page);
+    const more = withServicePages(model, service);
+    const before = areaTabs(model, `${base}/kitchen`)!.tabs.map((i) => i.href);
+    const row = areaTabs(more, `${base}/kitchen`)!.tabs;
+    expect(row.map((i) => i.href)).toEqual(expect.arrayContaining(before));
+    for (const p of service) expect(row.map((i) => i.href)).toContain(p.href);
+    for (const p of service) {
+      const lit = areaTabs(more, p.href)!.tabs.filter((i) => isNavItemActive(i, p.href));
+      expect(lit.map((i) => i.href)).toEqual([p.href]);
+    }
+    expect(withServicePages(model, [])).toEqual(model);
   });
 
   it("puts Finance first in its area, only with the module and finance.view", () => {

@@ -76,7 +76,7 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
       .click();
     await page.locator("#header-menu-reports").locator(`a[href="/app/${slug}/reports"]`).click();
     await page.waitForURL(`**/app/${slug}/reports`);
-    await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "All reports", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Open Operations summary" }).click();
     await page.waitForURL(`**/app/${slug}/reports/operations?**`);
     await expect(page.getByRole("heading", { name: "Operations report" })).toBeVisible();

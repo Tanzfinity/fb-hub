@@ -168,7 +168,7 @@ export function areaFigures(area: NavGroupKey, inputs: FigureInputs, ctx: Ctx): 
       return [...onShift, ...from(i.shifts, "onLeave", rota, (s) => s.onLeave.size), ...approvals];
     }
     case "finance": {
-      const href = `${base}/rota/planning`;
+      const href = `${base}/rota/week-plan`;
       if (i.labour?.data?.kind === "chooseProperty")
         return [{ key: "labour", value: null, missing: "chooseProperty", href }];
       return from(i.labour, "labour", href, (l) =>

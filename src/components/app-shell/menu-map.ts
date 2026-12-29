@@ -32,8 +32,8 @@ export const EVENTS_CALENDAR: PermissionKey[] = [
 type Page = {
   /** Its words are `app.menus.pages.<key>`. */
   key: string;
-  /** Address under the workspace. Several: the first one the person has. */
-  path: string | string[];
+  /** Address under the workspace. */
+  path: string;
   /** Pages that are not in `NavModel`: the same check the page makes. */
   show?: (g: MenuGate) => boolean;
   /** Pages reached from this one and not in the menu: the search box finds them, and they belong to it. */
@@ -68,6 +68,7 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
           { key: "tasks", path: "/tasks" },
           { key: "handovers", path: "/handovers" },
           { key: "briefings", path: "/briefings" },
+          { key: "departments", path: "/departments" },
         ],
       },
       {
@@ -84,10 +85,7 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
       },
       {
         key: "guides",
-        pages: [
-          { key: "sops", path: "/sops" },
-          { key: "departments", path: "/departments" },
-        ],
+        pages: [{ key: "sops", path: "/sops" }],
       },
     ],
   },
@@ -109,6 +107,13 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             key: "eightySix",
             path: "/eighty-six",
             show: (g) => g.modules.has("daily_operations"),
+          },
+          {
+            key: "refusals",
+            path: "/bar/refusals",
+            show: (g) =>
+              g.modules.has("daily_operations") &&
+              any(g, "fnb.refusals_record", "fnb.refusals_view"),
           },
         ],
       },
@@ -139,10 +144,15 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
         key: "stock",
         pages: [
           { key: "stock", path: "/stock" },
+          {
+            key: "stockOrder",
+            path: "/stock/order",
+            show: (g) => g.modules.has("stock") && g.can("stock.manage"),
+          },
           { key: "deliveries", path: "/stock/deliveries", show: stock },
           { key: "stocktakes", path: "/stock/stocktakes", show: stock },
           { key: "waste", path: "/stock/waste", show: stock },
-          { key: "suppliers", path: ["/food-safety/suppliers", "/stock/suppliers"] },
+          { key: "suppliers", path: "/stock/suppliers" },
         ],
       },
     ],
@@ -176,6 +186,11 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             path: "/events/rooms",
             show: (g) => g.modules.has("events") && g.can("events.manage"),
           },
+          {
+            key: "eventSettings",
+            path: "/events/settings",
+            show: (g) => g.modules.has("events") && g.can("events.manage"),
+          },
         ],
       },
     ],
@@ -194,6 +209,11 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             show: (g) => g.modules.has("housekeeping") && g.can("housekeeping.inspect"),
           },
           { key: "lostProperty", path: "/housekeeping/lost" },
+          {
+            key: "roomsSetup",
+            path: "/housekeeping/setup",
+            show: (g) => g.modules.has("housekeeping") && g.can("housekeeping.manage"),
+          },
         ],
       },
     ],
@@ -209,6 +229,11 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
           { key: "spaMyDay", path: "/spa/my-day" },
           { key: "spaBookings", path: "/spa/bookings", show: spa },
           { key: "spaWaitlist", path: "/spa/waitlist", show: spa },
+          {
+            key: "spaVouchers",
+            path: "/spa/vouchers",
+            show: (g) => g.modules.has("spa") && any(g, "spa.manage", "spa.book"),
+          },
         ],
       },
       {
@@ -219,11 +244,6 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             key: "spaPackages",
             path: "/spa/packages",
             show: (g) => g.modules.has("spa") && g.can("spa.manage"),
-          },
-          {
-            key: "spaVouchers",
-            path: "/spa/vouchers",
-            show: (g) => g.modules.has("spa") && any(g, "spa.manage", "spa.book"),
           },
           { key: "spaSettings", path: "/spa/setup" },
         ],
@@ -245,6 +265,7 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
         key: "time",
         pages: [
           { key: "requests", path: "/requests" },
+          { key: "leave", path: "/rota/leave", show: planner },
           { key: "clock", path: "/clock" },
           { key: "timesheets", path: "/rota/timesheets" },
           { key: "absence", path: "/rota/absence", show: planner },
@@ -365,6 +386,7 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             show: (g) => g.modules.has("food_safety"),
           },
           { key: "haccp", path: "/food-safety/haccp" },
+          { key: "approvedSuppliers", path: "/food-safety/suppliers" },
           {
             key: "records",
             path: "/food-safety/records",
@@ -441,7 +463,7 @@ const ICON: Record<MenuKey, string> = {
 /** Every address the menus can offer, under the workspace. */
 export const MENU_ADDRESSES: readonly string[] = MAP.flatMap((m) =>
   m.columns.flatMap((c) =>
-    c.pages.flatMap((p) => [p.path, ...(p.inside ?? []).map((i) => i.path)].flat()),
+    c.pages.flatMap((p) => [p.path, ...(p.inside ?? []).map((i) => i.path)]),
   ),
 );
 
@@ -467,8 +489,7 @@ export function buildMenus(input: {
         pages: column.pages.flatMap((page): NavItem[] => {
           const label = t(`pages.${page.key}`);
           if (page.show) {
-            const path = page.path as string;
-            if (!page.show(gate) || (scope && !scope.has(path))) return [];
+            if (!page.show(gate) || (scope && !scope.has(page.path))) return [];
             const inside = page.inside?.map((i) => ({
               page: i.key,
               href: base + i.path,
@@ -478,17 +499,14 @@ export function buildMenus(input: {
             return [
               {
                 page: page.key,
-                href: base + path,
+                href: base + page.path,
                 label,
                 icon: ICON[menu.key],
                 ...(inside ? { inside, match: inside.map((i) => i.href) } : {}),
               },
             ];
           }
-          const found = [page.path]
-            .flat()
-            .map((p) => inModel.get(base + p))
-            .find((i) => i !== undefined);
+          const found = inModel.get(base + page.path);
           return found ? [{ ...found, page: page.key, label }] : [];
         }),
       }))
@@ -534,6 +552,8 @@ export function openMenuKey(menus: Menu[], pathname: string): MenuKey | null {
   const area = (Object.keys(AREA_SLUGS) as (keyof typeof AREA_SLUGS)[]).find(
     (k) => AREA_SLUGS[k] === slug,
   );
+  // Without the Finance module that area holds labour and pay, which are in HR & Payroll.
+  if (area === "finance" && menus.some((m) => m.key === "finance")) return "finance";
   return (area && MENU_OF_AREA[area]) ?? null;
 }
 
@@ -576,4 +596,28 @@ export function menuJumpPages(input: {
       for (const p of [page, ...(page.inside ?? [])]) group.set(p.href, menu.label);
   for (const page of input.settings) group.set(page.href, input.settingsLabel);
   return input.pages.map((p) => ({ label: p.label, href: p.href, group: group.get(p.href) }));
+}
+
+/**
+ * Every page once, for search and All pages: Home and the others outside the menus, the menus'
+ * pages, the settings. A page in the menus always has the menus' name. Pure.
+ */
+export function pagesOnce(input: {
+  home: NavItem;
+  nav: readonly NavItem[];
+  menus: readonly Menu[];
+  settings: readonly NavItem[];
+}): NavItem[] {
+  const { home, nav, menus, settings } = input;
+  const own = menus.flatMap(menuPagesOf);
+  return [
+    home,
+    ...nav.map((p) => {
+      const label = own.find((q) => q.href === p.href)?.label;
+      return label ? { ...p, label } : p;
+    }),
+    // The page inside Set-up has its own name; the menu's entry may open the same address.
+    ...own.flatMap((p) => [...(p.inside ?? []), p]),
+    ...settings.filter((p) => !p.external),
+  ].filter((p, i, all) => all.findIndex((q) => q.href === p.href) === i);
 }

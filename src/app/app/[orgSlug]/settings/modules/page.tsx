@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { groupModules } from "@/core/module-groups";
 import type { ModuleKey } from "@/core/modules";
 import { can, getWorkspace } from "@/core/tenancy";
 import { contractEndDate } from "@/core/time";
@@ -18,8 +19,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("modules") };
 }
 
-const CATEGORY_ORDER = ["operations", "knowledge", "people", "safety", "management", "commercial"];
-
 export default async function ModulesPage({
   params,
 }: PageProps<"/app/[orgSlug]/settings/modules">) {
@@ -28,7 +27,7 @@ export default async function ModulesPage({
   if (!can(workspace, "modules.manage") && !can(workspace, "org.manage")) notFound();
   const canManage = can(workspace, "modules.manage");
   const t = await getTranslations("settings.modules");
-  const tc = await getTranslations("moduleCategories");
+  const tc = await getTranslations("app.menus.names");
   const tb = await getTranslations("businessTypes");
   const tmod = await getTranslations("moduleNames");
 
@@ -36,7 +35,7 @@ export default async function ModulesPage({
   const [{ data: modules }, { data: templates }] = await Promise.all([
     supabase
       .from("modules")
-      .select("key, name, description, category, status, depends_on, sort_order")
+      .select("key, name, description, status, depends_on, sort_order")
       .order("sort_order"),
     supabase.from("business_templates").select("business_type, recommended_modules"),
   ]);
@@ -50,12 +49,6 @@ export default async function ModulesPage({
     }
   }
 
-  const byCategory = new Map<string, NonNullable<typeof modules>>();
-  for (const m of modules ?? [])
-    byCategory.set(m.category, [...(byCategory.get(m.category) ?? []), m]);
-  const categories = [...byCategory.entries()].sort(
-    (a, b) => CATEGORY_ORDER.indexOf(a[0]) - CATEGORY_ORDER.indexOf(b[0]),
-  );
   const recommendedCount = recommendedFor.size;
 
   const plan = workspace.plan;
@@ -97,13 +90,13 @@ export default async function ModulesPage({
         } ${t("introAvailability")}`}
         tone="peach"
       >
-        {categories.map(([category, items]) => (
-          <section key={category} aria-labelledby={`modules-${category}`}>
+        {groupModules(all).map(({ group, modules: items }) => (
+          <section key={group} aria-labelledby={`modules-${group}`}>
             <h3
-              id={`modules-${category}`}
+              id={`modules-${group}`}
               className="border-border bg-surface-muted text-muted-foreground border-t px-5 py-2 text-sm font-semibold"
             >
-              {tc(category as never)}
+              {group === "everywhere" ? t("everywhere") : tc(group)}
             </h3>
             <ul>
               {items.map((m) => {

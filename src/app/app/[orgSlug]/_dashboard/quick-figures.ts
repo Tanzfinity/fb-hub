@@ -73,7 +73,7 @@ export function quickFigures(input: {
       key: "covers",
       value: covers,
       missing: forecasts.error === "failed" ? "unavailable" : covers === null ? "noData" : null,
-      href: forecasts.error === "hidden" ? null : `${base}/rota/planning`,
+      href: forecasts.error === "hidden" ? null : `${base}/rota/week-plan`,
       setUpHref: null,
     },
     {

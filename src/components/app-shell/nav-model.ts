@@ -240,18 +240,14 @@ export function navItemsFor(input: {
       label: t("allergens"),
       icon: "allergens",
     });
-  // Approved suppliers live with the HACCP records; without Food safety, the stock suppliers.
-  const suppliers = foodSafety
-    ? `${base}/food-safety/suppliers`
-    : m.has("stock") && can("stock.manage")
-      ? `${base}/stock/suppliers`
-      : null;
+  // The stock suppliers are here; the approved ones are with the HACCP records, under Safety.
+  const suppliers = m.has("stock") && can("stock.manage") ? `${base}/stock/suppliers` : null;
   if (stock)
     add("fnb", {
       href: `${base}/stock`,
       label: t("stock"),
       icon: "stock",
-      ...(suppliers === `${base}/stock/suppliers` ? { exclude: [suppliers] } : {}),
+      ...(suppliers ? { exclude: [suppliers] } : {}),
     });
   if (suppliers) add("fnb", { href: suppliers, label: t("suppliers"), icon: "suppliers" });
 
@@ -348,6 +344,12 @@ export function navItemsFor(input: {
     });
   if (foodSafety)
     add("safety", { href: `${base}/food-safety/haccp`, label: t("haccp"), icon: "haccp" });
+  if (foodSafety)
+    add("safety", {
+      href: `${base}/food-safety/suppliers`,
+      label: t("approvedSuppliers"),
+      icon: "suppliers",
+    });
   if (m.has("audits") && (can("audits.conduct") || can("audits.manage")))
     add("safety", {
       href: `${base}/audits`,
@@ -523,6 +525,36 @@ export function areaTabs(
     key: entry.key,
     label: entry.kind === "group" ? entry.label : entry.home.label,
     tabs: sectionsOf(entry),
+  };
+}
+
+/**
+ * The model with the menu's service pages (Prep list, 86 board, Refusals log) added to Food &
+ * Beverage: staff phones show one row of links above a page, so it must hold every page the row
+ * inside Restaurant, Kitchen and Bar has. A page under another one's address (/kitchen/prep) lights
+ * only itself.
+ */
+export function withServicePages(model: NavModel, service: readonly NavItem[]): NavModel {
+  return {
+    ...model,
+    entries: model.entries.map((entry): NavEntry => {
+      if (entry.key !== "fnb" || entry.kind === "soon") return entry;
+      const own = entry.kind === "group" ? entry.items : [entry.item];
+      const added = service.filter((p) => !own.some((i) => i.href === p.href));
+      if (!added.length) return entry;
+      const holds = own.map((item) => {
+        const inside = added.filter((p) => p.href.startsWith(`${item.href}/`)).map((p) => p.href);
+        return inside.length ? { ...item, exclude: [...(item.exclude ?? []), ...inside] } : item;
+      });
+      return {
+        kind: "group",
+        key: entry.key,
+        label: entry.kind === "group" ? entry.label : entry.home.label,
+        icon: GROUP_ICONS[entry.key],
+        items: [...holds, ...added],
+        home: entry.home,
+      };
+    }),
   };
 }
 

@@ -94,30 +94,30 @@ describe("the menus", () => {
     expect(text).toEqual([
       [
         "Operations",
-        "Every day: Checklists, Tasks, Handovers, Briefings",
+        "Every day: Checklists, Tasks, Handovers, Briefings, Departments",
         "Problems and repairs: Issues, Maintenance, Equipment",
-        "Guides: SOPs, Departments",
+        "Guides: SOPs",
       ],
       [
         "Food & Beverage",
-        "Service: Restaurant, Kitchen, Bar & drinks, Prep list, 86 board",
+        "Service: Restaurant, Kitchen, Bar & drinks, Prep list, 86 board, Refusals log",
         "Menus and allergens: Recipes & allergens, Allergy check, Staff menus, Recipe costing",
-        "Stock: Stock & ordering, Deliveries, Stocktakes, Waste, Suppliers",
+        "Stock: Stock & ordering, Order list, Stock deliveries, Stocktakes, Waste, Stock suppliers",
       ],
       [
         "Events",
-        ": Events and function sheets, Events calendar, Event enquiries, Event invoices, My event tasks, Event rooms",
+        ": Events, Events calendar, Website enquiries, Event invoices, My event tasks, Event rooms, Event settings",
       ],
-      ["Rooms", ": Housekeeping, Assign rooms, Lost property"],
+      ["Rooms", ": Housekeeping, Assign rooms, Lost property, Rooms set-up"],
       [
         "Spa",
-        "Spa day: Spa dashboard, Diary, My spa day, Bookings, Waitlist",
-        "Spa set-up: Treatments, Packages, Vouchers, Spa settings",
+        "Spa day: Spa dashboard, Diary, My spa day, Bookings, Waitlist, Vouchers",
+        "Spa set-up: Treatments, Packages, Spa settings",
       ],
       [
         "HR & Payroll",
-        "Rota: Rota, Week plan, Labour & budgets",
-        "Time and leave: Requests, Clock in and out, Timesheets, Absence report",
+        "Rota: Rota, Week plan, Staffing levels and rota settings",
+        "Time and leave: My requests, Leave and absence, Clock in and out, Timesheets, Absence report",
         "Team: Staff, New starters, Skills matrix, Qualifications",
         "Payroll: Pay & payroll, Sickness cost, HR access log",
       ],
@@ -127,9 +127,9 @@ describe("the menus", () => {
       ],
       [
         "Safety & Compliance",
-        "Food safety: Food safety, Cleaning, Delivery checks, HACCP plan, Inspection records",
+        "Food safety: Food safety, Cleaning, Delivery checks, HACCP plans, Approved suppliers, Inspection records",
         "Audits: Audits, Audit actions",
-        "Law and licences: Regulatory, Licences, Martyn's Law",
+        "Law and licences: Regulatory Intelligence, Your licences, Martyn's Law",
       ],
       ["Reports", ": All reports, Performance summary, Workforce reports, Takings"],
     ]);
@@ -145,6 +145,13 @@ describe("the menus", () => {
     ["/maintenance/equipment", ["maintenance"], []],
     ["/eighty-six", ["daily_operations"], []],
     ["/kitchen/prep", ["daily_operations"], ["fnb.prep", "fnb.prep_manage"]],
+    ["/bar/refusals", ["daily_operations"], ["fnb.refusals_record", "fnb.refusals_view"]],
+    ["/stock/order", ["stock"], ["stock.manage"]],
+    ["/stock/suppliers", ["stock"], ["stock.manage"]],
+    ["/food-safety/suppliers", ["food_safety"], ["food_safety.record", "food_safety.manage"]],
+    ["/events/settings", ["events"], ["events.manage"]],
+    ["/housekeeping/setup", ["housekeeping"], ["housekeeping.manage"]],
+    ["/rota/leave", ["rota"], ["rota.manage"]],
     ["/stock/costing", ["stock", "allergens"], ["stock.manage"]],
     ["/stock/deliveries", ["stock"], ["stock.count", "stock.manage"]],
     ["/stock/stocktakes", ["stock"], ["stock.count", "stock.manage"]],
@@ -281,7 +288,7 @@ describe("the menus", () => {
   it("a menu with no pages is left out, and so is a column with none", () => {
     const { menus } = build({ modules: ["tasks"], perms: [] });
     expect(menus.map((m) => m.key)).toEqual(["operations"]);
-    expect(menus[0].columns.map((c) => c.key)).toEqual(["day", "guides"]);
+    expect(menus[0].columns.map((c) => c.key)).toEqual(["day"]);
   });
 
   it("a business with only Rota shows HR & Payroll and no empty menu", () => {
@@ -304,10 +311,15 @@ describe("the menus", () => {
     ).toEqual([]);
   });
 
-  it("without Food safety, Suppliers is the stock list", () => {
-    expect(paths({ modules: ["stock"], perms: ["stock.manage"] })).toContain("/stock/suppliers");
-    expect(paths()).toContain("/food-safety/suppliers");
-    expect(paths()).not.toContain("/stock/suppliers");
+  it("the stock suppliers are in Stock and the approved ones in Food safety", () => {
+    const { menus } = build();
+    const menu = (p: string) => menuFor(menus, base + p)?.menu.key;
+    expect(menu("/stock/suppliers/1")).toBe("fnb");
+    expect(menu("/food-safety/suppliers/1")).toBe("safety");
+    // Somebody who records food safety but does not manage stock still finds the approved list.
+    const recorder = paths({ modules: ["stock", "food_safety"], perms: ["food_safety.record"] });
+    expect(recorder).toContain("/food-safety/suppliers");
+    expect(recorder).not.toContain("/stock/suppliers");
   });
 
   it("a kitchen manager gets Prep list and Waste, and no Spa or Rooms menu", () => {
@@ -335,7 +347,7 @@ describe("the menus", () => {
     expect(at("/rota/me")).toBe("people");
     expect(at("/rota/clocking")).toBe("people");
     expect(at("/spa/appointments/1")).toBe("spa");
-    expect(at("/food-safety/suppliers/1")).toBe("fnb");
+    expect(at("/food-safety/suppliers/1")).toBe("safety");
     expect(at("/staff/reports")).toBe("reports");
     expect(at("/finance/costs")).toBe("finance");
     expect(at("/finance/setup")).toBe("finance");
@@ -354,6 +366,10 @@ describe("the menus", () => {
       ).toContain(at(`/areas/${slug}`));
     expect(at("/areas/food-beverage")).toBe("fnb");
     expect(at("/areas/intelligence")).toBe("reports");
+    expect(at("/areas/finance")).toBe("finance");
+    // Labour and pay without the Finance module: those pages are in HR & Payroll.
+    const without = build({ modules: EVERY_MODULE.filter((m) => m !== "finance") }).menus;
+    expect(openMenuKey(without, `${base}/areas/finance`)).toBe("people");
     expect(at("/areas/unknown")).toBeNull();
     expect(at("/stock/waste/new")).toBe("fnb");
   });

@@ -48,7 +48,7 @@ describe("the staff tiles", () => {
       base: "/app/x",
       menus,
       tabs: ["/app/x/checklists", "/app/x/rota"],
-      labels: { clock: "Clock" },
+      labels: { clock: "Clock", requests: "Requests" },
       allPages,
     });
 

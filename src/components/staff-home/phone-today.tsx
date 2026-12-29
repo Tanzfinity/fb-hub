@@ -48,7 +48,7 @@ export async function StaffPhoneTiles({ ws }: Props) {
         base,
         menus,
         tabs: tabs.flatMap((x) => [x.href, ...(x.match ?? [])]),
-        labels: { clock: ta("clockTab") },
+        labels: { clock: ta("clockTab"), requests: ta("requestsTab") },
         allPages: { href: `${base}/more`, label: t("allPages"), icon: "more" },
       })}
     />

@@ -4,7 +4,11 @@ import { filterMoreSections, moreSections } from "./more-sections";
 import { flattenNav } from "./nav-model";
 import { OWNER_MENUS, OWNER_MODEL, OWNER_SETTINGS } from "./test-menus";
 
-const pages = [...flattenNav(OWNER_MODEL), ...OWNER_MENUS.flatMap(menuPagesOf)];
+// As workspace-menus.ts gives them: the pages inside another page too.
+const pages = [
+  ...flattenNav(OWNER_MODEL),
+  ...OWNER_MENUS.flatMap(menuPagesOf).flatMap((p) => [...(p.inside ?? []), p]),
+];
 const sections = moreSections({
   menus: OWNER_MENUS,
   settings: OWNER_SETTINGS,
@@ -22,6 +26,12 @@ describe("moreSections", () => {
     ]);
     expect(hrefs(sections[0].items)).toEqual(
       expect.arrayContaining(["/app/x", "/app/x/inbox", "/app/x/assistant"]),
+    );
+    // Gross profit, Daily close and the others inside a Finance page are listed under Finance.
+    expect(hrefs(sections[0].items).filter((h) => h.includes("/finance"))).toEqual([]);
+    const finance = sections.find((s) => s.key === "finance");
+    expect(hrefs(finance?.items ?? [])).toEqual(
+      expect.arrayContaining(["/app/x/finance/gross-profit", "/app/x/finance/daily-close"]),
     );
   });
 

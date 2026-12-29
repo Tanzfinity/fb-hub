@@ -18,7 +18,7 @@ describe("trailFor", () => {
       m.key === "events" ? { ...m, label: m.columns[0].pages[0].label } : m,
     );
     expect(trailFor(events, "/app/x/events/abc/sheet")).toEqual([
-      { label: "Events and function sheets", href: "/app/x/events" },
+      { label: "Events", href: "/app/x/events" },
     ]);
   });
 

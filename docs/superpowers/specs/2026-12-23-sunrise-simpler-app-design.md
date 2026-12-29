@@ -43,6 +43,8 @@ Links are words only, at least 44 px high, with a 3 px line under the open one. 
 
 ### Menus
 
+> Changed 29/12/2026 (owner): some pages moved, joined the menus or changed name. The list in force is `src/components/app-shell/menu-map.ts`; see CHANGELOG, "Menus and modules put in order".
+
 | Menu | Columns |
 |---|---|
 | Operations | **Every day:** Checklists, Tasks, Handovers, Briefings. **Problems and repairs:** Issues, Maintenance, Equipment. **Guides:** SOPs, Departments |

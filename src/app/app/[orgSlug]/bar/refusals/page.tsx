@@ -15,6 +15,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople, listTeam } from "@/core/people";
+import { FnbTabs } from "../../_hubs/fnb-tabs";
 import { ForbiddenError } from "@/core/permissions";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -59,6 +60,7 @@ export default async function RefusalsPage({
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("refusals.title")} description={t("refusals.description")} />
+        <FnbTabs ws={ws} page="/bar/refusals" />
         <Alert tone="info">{t("noProperty")}</Alert>
       </div>
     );
@@ -104,6 +106,7 @@ export default async function RefusalsPage({
           </>
         }
       />
+      <FnbTabs ws={ws} page="/bar/refusals" />
       {log.failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
       {limited("refusals") ? <DepartmentLimit area="refusals" failed={limits.failed} /> : null}
 

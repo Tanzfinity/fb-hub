@@ -31,6 +31,7 @@ export const SHARED_PAGES: readonly string[] = [
   "/sops",
   "/rota",
   "/requests",
+  "/rota/leave",
   "/clock",
   "/rota/timesheets",
   "/rota/week-plan",
@@ -56,6 +57,7 @@ const KIND_PAGES: Readonly<Record<string, readonly string[]>> = {
     "/allergens",
     "/stock",
     "/stock/suppliers",
+    "/stock/order",
     "/events",
     "/audits",
     "/kitchen/prep",
@@ -74,6 +76,7 @@ const KIND_PAGES: Readonly<Record<string, readonly string[]>> = {
   ],
   foh: [
     "/restaurant",
+    "/bar/refusals",
     "/allergens",
     "/events",
     "/eighty-six",
@@ -83,8 +86,10 @@ const KIND_PAGES: Readonly<Record<string, readonly string[]>> = {
   ],
   bar: [
     "/bar",
+    "/bar/refusals",
     "/stock",
     "/stock/suppliers",
+    "/stock/order",
     "/allergens",
     "/events",
     "/eighty-six",
@@ -99,6 +104,7 @@ const KIND_PAGES: Readonly<Record<string, readonly string[]>> = {
     "/housekeeping",
     "/housekeeping/lost",
     "/housekeeping/assign",
+    "/housekeeping/setup",
     "/maintenance",
     "/maintenance/equipment",
   ],
@@ -111,6 +117,7 @@ const KIND_PAGES: Readonly<Record<string, readonly string[]>> = {
     "/events/invoices",
     "/events/tasks",
     "/events/rooms",
+    "/events/settings",
   ],
   maintenance: ["/maintenance", "/maintenance/equipment"],
   events: [
@@ -121,6 +128,7 @@ const KIND_PAGES: Readonly<Record<string, readonly string[]>> = {
     "/events/invoices",
     "/events/tasks",
     "/events/rooms",
+    "/events/settings",
   ],
 };
 

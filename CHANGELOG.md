@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Menus and modules put in order (29/12/2026, not live yet)
+
+No page, permission or record changes, and no migration.
+
+- **One name for each page.** A page has the same name in the menu, in the tabs and at the top. About 20 had two: "Labour & budgets" is now "Staffing levels and rota settings", which is what the page holds, and "Bills and monthly costs" is "Bills".
+- **Pages that were hard to find are in the menus:** Leave and absence, Refusals log, Order list, Event settings and Rooms set-up.
+- **Two kinds of supplier, two names:** "Stock suppliers" under Food & Beverage and "Approved suppliers" under Safety & Compliance.
+- **Better places:** Departments under Every day, spa Vouchers under the spa's day. In All pages, Finance's inner pages are listed under Finance.
+- **Links about the budget or the forecast** (Home, Today, area pages) open the week plan, where those are typed.
+- **Settings, Modules** lists the modules under the names of the menus.
+- **Staff phones** show one row of links above Restaurant, Kitchen and Bar & drinks, not two. It holds every page that both rows had.
+- The help guides use the new names.
+
 ## Finance: daily close, gross profit and money held (28/12/2026, live 29/12/2026)
 
 Part 3 of Finance. Nothing changes for a business until its property switches daily close on, counts its stock or writes something down. Migrations `20270113100010` to `…180`, applied live 29/12/2026 before the code.

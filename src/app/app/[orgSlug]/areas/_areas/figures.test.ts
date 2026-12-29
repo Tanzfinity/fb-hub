@@ -118,7 +118,7 @@ describe("areaFigures: real figures only (owner, 11/12/2026)", () => {
       allergens: ok({ approved: 30, total: 32 }),
     });
     expect(keys(f)).toEqual(["covers", "eventsToday", "eventGuests", "dishesApproved"]);
-    expect(byKey(f, "covers")).toMatchObject({ value: 120, href: `${base}/rota/planning` });
+    expect(byKey(f, "covers")).toMatchObject({ value: 120, href: `${base}/rota/week-plan` });
     expect(byKey(f, "eventsToday")).toMatchObject({ value: 2, href: `${base}/events` });
     expect(byKey(f, "eventGuests").value).toBe(125);
     expect(byKey(f, "dishesApproved")).toMatchObject({
@@ -154,7 +154,7 @@ describe("areaFigures: real figures only (owner, 11/12/2026)", () => {
       expect.objectContaining({
         key: "labour",
         value: { pence: 123_400, budgetPence: 150_000 },
-        href: `${base}/rota/planning`,
+        href: `${base}/rota/week-plan`,
       }),
     ]);
     const all = run("finance", { labour: ok({ kind: "chooseProperty" }) });

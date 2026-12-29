@@ -7,7 +7,7 @@ import { menuModules } from "@/core/spa-access";
 import type { PermissionKey } from "@/core/permissions";
 import { can, type Workspace } from "@/core/tenancy";
 import { workforceReportAccess } from "@/core/workforce-reports";
-import { buildMenus, menuPagesOf, settingsLinks } from "./menu-map";
+import { buildMenus, pagesOnce, settingsLinks } from "./menu-map";
 import { buildNav } from "./nav-items";
 import type { NavItem } from "./nav-link";
 import { flattenNav } from "./nav-model";
@@ -40,13 +40,6 @@ export const loadMenus = cache(async (ws: Workspace) => {
   });
   const settings = settingsLinks({ base, model: nav, gate, label: t("integrations") });
   const home: NavItem = { ...nav.pinned[0], label: t("home") };
-  /** Every page once: Home and the others outside the menus, the menus' pages, the settings. */
-  const pages = [
-    home,
-    ...flattenNav(nav).filter((p) => p.href !== home.href),
-    // The page inside Set-up has its own name; the menu's entry may open the same address.
-    ...menus.flatMap(menuPagesOf).flatMap((p) => [...(p.inside ?? []), p]),
-    ...settings.filter((p) => !p.external),
-  ].filter((p, i, all) => all.findIndex((q) => q.href === p.href) === i);
+  const pages = pagesOnce({ home, nav: flattenNav(nav), menus, settings });
   return { base, nav, scope, menus, settings, home, pages };
 });

@@ -126,7 +126,7 @@ describe("quickFigures", () => {
         }),
       ),
     );
-    expect(f.covers).toMatchObject({ value: 138, missing: null, href: `${base}/rota/planning` });
+    expect(f.covers).toMatchObject({ value: 138, missing: null, href: `${base}/rota/week-plan` });
     const none = byKey(
       quickFigures(input({ forecasts: ok([{ location_id: "l1", day: today, covers: null }]) })),
     );
