@@ -22,12 +22,15 @@ export async function makePayRun(_: ActionResult, fd: FormData) {
       .object({ from: day, to: day, location: orNull, seen: orNull })
       .safeParse(Object.fromEntries(["from", "to", "location", "seen"].map((k) => [k, fd.get(k)])));
     if (!parsed.success) return invalidInput();
+    const asked = Number(fd.get("asked")) || 0;
     const { data, error } = await supabase.rpc("pay_make_run", {
       p_org: ws.organisation.id,
       p_from: parsed.data.from,
       p_to: parsed.data.to,
       p_location: parsed.data.location,
       p_seen: parsed.data.seen,
+      // Every question that was on the page has its tick; the database decides if one was needed.
+      p_sure: asked > 0 && fd.getAll("sure").length >= asked,
     });
     if (error) await throwDbError(error);
     to = `${base}/staff/pay/file/${data}`;

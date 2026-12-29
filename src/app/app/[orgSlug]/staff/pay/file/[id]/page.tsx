@@ -27,7 +27,12 @@ import { formatDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { takeBackPayRun } from "@/modules/hr/pay-run-actions";
 import type { PayLayout } from "@/modules/hr/pay-run";
-import { payrollCells, payrollColumns, payrollTotals } from "@/modules/hr/payroll-file";
+import {
+  payrollCells,
+  payrollColumns,
+  payrollTotals,
+  unplacedFigures,
+} from "@/modules/hr/payroll-file";
 import { payrollRow } from "@/modules/hr/payroll-row";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -95,6 +100,7 @@ export default async function PayFilePage({
   );
   const missing = layout ? columnsLeftOut(layout.columns, payrollTotals(rows)) : [];
   const missingWords = missing.map((k) => t(`missing.${k}`));
+  const unplaced = layout ? unplacedFigures(layout.columns, rows) : [];
   const file = (query: string) => `${self}/export?file=${f.id}${query}`;
   return (
     <div className="flex flex-col gap-6">
@@ -208,6 +214,15 @@ export default async function PayFilePage({
                       missingWords.length === 2
                         ? t("and", { a: missingWords[0]!, b: missingWords[1]! })
                         : missingWords[0]!,
+                  })}
+                </Alert>
+              ) : null}
+              {unplaced.length ? (
+                <Alert tone="warning" live={false}>
+                  {t("unplaced", {
+                    what: new Intl.ListFormat("en-GB").format(
+                      unplaced.map((k) => t(`unplacedWords.${k}`)),
+                    ),
                   })}
                 </Alert>
               ) : null}

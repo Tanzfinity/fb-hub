@@ -411,12 +411,12 @@ export default async function StaffTipsPage({ params }: PageProps<"/app/[orgSlug
                 </Field>
                 <Field id="request-from" label={t("firstMonth")}>
                   <Select name="from" defaultValue={months[12]}>
-                    {monthOptions}
+                    {monthOptions.slice(1)}
                   </Select>
                 </Field>
                 <Field id="request-to" label={t("lastMonth")}>
                   <Select name="to" defaultValue={months[1]}>
-                    {monthOptions}
+                    {monthOptions.slice(1)}
                   </Select>
                 </Field>
               </div>

@@ -11,6 +11,7 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
+import { HR_LOG_ACTIONS } from "@/modules/hr/log-actions";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-table";
 
@@ -18,44 +19,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.log");
   return { title: t("title") };
 }
-
-const ACTIONS = [
-  "view_details",
-  "reveal_ni",
-  "update_details",
-  "view_pay",
-  "set_pay",
-  "export_payroll",
-  "view_pay_list",
-  "view_documents",
-  "add_document",
-  "open_document",
-  "remove_document",
-  "purge_document",
-  "view_accidents",
-  "view_accident",
-  "change_accident",
-  "view_document_list",
-  "save_letter",
-  "send_letter",
-  "view_letter",
-  "view_letter_list",
-  "take_back_letter",
-  "delete_draft_letter",
-  "purge_letter",
-  "save_union_details",
-  "give_union_statement",
-  "view_union_list",
-  "save_setup",
-  "hold_records",
-  "release_hold",
-  "view_growing",
-  "save_growing",
-  "take_back_growing",
-  "purge_growing",
-  "view_successors",
-  "save_successors",
-] as const;
 
 /** Who looked at or changed personal details and pay, and when (audit.view, after two-step sign-in). */
 export default async function HrLogPage({ params }: PageProps<"/app/[orgSlug]/staff/hr-log">) {
@@ -88,7 +51,9 @@ export default async function HrLogPage({ params }: PageProps<"/app/[orgSlug]/st
   );
   const rows = data ?? [];
   const label = (a: string) =>
-    (ACTIONS as readonly string[]).includes(a) ? t(`actions.${a as (typeof ACTIONS)[number]}`) : a;
+    (HR_LOG_ACTIONS as readonly string[]).includes(a)
+      ? t(`actions.${a as (typeof HR_LOG_ACTIONS)[number]}`)
+      : a;
 
   return (
     <div className="flex flex-col gap-6">

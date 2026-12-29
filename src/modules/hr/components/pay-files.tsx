@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
+import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { formatPence } from "@/core/money";
 import { formatDate } from "@/core/time";
@@ -26,6 +27,7 @@ export async function MakeFile({
   loc,
   runs,
   waiting,
+  overlaps,
 }: {
   orgSlug: string;
   from: string;
@@ -33,9 +35,11 @@ export async function MakeFile({
   loc: string;
   runs: PayRunItem[] | null;
   waiting: PayWaiting | null;
+  /** Another file in use has some of the same people and days; null: that couldn't be read. */
+  overlaps: boolean | null;
 }) {
   const t = await getTranslations("hr.payRun");
-  if (!runs || !waiting) return <Alert tone="danger">{t("failed")}</Alert>;
+  if (!runs || !waiting || overlaps === null) return <Alert tone="danger">{t("failed")}</Alert>;
   const now = fileInUse(runs, from, to, loc);
   return (
     <section aria-labelledby="make-title" className="flex flex-col gap-3">
@@ -50,6 +54,32 @@ export async function MakeFile({
         <input type="hidden" name="to" value={to} />
         <input type="hidden" name="location" value={loc} />
         <input type="hidden" name="seen" value={now?.id ?? ""} />
+        <input
+          type="hidden"
+          name="asked"
+          value={(overlaps ? 1 : 0) + (now?.downloaded_at ? 1 : 0)}
+        />
+        {now?.downloaded_at ? (
+          <CheckboxTile
+            name="sure"
+            value="notPaid"
+            label={t("notPaidBefore", { date: formatDate(now.downloaded_at) })}
+            className="self-start max-md:w-full"
+          />
+        ) : null}
+        {overlaps ? (
+          <>
+            <Alert tone="warning" live={false}>
+              {t("alsoIn")}
+            </Alert>
+            <CheckboxTile
+              name="sure"
+              value="once"
+              label={t("paidOnce")}
+              className="self-start max-md:w-full"
+            />
+          </>
+        ) : null}
         <SubmitButton className="self-start max-md:w-full" variant={now ? "secondary" : "primary"}>
           {now ? t("makeAgain") : t("make")}
         </SubmitButton>

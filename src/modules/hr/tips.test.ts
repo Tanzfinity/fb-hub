@@ -83,6 +83,17 @@ describe("readTroncList", () => {
     ]);
     expect(r.unknown).toEqual([]);
   });
+  it("never takes the amount for somebody's payroll number", () => {
+    const list = [
+      { membership_id: "a", person: "Ada One", payroll_id: "7" },
+      { membership_id: "b", person: "Ben Two", payroll_id: "102" },
+    ];
+    expect([...readTroncList([["Ada One", "102"]], list).found]).toEqual([["a", 10_200]]);
+    // The payroll number stands last: which figure is the amount can't be told.
+    const r = readTroncList([["Ben Two", "50.00", "102"]], list);
+    expect(r.found.size).toBe(0);
+    expect(r.unknown).toEqual(["Ben Two 50.00 102"]);
+  });
   it("gives back who it can't place: two with one name, a stranger, a person twice", () => {
     const r = readTroncList(
       [

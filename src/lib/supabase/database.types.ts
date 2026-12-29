@@ -4336,7 +4336,8 @@ export type Database = {
       pay_decide: { Args: { p_id: string; p_seen: number; p_decision: string; p_note?: string | null }; Returns: undefined };
       pay_extras_waiting: { Args: { p_org: string; p_to: string; p_location?: string | null }; Returns: Json };
       pay_file_layout: { Args: { p_org: string }; Returns: Json };
-      pay_make_run: { Args: { p_org: string; p_from: string; p_to: string; p_location: string | null; p_seen: string | null }; Returns: string };
+      pay_file_overlap: { Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null }; Returns: boolean };
+      pay_make_run: { Args: { p_org: string; p_from: string; p_to: string; p_location: string | null; p_seen: string | null; p_sure?: boolean }; Returns: string };
       pay_my_bonuses: { Args: { p_org: string }; Returns: Json };
       pay_my_tips: { Args: { p_org: string }; Returns: Json };
       pay_remove_band: { Args: { p_id: string }; Returns: undefined };

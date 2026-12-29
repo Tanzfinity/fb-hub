@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fileInUse, type PayRunItem } from "./pay-run";
-import { payrollCells, payrollColumns } from "./payroll-file";
+import { payrollCells, payrollColumns, unplacedFigures } from "./payroll-file";
 import type { PayrollRow } from "./payroll-row";
 
 const row = (over: Partial<PayrollRow> = {}): PayrollRow => ({
@@ -84,4 +84,51 @@ it("finds the file that a new one would replace", () => {
   expect(find(run({ to: "2026-12-30" }))).toBeUndefined();
   expect(find(run({ location_id: "x" }))).toBeUndefined();
   expect(find(run({ location_id: "x" }), "x")).toBe("a");
+});
+
+describe("money that a file would leave out", () => {
+  it("shows hours worked by the hour of somebody whose pay changed to or from a salary", () => {
+    const c = payrollCells(
+      row({ payType: "salary", grossPence: 7_000, leavePence: 500 }),
+      true,
+      String,
+    );
+    expect([c.worked_gross, c.leave_gross, c.gross, c.salary]).toEqual([
+      "70.00",
+      "5.00",
+      "75.00",
+      "",
+    ]);
+    const none = payrollCells(
+      row({ payType: "salary", grossPence: 0, salaryPeriodPence: 250_000 }),
+      true,
+      String,
+    );
+    expect([none.worked_gross, none.training_gross, none.gross, none.salary]).toEqual([
+      "",
+      "",
+      "",
+      "2500.00",
+    ]);
+  });
+  const at = (...keys: string[]) => keys.map((key) => ({ heading: key, key: key as "name" }));
+  it("names every figure that has money and no column", () => {
+    const rows = [
+      row({ leaveMinutes: 480, leavePence: 10_400 }),
+      row({ salaryPeriodPence: 1, sspEstimatePence: 1, holidayPence: 1, rolledUpPence: 1 }),
+    ];
+    expect(unplacedFigures(at("name"), rows)).toEqual([
+      "worked",
+      "leave",
+      "salary",
+      "ssp",
+      "holiday_pay",
+      "rolled_up",
+    ]);
+    expect(unplacedFigures(at("gross", "salary", "ssp", "holiday_pay", "rolled_up"), rows)).toEqual(
+      [],
+    );
+    expect(unplacedFigures(at("paid_hours", "leave_hours"), [rows[0]!])).toEqual([]);
+    expect(unplacedFigures(at("worked_gross"), [rows[0]!])).toEqual(["leave"]);
+  });
 });
