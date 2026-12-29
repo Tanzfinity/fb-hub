@@ -546,12 +546,15 @@ export function withServicePages(model: NavModel, service: readonly NavItem[]): 
         const inside = added.filter((p) => p.href.startsWith(`${item.href}/`)).map((p) => p.href);
         return inside.length ? { ...item, exclude: [...(item.exclude ?? []), ...inside] } : item;
       });
+      // Beside the service pages the row already has; with none, at the end.
+      const last = own.findLastIndex((i) => service.some((p) => p.href === i.href));
+      const after = last < 0 ? own.length : last + 1;
       return {
         kind: "group",
         key: entry.key,
         label: entry.kind === "group" ? entry.label : entry.home.label,
         icon: GROUP_ICONS[entry.key],
-        items: [...holds, ...added],
+        items: [...holds.slice(0, after), ...added, ...holds.slice(after)],
         home: entry.home,
       };
     }),

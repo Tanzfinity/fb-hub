@@ -425,6 +425,10 @@ describe("navigation model", () => {
       const lit = areaTabs(more, p.href)!.tabs.filter((i) => isNavItemActive(i, p.href));
       expect(lit.map((i) => i.href)).toEqual([p.href]);
     }
+    // Beside the other service pages, not after Recipes & allergens at the end of the row.
+    const at = (path: string) => row.findIndex((i) => i.href === base + path);
+    expect(at("/kitchen/prep")).toBe(at("/bar") + 1);
+    expect(at("/eighty-six")).toBeLessThan(at("/allergens"));
     expect(withServicePages(model, [])).toEqual(model);
   });
 
