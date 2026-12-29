@@ -6924,6 +6924,7 @@
       "offHint": "Nothing can be sent here. Speak to somebody you trust, or call one of the numbers below.",
       "sent": "Sent.",
       "answerSent": "Your answer is sent.",
+      "firstArrived": "Your first try did arrive, without your name. What you changed after it was not sent: add it here with your code.",
       "gone": "This isn't here any more.",
       "place": "Property",
       "kinds": {
@@ -7012,6 +7013,8 @@
       },
       "errors": {
         "details": "Please check the details and try again.",
+        "lost": "The connection was lost. Try again.",
+        "lostSending": "The connection was lost, so we can't tell if it was sent. Everything you typed is still here. Send it again: it can't arrive twice.",
         "text": "Write what happened.",
         "reader": "Choose who should read it."
       },

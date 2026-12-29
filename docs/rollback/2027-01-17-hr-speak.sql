@@ -1,4 +1,4 @@
--- Taventra Hub · Roll back of HR Stage B "Safe to speak" (20270117020100 to 20270117020400) and of its review (20270117025010 to 20270117025060).
+-- Taventra Hub · Roll back of HR Stage B "Safe to speak" (20270117020100 to 20270117020400) and of its review (20270117025010 to 20270117025070).
 -- Put the app back to its earlier version first: the new screens call these functions.
 -- What is lost for good: every case, report, message, case file record and accident record. Accident records must be kept
 -- 3 years by law, and a report of harassment may be needed in a claim: the business must export them first.
@@ -16,7 +16,7 @@ begin
   end loop;
 end;
 $$;
--- 20270117025010 to 20270117025050: what they changed goes with the tables and functions below. These two are only theirs.
+-- 20270117025010 to 20270117025050 and 25070: what they changed goes with the tables and functions below. These two are only theirs.
 drop function private.hr_name_can_mean(text, uuid), private.hr_name_words(text);
 
 -- 20270117020400_hr_accidents

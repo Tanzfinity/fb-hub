@@ -123,11 +123,15 @@ begin
   if pg_temp.r(t1, format('select public.hr_speak_up(%L, %L, %L)', org_a, jsonb_build_object('kind', 'other', 'location_id', loc, 'reader', uh, 'text', 'First words', 'nameless', true), f))::jsonb <> '{"sent": false, "why": "already"}'
      or pg_temp.r(t1, format('select public.hr_speak_up(%L, %L, %L)', org_a, jsonb_build_object('kind', 'other', 'location_id', loc, 'reader', uh, 'text', 'Other words'), f))::jsonb <> '{"sent": false, "why": "already"}'
      or pg_temp.r(t1, format('select public.hr_speak_up(%L, %L, %L)', org_a, jsonb_build_object('kind', 'other', 'location_id', loc, 'reader', uh, 'text', ' First words '), f))::jsonb <> '{"sent": true}' then raise exception 'HR SPEAK REVIEW TEST FAILED: V3 named first'; end if;
+  -- a name added to the form after the first try is never quietly left out
+  if pg_temp.r(t1, format('select public.hr_speak_up(%L, %L, %L)', org_a, jsonb_build_object('kind', 'other', 'location_id', loc, 'reader', uh, 'text', 'First words', 'about', '[{"name":"Somebody Else"}]'::jsonb), f))::jsonb <> '{"sent": false, "why": "already"}'
+     or pg_temp.r(t1, format('select public.hr_speak_up(%L, %L, %L)', org_a, jsonb_build_object('kind', 'other', 'location_id', loc, 'reader', uj, 'text', 'First words'), f))::jsonb <> '{"sent": false, "why": "already"}' then raise exception 'HR SPEAK REVIEW TEST FAILED: V3 a name or another reader left out'; end if;
   -- sent without a name first: always the code that works
   f := gen_random_uuid();
   perform pg_temp.r(t1, format('select public.hr_speak_up(%L, %L, %L)', org_a, jsonb_build_object('kind', 'other', 'location_id', loc, 'reader', uh, 'text', 'Quiet words', 'nameless', true), f));
   v := pg_temp.r(t1, format('select public.hr_speak_up(%L, %L, %L)', org_a, jsonb_build_object('kind', 'other', 'location_id', loc, 'reader', uh, 'text', 'Quiet words'), f));
   if pg_temp.r(t1, format('select public.hr_report_by_code(%L, %L)', org_a, v::jsonb ->> 'code')) not like '%Quiet words%' then raise exception 'HR SPEAK REVIEW TEST FAILED: V3 without a name first %', v; end if;
+  if v::jsonb -> 'changed' <> 'true' or pg_temp.r(t1, format('select public.hr_speak_up(%L, %L, %L)', org_a, jsonb_build_object('kind', 'other', 'location_id', loc, 'reader', uh, 'text', 'Quiet words', 'nameless', true), f))::jsonb ? 'changed' then raise exception 'HR SPEAK REVIEW TEST FAILED: V3 changed'; end if;
   passed := passed + 1;
 
   -- V4 wrong codes typed by somebody else never lock out the person with the right one
