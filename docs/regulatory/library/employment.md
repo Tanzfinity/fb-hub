@@ -38,11 +38,21 @@ Not legal advice: Taventra Hub links to the official text and never says a busin
 ## Distributing tips fairly: statutory code of practice
 
 - **Address:** https://www.gov.uk/government/publications/distributing-tips-fairly-statutory-code-of-practice
+- **Replaced:** GOV.UK withdrew it on 23/12/2026; the revised code below is in effect from 01/01/2027 [V] 29/12/2026.
 - **Authority:** Department for Business and Trade
 - **Type:** guidance
 - **Nations:** England, Wales, Scotland
 - **Why it matters in hospitality:** The code employers must follow when sharing tips, including a written tipping policy.
 - **Evidence:** [V] 11/12/2026: GOV.UK statutory guidance by the Department for Business and Trade; applies to England, Scotland and Wales; updated 29/07/2024.
+
+## Fair and transparent distribution of tips: revised statutory code of practice
+
+- **Address:** https://www.gov.uk/government/publications/fair-and-transparent-distribution-of-tips-revised-statutory-code-of-practice
+- **Authority:** Department for Business, Innovation, Science and Trade
+- **Type:** guidance
+- **Nations:** England, Wales, Scotland
+- **Why it matters in hospitality:** The code employers must have regard to when sharing tips, service charges and gratuities, in effect from 01/01/2027. It replaces the 2024 code: check your written tipping policy against it.
+- **Evidence:** [V] 29/12/2026: GOV.UK, published 22/12/2026; in effect 01/01/2027; applies to England, Scotland and Wales. Regulations: [SI 2026/1311](https://www.legislation.gov.uk/uksi/2026/1311/made), with transitional rules.
 
 ## Right to work checks: an employer's guide
 

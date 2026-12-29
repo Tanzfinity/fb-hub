@@ -497,6 +497,13 @@ Each point was first shown to fail in a test, then fixed.
 - **Not covered, accepted by the owner:** totals of different months compared with each other, also in a budget that starts from last year's records; one person who earns most of a group; people who share what they know.
 - Tests: `fin_pay_switches_test.sql`, `fin_module_test.sql` M7 and M8, `fin_wages_test.sql` W6 to W9, `fin_periods_test.sql` P5, P7 and P14, `fin_import_test.sql` I9, I16, I24 and I25, `fin_export_test.sql`, `fin_budgets_test.sql` B2 to B5, B9, B16, B17, B20, B21, B23 to B27, B31, B32 and B36, `fin_key_figures_test.sql`, `key-figures.test.ts`, `overview.test.ts`, `profit-loss.test.ts`, `budget.test.ts`, `profit-loss-file.test.ts`, `role-access.test.ts`.
 
+## 1aw. HR documents list, right-to-work checks and leaving reasons (29/12/2026; not live yet)
+
+- `hr_documents_overview()` uses the rule of the profile: `private.hr_can(org, 'hr.view')` (two-step sign-in), and only people in the caller's reach. It returns kinds and dates, never titles, paths or files, and writes one `view_document_list` line to the HR access log.
+- `hr_add_document()` refuses a right-to-work document without date, method and a checker of the same business. `checked_by` is a user id, set from the membership on the server.
+- `private.leaving_reasons` has RLS on, no policies and no grants. `set_member_dates()` writes it after the checks it already made; `member_dates_list()` reads it with the same rule (`people.manage`, every permission of the person's role, in reach, never yourself). It is not on `memberships`, which colleagues may read, and not in the audit log.
+- `staff_turnover()` gives three counts for the people the caller manages (`staff.view`). Suites: `hr_documents_overview_test.sql`, `leaving_test.sql`.
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 
