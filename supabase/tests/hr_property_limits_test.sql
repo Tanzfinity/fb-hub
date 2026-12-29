@@ -32,6 +32,7 @@ declare
     'pay_current', 'public.pay_current(%1$L)',
     'pay_rate_changes', 'public.pay_rate_changes(%1$L, current_date - 1, current_date + 1)',
     'payroll_export', 'public.payroll_export(%1$L, current_date - 20, current_date, null)',
+    'hr_documents_overview', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_documents_overview(%1$L)) x)',
     'payroll_checks', 'public.payroll_checks(%1$L, current_date - 20, current_date, null)',
     'hr_access_log_list', '(select l.member_name as membership_id from public.hr_access_log_list(%1$L, 500) l where l.member_name <> '''')');
 begin

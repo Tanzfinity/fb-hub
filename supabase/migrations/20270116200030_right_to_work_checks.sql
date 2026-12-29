@@ -5,9 +5,10 @@
 --     Who checked is our own addition, not a legal rule.
 -- New right-to-work documents need all three. Older ones have none and the screens say "Not recorded":
 -- nothing is guessed. This records a check; it never says that a person may work.
--- checked_by is a user id, kept like uploaded_by. Same access as before (hr_can: hr.view + two-step sign-in).
+-- checked_by is a user id, kept like uploaded_by. Same access as before (hr_can_person: hr.view, two-step
+-- sign-in and only people at the caller's properties, 20270115200090).
 -- hr_add_document gets three parameters with defaults, so it is dropped and made again with its grants.
--- Previous versions: 20261213001900_staff_documents. Test: supabase/tests/hr_documents_overview_test.sql.
+-- Previous versions: 20270115200090_hr_records_property_limits. Test: supabase/tests/hr_documents_overview_test.sql.
 alter table private.staff_documents
   add column checked_on date check (checked_on is null or checked_on between date '2000-01-01' and date '2100-12-31'),
   add column check_method text check (check_method in ('original', 'online', 'provider')),
@@ -36,7 +37,7 @@ begin
   if v_org is null then
     raise exception 'Person not found.' using errcode = 'P0002';
   end if;
-  if not private.hr_can(v_org, 'hr.view') then
+  if not private.hr_can_person(p_membership, 'hr.view') then
     raise exception 'You cannot add documents for this person.' using errcode = '42501';
   end if;
   if p_kind is null or p_kind not in ('right_to_work', 'contract', 'other') then
@@ -95,7 +96,7 @@ begin
   end if;
   v_self := private.my_membership(v_org) is not distinct from p_membership
             and private.module_member(v_org, 'hr_pay');
-  if not v_self and not private.hr_can(v_org, 'hr.view') then
+  if not v_self and not private.hr_can_person(p_membership, 'hr.view') then
     raise exception 'You cannot see these documents.' using errcode = '42501';
   end if;
   select coalesce(jsonb_agg(jsonb_build_object(
