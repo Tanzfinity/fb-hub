@@ -6378,6 +6378,7 @@
         "by": "{name}, {time}",
         "ask": "Your question",
         "askHint": "It goes to the person who sent the letter. You can sign later.",
+        "askHintDone": "It goes to the person who sent the letter.",
         "answer": "Your answer",
         "answerHint": "They get a notice that there is an answer.",
         "sendQuestion": "Send the question",
@@ -6528,7 +6529,7 @@
       "failed": "This couldn't be loaded. Try again.",
       "readOnly": "You can look at this page. Changing it needs somebody who looks after the whole business.",
       "keep": "How long records are kept",
-      "keepHint": "Counted from the day somebody leaves. After that they are deleted by themselves every night.",
+      "keepHint": "Counted from the day somebody leaves. After that they are deleted automatically, at night.",
       "kinds": {
         "right_to_work": "Copies for right-to-work checks",
         "contracts": "Contracts, letters and other files"

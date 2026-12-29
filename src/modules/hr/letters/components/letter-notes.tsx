@@ -51,7 +51,9 @@ export async function LetterNotes({
             <Field
               id="letter-note"
               label={t(side === "person" ? "ask" : "answer")}
-              hint={t(side === "person" ? "askHint" : "answerHint")}
+              hint={t(
+                side === "hr" ? "answerHint" : letter.state === "sent" ? "askHint" : "askHintDone",
+              )}
             >
               <Textarea name="text" required minLength={2} maxLength={1000} rows={3} />
             </Field>

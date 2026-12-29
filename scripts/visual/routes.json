@@ -1118,5 +1118,45 @@
     "group": "workspace",
     "id": "143",
     "rep": false
+  },
+  {
+    "route": "[orgSlug]/staff/documents/letters",
+    "url": "/app/oakmere-demo/staff/documents/letters",
+    "auth": true,
+    "group": "workspace",
+    "id": "144",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/staff/documents/union",
+    "url": "/app/oakmere-demo/staff/documents/union",
+    "auth": true,
+    "group": "workspace",
+    "id": "145",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/staff/hr-setup",
+    "url": "/app/oakmere-demo/staff/hr-setup",
+    "auth": true,
+    "group": "workspace",
+    "id": "146",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/me/letters",
+    "url": "/app/oakmere-demo/me/letters",
+    "auth": true,
+    "group": "workspace",
+    "id": "147",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/me/union-statement",
+    "url": "/app/oakmere-demo/me/union-statement",
+    "auth": true,
+    "group": "workspace",
+    "id": "148",
+    "rep": false
   }
 ]
