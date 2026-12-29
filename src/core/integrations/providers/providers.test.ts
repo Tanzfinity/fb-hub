@@ -52,12 +52,12 @@ describe("mock providers", () => {
     expect((await mockPms.sync!(ctx({ simulate: "partial" as const }))).partial).toBe(true);
   });
 
-  it("are listed as mocks and the payroll mock only exports files", () => {
+  it("are listed as mocks and the payroll mock sends or makes files, and reads nothing", () => {
     expect(mockPms.isMock).toBe(true);
     expect(mockPayroll.capabilities).toEqual({
       pull: false,
       webhooks: false,
-      push: false,
+      push: true,
       fileExport: true,
     });
     expect(mockPayroll.sync).toBeUndefined();

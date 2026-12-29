@@ -11,10 +11,10 @@ import {
 } from "./registry";
 import { INTEGRATION_KINDS, type AnyProvider } from "./types";
 
-const migration = readFileSync(
-  new URL("../../../supabase/migrations/20261209400100_integrations_tables.sql", import.meta.url),
-  "utf8",
-);
+const read = (file: string) =>
+  readFileSync(new URL(`../../../supabase/migrations/${file}`, import.meta.url), "utf8");
+const migration = read("20261209400100_integrations_tables.sql");
+const hrMigration = read("20270117080100_hr_partner_kinds.sql");
 
 const provider = (over: Partial<AnyProvider> = {}): AnyProvider => ({
   key: "test_one",
@@ -31,6 +31,10 @@ describe("integration registry", () => {
     const seeded = [
       ...migration.matchAll(/\('([a-z_]+)', '([a-z_]+)', (true|false), (true|false), false\)/g),
     ].map((m) => ({ key: m[1], kind: m[2], isMock: m[3] === "true", webhooks: m[4] === "true" }));
+    for (const m of hrMigration.matchAll(
+      /\('(mock_[a-z_]+)', '([a-z_]+)', true, false, true, false\)/g,
+    ))
+      seeded.push({ key: m[1], kind: m[2], isMock: true, webhooks: false });
     expect(seeded.length).toBeGreaterThan(0);
     const code = integrationRegistry.list().map((p) => ({
       key: p.key,
@@ -53,6 +57,10 @@ describe("integration registry", () => {
       "spa_booking",
       "accounting",
       "payroll",
+      "pension",
+      "job_board",
+      "applicant_system",
+      "health_scheme",
     ] as const) {
       expect(mocks).toContain(kind);
     }
@@ -63,7 +71,7 @@ describe("integration registry", () => {
         .map((p) => p.key),
     ).toEqual(["rezlynx"]);
     expect(integrationRegistry.byKind("pms").map((p) => p.key)).toEqual(["rezlynx", "mock_pms"]);
-    expect(INTEGRATION_KINDS).toHaveLength(8);
+    expect(INTEGRATION_KINDS).toHaveLength(12);
   });
 
   it("refuses bad keys, duplicates and capabilities without a handler", () => {
@@ -79,6 +87,11 @@ describe("integration registry", () => {
         provider({ capabilities: { pull: false, webhooks: true, push: false, fileExport: false } }),
       ]),
     ).toThrow(/no handler/);
+    expect(() =>
+      createRegistry([
+        provider({ capabilities: { pull: false, webhooks: false, push: true, fileExport: false } }),
+      ]),
+    ).toThrow(/no send/);
   });
 
   it("validates settings with the provider's schema", () => {

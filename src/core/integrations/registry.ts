@@ -17,6 +17,8 @@ export function createRegistry(providers: readonly AnyProvider[]): ProviderRegis
       throw new Error(`Provider ${p.key} can pull but has no sync`);
     if (p.capabilities.webhooks && !p.handleWebhook)
       throw new Error(`Provider ${p.key} takes webhooks but has no handler`);
+    if (p.capabilities.push && !p.send)
+      throw new Error(`Provider ${p.key} can push but has no send`);
     byKey.set(p.key, p);
   }
   const all = [...byKey.values()];

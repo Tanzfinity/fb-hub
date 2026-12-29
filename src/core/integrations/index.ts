@@ -4,8 +4,12 @@
 import { createRegistry } from "./registry";
 import {
   mockAccounting,
+  mockApplicantSystem,
   mockEpos,
+  mockHealthScheme,
+  mockJobBoard,
   mockPayroll,
+  mockPension,
   mockPms,
   mockReservations,
   mockSpaBooking,
@@ -20,4 +24,8 @@ export const integrationRegistry = createRegistry([
   mockSpaBooking,
   mockAccounting,
   mockPayroll,
+  mockPension,
+  mockJobBoard,
+  mockApplicantSystem,
+  mockHealthScheme,
 ]);

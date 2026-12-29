@@ -296,7 +296,7 @@ begin
   set local role authenticated;
   perform public.integration_set_credential(conn, 'cred-' || sfx);
   select count(*) into n from public.integration_overview(org_a);
-  if n <> 7 then
+  if n <> 11 then
     reset role; raise exception 'INTEGRATIONS SYNC JOBS TEST FAILED: S10 overview lists % providers', n;
   end if;
   select * into r from public.integration_overview(org_a) o where o.provider = 'mock_pms';

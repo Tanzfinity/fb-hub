@@ -4,6 +4,7 @@
 // The database side (20261209400000–20261209400200) mirrors these names: connection status,
 // sync run status, error codes and integration kinds are the same lists.
 import type { z } from "zod";
+import type { SendBatch, SendResult } from "./hr/send.ts";
 
 export const INTEGRATION_KINDS = [
   "pms",
@@ -14,6 +15,10 @@ export const INTEGRATION_KINDS = [
   "payroll",
   "hr",
   "comms",
+  "pension",
+  "job_board",
+  "applicant_system",
+  "health_scheme",
 ] as const;
 export type IntegrationKind = (typeof INTEGRATION_KINDS)[number];
 
@@ -109,6 +114,12 @@ export interface IntegrationProvider<C = Record<string, unknown>> {
    */
   maxAttempts?: number;
   sync?(ctx: SyncContext<C>): Promise<SyncResult>;
+  /**
+   * Sends one batch about the business's own people or vacancies (HR companies only). Called at
+   * most once per run, with allowed fields only. A try after a failure has the same keys, so the
+   * company must treat a known key as a repeat; no provider may be added for one that doesn't.
+   */
+  send?(ctx: SyncContext<C>, batch: SendBatch): Promise<SendResult>;
   /** Turns a verified webhook delivery into records (no network). */
   handleWebhook?(delivery: WebhookDelivery, config: C): ExternalRecord[];
 }

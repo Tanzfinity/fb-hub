@@ -2,6 +2,7 @@
 // service-role-only integration_* functions (20261209400200): it is for a future worker
 // (Edge Function or job runner), because the web app deliberately has no service-role
 // client. The memory store backs tests and local development.
+import { readBatch, type HrBatchStore } from "./hr/send.ts";
 import type { SyncErrorCode } from "./types.ts";
 
 export type ClaimedRun = {
@@ -37,6 +38,8 @@ export interface IntegrationStore {
     ref: { externalType: string; externalId: string; entityType: string; candidate: string },
   ): Promise<string>;
   finishWebhook(eventId: string, error: string | null): Promise<void>;
+  /** Batches for companies that HR works with (20270117080300, 080400). */
+  hr: HrBatchStore;
 }
 
 /** The minimal client shape the real store needs (a Supabase client with the service role). */
@@ -105,6 +108,17 @@ export function rpcStore(db: RpcClient): IntegrationStore {
     async finishWebhook(eventId, error) {
       check(await db.rpc("integration_finish_webhook", { p_event: eventId, p_error: error }));
     },
+    hr: {
+      async batch(runId) {
+        return readBatch(check(await db.rpc("hr_partner_batch", { p_run: runId })));
+      },
+      async answers(runId, answers) {
+        return check(await db.rpc("hr_partner_answers", { p_run: runId, p_answers: answers }));
+      },
+      async comeIn(runId, rows) {
+        check(await db.rpc("hr_partner_come_in", { p_run: runId, p_rows: rows }));
+      },
+    },
   };
 }
 
@@ -124,6 +138,11 @@ export function memoryStore(
     Omit<ClaimedRun, "runId" | "attempt" | "connectionId"> & { active?: boolean }
   >,
   now: () => number = Date.now,
+  hr: HrBatchStore = {
+    batch: async () => null,
+    answers: async () => ({ received: 0, refused: 0, open: 0 }),
+    comeIn: async () => undefined,
+  },
 ) {
   const runs = new Map<string, MemoryRun>();
   const refs = new Map<string, string>();
@@ -131,6 +150,7 @@ export function memoryStore(
   const retried = new Set<string>();
   let seq = 0;
   const store: IntegrationStore = {
+    hr,
     async claimRun(runId) {
       const r = runs.get(runId);
       const c = r && connections[r.connectionId];

@@ -3,6 +3,7 @@
 // hand them to the sink, record the outcome and counts, and queue a later retry when the
 // failure may pass. Sync history is the integration_sync_runs row this writes.
 import { classifyError, IntegrationError, isRetryable, reportIntegration } from "./errors.ts";
+import { sendBatch } from "./hr/send.ts";
 import { dedupeRecords, resolveRef } from "./external-refs.ts";
 import { isProviderEnabled, type IntegrationFlags } from "./flags.ts";
 import { validateConfig, type ProviderRegistry } from "./registry.ts";
@@ -63,7 +64,7 @@ export async function runClaimedSync(runId: string, deps: RunDeps): Promise<RunR
   const provider = deps.registry.get(claim.provider);
   let recordsIn = 0;
   try {
-    if (!provider || !provider.sync || !isProviderEnabled(provider, deps.flags)) {
+    if (!provider || !isProviderEnabled(provider, deps.flags)) {
       throw new IntegrationError("config", "provider not available");
     }
     const parsed = validateConfig(provider, claim.config);
@@ -71,18 +72,42 @@ export async function runClaimedSync(runId: string, deps: RunDeps): Promise<RunR
     if (provider.requiresCredential && !claim.credential) {
       throw new IntegrationError("config", "credential missing");
     }
+    const ctx = {
+      connectionId: claim.connectionId,
+      organisationId: claim.organisationId,
+      locationId: claim.locationId,
+      config: parsed.config,
+      credential: claim.credential,
+      transport: deps.transport ?? noNetwork,
+      today: deps.today,
+    };
+    // A run that belongs to a batch sends it and reads nothing else.
+    const batch = await deps.store.hr.batch(runId);
+    if (batch) {
+      const sent = await sendBatch(runId, deps.store.hr, provider, batch, ctx);
+      const outcome = { created: sent.received, updated: 0, skipped: sent.refused };
+      await deps.store.finishRun(runId, {
+        status: "succeeded",
+        recordsIn: sent.answered,
+        ...outcome,
+      });
+      reportIntegration(
+        {
+          event: "sync_finished",
+          provider: claim.provider,
+          runId,
+          connectionId: claim.connectionId,
+          code: "succeeded",
+          counts: { received: sent.received, refused: sent.refused },
+        },
+        deps.log,
+      );
+      return { status: "succeeded", ...outcome };
+    }
+    if (!provider.sync) throw new IntegrationError("config", "provider not available");
     const sync = provider.sync.bind(provider);
     const result = await withRetry(
-      () =>
-        sync({
-          connectionId: claim.connectionId,
-          organisationId: claim.organisationId,
-          locationId: claim.locationId,
-          config: parsed.config,
-          credential: claim.credential,
-          transport: deps.transport ?? noNetwork,
-          today: deps.today,
-        }),
+      () => sync(ctx),
       // One provider call per run, whatever a provider or caller asks for: the database
       // retries a failed run (integration_retry_run, one successor per run), so a failure
       // chain makes at most MAX_RUN_ATTEMPTS provider calls in all (review M10, N1).

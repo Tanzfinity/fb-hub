@@ -21,8 +21,12 @@ import { createRegistry } from "./registry.ts";
 import { reportIntegration } from "./errors.ts";
 import {
   mockAccounting,
+  mockApplicantSystem,
   mockEpos,
+  mockHealthScheme,
+  mockJobBoard,
   mockPayroll,
+  mockPension,
   mockPms,
   mockReservations,
   mockSpaBooking,
@@ -46,6 +50,10 @@ export const mockRegistry = createRegistry([
   mockSpaBooking,
   mockAccounting,
   mockPayroll,
+  mockPension,
+  mockJobBoard,
+  mockApplicantSystem,
+  mockHealthScheme,
 ]);
 
 export type SyncJob = {
