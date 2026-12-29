@@ -139,7 +139,10 @@ export async function GrowingPanel({
       </div>
       {g.side === "manager" && !running ? <StartImprovement slug={slug} person={person} /> : null}
       <p className="text-muted-foreground max-w-3xl text-sm">
-        {t(self ? "readersMe" : "readers", { months: g.keep_months })}
+        {t(self ? "readersMe" : "readers", {
+          months: g.keep_months,
+          shared: String(g.share_one_to_ones),
+        })}
       </p>
     </div>
   );

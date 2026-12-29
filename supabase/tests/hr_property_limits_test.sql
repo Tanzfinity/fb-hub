@@ -158,6 +158,8 @@ begin
     insert into private.hr_holds (organisation_id, membership_id, reason, released_at) values (org, m, 'Ended', now());
     -- a goal written by each of the two who may take it back, a planned one-to-one, a plan, a step and a successor row
     insert into private.hr_goals (organisation_id, level, membership_id, title, by_user, by_name) values (org, 'person', m, 'A goal', uh, 'HR'), (org, 'person', m, 'A goal', uo, 'Owner');
+    -- shared, so that every manager of the person may try; hr_meetings_test M9 tests that a talk is private
+    insert into private.hr_settings (organisation_id, share_one_to_ones) values (org, true) on conflict (organisation_id) do update set share_one_to_ones = true;
     insert into private.hr_meetings (organisation_id, membership_id, kind, planned_at, by_name) values (org, m, 'one_to_one', now() + interval '1 day', 'HR');
     insert into private.hr_development_steps (organisation_id, membership_id, title, from_person, by_name) values (org, m, 'A step', false, 'HR');
     insert into private.hr_successors (organisation_id, position_id, position_name, location_id, membership_id, by_name) values (org, p1, 'First', loc, m, 'HR');

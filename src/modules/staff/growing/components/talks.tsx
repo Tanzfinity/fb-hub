@@ -132,6 +132,7 @@ export async function TalksBox({ slug, person, growing: g }: Props) {
       phoneFit
     >
       <div className="flex flex-col gap-4">
+        {m.shared ? <p className="text-muted-foreground text-sm">{t("sharedTalk")}</p> : null}
         <Notes slug={slug} notes={m.notes} kind="note" whole={m.mine} />
         {m.cancelled || reader ? null : <Say slug={slug} meeting={m.id} label={t("yourWords")} />}
         {m.mine ? <TakeBack slug={slug} kind="meeting" id={m.id} /> : null}
@@ -143,9 +144,11 @@ export async function TalksBox({ slug, person, growing: g }: Props) {
       heading="h2"
       tone="mauve"
       title={t("talks")}
-      count={reader ? undefined : t("bothRead")}
+      count={reader || g.share_one_to_ones ? undefined : t("bothRead")}
     >
-      {!planned.length && !held.length ? (
+      {g.others_talked ? (
+        <BoxBody className="text-muted-foreground">{t("othersTalked", { name: g.name })}</BoxBody>
+      ) : !planned.length && !held.length ? (
         <BoxBody className="text-muted-foreground">{t("noTalks")}</BoxBody>
       ) : null}
       <OpenRows>
@@ -158,6 +161,7 @@ export async function TalksBox({ slug, person, growing: g }: Props) {
             phoneFit
           >
             <div className="flex flex-col gap-5">
+              {m.shared ? <p className="text-muted-foreground text-sm">{t("sharedTalk")}</p> : null}
               <Notes slug={slug} notes={m.notes} kind="note" />
               {reader ? null : <Say slug={slug} meeting={m.id} label={t("toTalkAbout")} />}
               {manager ? (
