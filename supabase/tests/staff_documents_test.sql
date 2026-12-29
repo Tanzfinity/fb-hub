@@ -79,14 +79,14 @@ begin
   if has_table_privilege('authenticated', 'private.staff_documents', 'select')
      or has_table_privilege('authenticated', 'private.storage_purge_queue', 'select')
      or has_function_privilege('anon', 'public.hr_documents_list(uuid)', 'execute')
-     or has_function_privilege('anon', 'public.hr_add_document(uuid, text, text, text, date)', 'execute')
+     or has_function_privilege('anon', 'public.hr_add_document(uuid, text, text, text, date, date, text, uuid)', 'execute')
      or has_function_privilege('anon', 'public.hr_open_document(uuid)', 'execute')
      or has_function_privilege('anon', 'public.hr_remove_document(uuid)', 'execute')
      or has_function_privilege('authenticated', 'public.storage_purge_due(integer)', 'execute')
      or has_function_privilege('authenticated', 'public.storage_purge_done(bigint[])', 'execute')
      or has_function_privilege('authenticated', 'private.staff_documents_sweep(integer)', 'execute')
      or not has_function_privilege('service_role', 'public.storage_purge_due(integer)', 'execute')
-     or not has_function_privilege('authenticated', 'public.hr_add_document(uuid, text, text, text, date)', 'execute') then
+     or not has_function_privilege('authenticated', 'public.hr_add_document(uuid, text, text, text, date, date, text, uuid)', 'execute') then
     raise exception 'STAFF DOCUMENTS TEST FAILED: D1 privileges';
   end if;
   select count(*) into n from storage.buckets where id = 'staff-docs' and public = false and file_size_limit = 10485760;
@@ -120,7 +120,7 @@ begin
   -- D3 HR manager adds documents; folder, name, type and title are checked
   perform set_config('request.jwt.claims', c_a2, true);
   set local role authenticated;
-  doc := public.hr_add_document(ms, 'right_to_work', 'Passport check', p1, d + 20);
+  doc := public.hr_add_document(ms, 'right_to_work', 'Passport check', p1, d + 20, d, 'original', ma);
   doc2 := public.hr_add_document(ms, 'contract', 'Contract of employment', p2, null);
   doc3 := public.hr_add_document(mt, 'other', 'Reference', p3, d + 40);
   foreach v in array array[
@@ -294,7 +294,7 @@ begin
   perform set_config('request.jwt.claims', c_a2, true);
   set local role authenticated;
   doc2 := public.hr_add_document(ms, 'contract', 'Contract of employment', p2, null);
-  doc4 := public.hr_add_document(mt, 'right_to_work', 'Share code check', p4, null);
+  doc4 := public.hr_add_document(mt, 'right_to_work', 'Share code check', p4, null, d, 'online', ma);
   reset role;
   update public.memberships set starts_on = d - interval '10 years' where id in (ms, mt);
   update public.memberships set ends_on = d - interval '2 years' - interval '1 day' where id = ms;  -- RTW due, contract not
@@ -329,7 +329,7 @@ begin
   update public.memberships set ends_on = null, deleted_at = null, status = 'active' where id in (ms, mt);
   perform set_config('request.jwt.claims', c_a2, true);
   set local role authenticated;
-  doc := public.hr_add_document(ms, 'right_to_work', 'Visa check', org_a || '/' || ms || '/' || gen_random_uuid() || '.pdf', d + 20);
+  doc := public.hr_add_document(ms, 'right_to_work', 'Visa check', org_a || '/' || ms || '/' || gen_random_uuid() || '.pdf', d + 20, d, 'online', ma);
   reset role;
   delete from public.notifications where organisation_id = org_a;
   perform private.staff_documents_sweep(500);
