@@ -9,6 +9,7 @@ import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import type { ActionResult } from "@/core/action-result";
 import { formatDate } from "@/core/time";
+import { orLost } from "../lost";
 import { firstName, type Reader, type Report } from "../shared";
 import { chooseReader, readWithCode, replyToReport, type WhichReport } from "../speak-up-actions";
 
@@ -37,7 +38,7 @@ function ReportThread({
   function run(call: () => Promise<ActionResult>, after: () => void) {
     setSaid(null);
     start(async () => {
-      const result = await call();
+      const result = await orLost(call(), t("errors.lost"));
       const ok = result.status === "success";
       if (ok) {
         after();
@@ -178,7 +179,7 @@ export function ReadWithCode({ orgSlug, readers }: { orgSlug: string; readers: R
   const [pending, start] = useTransition();
 
   async function load(value: string) {
-    const result = await readWithCode(orgSlug, value);
+    const result = await orLost(readWithCode(orgSlug, value), t("errors.lost"));
     if (result.status !== "success") {
       setOpen(null);
       setError(result.message ?? t("code.wrong"));

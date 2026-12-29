@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
+import { orLost } from "../lost";
 import {
   REPORT_KINDS,
   firstName,
@@ -55,7 +56,7 @@ export function SpeakUpForm({
   const [text, setText] = useState("");
   const [nameless, setNameless] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ code?: string; reader: string } | null>(null);
+  const [done, setDone] = useState<{ code?: string; reader: string; note?: string } | null>(null);
   const [pending, start] = useTransition();
 
   const about = namedPeople(chosen, typed, colleagues);
@@ -74,7 +75,7 @@ export function SpeakUpForm({
   function changePlace(id: string) {
     setError(null);
     start(async () => {
-      const result = await readersAt(orgSlug, id);
+      const result = await orLost(readersAt(orgSlug, id), t("errors.lost"));
       if (result.status !== "success") return setError(result.message ?? t("errors.details"));
       setLocationId(id);
       setAnswer(result.data as ReadersAnswer);
@@ -89,18 +90,21 @@ export function SpeakUpForm({
     // The same id until it is sent, so a second press or a lost answer never makes two.
     const id = (clientId.current ??= crypto.randomUUID());
     start(async () => {
-      const result = await sendReport(orgSlug, {
-        clientId: id,
-        kind,
-        locationId,
-        about: about.map((p) => ("user_id" in p ? { user_id: p.user_id } : { name: p.name })),
-        reader: reader.user_id,
-        text,
-        nameless,
-      });
+      const result = await orLost(
+        sendReport(orgSlug, {
+          clientId: id,
+          kind,
+          locationId,
+          about: about.map((p) => ("user_id" in p ? { user_id: p.user_id } : { name: p.name })),
+          reader: reader.user_id,
+          text,
+          nameless,
+        }),
+        t("errors.lostSending"),
+      );
       if (result.status !== "success") return setError(result.message ?? t("errors.details"));
       clientId.current = null;
-      setDone({ code: result.value, reader: firstName(reader.name) });
+      setDone({ code: result.value, reader: firstName(reader.name), note: result.warning });
       setChosen([]);
       setTyped("");
       setText("");
@@ -113,6 +117,7 @@ export function SpeakUpForm({
     return (
       <TintBox heading="h2" tone="peach" title={t("done.title", { name: done.reader })}>
         <BoxBody role="status">
+          {done.note ? <Alert tone="warning">{done.note}</Alert> : null}
           {done.code ? (
             <>
               <p>{t("done.code")}</p>

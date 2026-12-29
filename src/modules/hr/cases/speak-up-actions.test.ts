@@ -94,6 +94,16 @@ it("an unknown reason and a wrong code still say something plain", async () => {
   expect((await replyToReport("x", { code: "AAAA-BBBB" }, "Hello")).message).toContain(
     "Nothing was sent",
   );
+  // Sent again after a lost answer, with the box ticked: the first one arrived with a name, and the page says so.
+  h.answer = { data: { sent: false, why: "already" }, error: null };
+  const again = await sendReport("x", report);
+  expect(again.value).toBeUndefined();
+  expect(again.message).toContain("with your name on it");
+  h.answer = { data: { sent: true, code: "AAAA-BBBB", changed: true }, error: null };
+  expect(await sendReport("x", report)).toMatchObject({
+    value: "AAAA-BBBB",
+    warning: expect.stringContaining("What you changed after it was not sent"),
+  });
   h.answer = { data: { found: false }, error: null };
   expect((await readWithCode("x", "AAAA-BBBB")).message).toContain("No report has this code");
   expect(h.logged.filter((l) => l[0] !== "debug")).toEqual([]);

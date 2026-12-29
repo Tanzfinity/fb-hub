@@ -30,8 +30,8 @@ const reportSchema = z.object({
 });
 export type ReportInput = z.infer<typeof reportSchema>;
 
-type Sent = { sent: boolean; code?: string; why?: string };
-const WHY = ["off", "nameless", "reader", "limit", "not_found", "closed"] as const;
+type Sent = { sent: boolean; code?: string; why?: string; changed?: boolean };
+const WHY = ["off", "nameless", "reader", "limit", "not_found", "closed", "already"] as const;
 
 const refused = (why: string | undefined) =>
   `why.${(WHY as readonly string[]).includes(why ?? "") ? why : "limit"}`;
@@ -64,7 +64,11 @@ export async function sendReport(orgSlug: string, input: ReportInput): Promise<A
       if (error) await throwCaseError(error, t);
       const sent = data as Sent;
       if (!sent.sent) throw new ActionError(t(refused(sent.why)));
-      return { message: t("sent"), value: sent.code };
+      return {
+        message: t("sent"),
+        value: sent.code,
+        warning: sent.changed ? t("firstArrived") : undefined,
+      };
     },
   );
 }

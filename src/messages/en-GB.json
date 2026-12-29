@@ -7173,6 +7173,7 @@
       "offHint": "Nothing can be sent here. Speak to somebody you trust, or call one of the numbers below.",
       "sent": "Sent.",
       "answerSent": "Your answer is sent.",
+      "firstArrived": "Your first try did arrive, without your name. What you changed after it was not sent: add it here with your code.",
       "gone": "This isn't here any more.",
       "place": "Property",
       "kinds": {
@@ -7186,7 +7187,7 @@
         "promise": "They will not be told by the app and can never open it.",
         "name": "Name",
         "another": "Another name",
-        "hint": "Choose from the list if they work here. Leave it empty if you don't know.",
+        "hint": "Choose from the list if they work here: a name you type can miss them if it is a nickname or spelled differently. Leave it empty if you don't know.",
         "add": "Add somebody else",
         "remove": "Remove"
       },
@@ -7261,6 +7262,8 @@
       },
       "errors": {
         "details": "Please check the details and try again.",
+        "lost": "The connection was lost. Try again.",
+        "lostSending": "The connection was lost, so we can't tell if it was sent. Everything you typed is still here. Send it again: it can't arrive twice.",
         "text": "Write what happened.",
         "reader": "Choose who should read it."
       },
@@ -7270,7 +7273,8 @@
         "reader": "This person can't read this report. Nothing was sent. Choose somebody else.",
         "limit": "Too many were sent today. Nothing was sent. Try tomorrow, or call one of the numbers on this page.",
         "not_found": "This isn't here any more.",
-        "closed": "This can't be changed any more."
+        "closed": "This can't be changed any more.",
+        "already": "Your first try did arrive, with your name on it and before your last change. You find it on this page under What you sent. To send something else, open this page again."
       }
     },
     "cases": {

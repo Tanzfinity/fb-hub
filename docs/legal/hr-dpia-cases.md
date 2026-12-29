@@ -27,7 +27,7 @@ Why a DPIA: a report can hold sex life, health, beliefs or alleged crimes, about
 | Who it is about, who raised it, witnesses | Closed store [V] | As above |
 | Files | Private storage, reached only through a check of the case; links last a short time [V] | As above |
 | Who opened, changed or downloaded something, and when | The case's own log, seen only by its handlers [V] | Personal data about staff |
-| A report without a name | The day only. No account, device or time in any database table [V: every table compared before and after a report] | The wording may still identify the writer |
+| A report without a name | The day only. No account, device or time in any database table [V: every table compared before and after a report] | The wording may still identify the writer. The database's own bookkeeping keeps the order of changes: only whoever runs the database can read it [V] |
 
 The text is not encrypted separately inside the database: it relies on the closed tables, access checks and the hosting company's encryption of its disks [V for the design; A for the hosting company].
 
