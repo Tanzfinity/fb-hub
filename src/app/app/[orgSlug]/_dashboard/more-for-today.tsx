@@ -216,7 +216,10 @@ export async function GettingStarted({ workspace }: { workspace: Workspace }) {
                 </span>
                 <span className="sr-only">{step.done ? t("stepDone") : t("stepToDo")}</span>
                 {!step.done && step.href ? (
-                  <ChevronRight className="text-muted-foreground ml-auto size-4 shrink-0" aria-hidden />
+                  <ChevronRight
+                    className="text-muted-foreground ml-auto size-4 shrink-0"
+                    aria-hidden
+                  />
                 ) : null}
               </>
             );

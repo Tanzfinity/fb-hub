@@ -811,14 +811,15 @@ const FORMS: Row[] = [
     { issueId: U(1100) },
     {},
     "Save changes",
-    "assignedTo issueId orgSlug resolutionNotes severity status",
+    "assignedTo issueId issueWas orgSlug resolutionNotes severity status",
   ],
   [
     "issues/[issueId]",
     { issueId: U(1100) },
     {},
-    "Save",
-    "area cause cost issueId orgSlug outcome recovery",
+    // A guest complaint's "Putting it right" is part of the same form, saved with one press.
+    "Save changes",
+    "area assignedTo cause cost issueId issueWas orgSlug outcome recovery recoveryWas resolutionNotes severity status",
     { kind: "guest" },
   ],
   [
