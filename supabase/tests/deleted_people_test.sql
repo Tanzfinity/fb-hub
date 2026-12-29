@@ -128,6 +128,20 @@ begin
   if not ok then raise exception 'DELETED PEOPLE TEST FAILED: D9 owner deleted'; end if;
   passed := passed + 1;
 
-  raise exception 'DELETED PEOPLE TESTS PASSED (%/9)', passed;
+  -- D10 One person who can't be erased is left for the next night and written down; everybody after them is still erased
+  update public.memberships set status = 'suspended', deleted_at = now() where id in (mg, mx);
+  insert into public.deleted_members (organisation_id, membership_id, user_id, full_name, email, properties, retain_until)
+  select org_a, m.id, m.user_id, 'DP person', 'dp@example.test', '{}'::text[], current_date - case m.id when mg then 2 else 1 end from public.memberships m where m.id in (mg, mx);
+  create function pg_temp.dp_stop() returns trigger language plpgsql as $s$ begin if old.id = nullif(current_setting('dp.stuck', true), '')::uuid then raise exception 'kept'; end if; return old; end; $s$;
+  create trigger dp_stop before delete on public.profiles for each row execute function pg_temp.dp_stop();
+  perform set_config('dp.stuck', ug::text, true);
+  n := private.purge_deleted_members();
+  if n < 1 or exists (select 1 from auth.users where id = ux) or not exists (select 1 from public.memberships where id = mg)
+     or not exists (select 1 from private.app_faults where route = 'Erasing deleted people' and on_day = (now() at time zone 'Europe/London')::date) then
+    raise exception 'DELETED PEOPLE TEST FAILED: D10 one stopped the others (%)', n;
+  end if;
+  passed := passed + 1;
+
+  raise exception 'DELETED PEOPLE TESTS PASSED (%/10)', passed;
 end;
 $t$;

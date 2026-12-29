@@ -190,7 +190,9 @@ begin
   if v <> 'ERR P0001 Choose somebody else first.' then raise exception 'HR CASES TEST FAILED: C2 left nobody %', v; end if;
   v := pg_temp.r(h2, format('select public.hr_case_remove_handler(%L, %L)', c2, uh));
   if v <> 'ERR P0001 Choose somebody else first.' then raise exception 'HR CASES TEST FAILED: C2 removed the last %', v; end if;
+  insert into public.notifications (organisation_id, recipient_id, kind, title, link) values (org_a, uj, 'reading.new', 'Something new for you to read', '/staff/cases');
   v := pg_temp.r(h2, format('select public.hr_case_add_person(%L, %L)', c, jsonb_build_object('role', 'about', 'user_id', uj)));
+  if exists (select 1 from public.notifications where recipient_id = uj and link like '%/staff/cases' and read_at is null) then raise exception 'HR CASES TEST FAILED: C2 the notice stayed'; end if;
   if v like 'ERR%' or pg_temp.r(j2, format('select public.hr_case(%L)', c)) not like 'ERR P0002%'
      or pg_temp.r(j2, format('select jsonb_array_length(public.hr_cases_list(%L) -> ''cases'')', org_a)) <> '0' then raise exception 'HR CASES TEST FAILED: C2 James still in %', v; end if;
   if pg_temp.r(h2, format('select public.hr_case_add_handler(%L, %L, ''handles'')', c, uj)) not like 'ERR P0001%' then raise exception 'HR CASES TEST FAILED: C2 put back'; end if;
