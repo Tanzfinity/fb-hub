@@ -13,6 +13,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
@@ -90,14 +91,16 @@ export default async function CleaningPage({
           .is("archived_at", null)
           .order("title")
       : Promise.resolve({ data: null, error: null }),
-    ws.enabledModules.has("sop_library")
-      ? supabase
-          .from("sop_documents")
-          .select("id, title")
-          .eq("organisation_id", ws.organisation.id)
-          .is("archived_at", null)
-          .order("title")
-      : Promise.resolve({ data: null }),
+    loaded(
+      ws.enabledModules.has("sop_library")
+        ? supabase
+            .from("sop_documents")
+            .select("id, title")
+            .eq("organisation_id", ws.organisation.id)
+            .is("archived_at", null)
+            .order("title")
+        : Promise.resolve({ data: null }),
+    ),
   ]);
   const rows = (schedule ?? []).filter((r) => r.location_id === current.id);
   const due = rows.filter((r) => r.status === "due");

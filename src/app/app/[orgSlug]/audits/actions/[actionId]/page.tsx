@@ -10,6 +10,8 @@ import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { LoadProblem } from "@/components/load-problem";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -35,28 +37,34 @@ export default async function AuditActionPage({
   const base = `/app/${slug}/audits`;
 
   const supabase = await createClient();
-  const { data: action } = await supabase
-    .from("au_actions")
-    .select("*")
-    .eq("id", actionId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: action } = await loaded(
+    supabase
+      .from("au_actions")
+      .select("*")
+      .eq("id", actionId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!action) notFound();
 
   const [{ data: question }, { data: run }, { data: location }, people, photo, failPhoto] =
     await Promise.all([
-      supabase
-        .from("au_questions")
-        .select("section, label, guidance")
-        .eq("id", action.question_id)
-        .maybeSingle(),
+      loaded(
+        supabase
+          .from("au_questions")
+          .select("section, label, guidance")
+          .eq("id", action.question_id)
+          .maybeSingle(),
+      ),
       // Only visible to people who can see the audit itself.
-      supabase
-        .from("au_runs")
-        .select("id, template_id, submitted_at, started_by")
-        .eq("id", action.run_id)
-        .maybeSingle(),
-      supabase.from("locations").select("name").eq("id", action.location_id).maybeSingle(),
+      loaded(
+        supabase
+          .from("au_runs")
+          .select("id, template_id, submitted_at, started_by")
+          .eq("id", action.run_id)
+          .maybeSingle(),
+      ),
+      loaded(supabase.from("locations").select("name").eq("id", action.location_id).maybeSingle()),
       listPeople(ws),
       action.photo_path
         ? supabase.storage.from("audit-photos").createSignedUrl(action.photo_path, 600)
@@ -76,7 +84,9 @@ export default async function AuditActionPage({
         .data?.signedUrl
     : null;
   const { data: template } = run
-    ? await supabase.from("au_templates").select("name").eq("id", run.template_id).maybeSingle()
+    ? await loaded(
+        supabase.from("au_templates").select("name").eq("id", run.template_id).maybeSingle(),
+      )
     : { data: null };
 
   const manager = canChangeAudit(ws, action.location_id, run?.started_by ?? null);
@@ -142,6 +152,8 @@ export default async function AuditActionPage({
                 className="border-border max-h-72 rounded-md border object-contain"
               />
             </a>
+          ) : failPhoto.data?.photo_path ? (
+            <LoadProblem part="photo" />
           ) : null}
           {run ? (
             <Link

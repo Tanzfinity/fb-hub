@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
@@ -46,18 +47,22 @@ export default async function EventSheetPage({
   });
   const supabase = await createClient();
   const [{ data: event }, { data: versions }, people, cover] = await Promise.all([
-    supabase
-      .from("ev_events")
-      .select("id, location_id, title, sheet_version")
-      .eq("id", eventId)
-      .eq("organisation_id", org)
-      .maybeSingle(),
-    supabase
-      .from("ev_sheet_versions")
-      .select("version, snapshot, change_note, issued_by, issued_at")
-      .eq("event_id", eventId)
-      .eq("organisation_id", org)
-      .order("version", { ascending: false }),
+    loaded(
+      supabase
+        .from("ev_events")
+        .select("id, location_id, title, sheet_version")
+        .eq("id", eventId)
+        .eq("organisation_id", org)
+        .maybeSingle(),
+    ),
+    loaded(
+      supabase
+        .from("ev_sheet_versions")
+        .select("version, snapshot, change_note, issued_by, issued_at")
+        .eq("event_id", eventId)
+        .eq("organisation_id", org)
+        .order("version", { ascending: false }),
+    ),
     listPeople(ws),
     departmentCover(ws),
   ]);
@@ -75,13 +80,15 @@ export default async function EventSheetPage({
   // versions from people without a sheet or menu role).
   const menuRef = snap?.menu ?? null;
   const { data: menuRow } = menuRef
-    ? await supabase
-        .from("ev_menus")
-        .select("id, withdrawn_at")
-        .eq("id", menuRef.id)
-        .eq("event_id", event.id)
-        .eq("organisation_id", org)
-        .maybeSingle()
+    ? await loaded(
+        supabase
+          .from("ev_menus")
+          .select("id, withdrawn_at")
+          .eq("id", menuRef.id)
+          .eq("event_id", event.id)
+          .eq("organisation_id", org)
+          .maybeSingle(),
+      )
     : { data: null };
   const sheetPath = `${base}/${event.id}/sheet${chosen && chosen.version !== latest ? `?v=${chosen.version}` : ""}`;
 

@@ -15,6 +15,7 @@ import { officialLink } from "@/modules/regulatory/links";
 import { requireAdmin } from "../../../guard";
 import { saveItemFacts, verifyVersion } from "../../actions";
 import { FactsFields, type FactValues } from "../../facts-fields";
+import { loaded } from "@/lib/supabase/loaded";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("platformAdmin.regulatory.verify");
@@ -35,21 +36,25 @@ export default async function AdminRegulatoryVersionPage({
   const t = await getTranslations("platformAdmin.regulatory.verify");
   const r = await getTranslations("regulatory");
 
-  const { data: version } = await supabase
-    .from("reg_item_versions")
-    .select("id, item_id, version_no, change_kind, retrieved_at, source_updated_at")
-    .eq("id", id.data)
-    .maybeSingle();
+  const { data: version } = await loaded(
+    supabase
+      .from("reg_item_versions")
+      .select("id, item_id, version_no, change_kind, retrieved_at, source_updated_at")
+      .eq("id", id.data)
+      .maybeSingle(),
+  );
   if (!version) notFound();
 
   const [item, sections, analyses, decisions] = await Promise.all([
-    supabase
-      .from("reg_items")
-      .select(
-        "id, title, authority, canonical_url, doc_type, effective_from, jurisdictions, categories, area_keys, status",
-      )
-      .eq("id", version.item_id)
-      .maybeSingle(),
+    loaded(
+      supabase
+        .from("reg_items")
+        .select(
+          "id, title, authority, canonical_url, doc_type, effective_from, jurisdictions, categories, area_keys, status",
+        )
+        .eq("id", version.item_id)
+        .maybeSingle(),
+    ),
     fetchAll((from, to) =>
       supabase
         .from("reg_version_sections")
@@ -62,17 +67,21 @@ export default async function AdminRegulatoryVersionPage({
       (res) => (res.error ? null : (res.data ?? [])),
       () => null,
     ),
-    supabase
-      .from("reg_analyses")
-      .select("id, method, fields, created_at")
-      .eq("version_id", version.id)
-      .order("created_at", { ascending: false })
-      .limit(1),
-    supabase
-      .from("reg_verifications")
-      .select("id, decision, notes, created_at")
-      .eq("version_id", version.id)
-      .order("created_at", { ascending: false }),
+    loaded(
+      supabase
+        .from("reg_analyses")
+        .select("id, method, fields, created_at")
+        .eq("version_id", version.id)
+        .order("created_at", { ascending: false })
+        .limit(1),
+    ),
+    loaded(
+      supabase
+        .from("reg_verifications")
+        .select("id, decision, notes, created_at")
+        .eq("version_id", version.id)
+        .order("created_at", { ascending: false }),
+    ),
   ]);
   if (!item.data) notFound();
   const it = item.data;

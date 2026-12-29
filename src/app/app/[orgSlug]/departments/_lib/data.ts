@@ -1,4 +1,5 @@
 import "server-only";
+import { partFailed } from "@/lib/log";
 import { cache } from "react";
 import { activeEightySix, prepProgress } from "@/modules/fnb/rules";
 import { loadEightySix, loadPrepDay } from "@/modules/fnb/data";
@@ -91,7 +92,7 @@ async function load<T>(
   } catch (e) {
     if (isNextControlFlow(e)) throw e;
     const cause = e instanceof ReadError ? e.cause : (e as DbError);
-    console.error(`department card ${card} failed`, cause?.code ?? "", cause?.message ?? "");
+    partFailed(`department card ${card}`, cause);
     return { data: null, error: "failed" };
   }
 }

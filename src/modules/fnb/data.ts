@@ -2,6 +2,7 @@ import "server-only";
 import type { Supabase } from "@/core/server-action";
 import type { Workspace } from "@/core/tenancy";
 import type { Database } from "@/lib/supabase/database.types";
+import { loaded } from "@/lib/supabase/loaded";
 
 type T = Database["public"]["Tables"];
 export type PrepItem = T["fnb_prep_items"]["Row"];
@@ -61,14 +62,16 @@ export async function loadPrepLibrary(ws: Workspace, supabase: Supabase, locatio
 
 /** Kitchen departments at a property (or business-wide) the caller can see. */
 export async function loadDepartments(ws: Workspace, supabase: Supabase, locationId: string) {
-  const { data } = await supabase
-    .from("departments")
-    .select("id, name, location_id")
-    .eq("organisation_id", ws.organisation.id)
-    .is("archived_at", null)
-    .or(`location_id.is.null,location_id.eq.${locationId}`)
-    .order("name")
-    .limit(200);
+  const { data } = await loaded(
+    supabase
+      .from("departments")
+      .select("id, name, location_id")
+      .eq("organisation_id", ws.organisation.id)
+      .is("archived_at", null)
+      .or(`location_id.is.null,location_id.eq.${locationId}`)
+      .order("name")
+      .limit(200),
+  );
   return (data ?? []).map((d) => ({ id: d.id, name: d.name })) as Department[];
 }
 
@@ -106,14 +109,16 @@ export async function loadRefusals(
   const rows = (data ?? []) as Refusal[];
   const ids = rows.map((r) => r.id);
   const { data: notes } = ids.length
-    ? await supabase
-        .from("fnb_refusal_notes")
-        .select("*")
-        .eq("organisation_id", ws.organisation.id)
-        .in("refusal_id", ids)
-        .order("created_at")
-        .order("id")
-        .limit(1000)
+    ? await loaded(
+        supabase
+          .from("fnb_refusal_notes")
+          .select("*")
+          .eq("organisation_id", ws.organisation.id)
+          .in("refusal_id", ids)
+          .order("created_at")
+          .order("id")
+          .limit(1000),
+      )
     : { data: [] as RefusalNote[] };
   return { rows, notes: (notes ?? []) as RefusalNote[], failed: Boolean(error) };
 }

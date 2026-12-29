@@ -16,6 +16,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { resolveCorrectiveAction } from "@/modules/daily-operations/actions";
@@ -69,35 +70,42 @@ export default async function ActionCentrePage({
     await Promise.all([
       getActionItems(ws),
       manage
-        ? supabase
-            .rpc("action_assignees", { p_org: ws.organisation.id, p_location: locationId })
-            .then((r) => r.data ?? [])
+        ? loaded(
+            supabase.rpc("action_assignees", { p_org: ws.organisation.id, p_location: locationId }),
+          ).then((r) => r.data ?? [])
         : Promise.resolve([]),
       canSettings
-        ? supabase
-            .from("action_settings")
-            .select("raise_after_hours, alert_after_hours, alerts_on")
-            .eq("organisation_id", ws.organisation.id)
-            .maybeSingle()
-            .then((r) => r.data)
+        ? loaded(
+            supabase
+              .from("action_settings")
+              .select("raise_after_hours, alert_after_hours, alerts_on")
+              .eq("organisation_id", ws.organisation.id)
+              .maybeSingle(),
+          ).then((r) => r.data)
         : Promise.resolve(null),
-      supabase
-        .from("corrective_actions")
-        .select("id, title, details, location_id, created_at")
-        .eq("organisation_id", ws.organisation.id)
-        .eq("status", "open")
-        // The selected property, as for the action items above.
-        .or(locationId ? `location_id.is.null,location_id.eq.${locationId}` : "id.not.is.null")
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("corrective_actions")
-        .select("id, title, resolution, resolved_at, location_id")
-        .eq("organisation_id", ws.organisation.id)
-        .eq("status", "resolved")
-        .or(locationId ? `location_id.is.null,location_id.eq.${locationId}` : "id.not.is.null")
-        .order("resolved_at", { ascending: false })
-        .limit(10),
-      supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+      loaded(
+        supabase
+          .from("corrective_actions")
+          .select("id, title, details, location_id, created_at")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("status", "open")
+          // The selected property, as for the action items above.
+          .or(locationId ? `location_id.is.null,location_id.eq.${locationId}` : "id.not.is.null")
+          .order("created_at", { ascending: false }),
+      ),
+      loaded(
+        supabase
+          .from("corrective_actions")
+          .select("id, title, resolution, resolved_at, location_id")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("status", "resolved")
+          .or(locationId ? `location_id.is.null,location_id.eq.${locationId}` : "id.not.is.null")
+          .order("resolved_at", { ascending: false })
+          .limit(10),
+      ),
+      loaded(
+        supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+      ),
     ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
 

@@ -7,6 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
@@ -70,13 +71,15 @@ export default async function NewJobPage({
 
   const [{ current, properties: all }, { data: assets }, { data: sourceRow }] = await Promise.all([
     getCurrentProperty(ws),
-    supabase
-      .from("mt_assets")
-      .select("id, name, location_id")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
-    sourceLookup,
+    loaded(
+      supabase
+        .from("mt_assets")
+        .select("id, name, location_id")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(sourceLookup),
   ]);
 
   // A service is planned only where this person manages repairs; a fault is reported anywhere.

@@ -97,7 +97,7 @@ export async function loadStock(
     here: at.ws,
     /** Holds stock.manage, but not for this property; or null. */
     limit: at.limited("stock") ? { failed: limits.failed } : null,
-    failed: !!rows.error || !!costs.error,
+    failed: !!rows.error || !!costs.error || !!suppliers.error,
     items: (rows.data ?? []).map((r) => ({
       ...r,
       on_hand: Number(r.on_hand),

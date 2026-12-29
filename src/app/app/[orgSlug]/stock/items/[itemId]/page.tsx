@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { formatPence } from "@/core/money";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
@@ -66,32 +67,38 @@ export default async function StockItemPage({
   const base = `/app/${slug}/stock`;
 
   const supabase = await createClient();
-  const { data: row } = await supabase
-    .from("st_items")
-    .select(ITEM_COLUMNS)
-    .eq("id", itemId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: row } = await loaded(
+    supabase
+      .from("st_items")
+      .select(ITEM_COLUMNS)
+      .eq("id", itemId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!row) notFound();
   const { manager, limit } = await stockAccess(ws, row.location_id);
   const [{ data: moves }, { data: suppliers }, people] = await Promise.all([
-    supabase
-      .from("st_movements")
-      .select(
-        "id, kind, quantity_change, quantity_after, reason, note, reference, stocktake_id, recorded_by, occurred_at",
-      )
-      .eq("item_id", itemId)
-      .eq("organisation_id", ws.organisation.id)
-      .order("occurred_at", { ascending: false })
-      .order("id")
-      .limit(100),
-    manager
-      ? supabase
-          .from("suppliers")
-          .select("id, name, archived_at")
-          .eq("organisation_id", ws.organisation.id)
-          .order("name")
-      : Promise.resolve({ data: null }),
+    loaded(
+      supabase
+        .from("st_movements")
+        .select(
+          "id, kind, quantity_change, quantity_after, reason, note, reference, stocktake_id, recorded_by, occurred_at",
+        )
+        .eq("item_id", itemId)
+        .eq("organisation_id", ws.organisation.id)
+        .order("occurred_at", { ascending: false })
+        .order("id")
+        .limit(100),
+    ),
+    loaded(
+      manager
+        ? supabase
+            .from("suppliers")
+            .select("id, name, archived_at")
+            .eq("organisation_id", ws.organisation.id)
+            .order("name")
+        : Promise.resolve({ data: null }),
+    ),
     listPeople(ws),
   ]);
   const raw = row as StockItem;
@@ -102,7 +109,7 @@ export default async function StockItemPage({
     reorder_level: raw.reorder_level === null ? null : Number(raw.reorder_level),
   };
   const [{ data: location }, { data: costs, error: costError }] = await Promise.all([
-    supabase.from("locations").select("name").eq("id", item.location_id).maybeSingle(),
+    loaded(supabase.from("locations").select("name").eq("id", item.location_id).maybeSingle()),
     manager
       ? supabase.rpc("st_item_costs", {
           p_organisation_id: ws.organisation.id,

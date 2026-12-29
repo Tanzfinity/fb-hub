@@ -1,6 +1,7 @@
 import { nameRepeatedDepartments } from "@/core/department-labels";
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { assertLoaded } from "@/lib/supabase/loaded";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Workspace } from "@/core/tenancy";
 import { addDays, londonToday } from "@/core/time";
@@ -214,6 +215,8 @@ export async function loadMyRequests(ws: Workspace) {
         .limit(10),
       listTeam(ws),
     ]);
+  // Never "no blackout dates" or "no requests" when they could not be read.
+  assertLoaded(settingsRes, leave, availability, events, types, blackouts);
   const typeRows = types.data ?? [];
   const typeName = new Map(typeRows.map((x) => [x.id, x.name]));
   // An "I'm off sick" report still open (waiting or confirmed, not yet over).

@@ -9,6 +9,7 @@ import { AnthropicProvider } from "@/core/ai/providers/anthropic";
 import { requireUser } from "@/core/auth";
 import { uuidSchema } from "@/core/schemas";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import {
   candidateDecisionSchema,
   candidateSchema,
@@ -32,7 +33,7 @@ async function asRegAdmin(
   const t = (await getTranslations("platformAdmin.regulatory.messages")) as unknown as T;
   await requireUser("/admin/regulatory");
   const supabase = await createClient();
-  const { data: admin } = await supabase.rpc("am_platform_admin");
+  const { data: admin } = await loaded(supabase.rpc("am_platform_admin"));
   if (!admin) return { status: "error", message: t("forbidden"), at: Date.now() };
   try {
     const message = await fn(supabase, t);

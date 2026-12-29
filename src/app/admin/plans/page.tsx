@@ -9,6 +9,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { savePlan } from "../actions";
 import { requireAdmin } from "../guard";
+import { loaded } from "@/lib/supabase/loaded";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("platformAdmin.plans");
@@ -20,12 +21,16 @@ export default async function AdminPlansPage() {
   const supabase = await requireAdmin("/admin/plans");
   const t = await getTranslations("platformAdmin.plans");
   const [{ data: plans }, { data: modules }] = await Promise.all([
-    supabase.from("plans").select("key, name, module_keys").is("archived_at", null).order("name"),
-    supabase
-      .from("modules")
-      .select("key, name, depends_on, sort_order")
-      .eq("status", "available")
-      .order("sort_order"),
+    loaded(
+      supabase.from("plans").select("key, name, module_keys").is("archived_at", null).order("name"),
+    ),
+    loaded(
+      supabase
+        .from("modules")
+        .select("key, name, depends_on, sort_order")
+        .eq("status", "available")
+        .order("sort_order"),
+    ),
   ]);
 
   return (

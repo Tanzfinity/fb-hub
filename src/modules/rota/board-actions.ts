@@ -18,6 +18,7 @@ import { loadBlackouts } from "./calendar";
 import { visitorsAway, worksBeyond } from "./visitors-away";
 import { listTeam } from "@/core/people";
 import { fetchAll, fetchAllInWindows } from "@/lib/supabase/fetch-all";
+import { loaded } from "@/lib/supabase/loaded";
 
 /**
  * Reviews and saves a set of draft rota changes from the board. The server
@@ -143,55 +144,69 @@ async function buildReview(
         .order("id")
         .range(from, to),
     ),
-    supabase
-      .from("leave_requests")
-      .select("membership_id, starts_on, ends_on")
-      .eq("organisation_id", org)
-      .eq("status", "approved")
-      .lte("starts_on", addDays(d.week, 7))
-      .gte("ends_on", addDays(d.week, -1)),
-    // Rules in force around this week (as candidateContext reads them).
-    fetchAll((a, b) =>
+    loaded(
       supabase
-        .from("availability")
-        .select("membership_id, weekday, start_time, end_time, starts_on, ends_on")
+        .from("leave_requests")
+        .select("membership_id, starts_on, ends_on")
         .eq("organisation_id", org)
         .eq("status", "approved")
-        .or(`starts_on.is.null,starts_on.lte.${addDays(d.week, 7)}`)
-        .or(`ends_on.is.null,ends_on.gte.${addDays(d.week, -1)}`)
-        .order("membership_id")
-        .order("id")
-        .range(a, b),
+        .lte("starts_on", addDays(d.week, 7))
+        .gte("ends_on", addDays(d.week, -1)),
     ),
-    supabase
-      .from("rota_days_off")
-      .select("membership_id, day")
-      .eq("organisation_id", org)
-      .gte("day", d.week)
-      .lte("day", addDays(d.week, 6)),
-    supabase
-      .from("rota_people")
-      .select("membership_id, wtr_opt_out, contracted_hours")
-      .eq("organisation_id", org),
-    fetchAll((a, b) =>
+    // Rules in force around this week (as candidateContext reads them).
+    loaded(
+      fetchAll((a, b) =>
+        supabase
+          .from("availability")
+          .select("membership_id, weekday, start_time, end_time, starts_on, ends_on")
+          .eq("organisation_id", org)
+          .eq("status", "approved")
+          .or(`starts_on.is.null,starts_on.lte.${addDays(d.week, 7)}`)
+          .or(`ends_on.is.null,ends_on.gte.${addDays(d.week, -1)}`)
+          .order("membership_id")
+          .order("id")
+          .range(a, b),
+      ),
+    ),
+    loaded(
       supabase
-        .from("staff_skills")
-        .select("membership_id, skill_id")
+        .from("rota_days_off")
+        .select("membership_id, day")
         .eq("organisation_id", org)
-        .order("membership_id")
-        .order("skill_id")
-        .range(a, b),
+        .gte("day", d.week)
+        .lte("day", addDays(d.week, 6)),
     ),
-    supabase
-      .from("staffing_requirements")
-      .select("id, weekday, start_time, end_time, headcount, department_id, role_label")
-      .eq("organisation_id", org)
-      .eq("location_id", d.locationId),
-    supabase
-      .from("rota_settings")
-      .select("validation_rules")
-      .eq("organisation_id", org)
-      .maybeSingle(),
+    loaded(
+      supabase
+        .from("rota_people")
+        .select("membership_id, wtr_opt_out, contracted_hours")
+        .eq("organisation_id", org),
+    ),
+    loaded(
+      fetchAll((a, b) =>
+        supabase
+          .from("staff_skills")
+          .select("membership_id, skill_id")
+          .eq("organisation_id", org)
+          .order("membership_id")
+          .order("skill_id")
+          .range(a, b),
+      ),
+    ),
+    loaded(
+      supabase
+        .from("staffing_requirements")
+        .select("id, weekday, start_time, end_time, headcount, department_id, role_label")
+        .eq("organisation_id", org)
+        .eq("location_id", d.locationId),
+    ),
+    loaded(
+      supabase
+        .from("rota_settings")
+        .select("validation_rules")
+        .eq("organisation_id", org)
+        .maybeSingle(),
+    ),
     // Under-16 / under-18 age bands only (never a date of birth).
     supabase.rpc("rota_young_workers", {
       p_org: org,
@@ -460,12 +475,14 @@ export async function publishRotaWeek(input: z.input<typeof weekSchema>): Promis
     const [{ issues: all, elsewhere, canOverride }, prior] = await Promise.all([
       buildReview(ctx, { locationId: d.locationId, week: d.week, changes: [], whole: true }),
       // Which checks already have a reason, in every department (never the reason itself).
-      supabase.rpc("rota_overridden_checks", {
-        p_org: org,
-        p_location: d.locationId,
-        p_from: d.week,
-        p_to: addDays(d.week, 6),
-      }),
+      loaded(
+        supabase.rpc("rota_overridden_checks", {
+          p_org: org,
+          p_location: d.locationId,
+          p_from: d.week,
+          p_to: addDays(d.week, 6),
+        }),
+      ),
     ]);
     const done = new Set(
       (prior.data ?? []).map((o) =>

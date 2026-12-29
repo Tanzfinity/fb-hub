@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { hrCovers, reachesPerson, type PlaceOfWork } from "./department-access";
 import { can, type Workspace } from "./tenancy";
@@ -13,14 +14,16 @@ type MemberRow = { id: string; user_id: string; role_id: string };
 /** Active memberships of the organisation, once per request. */
 const activeMemberships = cache(async (orgId: string): Promise<MemberRow[]> => {
   const supabase = await createClient();
-  const { data } = await fetchAll<MemberRow>((from, to) =>
-    supabase
-      .from("memberships")
-      .select("id, user_id, role_id")
-      .eq("organisation_id", orgId)
-      .eq("status", "active")
-      .order("id")
-      .range(from, to),
+  const { data } = await loaded(
+    fetchAll<MemberRow>((from, to) =>
+      supabase
+        .from("memberships")
+        .select("id, user_id, role_id")
+        .eq("organisation_id", orgId)
+        .eq("status", "active")
+        .order("id")
+        .range(from, to),
+    ),
   );
   return data ?? [];
 });
@@ -35,8 +38,10 @@ export const listPeople = cache(async (ws: Workspace): Promise<Person[]> => {
   const memberships = await activeMemberships(ws.organisation.id);
   const ids = (memberships ?? []).map((m) => m.user_id);
   if (ids.length === 0) return [];
-  const { data: profiles } = await fetchInChunks(ids, 200, (chunk) =>
-    supabase.from("profiles").select("id, full_name, preferred_name").in("id", chunk),
+  const { data: profiles } = await loaded(
+    fetchInChunks(ids, 200, (chunk) =>
+      supabase.from("profiles").select("id, full_name, preferred_name").in("id", chunk),
+    ),
   );
   const t = await getTranslations("common");
   const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
@@ -81,16 +86,18 @@ export const listTeam = cache(async (ws: Workspace): Promise<TeamMember[]> => {
   const [people, memberships, { data: assignments }, { data: roles }] = await Promise.all([
     listPeople(ws),
     activeMemberships(ws.organisation.id),
-    fetchAll((from, to) =>
-      supabase
-        .from("employee_assignments")
-        .select("membership_id, location_id, department_id, added_from_elsewhere")
-        .eq("organisation_id", ws.organisation.id)
-        .order("membership_id")
-        .order("id")
-        .range(from, to),
+    loaded(
+      fetchAll((from, to) =>
+        supabase
+          .from("employee_assignments")
+          .select("membership_id, location_id, department_id, added_from_elsewhere")
+          .eq("organisation_id", ws.organisation.id)
+          .order("membership_id")
+          .order("id")
+          .range(from, to),
+      ),
     ),
-    supabase.from("roles").select("id, name").eq("organisation_id", ws.organisation.id),
+    loaded(supabase.from("roles").select("id, name").eq("organisation_id", ws.organisation.id)),
   ]);
   const roleName = new Map((roles ?? []).map((r) => [r.id, r.name]));
   const sites = new Map<string, string[]>();

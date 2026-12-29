@@ -7,6 +7,7 @@ import type { ActionResult } from "@/core/action-result";
 import { requireUser } from "@/core/auth";
 import { uuidSchema } from "@/core/schemas";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 
 /** Platform-admin actions. The database (RLS + private.is_platform_admin) is the real check. */
 async function asAdmin(
@@ -18,7 +19,7 @@ async function asAdmin(
   const t = (await getTranslations("platformAdmin.messages")) as unknown as (k: string) => string;
   await requireUser("/admin");
   const supabase = await createClient();
-  const { data: admin } = await supabase.rpc("am_platform_admin");
+  const { data: admin } = await loaded(supabase.rpc("am_platform_admin"));
   if (!admin) return { status: "error", message: t("forbidden"), at: Date.now() };
   try {
     const message = await fn(supabase, t);
@@ -47,7 +48,7 @@ export async function grantAccess(_: ActionResult, fd: FormData) {
     if (error && error.code !== "23505") throw new Error(t("generic"));
     const requestId = uuidSchema.safeParse(fd.get("requestId"));
     if (requestId.success) {
-      const { data: auth } = await supabase.auth.getUser();
+      const { data: auth } = await loaded(supabase.auth.getUser());
       const { error: requestError } = await supabase
         .from("access_requests")
         .update({
@@ -67,7 +68,7 @@ export async function declineRequest(_: ActionResult, fd: FormData) {
   return asAdmin(async (supabase, t) => {
     const id = uuidSchema.safeParse(fd.get("requestId"));
     if (!id.success) throw new Error(t("generic"));
-    const { data: auth } = await supabase.auth.getUser();
+    const { data: auth } = await loaded(supabase.auth.getUser());
     const { error } = await supabase
       .from("access_requests")
       .update({
@@ -77,11 +78,9 @@ export async function declineRequest(_: ActionResult, fd: FormData) {
       })
       .eq("id", id.data);
     if (error) throw new Error(t("generic"));
-    const { data: req } = await supabase
-      .from("access_requests")
-      .select("email")
-      .eq("id", id.data)
-      .maybeSingle();
+    const { data: req } = await loaded(
+      supabase.from("access_requests").select("email").eq("id", id.data).maybeSingle(),
+    );
     if (req)
       await supabase.rpc("admin_log_access", { p_action: "access.declined", p_email: req.email });
     return t("declined");
@@ -217,11 +216,9 @@ export async function savePlan(_: ActionResult, fd: FormData) {
     if (!plan.success) throw new Error(t("invalidPlan"));
     if (fd.get("create") === "1") {
       // Adding a plan must never overwrite an existing one (that would empty its modules).
-      const { data: existing } = await supabase
-        .from("plans")
-        .select("key")
-        .eq("key", plan.data.key)
-        .maybeSingle();
+      const { data: existing } = await loaded(
+        supabase.from("plans").select("key").eq("key", plan.data.key).maybeSingle(),
+      );
       if (existing) throw new Error(t("planExists"));
     }
     const { data, error } = await supabase.rpc("admin_save_plan", {

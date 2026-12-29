@@ -11,6 +11,7 @@ import { Field, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -40,30 +41,36 @@ export default async function SopPage({ params }: PageProps<"/app/[orgSlug]/sops
   const canApprove = can(ws, "sops.approve");
 
   const supabase = await createClient();
-  const { data: doc } = await supabase
-    .from("sop_documents")
-    .select("*")
-    .eq("id", docId)
-    .eq("organisation_id", ws.organisation.id)
-    .is("archived_at", null)
-    .maybeSingle();
+  const { data: doc } = await loaded(
+    supabase
+      .from("sop_documents")
+      .select("*")
+      .eq("id", docId)
+      .eq("organisation_id", ws.organisation.id)
+      .is("archived_at", null)
+      .maybeSingle(),
+  );
   if (!doc) notFound();
 
   const [{ data: versions }, people, { data: myAck }] = await Promise.all([
-    supabase
-      .from("sop_versions")
-      .select("*")
-      .eq("document_id", doc.id)
-      .order("version_no", { ascending: false }),
+    loaded(
+      supabase
+        .from("sop_versions")
+        .select("*")
+        .eq("document_id", doc.id)
+        .order("version_no", { ascending: false }),
+    ),
     listPeople(ws),
-    doc.current_version_id
-      ? supabase
-          .from("sop_acknowledgements")
-          .select("acknowledged_at")
-          .eq("version_id", doc.current_version_id)
-          .eq("user_id", ws.user.id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
+    loaded(
+      doc.current_version_id
+        ? supabase
+            .from("sop_acknowledgements")
+            .select("acknowledged_at")
+            .eq("version_id", doc.current_version_id)
+            .eq("user_id", ws.user.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
   ]);
   const current = (versions ?? []).find((v) => v.id === doc.current_version_id);
   const working = (versions ?? []).find((v) =>
@@ -73,14 +80,16 @@ export default async function SopPage({ params }: PageProps<"/app/[orgSlug]/sops
   // Does the current user need to acknowledge the current version?
   let mustAcknowledge = false;
   if (current?.requires_acknowledgement && !myAck) {
-    const { data } = await supabase.rpc("action_items", { p_organisation_id: ws.organisation.id });
+    const { data } = await loaded(
+      supabase.rpc("action_items", { p_organisation_id: ws.organisation.id }),
+    );
     mustAcknowledge = (data ?? []).some(
       (a) => a.kind === "sop_acknowledgement" && a.ref_id === current.id,
     );
   }
   const { data: ackStatus } =
     current && (canEdit || canApprove)
-      ? await supabase.rpc("sop_acknowledgement_status", { p_version_id: current.id })
+      ? await loaded(supabase.rpc("sop_acknowledgement_status", { p_version_id: current.id }))
       : { data: null };
   const acked = (ackStatus ?? []).filter((a) => a.acknowledged_at).length;
 

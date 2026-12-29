@@ -5,7 +5,7 @@
 
 -- 20270117010600_hr_policy_pack: drafts made from the pack stay as ordinary SOPs. HR audits already saved stay too, under "Other".
 do $rb$
-declare d text := pg_get_functiondef('public.au_save_template(uuid,uuid,uuid,text,text,text,integer,text,jsonb)'::regprocedure);
+declare d text := pg_get_functiondef('public.au_save_template(uuid,uuid,uuid,text,text,text,integer,text,jsonb,timestamptz)'::regprocedure);
 begin
   if position($q$'housekeeping', 'people', 'other')$q$ in d) = 0 then raise exception 'au_save_template is not the expected version; nothing changed.'; end if;
   execute replace(d, $q$'housekeeping', 'people', 'other')$q$, $q$'housekeeping', 'other')$q$);

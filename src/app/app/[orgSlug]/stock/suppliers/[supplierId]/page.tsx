@@ -12,6 +12,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { setSupplierArchived } from "@/modules/stock/actions";
@@ -47,21 +48,25 @@ export default async function SupplierPage({
     );
   const supabase = await createClient();
   const [{ data: supplier }, { data: items }, { data: locations }] = await Promise.all([
-    supabase
-      .from("suppliers")
-      .select("id, name, contact_name, phone, email, account_ref, order_days, notes, archived_at")
-      .eq("id", supplierId)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle(),
-    supabase
-      .from("st_items")
-      .select("id, name, location_id")
-      .eq("organisation_id", ws.organisation.id)
-      .eq("supplier_id", supplierId)
-      .is("archived_at", null)
-      .order("name")
-      .limit(500),
-    supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+    loaded(
+      supabase
+        .from("suppliers")
+        .select("id, name, contact_name, phone, email, account_ref, order_days, notes, archived_at")
+        .eq("id", supplierId)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    ),
+    loaded(
+      supabase
+        .from("st_items")
+        .select("id, name, location_id")
+        .eq("organisation_id", ws.organisation.id)
+        .eq("supplier_id", supplierId)
+        .is("archived_at", null)
+        .order("name")
+        .limit(500),
+    ),
+    loaded(supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id)),
   ]);
   if (!supplier) notFound();
   const locationName = new Map((locations ?? []).map((l) => [l.id, l.name]));

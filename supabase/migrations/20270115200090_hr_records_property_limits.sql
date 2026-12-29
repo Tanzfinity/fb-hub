@@ -237,7 +237,8 @@ declare
   v_self boolean;
 begin
   select * into d from private.staff_documents where id = p_document;
-  if d.id is null then
+  -- Another business's document gets the same answer as none (same_answer_test).
+  if d.id is null or not private.is_org_member(d.organisation_id) then
     raise exception 'Document not found.' using errcode = 'P0002';
   end if;
   v_self := private.my_membership(d.organisation_id) is not distinct from d.membership_id
@@ -263,7 +264,8 @@ declare
   d private.staff_documents;
 begin
   select * into d from private.staff_documents where id = p_document for update;
-  if d.id is null then
+  -- Another business's document gets the same answer as none (same_answer_test).
+  if d.id is null or not private.is_org_member(d.organisation_id) then
     raise exception 'Document not found.' using errcode = 'P0002';
   end if;
   if not private.hr_can_person(d.membership_id, 'hr.view') then

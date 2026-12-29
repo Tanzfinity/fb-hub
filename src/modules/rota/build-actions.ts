@@ -14,6 +14,7 @@ import {
 import type { Workspace } from "@/core/tenancy";
 import { addDays } from "@/core/time";
 import type { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { candidateContext, managerScope } from "./data";
 import { NEW_PREFIX, onDate, shiftDate, type BoardShift } from "./draft";
 import { readSpreadsheet, SpreadsheetError } from "@/lib/spreadsheet";
@@ -422,11 +423,13 @@ export async function previewImport(_: ActionResult, fd: FormData): Promise<Acti
     const { locationId, week } = parsed.data;
     const [team, { data: departments }, inScope] = await Promise.all([
       listTeam(ws),
-      supabase
-        .from("departments")
-        .select("id, name")
-        .eq("organisation_id", ws.organisation.id)
-        .eq("location_id", locationId),
+      loaded(
+        supabase
+          .from("departments")
+          .select("id, name")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("location_id", locationId),
+      ),
       departmentFilter(ws, supabase, locationId),
     ]);
     const people = team.filter((m) => m.locationIds.includes(locationId));

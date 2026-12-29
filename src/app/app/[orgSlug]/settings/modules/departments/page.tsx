@@ -7,6 +7,8 @@ import { OpenRow } from "@/components/ui/open-row";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
+import { listMyProperties } from "@/core/properties";
 import type { ModuleKey } from "@/core/modules";
 import { departmentRestriction } from "@/core/department-modules";
 import { can, getWorkspace } from "@/core/tenancy";
@@ -30,29 +32,35 @@ export default async function ModuleDepartmentsPage({
   const orgId = workspace.organisation.id;
 
   const supabase = await createClient();
-  const [{ data: catalogue }, { data: locations }, { data: departments }, { data: saved }] =
+  const [{ data: catalogue }, locations, { data: allDepartments }, { data: saved }] =
     await Promise.all([
-      supabase
-        .from("modules")
-        .select("key, name, status, department_scoped, sort_order")
-        .order("sort_order"),
-      supabase
-        .from("locations")
-        .select("id, name")
-        .eq("organisation_id", orgId)
-        .is("archived_at", null)
-        .order("name"),
-      supabase
-        .from("departments")
-        .select("id, name, location_id")
-        .eq("organisation_id", orgId)
-        .is("archived_at", null)
-        .order("name"),
-      supabase
-        .from("department_modules")
-        .select("department_id, module_key")
-        .eq("organisation_id", orgId),
+      loaded(
+        supabase
+          .from("modules")
+          .select("key, name, status, department_scoped, sort_order")
+          .order("sort_order"),
+      ),
+      // The properties this person works at: the database refuses the departments of any other.
+      listMyProperties(workspace),
+      loaded(
+        supabase
+          .from("departments")
+          .select("id, name, location_id")
+          .eq("organisation_id", orgId)
+          .is("archived_at", null)
+          .order("name"),
+      ),
+      loaded(
+        supabase
+          .from("department_modules")
+          .select("department_id, module_key")
+          .eq("organisation_id", orgId),
+      ),
     ]);
+
+  const departments = (allDepartments ?? []).filter((d) =>
+    locations.some((l) => l.id === d.location_id),
+  );
 
   const offered = (catalogue ?? []).filter(
     (m) =>
@@ -65,14 +73,14 @@ export default async function ModuleDepartmentsPage({
   for (const row of saved ?? [])
     savedBy.set(row.department_id, [...(savedBy.get(row.department_id) ?? []), row.module_key]);
   const nameCount = new Map<string, number>();
-  for (const d of departments ?? []) {
+  for (const d of departments) {
     const key = d.name.trim().toLowerCase();
     nameCount.set(key, (nameCount.get(key) ?? 0) + 1);
   }
 
   const slug = workspace.organisation.slug;
-  const places = (locations ?? [])
-    .map((loc) => ({ loc, depts: (departments ?? []).filter((d) => d.location_id === loc.id) }))
+  const places = locations
+    .map((loc) => ({ loc, depts: departments.filter((d) => d.location_id === loc.id) }))
     .filter((p) => p.depts.length > 0);
 
   return (
@@ -85,7 +93,7 @@ export default async function ModuleDepartmentsPage({
         count={places.reduce((n, p) => n + p.depts.length, 0)}
         description={t("peopleModules")}
       >
-        {(departments ?? []).length === 0 ? (
+        {departments.length === 0 ? (
           <EmptyState title={t("noDepartments")} />
         ) : offered.length === 0 ? (
           <EmptyState title={t("noModules")} />

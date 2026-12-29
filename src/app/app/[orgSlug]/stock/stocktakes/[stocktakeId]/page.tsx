@@ -12,6 +12,7 @@ import { Alert } from "@/components/ui/feedback";
 import { Label, Textarea } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { formatPence } from "@/core/money";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
@@ -42,51 +43,60 @@ export default async function StocktakePage({
   const base = `/app/${slug}/stock`;
   const supabase = await createClient();
 
-  const { data: take } = await supabase
-    .from("st_stocktakes")
-    .select("*")
-    .eq("id", stocktakeId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: take } = await loaded(
+    supabase
+      .from("st_stocktakes")
+      .select("*")
+      .eq("id", stocktakeId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!take) notFound();
   const { manager, limit } = await stockAccess(ws, take.location_id);
   const inProgress = take.status === "in_progress";
 
-  const [{ items }, counts, lines, { data: location }, people] = await Promise.all([
+  const [{ items, failed }, counts, lines, { data: location }, people] = await Promise.all([
     loadStock(ws, supabase, { locationId: take.location_id }),
     inProgress
-      ? fetchAll<{ item_id: string; quantity: number; counted_at: string; received_at: string }>(
-          (from, to) =>
-            supabase
-              .from("st_stocktake_counts")
-              .select("item_id, quantity, counted_at, received_at")
-              .eq("stocktake_id", take.id)
-              .eq("organisation_id", ws.organisation.id)
-              .order("id")
-              .range(from, to),
+      ? loaded(
+          fetchAll<{ item_id: string; quantity: number; counted_at: string; received_at: string }>(
+            (from, to) =>
+              supabase
+                .from("st_stocktake_counts")
+                .select("item_id, quantity, counted_at, received_at")
+                .eq("stocktake_id", take.id)
+                .eq("organisation_id", ws.organisation.id)
+                .order("id")
+                .range(from, to),
+          ),
         ).then(({ data }) => data ?? [])
       : Promise.resolve([]),
     inProgress
       ? Promise.resolve([])
-      : fetchAll<{
-          item_id: string;
-          expected: number;
-          counted: number;
-          difference: number;
-          value_pence: number | null;
-          moved: number;
-        }>((from, to) =>
-          supabase
-            .rpc("st_stocktake_lines", {
-              p_organisation_id: ws.organisation.id,
-              p_stocktake_id: take.id,
-            })
-            .order("item_id")
-            .range(from, to),
+      : loaded(
+          fetchAll<{
+            item_id: string;
+            expected: number;
+            counted: number;
+            difference: number;
+            value_pence: number | null;
+            moved: number;
+          }>((from, to) =>
+            supabase
+              .rpc("st_stocktake_lines", {
+                p_organisation_id: ws.organisation.id,
+                p_stocktake_id: take.id,
+              })
+              .order("item_id")
+              .range(from, to),
+          ),
         ).then(({ data }) => data ?? []),
-    supabase.from("locations").select("name").eq("id", take.location_id).maybeSingle(),
+    loaded(supabase.from("locations").select("name").eq("id", take.location_id).maybeSingle()),
     listPeople(ws),
   ]);
+
+  // A count without its items would look finished.
+  if (failed) throw new Error("The stock items could not be loaded");
 
   const scope = items.filter((i) => !take.category || i.category === take.category);
   const counted = Object.fromEntries(

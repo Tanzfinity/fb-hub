@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { workforceReportAccess } from "@/core/workforce-reports";
 import { workforcePeriod } from "@/core/workforce-report-file";
@@ -107,92 +108,118 @@ export default async function WorkforceReportsPage({
   ] = await Promise.all([
     listTeam(ws),
     listPeople(ws),
-    view === "attendance" && current
-      ? supabase.rpc("attendance_summary", { p_location: current.id, p_from: from, p_to: to })
-      : none,
-    view === "overtime" && current
-      ? fetchAll((a, b) =>
-          supabase
-            .rpc("overtime_summary", { p_location: current.id, p_from: from, p_to: to })
-            .order("week_start")
-            .order("full_name")
-            .order("membership_id")
-            .range(a, b),
-        )
-      : none,
-    payOk && view === "cost" && ws.enabledModules.has("time_attendance")
-      ? supabase.rpc("labour_cost_breakdown", { p_org: org, p_from: from, p_to: to })
-      : none,
+    loaded(
+      view === "attendance" && current
+        ? supabase.rpc("attendance_summary", { p_location: current.id, p_from: from, p_to: to })
+        : none,
+    ),
+    loaded(
+      view === "overtime" && current
+        ? fetchAll((a, b) =>
+            supabase
+              .rpc("overtime_summary", { p_location: current.id, p_from: from, p_to: to })
+              .order("week_start")
+              .order("full_name")
+              .order("membership_id")
+              .range(a, b),
+          )
+        : none,
+    ),
+    loaded(
+      payOk && view === "cost" && ws.enabledModules.has("time_attendance")
+        ? supabase.rpc("labour_cost_breakdown", { p_org: org, p_from: from, p_to: to })
+        : none,
+    ),
     // Reading pay changes is recorded in the HR access log, so only when they are shown.
-    payOk && view === "payChanges"
-      ? supabase.rpc("pay_rate_changes", { p_org: org, p_from: from, p_to: to })
-      : none,
-    view === "rotaChanges"
-      ? supabase
-          .from("audit_logs")
-          .select("id, actor_id, action, entity_id, changes, occurred_at")
-          .eq("organisation_id", org)
-          .eq("entity_type", "shifts")
-          .gte("occurred_at", londonLocalToIso(`${from}T00:00`)!)
-          .lt("occurred_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
-          .order("occurred_at", { ascending: false })
-          .limit(100)
-      : none,
-    view === "downloads"
-      ? supabase
-          .from("audit_logs")
-          .select("id, actor_id, changes, occurred_at")
-          .eq("organisation_id", org)
-          .eq("entity_type", "export")
-          .gte("occurred_at", londonLocalToIso(`${from}T00:00`)!)
-          .lt("occurred_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
-          .order("occurred_at", { ascending: false })
-          .order("id", { ascending: false })
-          .limit(100)
-      : none,
-    access.leavers && view === "joiners"
-      ? supabase.rpc("team_leavers", { p_org: org, p_from: from, p_to: to })
-      : none,
-    view === "joiners"
-      ? supabase
-          .from("memberships")
-          .select("id, joined_at")
-          .eq("organisation_id", org)
-          .gte("joined_at", londonLocalToIso(`${from}T00:00`)!)
-          .lt("joined_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
-      : none,
-    view === "joiners"
-      ? supabase
-          .from("staff_profiles")
-          .select("membership_id, start_date, job_title")
-          .eq("organisation_id", org)
-      : none,
-    view === "qualifications"
-      ? fetchAll((a, b) =>
-          supabase
-            .from("certificates")
-            .select("id, membership_id, name, expires_on")
+    loaded(
+      payOk && view === "payChanges"
+        ? supabase.rpc("pay_rate_changes", { p_org: org, p_from: from, p_to: to })
+        : none,
+    ),
+    loaded(
+      view === "rotaChanges"
+        ? supabase
+            .from("audit_logs")
+            .select("id, actor_id, action, entity_id, changes, occurred_at")
             .eq("organisation_id", org)
-            .order("membership_id")
-            .order("id")
-            .range(a, b),
-        )
-      : none,
-    view === "leave"
-      ? supabase
-          .from("rota_settings")
-          .select("leave_year_start_month")
-          .eq("organisation_id", org)
-          .maybeSingle()
-      : none,
-    supabase.from("locations").select("id, name").eq("organisation_id", org),
-    supabase.from("departments").select("id, name").eq("organisation_id", org),
-    view === "training"
-      ? supabase.rpc("training_report", { p_org: org, p_from: from, p_to: to })
-      : none,
-    view === "joiners"
-      ? supabase.rpc("staff_turnover", { p_org: org, p_from: from, p_to: to }).maybeSingle()
-      : none,
+            .eq("entity_type", "shifts")
+            .gte("occurred_at", londonLocalToIso(`${from}T00:00`)!)
+            .lt("occurred_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
+            .order("occurred_at", { ascending: false })
+            .limit(100)
+        : none,
+    ),
+    loaded(
+      view === "downloads"
+        ? supabase
+            .from("audit_logs")
+            .select("id, actor_id, changes, occurred_at")
+            .eq("organisation_id", org)
+            .eq("entity_type", "export")
+            .gte("occurred_at", londonLocalToIso(`${from}T00:00`)!)
+            .lt("occurred_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
+            .order("occurred_at", { ascending: false })
+            .order("id", { ascending: false })
+            .limit(100)
+        : none,
+    ),
+    loaded(
+      access.leavers && view === "joiners"
+        ? supabase.rpc("team_leavers", { p_org: org, p_from: from, p_to: to })
+        : none,
+    ),
+    loaded(
+      view === "joiners"
+        ? supabase
+            .from("memberships")
+            .select("id, joined_at")
+            .eq("organisation_id", org)
+            .gte("joined_at", londonLocalToIso(`${from}T00:00`)!)
+            .lt("joined_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
+        : none,
+    ),
+    loaded(
+      view === "joiners"
+        ? supabase
+            .from("staff_profiles")
+            .select("membership_id, start_date, job_title")
+            .eq("organisation_id", org)
+        : none,
+    ),
+    loaded(
+      view === "qualifications"
+        ? fetchAll((a, b) =>
+            supabase
+              .from("certificates")
+              .select("id, membership_id, name, expires_on")
+              .eq("organisation_id", org)
+              .order("membership_id")
+              .order("id")
+              .range(a, b),
+          )
+        : none,
+    ),
+    loaded(
+      view === "leave"
+        ? supabase
+            .from("rota_settings")
+            .select("leave_year_start_month")
+            .eq("organisation_id", org)
+            .maybeSingle()
+        : none,
+    ),
+    loaded(supabase.from("locations").select("id, name").eq("organisation_id", org)),
+    loaded(supabase.from("departments").select("id, name").eq("organisation_id", org)),
+    loaded(
+      view === "training"
+        ? supabase.rpc("training_report", { p_org: org, p_from: from, p_to: to })
+        : none,
+    ),
+    loaded(
+      view === "joiners"
+        ? supabase.rpc("staff_turnover", { p_org: org, p_from: from, p_to: to }).maybeSingle()
+        : none,
+    ),
   ]);
 
   // Leave balances by contract type (hours) need the team, so they come second.

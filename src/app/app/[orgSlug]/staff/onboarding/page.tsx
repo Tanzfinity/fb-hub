@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, Input } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import {
@@ -31,12 +32,14 @@ export default async function OnboardingStepsPage({
   const slug = ws.organisation.slug;
 
   const supabase = await createClient();
-  const { data: steps } = await supabase
-    .from("onboarding_steps")
-    .select("id, title")
-    .eq("organisation_id", ws.organisation.id)
-    .is("archived_at", null)
-    .order("position");
+  const { data: steps } = await loaded(
+    supabase
+      .from("onboarding_steps")
+      .select("id, title")
+      .eq("organisation_id", ws.organisation.id)
+      .is("archived_at", null)
+      .order("position"),
+  );
 
   return (
     <div className="flex flex-col gap-6">

@@ -6,6 +6,7 @@ import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
+import { SeenField } from "@/components/forms/seen-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
@@ -26,6 +27,7 @@ import {
   INGREDIENT_SOURCES,
   INGREDIENT_STATUSES,
 } from "@/modules/allergens/constants";
+import { seenAllergens } from "@/modules/allergens/format";
 import { SpecUpload } from "@/modules/allergens/components/spec-upload";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -142,8 +144,9 @@ export default async function AllergenIngredientPage({
           {rowsError ? (
             <Alert tone="danger">{t("loadFailed")}</Alert>
           ) : (
-            <ActionForm action={saveIngredientAllergens}>
+            <ActionForm action={saveIngredientAllergens} autoComplete="off">
               {hidden}
+              <SeenField value={seenAllergens(rows ?? [])} />
               <div className="divide-border flex flex-col divide-y">
                 {ALLERGEN_KEYS.map((key) => {
                   const row = byKey.get(key);
@@ -299,8 +302,17 @@ export default async function AllergenIngredientPage({
                 {suppliersError ? (
                   <Alert tone="danger">{t("loadFailed")}</Alert>
                 ) : (
-                  <ActionForm action={updateIngredient}>
+                  <ActionForm action={updateIngredient} autoComplete="off">
                     {hidden}
+                    <SeenField
+                      value={JSON.stringify({
+                        name: ingredient.name,
+                        supplier_id: ingredient.supplier_id,
+                        product_code: ingredient.product_code,
+                        source: ingredient.source,
+                        ingredients_text: ingredient.ingredients_text,
+                      })}
+                    />
                     <Field id="ingredient-name" label={t("fields.name")}>
                       <Input
                         name="name"

@@ -21,6 +21,8 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
+import { LoadProblem } from "@/components/load-problem";
 import { getCurrentProperty } from "@/core/properties";
 import {
   addDays,
@@ -118,55 +120,60 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     tagRows,
     tagMemberRows,
     calendar,
-    pmsRows,
-    meals,
+    pmsRead,
+    mealsRead,
     eventRows,
-    weatherRows,
+    weatherRead,
     sitePosition,
   ] = await Promise.all([
     loadRotaWeek(ws, current.id, monday),
-    planner
-      ? supabaseTags
-          .from("rota_tags")
-          .select("id, name, colour")
-          .eq("organisation_id", ws.organisation.id)
-          .order("name")
-      : Promise.resolve({ data: [] as { id: string; name: string; colour: string }[] }),
-    planner
-      ? fetchAll((a, b) =>
-          supabaseTags
-            .from("rota_tag_members")
-            .select("tag_id, membership_id")
+    loaded(
+      planner
+        ? supabaseTags
+            .from("rota_tags")
+            .select("id, name, colour")
             .eq("organisation_id", ws.organisation.id)
-            .order("tag_id")
-            .order("membership_id")
-            .range(a, b),
-        )
-      : Promise.resolve({ data: [] as { tag_id: string; membership_id: string }[] }),
+            .order("name")
+        : Promise.resolve({ data: [] as { id: string; name: string; colour: string }[] }),
+    ),
+    loaded(
+      planner
+        ? fetchAll((a, b) =>
+            supabaseTags
+              .from("rota_tag_members")
+              .select("tag_id, membership_id")
+              .eq("organisation_id", ws.organisation.id)
+              .order("tag_id")
+              .order("membership_id")
+              .range(a, b),
+          )
+        : Promise.resolve({ data: [] as { tag_id: string; membership_id: string }[] }),
+    ),
     loadWeekCalendar(ws, current.id, monday),
-    // Hotel figures for the week, in the same round trip. A failed read only hides the line.
+    // Hotel figures for the week, in the same round trip. A failed read says so (figuresFailed).
     // From the night before Monday: breakfast guests are the previous night's in-house guests.
     pmsOn
       ? getFigures(ws.organisation.id, [current.id], addDays(monday, -1), addDays(monday, 6)).catch(
-          () => [] as PmsDailyFigures[],
+          () => null,
         )
       : Promise.resolve([] as PmsDailyFigures[]),
     // Guests per meal (rota managers, by RLS) and the week's events (Events module, by RLS).
     loadForecastMeals(ws.organisation.id, current.id, monday, addDays(monday, 6)),
     eventsOn
-      ? supabaseTags
-          .from("ev_events")
-          .select("title, status, starts_at, guests, final_guests")
-          .eq("organisation_id", ws.organisation.id)
-          .eq("location_id", current.id)
-          .in("status", ["confirmed", "completed"])
-          .gte("starts_at", londonLocalToIso(`${monday}T00:00`) ?? monday)
-          .lt("starts_at", londonLocalToIso(`${addDays(monday, 7)}T00:00`) ?? addDays(monday, 7))
-          .order("starts_at")
-          .order("id")
-          .then((r) => r.data ?? [])
+      ? loaded(
+          supabaseTags
+            .from("ev_events")
+            .select("title, status, starts_at, guests, final_guests")
+            .eq("organisation_id", ws.organisation.id)
+            .eq("location_id", current.id)
+            .in("status", ["confirmed", "completed"])
+            .gte("starts_at", londonLocalToIso(`${monday}T00:00`) ?? monday)
+            .lt("starts_at", londonLocalToIso(`${addDays(monday, 7)}T00:00`) ?? addDays(monday, 7))
+            .order("starts_at")
+            .order("id"),
+        ).then((r) => r.data ?? [])
       : Promise.resolve([]),
-    // Met Office forecast for the week (weather-sync fills it). A failed read shows "No data".
+    // Met Office forecast for the week (weather-sync fills it). A failed read says so (figuresFailed).
     supabaseTags
       .from("weather_forecasts")
       .select("day, symbol_code, max_c, min_c, wind_mph, gust_mph")
@@ -174,7 +181,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       .gte("day", monday)
       .lte("day", addDays(monday, 6))
       .order("day")
-      .then((r) => r.data ?? []),
+      .then((r) => (r.error ? null : (r.data ?? []))),
     // Whether the site has a Clock-in position (managers only: the hint links to Clock-in).
     planner
       ? supabaseTags
@@ -182,9 +189,15 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           .select("latitude")
           .eq("location_id", current.id)
           .maybeSingle()
-          .then((r) => r.data?.latitude != null)
+          // When it cannot be read, no hint to set a position they may have set.
+          .then((r) => r.error !== null || r.data?.latitude != null)
       : Promise.resolve(true),
   ]);
+  // Beside a rota that did load: the page stays, and says that "No data" may be wrong.
+  const figuresFailed = !pmsRead || !mealsRead || !weatherRead;
+  const pmsRows = pmsRead ?? [];
+  const meals = mealsRead ?? new Map<string, never>();
+  const weatherRows = weatherRead ?? [];
   const now = nowMs();
   const tagsOf = new Map<string, string[]>();
   for (const m of tagMemberRows.data ?? [])
@@ -834,6 +847,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
 
   return (
     <div className="flex flex-col gap-6">
+      {figuresFailed ? <LoadProblem part="weekFigures" /> : null}
       {data.awayFailed ? <Alert tone="warning">{t("visitorsAwayFailed")}</Alert> : null}
       {view === "day" ? (
         <>

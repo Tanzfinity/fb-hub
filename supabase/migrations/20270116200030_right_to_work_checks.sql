@@ -34,7 +34,8 @@ declare
   v_checked_by uuid;
 begin
   select organisation_id into v_org from public.memberships where id = p_membership and deleted_at is null;
-  if v_org is null then
+  -- Another business's person gets the same answer as nobody (same_answer_test).
+  if v_org is null or not private.is_org_member(v_org) then
     raise exception 'Person not found.' using errcode = 'P0002';
   end if;
   if not private.hr_can_person(p_membership, 'hr.view') then
@@ -91,7 +92,8 @@ declare
   v_out jsonb;
 begin
   select organisation_id into v_org from public.memberships where id = p_membership;
-  if v_org is null then
+  -- Another business's person gets the same answer as nobody (same_answer_test).
+  if v_org is null or not private.is_org_member(v_org) then
     raise exception 'Person not found.' using errcode = 'P0002';
   end if;
   v_self := private.my_membership(v_org) is not distinct from p_membership

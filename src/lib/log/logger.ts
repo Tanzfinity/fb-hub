@@ -41,6 +41,8 @@ export type LoggerOptions = {
   level?: LogLevel;
   sink?: LogSink;
   context?: LogContext;
+  /** Called for every error line, with the fields as given (src/lib/log/faults.ts takes only codes). */
+  onError?: (msg: string, fields: LogFields) => void;
   /** Clock, for tests. */
   now?: () => Date;
 };
@@ -86,6 +88,12 @@ export function createLogger(options: LoggerOptions = {}): Logger {
       sink(level, line);
     } catch {
       // Logging must never break the request it describes.
+    }
+    if (level !== "error") return;
+    try {
+      options.onError?.(msg, { ...context, ...fields });
+    } catch {
+      // Nor may reporting it.
     }
   }
 

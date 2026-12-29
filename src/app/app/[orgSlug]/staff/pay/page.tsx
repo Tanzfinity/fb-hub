@@ -16,6 +16,7 @@ import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
+import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
@@ -95,7 +96,7 @@ export default async function PayPage({
     getCurrentProperty(ws),
     // Reading the rates is recorded in the HR access log, so only when they are shown.
     view === "rates"
-      ? supabase.rpc("pay_current", { p_org: ws.organisation.id })
+      ? loaded(supabase.rpc("pay_current", { p_org: ws.organisation.id }))
       : Promise.resolve({ data: null }),
     showExport ? loadPayroll(supabase, ws, from, to, loc || null) : null,
     showExport ? loadPayrollChecks(supabase, ws, from, to, loc || null) : null,

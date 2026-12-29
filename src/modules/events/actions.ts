@@ -13,6 +13,7 @@ import {
   throwDbError,
   type Translate,
 } from "@/core/server-action";
+import { readSeen } from "@/core/seen";
 import { can, type Workspace } from "@/core/tenancy";
 import { londonLocalToIso } from "@/core/time";
 import {
@@ -25,6 +26,7 @@ import {
 } from "./constants";
 import { changedAnswers, postedAnswers } from "./fields";
 import { pickSaveWarning, savedDestination } from "./save-warnings";
+import { loaded } from "@/lib/supabase/loaded";
 
 const NS = "events";
 
@@ -443,6 +445,7 @@ export async function saveSheet(_: ActionResult, fd: FormData) {
       p_lines: parsed.data.lines,
       p_dietary: parsed.data.dietary,
       p_seen: parsed.data.seen,
+      p_dietary_seen: readSeen(fd, "dietarySeen"),
     });
     if (error) await throwRefused(error);
     return { status: "success", message: t("sheet.savedDraft") };
@@ -895,12 +898,14 @@ export async function menuLink(input: { orgSlug: string; menuId: string }): Prom
     async ({ ws, supabase, t }) => {
       if (!parsed.success) return invalidInput();
       const d = parsed.data;
-      const { data: menu } = await supabase
-        .from("ev_menus")
-        .select("file_path")
-        .eq("id", d.menuId)
-        .eq("organisation_id", ws.organisation.id)
-        .maybeSingle();
+      const { data: menu } = await loaded(
+        supabase
+          .from("ev_menus")
+          .select("file_path")
+          .eq("id", d.menuId)
+          .eq("organisation_id", ws.organisation.id)
+          .maybeSingle(),
+      );
       if (!menu) throw new ActionError(t("menu.unavailable"));
       const { data, error } = await supabase.storage
         .from("event-menus")

@@ -3,7 +3,7 @@
 --    so pressing the button twice adds nothing, not even after the document was renamed or archived. Approval, versions and read
 --    lists work as for any other SOP: nothing is ever published here.
 --  * Audits get a type "People and HR" (people). Only the lists of allowed types change.
--- Previous au_save_template: 20261204174620 as changed since; only its list of types is patched.
+-- Previous au_save_template: 20270115210024 (with p_seen); only its list of types is patched.
 -- Test: supabase/tests/hr_policy_pack_test.sql.
 alter table public.sop_documents add column starter_key text check (starter_key ~ '^[a-z][a-z_]{2,39}$');
 create unique index sop_documents_starter_key_idx on public.sop_documents (organisation_id, starter_key) where starter_key is not null;
@@ -50,7 +50,7 @@ alter table public.au_templates add constraint au_templates_category_check
   check (category in ('brand_standards', 'food_hygiene', 'health_safety', 'bar_cellar', 'housekeeping', 'people', 'other'));
 
 do $mig$
-declare d text := pg_get_functiondef('public.au_save_template(uuid,uuid,uuid,text,text,text,integer,text,jsonb)'::regprocedure);
+declare d text := pg_get_functiondef('public.au_save_template(uuid,uuid,uuid,text,text,text,integer,text,jsonb,timestamptz)'::regprocedure);
   o constant text := $q$'bar_cellar', 'housekeeping', 'other')$q$;
 begin
   if (length(d) - length(replace(d, o, ''))) <> length(o) then raise exception 'au_save_template is not the expected version; nothing changed.'; end if;

@@ -18,6 +18,7 @@ export function ActionForm({
   className,
   hideSuccess = false,
   onSuccess,
+  autoComplete,
 }: {
   action: (state: ActionResult, formData: FormData) => Promise<ActionResult>;
   children: React.ReactNode;
@@ -25,6 +26,8 @@ export function ActionForm({
   hideSuccess?: boolean;
   /** Called after a successful submit (client components only), e.g. to clear controlled inputs. */
   onSuccess?: () => void;
+  /** "off" also stops a browser putting old answers back into a reloaded page. */
+  autoComplete?: "off";
 }) {
   const notice = useNotice();
   const { state, formAction, formRef } = useKeptForm<ActionResult>(async (prev, fd) => {
@@ -36,7 +39,12 @@ export function ActionForm({
     return result;
   }, {});
   return (
-    <form ref={formRef} action={formAction} className={cn("flex flex-col gap-4", className)}>
+    <form
+      ref={formRef}
+      action={formAction}
+      autoComplete={autoComplete}
+      className={cn("flex flex-col gap-4", className)}
+    >
       {state.status === "error" && state.message ? (
         <Alert tone="danger" key={state.at}>
           {state.message}

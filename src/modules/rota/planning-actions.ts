@@ -5,6 +5,7 @@ import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { LEVELS, RULES } from "./checks";
 import { parseShiftNoticeSettings } from "./shift-notices";
+import { loaded } from "@/lib/supabase/loaded";
 
 /**
  * Rota planning actions: moving shifts, filling open shifts, templates,
@@ -188,11 +189,13 @@ export async function saveRotaSettings(_: ActionResult, fd: FormData) {
         rolled_up_holiday_pay: parsed.data.rolledUpHolidayPay,
         holiday_pay_period: parsed.data.holidayPayPeriod,
       };
-      const { data: existing } = await supabase
-        .from("rota_settings")
-        .select("organisation_id")
-        .eq("organisation_id", ws.organisation.id)
-        .maybeSingle();
+      const { data: existing } = await loaded(
+        supabase
+          .from("rota_settings")
+          .select("organisation_id")
+          .eq("organisation_id", ws.organisation.id)
+          .maybeSingle(),
+      );
       const { error } = existing
         ? await supabase
             .from("rota_settings")
@@ -301,11 +304,13 @@ export async function saveValidationRules(_: ActionResult, fd: FormData) {
         if (!(LEVELS as readonly string[]).includes(v)) return invalidInput();
         rules[r] = v;
       }
-      const { data: existing } = await supabase
-        .from("rota_settings")
-        .select("organisation_id")
-        .eq("organisation_id", ws.organisation.id)
-        .maybeSingle();
+      const { data: existing } = await loaded(
+        supabase
+          .from("rota_settings")
+          .select("organisation_id")
+          .eq("organisation_id", ws.organisation.id)
+          .maybeSingle(),
+      );
       const { error } = existing
         ? await supabase
             .from("rota_settings")

@@ -13,6 +13,8 @@ import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { LoadProblem } from "@/components/load-problem";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { formatPence } from "@/core/money";
 import { uuidSchema } from "@/core/schemas";
@@ -54,12 +56,14 @@ export default async function JobPage({
   const base = `/app/${slug}/maintenance`;
 
   const supabase = await createClient();
-  const { data: job } = await supabase
-    .from("mt_jobs")
-    .select("*")
-    .eq("id", jobId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: job } = await loaded(
+    supabase
+      .from("mt_jobs")
+      .select("*")
+      .eq("id", jobId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!job) notFound();
   const limits = await propertyLimits(ws);
   const { ws: here, limited } = workspaceAt(ws, limits, job.location_id);
@@ -74,23 +78,33 @@ export default async function JobPage({
     { data: handover },
     costs,
   ] = await Promise.all([
-    supabase.from("locations").select("name").eq("id", job.location_id).maybeSingle(),
-    job.asset_id
-      ? supabase.from("mt_assets").select("id, name").eq("id", job.asset_id).maybeSingle()
-      : Promise.resolve({ data: null }),
-    supabase
-      .from("mt_job_notes")
-      .select("id, kind, meta, body, author_id, created_at")
-      .eq("job_id", job.id)
-      .order("created_at", { ascending: false })
-      .limit(200),
+    loaded(supabase.from("locations").select("name").eq("id", job.location_id).maybeSingle()),
+    loaded(
+      job.asset_id
+        ? supabase.from("mt_assets").select("id, name").eq("id", job.asset_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
+    loaded(
+      supabase
+        .from("mt_job_notes")
+        .select("id, kind, meta, body, author_id, created_at")
+        .eq("job_id", job.id)
+        .order("created_at", { ascending: false })
+        .limit(200),
+    ),
     listPeople(ws),
     job.photo_path
       ? supabase.storage.from("maintenance-photos").createSignedUrl(job.photo_path, 600)
       : Promise.resolve({ data: null }),
-    job.source_type === "handover" && job.source_id
-      ? supabase.from("handover_items").select("handover_id").eq("id", job.source_id).maybeSingle()
-      : Promise.resolve({ data: null }),
+    loaded(
+      job.source_type === "handover" && job.source_id
+        ? supabase
+            .from("handover_items")
+            .select("handover_id")
+            .eq("id", job.source_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
     // What it cost is kept apart from the job: only the people who manage repairs here read it.
     manager
       ? supabase
@@ -180,6 +194,8 @@ export default async function JobPage({
                 className="border-border max-h-80 rounded-md border object-contain"
               />
             </a>
+          ) : job.photo_path ? (
+            <LoadProblem part="photo" />
           ) : null}
         </BoxBody>
         <FactRows

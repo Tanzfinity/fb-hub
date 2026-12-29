@@ -11,6 +11,7 @@ import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { invitablePlaces, reachesPerson, sharesPlace } from "@/core/department-access";
 import { uuidSchema } from "@/core/schemas";
 import { staffEmails } from "@/core/staff-emails";
@@ -46,12 +47,14 @@ export default async function MemberPage({
   const slug = workspace.organisation.slug;
 
   const supabase = await createClient();
-  const { data: member } = await supabase
-    .from("memberships")
-    .select("id, user_id, role_id, status, deleted_at, starts_on, ends_on")
-    .eq("id", membershipId)
-    .eq("organisation_id", workspace.organisation.id)
-    .maybeSingle();
+  const { data: member } = await loaded(
+    supabase
+      .from("memberships")
+      .select("id, user_id, role_id, status, deleted_at, starts_on, ends_on")
+      .eq("id", membershipId)
+      .eq("organisation_id", workspace.organisation.id)
+      .maybeSingle(),
+  );
   if (!member) notFound();
   if (member.deleted_at) redirect(`/app/${slug}/settings/people/deleted`);
 
@@ -64,34 +67,44 @@ export default async function MemberPage({
     { data: positions },
     emails,
   ] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("full_name, preferred_name")
-      .eq("id", member.user_id)
-      .maybeSingle(),
+    loaded(
+      supabase
+        .from("profiles")
+        .select("full_name, preferred_name")
+        .eq("id", member.user_id)
+        .maybeSingle(),
+    ),
     getAssignableRoles(workspace),
-    supabase
-      .from("locations")
-      .select("id, name")
-      .eq("organisation_id", workspace.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
-    supabase
-      .from("employee_assignments")
-      .select(
-        "id, location_id, department_id, job_position_id, is_main_department, added_from_elsewhere",
-      )
-      .eq("membership_id", member.id),
-    supabase
-      .from("departments")
-      .select("id, name, location_id, archived_at")
-      .eq("organisation_id", workspace.organisation.id)
-      .order("name"),
-    supabase
-      .from("job_positions")
-      .select("id, name, archived_at")
-      .eq("organisation_id", workspace.organisation.id)
-      .order("name"),
+    loaded(
+      supabase
+        .from("locations")
+        .select("id, name")
+        .eq("organisation_id", workspace.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("employee_assignments")
+        .select(
+          "id, location_id, department_id, job_position_id, is_main_department, added_from_elsewhere",
+        )
+        .eq("membership_id", member.id),
+    ),
+    loaded(
+      supabase
+        .from("departments")
+        .select("id, name, location_id, archived_at")
+        .eq("organisation_id", workspace.organisation.id)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("job_positions")
+        .select("id, name, archived_at")
+        .eq("organisation_id", workspace.organisation.id)
+        .order("name"),
+    ),
     staffEmails(workspace, [member.id]),
   ]);
 

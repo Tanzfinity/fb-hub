@@ -12,6 +12,7 @@ import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
@@ -62,52 +63,64 @@ export default async function RotaPlanningPage({
   const none = Promise.resolve({ data: [] as never[] });
   const [requirements, templates, departments, settings, tags, tagMembers, team] =
     await Promise.all([
-      current
-        ? supabase
-            .from("staffing_requirements")
-            .select("id, weekday, start_time, end_time, headcount, department_id, role_label")
-            .eq("organisation_id", org)
-            .eq("location_id", current.id)
-            .order("weekday")
-            .order("start_time")
-        : none,
-      current
-        ? supabase
-            .from("rota_templates")
-            .select("id, name, created_at")
-            .eq("organisation_id", org)
-            .eq("location_id", current.id)
-            .order("name")
-        : none,
-      current
-        ? supabase
-            .from("departments")
-            .select("id, name")
-            .eq("organisation_id", org)
-            .eq("location_id", current.id)
-            .is("archived_at", null)
-            .order("name")
-        : none,
-      supabase
-        .from("rota_settings")
-        .select(
-          "swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days, rolled_up_holiday_pay, holiday_pay_period, validation_rules, covers_per_labour_hour, reminder_hours, late_alert_minutes",
-        )
-        .eq("organisation_id", org)
-        .maybeSingle(),
-      supabase
-        .from("rota_tags")
-        .select("id, name, colour")
-        .eq("organisation_id", org)
-        .order("name"),
-      fetchAll((a, b) =>
+      loaded(
+        current
+          ? supabase
+              .from("staffing_requirements")
+              .select("id, weekday, start_time, end_time, headcount, department_id, role_label")
+              .eq("organisation_id", org)
+              .eq("location_id", current.id)
+              .order("weekday")
+              .order("start_time")
+          : none,
+      ),
+      loaded(
+        current
+          ? supabase
+              .from("rota_templates")
+              .select("id, name, created_at")
+              .eq("organisation_id", org)
+              .eq("location_id", current.id)
+              .order("name")
+          : none,
+      ),
+      loaded(
+        current
+          ? supabase
+              .from("departments")
+              .select("id, name")
+              .eq("organisation_id", org)
+              .eq("location_id", current.id)
+              .is("archived_at", null)
+              .order("name")
+          : none,
+      ),
+      loaded(
         supabase
-          .from("rota_tag_members")
-          .select("tag_id, membership_id")
+          .from("rota_settings")
+          .select(
+            "swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days, rolled_up_holiday_pay, holiday_pay_period, validation_rules, covers_per_labour_hour, reminder_hours, late_alert_minutes",
+          )
           .eq("organisation_id", org)
-          .order("tag_id")
-          .order("membership_id")
-          .range(a, b),
+          .maybeSingle(),
+      ),
+      loaded(
+        supabase
+          .from("rota_tags")
+          .select("id, name, colour")
+          .eq("organisation_id", org)
+          .order("name"),
+      ),
+      loaded(
+        fetchAll((a, b) =>
+          supabase
+            .from("rota_tag_members")
+            .select("tag_id, membership_id")
+            .eq("organisation_id", org)
+            .order("tag_id")
+            .order("membership_id")
+            .range(a, b),
+        ),
       ),
       listTeam(ws),
     ]);

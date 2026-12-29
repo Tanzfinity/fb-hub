@@ -3,6 +3,7 @@
 import type { ActionResult } from "@/core/action-result";
 import { invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { parseWindow } from "./notice";
+import { loaded } from "@/lib/supabase/loaded";
 
 /**
  * The business's shift notice window (organisation-wide, like the other rota settings:
@@ -19,11 +20,13 @@ export async function saveNoticeWindow(_: ActionResult, fd: FormData) {
     async ({ ws, supabase, t }) => {
       const hours = parseWindow(fd.get("windowHours"));
       if (hours === null) return invalidInput();
-      const { data: existing } = await supabase
-        .from("rota_settings")
-        .select("organisation_id")
-        .eq("organisation_id", ws.organisation.id)
-        .maybeSingle();
+      const { data: existing } = await loaded(
+        supabase
+          .from("rota_settings")
+          .select("organisation_id")
+          .eq("organisation_id", ws.organisation.id)
+          .maybeSingle(),
+      );
       const { error } = existing
         ? await supabase
             .from("rota_settings")

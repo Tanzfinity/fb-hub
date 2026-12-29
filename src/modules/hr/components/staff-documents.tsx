@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
+import { Alert, Badge } from "@/components/ui/feedback";
 import { listTeam } from "@/core/people";
 import { can, type Workspace } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
@@ -41,10 +41,15 @@ export async function StaffDocuments({
   if (!self && !verified) return null;
 
   const supabase = await createClient();
-  const [{ data }, team] = await Promise.all([
+  const [{ data, error }, team] = await Promise.all([
     supabase.rpc("hr_documents_list", { p_membership: membershipId }),
     manage ? listTeam(ws) : [],
   ]);
+  if (error) {
+    // A failed read is said: "nothing here" would look like a missing right-to-work check.
+    const tl = await getTranslations("departmentLimits");
+    return <Alert tone="danger">{tl("loadFailed")}</Alert>;
+  }
   const docs = (data ?? []) as StaffDocument[];
   const today = londonToday();
 

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { formatPence } from "@/core/money";
+import { Alert } from "@/components/ui/feedback";
 import { getCurrentProperty } from "@/core/properties";
 import { can, type Workspace } from "@/core/tenancy";
 import { addDays, londonToday } from "@/core/time";
@@ -32,6 +33,11 @@ export async function WeeklyCost({ ws }: { ws: Workspace }) {
     clocking ? supabase.rpc("labour_cost_actual", args) : null,
   ]);
   const t = await getTranslations("app.dashboard.weeklyCost");
+  // A failed read is said, never shown as £0.
+  if (rota.error || actual?.error) {
+    const tl = await getTranslations("departmentLimits");
+    return <Alert tone="danger">{tl("loadFailed")}</Alert>;
+  }
   const sum = (
     rows: { cost_pence: number; work_date: string }[] | null | undefined,
     upTo?: string,

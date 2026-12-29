@@ -14,6 +14,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { formatPence } from "@/core/money";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
@@ -127,35 +128,43 @@ export default async function EventPage({
     readerOptions,
     menuList,
   ] = await Promise.all([
-    supabase
-      .from("ev_events")
-      .select(EVENT_COLUMNS)
-      .eq("id", eventId)
-      .eq("organisation_id", org)
-      .maybeSingle(),
-    supabase
-      .from("ev_tasks")
-      .select("id, title, due_on, assignee_id, done_at, done_by")
-      .eq("event_id", eventId)
-      .eq("organisation_id", org)
-      .order("due_on")
-      .order("id"),
-    supabase
-      .from("ev_sheet_versions")
-      .select("version, change_note, issued_by, issued_at")
-      .eq("event_id", eventId)
-      .eq("organisation_id", org)
-      .order("version", { ascending: false }),
-    managesAny
-      ? supabase
-          .from("ev_event_details")
-          .select(
-            "contact_name, company, phone, email, quoted_total_pence, deposit_pence, deposit_due_on, deposit_paid_on, sales_notes",
-          )
-          .eq("event_id", eventId)
-          .eq("organisation_id", org)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
+    loaded(
+      supabase
+        .from("ev_events")
+        .select(EVENT_COLUMNS)
+        .eq("id", eventId)
+        .eq("organisation_id", org)
+        .maybeSingle(),
+    ),
+    loaded(
+      supabase
+        .from("ev_tasks")
+        .select("id, title, due_on, assignee_id, done_at, done_by")
+        .eq("event_id", eventId)
+        .eq("organisation_id", org)
+        .order("due_on")
+        .order("id"),
+    ),
+    loaded(
+      supabase
+        .from("ev_sheet_versions")
+        .select("version, change_note, issued_by, issued_at")
+        .eq("event_id", eventId)
+        .eq("organisation_id", org)
+        .order("version", { ascending: false }),
+    ),
+    loaded(
+      managesAny
+        ? supabase
+            .from("ev_event_details")
+            .select(
+              "contact_name, company, phone, email, quoted_total_pence, deposit_pence, deposit_due_on, deposit_paid_on, sales_notes",
+            )
+            .eq("event_id", eventId)
+            .eq("organisation_id", org)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
     managesAny
       ? supabase
           .from("ev_sheet_lines")
@@ -186,10 +195,12 @@ export default async function EventPage({
   const invoicer = can(here, "events.invoices");
   const canAttachMenu = manager || can(here, "events.menu");
   const [{ data: location }, { data: space }] = await Promise.all([
-    supabase.from("locations").select("name").eq("id", e.location_id).maybeSingle(),
-    e.space_id
-      ? supabase.from("ev_spaces").select("name").eq("id", e.space_id).maybeSingle()
-      : Promise.resolve({ data: null }),
+    loaded(supabase.from("locations").select("name").eq("id", e.location_id).maybeSingle()),
+    loaded(
+      e.space_id
+        ? supabase.from("ev_spaces").select("name").eq("id", e.space_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
   ]);
   const d = (details.data ?? null) as Details | null;
   const draft = (lines.data ?? []) as SheetLine[];

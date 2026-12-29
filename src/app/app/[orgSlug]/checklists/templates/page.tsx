@@ -11,6 +11,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatTime } from "@/core/time";
@@ -50,18 +51,22 @@ export default async function TemplatesPage({
     { data: locations },
     { data: departments, error: departmentsError },
   ] = await Promise.all([
-    supabase
-      .from("checklist_templates")
-      .select(
-        "id, name, category, frequency, weekdays, due_time, location_id, department_id, archived_at, current_version_id",
-      )
-      .eq("organisation_id", ws.organisation.id)
-      .order("name"),
-    supabase
-      .from("checklist_template_versions")
-      .select("id, version_no")
-      .eq("organisation_id", ws.organisation.id),
-    supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+    loaded(
+      supabase
+        .from("checklist_templates")
+        .select(
+          "id, name, category, frequency, weekdays, due_time, location_id, department_id, archived_at, current_version_id",
+        )
+        .eq("organisation_id", ws.organisation.id)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("checklist_template_versions")
+        .select("id, version_no")
+        .eq("organisation_id", ws.organisation.id),
+    ),
+    loaded(supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id)),
     supabase.from("departments").select("id, name").eq("organisation_id", ws.organisation.id),
   ]);
   const versionNo = new Map((versions ?? []).map((v) => [v.id, v.version_no]));

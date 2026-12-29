@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/feedback";
 import { signOut } from "@/app/(auth)/actions";
 import { requireUser } from "@/core/auth";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { OnboardingForm } from "./onboarding-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OnboardingPage() {
   await requireUser("/onboarding");
   const supabase = await createClient();
-  const { data: allowed } = await supabase.rpc("can_create_organisation");
+  const { data: allowed } = await loaded(supabase.rpc("can_create_organisation"));
   const t = await getTranslations("access.pending");
   return (
     <div

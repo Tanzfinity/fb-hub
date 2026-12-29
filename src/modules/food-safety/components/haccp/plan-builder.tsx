@@ -60,6 +60,7 @@ export function PlanBuilder({
   orgSlug,
   planId,
   versionId,
+  savedAt,
   initial,
   equipment,
   cleaningTasks,
@@ -71,6 +72,8 @@ export function PlanBuilder({
   orgSlug: string;
   planId: string;
   versionId: string;
+  /** When the draft was last saved, as this page showed it. */
+  savedAt: string;
   initial: HaccpDraft;
   equipment: Target[];
   cleaningTasks: Target[];
@@ -86,6 +89,8 @@ export function PlanBuilder({
   const [draft, setDraft] = useState<HaccpDraft>(initial);
   // One steady key per step, in the order of the steps, so an open row stays open when it moves.
   const [rows, setRows] = useState(() => initial.steps.map((_, i) => ({ key: i, isNew: false })));
+  // Moves on only with this builder's own saves, not when the page is refreshed underneath.
+  const seen = useRef(savedAt);
   const [dirty, setDirty] = useState(false);
   const [errors, setErrors] = useState<DraftError[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -127,7 +132,8 @@ export function PlanBuilder({
   function save() {
     setMessage(null);
     startTransition(async () => {
-      const result = await saveDraft({ orgSlug, versionId, draft });
+      const result = await saveDraft({ orgSlug, versionId, seen: seen.current, draft });
+      if (result.seen) seen.current = result.seen;
       if (result.status === "success") {
         setDirty(false);
         setErrors([]);
@@ -155,7 +161,14 @@ export function PlanBuilder({
 
   function publish() {
     startTransition(async () => {
-      const result = await publishVersion({ orgSlug, versionId, draft, reviewDueOn: reviewDate });
+      const result = await publishVersion({
+        orgSlug,
+        versionId,
+        seen: seen.current,
+        draft,
+        reviewDueOn: reviewDate,
+      });
+      if (result.seen) seen.current = result.seen;
       dialog.current?.close();
       if (result.status === "success") {
         setDirty(false);

@@ -8,6 +8,7 @@ import { can } from "@/core/tenancy";
 import { uuidSchema } from "@/core/schemas";
 
 import { HANDOVER_KINDS, SEVERITIES } from "./constants";
+import { loaded } from "@/lib/supabase/loaded";
 
 const NS = "handovers";
 
@@ -130,19 +131,23 @@ export async function convertItemToTask(_: ActionResult, fd: FormData) {
     if (!ws.enabledModules.has("tasks")) throw new ActionError(t("errors.tasksOff"));
     const id = uuidSchema.safeParse(fd.get("itemId"));
     if (!id.success) return invalidInput();
-    const { data: item } = await supabase
-      .from("handover_items")
-      .select("id, body, severity, kind, converted_task_id, handover_id")
-      .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
+    const { data: item } = await loaded(
+      supabase
+        .from("handover_items")
+        .select("id, body, severity, kind, converted_task_id, handover_id")
+        .eq("id", id.data)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    );
     if (!item || item.converted_task_id) return invalidInput();
-    const { data: handover } = await supabase
-      .from("handovers")
-      .select("location_id")
-      .eq("id", item.handover_id)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
+    const { data: handover } = await loaded(
+      supabase
+        .from("handovers")
+        .select("location_id")
+        .eq("id", item.handover_id)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    );
     if (!handover) return invalidInput();
 
     const { data: task, error } = await supabase
