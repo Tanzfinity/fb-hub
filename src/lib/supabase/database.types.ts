@@ -4324,6 +4324,17 @@ export type Database = {
         Returns: string;
       };
       hr_remove_successor: { Args: { p_id: string }; Returns: undefined };
+      hr_partner_allow: { Args: { p_org: string; p_kind: string; p_connection: string | null; p_dir: string | null; p_key: string | null; p_allowed: boolean }; Returns: undefined };
+      hr_partner_bring_in: { Args: { p_org: string; p_kind: string; p_business: string; p_batch: string | null; p_rows: Json }; Returns: Json };
+      hr_partner_decide: { Args: { p_ids: string[]; p_accept: boolean; p_benefit?: string | null }; Returns: Json };
+      hr_partner_disconnect: { Args: { p_connection: string }; Returns: undefined };
+      hr_partner_file: { Args: { p_org: string; p_kind: string; p_source: string; p_again?: boolean }; Returns: Json };
+      hr_partner_history: { Args: { p_org: string }; Returns: Json };
+      hr_partner_inbox: { Args: { p_org: string }; Returns: Json };
+      hr_partner_send: { Args: { p_connection: string; p_source: string | null; p_again?: boolean }; Returns: string };
+      hr_partner_send_again: { Args: { p_batch: string }; Returns: number };
+      hr_partner_sources: { Args: { p_org: string }; Returns: Json };
+      hr_partners: { Args: { p_org: string }; Returns: Json };
       hr_benefits: { Args: { p_org: string }; Returns: Json };
       hr_my_benefits: { Args: { p_org: string }; Returns: Json };
       hr_save_benefit: { Args: { p_org: string; p_id: string | null; p_seen: string | null; p_payload: Json }; Returns: string };

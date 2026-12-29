@@ -179,7 +179,7 @@ export const mockJobBoard = createMockProvider({
   key: "mock_job_board",
   kind: "job_board",
   capabilities: sends,
-  comeIn: (b, today) => [
+  comeIn: (b, today): Record<string, string>[] => [
     { vacancy_ref: vacancy(b), advert_state: "live", advert_on: today },
     { vacancy_ref: vacancy(b), ...madeUpApplicant },
   ],

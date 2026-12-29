@@ -5,6 +5,7 @@ import { ConnectionsSection } from "@/components/integrations/connections-sectio
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { EmptyState } from "@/components/ui/feedback";
 import { ListRows } from "@/components/ui/list-row";
+import { HrConnectionsLink } from "@/modules/hr/partners/components/hr-connections-link";
 import { getIntegrationOverview } from "@/core/integrations/queries";
 import { can, getWorkspace } from "@/core/tenancy";
 import { listMyProperties } from "@/core/properties";
@@ -88,6 +89,7 @@ export default async function IntegrationsPage({
           )}
         </ListRows>
       ) : null}
+      <HrConnectionsLink ws={ws} />
       {overview ? (
         <ConnectionsSection
           orgSlug={slug}

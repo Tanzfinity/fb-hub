@@ -55,6 +55,13 @@ const ACTIONS = [
   "purge_growing",
   "view_successors",
   "save_successors",
+  "partner_fields",
+  "partner_send",
+  "partner_file",
+  "partner_file_in",
+  "partner_accept",
+  "partner_disconnect",
+  "view_partner_inbox",
 ] as const;
 
 /** Who looked at or changed personal details and pay, and when (audit.view, after two-step sign-in). */

@@ -13,6 +13,7 @@ import { listTeam } from "@/core/people";
 import { formatDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { getHrWorkspace } from "@/modules/hr/access";
+import { HrConnectionsLink } from "@/modules/hr/partners/components/hr-connections-link";
 import { holdRecords, releaseHold } from "@/modules/hr/setup/actions";
 import { KeepForm } from "@/modules/hr/setup/components/keep-form";
 import { SafeForm, type SafeSettings } from "@/modules/hr/setup/components/safe-form";
@@ -151,6 +152,7 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
           </BoxBody>
         </TintBox>
       </div>
+      <HrConnectionsLink ws={ws} />
       <TintBox
         heading="h2"
         tone="mauve"
