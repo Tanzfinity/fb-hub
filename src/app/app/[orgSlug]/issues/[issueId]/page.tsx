@@ -101,6 +101,13 @@ export default async function IssuePage({
   ]);
 
   const canUpdate = manager || issue.assigned_to === ws.user.id;
+  // What the form starts from: a save changes only what the person changed.
+  const issueWas = JSON.stringify({
+    status: issue.status,
+    severity: issue.severity,
+    assignedTo: issue.assigned_to ?? "",
+    resolutionNotes: issue.resolution_notes ?? "",
+  });
   const photoUrl = photo.data?.signedUrl ?? null;
 
   return (
@@ -203,11 +210,12 @@ export default async function IssuePage({
       </TintBox>
 
       {canUpdate ? (
-        <TintBox heading="h2" title={manager ? t("manageTitle") : t("ownerTitle")} tone="mauve">
-          <BoxBody>
-            <ActionForm action={updateIssue}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="issueId" value={issue.id} />
+        <ActionForm action={updateIssue} className="gap-6" errorInView>
+          <input type="hidden" name="orgSlug" value={slug} />
+          <input type="hidden" name="issueId" value={issue.id} />
+          <input type="hidden" name="issueWas" value={issueWas} />
+          <TintBox heading="h2" title={manager ? t("manageTitle") : t("ownerTitle")} tone="mauve">
+            <BoxBody>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="issue-status">{t("form.status")}</Label>
@@ -261,20 +269,18 @@ export default async function IssuePage({
                 />
               </div>
               <SubmitButton className="self-start">{t("form.save")}</SubmitButton>
-            </ActionForm>
-          </BoxBody>
-        </TintBox>
+            </BoxBody>
+          </TintBox>
+          {recoveryOn ? (
+            <RecoveryPanel
+              saved={recovery}
+              handledByName={recovery ? displayName(people, recovery.handled_by) : ""}
+            />
+          ) : null}
+        </ActionForm>
       ) : (
         <Alert tone="info">{t("staffFollowUp")}</Alert>
       )}
-      {recoveryOn ? (
-        <RecoveryPanel
-          orgSlug={slug}
-          issueId={issue.id}
-          saved={recovery}
-          handledByName={recovery ? displayName(people, recovery.handled_by) : ""}
-        />
-      ) : null}
       <p className="text-muted-foreground text-sm">{t("disclaimer")}</p>
     </div>
   );

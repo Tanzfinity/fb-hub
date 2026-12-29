@@ -3,7 +3,7 @@
 -- and two-step sign-in, reaches only the people who work there. Every public hr_, pay_ and payroll
 -- function is in the list below; L1 fails when a new one is missing, so that the rule is not forgotten.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (18/18)". Development database only.
+-- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (21/21)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -81,6 +81,14 @@ declare
     'hr_save_letter_template', '(select ''x'' from public.hr_save_letter_template(%1$L, ''A template'', ''contract'', ''{"title": "Contract", "employer": "Hotel A"}''))',
     'hr_paths', 'public.hr_paths(%1$L)', 'hr_save_position', '(select ''x'' from public.hr_save_position(%1$L, (public.hr_paths(%1$L) -> ''positions'' -> 0 ->> ''id'')::uuid, ''{}'', ''{}''))');
   p1 uuid; p2 uuid;
+  -- Speak up, cases and accidents (20270117020100 to …0400). No list of people here: another rule decides.
+  -- The stricter case rule (L19): only a named handler, at the case's property. Every function: hr_cases_test, hr_cases_silence_test.
+  by_case text[] := '{hr_case,hr_case_add_file,hr_case_add_handler,hr_case_add_note,hr_case_add_person,hr_case_hold,hr_case_message,hr_case_open,
+    hr_case_open_file,hr_case_remove_file,hr_case_remove_handler,hr_case_remove_person,hr_case_remove_step,hr_case_save_step,hr_case_update,hr_cases_list}';
+  -- The writer's own report, by account or by code; any member may write (hr_speak_up_test).
+  by_writer text[] := '{hr_my_pages,hr_my_reports,hr_report_by_code,hr_report_choose_reader,hr_report_reply,hr_speak_up,hr_speak_up_readers}';
+  -- Where the accident happened, as guests have no property (L20). Any member may write one down (hr_accidents_test).
+  by_place text[] := '{hr_accident,hr_accident_prompts,hr_accidents_list,hr_add_accident,hr_my_accidents,hr_report_accident,hr_save_accident}';
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
@@ -173,7 +181,8 @@ begin
 
   -- L1 Every hr_, pay_ and payroll function is checked below.
   select string_agg(distinct p.proname, ', ') into v from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'public' and p.proname ~ '^(hr|pay|payroll)_' and not calls || lists || own || whole ? p.proname;
+  where n.nspname = 'public' and p.proname ~ '^(hr|pay|payroll)_' and not calls || lists || own || whole ? p.proname
+    and p.proname <> all (by_case || by_writer || by_place);
   if v is null then npass := npass + 1; else fails := fails || ('L1 not in this suite: ' || v); end if;
 
   -- L2-L7 One person's record, function by function.
@@ -283,9 +292,46 @@ begin
   q := pg_temp.as_user(uh, format('select (s -> ''people'')::text || (s -> ''readers'')::text from public.hr_setup(%L) s', org));
   if v = '' and q = '[][]' then npass := npass + 1; else fails := fails || ('L18 whole business:' || v || ' ' || q); end if;
 
+  -- L19 Cases: HR of the hotel, named as a handler of three cases. The case's property counts, not where the people in it work.
+  insert into public.role_permissions (organisation_id, role_id, permission_key) values (org, r_hr, 'hr.cases');
+  v := '';
+  for who in select * from (values (loc, m1, true, 'ok'), (loc, m2, true, 'ok'), (loc2, m1, true, 'ERR:P0002'), (null, m1, true, 'ERR:P0002'), (loc, m1, false, 'ERR:P0002')) x(l, about, named, expected) loop
+    insert into private.hr_cases (organisation_id, location_id, kind, origin, opened_on) values (org, who.l, 'grievance', 'handler', d) returning id into m;
+    insert into private.hr_case_people (case_id, organisation_id, role, user_id, name) select m, org, 'about', x.user_id, 'A person' from public.memberships x where x.id = who.about;
+    if who.named then insert into private.hr_case_handlers (case_id, organisation_id, user_id, name, does, added_on, shown_from) values (m, org, uh, 'HR', 'handles', d, d); end if;
+    q := pg_temp.try_as(uh, format('select public.hr_case(%L)', m)) || pg_temp.try_as(uo, format('select public.hr_case(%L)', m));
+    if q <> who.expected || 'ERR:P0002' then v := v || ' ' || q; end if;
+  end loop;
+  if v = '' then npass := npass + 1; else fails := fails || ('L19 cases:' || v); end if;
+
+  -- L20 Accidents: those at the hotel, whoever was hurt; none at the inn.
+  v := '';
+  for who in select * from (values (loc, u2, 'okok'), (loc2, u1, 'ERR:P0002ok')) x(l, hurt, expected) loop
+    insert into private.hr_accidents (organisation_id, location_id, happened_on, happened_at, place, at_work, person_user, person_name, person_job, what_happened, injury, entered_on)
+    values (org, who.l, d - 1, '10:00', 'Cellar', true, who.hurt, 'A person', 'Porter', 'A slip', 'A bruise', d) returning id into m;
+    q := pg_temp.try_as(uh, format('select public.hr_accident(%L)', m)) || pg_temp.try_as(uo, format('select public.hr_accident(%L)', m));
+    if q <> who.expected or (pg_temp.as_user(uh, format('select public.hr_accidents_list(%L)', org)) like '%' || m || '%') <> (who.l = loc) then v := v || ' ' || q; end if;
+  end loop;
+  if v = '' then npass := npass + 1; else fails := fails || ('L20 accidents:' || v); end if;
+
+  -- L21 Another business: its case, accident and people answer word for word as ones that don't exist.
+  insert into private.hr_cases (organisation_id, location_id, kind, origin, opened_on) values (org, loc, 'grievance', 'handler', d) returning id into m;
+  select id into mh from private.hr_accidents where organisation_id = org limit 1;
+  v := '';
+  foreach q in array array['hr_case(%1$L)', 'hr_case_add_note(%1$L, ''A note'')', 'hr_case_add_handler(%1$L, %3$L, ''helps'')', 'hr_case_add_person(%1$L, ''{"role": "witness", "name": "A person"}'')',
+      'hr_case_message(%1$L, ''Hello'')', 'hr_case_hold(%1$L, ''A claim'')', 'hr_case_update(%1$L, ''{"state": "closed"}'')', 'hr_case_save_step(%1$L, null, ''{"title": "A step"}'')',
+      'hr_case_add_file(%1$L, ''A file'', ''x'')', 'hr_case_remove_handler(%1$L, %3$L)', 'hr_accident(%2$L)', 'hr_save_accident(%2$L, 1, ''{"place": "Cellar"}'')'] loop
+    if pg_temp.as_user(uz, 'select public.' || format(q, m, mh, uh) || '::text') is distinct from
+       pg_temp.as_user(uz, 'select public.' || format(q, gen_random_uuid(), gen_random_uuid(), gen_random_uuid()) || '::text')
+       or pg_temp.as_user(uz, 'select public.' || format(q, m, mh, uh) || '::text') not like 'ERR:P0002%' then
+      v := v || ' ' || q || '=' || pg_temp.as_user(uz, 'select public.' || format(q, m, mh, uh) || '::text');
+    end if;
+  end loop;
+  if v = '' then npass := npass + 1; else fails := fails || ('L21 same answer:' || v); end if;
+
   if cardinality(fails) > 0 then
     raise exception 'HR PROPERTY LIMITS TESTS FAILED (% passed): %', npass, array_to_string(fails, ' || ');
   end if;
-  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/18)', npass;
+  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/21)', npass;
 end
 $t$;

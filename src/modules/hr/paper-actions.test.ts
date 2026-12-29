@@ -67,6 +67,7 @@ describe("who may", () => {
     ["save a template", () => letters.saveLetterTemplate({}, form({ letterId: ID, name: "Chef" }))],
     ["give the statement", () => union.giveStatement({}, form({ person: ID, how: "app" }))],
     ["change keeping times", () => setup.saveKeepingTimes({}, form({ seen: "0" }))],
+    ["change who reads reports", () => setup.saveSafeToSpeak({}, form({ seen: "0" }))],
     ["keep records", () => setup.holdRecords({}, form({ person: ID, reason: "claim" }))],
     ["add the policies", () => addPolicyPack({}, form({}))],
   ])("%s: nobody without the permission, nobody with the module off", async (_, act) => {
@@ -159,7 +160,12 @@ describe("the union statement", () => {
 
 describe("HR set-up", () => {
   const f = { seen: "3", months_right_to_work: "24", now_right_to_work: "36" };
-  const same = { months_contracts: "72", now_contracts: "72" };
+  const same = Object.fromEntries(
+    ["contracts", "accidents", "cases"].flatMap((k) => [
+      [`months_${k}`, "72"],
+      [`now_${k}`, "72"],
+    ]),
+  );
   it("a shorter time has to be understood first", async () => {
     const r = await setup.saveKeepingTimes({}, form({ ...f, ...same }));
     expect(r.message).toBe(messages.hr.setup.errors.shorter);
@@ -168,7 +174,33 @@ describe("HR set-up", () => {
     expect(state.rpc).toHaveBeenCalledWith("hr_save_setup", {
       p_org: "org-1",
       p_seen: 3,
-      p_payload: { retention: { right_to_work: 24, contracts: 72 } },
+      p_payload: { retention: { right_to_work: 24, contracts: 72, accidents: 72, cases: 72 } },
+    });
+  });
+
+  it("Safe to speak sends every choice, a cleared one too", async () => {
+    await setup.saveSafeToSpeak(
+      {},
+      form({
+        seen: "2",
+        outsideName: "",
+        outsidePhone: "",
+        dpiaCases: "2026-12-20",
+        dpiaAccidents: "",
+        cases: "on",
+      }),
+    );
+    expect(state.rpc).toHaveBeenCalledWith("hr_save_setup", {
+      p_org: "org-1",
+      p_seen: 2,
+      p_payload: {
+        report_readers: [],
+        outside_name: "",
+        outside_phone: "",
+        reports_without_name: false,
+        dpia: { cases: "2026-12-20", accidents: "" },
+        parts: { cases: true, accidents: false },
+      },
     });
   });
 });

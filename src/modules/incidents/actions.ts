@@ -3,8 +3,14 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
-import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
-import { can } from "@/core/tenancy";
+import {
+  ActionError,
+  invalidInput,
+  runAction,
+  throwDbError,
+  type Translate,
+} from "@/core/server-action";
+import { can, requirePermission } from "@/core/tenancy";
 import {
   FOOD_CATEGORIES,
   INCIDENT_KINDS,
@@ -12,7 +18,7 @@ import {
   INCIDENT_STATUSES,
   isOwnPhotoPath,
 } from "./constants";
-import { recoverySchema } from "./guest/schema";
+import { recoveryKey, recoverySchema } from "./guest/schema";
 
 const NS = "incidents";
 
@@ -92,7 +98,49 @@ const updateSchema = z.object({
   resolutionNotes: z.string().trim().max(2000).default(""),
 });
 
-/** Managers change status, priority and owner; the owner can change status and notes. */
+/** What the page showed, so that a save changes only what the person changed. */
+const shownSchema = z.object({
+  status: z.string(),
+  severity: z.string(),
+  assignedTo: z.string(),
+  resolutionNotes: z.string(),
+});
+/** A form sends line ends as CRLF, whatever was stored. */
+const lines = (text: string) => text.replace(/\r\n/g, "\n").trim();
+function shownIssue(value: FormDataEntryValue | null) {
+  if (typeof value !== "string") return null;
+  try {
+    return shownSchema.safeParse(JSON.parse(value)).data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** "Putting it right" from the form: null when nobody changed it, else checked and ready to save. */
+function changedRecovery(fd: FormData, t: Translate) {
+  if (!fd.has("recoveryWas")) return null;
+  const text = (name: string) => String(fd.get(name) ?? "");
+  const typed = {
+    area: text("area"),
+    cause: text("cause"),
+    recovery: fd.getAll("recovery").map(String),
+    cost: text("cost"),
+    outcome: text("outcome"),
+  };
+  if (recoveryKey(typed) === fd.get("recoveryWas")) return null;
+  const parsed = recoverySchema.safeParse({ issueId: fd.get("issueId"), ...typed });
+  if (parsed.success) return parsed.data;
+  throw new ActionError(
+    parsed.error.issues.some((i) => i.path[0] === "cost")
+      ? t("guest.costInvalid")
+      : t("guest.unfinished"),
+  );
+}
+
+/**
+ * Managers change status, priority and owner; the owner can change status and notes. On a guest
+ * complaint, a manager's one save also records how it was put right, first: resolving needs it.
+ */
 export async function updateIssue(_: ActionResult, fd: FormData) {
   return runAction(fd, { namespace: NS, module: "incidents" }, async ({ ws, supabase, t }) => {
     const parsed = updateSchema.safeParse({
@@ -104,28 +152,53 @@ export async function updateIssue(_: ActionResult, fd: FormData) {
     });
     if (!parsed.success) return invalidInput();
     const d = parsed.data;
+    const manager = can(ws, "incidents.manage");
+    if (fd.has("recoveryWas")) requirePermission(ws, "incidents.manage");
+    const recovery = changedRecovery(fd, t);
+
+    const was = shownIssue(fd.get("issueWas"));
     const patch: {
-      status: string;
-      resolution_notes: string | null;
+      status?: string;
+      resolution_notes?: string | null;
       severity?: string;
       assigned_to?: string | null;
-    } = { status: d.status, resolution_notes: d.resolutionNotes || null };
-    if (can(ws, "incidents.manage")) {
-      if (d.severity) patch.severity = d.severity;
-      patch.assigned_to = d.assignedTo;
+    } = {};
+    if (d.status !== was?.status) patch.status = d.status;
+    if (!was || lines(d.resolutionNotes) !== lines(was.resolutionNotes))
+      patch.resolution_notes = d.resolutionNotes || null;
+    if (manager) {
+      if (d.severity && d.severity !== was?.severity) patch.severity = d.severity;
+      if (!was || (d.assignedTo ?? "") !== was.assignedTo) patch.assigned_to = d.assignedTo;
     }
-    const { data, error } = await supabase
-      .from("incident_reports")
-      .update(patch)
-      .eq("id", d.issueId)
-      .eq("organisation_id", ws.organisation.id)
-      .select("id");
-    if (error?.code === "23514" && error.message === "guest_recovery_required") {
-      throw new ActionError(t("guest.needsRecovery"));
+
+    if (recovery) {
+      const { error } = await supabase.rpc("guest_recovery_save", {
+        p_incident: recovery.issueId,
+        p_area: recovery.area,
+        p_cause: recovery.cause,
+        p_recovery: recovery.recovery,
+        p_cost_pence: recovery.cost,
+        p_outcome: recovery.outcome,
+      });
+      if (error?.code === "22023") throw new ActionError(t("guest.notGuest"));
+      if (error) await throwDbError(error);
     }
-    if (error) await throwDbError(error);
-    if (!data?.length) return invalidInput();
-    return { message: d.status === "resolved" ? t("resolvedNotice") : t("updated") };
+    if (Object.keys(patch).length > 0) {
+      const { data, error } = await supabase
+        .from("incident_reports")
+        .update(patch)
+        .eq("id", d.issueId)
+        .eq("organisation_id", ws.organisation.id)
+        .select("id");
+      if (error?.code === "23514" && error.message === "guest_recovery_required") {
+        throw new ActionError(t(manager ? "guest.needsRecovery" : "guest.needsManager"));
+      }
+      if (error) await throwDbError(error);
+      if (!data?.length) return invalidInput();
+    } else if (recovery) {
+      return { message: t("guest.saved") };
+    }
+    return { message: patch.status === "resolved" ? t("resolvedNotice") : t("updated") };
   });
 }
 
@@ -147,42 +220,6 @@ export async function takeIssue(_: ActionResult, fd: FormData) {
       if (error) await throwDbError(error);
       if (!data?.length) return invalidInput();
       return { message: t("taken") };
-    },
-  );
-}
-
-/** "Putting it right": how a guest complaint or request was put right, and what it cost (managers). */
-export async function saveGuestRecovery(_: ActionResult, fd: FormData) {
-  return runAction(
-    fd,
-    { namespace: NS, module: "incidents", permissions: ["incidents.manage"] },
-    async ({ supabase, t }) => {
-      const parsed = recoverySchema.safeParse({
-        issueId: fd.get("issueId"),
-        area: fd.get("area"),
-        cause: fd.get("cause"),
-        recovery: fd.getAll("recovery"),
-        cost: fd.get("cost") ?? "",
-        outcome: fd.get("outcome"),
-      });
-      if (!parsed.success) {
-        if (parsed.error.issues.some((i) => i.path[0] === "cost")) {
-          throw new ActionError(t("guest.costInvalid"));
-        }
-        return invalidInput();
-      }
-      const d = parsed.data;
-      const { error } = await supabase.rpc("guest_recovery_save", {
-        p_incident: d.issueId,
-        p_area: d.area,
-        p_cause: d.cause,
-        p_recovery: d.recovery,
-        p_cost_pence: d.cost,
-        p_outcome: d.outcome,
-      });
-      if (error?.code === "22023") throw new ActionError(t("guest.notGuest"));
-      if (error) await throwDbError(error);
-      return { message: t("guest.saved") };
     },
   );
 }

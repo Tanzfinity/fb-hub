@@ -118,7 +118,7 @@ describe("the menus", () => {
         "HR & Payroll",
         "Rota and time: Rota, Week plan, Rota set-up, Shift notice, Clock in and out, My requests, Timesheets, Team requests, Leave and absence, Absence report",
         "Team: Staff, New starters, Onboarding steps, Contracts and hours, HR documents, Joiners and leavers",
-        "Growing and listening: Goals and reviews, Skills matrix, Qualifications",
+        "Growing and listening: Goals and reviews, Skills matrix, Qualifications, Cases",
         "Pay and plans: Pay & payroll, Sickness cost, HR access log, HR set-up",
       ],
       [
@@ -181,6 +181,7 @@ describe("the menus", () => {
     ["/staff/onboarding", ["staff"], ["staff.manage"]],
     ["/staff/joiners-leavers", ["staff"], ["people.manage"]],
     ["/staff/documents", ["staff", "hr_pay"], ["hr.view"]],
+    ["/staff/cases", ["staff", "hr_pay"], ["hr.cases"]],
     ["/rota/people", ["rota"], ["rota.manage"]],
     ["/rota/notice", ["rota"], ["rota.manage"]],
     ["/staff/goals", ["staff", "hr_pay"], ["staff.reviews", "hr.view"]],

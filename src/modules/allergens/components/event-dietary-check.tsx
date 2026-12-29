@@ -3,7 +3,7 @@ import Link from "@/components/ui/link";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
-import type { Workspace } from "@/core/tenancy";
+import { can, type Workspace } from "@/core/tenancy";
 import type { AllergenKey } from "../constants";
 import { loadCheckDishes, loadMenus } from "../data";
 import { dietaryCheck, type DietaryLine } from "../dietary-check";
@@ -61,12 +61,14 @@ export async function EventDietaryCheck({
       ) : !menus.length ? (
         <p className="text-sm">
           {t("eventCheck.noMenus")}{" "}
-          <Link
-            className="font-semibold underline"
-            href={`/app/${ws.organisation.slug}/allergens/menus`}
-          >
-            {t("eventCheck.openMenus")}
-          </Link>
+          {can(ws, "allergens.manage") || can(ws, "allergens.approve") ? (
+            <Link
+              className="font-semibold underline"
+              href={`/app/${ws.organisation.slug}/allergens/menus`}
+            >
+              {t("eventCheck.openMenus")}
+            </Link>
+          ) : null}
         </p>
       ) : (
         <>

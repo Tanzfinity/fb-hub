@@ -17,6 +17,7 @@ export function ActionForm({
   children,
   className,
   hideSuccess = false,
+  errorInView = false,
   onSuccess,
   autoComplete,
 }: {
@@ -24,6 +25,8 @@ export function ActionForm({
   children: React.ReactNode;
   className?: string;
   hideSuccess?: boolean;
+  /** For a long form: brings the error, above the fields, back on screen. */
+  errorInView?: boolean;
   /** Called after a successful submit (client components only), e.g. to clear controlled inputs. */
   onSuccess?: () => void;
   /** "off" also stops a browser putting old answers back into a reloaded page. */
@@ -47,7 +50,11 @@ export function ActionForm({
     >
       {state.status === "error" && state.message ? (
         <Alert tone="danger" key={state.at}>
-          {state.message}
+          {errorInView ? (
+            <span ref={(text) => text?.scrollIntoView({ block: "center" })}>{state.message}</span>
+          ) : (
+            state.message
+          )}
         </Alert>
       ) : null}
       {state.status === "success" && state.message && !hideSuccess && !notice ? (

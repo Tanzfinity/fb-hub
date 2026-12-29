@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getHrWorkspace } from "@/modules/hr/access";
 import { holdRecords, releaseHold } from "@/modules/hr/setup/actions";
 import { KeepForm } from "@/modules/hr/setup/components/keep-form";
+import { SafeForm, type SafeSettings } from "@/modules/hr/setup/components/safe-form";
 import {
   GrowingChoicesBox,
   type GrowingChoices,
@@ -30,8 +31,10 @@ type Setup = {
   version: number;
   can_edit: boolean;
   retention: KeepRule[];
-  settings: GrowingChoices;
+  settings: GrowingChoices & SafeSettings;
   positions: { id: string; name: string }[];
+  speak_up_on: boolean;
+  people: { membership_id: string; name: string }[];
 };
 type Hold = {
   id: string;
@@ -86,6 +89,24 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
           {t("readOnly")}
         </Alert>
       )}
+      {s.can_edit ? (
+        <TintBox
+          heading="h2"
+          tone="cream"
+          title={t("safe.title")}
+          description={s.speak_up_on ? t("safe.on") : t("safe.off")}
+        >
+          <BoxBody>
+            <SafeForm
+              key={s.version}
+              orgSlug={slug}
+              version={s.version}
+              settings={s.settings}
+              people={s.people}
+            />
+          </BoxBody>
+        </TintBox>
+      ) : null}
       <TintBox heading="h2" tone="peach" title={t("keep")} description={t("keepHint")}>
         <BoxBody>
           <KeepForm

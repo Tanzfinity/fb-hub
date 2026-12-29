@@ -192,7 +192,9 @@ export default async function CashFlowPage({
           setupHref={(step) => `${base}/setup${query({ step })}#${step}`}
           planHref={(id) => `${base}${query({ plan: id })}`}
           addPlan={`${base}${query({ new: "plan" })}`}
-          download={<DownloadMenu quiet href={`${base}/download${query({})}`} name={t("title")} />}
+          download={
+            <DownloadMenu quiet atRight href={`${base}/download${query({})}`} name={t("title")} />
+          }
         />
       ) : null}
       <p className="text-muted-foreground text-sm">

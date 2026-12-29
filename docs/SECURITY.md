@@ -160,7 +160,7 @@ _Last updated: 01/12/2026_
 - **Approved time (29/12/2026):** `reopen_timesheet_entry()` is the only way to change it: `pay.manage` with an `aal2` session, a property in reach, never the caller's own time, and a reason. The approved times and break are kept in `time_entry_reopenings` (read by time managers in reach and by the person, written by the function only) and the person is told. `time_corrections_test.sql` 31/31.
 - **Encryption:** NI numbers are encrypted with pgcrypto `pgp_sym_encrypt` using a random key stored in Supabase Vault (`hr_field_key`, created by the migration, never in the repository). `private.hr_key()` is not executable by any client role. The database is also encrypted at rest by Supabase.
 - **Logging:** every view or change of someone else's record, every full NI reveal, pay view, pay change and payroll export is written to `private.hr_access_log`. The log stores the action and field-change flags, never values.
-- **MFA:** Supabase Auth TOTP (free). Enrolment at `/account/security`; challenge at `/verify`; sign-in redirects to `/verify` when the person has a verified factor. The server reads `aal` from the verified session token; the database checks the same claim. Removing a factor requires an `aal2` session (Supabase rule). Recovery for a lost phone is a support process (no recovery codes in Supabase TOTP).
+- **MFA:** Supabase Auth TOTP (free). Enrolment at `/account/security`; challenge at `/verify`; sign-in redirects to `/verify` when the person has a verified factor. The server reads `aal` from the verified session token; the database checks the same claim. Removing a factor requires an `aal2` session (Supabase rule). A person can have up to three named devices, and an owner with only one is asked to add a second (29/12/2026, not live yet). There are no recovery codes in Supabase TOTP, so losing every device is a support process.
 - **Not stored:** bank details, health/sickness data, other special category data, documents (documents are deferred).
 - Tests: `supabase/tests/hr_pay_test.sql` — 12/12; `e2e/stage-i.spec.ts`.
 
@@ -505,6 +505,26 @@ Each point was first shown to fail in a test, then fixed.
 - `hr_add_document()` refuses a right-to-work document without date, method and a checker of the same business. `checked_by` is a user id, set from the membership on the server.
 - `private.leaving_reasons` has RLS on, no policies and no grants. `set_member_dates()` writes it after the checks it already made; `member_dates_list()` reads it with the same rule (`people.manage`, every permission of the person's role, in reach, never yourself). It is not on `memberships`, which colleagues may read, and not in the audit log.
 - `staff_turnover()` gives three counts for the people the caller manages (`staff.view`). Suites: `hr_documents_overview_test.sql`, `leaving_test.sql`.
+
+## 1ax. Letters, statements and holds (29/12/2026; not live yet)
+
+- Letters, statements and holds are private tables reached only through functions; managing them needs `hr.view` and two-step sign-in, only for people at the caller's properties (`private.hr_can_person`, `private.rls_hr_people`); changing HR set-up also needs all properties. Nobody prepares or sends their own letter.
+- A sent letter's text cannot change; it has a fingerprint, and the typed name, time and fingerprint are stored at signing. Signing needs a sign-in within the last 10 minutes, checked in the database. The password goes from the browser to Supabase on a separate session, never through our server.
+- Notices and Action Centre rows say only that there is a letter.
+
+## 1az. Cases, Speak up and accidents (29/12/2026; not live yet)
+
+- **One gate for each case** (`private.hr_can_open_case`): listed as a handler, still has `hr.cases`, two-step sign-in and the property, and not named in the case. "No such case" and "not for you" are the same answer. Nothing goes to the audit log or the HR access log; each case keeps its own.
+- **Reports without a name** store no user, device or time. Only the hash of the code is kept. The hosting company's technical logs can still show that an account used Speak up and when; the page says so.
+- **Notices** say only "Something new for you to read".
+- **Not prevented:** a second account under another name, a handler telling somebody, the writer's own words, direct database access (the text is not encrypted separately).
+- A new function that returns people, counts or logs must be added to `hr_cases_silence_test.sql`.
+
+## 1ay. Faults, out-of-date saves and refusals (29/12/2026; not live yet)
+
+- **Two anonymous functions** (`record_app_fault`, `health`), because a page can fail before anybody signs in. The first only adds a fault, with limits, and keeps no personal details or addresses with codes; nobody but a platform admin reads them (`admin_faults`). The second answers only whether the database is there.
+- **Out-of-date saves** of allergens and controlled documents are refused in the database, not only on the page.
+- **Same answer:** a person or staff document of another business is "not found", in the same words as one that does not exist (`same_answer_test.sql`).
 
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.

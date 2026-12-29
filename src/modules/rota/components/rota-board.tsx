@@ -62,6 +62,7 @@ import { moreItem } from "./more-item";
 import { MoreMenu, MoreSection } from "./more-menu";
 import { NoticeButton } from "./notice-button";
 import { headButton } from "./head-button";
+import { publishButton } from "../publish-state";
 import { RotaHead } from "./rota-head";
 import { DayWeather } from "@/components/weather/day-weather";
 import type { DayWeather as DayWeatherData } from "@/core/weather";
@@ -1280,6 +1281,12 @@ export function RotaBoard(props: RotaBoardProps) {
 
   const pub = props.publish;
   const toPublish = pub ? pub.drafts + pub.changed + pub.removed : 0;
+  const publish = publishButton({
+    toPublish,
+    published: pub?.published ?? 0,
+    dirty,
+    locked: props.locked,
+  });
   const revert = () => {
     if (!pub || !confirm(tb("revertConfirm", pub))) return;
     startRevert(async () => {
@@ -1334,12 +1341,11 @@ export function RotaBoard(props: RotaBoardProps) {
             "bg-foreground text-background hover:bg-foreground/90 border-transparent font-semibold disabled:opacity-60",
           )}
           disabled={dirty || toPublish === 0 || props.locked}
-          title={
-            dirty ? tb("saveFirst") : toPublish ? tb("changesBadge", { n: toPublish }) : undefined
-          }
+          aria-describedby={publish.wait ? "publish-wait" : undefined}
+          title={toPublish && !publish.wait ? tb("changesBadge", { n: toPublish }) : undefined}
           onClick={() => setPublishing(true)}
         >
-          {toPublish ? tb("publishRota") : t("allPublished")}
+          {publish.label === "publish" ? tb("publishRota") : t("allPublished")}
         </button>
       </>
     ) : null;
@@ -1484,6 +1490,11 @@ export function RotaBoard(props: RotaBoardProps) {
                 {props.head.more}
               </MoreMenu>
             </>
+          }
+          hint={
+            manager && pub && publish.wait ? (
+              <span id="publish-wait">{tb(`wait.${publish.wait}`)}</span>
+            ) : undefined
           }
           departments={props.head.departments}
           notices={headNotices}
@@ -2194,10 +2205,11 @@ export function RotaBoard(props: RotaBoardProps) {
           role="region"
           aria-label={tb("saveBar")}
           className={cn(
-            "border-border bg-surface z-50 flex flex-wrap items-center gap-2 rounded-lg border p-3 shadow-lg",
+            "border-border bg-surface flex flex-wrap items-center gap-2 rounded-lg border p-3 shadow-lg",
+            // Above the full-screen board; on the page, under open menus (z-40) and over the header.
             full
-              ? "fixed inset-x-3 bottom-3"
-              : "sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] md:bottom-3",
+              ? "fixed inset-x-3 bottom-3 z-50"
+              : "sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-35 md:bottom-3",
           )}
         >
           <span className="text-sm font-semibold">{tb("unsavedCount", { n: summary.total })}</span>

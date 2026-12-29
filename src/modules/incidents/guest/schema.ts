@@ -30,4 +30,14 @@ export const recoverySchema = z.object({
   cost,
   outcome: z.enum(GUEST_OUTCOMES),
 });
+/** The fields of "Putting it right" as one text, to tell whether anybody changed them. */
+export function recoveryKey(r: {
+  area: string;
+  cause: string;
+  recovery: string[];
+  cost: string;
+  outcome: string;
+}): string {
+  return JSON.stringify([r.area, r.cause, [...r.recovery].sort(), r.cost.trim(), r.outcome]);
+}
 export type RecoveryInput = z.infer<typeof recoverySchema>;

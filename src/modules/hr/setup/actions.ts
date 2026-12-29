@@ -38,6 +38,46 @@ export async function saveKeepingTimes(_: ActionResult, fd: FormData) {
   });
 }
 
+/** Who reads reports, reports without a name, and the switches of cases and accidents with their DPIA dates. */
+export async function saveSafeToSpeak(_: ActionResult, fd: FormData) {
+  return runAction(fd, OPTIONS, async ({ ws, supabase, t }) => {
+    const day = z.union([z.literal(""), z.iso.date()]);
+    const parsed = z
+      .object({
+        seen: z.coerce.number().int().min(0),
+        readers: z.array(z.uuid()).max(20),
+        outsideName: z.string().trim().max(80),
+        outsidePhone: z.string().trim().max(30),
+        dpiaCases: day,
+        dpiaAccidents: day,
+      })
+      .safeParse({
+        seen: fd.get("seen"),
+        readers: fd.getAll("readers"),
+        outsideName: fd.get("outsideName"),
+        outsidePhone: fd.get("outsidePhone"),
+        dpiaCases: fd.get("dpiaCases"),
+        dpiaAccidents: fd.get("dpiaAccidents"),
+      });
+    if (!parsed.success) return invalidInput();
+    const p = parsed.data;
+    const { error } = await supabase.rpc("hr_save_setup", {
+      p_org: ws.organisation.id,
+      p_seen: p.seen,
+      p_payload: {
+        report_readers: p.readers,
+        outside_name: p.outsideName,
+        outside_phone: p.outsidePhone,
+        reports_without_name: fd.get("nameless") === "on",
+        dpia: { cases: p.dpiaCases, accidents: p.dpiaAccidents },
+        parts: { cases: fd.get("cases") === "on", accidents: fd.get("accidents") === "on" },
+      },
+    });
+    if (error) await throwDbError(error);
+    return { message: t("safe.saved") };
+  });
+}
+
 export async function holdRecords(_: ActionResult, fd: FormData) {
   return runAction(fd, OPTIONS, async ({ supabase, t }) => {
     const parsed = z
