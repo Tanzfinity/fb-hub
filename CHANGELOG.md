@@ -16,6 +16,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Tips** shared to the penny by hours, equally or by points, with a record for each worker. With an independent tronc the app works out nothing.
 - **Benefits:** what is offered and who joined.
 - Migrations `20270117040100` to `20270117040500`. Rollback: `docs/rollback/2027-01-17-hr-pay.sql`.
+- **After an independent check (migrations `20270117042510` to `20270117042540`):** somebody who works at two properties is paid once when each property has its own file. Making a file again over the same days needs a tick. The payroll checks say what a file leaves out. The record of tips follows section 27J of the Employment Rights Act.
 
 ## HR: growing (29/12/2026, not live yet)
 

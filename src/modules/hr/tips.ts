@@ -62,18 +62,26 @@ export function readTroncList(
   rows.forEach((cells, line) => {
     const words = cells.map((c) => c.trim()).filter(Boolean);
     if (!words.length) return;
-    const amount = words.map(penceOf).findLast((x, i) => x !== null && i > 0) ?? null;
+    const sums = words.map(penceOf);
+    const at = sums.findLastIndex((x, i) => x !== null && i > 0);
+    const amount = sums[at] ?? null;
     if (amount === null) {
       // the first line may be headings
       if (line > 0) unknown.push(words.join(" "));
       return;
     }
-    const byNumber = people.filter((p) => words.some((w) => same(p.payroll_id, w)));
+    // An amount can look like somebody else's payroll number.
+    const who = words.filter((_, i) => i !== at);
+    const byNumber = people.filter((p) => who.some((w) => same(p.payroll_id, w)));
     const hits = byNumber.length
       ? byNumber
-      : people.filter((p) => words.some((w) => same(p.person, w)));
+      : people.filter((p) => who.some((w) => same(p.person, w)));
     const hit = hits[0];
-    if (hits.length !== 1 || !hit || found.has(hit.membership_id)) unknown.push(words.join(" "));
+    // Their own number stands where the amount should be, and there is another figure.
+    const unclear =
+      !!hit && same(hit.payroll_id, words[at]!) && sums.some((x, i) => x !== null && i !== at);
+    if (hits.length !== 1 || !hit || unclear || found.has(hit.membership_id))
+      unknown.push(words.join(" "));
     else found.set(hit.membership_id, amount);
   });
   return { found, unknown };
@@ -85,7 +93,7 @@ export const monthName = (day: string) =>
     new Date(`${day.slice(0, 7)}-01T00:00:00Z`),
   );
 
-/** This month ("2026-12") and the ones before it, newest first. */
+/** This month ("2026-12") and the ones before it, newest first. A tips record is for months that are over: `.slice(1)`. */
 export function lastMonths(today: string, count: number, notBefore = ""): string[] {
   const [y = 0, m = 1] = today.split("-").map(Number);
   return Array.from({ length: count }, (_, i) =>

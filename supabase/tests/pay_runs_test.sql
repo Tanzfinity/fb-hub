@@ -89,7 +89,7 @@ begin
   run2 := q::uuid;
   k := pg_temp.as_user(uo, format('select public.pay_run(%L)', run2))::jsonb;
   if (select string_agg(x ->> 'full_name' || (x ->> 'bonus_pence'), ',' order by x ->> 'full_name') from jsonb_array_elements(k -> 'rows') x where x ->> 'bonus_pence' <> '0') = 'Ada One15000,Cy Three20000' then npass := npass + 1; else fails := fails || ('W2 in the file: ' || coalesce((k -> 'rows')::text, '(null)')); end if;
-  q := pg_temp.as_user(uo, format('select public.pay_make_run(%L, %L, %L, null, null)', org, mon, mend - 1));
+  q := pg_temp.as_user(uo, format('select public.pay_make_run(%L, %L, %L, null, null, true)', org, mon, mend - 1));
   k := pg_temp.as_user(uo, format('select public.pay_run(%L)', q))::jsonb;
   if (select sum((x ->> 'bonus_pence')::int) from jsonb_array_elements(k -> 'rows') x) = 0 and (select count(*) from private.pay_run_items where source_id in (b1, b2) and live) = 2 then npass := npass + 1; else fails := fails || ('W2 other period: ' || coalesce((k -> 'rows')::text, '(null)')); end if;
   j := pg_temp.as_user(uo, format('select public.pay_runs(%L)', org))::jsonb;
@@ -134,7 +134,7 @@ begin
   if q like 'ERR:P0001%Load the page again%' then npass := npass + 1; else fails := fails || ('W7 old page: ' || coalesce((q)::text, '(null)')); end if;
 
   -- W8 Properties: pay for the hotel reaches its own file only, never the one of the whole business or the inn; one-step sign-in and others nothing.
-  q := pg_temp.as_user(up, format('select public.pay_make_run(%L, %L, %L, %L, null)', org, mon, mend, loc));
+  q := pg_temp.as_user(up, format('select public.pay_make_run(%L, %L, %L, %L, null, true)', org, mon, mend, loc));
   j := pg_temp.as_user(up, format('select public.pay_runs(%L)', org))::jsonb;
   if q not like 'ERR%' and jsonb_array_length(j) = 1 and j -> 0 ->> 'id' = q and (j -> 0 ->> 'yours')::boolean and (select bool_and(x <> m3) from private.pay_runs z, unnest(z.members) x where z.id::text = q) then npass := npass + 1; else fails := fails || ('W8 own property: ' || coalesce((q || j::text)::text, '(null)')); end if;
   run2 := q::uuid;

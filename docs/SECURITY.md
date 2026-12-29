@@ -536,6 +536,7 @@ Each point was first shown to fail in a test, then fixed.
 - Amounts are in no notice and no HR access log entry.
 - A payroll file is written, replaced and taken back under one lock for the business. Taking back a downloaded file needs a tick that nobody was paid from it.
 - Somebody with `hr.approve` sees the current rate of a person when they decide a pay change.
+- `pay_file_overlap` needs `pay.manage`, two-step sign-in and the property. Notice `hr.approval_off` goes to the other approvers when the second person is switched off.
 
 ## 1bc. Surveys and questions to HR (29/12/2026; not live yet)
 
