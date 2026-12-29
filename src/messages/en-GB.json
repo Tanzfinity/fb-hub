@@ -9589,7 +9589,8 @@
           "setup": {
             "title": "Add rooms and equipment (managers)",
             "body": "Open <b>Spa</b>, <b>Spa settings</b>, then <b>Rooms and equipment</b> <m>1</m>. Select <b>Add a room</b> for each one. Open a room <m>2</m> to set how many guests it holds <m>3</m>: 2 for a couples room, more for a thermal suite. Lower down, add shared equipment and how many you have.",
-            "alt": "Spa settings, with Rooms and equipment, the Rose Suite and its number of guests highlighted."
+            "alt": "Spa settings, with Rooms and equipment, the Rose Suite and its number of guests highlighted.",
+            "tip": "<b>Treatments</b>, <b>Packages</b> and <b>Spa settings</b> open only for a role with the permission <b>Set up spa rooms, treatments, forms, the DPIA sign-off and retention</b>. The standard Department Manager role does not have it."
           },
           "hours": {
             "title": "Set opening hours (managers)",
