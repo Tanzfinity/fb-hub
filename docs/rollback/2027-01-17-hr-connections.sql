@@ -1,4 +1,4 @@
--- Taventra Hub · Roll back of HR Stage H "Connections to other companies" (20270117080100 to 20270117080400).
+-- Taventra Hub · Roll back of HR Stage H "Connections to other companies" (20270117080100 to 20270117080400, and the review's 20270117085010 to 20270117085030).
 -- Put the app back to its earlier version first: the new screens call these functions. Run from the top: the last migration comes off first.
 -- What is lost: which details were allowed and by whom, the history of what was sent (counts only), and whatever waits to be accepted.
 -- HR connections are deleted, with their credentials: disconnect them in the app first, so that nothing of theirs stays in Vault.
@@ -10,6 +10,9 @@ begin
   end if;
 end;
 $$;
+
+-- 20270117085030_hr_partner_old_batches, 20270117085020_hr_partner_one_answer and 20270117085010_hr_partner_given_before only replaced
+-- functions that are dropped below, so they need nothing of their own.
 
 -- 20270117080400_hr_partner_inbox and 20270117080300_hr_partner_outbox
 create or replace function private.integration_purge()

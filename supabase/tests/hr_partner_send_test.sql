@@ -133,7 +133,7 @@ begin
   if jsonb_array_length(j -> 'lines') = 1 and j -> 'lines' -> 0 -> 'data' ->> 'name' = 'Ada One' and not j -> 'lines' -> 0 -> 'data' ? 'ni_number' and j::text !~ 'AB123456C' and (select answer_code from private.hr_partner_outbox where batch_id = b2 and membership_id = m2) = 'no_payroll_number' then npass := npass + 1; else fails := fails || ('O4 field ' || j::text); end if;
   perform pg_temp.r(uh, format('select public.pay_take_back_run(%L, true)', run_next));
   j := pg_temp.srv(format('select public.hr_partner_batch(%L)', run))::jsonb;
-  if j -> 'lines' = '[]' and (select state || answer_code from private.hr_partner_outbox where batch_id = b2 and membership_id = m1) = 'cancelledgone' then npass := npass + 1; else fails := fails || ('O4 file ' || j::text); end if;
+  if j -> 'lines' = '[]' and (select state || answer_code from private.hr_partner_outbox where batch_id = b2 and membership_id = m1) = 'no_answergone' then npass := npass + 1; else fails := fails || ('O4 file ' || j::text); end if;
   perform pg_temp.srv(format('select public.integration_finish_run(%L, ''succeeded'', 0, 0, 0, 0, null, null)', run));
 
   -- O4 The switches and the module are asked again at the moment of sending.
