@@ -162,7 +162,7 @@ begin
   -- An invitation from Gamma, and an ordinary add by somebody who runs Beta and Gamma.
   perform pg_temp.mv_as(ug);
   set local role authenticated;
-  perform public.create_invitation(org, (select email::text from public.profiles where id = us[1]), r_team, lg, encode(sha256(convert_to(tok || '1', 'UTF8')), 'hex'), '{}');
+  perform public.create_invitation(org, 'mv-' || substr(us[1]::text, 1, 8) || '-' || sfx || '@example.test', r_team, lg, encode(sha256(convert_to(tok || '1', 'UTF8')), 'hex'), '{}');
   reset role;
   perform pg_temp.mv_as(us[1]);
   set local role authenticated;
@@ -235,12 +235,12 @@ begin
   perform public.delete_member(ms[11], null);
   perform public.delete_member(ms[12], null);
   perform public.delete_member(ms[6], null);
-  perform public.create_invitation(org, (select email::text from public.profiles where id = us[6]), r_team, la, encode(sha256(convert_to(tok || '6', 'UTF8')), 'hex'), array[da]);
+  perform public.create_invitation(org, 'mv-' || substr(us[6]::text, 1, 8) || '-' || sfx || '@example.test', r_team, la, encode(sha256(convert_to(tok || '6', 'UTF8')), 'hex'), array[da]);
   reset role;
   perform pg_temp.mv_as(ub);
   set local role authenticated;
   for n in 11..12 loop
-    perform public.create_invitation(org, (select email::text from public.profiles where id = us[n]), r_team, lb, encode(sha256(convert_to(tok || n, 'UTF8')), 'hex'), array[bar]);
+    perform public.create_invitation(org, 'mv-' || substr(us[n]::text, 1, 8) || '-' || sfx || '@example.test', r_team, lb, encode(sha256(convert_to(tok || n, 'UTF8')), 'hex'), array[bar]);
   end loop;
   reset role;
   foreach n in array array[6, 11, 12] loop
