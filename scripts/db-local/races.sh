@@ -22,6 +22,9 @@
 #   R19 two people record different prices         R20 a deposit is given back as another says it is kept
 #   R21 a credit note is issued as another says the deposit is kept, and R22 the other way round: never both
 #   R23 two people type the tips of a company for two days: both stay; R24 for the same day: one amount, the last
+#   R25 two people make one payroll file: one file, with the bonus once        R26 two make files of different periods: the bonus is in one
+#   R27 a bonus is changed while a file with it is made: the file has the amount it had, and the change is refused
+#   R28 two people agree to one pay change: one rate       R29 two people confirm the tips of a month: once
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -285,8 +288,32 @@ got="select string_agg(pence::text, ' ' order by on_day) from private.fin_compan
 race "R23 two people type the tips of a company for two days" "$o1" "$(tips 100 9)" "$o2" "$(tips 200 5)" "$got" "100 200"
 race "R24 two people type them for the same day" "$o1" "$(tips 300 5)" "$o2" "$(tips 400 5)" "$got" "100 400"
 
+q "insert into public.organisation_modules (organisation_id, module_key) values ('$org', 'rota'), ('$org', 'time_attendance'), ('$org', 'hr_pay') on conflict do nothing;
+   insert into public.memberships (organisation_id, user_id, role_id) select '$org', '$p', id from public.roles where organisation_id = '$org' and key = 'team_member' on conflict do nothing" >/dev/null
+mp="$(q "select id from public.memberships where organisation_id = '$org' and user_id = '$p'")"
+q "insert into public.employee_assignments (organisation_id, membership_id, location_id) values ('$org', '$mp', '$loc') on conflict do nothing;
+   insert into private.pay_rates (organisation_id, membership_id, pay_type, amount_pence, effective_from) values ('$org', '$mp', 'hourly', 1500, '2025-01-01');
+   insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status, break_minutes_override)
+     values ('$org', '$loc', '$mp', '2026-03-02 09:00Z', '2026-03-02 14:00Z', 'manager', 'approved', 0)" >/dev/null
+bonus() { q "insert into private.pay_requests (organisation_id, membership_id, kind, pay_type, pence, from_on, reason, state) values ('$org', '$mp', '$1', $2, 5000, '2026-03-05', 'Race test', '$3') returning id"; }
+make() { echo "select public.pay_make_run('$org', '2026-03-01', '$1', null, null)"; }
+got="select (select count(*) from private.pay_runs where organisation_id = '$org' and state = 'made') || ' ' || (select coalesce(sum(pence), 0) from private.pay_run_items where organisation_id = '$org' and live)"
+b1="$(bonus bonus null approved)"
+race "R25 two people make one payroll file" "$o1" "$(make 2026-03-31)" "$o2" "$(make 2026-03-31)" "$got" "1 5000"
+q "$(as "$o1") select public.pay_take_back_run((select (x ->> 'id')::uuid from jsonb_array_elements(public.pay_runs('$org')) x where x ->> 'state' = 'made'), true)" >/dev/null
+race "R26 two people make files of different periods" "$o1" "$(make 2026-03-30)" "$o2" "$(make 2026-03-29)" "$got" "2 5000"
+for i in 1 2; do q "$(as "$o1") select public.pay_take_back_run((select (x ->> 'id')::uuid from jsonb_array_elements(public.pay_runs('$org')) x where x ->> 'state' = 'made' limit 1), true)" >/dev/null; done
+race "R27 a bonus is changed while a file with it is made" "$o1" "$(make 2026-03-28)" "$o2" "select public.pay_change_request('$b1', 1, 9000, current_date, 'Race test')" "$got || ' ' || (select pence || state from private.pay_requests where id = '$b1')" "1 5000 5000approved"
+r1="$(bonus rate "'hourly'" waiting)"
+race "R28 two people agree to one pay change" "$o1" "select public.pay_decide('$r1', 1, 'approve')" "$o2" "select public.pay_decide('$r1', 1, 'approve')" "select count(*) from private.pay_rates where membership_id = '$mp' and amount_pence = 5000" 1
+q "insert into private.hr_settings (organisation_id, tips_by, tips_way) values ('$org', 'we', 'equal') on conflict (organisation_id) do update set tips_by = 'we', tips_way = 'equal'" >/dev/null
+t1="$(q "$(as "$o1") select public.pay_tips_start('$org', '$loc', '2026-03-01', 777)" | tail -1)"
+basis="$(q "$(as "$o1") select public.pay_tips_period('$t1') ->> 'basis'" | tail -1)"
+confirm="select public.pay_tips_save('$t1', 1, '{\"pence\": 777, \"basis\": \"$basis\", \"shares\": [{\"membership_id\": \"$mp\", \"pence\": 777}]}', true)"
+race "R29 two people confirm the tips of a month" "$o1" "$confirm" "$o2" "$confirm" "select (select state || version from private.tip_periods where id = '$t1') || ' ' || (select sum(pence) from private.tip_shares where period_id = '$t1')" "confirmed2 777"
+
 if ((fails > 0)); then
-  echo "$fails of 24 checks failed" >&2
+  echo "$fails of 29 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (24/24)"
+echo "RACE CHECKS PASSED (29/29)"

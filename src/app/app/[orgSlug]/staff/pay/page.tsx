@@ -34,6 +34,8 @@ import {
   loadPayroll,
   loadPayrollChecks,
 } from "@/modules/hr/payroll";
+import { KeptFiles, MakeFile } from "@/modules/hr/components/pay-files";
+import { extrasCount, type PayRunItem, type PayWaiting } from "@/modules/hr/pay-run";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.payPage");
@@ -64,11 +66,16 @@ export default async function PayPage({
         title={t("payPage.title")}
         description={t("payPage.description")}
         actions={
-          ws.enabledModules.has("rota") ? (
+          <>
             <Button asChild variant="secondary">
-              <Link href={`${self}/sickness`}>{t("sickness.link")}</Link>
+              <Link href={`${self}/bands`}>{t("payPage.bands")}</Link>
             </Button>
-          ) : null
+            {ws.enabledModules.has("rota") ? (
+              <Button asChild variant="secondary">
+                <Link href={`${self}/sickness`}>{t("sickness.link")}</Link>
+              </Button>
+            ) : null}
+          </>
         }
       />
       <WorkforceTabs ws={ws} />
@@ -91,7 +98,7 @@ export default async function PayPage({
   const showExport = sp.run === "1" && ws.enabledModules.has("time_attendance");
 
   const supabase = await createClient();
-  const [team, { properties }, current, payroll, checks] = await Promise.all([
+  const [team, { properties }, current, payroll, checks, kept, waiting] = await Promise.all([
     listTeam(ws),
     getCurrentProperty(ws),
     // Reading the rates is recorded in the HR access log, so only when they are shown.
@@ -100,7 +107,16 @@ export default async function PayPage({
       : Promise.resolve({ data: null }),
     showExport ? loadPayroll(supabase, ws, from, to, loc || null) : null,
     showExport ? loadPayrollChecks(supabase, ws, from, to, loc || null) : null,
+    view === "payroll" ? supabase.rpc("pay_runs", { p_org: ws.organisation.id }) : null,
+    showExport
+      ? supabase.rpc("pay_extras_waiting", {
+          p_org: ws.organisation.id,
+          p_to: to,
+          p_location: loc || null,
+        })
+      : null,
   ]);
+  const runs = kept?.data as unknown as PayRunItem[] | null | undefined;
   const blocking = (checks?.checks ?? []).filter((c) => c.severity === "block");
   const warnings = (checks?.checks ?? []).filter((c) => c.severity === "warn");
   const tc = t as unknown as (k: string, v?: Record<string, string | number>) => string;
@@ -115,7 +131,6 @@ export default async function PayPage({
   const MIN_WAGE_KEYS = new Set(["below_minimum", "min_wage_no_dob", "apprentice_year"]);
   const showsMinWage = [...blocking, ...warnings].some((c) => MIN_WAGE_KEYS.has(c.key));
   const rate = new Map((current.data ?? []).map((r) => [r.membership_id, r]));
-  const query = new URLSearchParams({ from, to, ...(loc ? { location: loc } : {}) }).toString();
 
   return (
     <div className="flex flex-col gap-6">
@@ -364,15 +379,33 @@ export default async function PayPage({
                       {t("checks.blockedHint")}
                     </p>
                   ) : (
-                    <Button asChild variant="secondary" className="self-start">
-                      <a href={`${self}/export?${query}`} download>
-                        {t("payroll.csv")}
-                      </a>
-                    </Button>
+                    <MakeFile
+                      orgSlug={ws.organisation.slug}
+                      from={from}
+                      to={to}
+                      loc={loc}
+                      runs={runs ?? null}
+                      waiting={(waiting?.data ?? null) as unknown as PayWaiting | null}
+                    />
                   )}
                 </>
               ) : (
-                <EmptyState title={t("payroll.empty")} />
+                <>
+                  <EmptyState title={t("payroll.empty")} />
+                  {/* A bonus or tips can still be paid when nobody has hours. */}
+                  {extrasCount(waiting?.data as unknown as PayWaiting | null) &&
+                  !blocking.length &&
+                  !checks?.error ? (
+                    <MakeFile
+                      orgSlug={ws.organisation.slug}
+                      from={from}
+                      to={to}
+                      loc={loc}
+                      runs={runs ?? null}
+                      waiting={waiting?.data as unknown as PayWaiting}
+                    />
+                  ) : null}
+                </>
               )
             ) : null}
             <p className="text-muted-foreground text-sm">{t("payroll.disclaimer")}</p>
@@ -382,6 +415,7 @@ export default async function PayPage({
           </CardContent>
         </Card>
       ) : null}
+      {view === "payroll" ? <KeptFiles base={self} runs={runs ?? null} /> : null}
     </div>
   );
 }

@@ -20,6 +20,7 @@ import {
   GrowingChoicesBox,
   type GrowingChoices,
 } from "@/modules/staff/growing/components/choices-form";
+import { PayForm } from "@/modules/hr/setup/components/pay-form";
 import { KEEP_BUILT, type KeepKind, type KeepRule } from "@/modules/hr/setup/keep";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,10 +32,13 @@ type Setup = {
   version: number;
   can_edit: boolean;
   retention: KeepRule[];
-  settings: GrowingChoices & SafeSettings;
+  settings: GrowingChoices &
+    SafeSettings & { pay_second_person: boolean; tips_by: string | null; tips_way: string | null };
   positions: { id: string; name: string }[];
   speak_up_on: boolean;
   people: { membership_id: string; name: string }[];
+  /** The second person is switched off only by somebody who may approve. */
+  can_switch_approvals: boolean;
 };
 type Hold = {
   id: string;
@@ -126,6 +130,27 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
         choices={s.settings}
         positions={s.positions}
       />
+      <div id="pay" className="scroll-mt-24">
+        <TintBox
+          heading="h2"
+          tone="cream"
+          title={t("pay.title")}
+          description={t("pay.description")}
+        >
+          <BoxBody>
+            <PayForm
+              key={s.version}
+              orgSlug={slug}
+              version={s.version}
+              second={s.settings.pay_second_person}
+              tipsBy={s.settings.tips_by}
+              tipsWay={s.settings.tips_way}
+              canEdit={s.can_edit}
+              canSwitch={s.can_edit && (s.can_switch_approvals || !s.settings.pay_second_person)}
+            />
+          </BoxBody>
+        </TintBox>
+      </div>
       <TintBox
         heading="h2"
         tone="mauve"

@@ -11,6 +11,7 @@ import { formatDate, londonToday } from "@/core/time";
 import { assertLoaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
 import { saveHrDetails, setPayRate } from "../actions";
+import { AskPayForm } from "./ask-pay-form";
 import { RevealNi } from "./reveal-ni";
 
 type Personal = {
@@ -51,7 +52,7 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
   const payEditable = pay && !self && verified;
 
   const supabase = await createClient();
-  const [personalRes, historyRes, contractRes] = await Promise.all([
+  const [personalRes, historyRes, contractRes, secondRes] = await Promise.all([
     personalAllowed ? supabase.rpc("hr_get_personal", { p_membership: membershipId }) : null,
     payAllowed ? supabase.rpc("pay_history", { p_membership: membershipId }) : null,
     payAllowed
@@ -61,8 +62,9 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
           .eq("membership_id", membershipId)
           .maybeSingle()
       : null,
+    payEditable ? supabase.rpc("pay_second_person", { p_org: ws.organisation.id }) : null,
   ]);
-  assertLoaded(personalRes, historyRes, contractRes);
+  assertLoaded(personalRes, historyRes, contractRes, secondRes);
   const p = (personalRes?.data ?? null) as Personal | null;
   const history = historyRes?.data ?? [];
   // The rate in force today; a salary is costed for budgets at yearly ÷ 52 ÷ contracted hours.
@@ -276,7 +278,18 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
               // Only people who can read and set contracted hours are told they are missing.
               <p className="text-muted-foreground text-sm">{t("pay.salaryNoHours")}</p>
             ) : null}
-            {payEditable ? (
+            {payEditable && secondRes?.data === true ? (
+              <>
+                <h3 className="font-semibold">{t("pay.askTitle")}</h3>
+                <p className="text-muted-foreground text-sm">{t("pay.askHint")}</p>
+                <AskPayForm
+                  orgSlug={slug}
+                  kind="rate"
+                  membershipId={membershipId}
+                  today={londonToday()}
+                />
+              </>
+            ) : payEditable ? (
               <ActionForm action={setPayRate} className="grid gap-4 sm:grid-cols-2">
                 <input type="hidden" name="orgSlug" value={slug} />
                 <input type="hidden" name="membershipId" value={membershipId} />

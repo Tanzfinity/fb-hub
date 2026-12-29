@@ -41,10 +41,8 @@ export function KeepForm({
               id={`keep-${r.kind}`}
               label={t(`kinds.${r.kind}`)}
               hint={
-                r.by_law
-                  ? t(r.kind === "accidents" ? "leastAccidents" : "leastLaw", {
-                      time: words(r.least),
-                    })
+                r.by_law && r.kind !== "contracts"
+                  ? t(`law.${r.kind}`, { time: words(r.least) })
                   : t("least", { time: words(r.least) })
               }
             >

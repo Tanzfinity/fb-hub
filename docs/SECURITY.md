@@ -529,6 +529,13 @@ Each point was first shown to fail in a test, then fixed.
 - **One-to-ones and reviews** are read by the person and the manager who held them, not by another manager, a general manager or a new manager. A business can share them; that counts only for talks begun after it is switched on. Other managers see that a talk took place and when, never the words. After somebody leaves, HR reads them.
 - The HR log never names a plan or the person in a successor entry. Notices carry no content. Successor notes are deleted the night after somebody leaves.
 
+## 1bb. Payroll files, bonuses, tips and benefits (29/12/2026; not live yet)
+
+- Private tables, reached only by functions. `pay.manage` or `hr.approve` with two-step sign-in, and only people of one's own properties. Never one's own pay, nor one's own request.
+- Amounts are in no notice and no HR access log entry.
+- A payroll file is written, replaced and taken back under one lock for the business. Taking back a downloaded file needs a tick that nobody was paid from it.
+- Somebody with `hr.approve` sees the current rate of a person when they decide a pay change.
+
 ## 1ay. Faults, out-of-date saves and refusals (29/12/2026; not live yet)
 
 - **Two anonymous functions** (`record_app_fault`, `health`), because a page can fail before anybody signs in. The first only adds a fault, with limits, and keeps no personal details or addresses with codes; nobody but a platform admin reads them (`admin_faults`). The second answers only whether the database is there.

@@ -14,6 +14,8 @@ const OPTIONS = {
 
 export async function saveKeepingTimes(_: ActionResult, fd: FormData) {
   return runAction(fd, OPTIONS, async ({ ws, supabase, t }) => {
+    // Only the kinds that were on the page.
+    const kinds = KEEP_BUILT.filter((k) => fd.has(`months_${k}`));
     const parsed = z
       .object({
         seen: z.coerce.number().int().min(0),
@@ -22,12 +24,12 @@ export async function saveKeepingTimes(_: ActionResult, fd: FormData) {
       })
       .safeParse({
         seen: fd.get("seen"),
-        months: Object.fromEntries(KEEP_BUILT.map((k) => [k, fd.get(`months_${k}`)])),
-        now: Object.fromEntries(KEEP_BUILT.map((k) => [k, fd.get(`now_${k}`)])),
+        months: Object.fromEntries(kinds.map((k) => [k, fd.get(`months_${k}`)])),
+        now: Object.fromEntries(kinds.map((k) => [k, fd.get(`now_${k}`)])),
       });
     if (!parsed.success) return invalidInput();
     const { seen, months, now } = parsed.data;
-    const shorter = KEEP_BUILT.some((k) => (months[k] ?? 0) < (now[k] ?? 0));
+    const shorter = kinds.some((k) => (months[k] ?? 0) < (now[k] ?? 0));
     if (shorter && fd.get("understood") !== "on") throw new ActionError(t("errors.shorter"));
     const { error } = await supabase.rpc("hr_save_setup", {
       p_org: ws.organisation.id,
@@ -75,6 +77,36 @@ export async function saveSafeToSpeak(_: ActionResult, fd: FormData) {
     });
     if (error) await throwDbError(error);
     return { message: t("safe.saved") };
+  });
+}
+
+export async function savePayChoices(_: ActionResult, fd: FormData) {
+  return runAction(fd, OPTIONS, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({
+        seen: z.coerce.number().int().min(0),
+        by: z.enum(["", "we", "tronc"]),
+        way: z.enum(["hours", "equal", "points"]).optional(),
+      })
+      .safeParse({
+        seen: fd.get("seen"),
+        by: fd.get("tipsBy") ?? "",
+        way: fd.get("tipsWay") ?? undefined,
+      });
+    if (!parsed.success) return invalidInput();
+    const { seen, by, way } = parsed.data;
+    const { error } = await supabase.rpc("hr_save_setup", {
+      p_org: ws.organisation.id,
+      p_seen: seen,
+      p_payload: {
+        // Sent only when it could be changed: a disabled box looks like one that is off.
+        ...(fd.get("secondShown") ? { pay_second_person: fd.get("second") === "on" } : {}),
+        tips_by: by || null,
+        tips_way: by === "we" ? (way ?? "hours") : null,
+      },
+    });
+    if (error) await throwDbError(error);
+    return { message: t("pay.saved") };
   });
 }
 

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## HR: pay (29/12/2026, not live yet)
+
+- **Payroll files are kept:** they can be made again or taken back, and downloaded in the business's own columns. A bonus or a tip share is in one live file at most, so nobody is paid twice.
+- **Pay bands**, with the middle of what is paid. **Bonuses** always need a second person; pay changes need one if the business chooses.
+- **Tips** shared to the penny by hours, equally or by points, with a record for each worker. With an independent tronc the app works out nothing.
+- **Benefits:** what is offered and who joined.
+- Migrations `20270117040100` to `20270117040500`. Rollback: `docs/rollback/2027-01-17-hr-pay.sql`.
+
 ## HR: growing (29/12/2026, not live yet)
 
 - **Goals** for a person, a team or the business; **one-to-ones and reviews** that both sides read and add to; feedback; improvement plans with goals, help and dates.
