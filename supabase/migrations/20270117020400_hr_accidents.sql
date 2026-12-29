@@ -252,17 +252,19 @@ begin
 end;
 $$;
 
--- What the Me page links to: Speak up when it is on or something was sent, and records about the person.
+-- What Me and Report an issue link to: Speak up when it is on or something was sent, and accident records about the person.
 create function public.hr_my_pages(p_org uuid)
 returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if p_org is null or not private.is_org_member(p_org) or not private.module_enabled(p_org, 'hr_pay') then
-    return jsonb_build_object('speak_up', false, 'accidents', 0);
+    return jsonb_build_object('speak_up', false, 'speak_up_on', false, 'accidents_on', false, 'accidents', '[]'::jsonb);
   end if;
   return jsonb_build_object(
     'speak_up', private.hr_part_on(p_org, 'speak_up') or public.hr_my_reports(p_org) <> '[]'::jsonb,
-    'accidents', jsonb_array_length(public.hr_my_accidents(p_org)));
+    'speak_up_on', private.hr_part_on(p_org, 'speak_up'),
+    'accidents_on', private.hr_part_on(p_org, 'accidents'),          -- the form for a new accident asks more
+    'accidents', public.hr_my_accidents(p_org));
 end;
 $$;
 

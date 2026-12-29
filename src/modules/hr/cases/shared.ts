@@ -11,8 +11,7 @@ export const HANDLER_DOES = ["handles", "looks_into", "meeting", "appeal", "help
 export const PERSON_ROLES = ["about", "raised_by", "witness"] as const;
 export type CaseKind = (typeof CASE_KINDS)[number];
 export type HandlerDoes = (typeof HANDLER_DOES)[number];
-export type StepKey =
-  "received" | "answered" | "looked_into" | "meeting" | "decision" | "appeal";
+export type StepKey = "received" | "answered" | "looked_into" | "meeting" | "decision" | "appeal";
 
 export const CASE_FILES_BUCKET = "hr-case-files";
 export const CASE_FILE_MAX_BYTES = 10 * 1024 * 1024;
@@ -122,8 +121,7 @@ export function canMean(typed: string, name: string) {
 /** The people who can still be asked to read it: nobody it is about. */
 export function readersLeft(readers: readonly Reader[], about: readonly Named[]) {
   return readers.filter(
-    (r) =>
-      !about.some((p) => ("user_id" in p ? p.user_id === r.user_id : canMean(p.name, r.name))),
+    (r) => !about.some((p) => ("user_id" in p ? p.user_id === r.user_id : canMean(p.name, r.name))),
   );
 }
 

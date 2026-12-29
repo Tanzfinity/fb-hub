@@ -25,7 +25,7 @@ import { LegalLinksCard } from "@/components/legal/legal-links-card";
 import { getWorkspace } from "@/core/tenancy";
 import type { ModuleKey } from "@/core/modules";
 import { getCurrentProperty } from "@/core/properties";
-import { formatLongDate } from "@/core/time";
+import { formatDate, formatLongDate } from "@/core/time";
 import { MyRecord } from "./my-record";
 import { MyFirst90Days } from "./my-first-90-days";
 
@@ -44,21 +44,23 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
   const supabase = await createClient();
   const tr = await getTranslations("me.shiftReminders");
   const rota = ws.enabledModules.has("rota");
-  const [items, menus, { properties }, { data: birthday }, { data: notices }] = await Promise.all([
-    buildNavItems(ws),
-    loadMenus(ws),
-    getCurrentProperty(ws),
-    supabase
-      .from("birthdays")
-      .select("birth_day, birth_month")
-      .eq("membership_id", ws.membershipId)
-      .maybeSingle(),
-    supabase
-      .from("member_notification_settings")
-      .select("shift_reminders, push_off, quiet_from, quiet_to")
-      .eq("membership_id", ws.membershipId)
-      .maybeSingle(),
-  ]);
+  const [items, menus, { properties }, { data: birthday }, { data: notices }, { data: hrPages }] =
+    await Promise.all([
+      buildNavItems(ws),
+      loadMenus(ws),
+      getCurrentProperty(ws),
+      supabase
+        .from("birthdays")
+        .select("birth_day, birth_month")
+        .eq("membership_id", ws.membershipId)
+        .maybeSingle(),
+      supabase
+        .from("member_notification_settings")
+        .select("shift_reminders, push_off, quiet_from, quiet_to")
+        .eq("membership_id", ws.membershipId)
+        .maybeSingle(),
+      supabase.rpc("hr_my_pages", { p_org: ws.organisation.id }),
+    ]);
   const tns = await getTranslations("me.notifications");
   const tm = await getTranslations("app.menus");
   const looks = phoneLooks({ ...menus, raw: tm.raw });
@@ -77,6 +79,11 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       .slice(0, 2)
       .map((p) => p[0]?.toUpperCase())
       .join("") || "?";
+
+  const hr = hrPages as {
+    speak_up: boolean;
+    accidents: { id: string; happened_on: string; place: string }[];
+  } | null;
 
   // Your own staff record (with Workforce on) and two-step sign-in (not for guest sessions).
   const accountRows = [
@@ -98,6 +105,25 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
         fullTitle
       />
     ),
+    hr?.speak_up ? (
+      <ListRow
+        key="speak-up"
+        href={`/app/${ws.organisation.slug}/me/speak-up`}
+        title={t("speakUp")}
+        meta={t("speakUpHint")}
+        fullTitle
+      />
+    ) : null,
+    ...(hr?.accidents ?? []).map((a) => (
+      <ListRow
+        key={a.id}
+        href={`/app/${ws.organisation.slug}/issues/accidents/${a.id}`}
+        linkProps={{ prefetch: false }}
+        title={t("accident")}
+        meta={`${formatDate(a.happened_on)}, ${a.place}`}
+        fullTitle
+      />
+    )),
   ].filter(Boolean);
 
   // Staff phone app (board ST4, 18/12/2026): the pages without a tab of their own, first.

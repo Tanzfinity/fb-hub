@@ -14,14 +14,28 @@ const team = [
 
 describe("who can still read a report", () => {
   it("leaves out everybody it is about, chosen or typed in any way", () => {
-    expect(readersLeft(readers, [{ user_id: "a", name: "Amelia Hart" }]).map((r) => r.user_id)).toEqual(["j"]);
-    for (const name of ["amelia hart", " AMELIA ", "Hart", "Amélia Hart", "Amelia Hart (HR)", "Hart, Amelia"])
-      expect(readersLeft(readers, [{ name }]).map((r) => r.user_id), name).toEqual(["j"]);
+    expect(
+      readersLeft(readers, [{ user_id: "a", name: "Amelia Hart" }]).map((r) => r.user_id),
+    ).toEqual(["j"]);
+    for (const name of [
+      "amelia hart",
+      " AMELIA ",
+      "Hart",
+      "Amélia Hart",
+      "Amelia Hart (HR)",
+      "Hart, Amelia",
+    ])
+      expect(
+        readersLeft(readers, [{ name }]).map((r) => r.user_id),
+        name,
+      ).toEqual(["j"]);
     expect(readersLeft(readers, [{ name: "Amelia" }, { name: "James Hale" }])).toEqual([]);
   });
   it("keeps readers for other names and for none", () => {
     expect(readersLeft(readers, [])).toHaveLength(2);
-    expect(readersLeft(readers, [{ name: "A guest" }, { user_id: "d", name: "Daniel Frost" }])).toHaveLength(2);
+    expect(
+      readersLeft(readers, [{ name: "A guest" }, { user_id: "d", name: "Daniel Frost" }]),
+    ).toHaveLength(2);
     expect(canMean("", "Amelia Hart")).toBe(false);
     expect(canMean("Hartley", "Amelia Hart")).toBe(false);
   });

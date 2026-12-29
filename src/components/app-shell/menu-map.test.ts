@@ -119,7 +119,7 @@ describe("the menus", () => {
         "Rota: Rota, Week plan, Rota set-up, Shift notice",
         "Time and leave: Clock in and out, My requests, Timesheets, Team requests, Leave and absence, Absence report",
         "Team: Staff, New starters, Onboarding steps, Joiners and leavers, Skills matrix, Qualifications",
-        "Pay and records: Contracts and hours, HR documents, Pay & payroll, Sickness cost, HR access log",
+        "Pay and records: Contracts and hours, HR documents, Cases, Pay & payroll, Sickness cost, HR access log",
       ],
       [
         "Finance",
@@ -181,6 +181,7 @@ describe("the menus", () => {
     ["/staff/onboarding", ["staff"], ["staff.manage"]],
     ["/staff/joiners-leavers", ["staff"], ["people.manage"]],
     ["/staff/documents", ["staff", "hr_pay"], ["hr.view"]],
+    ["/staff/cases", ["staff", "hr_pay"], ["hr.cases"]],
     ["/rota/people", ["rota"], ["rota.manage"]],
     ["/rota/notice", ["rota"], ["rota.manage"]],
     ["/staff/skills", ["staff"], []],

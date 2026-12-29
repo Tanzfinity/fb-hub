@@ -167,10 +167,11 @@ begin
   passed := passed + 1;
 
   -- C6 every opening, change and download is in the case's own log and in no other
+  update private.hr_case_log set at = at - interval '5 minutes' where case_id = c;
   n := (select count(*) from private.hr_case_log where case_id = c and action = 'opened' and actor_id = uh);
+  perform pg_temp.r(h2, format('select public.hr_case(%L)', c));
   v := pg_temp.r(h2, format('select public.hr_case_open_file(%L)', f));
   if v not like org_a || '/' || c || '/%' then raise exception 'HR CASES TEST FAILED: C6 path %', v; end if;
-  perform pg_temp.r(h2, format('select public.hr_case(%L)', c));
   if (select count(*) from private.hr_case_log where case_id = c and action = 'opened' and actor_id = uh) <> n + 1
      or not exists (select 1 from private.hr_case_log where case_id = c and action = 'file_opened' and actor_id = uh)
      or not exists (select 1 from private.hr_case_log where case_id = c and action = 'handler_added' and actor_id = uh)

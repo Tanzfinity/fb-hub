@@ -31,6 +31,9 @@ const ACTIONS = [
   "open_document",
   "remove_document",
   "purge_document",
+  "view_accidents",
+  "view_accident",
+  "change_accident",
   "view_document_list",
 ] as const;
 

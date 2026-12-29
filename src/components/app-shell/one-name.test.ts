@@ -74,6 +74,7 @@ const PAGES: [string, string][] = [
   ["joinersLeavers", "staff.leaving.title"],
   ["contracts", "rota.people.title"],
   ["hrDocuments", "hr.documents.page.title"],
+  ["cases", "hr.cases.title"],
   ["financeBills", "finance.costs.title"],
   ["foodSafety", "foodSafety.temperatures.title"],
   ["cleaning", "foodSafety.cleaning.title"],
