@@ -26,6 +26,7 @@ import {
 } from "./constants";
 import { changedAnswers, postedAnswers } from "./fields";
 import { pickSaveWarning, savedDestination } from "./save-warnings";
+import { loaded } from "@/lib/supabase/loaded";
 
 const NS = "events";
 
@@ -897,12 +898,14 @@ export async function menuLink(input: { orgSlug: string; menuId: string }): Prom
     async ({ ws, supabase, t }) => {
       if (!parsed.success) return invalidInput();
       const d = parsed.data;
-      const { data: menu } = await supabase
-        .from("ev_menus")
-        .select("file_path")
-        .eq("id", d.menuId)
-        .eq("organisation_id", ws.organisation.id)
-        .maybeSingle();
+      const { data: menu } = await loaded(
+        supabase
+          .from("ev_menus")
+          .select("file_path")
+          .eq("id", d.menuId)
+          .eq("organisation_id", ws.organisation.id)
+          .maybeSingle(),
+      );
       if (!menu) throw new ActionError(t("menu.unavailable"));
       const { data, error } = await supabase.storage
         .from("event-menus")

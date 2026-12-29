@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { LoadProblem } from "@/components/load-problem";
 import type { Workspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -19,7 +20,7 @@ export async function DepartmentsToday({ ws }: { ws: Workspace }) {
   if (!current) return null;
   const org = ws.organisation.id;
 
-  const [{ data: departments }, issues, tasks] = await Promise.all([
+  const [{ data: departments, error }, issues, tasks] = await Promise.all([
     supabase
       .from("departments")
       .select("id, name")
@@ -35,7 +36,10 @@ export async function DepartmentsToday({ ws }: { ws: Workspace }) {
           .eq("location_id", current.id)
           .neq("status", "resolved")
           .limit(500)
-      : Promise.resolve({ data: [] as { department_id: string | null; severity: string }[] }),
+      : Promise.resolve({
+          data: [] as { department_id: string | null; severity: string }[],
+          error: null,
+        }),
     m.has("tasks")
       ? supabase
           .from("tasks")
@@ -44,8 +48,11 @@ export async function DepartmentsToday({ ws }: { ws: Workspace }) {
           .eq("location_id", current.id)
           .eq("status", "open")
           .limit(1000)
-      : Promise.resolve({ data: [] as { department_id: string | null }[] }),
+      : Promise.resolve({ data: [] as { department_id: string | null }[], error: null }),
   ]);
+
+  // Never "0 open" when they could not be counted.
+  if (error || issues.error || tasks.error) return <LoadProblem part="departments" />;
 
   const rows = [
     ...(departments ?? []).map((d) => ({ id: d.id as string | null, name: d.name })),

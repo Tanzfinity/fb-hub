@@ -13,6 +13,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -68,24 +69,30 @@ export default async function TasksPage({
   ] = await Promise.all([
     query,
     listPeople(ws),
-    supabase
-      .from("roles")
-      .select("id, name")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
-    supabase
-      .from("locations")
-      .select("id, name")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
-    supabase
-      .from("departments")
-      .select("id, name, location_id")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
+    loaded(
+      supabase
+        .from("roles")
+        .select("id, name")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("locations")
+        .select("id, name")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("departments")
+        .select("id, name, location_id")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
   ]);
   const myRole = ws.role.id;
   const visible = (tasks ?? []).filter((task) =>

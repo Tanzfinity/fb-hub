@@ -11,6 +11,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { PeopleSearchForm } from "@/components/people/people-search-form";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { invitablePlaces, reachesPerson, sharesPlace } from "@/core/department-access";
 import { byName, matchesSearch, searchWords } from "@/core/people-search";
@@ -60,48 +61,58 @@ export default async function PeoplePage({
     invitationsRes,
     { data: departments },
   ] = await Promise.all([
-    fetchAll((from, to) =>
-      supabase
-        .from("memberships")
-        .select("id, user_id, role_id, status, joined_at, ends_on")
-        .eq("organisation_id", orgId)
-        .is("deleted_at", null)
-        .order("joined_at")
-        .order("id")
-        .range(from, to),
+    loaded(
+      fetchAll((from, to) =>
+        supabase
+          .from("memberships")
+          .select("id, user_id, role_id, status, joined_at, ends_on")
+          .eq("organisation_id", orgId)
+          .is("deleted_at", null)
+          .order("joined_at")
+          .order("id")
+          .range(from, to),
+      ),
     ),
     getAssignableRoles(workspace),
-    supabase
-      .from("locations")
-      .select("id, name")
-      .eq("organisation_id", orgId)
-      .is("archived_at", null)
-      .order("name"),
-    fetchAll((from, to) =>
+    loaded(
       supabase
-        .from("employee_assignments")
-        .select(
-          "membership_id, location_id, department_id, is_main_department, added_from_elsewhere",
-        )
+        .from("locations")
+        .select("id, name")
         .eq("organisation_id", orgId)
-        .order("membership_id")
-        .order("id")
-        .range(from, to),
+        .is("archived_at", null)
+        .order("name"),
     ),
-    canManage
-      ? supabase
-          .from("invitations")
-          .select("id, email, role_id, location_id, created_at, expires_at")
+    loaded(
+      fetchAll((from, to) =>
+        supabase
+          .from("employee_assignments")
+          .select(
+            "membership_id, location_id, department_id, is_main_department, added_from_elsewhere",
+          )
           .eq("organisation_id", orgId)
-          .is("accepted_at", null)
-          .is("revoked_at", null)
-          .order("created_at", { ascending: false })
-      : Promise.resolve({ data: [] as never[] }),
-    supabase
-      .from("departments")
-      .select("id, name, location_id, archived_at")
-      .eq("organisation_id", orgId)
-      .order("name"),
+          .order("membership_id")
+          .order("id")
+          .range(from, to),
+      ),
+    ),
+    loaded(
+      canManage
+        ? supabase
+            .from("invitations")
+            .select("id, email, role_id, location_id, created_at, expires_at")
+            .eq("organisation_id", orgId)
+            .is("accepted_at", null)
+            .is("revoked_at", null)
+            .order("created_at", { ascending: false })
+        : Promise.resolve({ data: [] as never[] }),
+    ),
+    loaded(
+      supabase
+        .from("departments")
+        .select("id, name, location_id, archived_at")
+        .eq("organisation_id", orgId)
+        .order("name"),
+    ),
   ]);
 
   // People who have left stay listed (kept until reactivated or deleted), after everyone else.
@@ -120,8 +131,10 @@ export default async function PeoplePage({
   const leftCount = people.filter(hasLeft).length;
   const userIds = people.map((m) => m.user_id);
   const [{ data: profiles }, emails] = await Promise.all([
-    fetchInChunks(userIds, 200, (chunk) =>
-      supabase.from("profiles").select("id, full_name, preferred_name").in("id", chunk),
+    loaded(
+      fetchInChunks(userIds, 200, (chunk) =>
+        supabase.from("profiles").select("id, full_name, preferred_name").in("id", chunk),
+      ),
     ),
     // Only their own for ordinary staff (see staffEmails).
     staffEmails(

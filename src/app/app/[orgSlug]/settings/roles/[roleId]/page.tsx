@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { uuidSchema } from "@/core/schemas";
 import { OWNER_ONLY_TO_GIVE } from "@/core/permissions";
 import { mayTick } from "@/core/role-access";
@@ -39,7 +40,7 @@ export default async function RolePage({
   const supabase = await createClient();
   const [roles, { data: permissions }] = await Promise.all([
     getAssignableRoles(workspace),
-    supabase.from("permissions").select("key, description").order("key"),
+    loaded(supabase.from("permissions").select("key, description").order("key")),
   ]);
   const role = roles.find((r) => r.id === roleId);
   if (!role) notFound();

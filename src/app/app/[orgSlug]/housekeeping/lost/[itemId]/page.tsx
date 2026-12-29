@@ -11,6 +11,7 @@ import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { housekeepingAccess } from "@/modules/housekeeping/access";
 import { HousekeepingLimit } from "@/modules/housekeeping/components/housekeeping-limit";
 import {
@@ -40,12 +41,14 @@ export default async function LostItemPage({
 
   const supabase = await createClient();
   const [{ data: item }, people, cover] = await Promise.all([
-    supabase
-      .from("hk_lost_items")
-      .select("*")
-      .eq("id", itemId)
-      .eq("organisation_id", org)
-      .maybeSingle(),
+    loaded(
+      supabase
+        .from("hk_lost_items")
+        .select("*")
+        .eq("id", itemId)
+        .eq("organisation_id", org)
+        .maybeSingle(),
+    ),
     listPeople(signedIn),
     departmentCover(signedIn),
   ]);
@@ -54,9 +57,11 @@ export default async function LostItemPage({
   const manager = can(ws, "housekeeping.manage");
   const canDispose = can(ws, "housekeeping.lost_dispose");
   const [{ data: room }, owner] = await Promise.all([
-    item.room_id
-      ? supabase.from("hk_rooms").select("number").eq("id", item.room_id).maybeSingle()
-      : Promise.resolve({ data: null }),
+    loaded(
+      item.room_id
+        ? supabase.from("hk_rooms").select("number").eq("id", item.room_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
     // Owner details are private: housekeeping and whole-property managers only (the function
     // checks again).
     ownerDetails

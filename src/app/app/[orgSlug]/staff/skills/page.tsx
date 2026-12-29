@@ -10,6 +10,7 @@ import { Field, Input } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { cn } from "@/lib/utils";
@@ -48,20 +49,24 @@ export default async function SkillsMatrixPage({
   const supabase = await createClient();
   const [team, { data: skills }, { data: levels }] = await Promise.all([
     listTeam(ws),
-    supabase
-      .from("skills")
-      .select("id, name")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
-    fetchAll((from, to) =>
+    loaded(
       supabase
-        .from("staff_skills")
-        .select("membership_id, skill_id, level")
+        .from("skills")
+        .select("id, name")
         .eq("organisation_id", ws.organisation.id)
-        .order("membership_id")
-        .order("id")
-        .range(from, to),
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(
+      fetchAll((from, to) =>
+        supabase
+          .from("staff_skills")
+          .select("membership_id, skill_id, level")
+          .eq("organisation_id", ws.organisation.id)
+          .order("membership_id")
+          .order("id")
+          .range(from, to),
+      ),
     ),
   ]);
   // RLS returns only rows the caller may see; without staff.view that is their own.

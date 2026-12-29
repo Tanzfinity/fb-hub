@@ -11,6 +11,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { ForbiddenError } from "@/core/permissions";
 import { listMyProperties } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -40,7 +41,9 @@ export default async function HaccpPage({ params }: PageProps<"/app/[orgSlug]/fo
   const [properties, overview, postcodes] = await Promise.all([
     listMyProperties(ws),
     loadPlansOverview(supabase, ws.organisation.id),
-    supabase.from("locations").select("id, postcode").eq("organisation_id", ws.organisation.id),
+    loaded(
+      supabase.from("locations").select("id, postcode").eq("organisation_id", ws.organisation.id),
+    ),
   ]);
   const postcodeBy = new Map((postcodes.data ?? []).map((l) => [l.id, l.postcode]));
   const accessBy = new Map(

@@ -10,6 +10,7 @@ import { Field, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -29,27 +30,35 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
   const [t, tc] = await Promise.all([getTranslations("tasks"), getTranslations("common")]);
 
   const supabase = await createClient();
-  const { data: task } = await supabase
-    .from("tasks")
-    .select("*")
-    .eq("id", taskId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: task } = await loaded(
+    supabase
+      .from("tasks")
+      .select("*")
+      .eq("id", taskId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!task) notFound();
 
   const [{ data: comments }, people, { data: role }, { data: location }] = await Promise.all([
-    supabase
-      .from("task_comments")
-      .select("id, author_id, body, created_at")
-      .eq("task_id", task.id)
-      .order("created_at"),
+    loaded(
+      supabase
+        .from("task_comments")
+        .select("id, author_id, body, created_at")
+        .eq("task_id", task.id)
+        .order("created_at"),
+    ),
     listPeople(ws),
-    task.assigned_role_id
-      ? supabase.from("roles").select("name").eq("id", task.assigned_role_id).maybeSingle()
-      : Promise.resolve({ data: null }),
-    task.location_id
-      ? supabase.from("locations").select("name").eq("id", task.location_id).maybeSingle()
-      : Promise.resolve({ data: null }),
+    loaded(
+      task.assigned_role_id
+        ? supabase.from("roles").select("name").eq("id", task.assigned_role_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
+    loaded(
+      task.location_id
+        ? supabase.from("locations").select("name").eq("id", task.location_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
   ]);
 
   const row = taskRowView(task, nowMs());

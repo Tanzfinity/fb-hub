@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { PrintButton } from "@/modules/time/components/print-button";
@@ -25,11 +26,13 @@ export default async function PosterPage({
   const { current } = await getCurrentProperty(ws);
   if (!current) notFound();
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("clock_settings")
-    .select("qr_token, method")
-    .eq("location_id", current.id)
-    .maybeSingle();
+  const { data } = await loaded(
+    supabase
+      .from("clock_settings")
+      .select("qr_token, method")
+      .eq("location_id", current.id)
+      .maybeSingle(),
+  );
   if (!data || data.method !== "qr") notFound();
   const svg = await QRCode.toString(`${await siteOrigin()}/clock/${data.qr_token}`, {
     type: "svg",

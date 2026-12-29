@@ -7,6 +7,7 @@ import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { formatDate, londonToday, addDays } from "@/core/time";
 import type { Workspace } from "@/core/tenancy";
 import {
@@ -54,25 +55,31 @@ export async function CalendarSettings({
   const slug = ws.organisation.slug;
   const from = addDays(londonToday(), -7);
   const [hours, bands, events] = await Promise.all([
-    supabase
-      .from("rota_opening_hours")
-      .select("weekday, closed, opens_at, closes_at")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId),
-    supabase
-      .from("rota_time_bands")
-      .select("id, name, starts_at, ends_at")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId)
-      .order("starts_at"),
-    supabase
-      .from("rota_events")
-      .select("id, kind, name, starts_on, ends_on, note")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId)
-      .gte("ends_on", from)
-      .order("starts_on")
-      .limit(100),
+    loaded(
+      supabase
+        .from("rota_opening_hours")
+        .select("weekday, closed, opens_at, closes_at")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId),
+    ),
+    loaded(
+      supabase
+        .from("rota_time_bands")
+        .select("id, name, starts_at, ends_at")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId)
+        .order("starts_at"),
+    ),
+    loaded(
+      supabase
+        .from("rota_events")
+        .select("id, kind, name, starts_on, ends_on, note")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId)
+        .gte("ends_on", from)
+        .order("starts_on")
+        .limit(100),
+    ),
   ]);
   const byDay = new Map((hours.data ?? []).map((h) => [h.weekday, h]));
   const hhmm = (v: string | null | undefined) => (v ? v.slice(0, 5) : "");

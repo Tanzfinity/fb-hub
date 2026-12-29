@@ -16,6 +16,7 @@ import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { housekeepingAccess } from "@/modules/housekeeping/access";
 import { HousekeepingLimitPage } from "@/modules/housekeeping/components/housekeeping-limit";
 import { planRooms } from "@/modules/housekeeping/actions";
@@ -67,7 +68,7 @@ export default async function AssignRoomsPage({
   const supabase = await createClient();
   const [{ rooms, settings, failed }, { data: assignees }, team] = await Promise.all([
     loadBoard(ws, supabase, current.id),
-    supabase.rpc("hk_assignees", { p_org: ws.organisation.id, p_location_id: current.id }),
+    loaded(supabase.rpc("hk_assignees", { p_org: ws.organisation.id, p_location_id: current.id })),
     listTeam(ws),
   ]);
   const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));

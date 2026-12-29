@@ -5,6 +5,7 @@ import { CheckCircle2, ChevronRight, Circle, MessagesSquare } from "lucide-react
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, Skeleton } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { LoadProblem } from "@/components/load-problem";
 import { can, type Workspace } from "@/core/tenancy";
 import { modulesSetupStep, setupSteps } from "@/core/setup-steps";
 import { getCurrentProperty } from "@/core/properties";
@@ -84,7 +85,7 @@ async function HandoversWidget({ workspace }: { workspace: Workspace }) {
   const tw = await getTranslations("widgets");
   const supabase = await createClient();
   const { current } = await getCurrentProperty(workspace);
-  const [{ data: latest }, { count: openIssues }] = await Promise.all([
+  const [{ data: latest, error }, { count: openIssues, error: issuesError }] = await Promise.all([
     supabase
       .from("handovers")
       .select("id, shift_label, submitted_at, acknowledged_at")
@@ -100,7 +101,7 @@ async function HandoversWidget({ workspace }: { workspace: Workspace }) {
           .eq("organisation_id", workspace.organisation.id)
           .eq("status", "open")
           .eq("handovers.location_id", current.id)
-      : Promise.resolve({ count: 0 }),
+      : Promise.resolve({ count: 0, error: null }),
   ]);
   const base = `/app/${workspace.organisation.slug}/handovers`;
   return (
@@ -115,7 +116,8 @@ async function HandoversWidget({ workspace }: { workspace: Workspace }) {
         {openIssues ? <Badge tone="warning">{t("openIssues", { count: openIssues })}</Badge> : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        {!latest?.length ? (
+        {error || issuesError ? <LoadProblem part="handovers" /> : null}
+        {error ? null : !latest?.length ? (
           <p className="text-muted-foreground text-sm">{t("noHandovers")}</p>
         ) : (
           latest.map((h) => (
@@ -146,7 +148,7 @@ async function HandoversWidget({ workspace }: { workspace: Workspace }) {
 
 /**
  * "Getting started", at the top of Home until every step is done (design 2026-12-23, section 5),
- * unless the business switched it off. A failed read shows every step as not done yet.
+ * unless the business switched it off. A failed read says so: done steps never show as to do.
  */
 export async function GettingStarted({ workspace }: { workspace: Workspace }) {
   if (!workspace.organisation.dashboard_widgets.includes("getting_started")) return null;
@@ -154,10 +156,11 @@ export async function GettingStarted({ workspace }: { workspace: Workspace }) {
   const supabase = await createClient();
   const orgSlug = workspace.organisation.slug;
   // One call for every step (Phase A5). RLS applies, so each flag only reflects what this
-  // person can see; a failed call shows every step as not done yet.
-  const { data: progress } = await supabase.rpc("setup_progress", {
+  // person can see.
+  const { data: progress, error } = await supabase.rpc("setup_progress", {
     p_org: workspace.organisation.id,
   });
+  if (error) return <LoadProblem part="part" />;
 
   // Only module managers see the granted list; for anyone else, the switched-on modules stand in.
   const modulesStep = modulesSetupStep({

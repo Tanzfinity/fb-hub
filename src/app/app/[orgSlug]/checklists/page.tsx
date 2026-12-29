@@ -10,6 +10,7 @@ import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatTime } from "@/core/time";
 import { todayOrder } from "@/core/next-up";
@@ -47,12 +48,14 @@ export default async function ChecklistsTodayPage({
       .is("archived_at", null)
       .not("current_version_id", "is", null)
       .order("name"),
-    supabase
-      .from("locations")
-      .select("id, name")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
+    loaded(
+      supabase
+        .from("locations")
+        .select("id, name")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
   ]);
 
   // Only the selected property.

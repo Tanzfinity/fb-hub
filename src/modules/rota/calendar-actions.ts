@@ -6,6 +6,7 @@ import { poundsToPence } from "@/core/money";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { addDays } from "@/core/time";
 import { coversWholeProperty } from "./scope";
+import { loaded } from "@/lib/supabase/loaded";
 
 /**
  * The rota planning calendar for a property: opening hours, time bands, events
@@ -269,11 +270,13 @@ export async function saveCoversPerHour(_: ActionResult, fd: FormData) {
       const value = raw === null ? null : Number(raw);
       if (value !== null && (!Number.isFinite(value) || value <= 0 || value > 1000))
         return invalidInput();
-      const { data: existing } = await supabase
-        .from("rota_settings")
-        .select("organisation_id")
-        .eq("organisation_id", ws.organisation.id)
-        .maybeSingle();
+      const { data: existing } = await loaded(
+        supabase
+          .from("rota_settings")
+          .select("organisation_id")
+          .eq("organisation_id", ws.organisation.id)
+          .maybeSingle(),
+      );
       const { error } = existing
         ? await supabase
             .from("rota_settings")

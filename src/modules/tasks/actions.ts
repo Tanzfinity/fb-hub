@@ -8,6 +8,7 @@ import { canOpenDepartment } from "@/core/department-access";
 import { can } from "@/core/tenancy";
 import { uuidSchema } from "@/core/schemas";
 import { londonLocalToIso } from "@/core/time";
+import { loaded } from "@/lib/supabase/loaded";
 
 const NS = "tasks";
 
@@ -57,12 +58,14 @@ export async function createTask(_: ActionResult, fd: FormData) {
       const [placeKind, placeId] = d.place.split(":");
       if (placeKind === "loc") locationId = placeId;
       if (placeKind === "dept") {
-        const { data: dept } = await supabase
-          .from("departments")
-          .select("id, location_id")
-          .eq("id", placeId)
-          .eq("organisation_id", ws.organisation.id)
-          .maybeSingle();
+        const { data: dept } = await loaded(
+          supabase
+            .from("departments")
+            .select("id, location_id")
+            .eq("id", placeId)
+            .eq("organisation_id", ws.organisation.id)
+            .maybeSingle(),
+        );
         if (!dept) return invalidInput();
         if (!canOpenDepartment(ws, dept)) throw new ActionError(t("errors.department"));
         departmentId = dept.id;

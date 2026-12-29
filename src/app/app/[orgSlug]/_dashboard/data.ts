@@ -274,6 +274,7 @@ export const loadLabour = cache(
         .maybeSingle(),
     ]);
     if (cost.error || !cost.data) return failed("labour cost", cost.error);
+    if (budget.error) return failed("labour budget", budget.error);
     // A budget the person cannot read (RLS: rota.manage) reads as "No budget set".
     return ok({
       kind: "shown",

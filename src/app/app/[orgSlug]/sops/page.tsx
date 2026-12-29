@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 
@@ -37,22 +38,28 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
   const supabase = await createClient();
   const [{ data: docs }, { data: categories }, { data: versions }, actionItems] = await Promise.all(
     [
-      supabase
-        .from("sop_documents")
-        .select("id, title, category_id, current_version_id, review_due_on")
-        .eq("organisation_id", ws.organisation.id)
-        .is("archived_at", null)
-        .order("title"),
-      supabase
-        .from("sop_categories")
-        .select("id, name")
-        .eq("organisation_id", ws.organisation.id)
-        .order("name"),
-      supabase
-        .from("sop_versions")
-        .select("id, document_id, version_no, status, published_at, submitted_at")
-        .eq("organisation_id", ws.organisation.id)
-        .in("status", editor ? ["published", "draft", "in_review", "rejected"] : ["published"]),
+      loaded(
+        supabase
+          .from("sop_documents")
+          .select("id, title, category_id, current_version_id, review_due_on")
+          .eq("organisation_id", ws.organisation.id)
+          .is("archived_at", null)
+          .order("title"),
+      ),
+      loaded(
+        supabase
+          .from("sop_categories")
+          .select("id, name")
+          .eq("organisation_id", ws.organisation.id)
+          .order("name"),
+      ),
+      loaded(
+        supabase
+          .from("sop_versions")
+          .select("id, document_id, version_no, status, published_at, submitted_at")
+          .eq("organisation_id", ws.organisation.id)
+          .in("status", editor ? ["published", "draft", "in_review", "rejected"] : ["published"]),
+      ),
       getActionItems(ws),
     ],
   );

@@ -13,6 +13,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { DEPARTMENT_KINDS } from "@/core/schemas";
 import { lastOfItsKind } from "@/core/last-department";
 import { NATIONS, suggestNation } from "@/core/nations";
@@ -64,23 +65,31 @@ export default async function LocationsPage({
 
   const supabase = await createClient();
   const [{ data: locations }, { data: departments }, { data: outlets }] = await Promise.all([
-    supabase
-      .from("locations")
-      .select("id, name, address_line1, address_line2, town, postcode, phone, nation, archived_at")
-      .eq("organisation_id", workspace.organisation.id)
-      .order("name"),
-    supabase
-      .from("departments")
-      .select("id, name, kind, colour, location_id, archived_at")
-      .eq("organisation_id", workspace.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
-    supabase
-      .from("outlets")
-      .select("id, name, location_id, archived_at")
-      .eq("organisation_id", workspace.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
+    loaded(
+      supabase
+        .from("locations")
+        .select(
+          "id, name, address_line1, address_line2, town, postcode, phone, nation, archived_at",
+        )
+        .eq("organisation_id", workspace.organisation.id)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("departments")
+        .select("id, name, kind, colour, location_id, archived_at")
+        .eq("organisation_id", workspace.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("outlets")
+        .select("id, name, location_id, archived_at")
+        .eq("organisation_id", workspace.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
   ]);
 
   const active = (locations ?? []).filter((l) => !l.archived_at);

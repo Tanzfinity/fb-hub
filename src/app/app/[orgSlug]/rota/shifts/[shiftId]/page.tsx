@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { listTeam } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -39,14 +40,16 @@ export default async function ShiftPage({
   const supabase = await createClient();
 
   const [{ data: shift }, team] = await Promise.all([
-    supabase
-      .from("shifts")
-      .select(
-        "id, location_id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, is_training, changed_since_publish, required_skill_id",
-      )
-      .eq("id", shiftId)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle(),
+    loaded(
+      supabase
+        .from("shifts")
+        .select(
+          "id, location_id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, is_training, changed_since_publish, required_skill_id",
+        )
+        .eq("id", shiftId)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    ),
     listTeam(ws),
   ]);
   if (!shift) notFound();
@@ -54,18 +57,22 @@ export default async function ShiftPage({
   const shiftDay = isoToLondonLocal(shift.starts_at).slice(0, 10);
   const monday = mondayOf(shiftDay);
   const [{ data: departments }, { data: assignments }, ctx] = await Promise.all([
-    supabase
-      .from("departments")
-      .select("id, name")
-      .eq("organisation_id", ws.organisation.id)
-      .eq("location_id", shift.location_id)
-      .is("archived_at", null)
-      .order("name"),
-    supabase
-      .from("employee_assignments")
-      .select("membership_id, department_id")
-      .eq("organisation_id", ws.organisation.id)
-      .eq("location_id", shift.location_id),
+    loaded(
+      supabase
+        .from("departments")
+        .select("id, name")
+        .eq("organisation_id", ws.organisation.id)
+        .eq("location_id", shift.location_id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("employee_assignments")
+        .select("membership_id, department_id")
+        .eq("organisation_id", ws.organisation.id)
+        .eq("location_id", shift.location_id),
+    ),
     shift.membership_id ? Promise.resolve(null) : candidateContext(ws, shift.location_id, monday),
   ]);
   const tb = await getTranslations("rota.blockers");

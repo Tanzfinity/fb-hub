@@ -10,6 +10,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
@@ -82,45 +83,63 @@ export default async function StaffMemberPage({
     { data: assigned },
     emails,
   ] = await Promise.all([
-    supabase.from("staff_profiles").select("*").eq("membership_id", membershipId).maybeSingle(),
-    supabase
-      .from("onboarding_steps")
-      .select("id, title")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("position"),
-    supabase
-      .from("onboarding_progress")
-      .select("step_id, completed_at")
-      .eq("membership_id", membershipId),
-    supabase
-      .from("certificates")
-      .select("id, name, issuer, issued_on, expires_on, source")
-      .eq("membership_id", membershipId)
-      .order("expires_on", { ascending: true, nullsFirst: false }),
-    supabase
-      .from("skills")
-      .select("id, name")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
-    supabase.from("staff_skills").select("skill_id, level").eq("membership_id", membershipId),
-    supabase
-      .from("qualification_types")
-      .select("id, name")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
-    supabase
-      .rpc("competency_compliance_items", { p_org: ws.organisation.id })
-      .eq("membership_id", membershipId)
-      .order("qualification_name"),
-    supabase
-      .from("assigned_qualifications")
-      .select("id, name, provider, due_on, notes, certificate_id")
-      .eq("membership_id", membershipId)
-      .order("created_at")
-      .order("id"),
+    loaded(
+      supabase.from("staff_profiles").select("*").eq("membership_id", membershipId).maybeSingle(),
+    ),
+    loaded(
+      supabase
+        .from("onboarding_steps")
+        .select("id, title")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("position"),
+    ),
+    loaded(
+      supabase
+        .from("onboarding_progress")
+        .select("step_id, completed_at")
+        .eq("membership_id", membershipId),
+    ),
+    loaded(
+      supabase
+        .from("certificates")
+        .select("id, name, issuer, issued_on, expires_on, source")
+        .eq("membership_id", membershipId)
+        .order("expires_on", { ascending: true, nullsFirst: false }),
+    ),
+    loaded(
+      supabase
+        .from("skills")
+        .select("id, name")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(
+      supabase.from("staff_skills").select("skill_id, level").eq("membership_id", membershipId),
+    ),
+    loaded(
+      supabase
+        .from("qualification_types")
+        .select("id, name")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .rpc("competency_compliance_items", { p_org: ws.organisation.id })
+        .eq("membership_id", membershipId)
+        .order("qualification_name"),
+    ),
+    loaded(
+      supabase
+        .from("assigned_qualifications")
+        .select("id, name, provider, due_on, notes, certificate_id")
+        .eq("membership_id", membershipId)
+        .order("created_at")
+        .order("id"),
+    ),
     staffEmails(ws, [membershipId]),
   ]);
   const doneSteps = new Map((progress ?? []).map((p) => [p.step_id, p.completed_at]));

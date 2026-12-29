@@ -1298,6 +1298,13 @@
     "forbiddenHome": "Go to your home page",
     "retry": "Try again"
   },
+  "loadProblem": {
+    "photo": "There is a photo here, but it could not be loaded. Refresh the page to try again.",
+    "part": "Part of this page could not be loaded. Refresh the page to try again.",
+    "weekFigures": "Hotel figures, expected covers or the weather could not be loaded, so “No data” in the rota may be wrong. Refresh the page to try again.",
+    "handovers": "Handovers could not be loaded. This does not mean there are none. Refresh the page to try again.",
+    "departments": "Issues and tasks by department could not be loaded. Refresh the page to try again."
+  },
   "settings": {
     "title": "Settings",
     "save": "Save changes",
@@ -4375,6 +4382,7 @@
       "hint": "Annual leave: {entitlement} days for the leave year {from} – {to}. Ask your manager if this looks wrong."
     },
     "today": {
+      "loadFailed": "Today's rota or clock-ins could not be loaded, so this list may be missing people. This does not mean nobody is on. Refresh the page to try again.",
       "leaveFailed": "Who is away today couldn't be loaded, so someone away may be missing from this list. Refresh the page to try again.",
       "title": "Who's working today",
       "summary": "{now} on shift now · {total, plural, one {# shift} other {# shifts}} today",
@@ -6201,7 +6209,8 @@
     "payWarnings": {
       "below_minimum": "This rate is saved, but it is below the minimum wage for this person's age ({minimum} an hour). Add a correct rate before you pay them.",
       "min_wage_no_dob": "This rate is saved, but it is below the minimum wage for people aged 21 and over ({minimum} an hour). Add their date of birth to check the rate for their age.",
-      "apprentice_year": "This rate is saved, but it is below the minimum wage for their age ({minimum} an hour). It is only allowed in the first year of an apprenticeship: add the start date to their profile."
+      "apprentice_year": "This rate is saved, but it is below the minimum wage for their age ({minimum} an hour). It is only allowed in the first year of an apprenticeship: add the start date to their profile.",
+      "not_checked": "This rate is saved, but it could not be checked against the minimum wage. Check it yourself, or save it again later, before you pay them."
     },
     "niNone": "No number stored",
     "errors": {

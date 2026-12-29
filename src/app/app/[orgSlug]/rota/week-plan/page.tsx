@@ -11,6 +11,7 @@ import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -79,20 +80,24 @@ export default async function WeekPlanPage({
   const pmsOn = ws.enabledModules.has("pms") && can(ws, "pms.view");
   const [budget, forecasts, comments, events, settings, lock, team, pms, meals, dailyCovers, mine] =
     await Promise.all([
-      supabase
-        .from("rota_budgets")
-        .select("hours_budget, cost_budget_pence, updated_at")
-        .eq("organisation_id", org)
-        .eq("location_id", current.id)
-        .eq("week_start", monday)
-        .maybeSingle(),
-      supabase
-        .from("rota_forecasts")
-        .select("day, covers, sales_pence, note")
-        .eq("organisation_id", org)
-        .eq("location_id", current.id)
-        .gte("day", monday)
-        .lte("day", days[6]),
+      loaded(
+        supabase
+          .from("rota_budgets")
+          .select("hours_budget, cost_budget_pence, updated_at")
+          .eq("organisation_id", org)
+          .eq("location_id", current.id)
+          .eq("week_start", monday)
+          .maybeSingle(),
+      ),
+      loaded(
+        supabase
+          .from("rota_forecasts")
+          .select("day, covers, sales_pence, note")
+          .eq("organisation_id", org)
+          .eq("location_id", current.id)
+          .gte("day", monday)
+          .lte("day", days[6]),
+      ),
       supabase
         .from("rota_comments")
         .select("id, day, membership_id, body, author_id, created_at")
@@ -101,25 +106,31 @@ export default async function WeekPlanPage({
         .gte("day", monday)
         .lte("day", days[6])
         .order("created_at"),
-      supabase
-        .from("rota_events")
-        .select("kind, name, starts_on, ends_on")
-        .eq("organisation_id", org)
-        .eq("location_id", current.id)
-        .lte("starts_on", days[6])
-        .gte("ends_on", monday),
-      supabase
-        .from("rota_settings")
-        .select("covers_per_labour_hour")
-        .eq("organisation_id", org)
-        .maybeSingle(),
-      supabase
-        .from("rota_week_locks")
-        .select("locked_at")
-        .eq("organisation_id", org)
-        .eq("location_id", current.id)
-        .eq("week_start", monday)
-        .maybeSingle(),
+      loaded(
+        supabase
+          .from("rota_events")
+          .select("kind, name, starts_on, ends_on")
+          .eq("organisation_id", org)
+          .eq("location_id", current.id)
+          .lte("starts_on", days[6])
+          .gte("ends_on", monday),
+      ),
+      loaded(
+        supabase
+          .from("rota_settings")
+          .select("covers_per_labour_hour")
+          .eq("organisation_id", org)
+          .maybeSingle(),
+      ),
+      loaded(
+        supabase
+          .from("rota_week_locks")
+          .select("locked_at")
+          .eq("organisation_id", org)
+          .eq("location_id", current.id)
+          .eq("week_start", monday)
+          .maybeSingle(),
+      ),
       listTeam(ws),
       // Hotel figures for the week, read-only beside the forecast (same round trip).
       pmsOn
@@ -128,7 +139,11 @@ export default async function WeekPlanPage({
             () => ({ rows: [] as PmsDailyFigures[], failed: true }),
           )
         : Promise.resolve(null),
-      loadForecastMeals(org, current.id, monday, days[6]),
+      // The boxes below save over what is stored, so they never open empty after a failed read.
+      loadForecastMeals(org, current.id, monday, days[6]).then((m) => {
+        if (!m) throw new Error("The meal forecast could not be loaded");
+        return m;
+      }),
       whole ? null : loadDailyCovers(supabase, ws, current.id, monday, days[6]),
       whole
         ? null

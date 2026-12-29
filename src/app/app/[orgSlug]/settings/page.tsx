@@ -6,6 +6,7 @@ import { Field, Input } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { BUSINESS_TYPES } from "@/core/modules";
 import { LISTED_WIDGETS, recommendedWidgets, WIDGETS } from "@/core/widgets";
 import { can, getWorkspace } from "@/core/tenancy";
@@ -31,9 +32,9 @@ export default async function OrganisationSettingsPage({
   const editable = can(workspace, "org.manage");
 
   const supabase = await createClient();
-  const { data: templates } = await supabase
-    .from("business_templates")
-    .select("business_type, dashboard_widgets, sort_order");
+  const { data: templates } = await loaded(
+    supabase.from("business_templates").select("business_type, dashboard_widgets, sort_order"),
+  );
   const recommended = recommendedWidgets(org.business_types, templates ?? []);
   const current = new Set(org.dashboard_widgets);
 

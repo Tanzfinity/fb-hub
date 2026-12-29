@@ -10,6 +10,7 @@ import { StockTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { formatPence } from "@/core/money";
 import { displayName, listPeople } from "@/core/people";
@@ -51,34 +52,38 @@ export default async function StockWastePage({
   const [{ items, failed }, { data: recent }, people, { data: lately }, weekResult] =
     await Promise.all([
       loadStock(ws, supabase, { locationId: current?.id ?? null }),
-      current
-        ? supabase
-            .from("st_movements")
-            .select("id, item_id, quantity_change, reason, note, recorded_by, occurred_at")
-            .eq("organisation_id", ws.organisation.id)
-            .eq("location_id", current.id)
-            .eq("kind", "waste")
-            .order("occurred_at", { ascending: false })
-            .order("id")
-            .limit(30)
-        : Promise.resolve({ data: [] }),
-      listPeople(ws),
-      // The last four weeks of waste here, for the often-wasted buttons (no costs).
-      current
-        ? fetchAll<{ item_id: string; occurred_at: string }>((from, to) =>
-            supabase
+      loaded(
+        current
+          ? supabase
               .from("st_movements")
-              .select("item_id, occurred_at")
+              .select("id, item_id, quantity_change, reason, note, recorded_by, occurred_at")
               .eq("organisation_id", ws.organisation.id)
               .eq("location_id", current.id)
               .eq("kind", "waste")
-              .not("reason", "in", `(${GIVEN_REASONS.join(",")})`)
-              .gte("occurred_at", `${isoDateDaysAgo(28)}T00:00:00Z`)
               .order("occurred_at", { ascending: false })
               .order("id")
-              .range(from, to),
-          )
-        : Promise.resolve({ data: [] as { item_id: string; occurred_at: string }[] }),
+              .limit(30)
+          : Promise.resolve({ data: [] }),
+      ),
+      listPeople(ws),
+      // The last four weeks of waste here, for the often-wasted buttons (no costs).
+      loaded(
+        current
+          ? fetchAll<{ item_id: string; occurred_at: string }>((from, to) =>
+              supabase
+                .from("st_movements")
+                .select("item_id, occurred_at")
+                .eq("organisation_id", ws.organisation.id)
+                .eq("location_id", current.id)
+                .eq("kind", "waste")
+                .not("reason", "in", `(${GIVEN_REASONS.join(",")})`)
+                .gte("occurred_at", `${isoDateDaysAgo(28)}T00:00:00Z`)
+                .order("occurred_at", { ascending: false })
+                .order("id")
+                .range(from, to),
+            )
+          : Promise.resolve({ data: [] as { item_id: string; occurred_at: string }[] }),
+      ),
       current && manager
         ? supabase.rpc("st_waste_week", {
             p_organisation_id: ws.organisation.id,

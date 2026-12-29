@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { StockTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
@@ -48,19 +49,21 @@ export default async function StockDeliveriesPage({
   const [{ items, suppliers, manager, here, failed }, { data: recent }, people] = await Promise.all(
     [
       loadStock(ws, supabase, { locationId: current?.id ?? null }),
-      current
-        ? supabase
-            .from("st_movements")
-            .select(
-              "id, item_id, quantity_change, supplier_id, reference, batch_id, recorded_by, occurred_at",
-            )
-            .eq("organisation_id", ws.organisation.id)
-            .eq("location_id", current.id)
-            .eq("kind", "delivery")
-            .order("occurred_at", { ascending: false })
-            .order("id")
-            .limit(150)
-        : Promise.resolve({ data: [] as DeliveryRow[] }),
+      loaded(
+        current
+          ? supabase
+              .from("st_movements")
+              .select(
+                "id, item_id, quantity_change, supplier_id, reference, batch_id, recorded_by, occurred_at",
+              )
+              .eq("organisation_id", ws.organisation.id)
+              .eq("location_id", current.id)
+              .eq("kind", "delivery")
+              .order("occurred_at", { ascending: false })
+              .order("id")
+              .limit(150)
+          : Promise.resolve({ data: [] as DeliveryRow[] }),
+      ),
       listPeople(ws),
     ],
   );

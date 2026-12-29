@@ -11,6 +11,8 @@ import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { LoadProblem } from "@/components/load-problem";
+import { loaded } from "@/lib/supabase/loaded";
 import { cn } from "@/lib/utils";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { displayName, listPeople } from "@/core/people";
@@ -58,12 +60,14 @@ export default async function AuditRunPage({
   const base = `/app/${slug}/audits`;
 
   const supabase = await createClient();
-  const { data: run } = await supabase
-    .from("au_runs")
-    .select("*")
-    .eq("id", runId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: run } = await loaded(
+    supabase
+      .from("au_runs")
+      .select("*")
+      .eq("id", runId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!run) notFound();
 
   const [
@@ -75,39 +79,49 @@ export default async function AuditRunPage({
     { data: location },
     people,
   ] = await Promise.all([
-    supabase
-      .from("au_templates")
-      .select("id, name, category")
-      .eq("id", run.template_id)
-      .maybeSingle(),
-    supabase
-      .from("au_template_versions")
-      .select("version_no, pass_mark")
-      .eq("id", run.version_id)
-      .maybeSingle(),
-    supabase
-      .from("au_questions")
-      .select("id, position, section, label, guidance, weight, critical, photo_on_fail")
-      .eq("version_id", run.version_id)
-      .order("position"),
-    fetchAll<Answer>((from, to) =>
+    loaded(
       supabase
-        .from("au_answers")
-        .select(
-          "question_id, result, note, photo_path, action_owner, action_due_on, answered_by, answered_at",
-        )
-        .eq("run_id", run.id)
-        .order("answered_at", { ascending: false })
-        .order("received_at", { ascending: false })
-        .order("id")
-        .range(from, to),
+        .from("au_templates")
+        .select("id, name, category")
+        .eq("id", run.template_id)
+        .maybeSingle(),
     ),
-    supabase
-      .from("au_actions")
-      .select("id, question_id, title, critical, assigned_to, due_on, status")
-      .eq("run_id", run.id)
-      .order("due_on"),
-    supabase.from("locations").select("name").eq("id", run.location_id).maybeSingle(),
+    loaded(
+      supabase
+        .from("au_template_versions")
+        .select("version_no, pass_mark")
+        .eq("id", run.version_id)
+        .maybeSingle(),
+    ),
+    loaded(
+      supabase
+        .from("au_questions")
+        .select("id, position, section, label, guidance, weight, critical, photo_on_fail")
+        .eq("version_id", run.version_id)
+        .order("position"),
+    ),
+    loaded(
+      fetchAll<Answer>((from, to) =>
+        supabase
+          .from("au_answers")
+          .select(
+            "question_id, result, note, photo_path, action_owner, action_due_on, answered_by, answered_at",
+          )
+          .eq("run_id", run.id)
+          .order("answered_at", { ascending: false })
+          .order("received_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
+    ),
+    loaded(
+      supabase
+        .from("au_actions")
+        .select("id, question_id, title, critical, assigned_to, due_on, status")
+        .eq("run_id", run.id)
+        .order("due_on"),
+    ),
+    loaded(supabase.from("locations").select("name").eq("id", run.location_id).maybeSingle()),
     listPeople(ws),
   ]);
 
@@ -148,6 +162,7 @@ export default async function AuditRunPage({
             .filter(Boolean)
             .join(" · ")}
         />
+        {paths.some((p) => !url.get(p)) ? <LoadProblem part="photo" /> : null}
         <AuditRunner
           orgSlug={slug}
           orgId={ws.organisation.id}
@@ -215,6 +230,7 @@ export default async function AuditRunPage({
         actions={run.status !== "in_progress" ? <PrintButton label={t("print")} /> : null}
       />
       {submitted ? <Alert tone="success">{t("submittedNotice")}</Alert> : null}
+      {photoPaths.some((p) => !photoUrl.get(p)) ? <LoadProblem part="photo" /> : null}
 
       <TintBox
         heading="h2"

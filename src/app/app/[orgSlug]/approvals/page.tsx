@@ -13,6 +13,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { canApprove, getApprovals } from "@/components/approvals/approvals";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople, listTeam } from "@/core/people";
 import { getWorkspace } from "@/core/tenancy";
 import { formatDate, formatDateTime, isoToLondonLocal } from "@/core/time";
@@ -76,7 +77,7 @@ export default async function ApprovalsPage({
     getApprovals(ws),
     listPeople(ws),
     listTeam(ws),
-    supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+    loaded(supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id)),
   ]);
   const checks = await loadLeaveChecks(
     ws,

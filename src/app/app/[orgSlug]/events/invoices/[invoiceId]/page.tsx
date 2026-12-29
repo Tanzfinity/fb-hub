@@ -15,6 +15,7 @@ import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { eventsWorkspace } from "@/modules/events/access";
 import { EventsLimitPage } from "@/modules/events/components/events-limit";
 import { PrintButton } from "@/modules/events/components/print-button";
@@ -38,14 +39,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations("events.invoices");
   if (!uuidSchema.safeParse(invoiceId).success) return { title: t("title") };
   const ws = await getWorkspace(orgSlug);
-  const { data } = await (
-    await createClient()
-  )
-    .from("ev_invoices")
-    .select("number")
-    .eq("organisation_id", ws.organisation.id)
-    .eq("id", invoiceId)
-    .maybeSingle();
+  const { data } = await loaded(
+    (await createClient())
+      .from("ev_invoices")
+      .select("number")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("id", invoiceId)
+      .maybeSingle(),
+  );
   return { title: data?.number ?? t("title") };
 }
 

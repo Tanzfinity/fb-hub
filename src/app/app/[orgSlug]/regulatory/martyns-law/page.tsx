@@ -12,6 +12,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { assertLoaded } from "@/lib/supabase/loaded";
 import {
   DRILL_MONTHS,
   PROCEDURES,
@@ -72,6 +73,7 @@ export default async function MartynsLawPage({
           .eq("location_id", site.location_id)
           .is("archived_at", null)
       : null;
+  assertLoaded(spaces);
   const spaceTotal = (spaces?.data ?? []).reduce(
     (sum, s) => sum + Math.max(s.capacity_seated ?? 0, s.capacity_standing ?? 0),
     0,

@@ -9,6 +9,7 @@ import { getTranslations } from "next-intl/server";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { slugify } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
 import { ForbiddenError, isPermissionKey, type PermissionKey } from "@/core/permissions";
@@ -474,12 +475,14 @@ export async function deleteMember(_: ActionResult, fd: FormData) {
     if (!membershipId.success || !reason.success) invalid(t);
     if (str(fd, "confirm") !== "yes") throw new ActionError(t("people.deleteConfirmRequired"));
     if (membershipId.data === ws.membershipId) throw new ActionError(t("people.notYourself"));
-    const { data: member } = await supabase
-      .from("memberships")
-      .select("user_id")
-      .eq("id", membershipId.data)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
+    const { data: member } = await loaded(
+      supabase
+        .from("memberships")
+        .select("user_id")
+        .eq("id", membershipId.data)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    );
     const { error } = await supabase.rpc("delete_member", {
       p_membership: membershipId.data,
       p_reason: reason.data || undefined,
@@ -563,11 +566,13 @@ export async function updateMemberLocations(_: ActionResult, fd: FormData) {
     // Only properties and departments the manager can see are considered.
     const [{ data: visible }, { data: departments }, { data: current, error: readError }] =
       await Promise.all([
-        supabase.from("locations").select("id").eq("organisation_id", ws.organisation.id),
-        supabase
-          .from("departments")
-          .select("id, location_id, archived_at")
-          .eq("organisation_id", ws.organisation.id),
+        loaded(supabase.from("locations").select("id").eq("organisation_id", ws.organisation.id)),
+        loaded(
+          supabase
+            .from("departments")
+            .select("id, location_id, archived_at")
+            .eq("organisation_id", ws.organisation.id),
+        ),
         supabase
           .from("employee_assignments")
           .select("location_id, department_id, is_main_department")
@@ -673,10 +678,9 @@ export async function createRole(_: ActionResult, fd: FormData) {
     // Optionally start from an existing role's permissions (only those you hold).
     const copyFrom = uuidSchema.safeParse(fd.get("copyFromRoleId"));
     if (copyFrom.success) {
-      const { data: source } = await supabase
-        .from("role_permissions")
-        .select("permission_key")
-        .eq("role_id", copyFrom.data);
+      const { data: source } = await loaded(
+        supabase.from("role_permissions").select("permission_key").eq("role_id", copyFrom.data),
+      );
       const keys = copiedPermissions(
         (source ?? []).map((r) => r.permission_key),
         ws.permissions,
@@ -723,12 +727,14 @@ export async function updateRole(_: ActionResult, fd: FormData) {
             ),
           ]
         : undefined;
-    const { data: role } = await supabase
-      .from("roles")
-      .select("id")
-      .eq("id", roleId.data)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
+    const { data: role } = await loaded(
+      supabase
+        .from("roles")
+        .select("id")
+        .eq("id", roleId.data)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    );
     if (!role) throw new ActionError(t("errors.forbidden"));
     const { error } = await supabase.rpc("role_save", {
       p_role: role.id,
@@ -746,12 +752,14 @@ export async function archiveRole(_: ActionResult, fd: FormData) {
     const roleId = uuidSchema.safeParse(fd.get("roleId"));
     if (!roleId.success) invalid(t);
     const archive = str(fd, "archive") !== "false";
-    const { data: role } = await supabase
-      .from("roles")
-      .select("id")
-      .eq("id", roleId.data)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
+    const { data: role } = await loaded(
+      supabase
+        .from("roles")
+        .select("id")
+        .eq("id", roleId.data)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    );
     if (!role) throw new ActionError(t("errors.forbidden"));
     const { error } = await supabase.rpc("role_set_archived", {
       p_role: role.id,
@@ -768,11 +776,13 @@ export async function reassignRoleMembers(_: ActionResult, fd: FormData) {
     const from = uuidSchema.safeParse(fd.get("roleId"));
     const to = uuidSchema.safeParse(fd.get("toRoleId"));
     if (!from.success || !to.success) invalid(t);
-    const { data: roles } = await supabase
-      .from("roles")
-      .select("id")
-      .eq("organisation_id", ws.organisation.id)
-      .in("id", [from.data, to.data]);
+    const { data: roles } = await loaded(
+      supabase
+        .from("roles")
+        .select("id")
+        .eq("organisation_id", ws.organisation.id)
+        .in("id", [from.data, to.data]),
+    );
     if ((roles ?? []).length !== 2) throw new ActionError(t("errors.forbidden"));
     const { data: moved, error } = await supabase.rpc("role_reassign_members", {
       p_from: from.data,
@@ -789,12 +799,14 @@ export async function deleteRole(_: ActionResult, fd: FormData) {
   const result = await run(fd, ["roles.manage"], async ({ ws, supabase, t, base }) => {
     const roleId = uuidSchema.safeParse(fd.get("roleId"));
     if (!roleId.success) invalid(t);
-    const { data: role } = await supabase
-      .from("roles")
-      .select("id")
-      .eq("id", roleId.data)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
+    const { data: role } = await loaded(
+      supabase
+        .from("roles")
+        .select("id")
+        .eq("id", roleId.data)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    );
     if (!role) throw new ActionError(t("errors.forbidden"));
     const { error } = await supabase.rpc("role_delete", { p_role: role.id });
     if (error) dbError(t, error);
@@ -837,12 +849,14 @@ export async function updateJobPosition(_: ActionResult, fd: FormData) {
     const id = uuidSchema.safeParse(fd.get("positionId"));
     if (!id.success) invalid(t);
     const p = positionFields(fd, t);
-    const { data: current } = await supabase
-      .from("job_positions")
-      .select("id, workspace_template_key")
-      .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
+    const { data: current } = await loaded(
+      supabase
+        .from("job_positions")
+        .select("id, workspace_template_key")
+        .eq("id", id.data)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    );
     if (!current) throw new ActionError(t("errors.forbidden"));
     const { error } = await supabase.rpc("job_position_update", {
       p_id: current.id,
@@ -859,12 +873,14 @@ export async function archiveJobPosition(_: ActionResult, fd: FormData) {
     const id = uuidSchema.safeParse(fd.get("positionId"));
     if (!id.success) invalid(t);
     const archive = str(fd, "archive") !== "false";
-    const { data: current } = await supabase
-      .from("job_positions")
-      .select("id")
-      .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
+    const { data: current } = await loaded(
+      supabase
+        .from("job_positions")
+        .select("id")
+        .eq("id", id.data)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    );
     if (!current) throw new ActionError(t("errors.forbidden"));
     const { error } = await supabase.rpc("job_position_set_archived", {
       p_id: current.id,
@@ -879,12 +895,14 @@ export async function deleteJobPosition(_: ActionResult, fd: FormData) {
   return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
     const id = uuidSchema.safeParse(fd.get("positionId"));
     if (!id.success) invalid(t);
-    const { data: current } = await supabase
-      .from("job_positions")
-      .select("id")
-      .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
+    const { data: current } = await loaded(
+      supabase
+        .from("job_positions")
+        .select("id")
+        .eq("id", id.data)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    );
     if (!current) throw new ActionError(t("errors.forbidden"));
     const { error } = await supabase.rpc("job_position_delete", { p_id: current.id });
     if (error) dbError(t, error);
@@ -906,12 +924,14 @@ export async function setModuleEnabled(_: ActionResult, fd: FormData) {
       throw new ActionError(t("errors.notInPlan"));
     }
 
-    const { data: row } = await supabase
-      .from("organisation_modules")
-      .select("module_key, disabled_at")
-      .eq("organisation_id", ws.organisation.id)
-      .eq("module_key", moduleKey)
-      .maybeSingle();
+    const { data: row } = await loaded(
+      supabase
+        .from("organisation_modules")
+        .select("module_key, disabled_at")
+        .eq("organisation_id", ws.organisation.id)
+        .eq("module_key", moduleKey)
+        .maybeSingle(),
+    );
 
     let error: PostgrestError | null = null;
     if (enable && !row) {
