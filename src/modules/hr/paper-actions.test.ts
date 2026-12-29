@@ -161,7 +161,7 @@ describe("the union statement", () => {
 describe("HR set-up", () => {
   const f = { seen: "3", months_right_to_work: "24", now_right_to_work: "36" };
   const same = Object.fromEntries(
-    ["contracts", "accidents", "cases"].flatMap((k) => [
+    ["contracts", "accidents", "cases", "surveys", "questions"].flatMap((k) => [
       [`months_${k}`, "72"],
       [`now_${k}`, "72"],
     ]),
@@ -174,7 +174,16 @@ describe("HR set-up", () => {
     expect(state.rpc).toHaveBeenCalledWith("hr_save_setup", {
       p_org: "org-1",
       p_seen: 3,
-      p_payload: { retention: { right_to_work: 24, contracts: 72, accidents: 72, cases: 72 } },
+      p_payload: {
+        retention: {
+          right_to_work: 24,
+          contracts: 72,
+          accidents: 72,
+          cases: 72,
+          surveys: 72,
+          questions: 72,
+        },
+      },
     });
   });
 

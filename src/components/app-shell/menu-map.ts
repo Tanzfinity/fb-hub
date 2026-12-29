@@ -315,6 +315,15 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
               { key: "successors", path: "/staff/goals/successors" },
             ],
           },
+          {
+            key: "surveys",
+            path: "/staff/surveys",
+            show: hr,
+            inside: [
+              { key: "activities", path: "/staff/surveys/activities" },
+              { key: "hrQuestions", path: "/staff/surveys/questions" },
+            ],
+          },
           { key: "skills", path: "/staff/skills", show: (g) => g.modules.has("staff") },
           {
             key: "qualifications",

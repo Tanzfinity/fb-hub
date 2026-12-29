@@ -17,6 +17,7 @@ const briefingSchema = z.object({
   title: z.string().trim().min(3, "title").max(120, "title"),
   body: z.string().trim().min(1, "body").max(4000, "body"),
   requiresAck: z.boolean(),
+  allowReplies: z.boolean(),
 });
 
 export async function publishBriefing(_: ActionResult, fd: FormData) {
@@ -32,6 +33,7 @@ export async function publishBriefing(_: ActionResult, fd: FormData) {
         title: fd.get("title"),
         body: fd.get("body"),
         requiresAck: fd.get("requiresAck") === "on",
+        allowReplies: fd.get("allowReplies") === "on",
       });
       if (!parsed.success) {
         const field = parsed.error.issues[0]?.path[0];
@@ -54,6 +56,7 @@ export async function publishBriefing(_: ActionResult, fd: FormData) {
           title: d.title,
           body: d.body,
           requires_ack: d.requiresAck,
+          allow_replies: d.allowReplies,
         })
         .select("id")
         .single();
@@ -75,6 +78,35 @@ export async function acknowledgeBriefing(_: ActionResult, fd: FormData) {
     // Already acknowledged (e.g. a double tap) counts as done.
     if (error && error.code !== "23505") await throwDbError(error);
     return { message: t("acknowledged") };
+  });
+}
+
+/** A reader's answer, or the publisher's to one reader (`person`). The database decides which of the two may. */
+export async function replyToBriefing(_: ActionResult, fd: FormData) {
+  return runAction(fd, { namespace: NS, module: "briefings" }, async ({ supabase, t }) => {
+    const parsed = z
+      .object({
+        briefingId: z.uuid(),
+        person: z.preprocess(emptyToNull, z.uuid().nullable()),
+        words: z.string().trim().min(2, "words").max(1000, "words"),
+      })
+      .safeParse({
+        briefingId: fd.get("briefingId"),
+        person: fd.get("person"),
+        words: fd.get("words"),
+      });
+    if (!parsed.success) {
+      if (parsed.error.issues[0]?.path[0] === "words") throw new ActionError(t("replies.length"));
+      return invalidInput();
+    }
+    const { error } = await supabase.rpc("briefing_reply", {
+      p_briefing: parsed.data.briefingId,
+      p_person: parsed.data.person,
+      p_words: parsed.data.words,
+    });
+    if (error?.code === "P0002") throw new ActionError(t("replies.gone"));
+    if (error) await throwDbError(error);
+    return { message: t("replies.sent") };
   });
 }
 

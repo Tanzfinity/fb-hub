@@ -20,6 +20,11 @@ import {
   GrowingChoicesBox,
   type GrowingChoices,
 } from "@/modules/staff/growing/components/choices-form";
+import {
+  ListeningSetup,
+  type ListeningSettings,
+} from "@/modules/hr/listening/components/listening-setup";
+import type { Parts } from "@/modules/hr/listening/shared";
 import { KEEP_BUILT, type KeepKind, type KeepRule } from "@/modules/hr/setup/keep";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,7 +36,7 @@ type Setup = {
   version: number;
   can_edit: boolean;
   retention: KeepRule[];
-  settings: GrowingChoices & SafeSettings;
+  settings: GrowingChoices & SafeSettings & ListeningSettings;
   positions: { id: string; name: string }[];
   speak_up_on: boolean;
   people: { membership_id: string; name: string }[];
@@ -62,12 +67,13 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
       </div>
     );
   const supabase = await createClient();
-  const [setup, holdRows, team] = await Promise.all([
+  const [setup, holdRows, team, listening] = await Promise.all([
     supabase.rpc("hr_setup", { p_org: ws.organisation.id }),
     supabase.rpc("hr_holds_list", { p_org: ws.organisation.id }),
     listTeam(ws),
+    supabase.rpc("hr_listening", { p_org: ws.organisation.id }),
   ]);
-  if (setup.error || holdRows.error || !setup.data)
+  if (setup.error || holdRows.error || listening.error || !setup.data)
     return (
       <div className="flex flex-col gap-6">
         {header}
@@ -125,6 +131,14 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
         canEdit={s.can_edit}
         choices={s.settings}
         positions={s.positions}
+      />
+      <ListeningSetup
+        key={`listening-${s.version}`}
+        slug={slug}
+        version={s.version}
+        canEdit={s.can_edit}
+        parts={listening.data as unknown as Parts}
+        settings={s.settings}
       />
       <TintBox
         heading="h2"

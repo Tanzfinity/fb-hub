@@ -55,6 +55,13 @@ const ACTIONS = [
   "purge_growing",
   "view_successors",
   "save_successors",
+  "send_survey",
+  "end_survey",
+  "take_back_survey",
+  "post_activity",
+  "cancel_activity",
+  "view_question",
+  "answer_question",
 ] as const;
 
 /** Who looked at or changed personal details and pay, and when (audit.view, after two-step sign-in). */

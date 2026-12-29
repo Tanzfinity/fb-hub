@@ -20,6 +20,10 @@ import { formatDate, formatDateTime } from "@/core/time";
 import { gates } from "../../_dashboard/gates";
 import { coversWholeProperty } from "@/modules/rota/scope";
 import { archiveBriefing } from "@/modules/briefings/actions";
+import {
+  BriefingAnswers,
+  type BriefingReplies,
+} from "@/modules/briefings/components/briefing-replies";
 import { BriefingAck } from "@/modules/briefings/components/briefing-ack";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -59,25 +63,35 @@ export default async function BriefingPage({
         ws.wholePropertyLocationIds.size > 0
       : coversWholeProperty(ws, b.location_id) ||
         (b.department_id !== null && ws.departmentIds.has(b.department_id)));
-  const [{ data: location }, { data: department }, { data: acks, error: acksError }, people] =
-    await Promise.all([
-      loaded(
-        b.location_id
-          ? supabase.from("locations").select("name").eq("id", b.location_id).maybeSingle()
-          : Promise.resolve({ data: null }),
-      ),
-      loaded(
-        b.department_id
-          ? supabase.from("departments").select("name").eq("id", b.department_id).maybeSingle()
-          : Promise.resolve({ data: null }),
-      ),
-      supabase
-        .from("briefing_acknowledgements")
-        .select("user_id, acknowledged_at")
-        .eq("briefing_id", b.id)
-        .order("acknowledged_at"),
-      listPeople(ws),
-    ]);
+  const [
+    { data: location },
+    { data: department },
+    { data: acks, error: acksError },
+    people,
+    answers,
+  ] = await Promise.all([
+    loaded(
+      b.location_id
+        ? supabase.from("locations").select("name").eq("id", b.location_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
+    loaded(
+      b.department_id
+        ? supabase.from("departments").select("name").eq("id", b.department_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
+    supabase
+      .from("briefing_acknowledgements")
+      .select("user_id, acknowledged_at")
+      .eq("briefing_id", b.id)
+      .order("acknowledged_at"),
+    listPeople(ws),
+    loaded(
+      b.allow_replies
+        ? supabase.rpc("briefing_replies", { p_briefing: b.id })
+        : Promise.resolve({ data: null }),
+    ),
+  ]);
   const myAck = (acks ?? []).find((a) => a.user_id === ws.user.id);
   // The same rule as the Copilot's menu item; the Copilot page checks it again.
   const copilot = gates.copilot(ws);
@@ -120,6 +134,15 @@ export default async function BriefingPage({
           </BoxBody>
         ) : null}
       </section>
+
+      {answers.data ? (
+        <BriefingAnswers
+          slug={slug}
+          briefingId={b.id}
+          replies={answers.data as unknown as BriefingReplies}
+          publisher={displayName(people, b.published_by) || t("aManager")}
+        />
+      ) : null}
 
       {copilot ? (
         <Button variant="secondary" asChild className="self-start">
