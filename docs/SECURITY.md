@@ -516,6 +516,7 @@ Each point was first shown to fail in a test, then fixed.
 
 - **One gate for each case** (`private.hr_can_open_case`): listed as a handler, still has `hr.cases`, two-step sign-in and the property, and not named in the case. "No such case" and "not for you" are the same answer. Nothing goes to the audit log or the HR access log; each case keeps its own.
 - **Reports without a name** store no user, device or time. Only the hash of the code is kept. The hosting company's technical logs can still show that an account used Speak up and when; the page says so.
+- **Names and senders** (independent review): a typed name is matched by words and blocks anybody it could mean; `sent_it`, not a role in the case, opens a report to its sender; case tables have no shared number sequence that could give away a time.
 - **Notices** say only "Something new for you to read".
 - **Not prevented:** a second account under another name, a handler telling somebody, the writer's own words, direct database access (the text is not encrypted separately).
 - A new function that returns people, counts or logs must be added to `hr_cases_silence_test.sql`.
@@ -524,7 +525,8 @@ Each point was first shown to fail in a test, then fixed.
 
 - Tables are in `private` with no grants. The person reads and adds words; a manager needs `staff.reviews`, two-step sign-in and to manage that person today, never themselves. HR reads improvement plans of people at work, and the rest only after somebody leaves.
 - Words can't be edited. The writer may take them back within 24 hours, until the other side has added something.
-- A manager in the same role as the person doesn't see an improvement plan unless they wrote it or hold HR access. Two managers of one department can open each other's one-to-ones (the app's existing "who manages whom" rule).
+- A manager in the same role as the person doesn't see an improvement plan unless they wrote it or hold HR access.
+- **One-to-ones and reviews** are read by the person and the manager who held them, not by another manager, a general manager or a new manager. A business can share them; that counts only for talks begun after it is switched on. Other managers see that a talk took place and when, never the words. After somebody leaves, HR reads them.
 - The HR log never names a plan or the person in a successor entry. Notices carry no content. Successor notes are deleted the night after somebody leaves.
 
 ## 1ay. Faults, out-of-date saves and refusals (29/12/2026; not live yet)

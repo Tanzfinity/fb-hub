@@ -8,7 +8,8 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Key figures** chosen for each position, from records the app already has. No score, no comparison with other people.
 - **Development plan and career paths:** the skills a position asks for, beside the skills a person has. "Who could take over" is for people with HR access only.
 - Staff have it all under Me, For me. Managers have a tab on each person and the page Goals and reviews.
-- Migrations `20270117030100` to `20270117030400`.
+- **A one-to-one or review stays between the two who talked** (owner, 29/12/2026). A business can choose in HR set-up to share new ones with the person's other managers; older ones stay private.
+- Migrations `20270117030100` to `20270117030500`.
 
 ## HR: safe to speak (29/12/2026, not live yet)
 
@@ -16,7 +17,8 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Cases:** only the people handling a case can open it. Nobody named in it can, whatever their role, and the app gives them no sign that it exists.
 - **Accident record** behind Report an issue: the issue holds what needs making safe, HR holds the injury and a date to decide by. The app sends nothing to HSE.
 - **HR set-up** decides who reads reports, whether reports without a name are allowed, and how long both are kept. Each part stays off until the business records the date of its own DPIA (templates in `docs/legal`).
-- Migrations `20270117020100` to `20270117020400`. Rollback: `docs/rollback/2027-01-17-hr-speak.sql`.
+- **After an independent review:** a name typed in part, or with another apostrophe or accent, keeps that person out; a report opens only for the person who sent it; a lost connection no longer loses the words or the code; wrong codes can't lock out others; nobody can take back a letter written to themselves.
+- Migrations `20270117020100` to `20270117025070`. Rollback: `docs/rollback/2027-01-17-hr-speak.sql`.
 
 ## Fixes from the whole-app check: everyday screens (29/12/2026, not live yet)
 
