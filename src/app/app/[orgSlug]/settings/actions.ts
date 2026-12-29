@@ -31,6 +31,7 @@ import {
 import { invitablePlaces } from "@/core/department-access";
 import { readSpreadsheet, SpreadsheetError } from "@/lib/spreadsheet";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { LEAVING_REASONS } from "@/core/leaving";
 import { removeHeaderPhotos } from "@/core/header-photos";
 import { positionChanges } from "./people/positions";
 import { workplaceChanges } from "./people/workplaces";
@@ -494,27 +495,34 @@ export async function deleteMember(_: ActionResult, fd: FormData) {
 }
 
 const isoDate = z.iso.date();
+const leavingReason = z.enum(LEAVING_REASONS).or(z.literal(""));
 
 /**
  * Start and end dates with the business. The end date is the person's last day:
  * access ends after it, or at once with "end access now". They are kept (listed
- * as having left) until a manager reactivates or deletes them.
+ * as having left) until a manager reactivates or deletes them. An end date needs a
+ * reason from the list, which includes "Prefer not to record".
  */
 export async function setMemberDates(_: ActionResult, fd: FormData) {
   return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
     const membershipId = uuidSchema.safeParse(fd.get("membershipId"));
     const startsOn = isoDate.or(z.literal("")).safeParse(str(fd, "startsOn"));
     const endsOn = isoDate.or(z.literal("")).safeParse(str(fd, "endsOn"));
-    if (!membershipId.success || !startsOn.success || !endsOn.success) invalid(t);
+    const reason = leavingReason.safeParse(str(fd, "reason"));
+    if (!membershipId.success || !startsOn.success || !endsOn.success || !reason.success)
+      invalid(t);
     if (membershipId.data === ws.membershipId) throw new ActionError(t("people.notYourself"));
     if (startsOn.data && endsOn.data && endsOn.data < startsOn.data) {
       throw new ActionError(t("people.datesOrder"));
     }
+    const endNow = str(fd, "endNow") === "yes";
+    if ((endsOn.data || endNow) && !reason.data) throw new ActionError(t("people.reasonNeeded"));
     const { data, error } = await supabase.rpc("set_member_dates", {
       p_membership: membershipId.data,
       p_starts_on: startsOn.data || null,
       p_ends_on: endsOn.data || null,
-      p_end_now: str(fd, "endNow") === "yes",
+      p_end_now: endNow,
+      p_reason: reason.data || null,
     });
     if (error?.code === "P0002") throw new ActionError(t("errors.forbidden"));
     if (error?.code === "22023") throw new ActionError(t("people.datesOrder"));

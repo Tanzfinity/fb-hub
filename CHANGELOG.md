@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## HR: pages in the menu, and small additions (29/12/2026, not live yet)
+
+- **In the HR & Payroll menu now:** Onboarding steps, Contracts and hours (the old "Working Time settings"), HR documents, Joiners and leavers, and Shift notice. The addresses and permissions of the old pages have not changed. The last column is "Pay and records" and holds the HR access log too.
+- **HR documents** (new page): who has a right-to-work check and a contract on file, what is missing and what to check again within 28 days. No titles and no files. Only `hr.view` after two-step sign-in; each opening is in the HR access log.
+- **Joiners and leavers** (new page): who has just started, is leaving or has left, with the same dates form as Settings, People. A staff profile links to it.
+- **Right-to-work checks:** a new document needs the date of the check, how it was done and who checked. Older ones say "Not recorded". The app never says that a person may work.
+- **Reason for leaving:** a short list with "Prefer not to record", needed with an end date. No free text. Only people who may set the date see it.
+- **Staff turnover** in Workforce reports, with its definition. Under 5 people it shows the count and no percentage. The list of leavers there goes by the last day; it had stayed empty since deleted people are kept.
+- **Report an issue** says that it is not for complaints about people, and who can read a report.
+- **Onboarding steps** no longer says that the app doesn't store right-to-work documents.
+- **Minimum wage from 01/04/2027:** £13.21, £11.27, £8.31 and £8.31. We could not confirm that the regulations have been made (COMPLIANCE 3.12).
+- **Regulations library:** the tips code in effect from 01/01/2027 replaces the 2024 one. A business's own assessment of the old one is kept.
+- Migrations `20270116200010` to `20270116200060`; apply them before the code. Rollback: `docs/rollback/2026-12-29-hr-stage-1.sql`.
+
 ## Each business chooses its own colours (29/12/2026)
 
 - **Settings, Colours** (new tab after Organisation): 17 palettes from the owner, or the business's own main and supporting colours and a page tint, with a preview in light and dark before saving. "Go back to Sunrise" undoes it. Only people with `org.manage` see it; every change is in the audit log.

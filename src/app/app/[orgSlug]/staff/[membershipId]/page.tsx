@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ClockPinCard } from "@/modules/time/components/clock-pin-card";
 import { Badge } from "@/components/ui/feedback";
+import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -254,6 +255,18 @@ export default async function StaffMemberPage({
               )}
             </CardContent>
           </Card>
+
+          {/* The same dates form as Settings, People; the database decides whose dates may be set. */}
+          {can(ws, "people.manage") && membershipId !== ws.membershipId ? (
+            <ListRows label={t("leaving.profileLink")}>
+              <ListRow
+                href={`/app/${slug}/staff/joiners-leavers?person=${membershipId}#dates`}
+                title={t("leaving.profileLink")}
+                meta={t("leaving.profileHint")}
+                fullTitle
+              />
+            </ListRows>
+          ) : null}
 
           {ws.enabledModules.has("time_attendance") && can(ws, "time.manage") ? (
             <Card>

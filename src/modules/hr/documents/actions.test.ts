@@ -68,6 +68,9 @@ const good = {
   title: "Passport check",
   path: `org-1/${PERSON}/${FILE}.pdf`,
   checkAgainOn: "",
+  checkedOn: "2026-01-05",
+  checkMethod: "online",
+  checkedBy: DOC,
 };
 
 beforeEach(() => {
@@ -91,7 +94,27 @@ describe("addStaffDocument", () => {
       p_title: "Passport check",
       p_path: good.path,
       p_check_again_on: "2027-03-01",
+      p_checked_on: "2026-01-05",
+      p_check_method: "online",
+      p_checked_by: DOC,
     });
+  });
+
+  it.each([
+    ["the date", { checkedOn: "" }, m.errors.check],
+    ["the method", { checkMethod: "phone" }, m.errors.check],
+    ["who checked", { checkedBy: "" }, m.errors.check],
+    ["a date that has come", { checkedOn: "2999-01-01" }, m.errors.checkFuture],
+  ])("a right-to-work document needs %s", async (_, over, message) => {
+    const r = await addStaffDocument({}, form({ ...good, ...over }));
+    expect(r).toMatchObject({ status: "error", message });
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+
+  it("a contract is sent without a check", async () => {
+    const r = await addStaffDocument({}, form({ ...good, kind: "contract" }));
+    expect(r.status).toBe("success");
+    expect(Object.keys(state.rpc.mock.calls[0][1])).not.toContain("p_checked_on");
   });
 
   it("refuses a file outside the person's folder", async () => {

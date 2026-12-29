@@ -1102,5 +1102,21 @@
     "auth": true,
     "group": "account/admin/other",
     "rep": false
+  },
+  {
+    "route": "[orgSlug]/staff/documents",
+    "url": "/app/oakmere-demo/staff/documents",
+    "auth": true,
+    "group": "workspace",
+    "id": "142",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/staff/joiners-leavers",
+    "url": "/app/oakmere-demo/staff/joiners-leavers",
+    "auth": true,
+    "group": "workspace",
+    "id": "143",
+    "rep": false
   }
 ]

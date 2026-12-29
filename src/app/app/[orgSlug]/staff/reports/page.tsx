@@ -28,6 +28,7 @@ import { leaveYear } from "@/modules/rota/planning";
 import { loadHolidayBalances } from "@/modules/rota/entitlement-data";
 import type { HolidayBalance } from "@/modules/rota/entitlement";
 import { attendancePatterns, expiringCertificates, overtimeWeeks } from "@/modules/rota/reports";
+import { turnover } from "@/modules/staff/turnover";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-table";
@@ -102,6 +103,7 @@ export default async function WorkforceReportsPage({
     locations,
     departments,
     training,
+    turnoverCounts,
   ] = await Promise.all([
     listTeam(ws),
     listPeople(ws),
@@ -188,6 +190,9 @@ export default async function WorkforceReportsPage({
     view === "training"
       ? supabase.rpc("training_report", { p_org: org, p_from: from, p_to: to })
       : none,
+    view === "joiners"
+      ? supabase.rpc("staff_turnover", { p_org: org, p_from: from, p_to: to }).maybeSingle()
+      : none,
   ]);
 
   // Leave balances by contract type (hours) need the team, so they come second.
@@ -207,6 +212,14 @@ export default async function WorkforceReportsPage({
         })
       : new Map<string, HolidayBalance>();
 
+  const counts = turnoverCounts.data;
+  const staffTurnover = counts
+    ? turnover({
+        start: counts.headcount_start,
+        end: counts.headcount_end,
+        leavers: counts.leavers,
+      })
+    : null;
   const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
   const place = new Map((locations.data ?? []).map((l) => [l.id, l.name]));
   const deptName = new Map((departments.data ?? []).map((d) => [d.id, d.name]));
@@ -783,6 +796,36 @@ export default async function WorkforceReportsPage({
             <CardDescription>{t("joiners.description")}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6 sm:grid-cols-2">
+            <section aria-labelledby="turnover-heading" className="sm:col-span-full">
+              <h3 id="turnover-heading" className="mb-2 font-semibold">
+                {t("joiners.turnover.title")}
+              </h3>
+              {counts && staffTurnover ? (
+                <div className="flex flex-col gap-1">
+                  <p className="font-semibold tabular-nums">
+                    {staffTurnover.rate !== null
+                      ? `${t("joiners.turnover.rate", { rate: staffTurnover.rate })} · `
+                      : null}
+                    {t("joiners.turnover.leavers", { n: counts.leavers })}
+                  </p>
+                  <p className="text-muted-foreground tabular-nums">
+                    {t("joiners.turnover.average", {
+                      average: staffTurnover.average,
+                      start: counts.headcount_start,
+                      end: counts.headcount_end,
+                      from: formatDate(from),
+                      to: formatDate(to > today ? today : to),
+                    })}
+                    {staffTurnover.rate === null ? ` ${t("joiners.turnover.small")}` : null}
+                  </p>
+                  <p className="text-muted-foreground text-sm">
+                    {t("joiners.turnover.definition")}
+                  </p>
+                </div>
+              ) : (
+                <Alert tone="warning">{t("joiners.turnover.failed")}</Alert>
+              )}
+            </section>
             <section aria-labelledby="joiners-heading">
               <h3 id="joiners-heading" className="mb-2 font-semibold">
                 {t("joiners.joined", { n: joinerIds.size })}
@@ -823,7 +866,9 @@ export default async function WorkforceReportsPage({
                       {l.full_name}
                       <span className="text-muted-foreground">
                         {" · "}
-                        {t("joiners.removed", { date: formatDateTime(l.left_at) })}
+                        {t("joiners.removed", {
+                          date: formatDate(isoToLondonLocal(l.left_at).slice(0, 10)),
+                        })}
                       </span>
                     </li>
                   ))}

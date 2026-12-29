@@ -1,30 +1,21 @@
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
+import { listTeam } from "@/core/people";
 import { can, type Workspace } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
-import type { StaffDocKind } from "../documents/constants";
+import type { CheckMethod } from "../documents/constants";
+import { checkDue, type OverviewDocument } from "../documents/overview";
 import { StaffDocumentActions, StaffDocumentUpload } from "./staff-document-controls";
 
-type StaffDocument = {
-  id: string;
-  kind: StaffDocKind;
+type StaffDocument = OverviewDocument & {
   title: string;
   mime: string;
-  check_again_on: string | null;
-  uploaded_at: string;
   uploaded_by_name: string | null;
+  check_method: CheckMethod | null;
+  checked_by_name: string | null;
 };
-
-/** Days before a "check again" date when the document is shown as due (matches the reminder). */
-const DUE_DAYS = 28;
-
-function addDays(isoDate: string, days: number) {
-  const d = new Date(`${isoDate}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 /**
  * Right-to-work copies, contracts and other HR documents on a person's profile. The person sees
@@ -50,12 +41,15 @@ export async function StaffDocuments({
   if (!self && !verified) return null;
 
   const supabase = await createClient();
-  const { data } = await supabase.rpc("hr_documents_list", { p_membership: membershipId });
+  const [{ data }, team] = await Promise.all([
+    supabase.rpc("hr_documents_list", { p_membership: membershipId }),
+    manage ? listTeam(ws) : [],
+  ]);
   const docs = (data ?? []) as StaffDocument[];
-  const dueBy = addDays(londonToday(), DUE_DAYS);
+  const today = londonToday();
 
   return (
-    <Card>
+    <Card id="documents" className="scroll-mt-24">
       <CardHeader>
         <CardTitle>{t("title")}</CardTitle>
         <CardDescription>{self && !manage ? t("selfHint") : t("hrHint")}</CardDescription>
@@ -73,7 +67,7 @@ export async function StaffDocuments({
                 <div className="flex min-w-0 flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold break-words">{d.title}</span>
-                    {d.check_again_on && d.check_again_on <= dueBy ? (
+                    {checkDue(d, docs, today) ? (
                       <Badge tone="warning">{t("checkDue")}</Badge>
                     ) : null}
                   </div>
@@ -89,6 +83,17 @@ export async function StaffDocuments({
                       ? ` · ${t("checkAgain", { date: formatDate(d.check_again_on) })}`
                       : ""}
                   </p>
+                  {d.kind === "right_to_work" ? (
+                    <p className="text-muted-foreground text-sm">
+                      {d.checked_on && d.check_method
+                        ? t("check.line", {
+                            date: formatDate(d.checked_on),
+                            method: t(`check.methods.${d.check_method}`),
+                            name: d.checked_by_name ?? "—",
+                          })
+                        : t("check.notRecorded")}
+                    </p>
+                  ) : null}
                 </div>
                 <StaffDocumentActions
                   orgSlug={slug}
@@ -105,6 +110,11 @@ export async function StaffDocuments({
             orgSlug={slug}
             orgId={ws.organisation.id}
             membershipId={membershipId}
+            checkers={team
+              .map((m) => ({ id: m.membershipId, name: m.name }))
+              .sort((a, b) => a.name.localeCompare(b.name, "en-GB"))}
+            me={ws.membershipId}
+            today={today}
           />
         ) : null}
         <p className="text-muted-foreground text-sm">{t("retention")}</p>
