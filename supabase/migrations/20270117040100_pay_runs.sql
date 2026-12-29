@@ -137,6 +137,16 @@ language sql immutable set search_path = '' as $$
   select p_row - '{full_name,payroll_id,rota_minutes,contracted_hours,holiday_weeks,holiday_rate_pence,ssp_notes,bonus_pence,tips_pence}'::text[];
 $$;
 
+-- Whose file it is for the caller: one property, the whole business, or the properties of somebody limited to some.
+create function private.pay_scope(p_org uuid, p_location uuid)
+returns text
+language sql stable security definer set search_path = '' as $$
+  select case when p_location is not null then 'loc:' || p_location
+    when private.has_permission(p_org, 'locations.access_all') then 'all'
+    else 'mine:' || coalesce((select string_agg(distinct a.location_id::text, ',' order by a.location_id::text)
+                              from public.employee_assignments a where a.membership_id = private.my_membership(p_org)), '') end;
+$$;
+
 -- p_seen: the live file of this period on the page, or null. Two people at once make one file: the second gets the first one's.
 create function public.pay_make_run(p_org uuid, p_from date, p_to date, p_location uuid, p_seen uuid)
 returns uuid
@@ -151,10 +161,7 @@ begin
   if p_from is null or p_to is null or not isfinite(p_from) or not isfinite(p_to) or p_to < p_from or p_to - p_from > 62 then
     raise exception 'Choose a period of up to two months.' using errcode = 'P0001';
   end if;
-  v_scope := case when p_location is not null then 'loc:' || p_location
-    when private.has_permission(p_org, 'locations.access_all') then 'all'
-    else 'mine:' || coalesce((select string_agg(distinct a.location_id::text, ',' order by a.location_id::text)
-                              from public.employee_assignments a where a.membership_id = private.my_membership(p_org)), '') end;
+  v_scope := private.pay_scope(p_org, p_location);
   perform private.pay_lock(p_org);
   select * into r from private.pay_runs x where x.organisation_id = p_org and x.from_on = p_from and x.to_on = p_to and x.scope = v_scope and x.state = 'made';
   if r.id is distinct from p_seen then
@@ -223,6 +230,7 @@ $$;
 create function public.pay_runs(p_org uuid)
 returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
+declare v_scope text := private.pay_scope(p_org, null);
 begin
   if p_org is null or not private.hr_can(p_org, 'pay.manage') then raise exception 'You cannot see payroll files.' using errcode = '42501'; end if;
   return (
@@ -232,7 +240,7 @@ begin
         and (private.has_permission(p_org, 'locations.access_all') or r.members <@ (select coalesce(array_agg(x), '{}') from private.rls_hr_people('pay.manage') x))
       order by r.made_at desc limit 200)
     select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'from', s.from_on, 'to', s.to_on, 'location_id', s.location_id, 'location', l.name,
-        'mine', s.scope like 'mine:%', 'state', s.state, 'people', cardinality(s.members), 'made_at', s.made_at,
+        'mine', s.scope like 'mine:%', 'yours', s.location_id is not null or s.scope = v_scope, 'state', s.state, 'people', cardinality(s.members), 'made_at', s.made_at,
         'made_by', private.person_name(p.preferred_name, p.full_name), 'closed_at', s.closed_at, 'downloaded_at', s.downloaded_at,
         'bonus_pence', (select coalesce(sum(i.pence), 0) from private.pay_run_items i where i.run_id = s.id and i.source = 'bonus'),
         'tips_pence', (select coalesce(sum(i.pence), 0) from private.pay_run_items i where i.run_id = s.id and i.source = 'tips'),
@@ -383,7 +391,7 @@ $$;
 update private.hr_retention_kinds set purge_fn = 'hr_purge_pay_runs' where kind = 'pay_runs';
 
 revoke all on function private.tg_pay_run_kept(), private.pay_lock(uuid), private.pay_extras_due(uuid, date, uuid), private.pay_in_file(text, uuid), private.pay_run_reach(private.pay_runs),
-  private.require_pay_run(uuid), private.pay_row_money(jsonb), private.pay_row_empty(jsonb), private.hr_purge_pay_runs(date, integer) from public, anon, authenticated;
+  private.require_pay_run(uuid), private.pay_scope(uuid, uuid), private.pay_row_money(jsonb), private.pay_row_empty(jsonb), private.hr_purge_pay_runs(date, integer) from public, anon, authenticated;
 revoke all on function public.pay_make_run(uuid, date, date, uuid, uuid), public.pay_runs(uuid), public.pay_run(uuid), public.pay_run_file(uuid), public.pay_take_back_run(uuid, boolean),
   public.pay_extras_waiting(uuid, date, uuid), public.pay_file_layout(uuid), public.pay_save_file_layout(uuid, timestamptz, jsonb) from public, anon;
 grant execute on function public.pay_make_run(uuid, date, date, uuid, uuid), public.pay_runs(uuid), public.pay_run(uuid), public.pay_run_file(uuid), public.pay_take_back_run(uuid, boolean),

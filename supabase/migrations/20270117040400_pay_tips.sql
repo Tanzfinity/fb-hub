@@ -276,7 +276,7 @@ begin
     -- people who can be added by hand: they belong to the property
     v_out := v_out || jsonb_build_object('others', (
       select coalesce(jsonb_agg(jsonb_build_object('membership_id', m.id, 'person', private.person_name(p.preferred_name, p.full_name), 'agency', coalesce(sp.employment_type = 'agency', false),
-               'payroll_id', pe.payroll_id) order by lower(private.person_name(p.preferred_name, p.full_name)), m.id), '[]')
+               'payroll_id', pe.payroll_id, 'points', case when t.shared_by = 'we' then coalesce((select g.points from private.pay_position(m.id) z join private.tip_points g on g.position_id = z.position_id), 1) end) order by lower(private.person_name(p.preferred_name, p.full_name)), m.id), '[]')
       from public.memberships m left join public.profiles p on p.id = m.user_id left join public.staff_profiles sp on sp.membership_id = m.id left join private.staff_personal pe on pe.membership_id = m.id
       where m.id in (select private.tip_can_share(t))));
   end if;
@@ -584,6 +584,11 @@ begin
           where o.organisation_id = p_org and o.kind = 'tips' and o.day >= v_today - 400 and private.can_access_location(p_org, o.location_id) group by 1, 2) y) else '[]'::jsonb end,
     'positions', case when s.tips_by = 'we' then (select coalesce(jsonb_agg(jsonb_build_object('id', j.id, 'name', j.name, 'points', coalesce(g.points, 1)) order by lower(j.name), j.id), '[]')
           from public.job_positions j left join private.tip_points g on g.position_id = j.id where j.organisation_id = p_org and j.archived_at is null) else '[]'::jsonb end,
+    -- whoever ever had a share, people who left too: they can ask for the record on paper
+    'sharers', (select coalesce(jsonb_agg(jsonb_build_object('membership_id', m.id, 'name', private.person_name(p.preferred_name, p.full_name)) order by lower(private.person_name(p.preferred_name, p.full_name)), m.id), '[]')
+        from public.memberships m left join public.profiles p on p.id = m.user_id
+        where m.id in (select x.membership_id from private.tip_shares x join private.tip_periods t on t.id = x.period_id where t.organisation_id = p_org and t.state = 'confirmed')
+          and m.id in (select private.rls_hr_people('pay.manage'))),
     'policy', private.tip_policy_json(p_org),
     'requests', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'membership_id', r.membership_id, 'name', private.person_name(p.preferred_name, p.full_name), 'from', r.from_month, 'to', r.to_month, 'asked_on', r.asked_on,
           'due_on', r.due_on, 'answered_at', r.answered_at) order by r.answered_at is not null, r.due_on, r.id), '[]')

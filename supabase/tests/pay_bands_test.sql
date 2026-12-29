@@ -1,5 +1,5 @@
 -- Taventra Hub · Pay bands and pay compared inside the business: fewer than 5 people hidden, no totals, a source for a market figure, a note and never a block, properties.
--- Self-rolling-back. success → "PAY BANDS TESTS PASSED (9/9)". Development database only.
+-- Self-rolling-back. success → "PAY BANDS TESTS PASSED (10/10)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8); fails text[] := '{}'; npass int := 0; q text; q2 text; n int; r record; j jsonb; k jsonb;
@@ -66,6 +66,10 @@ begin
   -- C1 The middle of five people is shown; four, and one, are hidden; there is no total to subtract from.
   j := pg_temp.as_user(uo, format('select public.pay_bands(%L)', org))::jsonb;
   if (select string_agg((x ->> 'position') || (x ->> 'people') || coalesce(x ->> 'middle_pence', 'hidden'), ',' order by x ->> 'position') from jsonb_array_elements(j -> 'groups') x) = 'Cook1hidden,Waiter51400' and not j ? 'total' then npass := npass + 1; else fails := fails || ('C1 middle: ' || coalesce((j)::text, '(null)')); end if;
+  update public.employee_assignments set job_position_id = p1 where membership_id = mm;
+  j := pg_temp.as_user(uo, format('select public.pay_bands(%L)', org))::jsonb;
+  if jsonb_path_query_first(j, '$.groups[*] ? (@.position == "Waiter").middle_pence')::text = '1400' then npass := npass + 1; else fails := fails || ('C1 middle of six: ' || coalesce((j)::text, '(null)')); end if;
+  update public.employee_assignments set job_position_id = p2 where membership_id = mm;
   j := pg_temp.as_user(up, format('select public.pay_bands(%L)', org))::jsonb;
   if (select string_agg((x ->> 'position') || (x ->> 'people') || coalesce(x ->> 'middle_pence', 'hidden'), ',' order by x ->> 'position') from jsonb_array_elements(j -> 'groups') x) = 'Cook1hidden,Waiter4hidden' then npass := npass + 1; else fails := fails || ('C2 own property: ' || coalesce((j)::text, '(null)')); end if;
 
@@ -98,6 +102,6 @@ begin
   if q = 'ERR:P0002ERR:P0002ERR:42501' and not exists (select 1 from private.pay_bands where id = p2) then npass := npass + 1; else fails := fails || ('C8 remove: ' || coalesce((q)::text, '(null)')); end if;
 
   if cardinality(fails) > 0 then raise exception 'PAY BANDS TESTS FAILED (% passed): %', npass, array_to_string(fails, ' || '); end if;
-  raise exception 'PAY BANDS TESTS PASSED (%/9)', npass;
+  raise exception 'PAY BANDS TESTS PASSED (%/10)', npass;
 end
 $t$;

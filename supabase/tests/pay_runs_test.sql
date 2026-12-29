@@ -136,7 +136,7 @@ begin
   -- W8 Properties: pay for the hotel reaches its own file only, never the one of the whole business or the inn; one-step sign-in and others nothing.
   q := pg_temp.as_user(up, format('select public.pay_make_run(%L, %L, %L, %L, null)', org, mon, mend, loc));
   j := pg_temp.as_user(up, format('select public.pay_runs(%L)', org))::jsonb;
-  if q not like 'ERR%' and jsonb_array_length(j) = 1 and j -> 0 ->> 'id' = q and (select bool_and(x <> m3) from private.pay_runs z, unnest(z.members) x where z.id::text = q) then npass := npass + 1; else fails := fails || ('W8 own property: ' || coalesce((q || j::text)::text, '(null)')); end if;
+  if q not like 'ERR%' and jsonb_array_length(j) = 1 and j -> 0 ->> 'id' = q and (j -> 0 ->> 'yours')::boolean and (select bool_and(x <> m3) from private.pay_runs z, unnest(z.members) x where z.id::text = q) then npass := npass + 1; else fails := fails || ('W8 own property: ' || coalesce((q || j::text)::text, '(null)')); end if;
   run2 := q::uuid;
   q := left(pg_temp.as_user(up, format('select public.pay_run(%L)', run1)), 9) || left(pg_temp.as_user(up, format('select public.pay_make_run(%L, %L, %L, %L, null)', org, mon, mend, loc2)), 9) || left(pg_temp.as_user(up, format('select public.pay_take_back_run(%L, true)', run1)), 9)
     || left(pg_temp.as_user(uo, format('select public.pay_runs(%L)', org), 'aal1'), 9) || left(pg_temp.as_user(u1, format('select public.pay_runs(%L)', org)), 9) || left(pg_temp.as_user(uz, format('select public.pay_make_run(%L, %L, %L, null, null)', org, mon, mend)), 9)

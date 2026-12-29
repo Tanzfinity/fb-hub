@@ -127,6 +127,16 @@ language sql stable security definer set search_path = '' as $$
                  and (not theirs.added_from_elsewhere or not exists (select 1 from public.employee_assignments o where o.membership_id = p_target and not o.added_from_elsewhere)));
 $$;
 
+-- For the pay form on a profile: does a second person agree to a new rate here?
+create function public.pay_second_person(p_org uuid)
+returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_org is null or not private.hr_can(p_org, 'pay.manage') then raise exception 'You cannot see this.' using errcode = '42501'; end if;
+  return (private.hr_settings_of(p_org)).pay_second_person;
+end;
+$$;
+
 -- Whether a member of the business (not only the caller) may decide this one. Two-step sign-in is asked when they do.
 create function private.pay_may_decide(p_member uuid, r private.pay_requests)
 returns boolean
@@ -371,6 +381,6 @@ revoke all on function private.pay_minimum(uuid, integer, date), private.pay_put
   private.pay_member_covers(uuid, uuid), private.pay_request_seen(private.pay_requests), private.require_pay_request(uuid),
   private.pay_request_check(uuid, text, text, integer, date, text), private.pay_tell_deciders(private.pay_requests) from public, anon, authenticated;
 revoke all on function public.pay_ask(uuid, text, integer, date, text, text, uuid), public.pay_change_request(uuid, integer, integer, date, text), public.pay_decide(uuid, integer, text, text),
-  public.pay_withdraw(uuid, integer), public.pay_requests(uuid), public.pay_my_bonuses(uuid) from public, anon;
+  public.pay_withdraw(uuid, integer), public.pay_requests(uuid), public.pay_my_bonuses(uuid), public.pay_second_person(uuid) from public, anon;
 grant execute on function public.pay_ask(uuid, text, integer, date, text, text, uuid), public.pay_change_request(uuid, integer, integer, date, text), public.pay_decide(uuid, integer, text, text),
-  public.pay_withdraw(uuid, integer), public.pay_requests(uuid), public.pay_my_bonuses(uuid) to authenticated;
+  public.pay_withdraw(uuid, integer), public.pay_requests(uuid), public.pay_my_bonuses(uuid), public.pay_second_person(uuid) to authenticated;

@@ -69,7 +69,7 @@ declare
     'hr_save_union_details', 'public.hr_save_union_details(%1$L, 1, ''Hotel A Ltd'', ''[]'', ''[]'')',
     'hr_setup', 'public.hr_setup(%1$L)', 'hr_letter_templates', 'public.hr_letter_templates(%1$L)',
     'hr_save_letter_template', '(select ''x'' from public.hr_save_letter_template(%1$L, ''A template'', ''contract'', ''{"title": "Contract", "employer": "Hotel A"}''))',
-    'pay_file_layout', 'public.pay_file_layout(%1$L)', 'pay_save_file_layout', '(select ''x'' from public.pay_save_file_layout(%1$L, null, ''[]''))',
+    'pay_file_layout', 'public.pay_file_layout(%1$L)', 'pay_second_person', 'public.pay_second_person(%1$L)', 'pay_save_file_layout', '(select ''x'' from public.pay_save_file_layout(%1$L, null, ''[]''))',
     'pay_save_tip_policy', 'public.pay_save_tip_policy(%1$L, ''Tips'', null, current_date - 9, current_date - 5, ''Most people chose hours.'', current_date, current_date + 900)',
     'hr_save_benefit', 'public.hr_save_benefit(%1$L, null, null, ''{"kind": "meals", "name": "Meals on shift"}'')');
   -- About a payroll file, a property's tips, a band or a decision: their limits are in pay_runs_test (W8), pay_tips_test (T5, T11, T13),

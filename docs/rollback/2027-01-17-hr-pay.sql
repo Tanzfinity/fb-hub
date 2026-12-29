@@ -29,7 +29,7 @@ drop table private.tip_requests, private.tip_policies, private.tip_steps, privat
 
 -- 20270117040300_pay_requests
 drop function public.pay_ask(uuid, text, integer, date, text, text, uuid), public.pay_change_request(uuid, integer, integer, date, text), public.pay_decide(uuid, integer, text, text),
-  public.pay_withdraw(uuid, integer), public.pay_requests(uuid), public.pay_my_bonuses(uuid);
+  public.pay_withdraw(uuid, integer), public.pay_requests(uuid), public.pay_my_bonuses(uuid), public.pay_second_person(uuid);
 CREATE OR REPLACE FUNCTION public.pay_set_rate(p_membership uuid, p_pay_type text, p_amount_pence integer, p_effective_from date, p_note text DEFAULT NULL::text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -101,7 +101,7 @@ drop table private.pay_market, private.pay_bands;
 update private.hr_retention_kinds set purge_fn = null where kind = 'pay_runs';
 drop function public.pay_make_run(uuid, date, date, uuid, uuid), public.pay_runs(uuid), public.pay_run(uuid), public.pay_run_file(uuid), public.pay_take_back_run(uuid, boolean), public.pay_extras_waiting(uuid, date, uuid),
   public.pay_file_layout(uuid), public.pay_save_file_layout(uuid, timestamptz, jsonb), private.hr_purge_pay_runs(date, integer), private.pay_row_empty(jsonb), private.pay_row_money(jsonb),
-  private.require_pay_run(uuid), private.pay_run_reach(private.pay_runs), private.pay_in_file(text, uuid), private.pay_lock(uuid);
+  private.require_pay_run(uuid), private.pay_scope(uuid, uuid), private.pay_run_reach(private.pay_runs), private.pay_in_file(text, uuid), private.pay_lock(uuid);
 drop table private.pay_file_layouts, private.pay_run_items, private.pay_runs;
 drop function private.tg_pay_run_kept();
 -- The lines of the access log stay, so its list of actions stays too.
