@@ -114,6 +114,7 @@ export function StatusView({
             type="button"
             variant="secondary"
             disabled={busy}
+            className="h-auto min-h-11 max-w-full py-2 text-left whitespace-normal"
             onClick={() => void run(a.keep_until ? "forget" : "keep")}
           >
             {a.keep_until ? t("forget") : t("keep")}
@@ -141,7 +142,7 @@ export function StatusView({
         <Button
           type="button"
           variant="secondary"
-          className="self-start"
+          className="h-auto min-h-11 max-w-full self-start py-2 text-left whitespace-normal"
           onClick={() => setAsking(true)}
         >
           {t("withdraw")}

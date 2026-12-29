@@ -189,7 +189,6 @@ export type Results =
   | { on: false }
   | {
       on: true;
-      months: number;
       sources: { source: Source; applicants: number; hired: number }[];
       filled: { id: string; job: string; places: number; days: number; ended_on: string }[];
     };

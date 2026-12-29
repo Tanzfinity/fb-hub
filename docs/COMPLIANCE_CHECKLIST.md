@@ -459,3 +459,14 @@ Built on the local harness only; the migrations are not yet on the live database
 - [ ] **Tips.** The [revised code of practice](https://www.gov.uk/government/publications/fair-and-transparent-distribution-of-tips-revised-statutory-code-of-practice) starts to apply from 01/01/2027, with transitional rules in [SI 2026/1311](https://www.legislation.gov.uk/uksi/2026/1311/made); read 28/12/2026. Tips that an employer receives or controls go to workers without deductions, apart from a few such as tax, by the end of the month after they were paid; a record of the tips and of what each worker was given is kept for 3 years. [V] Taventra holds only the total of tips that are held. It is **not** that record and must not be sold as one. The help says so; say it in the customer's guidance too, and have the wording checked before launch. The code covers Great Britain. [A]
 - [ ] Money held, gross profit and the daily close are for managing. VAT on deposits, on vouchers and on vouchers that run out, service charges, the way stock is valued, and staff meals are for the customer's accountant. An accountant should read this part before the first real business relies on it. [A]
 - [ ] A till, a reference of a banking or something that was paid out can carry a person's name. Say so in the privacy notice. [A]
+
+### Hiring (29/12/2026, not live yet)
+
+- [x] **DPIA gate.** Hiring can't be switched on until the business records the date of its own DPIA. Template: `docs/legal/hr-dpia-hiring.md`. [V] `hr_vacancies_test.sql`. The DPIA itself is the business's duty.
+- [x] **No automatic decision about an applicant.** No total score, order, filter or automatic refusal. [V]
+- [x] **No ready-made question about a protected matter.** A business's own questions carry a warning; Taventra can't stop a business asking one. [V]
+- [x] **Details are deleted** after the months the form told the applicant (never later than that unless they are on hold for a claim or the applicant chose 12 months). Numbers without names stay. [V] `hr_applicants_test.sql`
+- [ ] The keeping time after a decision, and the wording of the job form, for a solicitor. [A]
+- [ ] The business's privacy notice has to cover applicants before the job page opens. The page asks for its address; nobody checks what it says. [A]
+- [ ] Right to work: the applicant's answer is not a check. The check stays with the employer, before the first day ([GOV.UK](https://www.gov.uk/check-job-applicant-right-to-work)). [S]
+- [ ] Supabase stores applicants' files. Add applicants to the processing agreement and the record of processing. [A]

@@ -27,7 +27,6 @@ export default async function ResultsPage({
       : null,
   ]);
   const r = (answer?.data ?? null) as unknown as Results | null;
-  const months = r?.on ? r.months : 12;
   return (
     <HiringFrame ws={ws} tab="results" data={data}>
       {!r && !data.failed ? <Alert tone="danger">{t("failed")}</Alert> : null}
@@ -37,7 +36,7 @@ export default async function ResultsPage({
             {r.sources.length ? (
               <ListRows
                 title={t("sources.title")}
-                count={t("results.window", { months })}
+                count={t("results.window")}
                 tone="mauve"
                 description={t("results.hint")}
               >

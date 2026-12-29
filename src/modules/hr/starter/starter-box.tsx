@@ -23,7 +23,7 @@ export async function StarterBox({ ws, membershipId }: { ws: Workspace; membersh
   const { data, error } = await supabase.rpc("hr_starter", { p_membership: membershipId });
   // P0002: HR at another property. The boxes beside this one say so.
   if (error?.code === "P0002") return null;
-  if (error) return <Alert tone="danger">{t("failed")}</Alert>;
+  if (error || !data) return <Alert tone="danger">{t("failed")}</Alert>;
   const s = data as unknown as Starter;
   if (!s.starter && !s.list.length) return null;
   const today = londonToday();
@@ -32,13 +32,13 @@ export async function StarterBox({ ws, membershipId }: { ws: Workspace; membersh
       <FactRows
         phoneFit
         facts={[
-          { label: t("details.title"), value: t(s.details ? "done" : "toDo") },
+          { label: t("box.details"), value: t(s.details ? "done" : "toDo") },
           {
             label: t("box.check"),
             value: t(s.checked ? "box.isRecorded" : "box.notRecorded"),
             alert: !s.checked,
           },
-          { label: t("contract.title"), value: t(`box.contract.${s.contract ?? "none"}`) },
+          { label: t("box.contractTitle"), value: t(`box.contract.${s.contract ?? "none"}`) },
         ]}
       />
       {s.list.length ? (

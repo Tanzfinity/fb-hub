@@ -7323,7 +7323,7 @@
         "deleteAsk": "Delete everything about this applicant? This can't be undone."
       },
       "results": {
-        "window": "Last {months} months",
+        "window": "Last 12 months",
         "hint": "Counted without names, so it stays after details are deleted.",
         "share": "{count}% were hired",
         "line": "{applicants, plural, one {# applicant} other {# applicants}}, {hired} hired",
@@ -7397,6 +7397,8 @@
       "box": {
         "title": "First papers",
         "check": "Right-to-work check",
+        "details": "Their details",
+        "contractTitle": "Their contract",
         "isRecorded": "Recorded",
         "notRecorded": "Not recorded",
         "contract": {
@@ -19909,7 +19911,7 @@
       "other": "Somewhere else"
     },
     "privacyTitle": "Your details",
-    "privacyWho": "Only the people who hire at {business} see your application.",
+    "privacyWho": "Only the people who take part in hiring at {business} see your application.",
     "privacyKept": "It is deleted {months, plural, one {# month} other {# months}} after the decision, and at most 12 months after the last step if there is no decision.",
     "privacyPerson": "A person reads it and decides. No computer scores or refuses you.",
     "privacyLink": "How {business} uses your details",
@@ -19953,7 +19955,7 @@
       "interview": "{date} at {time}",
       "kept": "Your details are deleted {months, plural, one {# month} other {# months}} after the decision.",
       "keptUntil": "You asked the business to keep your details for other jobs until {date}.",
-      "keep": "Keep my details for 12 months for other jobs",
+      "keep": "Keep them 12 months for other jobs",
       "forget": "Don't keep them for other jobs",
       "withdraw": "Withdraw my application",
       "withdrawAsk": "Withdraw your application? The business sees that you did.",

@@ -518,6 +518,18 @@ Each point was first shown to fail in a test, then fixed.
 - **Out-of-date saves** of allergens and controlled documents are refused in the database, not only on the page.
 - **Same answer:** a person or staff document of another business is "not found", in the same words as one that does not exist (`same_answer_test.sql`).
 
+## 1az. Hiring and the job page (29/12/2026; not live yet)
+
+- **Locked until the business records its own DPIA** in HR set-up (`private.hr_part_on`). The job page needs that, its own switch and, for a real business, Taventra's own switch (`jobs_public`). Off, unknown, suspended and locked give the same answer.
+- **Three anonymous functions** (`job_public_page`, `job_public_apply`, `job_public_status`). Visitors read no table and no file. Same defences as 1ap: a solved check for each sending, used once; 3 sendings a day for an email or phone; the business's daily limit. The page can't be shown in a frame.
+- **The applicant's link** holds 32 random bytes after `#`; only the hash is kept. The first link shows the stage; a later sending with the same email or phone gets a link that says only "received", so somebody else's email reveals nothing.
+- **Files:** a one-time ticket (15 minutes) goes with the application. The Edge Function `applicant-file` checks size and bytes (PDF only), then writes to a private bucket nobody can list. Files are **not scanned for viruses**, and the page says so before one is opened. Opening is a signed link with a short life and a line in the HR access log.
+- **Who:** `hr.hire` or `hr.approve`, two-step sign-in and the person's own places and departments. Nobody approves their own vacancy, sees a vacancy they applied for, or checks their own papers. An interviewer without `hr.hire` sees only the applicants they interview. Scores of others show after your own.
+- **No automatic decision:** nothing adds scores up, orders, filters or refuses. The wrong answer to right to work is stored like any other.
+- **New starter's papers** open only with `hr.view`. Notices hold no name, date or pay.
+- **Accepted for now:** somebody willing to solve many checks can fill a business's daily limit; applicants are then asked to come back or call. A limit for each visitor belongs in the hosting firewall (LAUNCH_REMINDERS §7).
+- Suites: `hr_vacancies_test.sql`, `hr_apply_test.sql`, `hr_applicants_test.sql`, `hr_hired_test.sql`, `hr_property_limits_test.sql`; Vitest `handler.test.ts`.
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 

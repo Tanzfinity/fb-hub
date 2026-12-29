@@ -511,7 +511,7 @@ begin
     s as (select x.source, sum(x.n) as n, sum(x.h) as h from (
             select a.source, count(*) as n, count(*) filter (where a.stage = 'hired') as h from private.hr_applicants a where a.vacancy_id in (select id from w) group by 1
             union all select c.source, c.applicants, c.hired from private.hr_applicant_counts c where c.vacancy_id in (select id from w)) x group by 1)
-    select jsonb_build_object('on', true, 'months', private.hr_keep_months(p_org, 'applicants'),
+    select jsonb_build_object('on', true,
       'sources', (select coalesce(jsonb_agg(jsonb_build_object('source', s.source, 'applicants', s.n, 'hired', s.h) order by s.source), '[]') from s),
       'filled', (select coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'job', w.job, 'places', w.places, 'days', w.ended_on - w.opened_on, 'ended_on', w.ended_on) order by w.ended_on desc, w.id), '[]') from w where w.state = 'filled')));
 end;

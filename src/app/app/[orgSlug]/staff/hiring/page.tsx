@@ -129,12 +129,7 @@ export default async function HiringPage({
         </TintBox>
       ) : null}
       <div className="grid gap-6 md:grid-cols-2">
-        <TintBox
-          heading="h2"
-          tone="mauve"
-          title={t("sources.title")}
-          count={t("results.window", { months: results?.on ? results.months : 12 })}
-        >
+        <TintBox heading="h2" tone="mauve" title={t("sources.title")} count={t("results.window")}>
           {!results || sources?.error ? (
             <BoxBody>{t("failed")}</BoxBody>
           ) : results.on && results.sources.length ? (

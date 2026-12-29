@@ -63,6 +63,7 @@ export function SendPaper({ orgSlug }: { orgSlug: string }) {
           type="file"
           required
           accept={Object.keys(STAFF_DOC_EXTENSIONS).join(",")}
+          className="py-2.5"
         />
       </Field>
       <Button type="submit" className="self-start max-md:w-full" disabled={pending}>

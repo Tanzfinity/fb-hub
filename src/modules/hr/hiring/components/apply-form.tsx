@@ -283,6 +283,7 @@ function Form({
               name="file"
               type="file"
               accept="application/pdf,.pdf"
+              className="py-2.5"
               onChange={(e) => {
                 setFile(e.target.files?.[0] ?? null);
                 setFileWrong(null);
