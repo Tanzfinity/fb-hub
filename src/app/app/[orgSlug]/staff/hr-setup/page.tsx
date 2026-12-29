@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getHrWorkspace } from "@/modules/hr/access";
 import { holdRecords, releaseHold } from "@/modules/hr/setup/actions";
 import { KeepForm } from "@/modules/hr/setup/components/keep-form";
+import { PayForm } from "@/modules/hr/setup/components/pay-form";
 import { KEEP_BUILT, type KeepKind, type KeepRule } from "@/modules/hr/setup/keep";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,7 +23,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-type Setup = { version: number; can_edit: boolean; retention: KeepRule[] };
+type Setup = {
+  version: number;
+  can_edit: boolean;
+  retention: KeepRule[];
+  /** The second person is switched off only by somebody who may approve. */
+  can_switch_approvals: boolean;
+  settings: { pay_second_person: boolean; tips_by: string | null; tips_way: string | null };
+};
 type Hold = {
   id: string;
   name: string;
@@ -87,6 +95,27 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
           />
         </BoxBody>
       </TintBox>
+      <div id="pay" className="scroll-mt-24">
+        <TintBox
+          heading="h2"
+          tone="cream"
+          title={t("pay.title")}
+          description={t("pay.description")}
+        >
+          <BoxBody>
+            <PayForm
+              key={s.version}
+              orgSlug={slug}
+              version={s.version}
+              second={s.settings.pay_second_person}
+              tipsBy={s.settings.tips_by}
+              tipsWay={s.settings.tips_way}
+              canEdit={s.can_edit}
+              canSwitch={s.can_edit && (s.can_switch_approvals || !s.settings.pay_second_person)}
+            />
+          </BoxBody>
+        </TintBox>
+      </div>
       <TintBox
         heading="h2"
         tone="mauve"

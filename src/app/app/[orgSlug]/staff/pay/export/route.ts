@@ -1,21 +1,30 @@
 import { type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
+import { chosenColumnsExporter, columnsLeftOut } from "@/core/integrations/payroll/columns";
 import { formatDate, londonToday } from "@/core/time";
 import { can, getWorkspace } from "@/core/tenancy";
 import { exportNotRecorded, logExport } from "@/core/export-audit";
 import { deliverReport, formatOr400, reportLabels } from "@/core/report-download";
-import { sectionFrom, type ColumnKind } from "@/lib/report-file/model";
+import { sectionFrom } from "@/lib/report-file/model";
 import { createClient } from "@/lib/supabase/server";
 import { toCsv } from "@/modules/reporting/report";
-import {
-  DATE_RE,
-  defaultPeriod,
-  hours,
-  loadPayroll,
-  loadPayrollChecks,
-} from "@/modules/hr/payroll";
+import type { PayLayout } from "@/modules/hr/pay-run";
+import { DATE_RE, defaultPeriod, loadPayroll, loadPayrollChecks } from "@/modules/hr/payroll";
+import { payrollCells, payrollColumns, payrollTotals } from "@/modules/hr/payroll-file";
+import { payrollRow, type PayrollRow } from "@/modules/hr/payroll-row";
 
-/** For the payroll provider (CSV, Excel or PDF): approved hours and estimated gross pay per person. Logged. */
+type KeptFile = {
+  from: string;
+  to: string;
+  location_id: string | null;
+  rows: Parameters<typeof payrollRow>[0][];
+};
+
+/**
+ * For the payroll provider (CSV, Excel or PDF): approved hours and estimated gross pay per person. Logged.
+ * `file` gives a payroll file that was made and kept, with its bonuses and tips; `columns=own` in the business's own
+ * columns. Without `file` it is the hours of a period as they are now (Reports), never with bonuses or tips.
+ */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ orgSlug: string }> },
@@ -24,86 +33,68 @@ export async function GET(
   const ws = await getWorkspace(orgSlug);
   if (
     !ws.enabledModules.has("hr_pay") ||
-    !ws.enabledModules.has("time_attendance") ||
     !can(ws, "pay.manage") ||
-    ws.user.aal !== "aal2"
+    ws.user.aal !== "aal2" ||
+    (!ws.enabledModules.has("time_attendance") && !request.nextUrl.searchParams.has("file"))
   ) {
     return new Response(null, { status: 404 });
   }
   const sp = request.nextUrl.searchParams;
   const format = formatOr400(sp.get("format"));
   if (format instanceof Response) return format;
-  const def = defaultPeriod(londonToday());
-  const from = DATE_RE.test(sp.get("from") ?? "") ? sp.get("from")! : def.from;
-  const to = DATE_RE.test(sp.get("to") ?? "") ? sp.get("to")! : def.to;
-  const loc = sp.get("location") || null;
   const supabase = await createClient();
-  // Nothing is exported while anything blocks it (still clocked in, not approved, no pay rate).
-  const checks = await loadPayrollChecks(supabase, ws, from, to, loc);
-  if (checks.error) return new Response(null, { status: 400 });
-  if (checks.checks.some((c) => c.severity === "block")) return new Response(null, { status: 409 });
-  const { rows, error } = await loadPayroll(supabase, ws, from, to, loc);
-  if (error) return new Response(null, { status: 400 });
+  const file = sp.get("file");
+  const own = sp.get("columns") === "own";
+  let from: string;
+  let to: string;
+  let loc: string | null;
+  let rows: PayrollRow[];
+  let layout: PayLayout = null;
+  if (file) {
+    if (own) {
+      if (format !== "csv") return new Response(null, { status: 400 });
+      // Read and checked before the file counts as downloaded.
+      const [l, kept] = await Promise.all([
+        supabase.rpc("pay_file_layout", { p_org: ws.organisation.id }),
+        supabase.rpc("pay_run", { p_id: file }),
+      ]);
+      if (l.error || kept.error) return new Response(null, { status: 400 });
+      layout = l.data as unknown as PayLayout;
+      const totals = payrollTotals((kept.data as unknown as KeptFile).rows.map(payrollRow));
+      // Bonuses or tips would be missing from the file without a word.
+      if (!layout || columnsLeftOut(layout.columns, totals).length)
+        return new Response(null, { status: 409 });
+    }
+    const { data, error } = await supabase.rpc("pay_run_file", { p_id: file });
+    if (error) return new Response(null, { status: error.code === "P0001" ? 409 : 404 });
+    const kept = data as unknown as KeptFile;
+    ({ from, to, location_id: loc } = kept);
+    rows = kept.rows.map(payrollRow);
+  } else {
+    const def = defaultPeriod(londonToday());
+    from = DATE_RE.test(sp.get("from") ?? "") ? sp.get("from")! : def.from;
+    to = DATE_RE.test(sp.get("to") ?? "") ? sp.get("to")! : def.to;
+    loc = sp.get("location") || null;
+    // Nothing is exported while anything blocks it (still clocked in, not approved, no pay rate).
+    const checks = await loadPayrollChecks(supabase, ws, from, to, loc);
+    if (checks.error) return new Response(null, { status: 400 });
+    if (checks.checks.some((c) => c.severity === "block"))
+      return new Response(null, { status: 409 });
+    const now = await loadPayroll(supabase, ws, from, to, loc);
+    if (now.error) return new Response(null, { status: 400 });
+    rows = now.rows;
+  }
   const t = await getTranslations("hr.payroll");
-  type Cell = string | number | null;
-  const header = [
-    t("payrollId"),
-    t("csvName"),
-    t("csvPayType"),
-    t("contracted"),
-    t("rotaHours"),
-    t("hours"),
-    t("trainingHours"),
-    t("leaveHours"),
-    t("csvRate"),
-    t("csvWorkedGross"),
-    t("csvTrainingGross"),
-    t("csvLeaveGross"),
-    t("csvGross"),
-    t("csvHolidayBasis"),
-    t("csvRolledUp"),
-    t("csvSickDays"),
-    t("csvSspDays"),
-    t("csvSsp"),
-    t("csvSalaryPeriod"),
-    t("csvHolidayRate"),
-    t("csvHolidayWeeks"),
-    t("csvHolidayPay"),
-  ];
-  // CSV keeps money as plain pounds ("12.34") for payroll imports; Excel and PDF get pence.
-  const table = (csv: boolean): Cell[][] => {
-    const m = (pence: number): Cell => (csv ? (pence / 100).toFixed(2) : pence);
-    const none: Cell = csv ? "" : null;
-    return rows.map((r) => [
-      r.payrollId ?? "",
-      r.name,
-      r.payType ?? "",
-      r.contractedHours ?? none,
-      hours(r.rotaMinutes),
-      hours(r.paidMinutes),
-      hours(r.trainingMinutes),
-      hours(r.leaveMinutes),
-      r.ratePence ? m(r.ratePence) : none,
-      r.payType === "hourly" ? m(r.grossPence) : none,
-      r.payType === "hourly" ? m(r.trainingPence) : none,
-      r.payType === "hourly" ? m(r.leavePence) : none,
-      r.payType === "hourly" ? m(r.grossPence + r.leavePence) : none,
-      t(`basis.${r.holidayBasis}`),
-      r.rolledUpPence ? m(r.rolledUpPence) : none,
-      r.sickDays || none,
-      r.sickDays ? r.sspDays : none,
-      r.sspEstimatePence !== null ? m(r.sspEstimatePence) : none,
-      r.salaryPeriodPence ? m(r.salaryPeriodPence) : none,
-      r.holidayRatePence !== null ? m(r.holidayRatePence) : none,
-      r.holidayRatePence !== null ? r.holidayWeeks : none,
-      r.holidayRatePence !== null ? m(r.holidayPence) : none,
-    ]);
-  };
+  const columns = payrollColumns(rows);
+  const header = columns.map((c) => t(c.label as "csvName"));
+  const table = (csv: boolean) =>
+    rows.map((r) => {
+      const cells = payrollCells(r, csv, (b) => t(`basis.${b}`));
+      return columns.map((c) => cells[c.key] ?? null);
+    });
   const period = `${formatDate(from)} – ${formatDate(to)}`;
   if (format !== "csv") {
     const tf = await getTranslations("reportFile");
-    const n: ColumnKind = "number";
-    const gbp: ColumnKind = "pence";
     return deliverReport(
       ws,
       "payroll",
@@ -115,26 +106,7 @@ export async function GET(
         sections: [
           sectionFrom(
             [header, ...table(false)],
-            {
-              3: n,
-              4: n,
-              5: n,
-              6: n,
-              7: n,
-              8: gbp,
-              9: gbp,
-              10: gbp,
-              11: gbp,
-              12: gbp,
-              14: gbp,
-              15: n,
-              16: n,
-              17: gbp,
-              18: gbp,
-              19: gbp,
-              20: n,
-              21: gbp,
-            },
+            Object.fromEntries(columns.flatMap((c, i) => (c.kind ? [[i, c.kind]] : []))),
             { widths: { 1: 2.5 }, empty: tf("noRows") },
           ),
         ],
@@ -154,8 +126,16 @@ export async function GET(
     rows: rows.length,
   });
   if (!logged) return exportNotRecorded();
-  const csv = toCsv([[t("csvPeriod"), period], header, ...table(true)]);
-  return new Response(`﻿${csv}`, {
+  const csv = layout
+    ? chosenColumnsExporter(layout.columns).render(
+        rows.map((r) => ({
+          ...payrollCells(r, true, (b) => t(`basis.${b}`)),
+          period_from: formatDate(from),
+          period_to: formatDate(to),
+        })),
+      )
+    : `\uFEFF${toCsv([[t("csvPeriod"), period], header, ...table(true)])}`;
+  return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="payroll-${from}-to-${to}.csv"`,

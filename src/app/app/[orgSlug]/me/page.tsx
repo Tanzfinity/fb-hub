@@ -103,6 +103,17 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
         fullTitle
       />
     ) : null,
+    ...(ws.enabledModules.has("hr_pay")
+      ? (["tips", "benefits"] as const).map((page) => (
+          <ListRow
+            key={page}
+            href={`/app/${ws.organisation.slug}/me/${page}`}
+            title={t(page)}
+            meta={t(`${page}Hint`)}
+            fullTitle
+          />
+        ))
+      : []),
     ws.user.isAnonymous ? null : (
       <ListRow
         key="security"

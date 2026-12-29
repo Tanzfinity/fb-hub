@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { formatPence, poundsToPence } from "@/core/money";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import type { PayWarning } from "./pay-groups";
 
 /**
  * HR & Pay actions. The database decides who may do what: people can fill in
@@ -68,9 +69,6 @@ export async function revealNi(_: ActionResult, fd: FormData) {
     return { message: "", value: ni || t("niNone") };
   });
 }
-
-/** The checks of public.pay_rate_minimum, named as in payroll_checks. */
-type PayWarning = "below_minimum" | "min_wage_no_dob" | "apprentice_year";
 
 export async function setPayRate(_: ActionResult, fd: FormData) {
   return runAction(fd, PAY, async ({ supabase, t }) => {

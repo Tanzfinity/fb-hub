@@ -56,6 +56,11 @@ const FINANCE_SETUP = [
   { key: "financeImport", path: "/finance/import" },
 ];
 const hr = (g: MenuGate) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("hr.view");
+/** Bonuses and pay changes: whoever may ask for one or decide. */
+const payAsked = (g: MenuGate) =>
+  g.modules.has("staff") &&
+  g.modules.has("hr_pay") &&
+  (g.can("pay.manage") || g.can("hr.approve") || g.can("staff.reviews"));
 /** Tabs of HR documents. */
 const HR_DOCUMENTS = [
   { key: "hrLetters", path: "/staff/documents/letters" },
@@ -329,6 +334,13 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             path: "/staff/hr-log",
             show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("audit.view"),
           },
+          { key: "payBands", path: "/staff/pay/bands", show: payAsked },
+          {
+            key: "tips",
+            path: "/staff/tips",
+            show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("pay.manage"),
+          },
+          { key: "benefits", path: "/staff/benefits", show: hr },
           { key: "hrSetup", path: "/staff/hr-setup", show: hr },
         ],
       },
