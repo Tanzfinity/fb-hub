@@ -11,6 +11,7 @@ import { formatDate } from "@/core/time";
 import { publishRotaWeek, reviewRotaChanges, type BoardReview } from "../board-actions";
 import type { Issue } from "../checks";
 import type { ServerOp } from "../draft";
+import { reviewWait } from "../publish-state";
 
 /**
  * The checks before saving draft changes (mode "save") or publishing a week
@@ -125,6 +126,15 @@ export function ReviewDialog({
     (needReason.length === 0 || (review.canOverride && !missing)) &&
     (!needsConfirm || confirmed);
 
+  const wait = review
+    ? reviewWait({
+        blocked: blocked.length > 0,
+        noOverride: needReason.length > 0 && !review.canOverride,
+        missing,
+        unticked: needsConfirm && !confirmed,
+      })
+    : null;
+
   const issueList = (items: Issue[], tone: "danger" | "warning" | "info") => (
     <ul className="flex flex-col gap-2">
       {items.map((i) => (
@@ -225,11 +235,20 @@ export function ReviewDialog({
             <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
           </>
         ) : null}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {wait ? (
+            <p id="review-wait" className="text-muted-foreground mr-auto text-sm">
+              {t(`wait.${wait}`)}
+            </p>
+          ) : null}
           <Button variant="secondary" onClick={() => ref.current?.close()}>
             {t("cancel")}
           </Button>
-          <Button onClick={submit} disabled={!canSubmit}>
+          <Button
+            onClick={submit}
+            disabled={!canSubmit}
+            aria-describedby={wait ? "review-wait" : undefined}
+          >
             {mode === "save" ? <Save aria-hidden /> : <Send aria-hidden />}
             {mode === "save" ? t("saveChanges") : t("publishNow")}
           </Button>

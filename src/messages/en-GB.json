@@ -4876,6 +4876,14 @@
       "cancel": "Cancel",
       "saveChanges": "Save changes",
       "publishNow": "Publish",
+      "wait": {
+        "locked": "This week is locked, so it cannot be published.",
+        "dirty": "Save your changes first, then publish.",
+        "empty": "No shifts this week yet. Press Build week or add a shift, then publish.",
+        "blocked": "Change the shifts marked above first.",
+        "reasons": "Give a reason for each check above first.",
+        "tick": "Tick the box above first."
+      },
       "errors": {
         "generic": "That did not work. Try again.",
         "stale": "The rota has changed since you opened it. Refresh the page and make your changes again.",

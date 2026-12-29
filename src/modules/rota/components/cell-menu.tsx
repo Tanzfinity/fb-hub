@@ -63,6 +63,8 @@ export function Popover({
     observer.current?.disconnect();
     observer.current = null;
     if (node) {
+      // The browser's top layer: above the "unsaved changes" bar, also when the board fills the screen.
+      node.showPopover?.();
       observer.current = new ResizeObserver(() => placeRef.current?.());
       observer.current.observe(node);
     }
@@ -164,9 +166,10 @@ export function Popover({
           ref={panelRef}
           id={id}
           role="dialog"
+          popover="manual"
           aria-label={label}
           style={{ top: pos.top, left: pos.left }}
-          className="border-border bg-surface fixed z-50 flex max-h-[70vh] w-72 flex-col gap-2 overflow-y-auto rounded-lg border p-3 text-sm shadow-lg"
+          className="border-border bg-surface text-foreground fixed right-auto bottom-auto z-50 m-0 flex max-h-[70vh] w-72 flex-col gap-2 overflow-y-auto rounded-lg border p-3 text-sm shadow-lg"
         >
           {children}
         </div>
