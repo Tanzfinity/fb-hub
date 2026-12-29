@@ -520,6 +520,13 @@ Each point was first shown to fail in a test, then fixed.
 - **Not prevented:** a second account under another name, a handler telling somebody, the writer's own words, direct database access (the text is not encrypted separately).
 - A new function that returns people, counts or logs must be added to `hr_cases_silence_test.sql`.
 
+## 1ba. Goals, one-to-ones and development (29/12/2026; not live yet)
+
+- Tables are in `private` with no grants. The person reads and adds words; a manager needs `staff.reviews`, two-step sign-in and to manage that person today, never themselves. HR reads improvement plans of people at work, and the rest only after somebody leaves.
+- Words can't be edited. The writer may take them back within 24 hours, until the other side has added something.
+- A manager in the same role as the person doesn't see an improvement plan unless they wrote it or hold HR access. Two managers of one department can open each other's one-to-ones (the app's existing "who manages whom" rule).
+- The HR log never names a plan or the person in a successor entry. Notices carry no content. Successor notes are deleted the night after somebody leaves.
+
 ## 1ay. Faults, out-of-date saves and refusals (29/12/2026; not live yet)
 
 - **Two anonymous functions** (`record_app_fault`, `health`), because a page can fail before anybody signs in. The first only adds a fault, with limits, and keeps no personal details or addresses with codes; nobody but a platform admin reads them (`admin_faults`). The second answers only whether the database is there.

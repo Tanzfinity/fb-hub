@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## HR: growing (29/12/2026, not live yet)
+
+- **Goals** for a person, a team or the business; **one-to-ones and reviews** that both sides read and add to; feedback; improvement plans with goals, help and dates.
+- **Key figures** chosen for each position, from records the app already has. No score, no comparison with other people.
+- **Development plan and career paths:** the skills a position asks for, beside the skills a person has. "Who could take over" is for people with HR access only.
+- Staff have it all under Me, For me. Managers have a tab on each person and the page Goals and reviews.
+- Migrations `20270117030100` to `20270117030400`.
+
 ## HR: safe to speak (29/12/2026, not live yet)
 
 - **Speak up** (under Me, for all staff): report harassment, bullying or anything wrong, with or without a name. People named are never offered as readers. A report without a name keeps no user, device or time, gives a code to read the answer, and reaches its reader the next day.
