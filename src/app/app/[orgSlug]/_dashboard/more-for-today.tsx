@@ -188,6 +188,7 @@ export async function GettingStarted({ workspace }: { workspace: Workspace }) {
     label: labels[s.key] ?? t(`setupFirst.${s.key}`),
     done: s.done,
     href: s.path ? `/app/${orgSlug}/${s.path}` : undefined,
+    note: s.note ? t(`setupNote.${s.note}`) : undefined,
   }));
   const doneCount = steps.filter((s) => s.done).length;
   if (doneCount === steps.length) return null;
@@ -212,10 +213,16 @@ export async function GettingStarted({ workspace }: { workspace: Workspace }) {
                 )}
                 <span className={step.done ? "text-muted-foreground line-through" : "font-medium"}>
                   {step.label}
+                  {step.note ? (
+                    <span className="text-muted-foreground block font-normal">{step.note}</span>
+                  ) : null}
                 </span>
                 <span className="sr-only">{step.done ? t("stepDone") : t("stepToDo")}</span>
                 {!step.done && step.href ? (
-                  <ChevronRight className="text-muted-foreground ml-auto size-4" aria-hidden />
+                  <ChevronRight
+                    className="text-muted-foreground ml-auto size-4 shrink-0"
+                    aria-hidden
+                  />
                 ) : null}
               </>
             );

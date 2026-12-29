@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
@@ -8,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Input, Label, Textarea } from "@/components/ui/form-controls";
 import { recordCount, submitStocktake } from "../actions";
-import { formatQuantity, parseQuantity, type StockUnit } from "../constants";
+import { formatQuantity, type StockUnit } from "../constants";
+import { CountSaver } from "../count-saver";
 
 type Item = {
   id: string;
@@ -17,16 +19,11 @@ type Item = {
   storage_area: string | null;
   on_hand: number;
 };
-type RowState = {
-  value: string;
-  saved: number | null;
-  status: "idle" | "saving" | "saved" | "failed" | "invalid";
-};
 
 /**
  * The counting screen. Each count saves when the person leaves the box (with a device
- * id, so a retry is recorded once); the last count for an item wins. Submitting applies
- * the counts to stock on hand.
+ * id, so a retry is recorded once); the last count for an item wins. Submitting saves what is
+ * still to be saved, then applies the counts to stock on hand.
  */
 export function CountSheet({
   orgSlug,
@@ -42,26 +39,23 @@ export function CountSheet({
   showExpected: boolean;
 }) {
   const t = useTranslations("stock");
-  const [rows, setRows] = useState<Record<string, RowState>>(() =>
-    Object.fromEntries(
-      items.map((i) => {
-        const c = counted[i.id];
-        return [
-          i.id,
-          {
-            value: c === undefined ? "" : formatQuantity(c).replace(/,/g, ""),
-            saved: c ?? null,
-            status: c === undefined ? "idle" : "saved",
-          },
-        ];
-      }),
-    ),
-  );
   const [search, setSearch] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, startSubmit] = useTransition();
-  const inFlight = useRef(0);
+  const [saver] = useState(
+    () =>
+      new CountSaver(
+        items.map((i) => i.id),
+        counted,
+        async (count) => {
+          const result = await recordCount({ orgSlug, stocktakeId, ...count });
+          return { ok: result.status !== "error", message: result.message };
+        },
+        setError,
+      ),
+  );
+  const rows = useSyncExternalStore(saver.subscribe, saver.rows, saver.rows);
 
   const groups = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -76,71 +70,31 @@ export function CountSheet({
     );
   }, [items, search]);
 
-  const set = (id: string, patch: Partial<RowState>) =>
-    setRows((r) => ({ ...r, [id]: { ...r[id], ...patch } }));
-
-  const save = async (id: string) => {
-    const row = rows[id];
-    if (row.value.trim() === "") {
-      set(id, {
-        status: row.saved === null ? "idle" : "saved",
-        value: row.saved === null ? "" : String(row.saved),
-      });
-      return;
-    }
-    const quantity = parseQuantity(row.value);
-    if (quantity === null || quantity < 0) {
-      set(id, { status: "invalid" });
-      return;
-    }
-    if (quantity === row.saved && row.status === "saved") return;
-    set(id, { status: "saving" });
-    inFlight.current++;
-    const clientId = crypto.randomUUID();
-    const countedAt = new Date().toISOString();
-    let ok = false;
-    // One quick retry with the same device id (a lost response is recorded once).
-    for (let attempt = 0; attempt < 2 && !ok; attempt++) {
-      try {
-        const result = await recordCount({
-          orgSlug,
-          stocktakeId,
-          itemId: id,
-          quantity,
-          clientId,
-          countedAt,
-        });
-        ok = result.status !== "error";
-        if (!ok && result.message) {
-          setError(result.message);
-          break;
-        }
-      } catch {
-        ok = false;
-      }
-    }
-    inFlight.current--;
-    set(id, ok ? { status: "saved", saved: quantity } : { status: "failed" });
-  };
-
-  const countedCount = Object.values(rows).filter((r) => r.saved !== null).length;
+  const countedCount = saver.counted();
   const unsaved = Object.entries(rows).filter(
     ([, r]) => r.status === "failed" || r.status === "invalid",
   );
 
   const submit = () => {
+    if (submitting) return;
     setError(null);
-    if (inFlight.current > 0 || unsaved.length > 0) {
-      setError(t("count.unsaved"));
-      return;
-    }
     if (countedCount === 0) {
       setError(t("count.nothing"));
       return;
     }
     startSubmit(async () => {
-      const result = await submitStocktake({ orgSlug, stocktakeId, note });
-      if (result?.status === "error") setError(result.message ?? t("count.submitFailed"));
+      if (!(await saver.flush())) {
+        setError((e) => e ?? t("count.unsaved"));
+        return;
+      }
+      try {
+        const result = await submitStocktake({ orgSlug, stocktakeId, note });
+        if (result?.status === "error") setError(result.message ?? t("count.submitFailed"));
+      } catch (e) {
+        // The redirect to the finished stocktake arrives as an error; anything else is no answer.
+        unstable_rethrow(e);
+        setError(t("count.submitFailed"));
+      }
     });
   };
 
@@ -193,8 +147,8 @@ export function CountSheet({
                         value={row.value}
                         aria-describedby={hintId}
                         aria-invalid={row.status === "invalid" || undefined}
-                        onChange={(e) => set(item.id, { value: e.target.value, status: "idle" })}
-                        onBlur={() => void save(item.id)}
+                        onChange={(e) => saver.type(item.id, e.target.value)}
+                        onBlur={() => void saver.save(item.id)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
                             e.preventDefault();
@@ -211,7 +165,7 @@ export function CountSheet({
                           <button
                             type="button"
                             className="min-h-11 text-left font-bold text-(--danger-text) underline underline-offset-4"
-                            onClick={() => void save(item.id)}
+                            onClick={() => void saver.save(item.id)}
                             aria-label={t("count.retry")}
                           >
                             {t("count.notSaved")}

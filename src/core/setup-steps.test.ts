@@ -40,6 +40,29 @@ describe("setupSteps", () => {
   });
   const modules = { label: "setupModules" as const, done: true };
 
+  it("sends an owner who cannot add dishes to People, to appoint a Head Chef", () => {
+    const dish = (held: string[], made = false) =>
+      setupSteps({
+        progress: all(made),
+        enabled: new Set(["allergens"]),
+        can: (p) => held.includes(p),
+        modules,
+      }).at(-1);
+    expect(dish(["allergens.assign", "people.manage"])).toEqual({
+      key: "allergens",
+      done: false,
+      path: "settings/people",
+      note: "headChef",
+    });
+    expect(dish([])).toEqual({ key: "allergens", done: false, note: "headChefElse" });
+    expect(dish(["allergens.manage", "allergens.assign"])).toEqual({
+      key: "allergens",
+      done: false,
+      path: "allergens/dishes",
+    });
+    expect(dish(["allergens.assign"], true)).toEqual({ key: "allergens", done: true });
+  });
+
   it("lists the business steps, then one step per switched-on module in a fixed order", () => {
     const steps = setupSteps({
       progress: all(false),

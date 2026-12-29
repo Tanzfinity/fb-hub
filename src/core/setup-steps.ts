@@ -34,7 +34,14 @@ export const MODULE_SETUP_STEPS: { module: string; path: string; permission: Per
   { module: "audits", path: "audits/templates/new", permission: "audits.manage" },
 ];
 
-export type SetupStep = { key: string; done: boolean; path?: string };
+export type SetupStep = { key: string; done: boolean; path?: string; note?: DishNote };
+
+/** Why somebody cannot add dishes: they appoint the Head Chef who can, or somebody else does. */
+export type DishNote = "headChef" | "headChefElse";
+export function dishNote(can: (permission: PermissionKey) => boolean): DishNote | undefined {
+  if (can("allergens.manage")) return undefined;
+  return can("allergens.assign") ? "headChef" : "headChefElse";
+}
 
 /** The Getting started list: the business steps, then one per switched-on module. */
 export function setupSteps({
@@ -62,7 +69,13 @@ export function setupSteps({
     step("team", done("team"), "settings/people", "people.manage"),
     step(modules.label, modules.done, "settings/modules", "modules.manage"),
     ...MODULE_SETUP_STEPS.filter((s) => enabled.has(s.module)).map((s) =>
-      step(s.module, done(s.module), s.path, s.permission),
+      s.module === "allergens" && !done(s.module) && dishNote(can)
+        ? {
+            // A dish needs a Head Chef (never the owner): the step leads to appointing one.
+            ...step(s.module, false, "settings/people", "allergens.assign"),
+            note: dishNote(can),
+          }
+        : step(s.module, done(s.module), s.path, s.permission),
     ),
   ];
 }

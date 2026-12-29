@@ -19,6 +19,7 @@ import { formatCelsius } from "@/modules/food-safety/format";
 import { coversWholeProperty } from "@/modules/rota/scope";
 import { FnbTabs } from "./fnb-tabs";
 import { loadHub, type HubData } from "./load";
+import { gates } from "../_dashboard/gates";
 import { needRows, outSince } from "./needs";
 import type { HubAction, HubCard, HubKind, HubKpi } from "./plan";
 
@@ -176,6 +177,7 @@ export async function HubPage({ orgSlug, kind }: { orgSlug: string; kind: HubKin
         base={base}
         everyone={coversWholeProperty(ws, current.id)}
         dishes={can(ws, "allergens.manage") || can(ws, "allergens.approve")}
+        records={gates.inspectionPack(ws)}
         settings={settings}
       />
     </div>
@@ -443,6 +445,7 @@ function Figures({
   base,
   everyone,
   dishes,
+  records,
   settings,
 }: BoxProps & {
   kind: HubKind;
@@ -450,6 +453,8 @@ function Figures({
   everyone: boolean;
   /** Whether they may open the dish editor; everyone else gets the allergen pages. */
   dishes: boolean;
+  /** Whether they may open the inspection pack, as on the home. */
+  records: boolean;
   settings?: string;
 }) {
   const card = (c: HubCard) => data.plan.cards.includes(c);
@@ -621,7 +626,7 @@ function Figures({
         meta={`${t("cards.haccp.body")} ${t("cards.haccp.note")}`}
       />
     ) : null,
-    card("haccp") ? (
+    card("haccp") && records ? (
       <ListRow
         key="records"
         href={`${base}/food-safety/records`}

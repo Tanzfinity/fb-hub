@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { BoxRow } from "@/components/ui/box-row";
 import { buttonVariants } from "@/components/ui/button";
 import Link from "@/components/ui/link";
+import { downloadHref } from "@/lib/report-file/download-href";
 import { problemCount, type ReportFormat } from "@/lib/report-file/model";
 import { cn } from "@/lib/utils";
 import type { BuildContext } from "@/modules/reporting/reports/context";
@@ -124,7 +125,7 @@ export async function ReportRow({
                 return (
                   <li key={f}>
                     <a
-                      href={`${base}/${def.key}/download?${query}&format=${f}`}
+                      href={downloadHref(`${base}/${def.key}/download?${query}`, f)}
                       download
                       aria-label={t("downloadAs", { name, format: label })}
                       className="hover:bg-surface-muted flex min-h-11 items-center justify-between gap-3 rounded-(--radius-button) px-3"

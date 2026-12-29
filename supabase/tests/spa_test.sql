@@ -313,8 +313,10 @@ begin
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
   fut := public.spa_book(org_a, loc, tr1, mx, room2, '2030-06-06 10:00+01', 'Future guest', null);
-  past := public.spa_book(org_a, loc, tr1, mx, room2, '2020-06-06 10:00+01', 'Past guest', null);
+  -- booked ahead, then dated back: a booking cannot be made in the past (spa_past_times_test)
+  past := public.spa_book(org_a, loc, tr1, mx, room2, '2030-06-07 10:00+01', 'Past guest', null);
   reset role;
+  update public.spa_appointments set starts_at = '2020-06-06 10:00+01', ends_at = '2020-06-06 11:00+01' where id = past;
   delete from public.memberships where id = mx;
   if (select therapist_id is not null or not clash from public.spa_appointments where id = fut) then
     raise exception 'SPA TEST FAILED: S10 future booking not marked';

@@ -1,5 +1,6 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
+import { workspaceCovers } from "@/core/department-limits";
 import { workforceReportAccess } from "@/core/workforce-reports";
 import type { AttendanceRow, OvertimeRow, TrainingRow } from "@/core/workforce-report-file";
 import { formatDate } from "@/core/time";
@@ -22,6 +23,10 @@ export async function buildAttendance(ctx: BuildContext): Promise<ReportFile> {
   const access = workforceReportAccess(ws);
   const supabase = await createClient();
   const attendanceOn = access.attendance && scope.locations.length > 0;
+  // The database gives a department's manager only their own departments: say so.
+  const ownDepartments =
+    attendanceOn &&
+    scope.locations.some((l) => workspaceCovers(ws, "whole_property", l.id) !== true);
   const perLocation = attendanceOn
     ? await Promise.all(
         scope.locations.map(async (loc) => {
@@ -159,6 +164,7 @@ export async function buildAttendance(ctx: BuildContext): Promise<ReportFile> {
     });
 
   const findings: Finding[] = [];
+  if (ownDepartments) findings.push({ text: t("ownDepartments") });
   if (attendanceOn) {
     findings.push({ text: t("findShifts", { count: shifts }) });
     if (late) findings.push({ text: t("findLate", { count: late }), problem: true });

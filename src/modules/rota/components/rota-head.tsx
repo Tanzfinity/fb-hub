@@ -10,12 +10,15 @@ export function RotaHead({
   title,
   line,
   actions,
+  hint,
   departments,
   notices,
 }: {
   title: string;
   line: React.ReactNode;
   actions: React.ReactNode;
+  /** One line under the buttons: why one of them is grey. */
+  hint?: React.ReactNode;
   departments?: React.ReactNode;
   /** Small notice buttons (busy days, warnings, lock, practice) beside the week line. */
   notices?: React.ReactNode;
@@ -38,8 +41,11 @@ export function RotaHead({
             ) : null}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end print:hidden [&>*]:w-full sm:[&>*]:w-auto">
-          {actions}
+        <div className="flex flex-col gap-1.5 print:hidden">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
+            {actions}
+          </div>
+          {hint ? <p className="text-muted-foreground text-sm lg:text-right">{hint}</p> : null}
         </div>
       </div>
       {departments}
