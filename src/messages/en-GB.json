@@ -3048,7 +3048,9 @@
       "handledBy": "Recorded by {name} on {date}",
       "costInvalid": "Enter a cost between £0 and £5,000, in pounds and pence.",
       "notGuest": "Only guest complaints, guest requests and food complaints take a recovery.",
-      "needsRecovery": "Record how the guest complaint was put right (Putting it right) before resolving it.",
+      "needsRecovery": "To resolve a guest complaint, fill in “Putting it right” below as well: where, what caused it and what the guest was given.",
+      "needsManager": "A manager records how a guest complaint was put right before it can be resolved. Ask one of your managers.",
+      "unfinished": "Finish “Putting it right”: choose where, what caused it and what the guest was given.",
       "noNamesHint": "Room or table number only. Don't type guest names, phone numbers or emails.",
       "areas": {
         "restaurant": "Restaurant",

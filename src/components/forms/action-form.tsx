@@ -17,12 +17,15 @@ export function ActionForm({
   children,
   className,
   hideSuccess = false,
+  errorInView = false,
   onSuccess,
 }: {
   action: (state: ActionResult, formData: FormData) => Promise<ActionResult>;
   children: React.ReactNode;
   className?: string;
   hideSuccess?: boolean;
+  /** For a long form: brings the error, above the fields, back on screen. */
+  errorInView?: boolean;
   /** Called after a successful submit (client components only), e.g. to clear controlled inputs. */
   onSuccess?: () => void;
 }) {
@@ -39,7 +42,11 @@ export function ActionForm({
     <form ref={formRef} action={formAction} className={cn("flex flex-col gap-4", className)}>
       {state.status === "error" && state.message ? (
         <Alert tone="danger" key={state.at}>
-          {state.message}
+          {errorInView ? (
+            <span ref={(text) => text?.scrollIntoView({ block: "center" })}>{state.message}</span>
+          ) : (
+            state.message
+          )}
         </Alert>
       ) : null}
       {state.status === "success" && state.message && !hideSuccess && !notice ? (
